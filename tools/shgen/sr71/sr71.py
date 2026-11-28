@@ -87,6 +87,7 @@ def fuselage(M):
             i = f0 + j * K + k
             M.F[i] = (M.F[i][0], M.F[i][1], M.F[i][2], tuple(n))
     M.F[-1] = (M.F[-1][0], DUCT, False, M.F[-1][3])
+    mark(M, f0, 'spine'); mark(M, f0, 'inner')
 
 
 def canopy(M):
@@ -105,6 +106,121 @@ def canopy(M):
         q = [P(33.0, sx * 3.75, 1.3), P(35.6, sx * 3.75, 1.3), P(35.6, sx * 3.5, 1.9), P(33.0, sx * 3.5, 1.9)]
         ids = [M.add(p) for p in q]
         M.F.append((ids, GLASS, False, (sx * 0.93, 0, 0.37)))
+
+
+# ------------------------------------------------------------------ markings (SR71_6)
+# Kuoyi: red lines, a red hollow frame behind the cockpit, "U.S. AIR FORCE" and national insignia (fineart top view).
+# Faces of the upper surface inside a region become lit Gouraud textured faces (F-14 body face flags 0x6FE, colour
+# BODY): PIC texels 0xFF show the shaded body, painted texels the marking.  UVs are a top-view planar projection
+# computed per vertex at emit time (sr_core.PROJ), so BSP splits keep them right.
+#        region: (s0, s1, x0, x1, px per ft, u0, v0, mirrored |x|)
+MREG = {'spine': (28.0, 56.0, -4.5, 4.5, 6, 0, 0, False),       # body top: frame, lettering, small insignia
+        'inner': (51.0, 95.0, 3.9, 11.9, 3, 0, 58, True),        # inner wing / chine top: red walkway outline
+        'wingL': (70.0, 97.0, -28.0, -18.9, 4, 140, 84, False),  # left outer wing: insignia
+        'wingR': (70.0, 97.0, 18.9, 28.0, 4, 0, 196, False)}     # right outer wing: USAF
+RED, BLUE, WHITE, LETTER = 178, 170, 144, 147
+
+
+def ft_of(v): return v[0] / U, S0 - v[1] / U
+
+
+def proj(kind, v):
+    s0, s1, x0, x1, k, u0, v0, mir = MREG[kind]
+    x, s = ft_of(v)
+    if mir: x = abs(x)
+    u = u0 + (min(max(s, s0), s1) - s0) * k; w = v0 + (min(max(x, x0), x1) - x0) * k
+    return (int(round(u)), int(round(w)))
+
+
+core.PROJ = proj
+
+
+def mark(M, f0, kind):
+    """faces from f0 on whose vertices all lie inside the region and that face up get the region's projection."""
+    s0, s1, x0, x1, k, u0, v0, mir = MREG[kind]
+    n = 0
+    for fi in range(f0, len(M.F)):
+        ids, col, sm, h = M.F[fi]
+        if col != BODY or h is None or h[2] < 0.2: continue
+        P = [ft_of(M.V[i]) for i in ids]
+        xs = [abs(x) if mir else x for x, _ in P]
+        if mir and len({x > 0 for x, _ in P}) > 1: continue
+        if all(x0 - 0.05 <= x <= x1 + 0.05 for x in xs) and all(s0 - 0.05 <= s_ <= s1 + 0.05 for _, s_ in P):
+            M.F[fi] = (ids, ('proj', kind, BODY), sm, h); n += 1
+    print('marking', kind, n, 'faces')
+
+
+FONT = {'U': ['101', '101', '101', '101', '111'], 'S': ['111', '100', '111', '001', '111'],
+        'A': ['010', '101', '111', '101', '101'], 'I': ['111', '010', '010', '010', '111'],
+        'R': ['110', '101', '110', '101', '101'], 'F': ['111', '100', '110', '100', '100'],
+        'O': ['111', '101', '101', '101', '111'], 'C': ['111', '100', '100', '100', '111'],
+        'E': ['111', '100', '110', '100', '111'], '.': ['0', '0', '0', '0', '1'], ' ': ['0', '0', '0', '0', '0']}
+
+
+def text_img(txt, col):
+    from PIL import Image
+    W = sum(len(FONT[c][0]) + 1 for c in txt) - 1
+    im = Image.new('P', (W, 5), 255); x = 0
+    for c in txt:
+        g = FONT[c]
+        for r, row in enumerate(g):
+            for cx, b in enumerate(row):
+                if b == '1': im.putpixel((x + cx, r), col)
+        x += len(g[0]) + 1
+    return im
+
+
+def paint_marks(pic):
+    """paint each region as a top view (nose up, x right; mirrored regions = the right side) and paste it
+    transposed: PIC u follows s, v follows x."""
+    from PIL import Image, ImageDraw
+    import math
+    for kind, (s0, s1, x0, x1, k, u0, v0, mir) in MREG.items():
+        W, H = int(round((x1 - x0) * k)) + 1, int(round((s1 - s0) * k)) + 1
+        tv = Image.new('P', (W, H), 255); dr = ImageDraw.Draw(tv)
+        X = lambda x: (x - x0) * k; S = lambda s: (s - s0) * k
+        def line(pts, w=1, c=RED): dr.line([(X(x), S(s)) for s, x in pts], fill=c, width=w)
+        def roundel(s, x, d, along_s):
+            r = d / 2 * k; cx, cy = X(x), S(s); bl, bw = 1.0 * d * k, 0.32 * d * k   # bar length past the circle, width
+            if along_s:
+                dr.rectangle([cx - bw / 2, cy - r - bl / 2, cx + bw / 2, cy + r + bl / 2], fill=WHITE)
+                dr.line([(cx, cy - r - bl / 2), (cx, cy + r + bl / 2)], fill=161)
+            else:
+                dr.rectangle([cx - r - bl / 2, cy - bw / 2, cx + r + bl / 2, cy + bw / 2], fill=WHITE)
+                dr.line([(cx - r - bl / 2, cy), (cx + r + bl / 2, cy)], fill=161)
+            dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=BLUE)
+            rot = 0 if not along_s else (-90 if x > 0 else 90)          # star points away from... the reader
+            pts = []
+            for i in range(10):
+                a = math.radians(rot - 90 + 36 * i); rr = 0.92 * r if i % 2 == 0 else 0.37 * r
+                pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+            dr.polygon(pts, fill=WHITE)
+        def text(txt, s, x, ang, col=LETTER, scale=1):
+            t = text_img(txt, col)
+            if scale > 1: t = t.resize((t.width * scale, t.height * scale), Image.NEAREST)
+            t = t.rotate(ang, expand=True, fillcolor=255)
+            ox, oy = int(round(X(x) - t.width / 2)), int(round(S(s) - t.height / 2))
+            for yy in range(t.height):
+                for xx in range(t.width):
+                    p = t.getpixel((xx, yy))
+                    if p != 255 and 0 <= ox + xx < W and 0 <= oy + yy < H: tv.putpixel((ox + xx, oy + yy), p)
+        wb = lambda s: float(np.interp(s, [st[0] for st in FUS], [st[1] for st in FUS]))
+        if kind == 'spine':
+            dr.rectangle([X(-1.0), S(31.6), X(1.0), S(34.4)], outline=RED, width=2)     # hollow frame behind the cockpit
+            text('U.S. AIR FORCE', 39.3, 1.75, 90)        # right: reads nose-wards, letter tops to the centreline
+            text('U.S. AIR FORCE', 39.3, -1.75, -90)      # left: reads tail-wards
+            for sx in (1, -1): roundel(50.0, sx * 1.55, 1.7, True)
+            for sx in (1, -1):                            # front edge of the walkway outline, over the shoulder
+                line([(53.0, sx * 2.0), (53.0, sx * (wb(53.0) + 0.45))], 2)
+        elif kind == 'inner':                             # right side (mirrored): inner line, trailing edge, nacelle
+            ss = np.linspace(53.0, 93.5, 12)
+            line([(s, wb(s) + 0.45) for s in ss] + [(93.5, 10.2), (83.0, 10.2)])
+            line([(53.0, 3.9), (53.0, wb(53.0) + 0.45)])
+        elif kind == 'wingL':
+            roundel(87.5, -22.0, 2.8, False)
+        elif kind == 'wingR':
+            text('USAF', 87.5, 22.2, 90, scale=1)
+        pic.paste(tv.transpose(Image.TRANSPOSE), (u0, v0))
 
 
 # ------------------------------------------------------------------ nacelles, spikes, fins, wings
@@ -170,8 +286,10 @@ def surface(M, secs, col, **kw):
 def wings(M):
     def W(x, le, ch, t, h=0.0): return dict(s=x * U, le=(S0 - le) * U, chord=ch * U, h=h * U, t=t * U)
     # outer wing from inside the nacelle to the tip (slight negative camber droop at the tip)
+    f0 = len(M.F)
     surface(M, [W(NAC_X, 60.0, 36.5, 1.0), W(19.0, 70.5, 26.0, 0.8, -0.1), W(24.5, 80.5, 15.0, 0.5, -0.25),
                     W(27.8, 87.5, 6.5, 0.3, -0.35)], BODY, smooth=False)
+    mark(M, f0, 'wingL'); mark(M, f0, 'wingR')
 
 
 def fins(M, sx):
@@ -251,7 +369,7 @@ def build(outdir, name='SR71'):
     g.append(core.Gear('N', nose_gear(nz - GZ - 1.05), P(27.0, 0, nz), field=0x0A, neg=True))
     out = os.path.join(outdir, name + '.SH')
     import sr_flame
-    sr_flame.write_pic(os.path.join(outdir, '_SR71.PIC'), os.path.join(outdir, 'pic_preview.png'))
+    sr_flame.write_pic(os.path.join(outdir, '_SR71.PIC'), os.path.join(outdir, 'pic_preview.png'), bg=255, paint=paint_marks)
     r = core.build(os.path.join(REPO, 'SH', 'F86.SH'), out, M, g, [], pic_name='_sr71.PIC',
                    smooth_ok=lambda c: c not in (DUCT, GLASS, TYRE, FLAME, CORE, 185), grow=0x5000)
     fix_header(out)

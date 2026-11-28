@@ -114,10 +114,12 @@ def emit_flame(core, a, r, l, base):
     a.emit(bytes(4 * 16))      # 4 objects tracked
 
 
-def write_pic(path, png=None, bg=158):
-    """256x256 PIC (layout of _F86.PIC) holding the 3 flame frames; bg = body colour."""
+def write_pic(path, png=None, bg=158, paint=None):
+    """256x256 PIC (layout of _F86.PIC) holding the 3 flame frames; bg = body colour (255 = transparent / shaded
+    face colour); paint(im) adds other art (SR71_6 markings)."""
     from PIL import Image
     im = Image.new('P', (PIC_W, PIC_H), bg)
+    if paint: paint(im)
     for k, (u0, v0) in enumerate(FLAME_SLOTS):
         Fr = flame_frame(k)
         for r, row in enumerate(Fr):

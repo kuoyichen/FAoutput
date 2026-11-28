@@ -31,6 +31,7 @@ bsp.EPS = 0.6
 SAR = lambda k: b'\x66\xC1\xF8' + bytes([k])
 NEG = b'\x66\xF7\xD8'
 PART_HDR_PREFIX = bytes.fromhex('ffff00006a000800')        # + EXT (3 words) = 14 bytes before each part 82
+PROJ = None                                                # (region, vertex) -> (u, v) for ('proj', region, col) faces
 GLASS_UV = None                                            # (u, v, size) of a glass texture patch, or None = flat
 
 
@@ -50,13 +51,14 @@ def fbytes(ids, V, col, nrm, flat):
     return bytes(b)
 
 
-def tex_face(ids, V, nrm, uv):
+def tex_face(ids, V, nrm, uv, fl=0x64C, col=0):
+    """fl 0x64C col 0: unlit, PIC 0xFF texels transparent.  SR71_6 markings: fl 0x6FE col = body colour = the
+    F-14's own lit Gouraud textured body faces (F14.SH 0x2fe/0x6fe col 152): 0xFF texels show the shaded body."""
     P = np.array([V[i] for i in ids], float)
     nn = [int(round(nrm[0] * 32767)), int(round(nrm[2] * 32767)), int(round(nrm[1] * 32767))]
     cen = P.mean(0); pt = [int(round(cen[0])), int(round(cen[2])), int(round(cen[1]))]
-    fl = 0x64C
     if any(abs(x) > 127 for x in pt): fl &= ~0x200
-    b = bytearray(struct.pack('<BHH', 0xFC, fl, 0)) + struct.pack('<hhh', *nn)
+    b = bytearray(struct.pack('<BHH', 0xFC, fl, col)) + struct.pack('<hhh', *nn)
     b += struct.pack('<bbb', *pt) if fl & 0x200 else struct.pack('<hhh', *pt)
     b.append(len(ids)); b += b''.join(struct.pack('<H', i) for i in ids)
     b += b''.join(struct.pack('<HH', u, v) for u, v in uv)
@@ -151,6 +153,8 @@ class Tree:
     def face(s, a, f):
         col, flat = f.col
         if isinstance(col, tuple) and col[0] == 'tex': a.emit(tex_face(f.ids, s.V, f.n, col[1]))
+        elif isinstance(col, tuple) and col[0] == 'proj':          # ('proj', region, body colour): UV per vertex
+            a.emit(tex_face(f.ids, s.V, f.n, [PROJ(col[1], s.V[i]) for i in f.ids], 0x6FE, col[2]))
         else: a.emit(fbytes(f.ids, s.V, col, f.n, flat))
 
 
@@ -158,7 +162,8 @@ def mesh_faces(M, V, smooth_ok=lambda col: True):
     """Mesh -> bsp Faces with (col, flat); a smooth face stays smooth only if all its vertices carry one colour."""
     vcol = {}
     for ids, col, smooth, nrm in M.F:
-        for i in ids: vcol.setdefault(i, set()).add(col if not isinstance(col, tuple) else -1)
+        c_ = col[2] if isinstance(col, tuple) and col[0] == 'proj' else col
+        for i in ids: vcol.setdefault(i, set()).add(c_ if not isinstance(c_, tuple) else -1)
     faces = []
     for ids, col, smooth, nrm in M.F:
         P = [V[i] for i in ids]
@@ -253,6 +258,9 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     for f in faces:
         for i in f.ids:
             if not isinstance(f.col[0], tuple): vcol.setdefault(i, f.col[0])
+    for f in faces:                                             # vertices only on marking faces: body colour F6
+        if isinstance(f.col[0], tuple) and f.col[0][0] == 'proj':
+            for i in f.ids: vcol.setdefault(i, f.col[0][2])
 
     def add_vertex(p, i, j, t):
         V.append(tuple(int(round(x)) for x in p))
