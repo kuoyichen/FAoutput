@@ -87,7 +87,7 @@ def fuselage(M):
             i = f0 + j * K + k
             M.F[i] = (M.F[i][0], M.F[i][1], M.F[i][2], tuple(n))
     M.F[-1] = (M.F[-1][0], DUCT, False, M.F[-1][3])
-    mark(M, f0, 'spine'); mark(M, f0, 'chine'); mark(M, f0, 'inner')
+    mark(M, f0, 'spine'); mark(M, f0, 'inner')
 
 
 def canopy(M):
@@ -115,7 +115,6 @@ def canopy(M):
 # computed per vertex at emit time (sr_core.PROJ), so BSP splits keep them right.
 #        region: (s0, s1, x0, x1, px per ft, u0, v0, mirrored |x|)
 MREG = {'spine': (28.0, 56.0, -4.5, 4.5, 6, 0, 0, False),       # body top: frame, lettering, small insignia
-        'chine': (28.0, 51.0, -8.4, 8.4, 4, 0, 122, False),      # SR71_7: shoulder + chine top: lettering, insignia
         'inner': (51.0, 95.0, 3.9, 11.9, 3, 0, 58, True),        # inner wing / chine top: red walkway outline
         'wingL': (70.0, 97.0, -28.0, -18.9, 4, 140, 84, False),  # left outer wing: insignia
         'wingR': (70.0, 97.0, 18.9, 28.0, 4, 0, 196, False)}     # right outer wing: USAF
@@ -209,10 +208,10 @@ def paint_marks(pic):
             dr.rectangle([X(-1.0), S(31.6), X(1.0), S(34.4)], outline=RED, width=2)     # hollow frame behind the cockpit
             for sx in (1, -1):                            # front edge of the walkway outline, over the shoulder
                 line([(53.0, sx * 2.0), (53.0, sx * (wb(53.0) + 0.45))], 2)
-        elif kind == 'chine':                             # SR71_7 (Kuoyi): lettering + insignia down near the chine
-            text('U.S. AIR FORCE', 38.5, 6.3, 90)         # right: reads nose-wards, letter tops to the centreline
-            text('U.S. AIR FORCE', 38.5, -6.3, -90)       # left: reads tail-wards
-            for sx in (1, -1): roundel(48.3, sx * 6.3, 1.7, 90 * sx)
+            # SR71_8 (Kuoyi): lettering + insignia on the lowest edge of the round body, just above the shoulder
+            text('U.S. AIR FORCE', 39.0, 3.35, 90)        # right: reads nose-wards, letter tops to the centreline
+            text('U.S. AIR FORCE', 39.0, -3.35, -90)      # left: reads tail-wards
+            for sx in (1, -1): roundel(48.8, sx * 3.35, 1.6, 90 * sx)
         elif kind == 'inner':                             # right side (mirrored): inner line, trailing edge, nacelle
             ss = np.linspace(53.0, 93.5, 12)
             line([(s, wb(s) + 0.45) for s in ss] + [(93.5, 10.2), (83.0, 10.2)])
