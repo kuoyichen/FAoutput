@@ -26,10 +26,15 @@ S0 = 31.0                      # origin 31 ft aft of the nose tip (mid wing chor
 BODY, DUCT, NOZ, GLASS = 158, 159, 160, 74      # U2DR_2: black like the real U-2S (v1 156 looked grey)
 TYRE, STRUT = 158, 150
 GZ = -4.3                      # ground (wheel bottoms), ft
-PIC_NAME = '_U2DR.PIC'
+PIC_NAME = '_U2S.PIC'          # U2DR_3: own name; stock _u2dr.PIC is transparent (0xFF) where the hubs are -> hubs vanished
+LY = 63.0 / 61.8               # U2DR_3: stretch fore/aft so the overall length is exactly 63 ft (v2 measured 61.8)
+SINK = 1                       # U2DR_3: tyres pressed 1 unit (0.33 ft) into the ground so they look loaded
+POGO_BOW = 1.3                 # pogo leaf spring: axle this far (ft) ahead of the socket, curved, not straight
+HUBS = {'M': (8, 8, 32), 'T': (8, 8, 32), 'P': (48, 8, 32)}      # pogo hubs are orange like the real ones
 
 
 def P(s, x=0.0, z=0.0): return (x * U, (S0 - s) * U, z * U)
+def PG(s, x=0.0, z=0.0): return (x * U, (S0 - s) * U * LY, z * U)      # part positions in the stretched model
 
 
 # ------------------------------------------------------------------ fuselage
@@ -214,12 +219,21 @@ def gear_part(L, xs, kind, brace_dir):
 
 
 def pogo_part(L):
-    M = Mesh(); Lu = L * U
-    geo.strut(M, (0, 0, 0), (0, 0, -Lu), 1.2, STRUT)
-    geo.strut(M, (-0.3 * U, 0, -Lu), (0.3 * U, 0, -Lu), 1.0, STRUT)
+    """U2DR_3 (Kuoyi + photo): thin curved leaf spring (one unit wide, two-sided strip; black above, orange below)
+    bowing forward to the axle, two small wheels side by side with orange hubs."""
+    M = Mesh(); Lu = L * U; B = POGO_BOW * U; N = 6
+    pts = []
+    for k in range(N + 1):
+        t = k / N
+        pts.append((B * t * t, -Lu * t))                       # (y, z): vertical at the socket, curving forward
+    for k in range(N):
+        (y0, z0), (y1, z1) = pts[k], pts[k + 1]
+        tg = np.array([0, y1 - y0, z1 - z0]); nrm = np.cross([1.0, 0, 0], tg); nrm /= np.linalg.norm(nrm)
+        col = 159 if k < 4 else 182
+        geo.plate(M, [(0, y0, z0), (1, y0, z0), (1, y1, z1), (0, y1, z1)], tuple(nrm), col)
     wheels = []
-    for x in (-0.3, 0.3):
-        tyre_band(M, x * U, 0.0, -Lu, 'P'); wheels.append((x * U, 0.0, -Lu, 'P'))
+    for x in (-1.0, 2.0):                                    # SH units, either side of the strip (x 0..1)
+        tyre_band(M, x, B, -Lu, 'P'); wheels.append((x, B, -Lu, 'P'))
     M.F = [(f[0], f[1], False, *f[3:]) for f in M.F]
     return M, wheels
 
@@ -229,20 +243,21 @@ def write_pic(path, png=None, bg=BODY):
     from PIL import Image, ImageDraw
     W, H = 256, 64            # U2DR_2: FA PICs are always 256 wide (v1 64x64: hub texture not drawn)
     im = Image.new('P', (W, H), bg)
-    u0, v0, sz = core.HUB_UV
-    c = (sz - 1) / 2.0
-    for y in range(sz):
-        for x in range(sz):
-            dx, dy = x - c, y - c; rr = np.hypot(dx, dy); a = np.arctan2(dy, dx)
-            if rr > c + 0.3: col = 0xFF                                # transparent outside the tyre
-            elif rr > 0.72 * c: col = 159 if rr < c - 1.2 else 157     # tyre side wall, lighter lip
-            elif rr > 0.64 * c: col = 151                              # rim
-            elif rr < 0.16 * c: col = 147                              # hub cap
-            else:
-                k = (a / (2 * np.pi) * 5) % 1.0                        # 5 lightening holes
-                hole = abs(k - 0.5) < 0.17 and 0.30 * c < rr < 0.55 * c
-                col = 159 if hole else (149 if (k < 0.08 or k > 0.92) else 152)
-            im.putpixel((u0 + x, v0 + y), col)
+    for kind, (u0, v0, sz) in (('grey', HUBS['M']), ('orange', HUBS['P'])):
+        rim, hub, face, edge = (151, 147, 152, 149) if kind == 'grey' else (180, 185, 182, 184)
+        c = (sz - 1) / 2.0
+        for y in range(sz):
+            for x in range(sz):
+                dx, dy = x - c, y - c; rr = np.hypot(dx, dy); a = np.arctan2(dy, dx)
+                if rr > c + 0.3: col = 0xFF                                # transparent outside the tyre
+                elif rr > 0.72 * c: col = 159 if rr < c - 1.2 else 157     # tyre side wall, lighter lip
+                elif rr > 0.64 * c: col = rim
+                elif rr < 0.16 * c: col = hub
+                else:
+                    k = (a / (2 * np.pi) * 5) % 1.0                        # 5 lightening holes
+                    hole = abs(k - 0.5) < 0.17 and 0.30 * c < rr < 0.55 * c
+                    col = 159 if hole else (edge if (k < 0.08 or k > 0.92) else face)
+                im.putpixel((u0 + x, v0 + y), col)
     ref = open(os.path.join(REPO, 'PIC', '_F86.PIC'), 'rb').read()
     px = im.tobytes()
     po = 0x40; ps = W * H; rt = po + ps; pal = rt + 4 * H
@@ -291,9 +306,10 @@ def build(outdir, name='U2DR'):
     os.makedirs(outdir, exist_ok=True)
     core.WHEELS.clear()
     for k, (r, hw) in WHEELS_FT.items(): core.WHEELS[k] = (r * U, max(1, int(round(hw * U))))
-    core.HUB_UV = (8, 8, 32)
+    core.HUB_UV = dict(HUBS)
     M = Mesh()
     fuselage(M); canopy(M); intakes(M); wings(M); pods(M); tail(M)
+    M.V = [(x, y * LY, z) for x, y, z in M.V]
     dedupe(M); print('verts', len(M.V), 'faces', len(M.F))
     amb = hint_check(M)
     print('ambiguous normal hints (|cos| < 0.35):', len(amb), amb[:8])
@@ -302,20 +318,20 @@ def build(outdir, name='U2DR'):
     # main: pivot inside the belly at s 21, twin wheels; retracts forward (stock F-14 nose gear: +pitch)
     rM = WHEELS_FT['M'][0]; pz = -1.2
     Mm, wm = gear_part(pz - (GZ + rM), (-0.78, 0.78), 'M', -1)
-    G = core.Gear('M', Mm, P(21.0, 0, pz), field=0x0A, neg=False); G.wheels = wm; g.append(G)
+    G = core.Gear('M', Mm, PG(21.0, 0, pz), field=0x0A, neg=False); G.wheels = wm; g.append(G)
     rT = WHEELS_FT['T'][0]; pz = -1.2
     Mt, wt = gear_part(pz - (GZ + rT), (-0.42, 0.42), 'T', -1)
-    G = core.Gear('T', Mt, P(49.5, 0, pz), field=0x0A, neg=False); G.wheels = wt; g.append(G)
+    G = core.Gear('T', Mt, PG(49.5, 0, pz), field=0x0A, neg=False); G.wheels = wt; g.append(G)
     rP = WHEELS_FT['P'][0]
     for sx in (1, -1):
         hz = wing_at(POGO_X, 'h') - 0.62 * wing_at(POGO_X, 't') / 2 * 1.6 + 0.05     # wing underside
         Mp, wp = pogo_part(hz - (GZ + rP))
-        G = core.Gear('P' + 'RL'[sx < 0], Mp, P(31.6, sx * POGO_X, hz), var='POGO', anim=False); G.wheels = wp; g.append(G)
+        G = core.Gear('P' + 'RL'[sx < 0], Mp, PG(31.6, sx * POGO_X, hz), var='POGO', anim=False); G.wheels = wp; g.append(G)
     out = os.path.join(outdir, name + '.SH')
     write_pic(os.path.join(outdir, PIC_NAME), os.path.join(outdir, 'pic_preview.png'))
     core.build(os.path.join(REPO, 'SH', 'U2DR.SH'), out, M, g, [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
                smooth_ok=lambda c: c not in (DUCT, NOZ, GLASS, TYRE), grow=0x5000,
-               ground=int(round(GZ * U)))
+               ground=int(round(GZ * U)) + SINK)
     fix_header(out)
     return out
 
