@@ -380,7 +380,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             a.label('wheel_' + k)
             a.emit(struct.pack('<BBHH', 0x82, 0, len(wv), WBASE * 8))
             for v in wv: a.emit(struct.pack('<hhh', *v))
-            a.emit(wheel_faces(wv, WBASE))
+            a.emit(wheel_faces(wv, WBASE, HUB_UV[k] if isinstance(HUB_UV, dict) else HUB_UV))
             a.ret()
         while a.here() % 4: a.emit(b'\x00')
         a.label('SPIN_TBL'); a.emit(bytes(32 * 8))
@@ -428,7 +428,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
 import keystone
 KS = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
 WHEELS = {}                 # kind -> (radius, half width) in SH units; set by the aircraft script
-HUB_UV = (0, 0, 32)         # (u0, v0, size) of the round hub texture in the PIC (0xFF outside the circle)
+HUB_UV = (0, 0, 32)         # (u0, v0, size) or {kind: (u0, v0, size)} of the round hub texture in the PIC (0xFF outside the circle)
 REV_PER_S, VMAX = 2, 304    # f14_gear.py: 2 rev/s at 180 kts (304 ft/s), no spin above
 POGO_FT_S = 100             # pogo wheels drawn below ~60 kts
 NG = 8                      # hub disc = octagon
@@ -445,9 +445,9 @@ def wheel_verts(r, hw):
     return out
 
 
-def wheel_faces(wv, base):
+def wheel_faces(wv, base, hub=None):
     """outward hub disc on each side; UV = the octagon's corners on the hub texture (circle inscribed)."""
-    u0, v0, sz = HUB_UV; c = (sz - 1) / 2.0; Rt = c / np.cos(np.pi / NG)
+    u0, v0, sz = hub or HUB_UV; c = (sz - 1) / 2.0; Rt = c / np.cos(np.pi / NG)
     blk = bytearray(); V = {base + i: v for i, v in enumerate(wv)}
     for side, sgn in ((0, -1), (1, 1)):
         ids = list(range(side * NG, side * NG + NG))
