@@ -430,7 +430,7 @@ KS = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
 WHEELS = {}                 # kind -> (radius, half width) in SH units; set by the aircraft script
 HUB_UV = (0, 0, 32)         # (u0, v0, size) or {kind: (u0, v0, size)} of the round hub texture in the PIC (0xFF outside the circle)
 REV_PER_S, VMAX = 2, 304    # f14_gear.py: 2 rev/s at 180 kts (304 ft/s), no spin above
-POGO_FT_S = 100             # pogo wheels drawn below ~60 kts
+POGO_FT_S = 236             # pogo wheels drawn below 140 kts (Kuoyi, U2DR_7; was 100 ft/s ~60 kts)
 NG = 8                      # hub disc = octagon
 
 
