@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spy Planes</title>
+<meta name="description" content="FAshion release #15: two new spy planes for Fighters Anthology. SR-71 Blackbird with chines, F-14-style afterburner flames, red markings and USAF lettering; U-2S Dragon Lady with bicycle gear, spinning wheels and pogo wheels that drop at 140 kts. SH, PIC and PT files, no FA.EXE patch.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+iframe.gal{width:100%;max-width:330px;height:400px;border:1px solid var(--line);border-radius:12px;background:#0b0f13;display:block;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb">Spy Planes</span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker">Release #15 · Nov 29, 2026</div>
+  <h1 data-lang="en">Spy planes: <b>SR-71</b> and <b>U-2</b></h1>
+  <h1 data-lang="zh">偵察機：<b>SR-71</b> 和 <b>U-2</b></h1>
+  <p class="lead" data-lang="en">Two Cold War reconnaissance jets, built from scratch for FA as brand-new shapes rather than reskins. The SR-71 Blackbird flies with its long chines, twin nacelles and F-14-style afterburner flames. The U-2S Dragon Lady sits on its bicycle gear with spinning wheels, and its wing pogo wheels fall away on the take-off roll.</p>
+  <p class="lead" data-lang="zh">兩架冷戰時期的偵察機，都是為 FA 全新做的外形，不是換皮。SR-71 黑鳥有長長的邊條、兩具發動機艙和 F-14 風格的後燃器火焰。U-2S 龍女停在自行車式起落架上，輪子會轉，翼下的支撐輪（pogo）在起飛滑跑時掉落。</p>
+  <div class="dl">
+    <a class="btn ghost" href="#sr71">SR-71 Blackbird</a>
+    <a class="btn ghost" href="#u2">U-2S Dragon Lady</a>
+    <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
+  </div>
+  <figure><img src="img/spy/sr01.jpg" alt="SR-71 in full afterburner over the countryside." loading="lazy"><figcaption data-lang="en">SR-71 in full afterburner over the countryside.</figcaption><figcaption data-lang="zh">SR-71 全開後燃器飛過鄉間。</figcaption></figure>
+
+  <h2 id="sr71">SR-71 Blackbird</h2>
+  <p data-lang="en">A Mach 3 reconnaissance jet at FA's F-14 scale (about 107 ft long, 56 ft span). The shape is generated by a script: an ogive nose, chines that run straight back and flare into the nacelles, spike inlets, twin canted fins and F-14-style 3D gear. A texture adds the red walkway outline, the red frame behind the cockpit, "U.S. AIR FORCE" lettering, roundels and "USAF" on the right wing.</p>
+  <p data-lang="zh">FA 的 F-14 比例下的三倍音速偵察機（約 107 呎長、56 呎翼展）。外形由程式產生：尖拱形機鼻、筆直向後再擴張到發動機艙的邊條、錐形進氣口、兩片外傾的垂直尾翼，以及 F-14 風格的 3D 起落架。貼圖加上紅色走道外框、駕駛艙後的紅色框、「U.S. AIR FORCE」字樣、國徽和右翼的「USAF」。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/SR71.SH" download>⬇ SR71.SH</a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_SR71.PIC" download>⬇ _SR71.PIC</a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/SR71.PT" download>⬇ SR71.PT</a>
+    <span class="muted" style="font-size:13px">SR71.SH 36,352 B · _SR71.PIC 67,392 B · SR71.PT · FA 1.02f · <span data-lang="en">no FA.EXE patch</span><span data-lang="zh">不改 FA.EXE</span></span>
+  </div>
+  <div class="two">
+    <figure><img src="img/spy/sr02.jpg" alt="Climbing out over the sea on both afterburners." loading="lazy"><figcaption data-lang="en">Climbing out over the sea on both afterburners.</figcaption><figcaption data-lang="zh">兩具後燃器全開，從海面上爬升。</figcaption></figure>
+    <figure><img src="img/spy/sr03.jpg" alt="Take-off roll, seen from behind." loading="lazy"><figcaption data-lang="en">Take-off roll, seen from behind.</figcaption><figcaption data-lang="zh">起飛滑跑，從後方看。</figcaption></figure>
+    <figure><img src="img/spy/sr04.jpg" alt="Afterburner flames on the runway." loading="lazy"><figcaption data-lang="en">Afterburner flames on the runway.</figcaption><figcaption data-lang="zh">跑道上的後燃器火焰。</figcaption></figure>
+    <figure><img src="img/spy/sr05.jpg" alt="Parked by runway 2: chines, nacelles and lettering." loading="lazy"><figcaption data-lang="en">Parked by runway 2: chines, nacelles and lettering.</figcaption><figcaption data-lang="zh">停在 2 號跑道旁：邊條、發動機艙和字樣。</figcaption></figure>
+    <figure><img src="img/spy/sr06.jpg" alt="Lined up for take-off, flames lit." loading="lazy"><figcaption data-lang="en">Lined up for take-off, flames lit.</figcaption><figcaption data-lang="zh">對準跑道，點燃後燃器準備起飛。</figcaption></figure>
+    <figure><img src="img/spy/sr07.jpg" alt="Looking back over the spine at the nacelles and the red frame." loading="lazy"><figcaption data-lang="en">Looking back over the spine at the nacelles and the red frame.</figcaption><figcaption data-lang="zh">從機背往後看發動機艙和紅色框。</figcaption></figure>
+    <figure><img src="img/spy/sr08.jpg" alt="From above on the runway: the chine planform and the red walkway lines." loading="lazy"><figcaption data-lang="en">From above on the runway: the chine planform and the red walkway lines.</figcaption><figcaption data-lang="zh">從上方看停在跑道上：邊條的平面形狀和紅色走道線。</figcaption></figure>
+    <figure><img src="img/spy/sr09.jpg" alt="Taxiing with the afterburners lit." loading="lazy"><figcaption data-lang="en">Taxiing with the afterburners lit.</figcaption><figcaption data-lang="zh">點著後燃器滑行。</figcaption></figure>
+  </div>
+  <h3 data-lang="en">What is new in the SR-71</h3><h3 data-lang="zh">SR-71 的特色</h3>
+  <div class="flow">
+    <div data-lang="en"><b>Real chines.</b> The chine edge runs straight back from the nose and only flares near the nacelles, as on the real aircraft, and stays visible from every angle.</div>
+    <div data-lang="zh"><b>真正的邊條。</b>邊條從機鼻筆直向後，只在接近發動機艙時才擴張，跟真機一樣，從各個角度都看得到。</div>
+    <div data-lang="en"><b>Afterburner flames.</b> F-14-style animated flames (two crossed sheets, three frames, growing over 3 seconds) behind each nacelle.</div>
+    <div data-lang="zh"><b>後燃器火焰。</b>每具發動機艙後面都有 F-14 風格的動態火焰（兩片交叉、三格動畫、3 秒內變長）。</div>
+    <div data-lang="en"><b>Markings.</b> Red walkway outline and the hollow red frame behind the cockpit, "U.S. AIR FORCE", small roundels, a roundel on the left wing and "USAF" along the right wing's leading edge.</div>
+    <div data-lang="zh"><b>標誌。</b>紅色走道外框、駕駛艙後的紅色空心框、「U.S. AIR FORCE」、小國徽、左翼國徽，以及沿右翼前緣的「USAF」。</div>
+    <div data-lang="en"><b>Flight model.</b> SR71.PT gives a Mach 3.3 envelope with an 88,000 ft ceiling, 80,000 lb of fuel and 70,000 lb dry / 95,000 lb afterburner thrust (Kuoyi's tuning).</div>
+    <div data-lang="zh"><b>飛行模型。</b>SR71.PT 有 3.3 馬赫的包線、88,000 呎升限、80,000 磅燃油，推力 70,000 磅（不開後燃器）/ 95,000 磅（後燃器），是 Kuoyi 調過的數值。</div>
+  </div>
+  <iframe class="gal" src="sh_gallery.html?only=SR71&amp;embed=1" title="SR-71 in the SH gallery" loading="lazy"></iframe>
+
+  <h2 id="u2">U-2S Dragon Lady</h2>
+  <p data-lang="en">The high-altitude glider-winged spy plane, exactly 63 ft long with a 103 ft wing, at the same F-14 scale. It replaces the factory U-2 shape (U2DR.SH), so the game's own U-2 uses it. The body is black with a blunt rounded nose, the wing carries the two sensor pods, and it rests on bicycle gear: a main gear under the fuselage and a small tail gear, both retracting, with spinning textured wheels.</p>
+  <p data-lang="zh">高空長翼偵察機，同樣用 F-14 比例，機身剛好 63 呎、翼展 103 呎。它取代原廠的 U-2 外形（U2DR.SH），所以遊戲裡原本的 U-2 就會用這個新外形。黑色機身、圓鈍的機鼻、翼上兩個感測器莢艙，停在自行車式起落架上：機腹的主輪和小尾輪都會收放，輪子有貼圖而且會轉。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/U2DR.SH" download>⬇ U2DR.SH</a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_U2DR.PIC" download>⬇ _U2DR.PIC</a>
+    <span class="muted" style="font-size:13px">U2DR.SH 34,304 B · _U2DR.PIC 17,472 B · <span data-lang="en">uses the game's own U2.PT</span><span data-lang="zh">使用遊戲原本的 U2.PT</span> · <span data-lang="en">no FA.EXE patch</span><span data-lang="zh">不改 FA.EXE</span></span>
+  </div>
+  <div class="two">
+    <figure><img src="img/spy/u01.jpg" alt="On the runway: pogo wheels under the wings, tyres on the ground." loading="lazy"><figcaption data-lang="en">On the runway: pogo wheels under the wings, tyres on the ground.</figcaption><figcaption data-lang="zh">停在跑道上：翼下的 pogo 支撐輪，輪胎貼地。</figcaption></figure>
+    <figure><img src="img/spy/u03.jpg" alt="Parked by the hangar." loading="lazy"><figcaption data-lang="en">Parked by the hangar.</figcaption><figcaption data-lang="zh">停在機庫旁。</figcaption></figure>
+    <figure><img src="img/spy/u02.jpg" alt="From behind on the runway threshold." loading="lazy"><figcaption data-lang="en">From behind on the runway threshold.</figcaption><figcaption data-lang="zh">從後方看，停在跑道頭。</figcaption></figure>
+    <figure><img src="img/spy/u04.jpg" alt="Just airborne: pogos gone, gear still down." loading="lazy"><figcaption data-lang="en">Just airborne: pogos gone, gear still down.</figcaption><figcaption data-lang="zh">剛離地：pogo 已經掉落，起落架還放著。</figcaption></figure>
+  </div>
+  <figure><img src="img/spy/u05.jpg" alt="Overhead: the long straight wing." loading="lazy"><figcaption data-lang="en">Overhead: the long straight wing.</figcaption><figcaption data-lang="zh">從下方看：又長又直的機翼。</figcaption></figure>
+
+  <h3 data-lang="en">What is new in the U-2</h3><h3 data-lang="zh">U-2 的特色</h3>
+  <div class="flow">
+    <div data-lang="en"><b>Bicycle gear with spinning wheels.</b> Main and tail gear retract with FA's gear handle, and each wheel has a textured hub that spins with ground speed, the same way as on the new F-14.</div>
+    <div data-lang="zh"><b>會轉的自行車式起落架。</b>主輪和尾輪跟著 FA 的起落架開關收放，每個輪子都有會隨地速轉動的貼圖輪轂，做法跟新 F-14 一樣。</div>
+    <div data-lang="en"><b>Pogo wheels that drop.</b> Thin curved leaf-spring pogos hold up each wing on the ground. They are drawn only while the gear is down and you are slower than 140 kts, so they fall away during the take-off roll like the real ones.</div>
+    <div data-lang="zh"><b>會掉落的 pogo 支撐輪。</b>細長彎曲的板簧 pogo 在地面上撐住兩邊機翼。只有在起落架放下、速度低於 140 節時才會畫出來，所以起飛滑跑時就像真機一樣掉落。</div>
+    <div data-lang="en"><b>Right proportions.</b> Fuselage stretched to exactly 63 ft, rounded nose, slim tail, and wheels that sit on the runway.</div>
+    <div data-lang="zh"><b>正確的比例。</b>機身拉到剛好 63 呎、圓鈍的機鼻、細長的尾部，輪子確實貼在跑道上。</div>
+  </div>
+  <iframe class="gal" src="sh_gallery.html?only=U2DR&amp;embed=1" title="U-2 in the SH gallery" loading="lazy"></iframe>
+  <p class="muted" style="font-size:13px" data-lang="en">In-game screenshots from FA 1.02f with the released files, taken by Kuoyi.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">以上是 Kuoyi 用發布版檔案在 FA 1.02f 裡的實機截圖。</p>
+
+  <h2 data-lang="en">How it works</h2><h2 data-lang="zh">怎麼做到的</h2>
+  <p class="muted" data-lang="en">Everything happens in the shape and PT files. FA.EXE was not changed.</p>
+  <p class="muted" data-lang="zh">全部都在外形檔和 PT 檔裡完成，FA.EXE 完全沒有動。</p>
+  <div class="scroll"><table>
+    <thead><tr><th data-lang="en">Piece</th><th data-lang="zh">部分</th><th data-lang="en">How</th><th data-lang="zh">做法</th></tr></thead>
+    <tbody>
+      <tr><td data-lang="en">The shapes</td><td data-lang="zh">外形</td><td data-lang="en">Both are generated by Python scripts (cross-section stations in feet, scaled to 3.06 SH units per foot like the F-14) and written into a donor SH as a container, with their own draw-order tree.</td><td data-lang="zh">兩架都用 Python 程式產生（以呎為單位的截面站位，依 F-14 比例換成每呎 3.06 個 SH 單位），寫進一個原有的 SH 當容器，並有自己的繪製順序樹。</td></tr>
+      <tr><td data-lang="en">Face winding</td><td data-lang="zh">面的方向</td><td data-lang="en">FA culls a face by the order of its points, not by its stored normal. The SR-71 chines and the U-2 wheel hubs were invisible until their points were wound the way FA expects.</td><td data-lang="zh">FA 是依照點的順序來決定要不要畫一個面，不是看存的法向量。SR-71 的邊條和 U-2 的輪轂，都是把點的順序改成 FA 要的方向後才看得到。</td></tr>
+      <tr><td data-lang="en">Spinning wheels and pogos</td><td data-lang="zh">輪子轉動和 pogo</td><td data-lang="en">Small x86 blocks inside the shape read the aircraft's speed and gear state: one turns each wheel's hub, the other hides the pogos above 140 kts.</td><td data-lang="zh">外形裡的小段 x86 讀取飛機的速度和起落架狀態：一段轉動每個輪轂，另一段在 140 節以上把 pogo 藏起來。</td></tr>
+      <tr><td data-lang="en">Textures</td><td data-lang="zh">貼圖</td><td data-lang="en">Each shape has its own PIC (every FA PIC is 256 pixels wide). The SR-71 markings are mapped from a top view onto the lit black body.</td><td data-lang="zh">每個外形有自己的 PIC（FA 的 PIC 一律 256 像素寬）。SR-71 的標誌從上視圖投影到有光影的黑色機身上。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="install" data-lang="en">How to install</h2><h2 data-lang="zh">安裝方式</h2>
+  <ol class="steps" data-lang="en">
+    <li>Copy <code>SR71.SH</code>, <code>_SR71.PIC</code>, <code>U2DR.SH</code> and <code>_U2DR.PIC</code> to where your FA install loads add-on SH and PIC files, and <code>SR71.PT</code> to where it loads PT files. Keep a backup of the original U2DR.SH and _U2DR.PIC.</li>
+    <li>Pick the SR-71 ("SR-71") as your aircraft. Light the afterburner for the flames.</li>
+    <li>The U-2 needs nothing else: the game's own U-2 ("U-2R", U2.PT) already points to U2DR.SH.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>把 <code>SR71.SH</code>、<code>_SR71.PIC</code>、<code>U2DR.SH</code> 和 <code>_U2DR.PIC</code> 放到 FA 讀取外加 SH、PIC 檔的地方，<code>SR71.PT</code> 放到讀取 PT 檔的地方。原本的 U2DR.SH 和 _U2DR.PIC 請先備份。</li>
+    <li>選 SR-71（「SR-71」）當座機，開後燃器就有火焰。</li>
+    <li>U-2 不用再做什麼：遊戲原本的 U-2（「U-2R」，U2.PT）本來就指向 U2DR.SH。</li>
+  </ol>
+  <p class="muted" data-lang="en">The U-2 generator is in <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/u2">tools/shgen/u2</a>.</p>
+  <p class="muted" data-lang="zh">U-2 的產生程式在 <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/u2">tools/shgen/u2</a>。</p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁", "Spy Planes": "偵察機", "Release #15 · Nov 29, 2026": "發布 #15 · 2026 年 11 月 29 日", "no FA.EXE patch": "不改 FA.EXE" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
