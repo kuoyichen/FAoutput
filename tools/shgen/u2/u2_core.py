@@ -458,7 +458,9 @@ def wheel_faces(wv, base, hub=None):
         q = [base + i for i in ids]
         P = np.array([wv[i] for i in ids], float)
         n0 = np.cross(P[1] - P[0], P[2] - P[0])
-        if np.sign(n0[0]) != sgn: q, uv = q[::-1], uv[::-1]
+        # U2DR_5: FA winding = sum PxP points INWARD (bsp.Face, f14_nose.normal_point).  v1-v4 had it the other way,
+        # so FA culled each hub disc when it faced the eye (main wheels looked hollow)
+        if np.sign(n0[0]) == sgn: q, uv = q[::-1], uv[::-1]
         b = bytearray(tex_face(q, V, (sgn, 0, 0), uv))
         struct.pack_into('<H', b, 1, struct.unpack_from('<H', b, 1)[0] | 0x10)      # 0xFF = transparent
         blk += b

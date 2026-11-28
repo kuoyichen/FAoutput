@@ -225,7 +225,7 @@ def pogo_part(L):
     pts = []
     for k in range(N + 1):
         t = k / N
-        pts.append((B * t * t, -Lu * t))                       # (y, z): vertical at the socket, curving forward
+        pts.append((B * (np.sin(np.pi * t) + 0.2 * t), -Lu * t))   # U2DR_5: bulge faces forward (photo), axle 0.2 B ahead
     for k in range(N):
         (y0, z0), (y1, z1) = pts[k], pts[k + 1]
         tg = np.array([0, y1 - y0, z1 - z0]); nrm = np.cross([1.0, 0, 0], tg); nrm /= np.linalg.norm(nrm)
@@ -233,7 +233,7 @@ def pogo_part(L):
         geo.plate(M, [(0, y0, z0), (1, y0, z0), (1, y1, z1), (0, y1, z1)], tuple(nrm), col)
     wheels = []
     for x in (-1.0, 2.0):                                    # SH units, either side of the strip (x 0..1)
-        tyre_band(M, x, B, -Lu, 'P'); wheels.append((x, B, -Lu, 'P'))
+        tyre_band(M, x, 0.2 * B, -Lu, 'P'); wheels.append((x, 0.2 * B, -Lu, 'P'))
     M.F = [(f[0], f[1], False, *f[3:]) for f in M.F]
     return M, wheels
 
