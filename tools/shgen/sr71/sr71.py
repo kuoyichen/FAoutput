@@ -87,7 +87,7 @@ def fuselage(M):
             i = f0 + j * K + k
             M.F[i] = (M.F[i][0], M.F[i][1], M.F[i][2], tuple(n))
     M.F[-1] = (M.F[-1][0], DUCT, False, M.F[-1][3])
-    mark(M, f0, 'spine'); mark(M, f0, 'inner')
+    mark(M, f0, 'spine'); mark(M, f0, 'chine'); mark(M, f0, 'inner')
 
 
 def canopy(M):
@@ -115,6 +115,7 @@ def canopy(M):
 # computed per vertex at emit time (sr_core.PROJ), so BSP splits keep them right.
 #        region: (s0, s1, x0, x1, px per ft, u0, v0, mirrored |x|)
 MREG = {'spine': (28.0, 56.0, -4.5, 4.5, 6, 0, 0, False),       # body top: frame, lettering, small insignia
+        'chine': (28.0, 51.0, -8.4, 8.4, 4, 0, 122, False),      # SR71_7: shoulder + chine top: lettering, insignia
         'inner': (51.0, 95.0, 3.9, 11.9, 3, 0, 58, True),        # inner wing / chine top: red walkway outline
         'wingL': (70.0, 97.0, -28.0, -18.9, 4, 140, 84, False),  # left outer wing: insignia
         'wingR': (70.0, 97.0, 18.9, 28.0, 4, 0, 196, False)}     # right outer wing: USAF
@@ -180,20 +181,19 @@ def paint_marks(pic):
         tv = Image.new('P', (W, H), 255); dr = ImageDraw.Draw(tv)
         X = lambda x: (x - x0) * k; S = lambda s: (s - s0) * k
         def line(pts, w=1, c=RED): dr.line([(X(x), S(s)) for s, x in pts], fill=c, width=w)
-        def roundel(s, x, d, along_s):
-            r = d / 2 * k; cx, cy = X(x), S(s); bl, bw = 1.0 * d * k, 0.32 * d * k   # bar length past the circle, width
-            if along_s:
-                dr.rectangle([cx - bw / 2, cy - r - bl / 2, cx + bw / 2, cy + r + bl / 2], fill=WHITE)
-                dr.line([(cx, cy - r - bl / 2), (cx, cy + r + bl / 2)], fill=161)
-            else:
-                dr.rectangle([cx - r - bl / 2, cy - bw / 2, cx + r + bl / 2, cy + bw / 2], fill=WHITE)
-                dr.line([(cx - r - bl / 2, cy), (cx + r + bl / 2, cy)], fill=161)
+        def roundel(s, x, d, a):
+            """a = bar direction, degrees counter-clockwise on the top view (0 = along +x); the star points to the
+            bar normal 90 degrees further."""
+            r = d / 2 * k; cx, cy = X(x), S(s); hl, hw = r + 0.5 * d * k, 0.16 * d * k
+            t = math.radians(a); b = (math.cos(t), -math.sin(t)); up = (-math.sin(t), -math.cos(t))
+            P_ = lambda i, j: (cx + i * b[0] + j * up[0], cy + i * b[1] + j * up[1])
+            dr.polygon([P_(-hl, -hw), P_(hl, -hw), P_(hl, hw), P_(-hl, hw)], fill=WHITE)
+            dr.line([P_(-hl, 0), P_(hl, 0)], fill=161)
             dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=BLUE)
-            rot = 0 if not along_s else (-90 if x > 0 else 90)          # star points away from... the reader
             pts = []
             for i in range(10):
-                a = math.radians(rot - 90 + 36 * i); rr = 0.92 * r if i % 2 == 0 else 0.37 * r
-                pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+                rr = 0.92 * r if i % 2 == 0 else 0.37 * r; q = math.radians(36 * i)
+                pts.append(P_(rr * math.sin(q), rr * math.cos(q)))
             dr.polygon(pts, fill=WHITE)
         def text(txt, s, x, ang, col=LETTER, scale=1):
             t = text_img(txt, col)
@@ -207,17 +207,18 @@ def paint_marks(pic):
         wb = lambda s: float(np.interp(s, [st[0] for st in FUS], [st[1] for st in FUS]))
         if kind == 'spine':
             dr.rectangle([X(-1.0), S(31.6), X(1.0), S(34.4)], outline=RED, width=2)     # hollow frame behind the cockpit
-            text('U.S. AIR FORCE', 39.3, 1.75, 90)        # right: reads nose-wards, letter tops to the centreline
-            text('U.S. AIR FORCE', 39.3, -1.75, -90)      # left: reads tail-wards
-            for sx in (1, -1): roundel(50.0, sx * 1.55, 1.7, True)
             for sx in (1, -1):                            # front edge of the walkway outline, over the shoulder
                 line([(53.0, sx * 2.0), (53.0, sx * (wb(53.0) + 0.45))], 2)
+        elif kind == 'chine':                             # SR71_7 (Kuoyi): lettering + insignia down near the chine
+            text('U.S. AIR FORCE', 38.5, 6.3, 90)         # right: reads nose-wards, letter tops to the centreline
+            text('U.S. AIR FORCE', 38.5, -6.3, -90)       # left: reads tail-wards
+            for sx in (1, -1): roundel(48.3, sx * 6.3, 1.7, 90 * sx)
         elif kind == 'inner':                             # right side (mirrored): inner line, trailing edge, nacelle
             ss = np.linspace(53.0, 93.5, 12)
             line([(s, wb(s) + 0.45) for s in ss] + [(93.5, 10.2), (83.0, 10.2)])
             line([(53.0, 3.9), (53.0, wb(53.0) + 0.45)])
         elif kind == 'wingL':
-            roundel(87.5, -22.0, 2.8, False)
+            roundel(87.0, -22.0, 2.8, math.degrees(math.atan2(80.5 - 70.5, 24.5 - 19.0)))   # SR71_7: bars along the LE
         elif kind == 'wingR':
             text('USAF', 87.5, 22.2, 90, scale=1)
         pic.paste(tv.transpose(Image.TRANSPOSE), (u0, v0))
