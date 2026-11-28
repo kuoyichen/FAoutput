@@ -26,6 +26,7 @@ S0 = 31.0                      # origin 31 ft aft of the nose tip (mid wing chor
 BODY, DUCT, NOZ, GLASS = 158, 159, 160, 74      # U2DR_2: black like the real U-2S (v1 156 looked grey)
 TYRE, STRUT = 158, 150
 GZ = -5.0                      # ground (wheel bottoms), ft; U2DR_4: longer gear (was -4.3)
+GEAR_DROP = 1.5                # U2DR_6: v5 in game the main + tail wheels hung above the runway -> reach 1.5 ft lower
 PIC_NAME = '_U2S.PIC'          # U2DR_3: own name; stock _u2dr.PIC is transparent (0xFF) where the hubs are -> hubs vanished
 LY = 63.0 / 61.8               # U2DR_3: stretch fore/aft so the overall length is exactly 63 ft (v2 measured 61.8)
 SINK = 1                       # U2DR_3: tyres pressed 1 unit (0.33 ft) into the ground so they look loaded
@@ -191,7 +192,7 @@ def tail(M):
 
 
 # ------------------------------------------------------------------ gear (parts; pivot at the part origin)
-WHEELS_FT = {'M': (1.55, 0.42), 'T': (0.78, 0.26), 'P': (0.58, 0.22)}       # U2DR_4: bigger main/tail       # radius, half width
+WHEELS_FT = {'M': (1.55, 0.42), 'T': (1.05, 0.3), 'P': (0.58, 0.22)}       # U2DR_4: bigger main/tail       # radius, half width
 
 
 def tyre_band(M, cx, cy, cz, kind):
@@ -317,13 +318,13 @@ def build(outdir, name='U2DR'):
     g = []
     # main: pivot inside the belly at s 21, twin wheels; retracts forward (stock F-14 nose gear: +pitch)
     rM = WHEELS_FT['M'][0]; pz = -1.2
-    Mm, wm = gear_part(pz - (GZ + rM), (-0.78, 0.78), 'M', -1)
+    Mm, wm = gear_part(pz - (GZ - GEAR_DROP + rM), (-0.78, 0.78), 'M', -1)
     # U2DR_4 test switch: GEAR_STATIC=1 draws main/tail gear like the pogos (no retract animation, no patched C4 parent)
     st = os.environ.get('GEAR_STATIC') == '1'
     kw = dict(var='GEARDOWN', anim=False) if st else dict(field=0x0A, neg=False)
     G = core.Gear('M', Mm, PG(21.0, 0, pz), **kw); G.wheels = wm; g.append(G)
     rT = WHEELS_FT['T'][0]; pz = -1.2
-    Mt, wt = gear_part(pz - (GZ + rT), (-0.42, 0.42), 'T', -1)
+    Mt, wt = gear_part(pz - (GZ - GEAR_DROP + rT), (-0.42, 0.42), 'T', -1)
     G = core.Gear('T', Mt, PG(49.5, 0, pz), **kw); G.wheels = wt; g.append(G)
     rP = WHEELS_FT['P'][0]
     for sx in (1, -1):
