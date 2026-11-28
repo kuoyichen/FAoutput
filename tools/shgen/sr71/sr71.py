@@ -117,7 +117,7 @@ def canopy(M):
 MREG = {'spine': (28.0, 56.0, -4.5, 4.5, 6, 0, 0, False),       # body top: frame, lettering, small insignia
         'inner': (51.0, 95.0, 3.9, 11.9, 3, 0, 58, True),        # inner wing / chine top: red walkway outline
         'wingL': (70.0, 97.0, -28.0, -18.9, 4, 140, 84, False),  # left outer wing: insignia
-        'wingR': (70.0, 97.0, 18.9, 28.0, 4, 0, 196, False)}     # right outer wing: USAF
+        'wingR': (70.0, 97.0, 18.9, 28.0, 6, 0, 196, False)}     # SR71_9: 6 px/ft for the slanted USAF     # right outer wing: USAF
 RED, BLUE, WHITE, LETTER = 178, 170, 144, 147
 
 
@@ -219,7 +219,7 @@ def paint_marks(pic):
         elif kind == 'wingL':
             roundel(87.0, -22.0, 2.8, math.degrees(math.atan2(80.5 - 70.5, 24.5 - 19.0)))   # SR71_7: bars along the LE
         elif kind == 'wingR':
-            text('USAF', 87.5, 22.2, 90, scale=1)
+            text('USAF', 87.5, 22.2, 180 - math.degrees(math.atan2(80.5 - 70.5, 24.5 - 19.0)), scale=2)   # SR71_9: along the LE
         pic.paste(tv.transpose(Image.TRANSPOSE), (u0, v0))
 
 
