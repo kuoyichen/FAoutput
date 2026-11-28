@@ -23,7 +23,7 @@ from mesh import Mesh
 
 U = 3.06                       # SH units per foot (F-14: 192 units / 62.7 ft)
 S0 = 31.0                      # origin 31 ft aft of the nose tip (mid wing chord)
-BODY, DUCT, NOZ, GLASS = 156, 159, 160, 74
+BODY, DUCT, NOZ, GLASS = 158, 159, 160, 74      # U2DR_2: black like the real U-2S (v1 156 looked grey)
 TYRE, STRUT = 158, 150
 GZ = -4.3                      # ground (wheel bottoms), ft
 PIC_NAME = '_U2DR.PIC'
@@ -34,9 +34,12 @@ def P(s, x=0.0, z=0.0): return (x * U, (S0 - s) * U, z * U)
 
 # ------------------------------------------------------------------ fuselage
 #      s     w      zt     zb
-FUS = [(1.2, 0.42, 0.30, -0.40),
-       (4.0, 1.10, 0.95, -1.05),
-       (8.0, 1.70, 1.55, -1.70),
+# U2DR_2 (Kuoyi + photos): blunt rounded nose, not a point: big tip radius, almost cylindrical nose barrel
+FUS = [(0.25, 0.55, 0.45, -0.55),
+       (0.9, 0.95, 0.85, -0.95),
+       (2.0, 1.28, 1.17, -1.30),
+       (4.0, 1.55, 1.42, -1.60),
+       (8.0, 1.80, 1.62, -1.85),
        (12.0, 2.10, 1.95, -2.15),
        (17.0, 2.45, 2.30, -2.45),
        (22.0, 2.62, 2.50, -2.58),
@@ -73,7 +76,7 @@ def edge_hints(M, f0, rings):
 def fuselage(M):
     rings = [geo.ring_pts((S0 - s) * U, w * U, zt * U, zb * U, None, K_FUS, 2.3) for s, w, zt, zb in FUS]
     f0 = len(M.F)
-    geo.loft(M, rings, BODY, True, P(0.0, 0.0, -0.05), 'cap')
+    geo.loft(M, rings, BODY, True, P(0.0, 0.0, -0.05), 'cap')   # tip 0.25 ft ahead of a 1.1 ft ring = round
     edge_hints(M, f0, rings)
     M.F[-1] = (M.F[-1][0], NOZ, False, M.F[-1][3])             # exhaust
     # lighter exhaust ring just inside the end
@@ -224,7 +227,7 @@ def pogo_part(L):
 # ------------------------------------------------------------------ PIC (hub texture only)
 def write_pic(path, png=None, bg=BODY):
     from PIL import Image, ImageDraw
-    W = H = 64
+    W, H = 256, 64            # U2DR_2: FA PICs are always 256 wide (v1 64x64: hub texture not drawn)
     im = Image.new('P', (W, H), bg)
     u0, v0, sz = core.HUB_UV
     c = (sz - 1) / 2.0
