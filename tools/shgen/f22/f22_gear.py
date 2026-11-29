@@ -228,3 +228,41 @@ def add_gear(d, pb):
     out = bytearray(out); out[code2['ro']:code2['ro'] + code2['vs']] = c2
     print(f'gear: {L} bytes')
     return out
+
+
+# --- main-gear draw order (ATF_5) -------------------------------------------------------------------------------
+# Stock chain: F0 0x2E10 (gearDown? pitch L -> C4 0x2E40) -> C4 L -> F0 0x2E5D (pitch R -> C4 0x2E90) -> C4 R ->
+# 0x2EAD.  L is always drawn before R, so from the left the right gear shows through the left one (Kuoyi, ATF_4).
+# New: both C4s are copied (each + 1E) into the dead bytes of old part 0x30AC after its trampoline, the two F0s write
+# their pitch into the copies, the L F0 goes straight on to the R F0, and the R F0 continues at a stub
+#   06 node on x = 0 (eye x >= 0: L then R, else R then L) ; 38 -> 0x2EAD
+ORDER_F0 = {'L': (0x2E10, 0x2E40, 0x2E5D), 'R': (0x2E5D, 0x2E90, None)}   # F0, its C4, new push (None = stub)
+ORDER_AT, ORDER_END, ORDER_CONT = 0x30BC, 0x310A, 0x2EAD
+
+
+def gear_order(d):
+    d = bytearray(d)
+    pe, secs, code, c = code_of(d)
+    va = code['va']
+    assert c[OLD['R']:OLD['R'] + 3] == b'\xf0\x00\x68'
+    CL, CR = ORDER_AT, ORDER_AT + 17
+    STUB = ORDER_AT + 34
+    copies = {'L': CL, 'R': CR}
+    for side, (f0, c4at, nxt) in ORDER_F0.items():
+        assert c[c4at] == 0xC4 and c[f0] == 0xF0
+        tgt = c4at + 16 + struct.unpack_from('<h', c, c4at + 14)[0]
+        cp = copies[side]
+        c[cp:cp + 16] = c[c4at:c4at + 14] + struct.pack('<h', tgt - (cp + 16)); c[cp + 16] = 0x1E
+        # call next; pop ebx; add ebx, imm32 (ebx = C4 + 2)
+        k = bytes(c[f0:c4at]).find(b'\x5b\x81\xc3'); assert k > 0
+        call_end = f0 + k                                   # address the call pushed (= pop ebx target)
+        assert struct.unpack_from('<i', c, f0 + k + 3)[0] == c4at + 2 - call_end
+        struct.pack_into('<i', c, f0 + k + 3, cp + 2 - call_end)
+        p = bytes(c[f0:c4at]).find(b'\x68' + struct.pack('<I', va + c4at)); assert p > 0
+        struct.pack_into('<I', c, f0 + p + 1, va + (nxt if nxt is not None else STUB))
+    st = node(STUB, (16384, 0, 0), (0, 0, 0), CL, CR)
+    st += b'\x38' + struct.pack('<h', ORDER_CONT - (STUB + 18 + 3))
+    c[STUB:STUB + len(st)] = st
+    assert STUB + len(st) <= ORDER_END
+    out = bytearray(d); out[code['ro']:code['ro'] + code['vs']] = c
+    return bytes(out)

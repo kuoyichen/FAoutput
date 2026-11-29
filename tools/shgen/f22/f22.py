@@ -19,6 +19,7 @@ def build(src, pb):
     d = f22_gear.add_gear(d, pb)
     d = f22_ab.add_ab(d, pb)
     d = f22_stores.make(d)
+    d = f22_gear.gear_order(d)
     pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
