@@ -669,6 +669,7 @@ def add_flap_redraw(d):
 
 FLAP_PARTS = (0x3CC8, 0x3D1D, 0x3D8B, 0x3DE0)     # R lowered, R raised, L lowered, L raised (82 + 2 faces + 1E)
 FLAP_SLOT = 800
+FLAP_BOX = {}
 
 
 def add_thick_flaps(d):
@@ -685,14 +686,17 @@ def add_thick_flaps(d):
         hinge = sorted(V, key=lambda v: -v[1])[:2]; te = [v for v in V if v not in hinge]
         hinge.sort(key=lambda v: abs(v[0])); te.sort(key=lambda v: abs(v[0]))
         h0, h1 = [(v[0], v[2], v[1]) for v in hinge]; t0, t1 = [(v[0], v[2], v[1]) for v in te]
-        k0, k1 = (h0[0], h0[1] + 1, h0[2]), (h1[0], h1[1] + 1, h1[2])
-        pts = [h0, h1, k0, k1, t0, t1]; slot = FLAP_SLOT + 6 * k
+        # F35A_14: a 1 ft slab (top = the wing top at the hinge and along the outer wing's trailing edge, -5)
+        up1 = lambda p: (p[0], p[1] + 1, p[2])
+        k0, k1, m0, m1 = up1(h0), up1(h1), up1(t0), up1(t1)
+        pts = [h0, h1, k0, k1, t0, t1, m0, m1]; slot = FLAP_SLOT + 8 * k
+        FLAP_BOX[o] = (tuple(min(p[j] for p in pts) for j in (0, 2, 1)), tuple(max(p[j] for p in pts) for j in (0, 2, 1)))
         at = tail + len(blk)
         hooks.append((o, at))
-        cen = [sum(p[j] for p in pts) / 6 for j in range(3)]
-        b = struct.pack('<BBHH', 0x82, 0, 6, slot * 8) + b''.join(struct.pack('<hhh', x, f, u) for x, u, f in pts)
-        for P, col in (([k0, k1, t1, t0], 155), ([h0, h1, t1, t0], 153), ([h0, h1, k1, k0], 156),
-                       ([h0, k0, t0], 156), ([h1, k1, t1], 156)):
+        cen = [sum(p[j] for p in pts) / len(pts) for j in range(3)]
+        b = struct.pack('<BBHH', 0x82, 0, len(pts), slot * 8) + b''.join(struct.pack('<hhh', x, f, u) for x, u, f in pts)
+        for P, col in (([k0, k1, m1, m0], 155), ([h0, h1, t1, t0], 153), ([h0, h1, k1, k0], 156),
+                       ([t0, t1, m1, m0], 156), ([h0, k0, m0, t0], 156), ([h1, k1, m1, t1], 156)):
             n = poly_dir(P); fc = [sum(p[j] for p in P) / len(P) for j in range(3)]
             dv = (fc[0] - cen[0], fc[2] - cen[2], fc[1] - cen[1])
             if sum(n[j] * dv[j] for j in range(3)) > 0: P = P[::-1]
@@ -777,7 +781,7 @@ def add_gear(d, pb):
     return out
 
 
-def build(src_bytes, grow=0x3000, pic=None):
+def build(src_bytes, grow=0x6000, pic=None):
     from f18g_growler import grow_vas
     from f35_imports import add_imports
     d = bytearray(src_bytes)
@@ -909,7 +913,6 @@ def build(src_bytes, grow=0x3000, pic=None):
     # 5. rounded dorsal hump replacing the flat top
     if pic is not None: back_texture(pic)
     out = add_hump(out, orig, textured=pic is not None)
-    if pic is not None: out = add_flap_redraw(out)
     if pic is not None: out = add_thick_flaps(out)
     if pic is not None:
         import f35_bay_ab as BA
@@ -925,6 +928,18 @@ def build(src_bytes, grow=0x3000, pic=None):
         out = BA.add_ab(out, pic, free_areas(c, pic, [(41, 61)] * 3))
         # 8. 3D gear, spinning wheels, gear doors
         out = add_gear(out, pic)
+        # 9. F35A_14: a fresh painter tree for the whole main LOD (the Yak tree no longer fits the shape)
+        import f35_order as FO
+        pe, secs, code, c = code_of(out)
+        bay = next(p for p in range(0x3000, 0x3400) if c[p] == 0x12 and c[p + 1] == 0 and
+                   c[p + 4 + struct.unpack_from('<h', c, p + 2)[0]] == 0xF0)
+        boxes = {('unit', 0x33D3): ((7, -21, -21.5), (16, -3, -14.5)),          # right main leg (x, fwd, up)
+                 ('unit', 0x3420): ((-16, -21, -21.5), (-7, -3, -14.5)),        # left main leg
+                 ('unit', 0x3470): ((-4, 57, -21.5), (4, 69, -12.5)),           # nose leg
+                 ('call', bay + 4 + struct.unpack_from('<h', c, bay + 2)[0]): ((-6, 9, -22), (7, 51, -13.5))}
+        for (s_, e_), o in zip(FO.FLAP_UNITS, (0x3D1D, 0x3CC8, 0x3DE0, 0x3D8B)):
+            boxes[('unit', s_)] = FLAP_BOX[o]
+        out = FO.add_order(out, boxes, code_of)
     pe, secs, code, c2 = code_of(out)
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
