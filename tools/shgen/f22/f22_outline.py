@@ -9,6 +9,11 @@ Production changes (vs YF-22) applied as vertex warps in every LOD (absolute-coo
       tip LE -24 -> -35, tip TE -37 -> -51
   4. dorsal speed brake (YF-22 only) never opens: _PLbrake F0 pushes retargeted to the closed branch
   5. wingtip contrail points (CE) and F2 bbox x follow the new tips
+  6. (ATF_2) canopy lower and smaller: glass centreline peak up 15 -> 12 (real F-22 side profile), rear
+     canopy/spine at fwd 51..57 1-3 units lower, sill and windscreen base unchanged; all LODs
+  7. (ATF_2) stock nose seams: vertex (+-5, 80, 5) sits on the long nose-side edge (+-5,99,0)-(+-5,68,8) of
+     faces 0x1444 / 0x1202 (T-junction -> thin crack).  The two small faces that used it are merged into one
+     triangle on that edge (0xF6B / 0xF45 take the far vertex, 0x11B4 / 0x1188 are skipped).
 Normals / plane points of moved faces are recomputed with sh_renormal.
 Usage: python3 f22_outline.py F22.SH out.SH
 """
@@ -26,8 +31,17 @@ BRAKE_PUSH = [(0x256d, 0x3584, 0x3595), (0x4267, 0x527e, 0x528f)]   # F0, open-b
 def sgn(v): return -1 if v < 0 else 1
 
 
+# canopy (ATF_2): (fwd, up) -> new up for |x| <= 5, fwd 48..84 (main LOD keys, then LOD2 / LOD3 keys)
+CANOPY = {(74, 11): 10, (73, 11): 9, (70, 13): 11, (67, 15): 12, (61, 15): 12, (57, 14): 11, (55, 13): 11,
+          (51, 12): 10, (52, 11): 9,
+          (70, 15): 12, (63, 13): 11, (76, 11): 10, (53, 11): 10}
+NOSE_TJ = [(0xF6B, 1, 25, 46, 0x11B4), (0xF45, 2, 23, 35, 0x1188)]   # face, index slot, old vertex, new, face to skip
+
+
 def warp(x, f, u):
     ax = abs(x)
+    if ax <= 5 and 48 <= f <= 84 and (f, u) in CANOPY:
+        u = CANOPY[(f, u)]
     if ax > 17 and -41 <= f <= 40 and -6 <= u <= 3:                       # wing
         x = sgn(x) * round(17 + (ax - 17) * K_WING)
     elif ax >= 13 and u >= 8 and f < 0:                                    # vertical tail
@@ -61,6 +75,11 @@ def build(d):
         for i in range(n):
             p = o + 6 + 6 * i
             struct.pack_into('<3h', c, p, *warp(*struct.unpack_from('<3h', c, p)))
+    for fo, k, old, new, skip in NOSE_TJ:
+        assert c[fo] == 0xFC and c[fo + 1:fo + 3] == b'\x63\x02' and c[fo + 14] == 3 and c[fo + 15 + k] == old
+        c[fo + 15 + k] = new
+        assert c[skip] == 0xFC and c[skip + 14] == 3 and old in bytes(c[skip + 15:skip + 18])
+        c[skip:skip + 18] = b'\x38' + struct.pack('<h', 15) + b'\x1e' * 15
     for f0, old, new in BRAKE_PUSH:
         q = bytes(c[f0:f0 + 40]).find(b'\x68' + struct.pack('<I', old)); assert q > 0
         struct.pack_into('<I', c, f0 + q + 1, new)
