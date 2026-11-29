@@ -608,8 +608,9 @@ def build(d, static=False, debug=False):
     HOOK = None
     if c[ROOT] == 0x12 and c[ROOT+1] == 0:            # root already hooked by an earlier edit (e.g. the F-14N nose):
         HOOK = ROOT; ROOT = ROOT + 4 + struct.unpack_from('<h', c, ROOT+2)[0]   # the real root node is its target
-    assert c[ROOT] in (0x06, 0x0C, 0x0E, 0x10) and c[ROOT+1] == 0, 'root is not a plane node'
-    NL = 18 if c[ROOT] == 0x06 else 14                # 06 = 3D plane (18 B); 0C/0E/10 = 2D planes (14 B, F18C/E/T)
+    assert c[ROOT] in (0x06, 0x0C, 0x0E, 0x10, 0x6C) and c[ROOT+1] == 0, 'root is not a plane node'
+    # 06 = 3D plane (18 B); 0C/0E/10 = 2D planes (14 B, F18C/E/T); 6C = eye-component test (10 B, F-22)
+    NL = {0x06: 18, 0x6C: 10}.get(c[ROOT], 14)
     tail = bytes(c).find(SIG)
     thunk_old = find_thunk(c, tail)
 

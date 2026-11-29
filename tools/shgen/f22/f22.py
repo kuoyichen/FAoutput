@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""F-22 production build: outline (f22_outline) -> grow CODE -> 3D gear (f22_gear) [-> AB flame, stores].
+"""F-22 production build: outline (f22_outline) -> grow CODE -> 3D gear (f22_gear) -> AB flame (f22_ab) -> underwing stores (f22_stores).
 Usage: python3 f22.py F22.SH _F22.PIC out.SH out.PIC
 """
 import os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
-import f22_outline, f22_gear, f22_ab
+import f22_outline, f22_gear, f22_ab, f22_stores
 from f18g_growler import grow_vas
 from sh_subdivide import pe_sections
 
@@ -18,6 +18,7 @@ def build(src, pb):
     d = grow_vas(d, GROW)
     d = f22_gear.add_gear(d, pb)
     d = f22_ab.add_ab(d, pb)
+    d = f22_stores.make(d)
     pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
