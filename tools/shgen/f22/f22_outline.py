@@ -32,15 +32,21 @@ def sgn(v): return -1 if v < 0 else 1
 
 
 # canopy (ATF_3): (fwd, up) -> new up for |x| <= 5, fwd 48..84 (main LOD keys, then LOD2 / LOD3 keys).
-# Peak 15 -> 14 (ATF_2 had 12, Kuoyi: two units higher), rear canopy / spine start 12 -> 9.
-CANOPY = {(74, 11): 10, (73, 11): 10, (70, 13): 12, (67, 15): 14, (61, 15): 14, (57, 14): 11, (55, 13): 11,
+# Peak 15 -> 13 (ATF_2 12, ATF_3 14, Kuoyi on ATF_3: one lower), rear canopy / spine start 12 -> 9.
+CANOPY = {(74, 11): 10, (73, 11): 10, (70, 13): 12, (67, 15): 13, (61, 15): 13, (57, 14): 11, (55, 13): 11,
           (51, 12): 9, (52, 11): 8,
-          (70, 15): 14, (63, 13): 12, (76, 11): 10, (53, 11): 9}
+          (70, 15): 13, (63, 13): 12, (76, 11): 10, (53, 11): 9}
 # exact-coordinate moves (x, fwd, up): spine ridge lowered to the real profile (main, LOD2, LOD3); nose-tip top
 # verts (+-2,106,1) sat 0.7 above the edge tip-(3,98,2) / tip-(-4,98,2) of side faces 0x1F45 / 0x2790 -> a
 # sliver hole (Kuoyi's "nose crack").  Made exactly collinear: (+-4,97,2) and midpoint (+-2,107,0).
 MOVE = {(0, 27, 8): (0, 27, 6), (0, 30, 7): (0, 30, 5), (0, 40, 8): (0, 40, 6),
         (2, 106, 1): (2, 107, 0), (-2, 106, 1): (-2, 107, 0), (3, 98, 2): (4, 97, 2), (-4, 98, 2): (-4, 97, 2)}
+# main-LOD vertex overrides (buffer index -> x, fwd, up): wing-root diagonal cracks.  The fuselage top faces
+# meet the wing-root strip along (18,34,1)-(14,-11,4) [right] / (-19,33,1)-(-15,-11,5) [left], but the inboard
+# side of each seam bends through (15,-3,4) / (-15,-2,4), 0.6-0.8 above the straight edge -> a thin hole (stock,
+# made worse when the tail sweep moved (14,-11,4) to -16).  Made exactly collinear; the fin root keeps its own
+# vertex 96 at -16.
+IDX = {188: (14, -14, 5), 95: (15, -2, 4), 93: (-16, 0, 4)}
 NOSE_TJ = [(0xF6B, 1, 25, 46, 0x11B4), (0xF45, 2, 23, 35, 0x1188)]   # face, index slot, old vertex, new, face to skip
 
 
@@ -83,6 +89,8 @@ def build(d):
         for i in range(n):
             p = o + 6 + 6 * i
             struct.pack_into('<3h', c, p, *warp(*struct.unpack_from('<3h', c, p)))
+            if o == 0x80 and i in IDX:
+                struct.pack_into('<3h', c, p, *IDX[i])
     for fo, k, old, new, skip in NOSE_TJ:
         assert c[fo] == 0xFC and c[fo + 1:fo + 3] == b'\x63\x02' and c[fo + 14] == 3 and c[fo + 15 + k] == old
         c[fo + 15 + k] = new

@@ -79,10 +79,11 @@ def build_leg(side, origin):
     st = Part(BASE); g = {}
     if side in 'LR':
         s = 1 if side == 'R' else -1
-        # strut splayed a little outward (Kuoyi, ATF_1): top x 11 -> bottom x 13
-        g['strut'] = prism(st, W((11 * s, -6, -4)), W((13 * s, -20, 3)), 1.0, 4, STRUT, rot=math.pi / 4)
+        # strut splayed a little outward (Kuoyi, ATF_1): top x 11 -> bottom x 13; side view almost upright,
+        # leaning ~2 deg (Kuoyi, ATF_4; was fwd -4 -> 3, 27 deg)
+        g['strut'] = prism(st, W((11 * s, -6, 2.5)), W((13 * s, -20, 3)), 1.0, 4, STRUT, rot=math.pi / 4)
         g['strut'] += prism(st, W((13 * s, -19, 3)), W((15 * s, -19, 3)), 0.71, 4, BRACE, rot=math.pi / 4, caps=(False, False))
-        g['strut'] += prism(st, W((12 * s, -13, 0)), W((11 * s, -7, -11)), 0.6, 4, BRACE, rot=math.pi / 4)
+        g['strut'] += prism(st, W((12 * s, -13, 2.7)), W((11 * s, -7, -9)), 0.6, 4, BRACE, rot=math.pi / 4)
         wc = (16 * s, -19, 3)
         tr = tread(st, W(wc), 4, -1, 1)
         wp = wheel_part(WBASE, 4, HUB_MAIN, -1, 1)
