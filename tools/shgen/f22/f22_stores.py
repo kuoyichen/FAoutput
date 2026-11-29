@@ -48,13 +48,19 @@ def groups(leaves, ubox):
         # eye beyond the plane (outboard side): inner, then outer; else outer, then inner
         leaves[inner] = [('node', (16384 * sgn, 0, 0), (-mid * sgn, 0, 0), leaves[inner], leaves.pop(outer))]
         a, b = ubox.pop(outer), ubox[inner]
+        DESC[inner] = b                        # ATF_9: descend the BSP with the inner station's box only
         ubox[inner] = ([min(a[0][j], b[0][j]) for j in range(3)], [max(a[1][j], b[1][j]) for j in range(3)])
+
+
+DESC = {}
 
 
 def placer(c, ROOT, ugeo, ubox):
     """The wing group goes into the wing's BSP branch f18_stores finds for it, separated from that branch by the
-    wing underside (eye below: wing, then stores)."""
-    plan, refs = S.place_units(c, ROOT, ubox)
+    wing underside (eye below: wing, then stores).  The branch is found with the inner station's box (ATF_9): the
+    whole group's box (x 28..50) made the right side descend into a tiny aft-fuselage leaf (0x2330) instead of the
+    right wing's leaf, so the right pylons were overdrawn by the wing at some angles; the left side was unaffected."""
+    plan, refs = S.place_units(c, ROOT, {u: DESC.get(u, b) for u, b in ubox.items()})
     for T, lst in plan.items():
         plan[T] = [(u, (0, -16384, 0), (0, -UNDER, 0)) for u, n, d in lst]
     return plan, refs
