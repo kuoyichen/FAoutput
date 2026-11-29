@@ -139,10 +139,24 @@ for _s, _m in ((1, {14: 14, 12: 12, 10: 10, 33: 33, 'le': 14}), (-1, {14: -13, 1
         (_m[33], -51, -1): (_m[33], -6, -51)})
 
 
+# F35A_7 nozzle (Kuoyi: back runs straight onto the engine, no vertical face, F-14-like tapered nozzle instead of
+# the Yak's straight can): the front ring (fwd -47) goes out onto the aft body outline (top = the hill's last row at
+# up 3, fwd -49; bottom = the belly end, fwd -41) so the two aft bulkheads are covered; the exit ring (fwd -53)
+# moves back to -57 and shrinks to radius ~4.  key (x, fwd, up) -> (x, up, fwd)
+NOZ_EXIT = -57
+NOZZLE = {
+    (1, -47, 2): (1, 3, -49), (4, -47, 0): (6, 3, -49), (5, -47, -3): (6, -6, -43), (4, -47, -7): (6, -9, -41),
+    (1, -47, -8): (1, -9, -41), (-3, -47, -7): (-5, -9, -41), (-4, -47, -3): (-5, -5, -44), (-3, -47, 0): (-5, 3, -49),
+    (1, -53, 2): (1, 1, NOZ_EXIT), (4, -53, 0): (3, 0, NOZ_EXIT), (5, -53, -3): (4, -3, NOZ_EXIT),
+    (4, -53, -7): (3, -6, NOZ_EXIT), (1, -53, -8): (1, -7, NOZ_EXIT), (-3, -53, -7): (-2, -6, NOZ_EXIT),
+    (-4, -53, -3): (-3, -3, NOZ_EXIT), (-3, -53, 0): (-2, 0, NOZ_EXIT)}
+
+
 def warp_v(x, fwd, up):
     """(x, fwd, up) vertex -> new (x, up).  Fin roots (left floating when the Yak fences went) go onto the body."""
     if (x, fwd, up) in INTAKE: return INTAKE[(x, fwd, up)]
     if (x, fwd, up) in TAIL: return TAIL[(x, fwd, up)]
+    if (x, fwd, up) in NOZZLE: return NOZZLE[(x, fwd, up)]
     if 10 <= abs(x) <= 20 and up >= 6 and fwd <= -40:
         return fin(x, fwd, up)
     return x, round(warp_up(x, up, fwd))
@@ -437,6 +451,18 @@ def add_hump(d, orig, textured=False):
     # F35A_6: the wing pieces first (the hill is drawn over them, never the other way round), then the hill;
     # textured with the plan-view back texture so they match the textured wing and fuselage
     def uvs(P): return b''.join(struct.pack('<HH', *tex_uv(p[0], p[2])) for p in P)
+    # F35A_7: the body side walls under the wing root (intake sides, x = +-13/14 below up -3) were drawn after this
+    # block and painted over the blend from above ("through the right wing I see the intake"); they are under the
+    # wing, so from above they must come first: moved to the start of the block (same bytes, original skipped)
+    walls = []
+    for f in faces:
+        if c[f['o']] != 0xFC or (f['col'] & 0xFF) != 155: continue
+        P = [MV[i] for i in f['idx']]
+        if not (all(abs(q[0]) >= 9 for q in P) and max(q[2] for q in P) <= -3 and all(-42 <= q[1] <= 58 for q in P)): continue
+        if abs(struct.unpack_from('<h', c, f['o'] + 5)[0]) < 0.85 * 32767: continue
+        walls.append(f)
+    assert len(walls) == 12, [hex(f['o']) for f in walls]
+    for f in walls: blk += bytes(c[f['o']:f['end']])
     for P, col in wing:
         if textured and col == 155: blk += face_rec(P, [idx[p] for p in P], col, 0x6ED) + uvs(P)
         else: blk += face_rec(P, [idx[p] for p in P], col)
@@ -449,6 +475,7 @@ def add_hump(d, orig, textured=False):
     tail = c.find(SIG)
     for f in top:
         if f is not hook_f: skip_face(c, f)
+    for f in walls: skip_face(c, f)
     for o in WING_TOP:
         F = parse_face(c, o); assert (F['col'] & 0xFF) == 155 and all(MV[i][2] in (-6, -5) for i in F['idx']), hex(o)
         skip_face(c, F)
@@ -612,34 +639,31 @@ def build(src_bytes, grow=0x3000, pic=None):
     assert len(b) <= F['end'] - o, (len(b), F['end'] - o)
     c[o:F['end']] = b + b'\x1e' * (F['end'] - o - len(b))
 
+    # 3f. nozzle: the two aft bulkheads (colour 154, the vertical face under the end of the hill) and the nozzle's
+    #     inner front cap (colour 93) are now inside the widened nozzle front ring: skipped
+    gone_n = []
+    for f in faces:
+        if c[f['o']] != 0xFC or (f['col'] & 0xFF) not in (154, 93): continue
+        P = [MV[i] for i in f['idx']]
+        if all(-50 <= q[1] <= -40 and abs(q[0]) <= 6 for q in P): skip_face(c, f); gone_n.append(f['o'])
+    assert len(gone_n) == 11, [hex(o) for o in gone_n]
+
     # 3e. right intake: the forebody wall at x = 6 has an open triangle (fwd 50..56) that the Yak's lip used to hide;
-    #     F35A_5 showed it as a see-through triangle in front of the intake.  The wall face next to it becomes a
-    #     quad that closes it (new face in a called block, same place in the drawing order).
+    #     F35A_5 showed it as a see-through triangle in front of the intake.  F35A_6 made the wall face a textured
+    #     quad and FA drew it as colour noise, so F35A_7 keeps the original face and adds a plain grey triangle next
+    #     to it (called block at the face, same place in the drawing order).
     out = bytearray(d[:code['ro']]) + c + d[code['ro'] + len(c):]     # keep the in-place edits above
-    for want, extra in (({(6, 50, -13), (6, 56, 0), (6, 58, -12)}, (6, 50, 1)),):
+    for want, tri in (({(6, 50, -13), (6, 56, 0), (6, 58, -12)}, [(6, 50, -13), (6, 50, 1), (6, 56, 0)]),):
         pe, secs, code, c = code_of(out); MV = vbuf(c, MAIN)
         f = next(f for f in main_faces(c) if c[f['o']] == 0xFC and {tuple(MV[i]) for i in f['idx']} == want)
-        F = parse_face(c, f['o'])
-        xi = next(i for i, v in MV.items() if tuple(v) == extra)
-        P = [tuple(MV[i]) for i in F['idx']]
-        # affine (fwd, up) -> uv from the three old corners
-        import numpy as np
-        M = np.array([[p[1], p[2], 1] for p in P], float)
-        cu = np.linalg.solve(M, [u for u, v in F['uv']]); cv = np.linalg.solve(M, [v for u, v in F['uv']])
-        k = next(j for j in range(3) if P[j] == (6, 50, -13))     # insert the new corner after (6,50,-13)
-        idx = F['idx'][:k + 1] + [xi] + F['idx'][k + 1:]
-        Q = [tuple(MV[i]) for i in idx]
-        uv = F['uv'][:k + 1] + [tuple(int(round(float(np.dot(cc, [extra[1], extra[2], 1])))) for cc in (cu, cv))] + F['uv'][k + 1:]
-        nrm_old = struct.unpack_from('<3h', c, f['o'] + 5)
-        nrm, pt = normal_point(Q, F['fl'])
-        if sum(a * b for a, b in zip(nrm, nrm_old)) < 0: idx, Q, uv = idx[::-1], Q[::-1], uv[::-1]
-        from f14_nose import face_bytes
-        blk = face_bytes(F['fl'], F['col'], idx, Q, uv) + b'\x00\x00'
+        at = {p: next(i for i, v in MV.items() if tuple(v) == p) for p in tri}
+        if normal_point(tri, 0x200)[0][0] < 0: tri = tri[::-1]              # faces +x (outboard)
+        blk = bytes(c[f['o']:f['end']]) + face_rec([(p[0], p[2], p[1]) for p in tri], [at[p] for p in tri], GREY) + b'\x00\x00'
         tail = c.find(SIG); o, e = f['o'], f['end']
         hook = struct.pack('<BBh', 0x12, 0, tail - (o + 4)) + b'\x38' + struct.pack('<h', e - (o + 7))
         assert len(hook) <= e - o
         c[o:e] = hook + b'\x1e' * (e - o - len(hook))
-        out = insert_blocks(out, pe, secs, code, c, tail, bytes(blk))
+        out = insert_blocks(out, pe, secs, code, c, tail, blk)
     d = bytearray(out)
     pe, secs, code, c = code_of(d); MV = vbuf(c, MAIN)
 
@@ -674,6 +698,9 @@ def build(src_bytes, grow=0x3000, pic=None):
         out = BA.add_bay(out, bytes(c[FG.OLD['R'] - 6:FG.OLD['R']]))
         # 7. afterburner flame: 3 frames 41x61 in free PIC areas
         pe, secs, code, c = code_of(out)
+        # F35A_7: flame starts at the new nozzle exit (fwd -57, radius ~4), same 52 ft length
+        BA.NOZ, BA.TAIL = NOZ_EXIT, NOZ_EXIT - 52
+        BA.FX0, BA.FX1, BA.FU0, BA.FU1, BA.FX, BA.FUP = -3, 4, -7, 1, 0, -3
         out = BA.add_ab(out, pic, free_areas(c, pic, [(41, 61)] * 3))
         # 8. 3D gear, spinning wheels, gear doors
         out = add_gear(out, pic)
