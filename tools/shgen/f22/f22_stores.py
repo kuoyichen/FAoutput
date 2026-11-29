@@ -40,10 +40,33 @@ def pylon_units():
     return out
 
 
+def groups(leaves, ubox):
+    """Both stations of a wing (each = pylon, then store) become one leaf: a 06 node on the x plane half way
+    between them draws the far one first (ATF_6 drew the far store over the near one)."""
+    mid = round((PT[6][0] + PT[7][0]) / 2)
+    for inner, outer, sgn in (('R6', 'R7', 1), ('L6', 'L7', -1)):
+        # eye beyond the plane (outboard side): inner, then outer; else outer, then inner
+        leaves[inner] = [('node', (16384 * sgn, 0, 0), (-mid * sgn, 0, 0), leaves[inner], leaves.pop(outer))]
+        a, b = ubox.pop(outer), ubox[inner]
+        ubox[inner] = ([min(a[0][j], b[0][j]) for j in range(3)], [max(a[1][j], b[1][j]) for j in range(3)])
+
+
+def placer(c, ROOT, ugeo, ubox):
+    """The wing group goes into the wing's BSP branch f18_stores finds for it, separated from that branch by the
+    wing underside (eye below: wing, then stores)."""
+    plan, refs = S.place_units(c, ROOT, ubox)
+    for T, lst in plan.items():
+        plan[T] = [(u, (0, -16384, 0), (0, -UNDER, 0)) for u, n, d in lst]
+    return plan, refs
+
+
 def make(d):
     S.SLOTS, S.PYLONS, S.PYLON_UNITS = SLOTS, PYLONS, pylon_units
     S.PT, S.DEF, S.ATT = PT, DEF, ATT
     S.HIDE_EMPTY_PYLONS = True
+    S.MERGE_PYLONS = True
+    S.PLACER = placer
+    S.GROUPS = groups
     S.FALL_SLOTS = {'R6': 0, 'L6': 1}
     S.KIND_POS = {}
     out, at = S.make(d)
