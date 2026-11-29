@@ -135,6 +135,8 @@ button#mapBtn.on{border-color:var(--accent);color:var(--accent)}
   <select id="selMap"></select>
   <label for="selField">Start airfield</label>
   <select id="selField"></select>
+  <label for="selHgt">Terrain height</label>
+  <select id="selHgt"><option value="1">×1 (as in the T2 file)</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option></select>
   <label for="selSpawn">Start position</label>
   <select id="selSpawn"><option value="runway">Airfield runway</option><option value="carrier">Carrier deck (near the airfield)</option><option value="air">In the air</option></select>
   <label for="acQ">Aircraft (every PT file in the repo)</label>
@@ -519,6 +521,7 @@ function modelMat(q, p, s = 1){ const x = qRot(q, [s,0,0]), y = qRot(q, [0,s,0])
 // Colour 255 = sea. The ground picture is FA's own tiles (tools/mb_assets/ground, as in the Mission Builder 3D view):
 // a coarse atlas of the whole map plus a sharp one (64 px per cell) around the player, rebuilt as you fly.
 const CELL = 8192, HSTEP = 256, SEA_Z = -60;
+let HMUL = 1;   // terrain height multiplier (menu): the original T2 hills are gentle
 function hash(x, y){ let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 const THEATERS = [["WTA", "Taiwan", "台灣"], ["APA", "Panama", "巴拿馬"], ["BAL", "Baltics", "波羅的海"], ["CUB", "Cuba", "古巴"], ["EGY", "Egypt", "埃及"],
   ["FRA", "France", "法國"], ["GRE", "Greece", "希臘"], ["IRA", "Iraq", "伊拉克"], ["KURILE", "Kurile Islands", "千島群島"], ["LFA", "Falklands", "福克蘭"],
@@ -579,7 +582,7 @@ async function loadTheater(code){
   const w = dv.getUint32(0x89, true), h = dv.getUint32(0x8D, true), goff = dv.getUint32(0x91, true);
   if (!w || !h || goff + w * h * 3 > t2.length) throw new Error("bad T2 " + code);
   const H = new Float32Array(w * h), col = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++){ col[i] = t2[goff + 3 * i]; const v = t2[goff + 3 * i + 2]; H[i] = col[i] === 255 ? (v ? v * HSTEP - 20 : SEA_Z) : v * HSTEP; }
+  for (let i = 0; i < w * h; i++){ col[i] = t2[goff + 3 * i]; const v = t2[goff + 3 * i + 2]; H[i] = col[i] === 255 ? (v ? v * HSTEP * HMUL - 20 : SEA_Z) : v * HSTEP * HMUL; }
   const text = new TextDecoder("latin1").decode(mm), s = text.replace(/\r/g, "");
   const M = MissionCore.parse(text);
   const lay = ((s.match(/^layer\s+(\S+)/m) || [0, "day2.LAY"])[1]).toUpperCase().replace(/\.LAY$/, "");
@@ -1974,6 +1977,7 @@ async function readyScene(){
 $("selMap").onchange = async () => { await openMap($("selMap").value); await readyScene(); if (P.s) spawn(); };
 $("selField").onchange = async () => { await readyScene(); if (P.s) spawn(); };
 $("selSpawn").onchange = () => { if (P.s) spawn(); };
+$("selHgt").onchange = async () => { HMUL = +$("selHgt").value || 1; try { localStorage.setItem("fa_flight_map_hgt", HMUL); } catch(e){} await openMap($("selMap").value, +$("selField").value); await readyScene(); if (P.s) spawn(); };
 $("bGo").onclick = async () => { $("panel").classList.remove("open"); await readyScene(); await choose($("selShape").value); };
 async function choose(base){
   await busy(L("Loading ", "載入 ") + base + ".PT…", async () => {
@@ -2070,7 +2074,7 @@ function frame(t){
 FAI18N.register({
   "FA map flight": "FA 地圖飛行", "Theater map": "戰區地圖", "Start airfield": "起飛機場", "Carrier deck (near the airfield)": "航艦甲板（機場附近）",
   "Aircraft (every PT file in the repo)": "飛機（git 上所有 PT 檔）", "Type to search: F14, MiG, Tomcat…": "輸入文字搜尋：F14、MiG、Tomcat…",
-  "Enemy air defenses": "敵方防空火力", "On: SAMs, AAA and enemy ships fire at you": "開：防空飛彈、高射砲和敵艦會攻擊你", "Off: nobody fires back": "關：沒有人會反擊",
+  "Enemy air defenses": "敵方防空火力", "Terrain height": "地形高度", "×1 (as in the T2 file)": "×1（照 T2 檔）", "On: SAMs, AAA and enemy ships fire at you": "開：防空飛彈、高射砲和敵艦會攻擊你", "Off: nobody fires back": "關：沒有人會反擊",
   "The ground, the airfields, cities, ships and every other object come from the FA theater files in the repo (MAP/*.T2 and *.MM, with the SH, PT and NT files). Red-side objects are targets. When the map has sea, a friendly carrier group waits near your airfield and enemy warships sail near the enemy coast. Enemy SAM sites, AAA guns and warships shoot at you: radar SAMs cannot track you below about 200 ft, AAA reaches about 9,000 ft. Use flares against heat seekers and chaff against radar missiles. The cyan labels are friendly airfields you can land on.":
     "地面、機場、城市、艦艇和其他所有物件都來自 git 上的 FA 戰區檔（MAP/*.T2 和 *.MM，加上 SH、PT、NT 檔）。紅方（敵方）物件都是目標。地圖有海域時，你的機場附近會有一支友軍航艦戰鬥群，敵方海岸附近則有敵方軍艦。敵方防空飛彈陣地、高射砲和軍艦都會對你開火：雷達導引飛彈在離地約 200 呎以下追不到你，高射砲射程約 9,000 呎。對付紅外線飛彈用熱焰彈，對付雷達飛彈用干擾絲。青色標籤是可以降落的友軍機場。",
   "FAshion home": "FAshion 首頁", "☰ Menu": "☰ 選單", "🗺 Map": "🗺 地圖", "Aircraft": "飛機", "Runways": "跑道", "Carriers": "航艦", "Ships": "艦艇", "SAM / AAA": "防空飛彈／高射砲", "Ground units": "地面部隊", "Buildings": "建築", "Centre on me": "回到我的位置", "Gear": "起落架", "Brake": "煞車", "View": "視角", "Restart": "重來",
@@ -2104,6 +2108,7 @@ $("langSlot").append(FAI18N.picker()); FAI18N.apply(); FAI18N.onChange(updButton
     pt = pt.toUpperCase().replace(/\.PT$/, ""); if (!PT_LIST.some(a => a.base === pt)) pt = "F14";
     $("selShape").dataset.want = pt; fillAircraft();
     if (qs.get("spawn")) $("selSpawn").value = qs.get("spawn");
+    { let h = qs.get("hgt"); try { h = h || localStorage.getItem("fa_flight_map_hgt"); } catch(e){} if (["1", "2", "3", "4"].includes(String(h))){ $("selHgt").value = String(h); HMUL = +h; } }
     if (qs.get("def")) $("selDef").value = qs.get("def") === "off" ? "off" : "on";
     let fld = qs.get("field"); try { fld = fld ?? localStorage.getItem("fa_flight_map_field_" + code); } catch(e){}
     await loadJTIndex();
