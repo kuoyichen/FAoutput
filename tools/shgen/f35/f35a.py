@@ -23,7 +23,7 @@ MAIN = 0x81            # main LOD vertex buffer
 MID = 0x3E77           # middle LOD vertex buffer
 GREY = 155
 EOTS_BASE = 600        # vertex slots for the EOTS pod
-HUMP_BASE = 400        # vertex slots for the dorsal hump
+HUMP_BASE = 720        # vertex slots for the dorsal hump (F35A_10: after the gear parts, more points)
 
 # outer outline of the old flat top (x, up, fwd), from the boundary edges of the removed faces
 RIGHT = [(14, 3, 47), (14, 3, 28), (14, 3, 9), (14, 3, -26), (14, 3, -31), (14, 3, -37), (11, 3, -38), (6, 3, -49)]
@@ -162,11 +162,19 @@ def warp_v(x, fwd, up):
     return x, round(warp_up(x, up, fwd))
 
 
+# F35A_10 = Kuoyi's hand edit of F35A_9 (main LOD only): intake lip back 3, tailplane root trailing edge back 9/10,
+# fin tips up 5 and back 5.  key / value: final (x, fwd, up)
+KUOYI10 = {(14, 57, -3): (14, 54, -3), (-13, 57, -3): (-13, 54, -3), (14, -58, -6): (14, -67, -6),
+           (-13, -58, -6): (-13, -68, -6), (18, -53, 14): (18, -58, 19), (18, -63, 14): (18, -68, 19),
+           (-16, -63, 14): (-16, -68, 19), (-16, -53, 14): (-16, -58, 19)}
+
+
 def warp_buf(c, o):
     V = vbuf(c, o); moved = set()
     for i, v in V.items():
         r = warp_v(*v)
         nx, nu = r[0], r[1]; nf = r[2] if len(r) > 2 else v[1]
+        if o == MAIN and (nx, nf, nu) in KUOYI10: nx, nf, nu = KUOYI10[(nx, nf, nu)]
         if (nx, nu, nf) != (v[0], v[2], v[1]): v[0], v[2], v[1] = nx, nu, nf; moved.add(i)
     put_vbuf(c, o, V)
     return moved
@@ -243,15 +251,37 @@ def edge_x(poly, f):
 ROWS = [47, 28, 20, 9, -9, -26, -37, -49]
 CREST = {28: 5.0, 20: 4.7, 9: 4.3, -9: 3.7, -26: 3.2, -37: 3.0, -49: 3.0}   # high just behind the cockpit
 # blend edge on the wing plane (up -6) per row; None = the old outline vertex (no blend)
-EDGE_R = {47: None, 28: 18, 20: 18, 9: 20, -9: 20, -26: 14, -37: None, -49: None}
-EDGE_L = {47: None, 28: -17, 20: -17, 9: -19, -9: -19, -26: -13, -37: None, -49: None}
+EDGE_R = {47: None, 28: 18, 20: 18, 9: 18, -9: 18, -26: 14, -37: None, -49: None}     # 9/-9: 20 -> 18 (Kuoyi, F35A_10)
+EDGE_L = {47: None, 28: -17, 20: -17, 9: -18, -9: -18, -26: -13, -37: None, -49: None}
 # F35A_9: height of the blend edge per row (wing root -2; at -26, behind the wing root, -3 instead of the old -6 corner)
 EDGE_UP = {28: -2, 20: -2, 9: -2, -9: -2, -26: -3}
 COLS = [0, 0.14, 0.36, 0.64, 0.86, 1]
 ROOT_UP = -2            # F35A_8: wing top at the hill edge (thick root); the wing bottom stays at -6
-WING_PROFILE = [(20, -2), (30, -3), (41, -4), (52, -6)]    # F35A_9: wing top height by |x| (right-side x)
+WING_PROFILE = [(18, -2), (30, -4), (41, -5), (52, -6)]    # F35A_9: wing top height by |x| (right-side x)
 WING_REDRAW = {}
 WING_TOP = (0x350F, 0x3582, 0x35A9, 0x391A, 0x398D)      # inner wing top faces, rebuilt around the blend
+
+
+# F35A_10 (Kuoyi: "like the SR-71's back, half a cylinder flowing smoothly into the wing"): each row = a round
+# core (half cylinder of radius CORE_R about the crest) and a concave fillet from its side down to the blend edge,
+# tangent to the wing.  8 points per row: edge, fillet, core side, core top | core top, core side, fillet, edge
+CORE_R = {28: 6.5, 20: 6.5, 9: 6.5, -9: 6.0, -26: 5.5, -37: 5.0, -49: 4.0}
+
+
+def back_row(L, R, f):
+    cx = (L[0] + R[0]) / 2
+    def half(E, sg):
+        w = abs(E[0] - cx); r = min(CORE_R[f], 0.6 * w); b = CREST[f] - r
+        x1, x2 = 0.4 * r, 0.87 * r
+        u1, u2 = b + (r * r - x1 * x1) ** 0.5, b + (r * r - x2 * x2) ** 0.5
+        xf = x2 + 0.45 * (w - x2)
+        uf = max(E[1], u2 + 0.45 * (E[1] - u2) - 0.22 * (u2 - E[1]))      # below the chord: concave
+        return [(round(cx + sg * x), round(u), f) for x, u in ((xf, uf), (x2, u2), (x1, u1))]
+    row = [L] + half(L, -1) + half(R, 1)[::-1] + [R]
+    out = []
+    for p in row:
+        if not out or p != out[-1]: out.append(p)
+    return out
 
 
 def _smooth(t):
@@ -372,14 +402,7 @@ def add_hump(d, orig, textured=False):
         assert L and R, f
         for p in (L, R):
             if p in posN and p not in share: share[p] = posN[p]
-        row = [L]
-        for t in COLS[1:-1]:
-            x = L[0] + t * (R[0] - L[0]); u = 2 * t - 1
-            base = L[1] + t * (R[1] - L[1])
-            up = base + (CREST[f] - base) * (1 - _smooth((abs(u) - 0.2) / 0.8))
-            row.append((round(x), round(up), f))
-        row.append(R)
-        G.append(row)
+        G.append(back_row(L, R, f))
     polys = []
     def stitch(A, B):
         """triangles between two rows of different length (by x)"""
@@ -413,12 +436,13 @@ def add_hump(d, orig, textured=False):
     # the blend edge, -3 at x 30, -4 at x 41, -6 at the tip; closing faces along the leading and trailing edges, the
     # flap's outer side and hinge line, and the body side behind the root (the hill edge at -26 is now -3)
     wing = []; close = []; redraw = {}
-    for s, xs in ((1, {14: 14, 18: 18, 20: 20, 30: 30, 41: 41, 52: 52, 55: 55}),
-                  (-1, {14: -13, 18: -17, 20: -19, 30: -29, 41: -40, 52: -52, 55: -54})):
+    for s, xs in ((1, {14: 14, 18: 18, 20: 18, 30: 30, 41: 41, 52: 52, 55: 55}),
+                  (-1, {14: -13, 18: -17, 20: -18, 30: -29, 41: -40, 52: -52, 55: -54})):
         X = lambda v: xs.get(v, v * s)
         RU = ROOT_UP
-        A_, B_, C_, D_ = (X(30), -3, 11), (X(41), -4, 3), (X(52), -6, -5), (X(55), -6, -7)
-        E_, F_, G_, H_ = (X(55), -6, -21), (X(41), -4, -27), (X(30), -3, -32), (X(30), -3, -21)
+        u30, u41 = dict(WING_PROFILE)[30], dict(WING_PROFILE)[41]
+        A_, B_, C_, D_ = (X(30), u30, 11), (X(41), u41, 3), (X(52), -6, -5), (X(55), -6, -7)
+        E_, F_, G_, H_ = (X(55), -6, -21), (X(41), u41, -27), (X(30), u30, -32), (X(30), u30, -21)
         Q_ = (X(14), EDGE_UP[-26], -26)
         lo = lambda p: (p[0], -6, p[2])
         tops = [[(X(18), RU, 20), A_, (X(20), RU, 9)],
@@ -550,7 +574,7 @@ def add_hump(d, orig, textured=False):
     hook = struct.pack('<BBh', 0x12, 0, tail - (o + 4)) + b'\x38' + struct.pack('<h', e - (o + 7))
     c[o:e] = hook + b'\x1e' * (e - o - len(hook))
     print(f'back+blend: {len(new)} new vertices, {len(acc) - len(new)} F6 added, {len(polys)} + {len(wing)} faces, {len(blk)} bytes')
-    assert HUMP_BASE + len(new) <= 460
+    assert HUMP_BASE + len(new) <= 899
     return insert_blocks(d, pe, secs, code, c, tail, bytes(blk))
 
 
