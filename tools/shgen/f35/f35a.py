@@ -246,6 +246,8 @@ CREST = {28: 5.0, 20: 4.7, 9: 4.3, -9: 3.7, -26: 3.2, -37: 3.0, -49: 3.0}   # hi
 EDGE_R = {47: None, 28: 18, 20: 18, 9: 20, -9: 20, -26: None, -37: None, -49: None}
 EDGE_L = {47: None, 28: -17, 20: -17, 9: -19, -9: -19, -26: None, -37: None, -49: None}
 COLS = [0, 0.14, 0.36, 0.64, 0.86, 1]
+ROOT_UP = -2            # F35A_8: wing top at the hill edge (thick root); the wing bottom stays at -6
+WING_REDRAW = {}
 WING_TOP = (0x350F, 0x3582, 0x35A9, 0x391A, 0x398D)      # inner wing top faces, rebuilt around the blend
 
 
@@ -363,9 +365,9 @@ def add_hump(d, orig, textured=False):
             G.append([old(p) for p in FRONT]); continue
         xl0, xr0 = edge_x(LEFT, f), edge_x(RIGHT, f)
         if EDGE_L[f] is None: L = old((round(xl0), 3, f)) if (round(xl0), 3, f) in pos0 else None
-        else: L = (EDGE_L[f], -6, f)
+        else: L = (EDGE_L[f], ROOT_UP, f)
         if EDGE_R[f] is None: R = old((round(xr0), 3, f)) if (round(xr0), 3, f) in pos0 else None
-        else: R = (EDGE_R[f], -6, f)
+        else: R = (EDGE_R[f], ROOT_UP, f)
         assert L and R, f
         for p in (L, R):
             if p in posN and p not in share: share[p] = posN[p]
@@ -408,12 +410,21 @@ def add_hump(d, orig, textured=False):
     # wing top around the blend (flat, colour 155) and the blend underside ahead of the wing LE (colour 153)
     def pt(x, f, side):
         return (x, -6, f)
-    wing = []
+    wing = []; close = []; redraw = {}
     for s, xs in ((1, {14: 14, 17: 17, 18: 18, 20: 20, 30: 30}), (-1, {14: -13, 17: -15, 18: -17, 20: -19, 30: -29})):
         X = lambda v: xs[v]
-        top3 = [[(X(18), -6, 20), (X(30), -6, 11), (X(20), -6, 9)],
-                [(X(20), -6, 9), (X(30), -6, 11), (X(30), -6, -21), (X(20), -6, -9)],
-                [(X(20), -6, -9), (X(30), -6, -21), (X(14), -6, -26)]]
+        RU = ROOT_UP           # F35A_8: thick wing root (top at RU where it meets the hill, -6 = thin from x 30 out)
+        top3 = [[(X(18), RU, 20), (X(30), -6, 11), (X(20), RU, 9)],
+                [(X(20), RU, 9), (X(30), -6, 11), (X(30), -6, -21), (X(20), RU, -9)],
+                [(X(20), RU, -9), (X(30), -6, -21), (X(14), -6, -26)]]
+        # the thick root's front: LERX side and wing leading edge between the raised top and the flat bottom
+        for P in ([(X(14), -6, 47), (X(18), RU, 28), (X(18), -6, 28)],
+                  [(X(18), RU, 28), (X(18), RU, 20), (X(18), -6, 20), (X(18), -6, 28)],
+                  [(X(18), RU, 20), (X(30), -6, 11), (X(18), -6, 20)]):
+            nrm, _ = normal_point([(q[0], q[2], q[1]) for q in P], 0x200)
+            if nrm[0] * s + nrm[2] < 0: P.reverse()
+            close.append(P)
+        redraw[s] = top3
         bot = [[(X(14), -6, 47), (X(18), -6, 28), (X(14), -6, 28)],
                [(X(18), -6, 28), (X(18), -6, 20), (X(17), -6, 25)],
                [(X(18), -6, 28), (X(17), -6, 25), (X(14), -6, 28)]]
@@ -423,14 +434,14 @@ def add_hump(d, orig, textured=False):
         for P in bot:
             if poly_dir(P)[2] < 0: P.reverse()
             wing.append((P, 153))
-    for P, col in wing:
+    for P, col in wing + [(P, 0) for P in close]:
         for p in P:
             if p not in share:
                 if p in posN: share[p] = posN[p]
                 elif (p[0], 3, p[2]) in pos0 and W((p[0], 3, p[2])) == p: share[p] = pos0[(p[0], 3, p[2])]
     # vertex slots
     idx = dict(share); new = []
-    for P in polys + [P for P, _ in wing]:
+    for P in polys + [P for P, _ in wing] + close:
         for p in P:
             if p not in idx: idx[p] = HUMP_BASE + len(new); new.append(p)
     # F6: new vertices and shared ones without F6 (garbage shade -> speckles on Gouraud faces)
@@ -462,6 +473,11 @@ def add_hump(d, orig, textured=False):
         if abs(struct.unpack_from('<h', c, f['o'] + 5)[0]) < 0.85 * 32767: continue
         walls.append(f)
     assert len(walls) == 12, [hex(f['o']) for f in walls]
+    # F35A_8: floor of the slot between the nozzle and each tail boom (seen from behind it was open: "transparent
+    # triangle at the tail"); faces up, drawn first
+    for fl_ in ([(6, -6, -43), (9, -6, -53), (10, -5, -57), (3, -6, -57)], [(-5, -5, -44), (-8, -6, -53), (-9, -5, -57), (-2, -6, -57)]):
+        if poly_dir(fl_)[2] > 0: fl_.reverse()
+        blk += face_rec(fl_, [posN[q] for q in fl_], 156)
     for f in walls: blk += bytes(c[f['o']:f['end']])
     for P, col in wing:
         if textured and col == 155: blk += face_rec(P, [idx[p] for p in P], col, 0x6ED) + uvs(P)
@@ -469,7 +485,10 @@ def add_hump(d, orig, textured=False):
     for P in polys:
         if textured: blk += face_rec(P, [idx[p] for p in P], GREY, 0x6EE) + uvs(P)
         else: blk += face_rec(P, [idx[p] for p in P], GREY, 0x663)
+    for P in close: blk += face_rec(P, [idx[p] for p in P], 156)
     blk += b'\x00\x00'
+    global WING_REDRAW
+    WING_REDRAW = {k: [(P, uvs(P)) for P in v] for k, v in redraw.items()}
     # hook the centre face, skip the other top faces and the inner wing top
     hook_f = next(f for f in top if {tuple(orig[i]) for i in f['idx']} == {(0, -1, 4), (11, -25, 3), (-10, -25, 3)})
     tail = c.find(SIG)
@@ -485,6 +504,61 @@ def add_hump(d, orig, textured=False):
     print(f'back+blend: {len(new)} new vertices, {len(acc) - len(new)} F6 added, {len(polys)} + {len(wing)} faces, {len(blk)} bytes')
     assert HUMP_BASE + len(new) <= 460
     return insert_blocks(d, pe, secs, code, c, tail, bytes(blk))
+
+
+FLAP_DOWN_CALLS = {1: (0x3882, 0x3CC8), -1: (0x3B3D, 0x3D8B)}   # `12` call of the lowered-flap part, per side
+EYE_X = 0x51CDAA                                                # FA.EXE: eye x in model units (word)
+REDRAW_SLOT = 440
+
+
+def add_flap_redraw(d):
+    """F35A_8: the lowered flap is drawn after the inner wing pieces (they moved into the hill block), so from the
+    front its underside showed through the wing.  The lowered-flap call now goes to a block that draws the flap and
+    then, when the eye is on that wing's side (eye x has the wing's sign), the inner wing pieces of that side again."""
+    import f35_bay_ab as BA, f35_gear as FG
+    from f35_imports import thunks
+    d = bytearray(d)
+    for side, (call, part) in FLAP_DOWN_CALLS.items():
+        pe, secs, code, c = code_of(d)
+        assert c[call] == 0x12 and c[call + 1] == 0 and call + 4 + struct.unpack_from('<h', c, call + 2)[0] == part
+        tk = thunks(d)['do_start_interp'] + code['va']
+        tail = c.find(SIG)
+        faces = WING_REDRAW[side]
+        pts = []
+        for P, _ in faces:
+            for q in P:
+                if q not in pts: pts.append(q)
+        A = FG.Asm(tail)
+        A.label('TOP'); A.f(4, lambda L: struct.pack('<BBh', 0x12, 0, part - (L['TOP'] + 4)))
+        A.label('F0'); A.f(0, lambda L: b'')
+        A.label('PIECES')
+        A.b(struct.pack('<BBHH', 0x82, 0, len(pts), REDRAW_SLOT * 8) + b''.join(struct.pack('<hhh', x, f, u) for x, u, f in pts))
+        A.b(b''.join(face_rec(P, [REDRAW_SLOT + pts.index(q) for q in P], 155, 0x6ED) + uv for P, uv in faces))
+        A.b(b'\x00\x00')
+        A.label('END'); A.b(b'\x00\x00')
+        def f0(L, nxt):
+            src = f"""
+                cmp word ptr [{EYE_X:#x}], 0
+                {'jle' if side > 0 else 'jge'} off
+                push {code['va'] + L['PIECES']:#x}
+                push {tk:#x}
+                ret
+            off:
+                push {code['va'] + L['END']:#x}
+                push {tk:#x}
+                ret
+            """
+            return b'\xf0\x00' + BA.ks_asm(src, code['va'] + L['F0'] + 2)
+        b = BA.fit_f0(A, 'F0', f0)
+        blk = A.build()
+        o = A.lab['F0'] - tail
+        relocs = [o + x for x in BA.abs_sites(b, [tk, code['va'] + A.lab['PIECES'], code['va'] + A.lab['END']])]
+        struct.pack_into('<h', c, call + 2, tail - (call + 4))
+        d = insert_blocks(d, pe, secs, code, c, tail, blk, extra_relocs=relocs)
+        BA.fix_thunk_pushes(d, tail, relocs, len(blk), [tk])
+        d = bytearray(d)
+    print('flap redraw: 2 blocks')
+    return d
 
 
 def free_areas(c, pb, sizes=((32, 32), (24, 24))):
@@ -690,6 +764,7 @@ def build(src_bytes, grow=0x3000, pic=None):
     # 5. rounded dorsal hump replacing the flat top
     if pic is not None: back_texture(pic)
     out = add_hump(out, orig, textured=pic is not None)
+    if pic is not None: out = add_flap_redraw(out)
     if pic is not None:
         import f35_bay_ab as BA
         import f35_gear as FG
