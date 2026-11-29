@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""F-22 production build: outline (f22_outline) -> grow CODE -> 3D gear (f22_gear) [-> AB flame, stores].
+Usage: python3 f22.py F22.SH _F22.PIC out.SH out.PIC
+"""
+import os, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
+import f22_outline, f22_gear, f22_ab
+from f18g_growler import grow_vas
+from sh_subdivide import pe_sections
+
+GROW = 0x3000
+
+
+def build(src, pb):
+    tmp = tempfile.mktemp(suffix='.SH')
+    f22_outline.main(src, tmp); d = open(tmp, 'rb').read(); os.remove(tmp)
+    d = grow_vas(d, GROW)
+    d = f22_gear.add_gear(d, pb)
+    d = f22_ab.add_ab(d, pb)
+    pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
+    nxt = min(s['va'] for s in secs if s['va'] > code['va'])
+    assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
+    assert len(d) < 65536
+    return d
+
+
+if __name__ == '__main__':
+    src, psrc, dst, pdst = sys.argv[1:5]
+    pb = bytearray(open(psrc, 'rb').read())
+    out = build(src, pb)
+    open(dst, 'wb').write(out); open(pdst, 'wb').write(pb)
+    print('wrote', dst, len(out))
