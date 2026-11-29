@@ -169,12 +169,34 @@ KUOYI10 = {(14, 57, -3): (14, 54, -3), (-13, 57, -3): (-13, 54, -3), (14, -58, -
            (-16, -63, 14): (-16, -68, 19), (-16, -53, 14): (-16, -58, 19)}
 
 
+# F35A_12 = Kuoyi's second hand edit (on F35A_11), main LOD, final (x, fwd, up) after KUOYI10: nozzle front ring top
+# down to 0 and a wider exit ring, intake lips in, canopy rear, body side at x 13
+KUOYI12 = {(-5, -49, 3): (-5, -49, 0), (6, -49, 3): (6, -49, 0), (-2, -57, 0): (-3, -57, 1), (1, -57, 1): (1, -57, 2),
+           (3, -57, 0): (4, -57, 1), (4, -57, -3): (5, -57, -3), (3, -57, -6): (4, -57, -7), (-3, -57, -3): (-4, -57, -3),
+           (1, -57, -7): (1, -57, -8), (-2, -57, -6): (-3, -57, -7), (14, 54, -3): (12, 54, -3), (1, 44, 7): (3, 44, 6),
+           (14, 29, -13): (13, 29, -13), (-3, 45, 6): (-2, 45, 6), (-13, 54, -3): (-11, 54, -3),
+           (14, -36, -12): (13, -36, -12), (14, -25, -14): (13, -25, -14)}
+# and the back / wing-root points of the hill block, (x, up, fwd) -> (x, up, fwd); (14,-3,-26) mirrors his left edit
+HUMP12 = {(-17, -2, 28): (-17, -4, 28), (-2, 4, 28): (-2, 5, 28), (3, 4, 28): (3, 5, 28), (18, -2, 28): (18, -4, 28),
+          (-17, -2, 20): (-17, -4, 20), (-5, 1, 20): (-6, 1, 20), (-2, 4, 20): (-2, 5, 20), (3, 4, 20): (3, 5, 20),
+          (18, -2, 20): (18, -4, 20), (-18, -2, 9): (-14, -4, 9), (18, -2, 9): (14, -4, 9), (-18, -2, -9): (-14, -4, -9),
+          (-5, 1, -9): (-6, 1, -9), (-2, 3, -9): (-3, 3, -9), (2, 3, -9): (3, 3, -9), (5, 1, -9): (6, 1, -9),
+          (18, -2, -9): (14, -4, -9), (-13, -3, -26): (-13, -5, -26), (14, -3, -26): (14, -5, -26),
+          (-4, 0, -26): (-6, 0, -26), (5, 0, -26): (6, 0, -26), (-4, 0, -37): (-5, 0, -37), (5, 3, -49): (5, 0, -49)}
+
+
+def main_override(x, fwd, up):
+    for D in (KUOYI10, KUOYI12):
+        if (x, fwd, up) in D: x, fwd, up = D[(x, fwd, up)]
+    return x, fwd, up
+
+
 def warp_buf(c, o):
     V = vbuf(c, o); moved = set()
     for i, v in V.items():
         r = warp_v(*v)
         nx, nu = r[0], r[1]; nf = r[2] if len(r) > 2 else v[1]
-        if o == MAIN and (nx, nf, nu) in KUOYI10: nx, nf, nu = KUOYI10[(nx, nf, nu)]
+        if o == MAIN: nx, nf, nu = main_override(nx, nf, nu)
         if (nx, nu, nf) != (v[0], v[2], v[1]): v[0], v[2], v[1] = nx, nu, nf; moved.add(i)
     put_vbuf(c, o, V)
     return moved
@@ -227,7 +249,7 @@ def eots():
     def a(x, u, f): V.append((x, u, f)); return len(V) - 1
     # back ramp point on the chin, body box, front window facets
     R = a(0, -10, 65)
-    B = [a(-2, -10, 67), a(3, -10, 67), a(2, -13, 68), a(-1, -13, 68)]      # back ring
+    B = [a(-2, -10, 67), a(3, -10, 67), a(2, -12, 68), a(-1, -13, 68)]   # (2,-12,68): Kuoyi F35A_12      # back ring
     F = [a(-2, -10, 74), a(3, -10, 74), a(2, -13, 73), a(-1, -13, 73)]      # front ring
     T = a(0, -12, 76)                                                       # window apex (forward, low)
     BODY, GLASS, GLASS2 = 156, 88, 92
@@ -257,7 +279,7 @@ EDGE_L = {47: None, 28: -17, 20: -17, 9: -18, -9: -18, -26: -13, -37: None, -49:
 EDGE_UP = {28: -2, 20: -2, 9: -2, -9: -2, -26: -3}
 COLS = [0, 0.14, 0.36, 0.64, 0.86, 1]
 ROOT_UP = -2            # F35A_8: wing top at the hill edge (thick root); the wing bottom stays at -6
-WING_PROFILE = [(18, -2), (30, -4), (41, -5), (52, -6)]    # F35A_9: wing top height by |x| (right-side x)
+WING_PROFILE = [(18, -2), (30, -5), (41, -5), (52, -6)]    # F35A_12: x 30 at -5    # F35A_9: wing top height by |x| (right-side x)
 WING_REDRAW = {}
 WING_TOP = (0x350F, 0x3582, 0x35A9, 0x391A, 0x398D)      # inner wing top faces, rebuilt around the blend
 
@@ -386,7 +408,10 @@ def add_hump(d, orig, textured=False):
         if all(p[2] >= 2 for p in P) and all(abs(p[0]) <= 14 for p in P) and all(-50 <= p[1] <= 47 for p in P):
             top.append(f)
     assert len(top) == 30, len(top)
-    W = lambda p: warp_v(p[0], p[2], p[1])[:2] + (p[2],)
+    def W(p):
+        r = warp_v(p[0], p[2], p[1]); f = r[2] if len(r) > 2 else p[2]
+        x, f, u = main_override(r[0], f, r[1])
+        return (x, u, f)
     share = {}                                     # final point -> existing vertex index
     def old(p0):
         q = W(p0); share[q] = pos0[p0]; return q
@@ -491,6 +516,13 @@ def add_hump(d, orig, textured=False):
     for P in [P for P, _ in wing] + close + [P for P, _ in decals]:
         for p in P:
             if p not in share and p in posN: share[p] = posN[p]
+    # F35A_12: Kuoyi's hand-moved back / root points
+    hm = lambda P: [HUMP12.get(p, p) for p in P]
+    polys = [hm(P) for P in polys]; wing = [(hm(P), col) for P, col in wing]; close = [hm(P) for P in close]
+    redraw = {k: [hm(P) for P in v] for k, v in redraw.items()}
+    for P in polys + [P for P, _ in wing] + close:
+        for p in P:
+            if p not in share and p in posN: share[p] = posN[p]
     # vertex slots
     idx = dict(share); new = []
     for P in polys + [P for P, _ in wing] + close + [P for P, _ in decals]:
@@ -541,9 +573,7 @@ def add_hump(d, orig, textured=False):
     blk += tail_b + b'\x00\x00'
     # F35A_8: floor of the slot between the nozzle and each tail boom (seen from behind it was open: "transparent
     # triangle at the tail"); faces up, drawn first
-    for fl_ in ([(6, -6, -43), (9, -6, -53), (10, -5, -57), (3, -6, -57)], [(-5, -5, -44), (-8, -6, -53), (-9, -5, -57), (-2, -6, -57)]):
-        if poly_dir(fl_)[2] > 0: fl_.reverse()
-        blk += face_rec(fl_, [posN[q] for q in fl_], 156)
+    # F35A_12: removed again (Kuoyi: "two flat plates beside the nozzle"); his wider nozzle closes the slot
     for f in walls: blk += bytes(c[f['o']:f['end']])
     for P, col in wing:
         if textured and col == 155: blk += face_rec(P, [idx[p] for p in P], col, 0x6ED) + uvs(P)
@@ -635,6 +665,45 @@ def add_flap_redraw(d):
         d = bytearray(d)
     print('flap redraw: 2 blocks')
     return d
+
+
+FLAP_PARTS = (0x3CC8, 0x3D1D, 0x3D8B, 0x3DE0)     # R lowered, R raised, L lowered, L raised (82 + 2 faces + 1E)
+FLAP_SLOT = 800
+
+
+def add_thick_flaps(d):
+    """F35A_12 (Kuoyi: flaps need thickness to match the wing): each flap part becomes a `12` call to a wedge -
+    hinge 1 thick (bottom -6, top -5 = the wing top at the hinge), thin at the trailing edge; top textured like the
+    wing, bottom 153, front and sides 156; convex and back-face culled, so no sorting."""
+    d = bytearray(d)
+    pe, secs, code, c = code_of(d)
+    tail = c.find(SIG)
+    blk = bytearray(); hooks = []
+    for k, o in enumerate(FLAP_PARTS):
+        assert c[o] == 0x82 and struct.unpack_from('<H', c, o + 2)[0] == 4, hex(o)
+        V = list(vbuf(c, o).values())                          # (x, fwd, up)
+        hinge = sorted(V, key=lambda v: -v[1])[:2]; te = [v for v in V if v not in hinge]
+        hinge.sort(key=lambda v: abs(v[0])); te.sort(key=lambda v: abs(v[0]))
+        h0, h1 = [(v[0], v[2], v[1]) for v in hinge]; t0, t1 = [(v[0], v[2], v[1]) for v in te]
+        k0, k1 = (h0[0], h0[1] + 1, h0[2]), (h1[0], h1[1] + 1, h1[2])
+        pts = [h0, h1, k0, k1, t0, t1]; slot = FLAP_SLOT + 6 * k
+        at = tail + len(blk)
+        hooks.append((o, at))
+        cen = [sum(p[j] for p in pts) / 6 for j in range(3)]
+        b = struct.pack('<BBHH', 0x82, 0, 6, slot * 8) + b''.join(struct.pack('<hhh', x, f, u) for x, u, f in pts)
+        for P, col in (([k0, k1, t1, t0], 155), ([h0, h1, t1, t0], 153), ([h0, h1, k1, k0], 156),
+                       ([h0, k0, t0], 156), ([h1, k1, t1], 156)):
+            n = poly_dir(P); fc = [sum(p[j] for p in P) / len(P) for j in range(3)]
+            dv = (fc[0] - cen[0], fc[2] - cen[2], fc[1] - cen[1])
+            if sum(n[j] * dv[j] for j in range(3)) > 0: P = P[::-1]
+            ix = [slot + pts.index(p) for p in P]
+            if col == 155: b += face_rec(P, ix, col, 0x6ED) + b''.join(struct.pack('<HH', *tex_uv(p[0], p[2])) for p in P)
+            else: b += face_rec(P, ix, col)
+        blk += b + b'\x00\x00'
+    for o, at in hooks:
+        c[o:o + 5] = struct.pack('<BBh', 0x12, 0, at - (o + 4)) + b'\x1e'
+    print(f'thick flaps: {len(blk)} bytes')
+    return insert_blocks(d, pe, secs, code, c, tail, bytes(blk))
 
 
 def free_areas(c, pb, sizes=((32, 32), (24, 24))):
@@ -841,6 +910,7 @@ def build(src_bytes, grow=0x3000, pic=None):
     if pic is not None: back_texture(pic)
     out = add_hump(out, orig, textured=pic is not None)
     if pic is not None: out = add_flap_redraw(out)
+    if pic is not None: out = add_thick_flaps(out)
     if pic is not None:
         import f35_bay_ab as BA
         import f35_gear as FG
