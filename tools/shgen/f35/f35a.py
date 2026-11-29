@@ -112,18 +112,37 @@ INTAKE = {(12, 57, 2): (14, -3), (-11, 57, 2): (-13, -3), (12, 48, -10): (10, -1
 
 def fin(x, fwd, up):
     """Vertical tail (Yak: root fwd -40..-63 at up 6, tip -55..-66 at up 27, 8 out) -> F-35 trapezoid from the
-    3-view: root on the body (up 3) fwd -40..-66, tip -57..-68 at up 19, 6 out (about 20 deg cant)."""
+    3-view, standing on the lowered tail boom (F35A_6): root up -2 fwd -38..-58, tip up 14 fwd -53..-63,
+    6 out (about 20 deg cant)."""
     t = (up - 6) / 21
     le, te = -40 - 15 * t, -63 - 3 * t
     s = (fwd - le) / (te - le)
     xr = 12 if x > 0 else -10
-    nt_le, nt_te = -40 - 17 * t, -66 - 2 * t
-    return round(xr + (x - xr) * 0.75), round(3 + 16 * t), round(nt_le + s * (nt_te - nt_le))
+    nt_le, nt_te = -38 - 15 * t, -58 - 5 * t
+    return round(xr + (x - xr) * 0.75), round(-2 + 16 * t), round(nt_le + s * (nt_te - nt_le))
+
+
+# F35A_6 tail (Kuoyi 2026-11-29): the Yak's square boom ends become short pointed stingers beside the nozzle,
+# the boom top runs from the back hill down to the tip, the tailplanes go down to the wing (up -6).
+# key: (x, fwd, up) after fatten, before the warp -> new (x, up, fwd)
+TAIL = {}
+for _s, _m in ((1, {14: 14, 12: 12, 10: 10, 33: 33, 'le': 14}), (-1, {14: -13, 12: -11, 10: -9, 33: -32, 'le': -12})):
+    TAIL.update({
+        (_m[12], -69, 1): (_m[12], -5, -60),      # stinger tip
+        (_m[14], -66, -1): (_m[14], -6, -58),     # bottom outer = tailplane root trailing edge
+        (_m[14], -66, 2): (_m[14], -4, -58),      # top outer
+        (_m[12], -65, 3): (_m[12], -2, -57),      # top ridge (fin root)
+        (_m[10], -65, 2): (_m[10], -3, -57),      # top inner
+        (_m[10], -65, -1): (_m[10], -5, -57),     # bottom inner
+        (_m['le'], -41, -1): (_m['le'], -6, -41), # tailplane root leading edge
+        (_m[33], -59, -1): (_m[33], -6, -59),     # tailplane tip
+        (_m[33], -51, -1): (_m[33], -6, -51)})
 
 
 def warp_v(x, fwd, up):
     """(x, fwd, up) vertex -> new (x, up).  Fin roots (left floating when the Yak fences went) go onto the body."""
     if (x, fwd, up) in INTAKE: return INTAKE[(x, fwd, up)]
+    if (x, fwd, up) in TAIL: return TAIL[(x, fwd, up)]
     if 10 <= abs(x) <= 20 and up >= 6 and fwd <= -40:
         return fin(x, fwd, up)
     return x, round(warp_up(x, up, fwd))
@@ -229,7 +248,79 @@ def poly_dir(P):
     return n
 
 
-def add_hump(d, orig):
+# ---- F35A_6 back texture (Kuoyi 2026-11-29 "機背要有紋理"): plan-view panel texture in new PIC rows
+TEX_S = 1.5                          # pixels per SH unit
+TEX_X, TEX_F = (-32, 32), (-62, 50)  # x and fwd range covered
+TEX_U0 = 0
+BODY_PX, LINE_PX, DARK_PX = 156, 157, 158
+TEX_V0 = None                        # first new PIC row (set by grow_pic)
+
+
+def tex_uv(x, fwd):
+    return (int(round(TEX_U0 + (x - TEX_X[0]) * TEX_S)), int(round(TEX_V0 + (TEX_F[1] - fwd) * TEX_S)))
+
+
+def pic_rows(pb):
+    import numpy as np
+    w, h = struct.unpack_from('<II', pb, 2); rt = struct.unpack_from('<I', pb, 0x22)[0]
+    rows = [struct.unpack_from('<I', pb, rt + 4 * r)[0] for r in range(h)]
+    return np.array([np.frombuffer(bytes(pb[rows[h - 1 - v]:rows[h - 1 - v] + w]), np.uint8) for v in range(h)])
+
+
+def write_pic(pb, T):
+    """Rewrite pb in place: header 0x40, rows bottom-up, row table, palette (layout of the stock PICs)."""
+    h, w = T.shape
+    pal_off, pal_sz = struct.unpack_from('<II', pb, 18)
+    pal = bytes(pb[pal_off:pal_off + pal_sz]) if pal_sz else b''
+    hd = bytearray(pb[:0x40]); po = 0x40; ps = w * h; rt = po + ps
+    struct.pack_into('<HIIIIII', hd, 0, 0, w, h, po, ps, rt + 4 * h if pal else 0, len(pal))
+    struct.pack_into('<I', hd, 30, 10 * (h + 1))
+    struct.pack_into('<II', hd, 0x22, rt, 4 * h)
+    body = b''.join(T[h - 1 - r].tobytes() for r in range(h))
+    table = b''.join(struct.pack('<I', po + r * w) for r in range(h))
+    pb[:] = bytes(hd) + body + table + pal
+
+
+def back_texture(pb):
+    """Append rows to the PIC and paint the F-35 back (plan view, x -32..32, fwd 50..-62): body grey with panel
+    lines after the top-view references (spine, chine line along the blend edge, the hexagon access panels)."""
+    global TEX_V0
+    import numpy as np
+    from PIL import Image, ImageDraw
+    T = pic_rows(pb); h, w = T.shape
+    W = int((TEX_X[1] - TEX_X[0]) * TEX_S) + 2; H = int((TEX_F[1] - TEX_F[0]) * TEX_S) + 2
+    TEX_V0 = h
+    im = Image.new('L', (W, H), BODY_PX); dr = ImageDraw.Draw(im)
+    def P(x, f): return ((x - TEX_X[0]) * TEX_S, (TEX_F[1] - f) * TEX_S)
+    def line(pts, k=LINE_PX): dr.line([P(*q) for q in pts], fill=k)
+    for sx in (1, -1):
+        # chine: the edge of the blend, a little inside
+        line([(sx * 13.5, 46), (sx * 17, 28), (sx * 19, 9), (sx * 19, -9), (sx * 13.5, -26), (sx * 13, -37), (sx * 9, -50)])
+        # wing leading-edge band on the blend pieces and the wing-root fairing
+        line([(sx * 19, 18), (sx * 29, 10)])
+        line([(sx * 21, -10), (sx * 29, -19)])
+        # hexagon access panels (two columns)
+        for cx, fs in ((7.5, (22, 14, 6, -2)), (11, (-12, -20))):
+            for fc in fs:
+                hx = [(sx * (cx - 2.5), fc), (sx * (cx - 1.5), fc + 3), (sx * (cx + 1.5), fc + 3),
+                      (sx * (cx + 2.5), fc), (sx * (cx + 1.5), fc - 3), (sx * (cx - 1.5), fc - 3), (sx * (cx - 2.5), fc)]
+                line(hx)
+        # aft deck: stinger panel lines
+        line([(sx * 5, -36), (sx * 9, -52)])
+        line([(sx * 11, -40), (sx * 12, -55)], DARK_PX)
+    # spine: the raised strip between the intakes behind the cockpit
+    line([(-2.5, 44), (-2.5, -30)]); line([(2.5, 44), (2.5, -30)])
+    line([(-2.5, 36), (2.5, 36)]); line([(-2.5, 10), (2.5, 10)]); line([(-2.5, -30), (2.5, -30)])
+    # refuelling door (USAF boom receptacle behind the cockpit)
+    line([(-1.5, 31), (1.5, 31), (1.5, 26), (-1.5, 26), (-1.5, 31)], DARK_PX)
+    # engine bay doors across the aft deck
+    line([(-6, -37), (6, -37)]); line([(-5, -46), (5, -46)])
+    A = np.full((H, w), 255, np.uint8); A[:, TEX_U0:TEX_U0 + W] = np.array(im)
+    write_pic(pb, np.vstack([T, A]))
+    print(f'back texture: {W}x{H} px at u {TEX_U0}, v {TEX_V0}; PIC {w}x{h + H}')
+
+
+def add_hump(d, orig, textured=False):
     """Back + wing-body blend.  orig: main-LOD vertices before the mid-wing warp (used to find the old top faces
     and the outline vertices); every row runs from blend edge to blend edge, heights
     edge + (crest - edge) * (1 - smoothstep((|u| - 0.2) / 0.8)) (flat top, round shoulders, tangent to the wing)."""
@@ -343,8 +434,15 @@ def add_hump(d, orig):
     for p, n in acc.items():
         L = sum(v * v for v in n) ** 0.5 or 1
         blk += struct.pack('<BHBbbb', 0xF6, idx[p], GREY, *[round(v / L * 127) for v in n])
-    for P in polys: blk += face_rec(P, [idx[p] for p in P], GREY, 0x663)
-    for P, col in wing: blk += face_rec(P, [idx[p] for p in P], col)
+    # F35A_6: the wing pieces first (the hill is drawn over them, never the other way round), then the hill;
+    # textured with the plan-view back texture so they match the textured wing and fuselage
+    def uvs(P): return b''.join(struct.pack('<HH', *tex_uv(p[0], p[2])) for p in P)
+    for P, col in wing:
+        if textured and col == 155: blk += face_rec(P, [idx[p] for p in P], col, 0x6ED) + uvs(P)
+        else: blk += face_rec(P, [idx[p] for p in P], col)
+    for P in polys:
+        if textured: blk += face_rec(P, [idx[p] for p in P], GREY, 0x6EE) + uvs(P)
+        else: blk += face_rec(P, [idx[p] for p in P], GREY, 0x663)
     blk += b'\x00\x00'
     # hook the centre face, skip the other top faces and the inner wing top
     hook_f = next(f for f in top if {tuple(orig[i]) for i in f['idx']} == {(0, -1, 4), (11, -25, 3), (-10, -25, 3)})
@@ -500,6 +598,51 @@ def build(src_bytes, grow=0x3000, pic=None):
         assert len(b) <= F['end'] - o
         c[o:F['end']] = b + b'\x1e' * (F['end'] - o - len(b))
 
+    # 3d2. the sliver above it (x = 6, fwd 47..55, a 4-index face with a doubled corner) becomes the quad that also
+    #      covers the small open triangle (6,47,2) (6,50,1) (6,55,2); flat grey in place, 38 jump over the rest
+    want = {(6, 55, 3), (6, 55, 2), (6, 47, 2)}
+    f = next(f for f in faces if c[f['o']] == 0xFC and {tuple(MV[i]) for i in f['idx']} == want and len(f['idx']) == 4)
+    F = parse_face(c, f['o']); o = f['o']
+    at = {tuple(MV[i]): i for i in F['idx']}
+    at[(6, 50, 1)] = next(i for i, v in MV.items() if tuple(v) == (6, 50, 1))
+    ring = [(6, 47, 2), (6, 50, 1), (6, 55, 2), (6, 55, 3)]
+    if normal_point(ring, 0x200)[0][0] < 0: ring = ring[::-1]          # faces +x (outboard)
+    b = face_rec([(p[0], p[2], p[1]) for p in ring], [at[p] for p in ring], GREY)
+    b += b'\x38' + struct.pack('<h', F['end'] - (o + len(b) + 3))
+    assert len(b) <= F['end'] - o, (len(b), F['end'] - o)
+    c[o:F['end']] = b + b'\x1e' * (F['end'] - o - len(b))
+
+    # 3e. right intake: the forebody wall at x = 6 has an open triangle (fwd 50..56) that the Yak's lip used to hide;
+    #     F35A_5 showed it as a see-through triangle in front of the intake.  The wall face next to it becomes a
+    #     quad that closes it (new face in a called block, same place in the drawing order).
+    out = bytearray(d[:code['ro']]) + c + d[code['ro'] + len(c):]     # keep the in-place edits above
+    for want, extra in (({(6, 50, -13), (6, 56, 0), (6, 58, -12)}, (6, 50, 1)),):
+        pe, secs, code, c = code_of(out); MV = vbuf(c, MAIN)
+        f = next(f for f in main_faces(c) if c[f['o']] == 0xFC and {tuple(MV[i]) for i in f['idx']} == want)
+        F = parse_face(c, f['o'])
+        xi = next(i for i, v in MV.items() if tuple(v) == extra)
+        P = [tuple(MV[i]) for i in F['idx']]
+        # affine (fwd, up) -> uv from the three old corners
+        import numpy as np
+        M = np.array([[p[1], p[2], 1] for p in P], float)
+        cu = np.linalg.solve(M, [u for u, v in F['uv']]); cv = np.linalg.solve(M, [v for u, v in F['uv']])
+        k = next(j for j in range(3) if P[j] == (6, 50, -13))     # insert the new corner after (6,50,-13)
+        idx = F['idx'][:k + 1] + [xi] + F['idx'][k + 1:]
+        Q = [tuple(MV[i]) for i in idx]
+        uv = F['uv'][:k + 1] + [tuple(int(round(float(np.dot(cc, [extra[1], extra[2], 1])))) for cc in (cu, cv))] + F['uv'][k + 1:]
+        nrm_old = struct.unpack_from('<3h', c, f['o'] + 5)
+        nrm, pt = normal_point(Q, F['fl'])
+        if sum(a * b for a, b in zip(nrm, nrm_old)) < 0: idx, Q, uv = idx[::-1], Q[::-1], uv[::-1]
+        from f14_nose import face_bytes
+        blk = face_bytes(F['fl'], F['col'], idx, Q, uv) + b'\x00\x00'
+        tail = c.find(SIG); o, e = f['o'], f['end']
+        hook = struct.pack('<BBh', 0x12, 0, tail - (o + 4)) + b'\x38' + struct.pack('<h', e - (o + 7))
+        assert len(hook) <= e - o
+        c[o:e] = hook + b'\x1e' * (e - o - len(hook))
+        out = insert_blocks(out, pe, secs, code, c, tail, bytes(blk))
+    d = bytearray(out)
+    pe, secs, code, c = code_of(d); MV = vbuf(c, MAIN)
+
     # 4. EOTS on the chin face (bottom quad fwd 66..79)
     chin = next(f for f in faces if (f['col'] & 0xFF) == 153 and sorted(MV[i][1] for i in f['idx'])[0] >= 66)
     EV, EF = eots()
@@ -521,7 +664,8 @@ def build(src_bytes, grow=0x3000, pic=None):
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk))
 
     # 5. rounded dorsal hump replacing the flat top
-    out = add_hump(out, orig)
+    if pic is not None: back_texture(pic)
+    out = add_hump(out, orig, textured=pic is not None)
     if pic is not None:
         import f35_bay_ab as BA
         import f35_gear as FG
