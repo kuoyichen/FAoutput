@@ -651,10 +651,11 @@ void main(){
   }
   gl_FragColor = vec4(mix(c, uFogC, smoothstep(uFog.x, uFog.y, d)), 1.0); }`;
 // ground of a theater map: the sharp picture around the player, the coarse one elsewhere
-const GVS = `attribute vec3 aP; attribute vec3 aN; uniform mat4 uPV; uniform vec3 uOff, uSun; uniform vec4 uG, uL; varying vec2 vG; varying vec2 vL; varying float vS; varying vec3 vW;
-void main(){ vec3 w = aP + uOff; vW = w; vG = (aP.xy - uG.xy) / uG.zw; vL = (aP.xy - uL.xy) / uL.zw; vS = 0.5 + 0.62 * max(dot(aN, uSun), 0.0); gl_Position = uPV * vec4(w, 1.0); }`;
-const GFS = `precision highp float; varying vec2 vG; varying vec2 vL; varying float vS; varying vec3 vW; uniform sampler2D uTG, uTL; uniform float uHasL; uniform vec3 uFogC; uniform vec2 uFog;
+const GVS = `attribute vec3 aP; attribute vec3 aN; uniform mat4 uPV; uniform vec3 uOff, uSun; uniform vec4 uG, uL; varying vec2 vG; varying vec2 vL; varying float vS; varying vec3 vW; varying float vZ;
+void main(){ vec3 w = aP + uOff; vW = w; vZ = aP.z; vG = (aP.xy - uG.xy) / uG.zw; vL = (aP.xy - uL.xy) / uL.zw; vS = 0.5 + 0.62 * max(dot(aN, uSun), 0.0); gl_Position = uPV * vec4(w, 1.0); }`;
+const GFS = `precision highp float; varying vec2 vG; varying vec2 vL; varying float vS; varying vec3 vW; varying float vZ; uniform sampler2D uTG, uTL; uniform float uHasL; uniform vec3 uFogC; uniform vec2 uFog;
 void main(){
+  if (vZ < -1.0) discard;   // below sea level: the sea shows; ground at 0 ft and up is always drawn
   vec3 c = (uHasL > 0.5 && vL.x > 0.0 && vL.y > 0.0 && vL.x < 1.0 && vL.y < 1.0) ? texture2D(uTL, vec2(vL.x, 1.0 - vL.y)).rgb : texture2D(uTG, vec2(vG.x, 1.0 - vG.y)).rgb;
   gl_FragColor = vec4(mix(c * vS, uFogC, smoothstep(uFog.x, uFog.y, length(vW))), 1.0); }`;
 function mkProg(vs, fs){
@@ -1698,7 +1699,7 @@ function render(){
   gl.uniform3fv(tProg.U("uOff"), vmul(eye, -1));
   const tA = (buf) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (const [n, sz, off] of [["aP",3,0],["aCol",3,12],["aN",3,24]]){ const l = tProg.A(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 36, off); } };
   gl.uniform3fv(tProg.U("uEye"), eye); gl.uniform1f(tProg.U("uTime"), performance.now() / 1000 % 10000); gl.uniform1f(tProg.U("uWave"), 1);
-  tA(waterBuf); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.uniform1f(tProg.U("uWave"), 0);
+  gl.depthMask(false); tA(waterBuf); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.depthMask(true); gl.uniform1f(tProg.U("uWave"), 0);
   for (const n of ["aP", "aCol", "aN"]) gl.disableVertexAttribArray(tProg.A(n));
   gl.useProgram(gProg);
   gl.uniformMatrix4fv(gProg.U("uPV"), false, PV); gl.uniform3fv(gProg.U("uSun"), SUN); gl.uniform3fv(gProg.U("uFogC"), SKY); gl.uniform2fv(gProg.U("uFog"), FOG);
@@ -1711,6 +1712,9 @@ function render(){
   for (const c of TMAP.chunks){ gl.bindBuffer(gl.ARRAY_BUFFER, c.vb); for (const [n, sz, off] of [["aP",3,0],["aN",3,12]]){ const l = gProg.A(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 24, off); }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c.ib); gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_SHORT, 0); }
   gl.disable(gl.POLYGON_OFFSET_FILL); for (const n of ["aP", "aN"]) gl.disableVertexAttribArray(gProg.A(n));
+  // the sea again, depth only, so ship hulls under the waterline stay hidden (land already drawn wins the depth test)
+  gl.useProgram(tProg); gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 8); tA(waterBuf); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
+  for (const n of ["aP", "aCol", "aN"]) gl.disableVertexAttribArray(tProg.A(n));
   gl.activeTexture(gl.TEXTURE0);
   // models
   gl.useProgram(mProg);
