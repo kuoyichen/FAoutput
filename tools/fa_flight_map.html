@@ -1,0 +1,2005 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>FA Map Flight</title>
+<style>
+:root{ --bg:#0e1216; --card:#161c22cc; --line:#2e3742; --text:#e2e8ee; --muted:#8b96a5; --accent:#ffd54a; --hud:#9dffb0; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#87a9c9;color:var(--text);font:13px/1.4 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none}
+header{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));pointer-events:none;z-index:5}
+header>*{pointer-events:auto}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;white-space:nowrap;text-shadow:0 1px 3px #000a;background:#0e1216aa;padding:6px 9px;border-radius:8px}a.fhome b{color:#ffd54a}
+header h1{font-size:13px;margin:0;font-weight:600;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}
+header .sp{flex:1;pointer-events:none}
+button,select{background:#1d232bdd;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+button.on{border-color:var(--accent);color:var(--accent)}
+#hud{position:fixed;top:calc(46px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:14px;font:600 13px/1.2 ui-monospace,Consolas,monospace;color:var(--hud);text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none;z-index:4;white-space:nowrap}
+#hud b{font-size:17px;color:#fff;display:block}
+#hud div{text-align:center}
+#thr{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(46px + env(safe-area-inset-top));width:12px;height:120px;border:1px solid #fff8;border-radius:6px;background:#0006;pointer-events:none;z-index:4;overflow:hidden}
+#thr i{position:absolute;left:0;right:0;bottom:0;background:var(--hud)}
+#thr i.ab{background:#ff9a3c}
+#msg{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);font:700 22px/1.3 system-ui,sans-serif;color:#fff;text-shadow:0 2px 6px #000;text-align:center;pointer-events:none;z-index:4;white-space:pre-line}
+#sub{position:fixed;top:calc(100px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:12px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;z-index:4;white-space:normal;max-width:min(92vw,560px);text-align:center}
+.stick{position:fixed;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:2px solid #ffffff55;background:#00000026;pointer-events:none;z-index:3;transition:opacity .2s}
+.stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffffff55;border:2px solid #fff9}
+.stick span{position:absolute;left:0;right:0;top:-20px;text-align:center;font-size:11px;color:#fff;text-shadow:0 1px 2px #000}
+/* buttons split between both top corners so neither stick is covered */
+.btns{position:fixed;top:calc(50px + env(safe-area-inset-top));display:grid;grid-template-columns:repeat(2,58px);gap:6px;z-index:5}
+#btns{left:calc(10px + env(safe-area-inset-left))}
+#btnsR{right:calc(36px + env(safe-area-inset-right))}
+@media (orientation:portrait){ .btns{top:calc(96px + env(safe-area-inset-top))} #wpn{top:calc(186px + env(safe-area-inset-top))} #sub{top:calc(300px + env(safe-area-inset-top))} }
+.btns button{padding:7px 0;font-weight:600;font-size:12px;background:#0e1216aa}
+#wpn{position:fixed;right:calc(36px + env(safe-area-inset-right));top:calc(176px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:5}
+#bWpn{min-width:96px;font:700 13px/1.2 ui-monospace,Consolas,monospace;padding:7px 8px;background:#0e1216bb;color:var(--hud)}
+#bFire{width:76px;height:76px;border-radius:50%;font-weight:800;font-size:15px;background:#c0392bcc;border:2px solid #ffffffaa;color:#fff;touch-action:none}
+#bFire.on{background:#ff5a3c}
+#ov{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;pointer-events:none;z-index:2}
+#panel{position:fixed;top:calc(48px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));width:min(330px,calc(100vw - 20px));max-height:calc(100dvh - 70px);overflow:auto;background:#161c22f2;border:1px solid var(--line);border-radius:12px;padding:12px;z-index:6;display:none}
+#panel.open{display:block}
+#panel h2{font-size:14px;margin:0 0 8px}
+#panel label{display:block;margin:8px 0 3px;color:var(--muted);font-size:12px}
+#panel select{width:100%}
+#panel .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#panel .row button{flex:1}
+#panel p{color:var(--muted);font-size:12px;margin:10px 0 0}
+#panel .ck{display:flex;align-items:center;gap:6px;color:var(--text);font-size:13px}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0e1216;color:var(--text);z-index:10;font-size:15px;flex-direction:column;gap:10px}
+#load small{color:var(--muted)}
+#rot{display:none}
+#loBox .lorow{display:grid;grid-template-columns:86px 1fr 44px 10px;gap:4px;align-items:center;margin:4px 0;font-size:12px;color:var(--muted)}
+#loBox .lorow select{width:100%;padding:4px}
+#loBox em{color:#ffd54a;font-style:normal}
+#loBox .lonote{font-size:11px}
+#joyBox{margin-top:10px;font-size:12px;color:var(--muted)}
+#joyBox summary{font-size:13px;font-weight:700;margin:6px 0;color:#fff;cursor:pointer}
+#joyBox .jrow{display:grid;grid-template-columns:minmax(110px,1.4fr) 1fr 58px 36px;gap:4px;align-items:center;margin:3px 0}
+#joyBox .jbar{height:8px;background:#0006;border-radius:4px;position:relative;overflow:hidden}
+#joyBox .jbar i{position:absolute;top:0;bottom:0;left:50%;width:0;background:#ffd54a}
+#joyBox button{padding:3px 4px;font-size:11px}
+#joyBox button.on{color:#ffd54a;border-color:#ffd54a}
+#joyBox .jst{margin:4px 0;color:#e2e8ee}
+#panel input[type=search]{width:100%;background:#0e1216;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;margin-bottom:4px}
+#selShape[size]{height:auto;padding:2px}
+#hDmgD b{color:#ff8a6a}
+</style>
+<script src="fashion_i18n.js"></script>
+<script src="sh_editor_core.js"></script>
+<script src="pt_core.js"></script>
+<script src="fa_flight_model.js"></script>
+<script src="mission_core.js"></script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <button id="menuBtn">☰ Menu</button>
+  <span class="sp"></span>
+  <span id="langSlot"></span>
+</header>
+<div id="hud">
+  <div>SPD<b id="hSpd">0</b>kt</div>
+  <div>ALT<b id="hAlt">0</b>ft</div>
+  <div>HDG<b id="hHdg">000</b>°</div>
+  <div id="hGD">G<b id="hG">1.0</b><span id="hM"></span></div>
+  <div id="hKillD">KILL<b id="hKill">0</b>&nbsp;</div>
+  <div id="hDmgD">DMG<b id="hDmg">0</b>%</div>
+  <div id="hTimeD">TIME<b id="hTime">0:00</b>&nbsp;</div>
+</div>
+<div id="thr"><i id="thrBar"></i></div>
+<div id="sub"></div>
+<div id="msg"></div>
+<div class="stick" id="stL"><span id="stLt">Throttle / Roll</span><i></i></div>
+<div class="stick" id="stR"><span id="stRt">Pitch / Rudder</span><i></i></div>
+<canvas id="ov"></canvas>
+<div id="wpn"><button id="bWpn">GUN</button><button id="bFire">FIRE</button></div>
+<div id="btns" class="btns">
+  <button id="bGear">Gear</button>
+  <button id="bBrake">Brake</button>
+  <button id="bFlare" style="color:#ffd54a">FLARE</button>
+  <button id="bChaff" style="color:#c9d3ff">CHAFF</button>
+  <button id="bTime" style="color:#7fe0ff" title="Time compression">x1</button>
+</div>
+<div id="btnsR" class="btns">
+  <button id="bView">View</button>
+  <button id="bReset">Restart</button>
+  <button id="bFly">Fly-by</button>
+  <button id="bRC">RC view</button>
+</div>
+<div id="panel">
+  <h2>FA map flight</h2>
+  <label for="selMap">Theater map</label>
+  <select id="selMap"></select>
+  <label for="selField">Start airfield</label>
+  <select id="selField"></select>
+  <label for="selSpawn">Start position</label>
+  <select id="selSpawn"><option value="runway">Airfield runway</option><option value="carrier">Carrier deck (near the airfield)</option><option value="air">In the air</option></select>
+  <label for="acQ">Aircraft (every PT file in the repo)</label>
+  <input id="acQ" type="search" placeholder="Type to search: F14, MiG, Tomcat…" autocomplete="off" spellcheck="false">
+  <select id="selShape" size="7"></select>
+  <label for="selFM">Flight model</label>
+  <select id="selFM"><option value="fa">FA (from the aircraft's PT file)</option><option value="arcade">Arcade (old)</option></select>
+  <label for="selDef">Enemy air defenses</label>
+  <select id="selDef"><option value="on">On: SAMs, AAA and enemy ships fire at you</option><option value="off">Off: nobody fires back</option></select>
+  <div id="loBox"></div>
+  <div class="row"><button id="bGo">▶ Start</button></div>
+  <label class="ck"><input type="checkbox" id="inv"> Invert pitch (push stick up = nose up)</label>
+  <label class="ck"><input type="checkbox" id="tex" checked> Textures</label>
+  <p id="help1">Right stick: up/down is pitch, left/right is rudder. Left stick: up/down changes the throttle (it stays where you leave it), left/right is roll. The sticks only answer touches inside their circles: drag anywhere else to look around (the view stays where you leave it; double-tap brings it back. Fly-by parks the camera beside your path ahead and lets the jet pass it, like F9; RC view watches from the runway end like an RC model pilot), pinch to zoom, double-tap to snap the camera back. Full throttle lights the afterburner; on the carrier it also fires the catapult. The weapon button on the right picks gun, AIM-9, AIM-120 (air targets), AGM-65 (ground and ships) or MK-82 bombs; missiles lock the target nearest your nose. To land, slow down, lower the gear and raise the nose: the jet settles gently nose-high, and the throttle sets how fast it sinks.</p>
+  <p id="help3">The ground, the airfields, cities, ships and every other object come from the FA theater files in the repo (MAP/*.T2 and *.MM, with the SH, PT and NT files). Red-side objects are targets. When the map has sea, a friendly carrier group waits near your airfield and enemy warships sail near the enemy coast. Enemy SAM sites, AAA guns and warships shoot at you: radar SAMs cannot track you below about 200 ft, AAA reaches about 9,000 ft. Use flares against heat seekers and chaff against radar missiles. The cyan labels are friendly airfields you can land on.</p>
+  <p id="help2">Keyboard: W/S pitch, A/D roll, Q/E rudder, Shift/Ctrl throttle, G gear, B brake, Space fire, F weapon, C time compression x1/x2/x4/x8, Delete flares, Insert chaff, F1 front view, F9 fly-by view, R restart, mouse drag to look, wheel to zoom.</p>
+  <div id="joyBox"></div>
+</div>
+<div id="load"><div id="loadT">Loading…</div><small id="loadS"></small></div>
+<script>
+"use strict";
+// ===== SH parser and part control (same as tools/f18_showcase.html) =====
+const FACE_OPS = new Set([0x41,0x44,0x49,0x4C,0x51,0x54,0x59,0x5C,0x61,0x63,0x64,0x69,0x6B,0x6C,0x71,0x73,0x7C,0xCD,0xDD,0xED,0xEE,0xFE]);
+function parseSH(u8){
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let base = 0x400;
+  if (u8[0] === 0x4D && u8[1] === 0x5A){
+    const pe = dv.getUint32(0x3C, true), ns = dv.getUint16(pe+6, true), opt = dv.getUint16(pe+20, true);
+    for (let i=0;i<ns;i++){ const s = pe+24+opt+i*40; if (String.fromCharCode(...u8.subarray(s, s+4)) === "CODE"){ base = dv.getUint32(s+20, true); break; } }
+  }
+  const c = u8.subarray(base), cv = new DataView(c.buffer, c.byteOffset, c.byteLength), L = c.length;
+  const shift = L > 8 ? cv.getUint16(6, true) : 8, scale = shift >= 4 && shift <= 16 ? Math.pow(2, shift - 8) : 1;
+  // Find every vertex buffer of the first LOD (each target must follow on from the previous count)
+  const bufs = [], maxAbs = (o, n) => { let m = 0; for (let i = 0; i < 3*n; i++) m = Math.max(m, Math.abs(cv.getInt16(o + 6 + 2*i, true))); return m; };
+  for (let o=0;o<L-6;o++){
+    if (c[o] !== 0x82 || c[o+1] !== 0) continue;
+    const n = cv.getUint16(o+2,true), t = cv.getUint16(o+4,true), e = o+6+6*n;
+    if (!n || n > 4000 || t % 8 || e >= L) continue;
+    if (!bufs.length){ if (t === 0 && n >= 3) bufs.push({ o, n, t:0, e }); continue; }
+    const last = bufs[bufs.length-1];
+    if (bufs.length === 1 && t === 0 && o < last.e && n >= 3 && maxAbs(o, n) * 4 < maxAbs(last.o, last.n)){ bufs[0] = { o, n, t:0, e }; continue; }   // the first one was a fake 82 inside the header (e.g. C5); the real buffer lies inside its range
+    if (t === 0 && o >= last.e && (c[o-1] === 0 || c[o-1] === 0x1E)){ bufs.push({ o, n, t:-1 }); break; }   // next LOD
+    const gap = t/8 - (last.t + last.n);   // targets usually follow on; some files (F35A, Y141, SU27…) skip a few slots
+    if (o >= last.e && (gap === 0 || gap > 0 && gap <= 64 && (c[o-1] === 0 || c[o-1] === 0x1E) && maxAbs(o, n) < 8192)){ bufs.push({ o, n, t: t/8, e }); }
+  }
+  if (!bufs.length) return null;
+  const lod = bufs.filter(b => b.t >= 0), stop = bufs.find(b => b.t < 0)?.o ?? L;
+  const v = [];
+  for (const b of lod) for (let i=0;i<b.n;i++) v[b.t+i] = [cv.getInt16(b.o+6+6*i,true), cv.getInt16(b.o+8+6*i,true), cv.getInt16(b.o+10+6*i,true)];
+  const facetsIn = (from, to, lo, hi) => {
+    const f = [];
+    for (let o=from; o<to-18; o++){
+      if (c[o] !== 0xFC) continue;
+      const fl = cv.getUint16(o+1,true), hl = fl & 0x200 ? 14 : 17;
+      if (fl & 0x200 ? fl & 0xF000 || !FACE_OPS.has(fl & 0xFF) && (fl & 0xFF) !== 0xFD && (fl & 0xFF) !== 0x74 : !FACE_OPS.has(fl & 0xFF) || fl >= 0x1000) continue;   // only accept known flag bytes (plus FD and 74 used by the F-14), so data is not misread as faces; the fake triangle in front of the SPE tail is 7F
+      const n = c[o+hl], wide = fl & 0x400; let p = o+hl+1;
+      if (n < 3 || n > 16 || p + n*(wide?2:1) > to) continue;
+      const idx = []; for (let k=0;k<n;k++){ idx.push(wide ? cv.getUint16(p,true) : c[p]); p += wide?2:1; }
+      if (idx.some(i => i < lo || i >= hi || !v[i]) || new Set(idx).size < n) continue;
+      // Texture coords: flag 0x04 = has UVs (pixel coords in the PIC); 0x100 = 1 byte per coord, otherwise 2 bytes
+      let uv = null;
+      if (fl & 4){ uv = []; for (let k=0;k<n;k++){ if (fl & 0x100){ uv.push([c[p], c[p+1]]); p += 2; } else { uv.push([cv.getUint16(p,true), cv.getUint16(p+2,true)]); p += 4; } } }
+      idx.uv = uv; idx.col = c[o+3]; idx.fl = fl;
+      f.push(idx); o = p - 1;   // skip this face's data so no fake face is read from its indices (the right-hand triangle on F5EV)
+    }
+    return f;
+  };
+  const main = lod[0], mainEnd = lod[1]?.o ?? stop;
+  const f = facetsIn(main.e, mainEnd, 0, main.n);
+  // Edited SH files (tools/shgen/sh_subdivide.py, f14_nose.py): an original face or node becomes `12 00 rel16` (call) + `38 rel16` (skip);
+  // the called block holds an 82 vertex buffer, F6 per-vertex shading, FC faces, 06/0C plane tests (follow forward branches only; backward ones are the original BSP) and 00 00 return
+  const faceAt = t => {
+    const fl = cv.getUint16(t+1, true); let p = t + 5 + (fl & 0x60 ? (fl & 0x200 ? 9 : 12) : 0);
+    const n = c[p++], wide = fl & 0x400, idx = [];
+    for (let k = 0; k < n; k++){ idx.push(wide ? cv.getUint16(p, true) : c[p]); p += wide ? 2 : 1; }
+    let uv = null; if (fl & 4){ uv = []; for (let k = 0; k < n; k++){ if (fl & 0x100){ uv.push([c[p], c[p+1]]); p += 2; } else { uv.push([cv.getUint16(p, true), cv.getUint16(p+2, true)]); p += 4; } } }
+    idx.uv = uv; idx.col = c[t+3]; idx.fl = fl; f.push(idx); return p;
+  };
+  // C4 00 x up fwd hdg pitch roll rel16 inside a hooked block (f18g_growler.py): draw the part at an offset (rotation 0).
+  // Each placement gets its own vertex slots, so one shared part can be drawn several times.
+  const placePart = (t, pos) => {
+    if (c[t] !== 0x82 || c[t+1] !== 0) return;
+    const n = cv.getUint16(t+2, true), tg = cv.getUint16(t+4, true) / 8, base = Math.max(v.length, 1000);
+    for (let i = 0; i < n; i++) v[base+i] = [cv.getInt16(t+6+6*i, true) + pos[0], cv.getInt16(t+8+6*i, true) + pos[2], cv.getInt16(t+10+6*i, true) + pos[1]];
+    let p = t + 6 + 6*n; while (c[p] === 0xF6) p += 7;
+    // faces, and 06 plane nodes inside the part (store/pylon order): follow both branches
+    const walk = (p, depth) => {
+      for (let g = 0; g < 500 && p > t && p < L - 2; g++){
+        if (c[p] === 0xFC){ p = faceAt(p); const idx = f[f.length-1]; for (let k = 0; k < idx.length; k++) if (idx[k] >= tg && idx[k] < tg + n) idx[k] = base + idx[k] - tg; }
+        else if (c[p] === 0x06 && c[p+1] === 0 && depth < 8){ walk(p + 16 + cv.getInt16(p+14, true), depth+1); walk(p + 18 + cv.getInt16(p+16, true), depth+1); p += 18; }
+        else return;
+      }
+    };
+    walk(p, 0);
+  };
+  const block = (t, from, seen) => {
+    for (let guard = 0; guard < 2000 && t > 0 && t < L - 2 && !seen.has(t); guard++){
+      seen.add(t);
+      if (c[t] === 0x82 && c[t+1] === 0){ const n = cv.getUint16(t+2, true), tg = cv.getUint16(t+4, true) / 8;
+        for (let i = 0; i < n; i++) v[tg+i] = [cv.getInt16(t+6+6*i, true), cv.getInt16(t+8+6*i, true), cv.getInt16(t+10+6*i, true)]; t += 6 + 6*n; }
+      else if (c[t] === 0xF6) t += 7;
+      else if (c[t] === 0xFC) t = faceAt(t);
+      else if (c[t] === 0xC4 && c[t+1] === 0){ placePart(t + 16 + cv.getInt16(t+14, true), [0,1,2].map(k => cv.getInt16(t+2+2*k, true))); t += 16; }
+      else if ((c[t] === 0x06 || c[t] === 0x0C) && c[t+1] === 0){ const k = c[t] === 0x06 ? 14 : 10;
+        for (const [r, e] of [[t+k, t+k+2], [t+k+2, t+k+4]]){ const g = e + cv.getInt16(r, true); if (g > from) block(g, from, seen); }
+        t += k + 4; }
+      else return;
+    }
+  };
+  for (let o = main.e; o < mainEnd - 7; o++){
+    if (c[o] !== 0x12 || c[o+1] !== 0 || c[o+4] !== 0x38) continue;
+    const t = o + 4 + cv.getInt16(o+2, true); if (t <= mainEnd || t >= L - 6 || ![0x82, 0xFC, 0x06].includes(c[t])) continue;
+    block(t, t - 1, new Set());
+    o += 6;
+  }
+  // Loadout stores (tools/shgen/f18_stores.py): new 06 nodes and leaf blocks are chained into the model's BSP, and each
+  // store slot is an F0 stub `F0 00 68 imm32 E8 rel32` + an i16 table of C4 lists per store kind; in the game the stub reads
+  // the aircraft's actual loadout, here the default kind (imm32 >> 16) is drawn.  Walk the whole main BSP from the root
+  // and place the C4 parts that were added (beyond the original shape data), once each.
+  const added = lod[lod.length - 1].e, placed = new Set();
+  const storeWalk = (t, depth) => {
+    for (let guard = 0; guard < 4000 && depth < 60 && t > 0 && t < L - 2; guard++){
+      const op = c[t];
+      if (op === 0x00 && c[t+1] === 0 || op === 0x1E) return;
+      if (op === 0x82 && c[t+1] === 0) t += 6 + 6 * cv.getUint16(t+2, true);
+      else if (op === 0xFC){ const fl = cv.getUint16(t+1, true); let p = t + 5 + (fl & 0x60 ? (fl & 0x200 ? 9 : 12) : 0); const n = c[p++]; p += fl & 0x400 ? 2*n : n; if (fl & 4) p += n * (fl & 0x100 ? 2 : 4); t = p; }
+      else if (op === 0xF6) t += 7;
+      else if ((op === 0xD0 || op === 0xE0) && c[t+1] === 0) t += 4;
+      else if (op === 0xE2 && c[t+1] === 0) t += 16;
+      else if (op === 0x06 && c[t+1] === 0){ storeWalk(t + 16 + cv.getInt16(t+14, true), depth+1); storeWalk(t + 18 + cv.getInt16(t+16, true), depth+1); t += 18; }
+      else if ((op === 0x0C || op === 0x0E || op === 0x10) && c[t+1] === 0){ storeWalk(t + 12 + cv.getInt16(t+10, true), depth+1); storeWalk(t + 14 + cv.getInt16(t+12, true), depth+1); t += 14; }
+      else if (op === 0x6C && c[t+1] === 0){ storeWalk(t + 8 + cv.getInt16(t+6, true), depth+1); storeWalk(t + 10 + cv.getInt16(t+8, true), depth+1); t += 10; }
+      else if (op === 0x12 && c[t+1] === 0){ storeWalk(t + 4 + cv.getInt16(t+2, true), depth+1); t += 4; }
+      else if (op === 0x38) t = t + 3 + cv.getInt16(t+1, true);
+      else if (op === 0x48 && c[t+1] === 0) t = t + 4 + cv.getInt16(t+2, true);
+      else if (op === 0xC4 && c[t+1] === 0){
+        if (t > added && !placed.has(t)){ placed.add(t); placePart(t + 16 + cv.getInt16(t+14, true), [0,1,2].map(k => cv.getInt16(t+2+2*k, true))); }
+        t += 16;
+      }
+      else if (op === 0xF0 && c[t+1] === 0){
+        if (c[t+2] === 0x68 && c[t+7] === 0xE8){   // store slot stub: draw its default kind
+          const kind = c[t+5], tb = t + 12; if (kind) storeWalk(tb + cv.getInt16(tb + 2*kind, true), depth+1); return;
+        }
+        let r = null; for (let q = t+2; q < t+200 && q < L-5; q++) if (c[q] === 0x68){ const x = cv.getUint32(q+1, true) - SH_VA; if (x > 0 && x < L){ r = x; break; } }
+        if (r == null) return; t = r;
+      }
+      else return;
+    }
+  };
+  { let r = main.e; while (c[r] === 0xF6) r += 7; storeWalk(r, 0); }
+  if (!f.length) return null;
+  let span = 0; for (let i=0;i<main.n;i++) span = Math.max(span, Math.abs(v[i][0]));
+  const parts = [];
+  for (let k=1;k<lod.length;k++){
+    const b = lod[k], to = lod[k+1]?.o ?? stop; if (b.n < 12) continue;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i=0;i<b.n;i++){ const p = v[b.t+i]; x0 = Math.min(x0,p[0]); x1 = Math.max(x1,p[0]); z0 = Math.min(z0,p[2]); z1 = Math.max(z1,p[2]); }
+    const ax = Math.max(Math.abs(x0), Math.abs(x1));
+    if (ax < span*0.6 || z1 - z0 > (x1 - x0)*0.5) continue;
+    const pf = facetsIn(b.e, to, b.t, b.t + b.n); if (!pf.length) continue;
+    const pts = []; for (let i=0;i<b.n;i++) pts.push(v[b.t+i]);
+    // pivot: the outermost leading corner of the wing glove (main-body vertex within the wing chord, farthest from the fuselage and most forward)
+    const side = Math.sign(x0 + x1), tipX = side > 0 ? x1 : -x0;
+    const ys = pts.map(p => p[1]), wy0 = Math.min(...ys), wy1 = Math.max(...ys), lenY = 2*span;
+    let g = null; for (let i=0;i<main.n;i++){ const p = v[i], ax2 = p[0]*side;
+      if (ax2 > 0 && ax2 < tipX*0.6 && p[1] >= wy0 && p[1] <= wy1 + 0.15*lenY && (!g || ax2 > g[0]*side || (ax2 === g[0]*side && p[1] > g[1]))) g = p; }
+    const piv = g ? [g[0], g[1]] : [0, 0];
+    parts.push({ f: pf, wing: true, side, pivot: [piv[0], piv[1], 0] });
+  }
+  // all sub-part vertex sets of the first LOD (gear, flaps, speed brake…) and the code that controls them
+  const subs = lod.slice(1).map((b, k) => ({ o: b.o, t: b.t, n: b.n, f: facetsIn(b.e, lod[k+2]?.o ?? stop, b.t, b.t + b.n),
+    local: b.o >= 14 && c[b.o-14] === 0xFF && c[b.o-13] === 0xFF }));
+  return { v: v.map(p => p || [0,0,0]), f, parts, scale, subs, code: c, ctl: parseCtl(c, cv, subs), imp: shImports(u8, c) };
+}
+
+// SH import table: each control variable is a global provided by FA.EXE, named in the import table (e.g. _PLgearDown, _PLleftFlap)
+// returns { name: address used by the code } (address = location of the ff 25 [IAT] thunk)
+function shImports(u8, c){
+  const out = {}; if (u8[0] !== 0x4D || u8[1] !== 0x5A) return out;
+  try {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), pe = dv.getUint32(0x3C, true), ns = dv.getUint16(pe+6, true), opt = dv.getUint16(pe+20, true);
+    const secs = []; for (let i = 0; i < ns; i++){ const s = pe+24+opt+i*40; secs.push([dv.getUint32(s+12, true), Math.max(dv.getUint32(s+8, true), dv.getUint32(s+16, true)), dv.getUint32(s+20, true)]); }
+    const r2o = r => { for (const [va, sz, ro] of secs) if (r >= va && r < va + sz) return r - va + ro; return -1; };
+    const str = o => { let s = ""; while (o >= 0 && o < u8.length && u8[o]) s += String.fromCharCode(u8[o++]); return s; };
+    let d = r2o(dv.getUint32(pe+24+104, true));
+    for (; d >= 0 && dv.getUint32(d+12, true); d += 20){
+      const iat = dv.getUint32(d+16, true); let t = r2o(dv.getUint32(d, true) || iat);
+      for (let k = 0; t >= 0 && dv.getUint32(t, true); k++, t += 4){
+        const name = str(r2o(dv.getUint32(t, true)) + 2), a = iat + 4*k;
+        for (let o = 0; o < c.length - 6; o++) if (c[o] === 0xFF && c[o+1] === 0x25 && c[o+2] === (a & 255) && c[o+3] === (a >> 8 & 255) && c[o+4] === (a >> 16 & 255) && c[o+5] === (a >>> 24)){ out[name] = o + 0x1000; break; }
+      }
+    }
+  } catch(e){}
+  return out;
+}
+// F0 blocks in an SH are raw x86 code that the game runs directly. Common patterns:
+//   cmp word [var], value ; jne …        → condition (gear down, flaps down…)
+//   call $+5 ; pop ebx ; add ebx, n ; mov ax, [angle var] ; sar/shl/add/sub/neg ; mov [ebx+d], ax
+//                                          → patches a field of the following C4 op at run time (gear retraction, swing-wing sweep)
+//   push retAddr ; push interpreter ; ret → back to the bytecode, continuing at retAddr
+// The op at retAddr: C4 00 x up fwd hdg pitch roll rel16 = place the vertex set at (x, up, fwd), rotate and draw; 12 00 rel16 = draw it in place
+// A tiny x86 emulator runs these for a given state to work out which parts to draw and where.
+const SH_VA = 0x1000;
+function x86Run(mem, start, maxSteps = 400){
+  const dv = new DataView(mem.buffer, mem.byteOffset, mem.byteLength), L = mem.length;
+  const rd16 = va => { const o = va - SH_VA; return o >= 0 && o + 1 < L ? dv.getInt16(o, true) : 0; };
+  const rd32 = va => { const o = va - SH_VA; return o >= 0 && o + 3 < L ? dv.getInt32(o, true) : 0; };
+  const wr16 = (va, x) => { const o = va - SH_VA; if (o >= 0 && o + 1 < L) dv.setInt16(o, x, true); };
+  const s16 = x => (x << 16) >> 16;
+  let p = start, ax = 0, cx = 0, eax = 0, ebx = 0, fa = 0, fb = 0, sz = 16; const stack = [];
+  const cc = op => { const sa = sz === 8 ? (fa << 24) >> 24 : sz === 16 ? s16(fa) : fa | 0, sb = sz === 8 ? (fb << 24) >> 24 : sz === 16 ? s16(fb) : fb | 0;
+    const m = sz === 32 ? 0xFFFFFFFF : (1 << sz) - 1, ua = (fa & m) >>> 0, ub = (fb & m) >>> 0;
+    switch (op & 0xF){ case 2: return ua < ub; case 3: return ua >= ub; case 4: return sa === sb; case 5: return sa !== sb;
+      case 6: return ua <= ub; case 7: return ua > ub; case 0xC: return sa < sb; case 0xD: return sa >= sb; case 0xE: return sa <= sb; case 0xF: return sa > sb; } return null; };
+  for (let n = 0; n < maxSteps; n++){
+    const o = p - SH_VA; if (o < 0 || o >= L - 1) return null;
+    const b0 = mem[o], b1 = mem[o+1], b2 = mem[o+2];
+    if (b0 === 0x66){
+      if (b1 === 0x83 && b2 === 0x3D){ fa = rd16(rd32(p+3)); fb = (mem[o+7] << 24) >> 24; sz = 16; p += 8; continue; }
+      if (b1 === 0x81 && b2 === 0x3D){ fa = rd16(rd32(p+3)); fb = dv.getInt16(o+7, true); sz = 16; p += 9; continue; }
+      if (b1 === 0xA1){ ax = rd16(rd32(p+2)); p += 6; continue; }
+      if (b1 === 0x8B && b2 === 0xC8){ cx = ax; p += 3; continue; }
+      if (b1 === 0x89 && b2 === 0xC1){ cx = ax; p += 3; continue; }
+      if (b1 === 0x8B && b2 === 0xC1){ ax = cx; p += 3; continue; }
+      if (b1 === 0x89 && b2 === 0xC8){ ax = cx; p += 3; continue; }
+      if (b1 === 0xD1 && b2 === 0xF8){ ax = s16(ax) >> 1; p += 3; continue; }
+      if (b1 === 0xD1 && b2 === 0xF9){ cx = s16(cx) >> 1; p += 3; continue; }
+      if (b1 === 0xC1 && b2 === 0xF8){ ax = s16(ax) >> mem[o+3]; p += 4; continue; }
+      if (b1 === 0xC1 && b2 === 0xF9){ cx = s16(cx) >> mem[o+3]; p += 4; continue; }
+      if (b1 === 0xD1 && b2 === 0xE0){ ax = s16(ax << 1); p += 3; continue; }
+      if (b1 === 0xC1 && b2 === 0xE0){ ax = s16(ax << mem[o+3]); p += 4; continue; }
+      if ((b1 === 0x03 && b2 === 0xC1) || (b1 === 0x01 && b2 === 0xC8)){ ax = s16(ax + cx); p += 3; continue; }
+      if ((b1 === 0x2B && b2 === 0xC1) || (b1 === 0x29 && b2 === 0xC8)){ ax = s16(ax - cx); p += 3; continue; }
+      if (b1 === 0x05){ ax = s16(ax + dv.getInt16(o+2, true)); p += 4; continue; }
+      if (b1 === 0x2D){ ax = s16(ax - dv.getInt16(o+2, true)); p += 4; continue; }
+      if (b1 === 0x83 && b2 === 0xC0){ ax = s16(ax + ((mem[o+3] << 24) >> 24)); p += 4; continue; }
+      if (b1 === 0x83 && b2 === 0xE8){ ax = s16(ax - ((mem[o+3] << 24) >> 24)); p += 4; continue; }
+      if (b1 === 0x3D){ fa = ax; fb = dv.getInt16(o+2, true); sz = 16; p += 4; continue; }
+      if (b1 === 0x83 && b2 === 0xF8){ fa = ax; fb = (mem[o+3] << 24) >> 24; sz = 16; p += 4; continue; }
+      if (b1 === 0xB8){ ax = dv.getInt16(o+2, true); p += 4; continue; }
+      if (b1 === 0xF7 && b2 === 0xD8){ ax = s16(-ax); p += 3; continue; }
+      if (b1 === 0x89 && b2 === 0x43){ wr16(ebx + ((mem[o+3] << 24) >> 24), ax); p += 4; continue; }
+      if (b1 === 0x89 && b2 === 0x83){ wr16(ebx + dv.getInt32(o+3, true), ax); p += 7; continue; }
+      if (b1 === 0xA3){ wr16(rd32(p+2), ax); p += 6; continue; }
+      return null;
+    }
+    if (b0 === 0x80 && b1 === 0x3D){ const a = rd32(p+2) - SH_VA; fa = a >= 0 && a < L ? mem[a] : 0; fb = mem[o+6]; sz = 8; p += 7; continue; }
+    if (b0 === 0x83 && b1 === 0x3D){ fa = rd32(rd32(p+2)); fb = (mem[o+6] << 24) >> 24; sz = 32; p += 7; continue; }
+    if (b0 === 0xA1){ eax = rd32(rd32(p+1)); ax = s16(eax); p += 5; continue; }
+    if (b0 >= 0x70 && b0 <= 0x7F){ const t = cc(b0); if (t == null) return null; p += 2 + (t ? (b1 << 24) >> 24 : 0); continue; }
+    if (b0 === 0x0F && b1 >= 0x80 && b1 <= 0x8F){ const t = cc(b1); if (t == null) return null; p += 6 + (t ? dv.getInt32(o+2, true) : 0); continue; }
+    if (b0 === 0xEB){ p += 2 + ((b1 << 24) >> 24); continue; }
+    if (b0 === 0xE9){ p += 5 + dv.getInt32(o+1, true); continue; }
+    if (b0 === 0xE8){ stack.push(p + 5); p += 5 + dv.getInt32(o+1, true); continue; }
+    if (b0 === 0x5B){ ebx = stack.pop() ?? 0; p += 1; continue; }
+    if (b0 === 0x53){ stack.push(ebx); p += 1; continue; }
+    if (b0 === 0x81 && b1 === 0xC3){ ebx += dv.getInt32(o+2, true); p += 6; continue; }
+    if (b0 === 0x83 && b1 === 0xC3){ ebx += (b2 << 24) >> 24; p += 3; continue; }
+    if (b0 === 0x68){ stack.push(dv.getInt32(o+1, true)); p += 5; continue; }
+    if (b0 === 0xC3){ stack.pop(); return stack.length ? stack.pop() : null; }   // push retAddr ; push interpreter ; ret → retAddr
+    return null;
+  }
+  return null;
+}
+// Static scan: find every F0 block, the variables and values it compares, and the angle variables it reads
+function parseCtl(c, cv, subs){
+  // a jump target may be a sub-shape header or short op before the vertex set: take the first vertex set within 16 bytes
+  const idxOf = { get: t => { let best = null; subs.forEach((s, i) => { if (s.o >= t && s.o - t <= 16 && (best == null || s.o < subs[best].o)) best = i; }); return best ?? undefined; } };
+  const blocks = [], vars = new Map();
+  for (let o = 0; o < c.length - 12; o++){
+    if (c[o] !== 0xF0 || c[o+1] !== 0) continue;
+    if (x86Run(c, o + 2 + SH_VA) == null) continue;   // not code that runs through to ret
+    blocks.push(o + 2);
+    // scan this block up to ret, collecting variables
+    for (let p = o + 2, n = 0; p < c.length - 8 && n < 60; n++){
+      if (c[p] === 0x66 && c[p+1] === 0x83 && c[p+2] === 0x3D){ const v = cv.getUint32(p+3, true); const s = vars.get(v) || { vals: new Set(), ang: false }; s.vals.add((c[p+7] << 24) >> 24); vars.set(v, s); p += 8; continue; }
+      if (c[p] === 0x66 && c[p+1] === 0xA1){ const v = cv.getUint32(p+2, true); const s = vars.get(v) || { vals: new Set(), ang: false }; s.ang = true; vars.set(v, s); p += 6; continue; }
+      if (c[p] === 0x68 && c[p+5] === 0x68 && c[p+10] === 0xC3) break; p++;
+    }
+  }
+  // unconditional C4s in the main bytecode (e.g. the two B-2 parts): the target must be exactly a vertex set
+  const statics = [], exact = new Map(); subs.forEach((s, i) => { exact.set(s.o, i); exact.set(s.o - 14, i); });
+  const end = subs.length ? Math.min(...subs.map(s => s.o)) : 0;
+  const pushed = new Set(); for (let o = 0; o < c.length - 5; o++) if (c[o] === 0x68) pushed.add(cv.getUint32(o + 1, true) - SH_VA);   // ops that an F0 block returns to do not count
+  for (let o = 0; o < end - 16; o++) if (c[o] === 0xC4 && c[o+1] === 0 && !pushed.has(o)){ const i = exact.get(o + 16 + cv.getInt16(o + 14, true)); if (i != null) statics.push(o); }
+  return { blocks, statics, vars: [...vars].map(([v, s]) => ({ v, vals: [...s.vals], ang: s.ang })), idxOf };
+}
+// Run every block for a state (var → value) and return the parts to draw: { part, op, f6:[x, up, fwd, hdg, pitch, roll] }
+function evalCtl(m, state){
+  const c = m.code, mem = c.slice(), dv = new DataView(mem.buffer), out = [], seen = new Set();
+  for (const [v, x] of Object.entries(state)){ const o = +v - SH_VA; if (o >= 0 && o + 1 < mem.length) dv.setInt16(o, x, true); }
+  for (const b of m.ctl.blocks){
+    const r = x86Run(mem, b + SH_VA); if (r == null) continue; const t = r - SH_VA; if (t < 0 || t > mem.length - 16 || seen.has(t)) continue;
+    let part, f6 = null;
+    if (mem[t] === 0xC4){ part = m.ctl.idxOf.get(t + 16 + dv.getInt16(t + 14, true)); f6 = [0,1,2,3,4,5].map(k => dv.getInt16(t + 2 + 2*k, true)); }
+    else if (mem[t] === 0x12) part = m.ctl.idxOf.get(t + 4 + dv.getInt16(t + 2, true));
+    if (part == null) continue; seen.add(t); out.push({ part, op: mem[t], f6, at: t, blk: b });
+  }
+  for (const t of m.ctl.statics || []) if (!seen.has(t)){ seen.add(t); out.push({ part: m.ctl.idxOf.get(t + 16 + dv.getInt16(t + 14, true)), op: 0xC4, f6: [0,1,2,3,4,5].map(k => dv.getInt16(t + 2 + 2*k, true)), at: t }); }
+  // a block that sits inside a C4 part's code (e.g. flaps behind a swing wing) draws its part in that part's frame
+  const subs = m.subs, owner = o => { for (let k = subs.length - 1; k >= 0; k--) if (subs[k].o <= o) return o < (subs[k+1]?.o ?? subs[k].o + 0x2000) ? k : null; return null; };
+  for (const e of out){ if (e.blk == null) continue; const k = owner(e.blk); if (k == null || k === e.part) continue;
+    const p = out.find(x => x.part === k && x.op === 0xC4); if (p) e.parent = p; }
+  return out;
+}
+
+// ===== SH loading: browser cache → picked folder → ../SH/ (when served over HTTP) → GitHub =====
+
+function rotateDeg(v, hdg, pitch, roll){
+  let [x,y,z] = v; const r = roll*Math.PI/180, p = -pitch*Math.PI/180, h = hdg*Math.PI/180;
+  [x,y] = [x*Math.cos(r) - y*Math.sin(r), x*Math.sin(r) + y*Math.cos(r)];
+  [y,z] = [y*Math.cos(p) - z*Math.sin(p), y*Math.sin(p) + z*Math.cos(p)];
+  return [x*Math.cos(h) + z*Math.sin(h), y, -x*Math.sin(h) + z*Math.cos(h)];
+}
+function partTf(e){
+  let tf = v => [v[0], v[2], v[1]];
+  if (e.op === 0xC4){
+    const deg = e.f6.slice(3).map(a => a * 360 / 65536), pos = e.f6.slice(0, 3);   // pos = (x, up, fwd); angles = heading, pitch, roll
+    tf = v => { const r = rotateDeg([v[0], v[2], v[1]], deg[0], deg[1], deg[2]); return [pos[0] + r[0], pos[1] + r[1], pos[2] + r[2]]; };
+  }
+  if (!e.parent) return tf;
+  const up = partTf(e.parent);
+  return v => { const d = tf(v); return up([d[0], d[2], d[1]]); };
+}
+
+
+// ===== files: ../SH, ../PIC on this site, else GitHub =====
+const $ = id => document.getElementById(id), L = (en, zh) => FAI18N.L(en, zh);
+const REMOTE = "https://raw.githubusercontent.com/kuoyichen/faoutput/main/";
+const SH_VIEW = p => p;   // SHCore now follows the F14/F18 x86-only parts (wing fold, flaps, parked sweep), so every viewer loads the real SH
+async function fetchAny(paths){
+  paths = paths.map(SH_VIEW);
+  const urls = [];
+  for (const p of paths){ if (/^https?:$/.test(location.protocol)) urls.push(new URL("../" + p, location.href).href); }
+  for (const p of paths) urls.push(REMOTE + p);
+  for (const u of urls){ try { const r = await fetch(u); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch(e){} }
+  return null;
+}
+function parsePIC(u8){
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const fmt = dv.getUint16(0, true), w = dv.getUint32(2, true), h = dv.getUint32(6, true), po = dv.getUint32(10, true);
+  const rowO = dv.getUint32(0x22, true), rowS = dv.getUint32(0x26, true);
+  if (fmt !== 0 || !w || !h || w > 4096 || h > 4096) return null;
+  const px = new Uint8Array(w * h), rows = rowS >= 4 * h && rowO + rowS <= u8.length;
+  for (let y = 0; y < h; y++){ const s = rows ? dv.getUint32(rowO + 4*y, true) : po + y*w; px.set(u8.subarray(s, s + w), (h - 1 - y)*w); }
+  return { w, h, px };
+}
+function palFromBytes(u8){
+  if (u8.length < 768) return null;
+  const p = u8.slice(0, 768); let mx = 0; for (const b of p) mx = Math.max(mx, b);
+  if (mx < 64) for (let i = 0; i < 768; i++) p[i] = p[i] << 2 | p[i] >> 4;
+  return p;
+}
+function shTexName(u8){
+  for (let i = 0; i < u8.length - 16; i++) if (u8[i] === 0xE2 && u8[i+1] === 0){ let s = ""; for (let k = 2; k < 16 && u8[i+k]; k++) s += String.fromCharCode(u8[i+k]); if (/^[\w-]+\.PIC$/i.test(s)) return s.toUpperCase(); }
+  return null;
+}
+
+// ===== SH names (main shapes in ../SH; wrecks _A.._D and shadows _S left out) =====
+const SH_NAMES = "A10 A1G A26IN A310 A340 A37 A4 A47 A6 A6B A7 A8 AA105 AA105B AA11B AA35 AA35B AA85 AA85B AAAM AAML AC130 ACRID ADV AEGIS AEMP AFO AH1 AIDC ALAMO ALPHA ALPHB ALZ AM39 AM9X AMOS AMRAM AMSKI AN12A AN74 APA APHID APL APLL APTB1 APTLA APTLB APTLC APTM APTOLD ARBK ARCHR AS12 AS30 ASA5 AST ASTE ASTF ASTV ATF ATL ATOLL AUR AV8 AV8TNT AWACS B1 B2 B52 B5G B70 B707 B747 BAHA BARA BARG BARKSA BARKSB BASE BAST BELK BLD1 BLD2 BLD3 BLI BMP2 BNK1 BNK2 BNK3 BNK4 BNK5 BNK6 BNK7 BNK8 BNK9 BOR BR1END BR1MID BR2END BR2MID BR3END BR3MID BRD1 BRD2 BRD3 BRD4 BRDEND BRDMID BTR70 BUC BUD BULLET BUNKB BUSH1 BUSH2 BUSH3 BUSH4 C130 C17 C1G C5 C6 CAMEL CAPTL CARGO CAST CATGUY CB87 CB89 CDEG CGRP1 CGRP2 CGRP3 CH47 CHAFF CHAP CHIN CIM CITY1 CITY2 CITY3 CITY4 CITYCE CLEM CLEMT CLOUD1 CLOUDS CMHQ1 CMHQ2 COB COLTWR COMM1 COMM2 CONT1 CONT2 CONT3 CRANE CRATE CRATER CRATS1 CRATS2 CRATS3 CROPA CROPB CTOWR CTWR1 CTWR2 CTYBKA CTYBKB CTYBKC CTYBKD CTYBKE CTYBKF CTYBKG CYC DA1 DA2 DARE DARK DBK5 DBK6 DBK8 DD1 DD2 DE1 DE2 DE2E DEBRIS DEM DEST DKHOS1 DKHOS2 DOCK1 DRAK DTSTRP DURAN E111 E20 E2C EIFFEL EJECT ESSE EXO EXP F1000 F104 F105 F10A F10D F10G F111 F117 F14 F14B F14J F14S F14W F15 F15E F15I F15J F16 F16E F16F F18 F18C F18E F18F F18G F18T F18U F22 F22N F250 F26 F29 F2H F31 F31E F31F F31V F31W F35A F4 F4B F4D F4E F4G F4J F4X F500 F51 F5E F5EE F5EV F8 F84 F86 F89 F9F5 FACT1 FACTD FBC FCTYA FCTYB FGO1 FGO2 FGR1 FGR2 FGY1 FGY2 FIR FIRE FISH FLARE FSX FUEL GAD GAIN GASK GAUNT GAZ GAZE GAZV GB27 GB28 GECKO GOA GOBLET GOPH GRAIL GREM GRI GROVA GROVB GROVC GROVD GROVPA GROVPB GROVPC GUIDE HANGAR HANGR HANGRB HARM HARPN HAV HAWK HAWKS HERM HGRP1 HGRP2 HGRP3 HILT HIND HINE HIP HND_TL HOKUM HOKUT HOOCH HORMNE HOUS HOUSB HQ2J HQ61 HUMVEE I18 IL28B IL76 IL96 IND1 IND2 INVN IOWA J7E J7FBD J8F JAG JGR JH7 JSTRS JSTRT JUNK JXP K27PL K27PM KC135 KEDGE KERRY KFIR KIEV KIKBK KIN KING KIROV KITT KITTT KLINOK KNX KRIV KRIVAK KUZN LCAC LCU1 LI2 LPD LYN M1 M113 M117 M15 M17 M19 M1975 M2 M20 M20E M21F M21J M2C M2D M3 M3V M53 M55 MAVRK MEATB MERC MERCH1 MF1 MFB MFD MFG MI27M MICA MICRO MICROM MIF1 MIG21 MIG23 MIG25 MIG27 MIG29 MIG2F MIG2M MIG2V MIG31 MIG32 MIS MISTRK MK20 MK81 MK82 MK82A MK83 MK84 MM72 MN1 MOON MOOSEA MOOSEB MOSKV MOTH MOTHB MPD MR3 MR3E MR4 MR5 MRG MTCAMO MTF2 MTO MULEA MULEB MULEC NIKES NIMZ NIMZT NRD NRT_T1 NUCCT NUCOB NUCRD OLEK OLEKMA OSCAR P3C PAKFA PAVE PHENX PL10 PL7 PL8 PLMGA PLMGB PLMGC PLTDWN PMIS PMORN PRDR1 PRDR2 PSTR Q5 QUE R44 RA5C RAF RAFE RAFF RAFG RAFH RAH RBK2 RBK5 RBOAT REA REACTB REACTR REB REC REDCR REDOM RELAY RES1 RES2 RF1 RIG1 RIG2 RLD RLDM RNWY1 RNWY2 RNWY3 RNWY3A RNWY4 RNWY5 RNWY5A RNWY6 RNWY6A RNWY7 RNWY7A ROAD ROAD2 ROAD4 ROADC ROCK ROCKA ROCKB ROCKBA ROCKBB ROCKBC ROCKBD ROCKBE ROCKC ROCKD ROCKE ROCKET RPA RPB RPC RUNNER RUNWAY S17 S2TRK S37 S3VIK S71 SA13 SA14 SA15 SA19 SA2 SA3 SA3M SA3SIT SA5 SA6 SA6LTR SA6M SA6SFR SA7 SA9 SACR SACRAM SAN11 SARAN SCD SCDM SCDN SEAH SEAHR SEAI SEAJ SESHDW SFR SFRV SGRP1 SGRP2 SH3 SH60 SHELT SIDE SIDEB SIDEM SIDEP SILO SL100 SLAM SLUM01 SLUM02 SMOKE SNAKE SOLDIER SOVR SPAR SPARW SPD SPE SRDR1 SRDR2 STARS STGR STORE SU15 SU24 SU25 SU27 SU27C SU27F SU27G SU27J SU27V SU2D SU2G SU30K SU34 SU35 SU35B SU35C SU35G SU37 SU7 SUN SUPPLY SWATR SWNGR T50 T69 T72 T80 T90 TANKER TENT1 TICON TIG TKY_TW TOR TOWER TRACER TREEA TREEB TREEC TREED TROOPS TRUCK TRUCKB TSR TU16 TU160 TU22 TU26 TU95 TWNBKA TWNBKB TWNBKC TWNBKD TWNBKE TWNBKF U2DR UH1 UH60 V22 V23 VIG VOM WASP WASPT WAVE1 WAVE2 WNDMLL WTRBUF XCLEM XKITT XNIMZ XWASP Y141 YA38 ZIF31 ZSU23 ZSU30 ZSU57".trim().split(/\s+/);
+const SHIPS = new Set("NIMZ NIMZT XNIMZ KUZN KIEV KIROV IOWA AEGIS TICON MOSKV KRIV KRIVAK OSCAR LPD LCU1 LCAC SOVR DD1 DD2 DE1 DE2 DE2E KITT KITTT XKITT KNX OLEK OLEKMA WASP WASPT XWASP RBOAT MERC MERCH1 TANKER CARGO JUNK SACR SACRAM SPE SPD SWATR BELK".split(" "));
+const F18S = ["F18", "F18C", "F18E", "F18F", "F18G", "F18T", "F18U"];
+
+// ===== small vector / quaternion maths (world: x east, y north, z up, feet) =====
+const vadd = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]], vsub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], vmul = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+const vdot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2], vcross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const vlen = a => Math.hypot(a[0], a[1], a[2]), vnorm = a => { const l = vlen(a) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const qAxis = (ax, a) => { const s = Math.sin(a/2); return [ax[0]*s, ax[1]*s, ax[2]*s, Math.cos(a/2)]; };
+const qMul = (a, b) => [a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1], a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0], a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3], a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2]];
+const qNorm = q => { const l = Math.hypot(...q) || 1; return q.map(x => x / l); };
+function qRot(q, v){ const u = [q[0], q[1], q[2]], t = vmul(vcross(u, v), 2); return vadd(vadd(v, vmul(t, q[3])), vcross(u, t)); }
+function qSlerp(a, b, t){ let d = a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3]; if (d < 0){ b = b.map(x => -x); d = -d; }
+  if (d > 0.9995) return qNorm(a.map((x, i) => x + (b[i] - x) * t));
+  const th = Math.acos(d), s = Math.sin(th), wa = Math.sin((1-t)*th) / s, wb = Math.sin(t*th) / s; return a.map((x, i) => x*wa + b[i]*wb); }
+const qFromHP = (hdg, pitch) => qMul(qAxis([0,0,1], hdg), qAxis([1,0,0], pitch));   // heading: + = turn left (counter-clockwise from north)
+function mul4(a, b){ const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+j] * b[i*4+k]; o[i*4+j] = s; } return o; }
+function modelMat(q, p, s = 1){ const x = qRot(q, [s,0,0]), y = qRot(q, [0,s,0]), z = qRot(q, [0,0,s]); return new Float32Array([...x, 0, ...y, 0, ...z, 0, ...p, 1]); }
+
+// ===== terrain: a Fighters Anthology theater map (MAP/<code>.T2 heights, the .MM ground tiles and objects) =====
+// T2: grid w x h, one [colour, type, height] per grid point, row 0 = south; a cell is 8192 ft and a height step 256 ft.
+// Colour 255 = sea. The ground picture is FA's own tiles (tools/mb_assets/ground, as in the Mission Builder 3D view):
+// a coarse atlas of the whole map plus a sharp one (64 px per cell) around the player, rebuilt as you fly.
+const CELL = 8192, HSTEP = 256, SEA_Z = -60;
+function hash(x, y){ let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+const THEATERS = [["WTA", "Taiwan", "台灣"], ["APA", "Panama", "巴拿馬"], ["BAL", "Baltics", "波羅的海"], ["CUB", "Cuba", "古巴"], ["EGY", "Egypt", "埃及"],
+  ["FRA", "France", "法國"], ["GRE", "Greece", "希臘"], ["IRA", "Iraq", "伊拉克"], ["KURILE", "Kurile Islands", "千島群島"], ["LFA", "Falklands", "福克蘭"],
+  ["NSK", "Korea", "朝鮮半島"], ["PGU", "Persian Gulf", "波斯灣"], ["SPA", "Pakistan", "巴基斯坦"], ["TVIET", "North Vietnam", "北越"], ["UKR", "Ukraine", "烏克蘭"], ["VLA", "Vladivostok", "海參崴"]];
+let TMAP = null;   // { code, w, h, H, sea, chunks, tiles, imgs, pal, atlasG, atlasL, loc }
+function terrainH(x, y){
+  const T = TMAP; if (!T) return 0;
+  const gx = x / CELL, gy = y / CELL;
+  if (!(gx >= 0 && gy >= 0 && gx < T.w - 1 && gy < T.h - 1)) return SEA_Z;
+  const w = T.w, i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j, H = (a, b) => T.H[b * w + a];
+  // same triangles as the mesh: split along the diagonal (i,j)-(i+1,j+1)
+  return fx > fy ? H(i,j) + (H(i+1,j) - H(i,j)) * fx + (H(i+1,j+1) - H(i+1,j)) * fy : H(i,j) + (H(i,j+1) - H(i,j)) * fy + (H(i+1,j+1) - H(i,j+1)) * fx;
+}
+const isSea = (x, y) => terrainH(x, y) < -8;
+// open water all around (x, y) out to radius r
+function openSea(x, y, r){ if (!isSea(x, y)) return false; for (let k = 0; k < 12; k++){ const a = k * Math.PI / 6; for (const f of [0.5, 1]) if (!isSea(x + Math.cos(a) * r * f, y + Math.sin(a) * r * f)) return false; } return true; }
+const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+const PHONE = Math.min(screen.width || 9999, screen.height || 9999) < 600;
+// paint cells [x0, x0+nx) x [y0, y0+ny) of the map into a square canvas of S px (canvas top = north)
+function paintAtlas(T, S, x0, y0, nx, ny){
+  const cv = document.createElement("canvas"); cv.width = cv.height = S; const g = cv.getContext("2d");
+  const px = S / nx, py = S / ny, rgb = i => `rgb(${T.pal[i][0]},${T.pal[i][1]},${T.pal[i][2]})`;
+  g.fillStyle = rgb(250);
+  if (T.ocean){ const p = g.createPattern(T.ocean, "repeat"); if (p.setTransform) p.setTransform(new DOMMatrix().translate(-x0 * px, 0).scale(px / T.ocean.width, py / T.ocean.height)); g.fillStyle = p; }
+  g.fillRect(0, 0, S, S);
+  for (let r = Math.max(0, y0); r < Math.min(T.h, y0 + ny); r++) for (let c = Math.max(0, x0); c < Math.min(T.w, x0 + nx); c++){
+    const i = r * T.w + c, k = T.col[i]; if (k === 255 || T.tiled[i]) continue;
+    g.fillStyle = rgb(k); g.fillRect(Math.floor((c - x0) * px), Math.floor((y0 + ny - 1 - r) * py), Math.ceil(px) + 1, Math.ceil(py) + 1);
+  }
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  for (const t of T.tiles){
+    const im = T.imgs[t.name]; if (!im || t.x + 4 < x0 || t.y + 4 < y0 || t.x > x0 + nx || t.y > y0 + ny) continue;
+    g.save(); g.translate((t.x - x0 + 2) * px, (y0 + ny - t.y - 2) * py); g.rotate(t.rot * Math.PI / 2);
+    g.drawImage(im, -2 * px, -2 * py, 4 * px, 4 * py); g.restore();
+  }
+  return cv;
+}
+function atlasTex(cv, old){
+  const tex = old || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const af = gl.getExtension("EXT_texture_filter_anisotropic"); if (af) gl.texParameterf(gl.TEXTURE_2D, af.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  return tex;
+}
+// the sharp ground picture follows the player: re-centred once you are a quarter of its width from the middle
+function updLocalAtlas(x, y, force){
+  const T = TMAP; if (!T) return;
+  const S = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), PHONE ? 2048 : 4096), n = S / 64, cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+  if (!force && T.loc && Math.abs(cx - (T.loc.x0 + n / 2)) < n / 4 && Math.abs(cy - (T.loc.y0 + n / 2)) < n / 4) return;
+  const x0 = cx - n / 2, y0 = cy - n / 2;
+  T.atlasL = atlasTex(paintAtlas(T, S, x0, y0, n, n), T.atlasL); T.loc = { x0, y0, n };
+}
+async function loadTheater(code){
+  const [t2, mm] = await Promise.all([fetchAny(["MAP/" + code + ".T2"]), fetchAny(["MAP/" + code + ".MM"])]);
+  if (!t2 || !mm) throw new Error(L("Cannot download the map ", "無法下載地圖 ") + code);
+  const dv = new DataView(t2.buffer, t2.byteOffset, t2.byteLength);
+  const w = dv.getUint32(0x89, true), h = dv.getUint32(0x8D, true), goff = dv.getUint32(0x91, true);
+  if (!w || !h || goff + w * h * 3 > t2.length) throw new Error("bad T2 " + code);
+  const H = new Float32Array(w * h), col = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++){ col[i] = t2[goff + 3 * i]; const v = t2[goff + 3 * i + 2]; H[i] = col[i] === 255 ? (v ? v * HSTEP - 20 : SEA_Z) : v * HSTEP; }
+  const text = new TextDecoder("latin1").decode(mm), s = text.replace(/\r/g, "");
+  const M = MissionCore.parse(text);
+  const lay = ((s.match(/^layer\s+(\S+)/m) || [0, "day2.LAY"])[1]).toUpperCase().replace(/\.LAY$/, "");
+  const tiles = [], pre = code === "TVIET" ? "TVI" : code;
+  for (const m of s.matchAll(/^tmap\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)/gm)) tiles.push({ x: +m[1], y: +m[2], name: pre + m[3], rot: +m[4] & 3 });
+  for (const m of s.matchAll(/^tmap_named\s+(\S+)\s+(\d+)\s+(\d+)/gm)) tiles.push({ x: +m[2], y: +m[3], name: m[1].toUpperCase(), rot: 0 });
+  let pal = null; for (const n of [lay, "DAY2"]) if (!pal) try { const r = await fetch("mb_assets/ground/pal_" + n + ".json"); if (r.ok) pal = await r.json(); } catch(e){}
+  if (!pal){ pal = []; for (let i = 0; i < 256; i++) pal.push([i, i, i]); }
+  const names = [...new Set(tiles.map(t => t.name))], imgs = {};
+  const [ocean] = await Promise.all([loadImg("mb_assets/ground/OCEAN0.png"), ...names.map(async n => { imgs[n] = await loadImg("mb_assets/ground/" + n + ".png"); })]);
+  const tiled = new Uint8Array(w * h);
+  for (const t of tiles) if (imgs[t.name]) for (let y = t.y; y < t.y + 4 && y < h; y++) for (let x = t.x; x < t.x + 4 && x < w; x++) tiled[y * w + x] = 1;
+  if (TMAP){ for (const c of TMAP.chunks){ gl.deleteBuffer(c.vb); gl.deleteBuffer(c.ib); } for (const t of [TMAP.atlasG, TMAP.atlasL]) if (t) gl.deleteTexture(t); }
+  const T = { code, w, h, H, col, tiled, M, tiles, imgs, ocean, pal, chunks: [], atlasL: null, loc: null };
+  // airfields: lay the ground flat under every runway (one cell around it), at the height of the grid point under its centre
+  for (const o of M.objs){ const sh = shOfType(MissionCore.get(o, "type")); if (!TYPES.spots[sh] || SHIPS.has(sh)) continue;
+    const p = MissionCore.pos(o), c = Math.round(p[0] / CELL), r = Math.round(p[2] / CELL); if (c < 0 || r < 0 || c >= w || r >= h) continue;
+    const z = Math.max(0, H[r * w + c]); for (let j = r - 1; j <= r + 1; j++) for (let i = c - 1; i <= c + 1; i++) if (i >= 0 && j >= 0 && i < w && j < h) H[j * w + i] = z; }
+  T.atlasG = atlasTex(paintAtlas(T, 2048, 0, 0, w, h));
+  // the mesh, in pieces of < 65536 vertices (16-bit indices)
+  const rows = Math.floor(65000 / w) - 1, hh = (c, r) => H[clamp(r, 0, h - 1) * w + clamp(c, 0, w - 1)];
+  for (let j0 = 0; j0 < h - 1; j0 += rows){
+    const j1 = Math.min(h - 1, j0 + rows), data = new Float32Array((j1 - j0 + 1) * w * 6), idx = [];
+    for (let r = j0; r <= j1; r++) for (let c = 0; c < w; c++){
+      const nr = vnorm([(hh(c - 1, r) - hh(c + 1, r)) / (2 * CELL), (hh(c, r - 1) - hh(c, r + 1)) / (2 * CELL), 1]);
+      data.set([c * CELL, r * CELL, H[r * w + c], ...nr], ((r - j0) * w + c) * 6);
+    }
+    for (let r = j0; r < j1; r++) for (let c = 0; c < w - 1; c++){ const a = (r - j0) * w + c, b = a + 1, d = a + w, e = d + 1; idx.push(a, b, e, a, e, d); }
+    const vb = gl.createBuffer(), ib = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    T.chunks.push({ vb, ib, count: idx.length });
+  }
+  TMAP = T;
+  // palette for the SH shapes: the theater's day layer
+  const rgb = new Uint8Array(768); for (let i = 0; i < 256; i++) rgb.set(pal[i].slice(0, 3), 3 * i);
+  if (palTex) gl.deleteTexture(palTex); palTex = mkTex(256, 1, gl.RGB, rgb); PALRGB = rgb; initColors(rgb);
+  return T;
+}
+
+// ===== WebGL =====
+const cv = $("cv"), gl = cv.getContext("webgl", { antialias: true, alpha: false });
+let SKY = [0.55, 0.70, 0.86]; const SUN = vnorm([0.4, -0.5, 0.75]);
+const MVS = `attribute vec3 aP; attribute vec2 aUV; attribute vec3 aN; attribute vec2 aC;
+uniform mat4 uPV, uM; uniform vec3 uSun; varying vec2 vUV; varying vec2 vC; varying float vL; varying float vD;
+void main(){ vec4 w = uM * vec4(aP, 1.0); vUV = aUV; vC = aC; vec3 n = normalize(mat3(uM) * aN); vL = abs(dot(n, uSun)); vD = length(w.xyz); gl_Position = uPV * w; }`;
+const MFS = `precision mediump float; varying vec2 vUV; varying vec2 vC; varying float vL; varying float vD;
+uniform sampler2D uPic, uPal; uniform vec2 uSize; uniform float uTex, uShadow; uniform vec3 uFogC; uniform vec2 uFog; uniform vec4 uTint; uniform float uAlpha;
+void main(){
+  if (uShadow > 0.5){ gl_FragColor = vec4(0.0, 0.0, 0.0, 0.35 * (1.0 - smoothstep(uFog.x, uFog.y, vD))); return; }
+  float idx = vC.x;
+  if (vC.y > 0.5 && uTex > 0.5){ float t = floor(texture2D(uPic, (floor(vUV) + 0.5) / uSize).r * 255.0 + 0.5); if (t > 254.5){ if (vC.x < 0.5) discard; } else idx = t; }
+  vec3 c = texture2D(uPal, vec2((idx + 0.5) / 256.0, 0.5)).rgb * (0.55 + 0.6 * vL);
+  c = mix(c, uTint.rgb, uTint.a);
+  gl_FragColor = vec4(mix(c, uFogC, smoothstep(uFog.x, uFog.y, vD)), uAlpha);
+}`;
+const TVS = `attribute vec3 aP; attribute vec3 aCol; attribute vec3 aN; uniform mat4 uPV; uniform vec3 uOff, uSun; varying vec3 vCol; varying vec3 vW;
+void main(){ vec3 w = aP + uOff; vW = w; vCol = aCol * (0.45 + 0.65 * max(dot(aN, uSun), 0.0)); gl_Position = uPV * vec4(w, 1.0); }`;
+const TFS = `precision highp float; varying vec3 vCol; varying vec3 vW; uniform vec3 uFogC; uniform vec2 uFog; uniform vec3 uEye; uniform float uWave, uTime;
+void main(){
+  vec3 c = vCol; float d = length(vW);
+  if (uWave > 0.5){   // sea: swell plus short chop (faded with distance) so you can see a ship move over it
+    vec2 p = vW.xy + uEye.xy;
+    float w = sin(dot(p, vec2(0.011, 0.007)) + uTime * 0.9) + 0.7 * sin(dot(p, vec2(-0.006, 0.013)) + uTime * 0.7);
+    float near = 1.0 - smoothstep(600.0, 5000.0, d);
+    float ch = sin(dot(p, vec2(0.031, 0.017)) + 0.8 * sin(p.y * 0.009) + uTime * 1.1) * sin(dot(p, vec2(-0.014, 0.036)) + 0.8 * sin(p.x * 0.011) - uTime * 0.8);
+    c *= 0.92 + 0.06 * w + 0.10 * ch * near;
+    c = mix(c, vec3(0.80, 0.86, 0.92), smoothstep(0.7, 0.98, ch) * near * 0.35);
+  }
+  gl_FragColor = vec4(mix(c, uFogC, smoothstep(uFog.x, uFog.y, d)), 1.0); }`;
+// ground of a theater map: the sharp picture around the player, the coarse one elsewhere
+const GVS = `attribute vec3 aP; attribute vec3 aN; uniform mat4 uPV; uniform vec3 uOff, uSun; uniform vec4 uG, uL; varying vec2 vG; varying vec2 vL; varying float vS; varying vec3 vW;
+void main(){ vec3 w = aP + uOff; vW = w; vG = (aP.xy - uG.xy) / uG.zw; vL = (aP.xy - uL.xy) / uL.zw; vS = 0.5 + 0.62 * max(dot(aN, uSun), 0.0); gl_Position = uPV * vec4(w, 1.0); }`;
+const GFS = `precision highp float; varying vec2 vG; varying vec2 vL; varying float vS; varying vec3 vW; uniform sampler2D uTG, uTL; uniform float uHasL; uniform vec3 uFogC; uniform vec2 uFog;
+void main(){
+  vec3 c = (uHasL > 0.5 && vL.x > 0.0 && vL.y > 0.0 && vL.x < 1.0 && vL.y < 1.0) ? texture2D(uTL, vec2(vL.x, 1.0 - vL.y)).rgb : texture2D(uTG, vec2(vG.x, 1.0 - vG.y)).rgb;
+  gl_FragColor = vec4(mix(c * vS, uFogC, smoothstep(uFog.x, uFog.y, length(vW))), 1.0); }`;
+function mkProg(vs, fs){
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  const u = {}, a = {}; p.U = n => u[n] ??= gl.getUniformLocation(p, n); p.A = n => a[n] ??= gl.getAttribLocation(p, n); return p;
+}
+const mProg = mkProg(MVS, MFS), tProg = mkProg(TVS, TFS), gProg = mkProg(GVS, GFS);
+function mkTex(w, h, fmt, data){ const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, data);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
+const blankTex = mkTex(1, 1, gl.LUMINANCE, new Uint8Array([0]));
+let palTex = null;
+
+// ===== SH models: parse once, build a mesh per configuration (gear, afterburner, speed brake) =====
+const shapes = {};   // name -> { m, pic, picTex, meshes: {key: mesh} }
+async function loadShape(name){
+  if (shapes[name]) return shapes[name];
+  const u8 = await fetchAny(["SH/" + name + ".SH"]); if (!u8) throw new Error(L("Cannot download ", "無法下載 ") + name + ".SH");
+  const m = parseSH(u8); if (!m) throw new Error(L("Cannot read ", "無法解析 ") + name + ".SH");
+  const pn = shTexName(u8) || "_" + name + ".PIC";
+  let pic = null; const pu8 = await fetchAny(["PIC/" + pn, "PIC/" + pn.toLowerCase()]); if (pu8) try { pic = parsePIC(pu8); } catch(e){}
+  const s = { name, m, pic, picTex: pic ? mkTex(pic.w, pic.h, gl.LUMINANCE, pic.px) : blankTex, meshes: {} };
+  // shapes our generators extended (new F-14 nose, loadout stores on F14 / F18) are read with SHCore (tools/sh_editor_core.js),
+  // which follows the jumps into the appended blocks; the small parser above would miss them
+  try { const M = SHCore.parseModel(u8); if (SHCore.needsCore(M)) s.M = M; } catch(e){ console.warn(name, e); }
+  s.isPlane = !!(m.imp && (m.imp._PLgearDown || m.imp._PLafterBurner || m.imp._PLleftFlap)) || /^(F\d|A\d|B\d|C\d|E\d|J\d|KC|MIG|SU\d|TU\d|IL\d|AN\d|AV8|AH1|UH|CH4|V22|P3C|S3|E2C|AWACS|RAF|MIR|M2|F1|JAG|TOR|HAWK|HIND|HIP|HOKU|KA|MI2)/.test(name) && !SHIPS.has(name);
+  s.isShip = SHIPS.has(name);
+  shapes[name] = s; return s;
+}
+// swing wing: sweep in degrees (20 = fully forward, 68 = fully back) -> the _PLswingWing value FA feeds the SH (as on the release page)
+const swingVal = deg => clamp(Math.round(((deg || 20) - 20) * 65536 / 360 / 0.2656), 0, 32767);
+function ctlVars(m, st){ const vars = {}, nm = Object.fromEntries(Object.entries(m.imp || {}).map(([n, a]) => [a, n]));
+  const on = { _PLgearDown: st.gear ? 1 : 0, _PLgearPos: st.gear ? 0 : 32767, _PLleftFlap: st.flaps ? -1 : 0, _PLrightFlap: st.flaps ? -1 : 0, _PLhook: 0, _PLbrake: st.brake ? 1 : 0, _PLafterBurner: st.ab ? 1 : 0, _PLswingWing: swingVal(st.sweep) };
+  for (const x of m.ctl.vars) vars[x.v] = nm[x.v] ? (on[nm[x.v]] ?? 0) : x.vals.length ? x.vals[0] : 0;
+  return vars; }
+// afterburner flames: textured faces with no base colour whose texture is mostly fire-coloured (SHCore cannot see FA's burner test)
+let PALRGB = null;
+function isFlame(f, pic){
+  if (!f.uv || f.col || !pic || !PALRGB) return false;
+  const us = f.uv.map(q => q[0]), vs = f.uv.map(q => q[1]);
+  const u0 = Math.max(0, Math.min(...us) | 0), u1 = Math.min(pic.w - 1, Math.max(...us) | 0), v0 = Math.max(0, Math.min(...vs) | 0), v1 = Math.min(pic.h - 1, Math.max(...vs) | 0);
+  let n = 0, hot = 0;
+  for (let y = v0; y <= v1; y++) for (let x = u0; x <= u1; x++){ const c = pic.px[y * pic.w + x]; if (c === 255) continue; n++;
+    const r = PALRGB[3*c], g = PALRGB[3*c+1], b = PALRGB[3*c+2]; if (r > 150 && r > g + 40 && b < 120 || r + g + b < 40) hot++; }
+  return n > 0 && hot / n > 0.45;
+}
+function getMesh(s, st = {}){
+  const key = `${+!!st.gear}${+!!st.ab}${+!!st.brake}${+!!st.flaps}${st.sweep || 20}|${st.lo || ""}|${st.ab ? (st.abf || 0) + "g" + (st.abg ?? 1) : 0}|${st.fold || 0}`;
+  if (s.meshes[key]) return s.meshes[key];
+  const m = s.m, k = m.scale; let polys = [];
+  const add = (idx, tf) => polys.push({ pts: idx.map(i => vmul(tf(m.v[i]), k)), uv: idx.uv, col: idx.col });
+  if (s.M){ const fl = st.flaps ? -1 : 0;
+    polys = SHCore.polys(s.M, { scale: true, storeShown: st.lo && s === P.s && P.lo ? loShown : undefined, on: { _PLgearDown: st.gear ? 1 : 0, _PLleftFlap: fl, _PLrightFlap: fl, _PLbrake: st.brake ? 1 : 0, _PLafterBurner: st.ab ? 1 : 0, _PLswingWing: swingVal(st.sweep) }, abFrame: st.abf || 0, abGrow: st.ab ? st.abg ?? 1 : undefined, fold: st.fold || 0, park: st.fold || 0 })
+      .filter(f => st.ab || !isFlame(f, s.pic)); }
+  else for (const idx of m.f) add(idx, v => v);
+  if (!s.M) try { const drawn = new Set();
+    for (const e of evalCtl(m, ctlVars(m, st))){ if (drawn.has(e.part)) continue; drawn.add(e.part);
+      const tf = partTf(e); for (const idx of m.subs[e.part].f) add(idx, v => { const g = tf(v); return [g[0], g[2], g[1]]; }); }
+  } catch(e){ console.warn(s.name, e); }
+  const data = [], faces = []; let lo = [1e9,1e9,1e9], hi = [-1e9,-1e9,-1e9];
+  const storeAt = {};   // "station:round" -> centre of that store's faces (model coords): where a fired round leaves from
+  for (const f of polys){ const t = f.face && f.face.store; if (!t || t.type !== "store") continue; const k = t.st + ":" + t.rank, a = storeAt[k] || (storeAt[k] = [0, 0, 0, 0]);
+    for (const q of f.pts){ a[0] += q[0]; a[1] += q[1]; a[2] += q[2]; a[3]++; } }
+  for (const k in storeAt){ const a = storeAt[k]; storeAt[k] = [a[0] / a[3], a[1] / a[3], a[2] / a[3]]; }
+  const flat = [];   // near-horizontal faces facing up: surfaces you can stand on (runway, deck, roofs)
+  for (const f of polys){
+    const p = f.pts; let n = [0, 0, 0];
+    for (let q = 0; q < p.length; q++){ const a = p[q], b = p[(q+1) % p.length]; n = vadd(n, [(a[1]-b[1])*(a[2]+b[2]), (a[2]-b[2])*(a[0]+b[0]), (a[0]-b[0])*(a[1]+b[1])]); }
+    n = vnorm(n);
+    for (const q of p) for (let c = 0; c < 3; c++){ lo[c] = Math.min(lo[c], q[c]); hi[c] = Math.max(hi[c], q[c]); }
+    if (Math.abs(n[2]) > 0.97) flat.push({ pts: p.map(q => [q[0], q[1]]), z: p.reduce((a, q) => a + q[2], 0) / p.length });
+    const first = data.length / 10;
+    for (let t = 1; t < p.length - 1; t++) for (const j of [0, t, t+1]){ const q = p[j], uv = f.uv ? f.uv[j] : [0, 0]; data.push(q[0], q[1], q[2], uv[0], uv[1], n[0], n[1], n[2], f.col, f.uv ? 1 : 0); }
+    faces.push(first, data.length / 10 - first);
+  }
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  const mesh = { buf, faces, storeAt, n: data.length / 10, lo, hi, flat, radius: Math.max(20, Math.hypot(hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]) / 2) };
+  s.meshes[key] = mesh; return mesh;
+}
+
+// ===== world objects: everything in the theater's .MM, plus a carrier group, enemy warships and air defenses =====
+const world = { objs: [], platforms: [], fields: [], carrier: null };   // obj: { s, mesh, pos, q, hdg }; platforms: groups of landable faces
+let TYPES = { types: {}, spots: {} }, IDX = {};   // tools/mb_assets/types.json (OT/NT/PT -> SH, runway / deck spots), tools/mission_index.json (names, classes)
+const shOfType = t => { t = String(t || "").toUpperCase(); return TYPES.types[t] || t.replace(/\.\w+$/, "").replace(/^~/, ""); };
+const cleanName = s => String(s || "").replace(/([A-Za-z])-\s+(?=[\w])/g, "$1-").replace(/\s+/g, " ").trim();
+const typeLabel = t => { const ix = IDX[String(t).toUpperCase()]; return ix ? cleanName(ix[0]) : String(t).replace(/\.\w+$/, ""); };
+const typeClass = t => { const ix = IDX[String(t).toUpperCase()]; return ix ? ix[2] : 0; };
+// FA headings turn clockwise in degrees; here + = counter-clockwise in radians
+const faHdg = deg => -(deg || 0) * Math.PI / 180;
+const rot2 = (hdg, a, b) => [a * Math.cos(hdg) - b * Math.sin(hdg), a * Math.sin(hdg) + b * Math.cos(hdg)];
+// FA ship shapes put their origin anywhere from the keel to mid-height: float the keel a little below the sea (draft)
+const waterZ = mesh => -mesh.lo[2] - Math.min(30, 0.08 * (mesh.hi[2] - mesh.lo[2]));
+function addPlatform(o, kind){
+  const { mesh, pos } = o, c = Math.cos(o.hdg), sn = Math.sin(o.hdg), list = [];
+  for (const f of mesh.flat) list.push({ pts: f.pts.map(([a, b]) => [pos[0] + a*c - b*sn, pos[1] + a*sn + b*c]), z: pos[2] + f.z, kind });
+  if (list.length) world.platforms.push({ cx: pos[0], cy: pos[1], r: mesh.radius * 1.5 + 50, list });
+}
+async function addObj(name, x, y, z, hdg, st, platform){
+  try {
+    const s = await loadShape(name), mesh = getMesh(s, st || { gear: true }), q = qAxis([0,0,1], hdg);
+    if (s.isShip && z === 0) z = waterZ(mesh);
+    const o = { s, mesh, pos: [x, y, z], q, hdg }; world.objs.push(o);
+    if (platform) addPlatform(o, platform);
+    return o;
+  } catch(e){ console.warn(e); return null; }
+}
+function inPoly(px, py, pts){ let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) c = !c; } return c; }
+// highest surface under (x, y): terrain, sea level, or a runway / deck face
+function groundAt(x, y){
+  let h = terrainH(x, y), kind = "terrain";
+  if (h < 0){ h = 0; kind = "water"; }
+  for (const pg of world.platforms){ if (Math.abs(x - pg.cx) > pg.r || Math.abs(y - pg.cy) > pg.r) continue;
+    for (const p of pg.list) if (p.z > h - 30 && inPoly(x, y, p.pts)){ if (p.z > h || kind !== "runway" && kind !== "deck"){ h = Math.max(h, p.z); kind = p.kind; } } }
+  return { h, kind };
+}
+// SAM reach (ft) by type: long-range radar, short-range heat seekers, the rest medium
+const SAM_LONG = /^(SA2|SA5|SA10|SA12|SA20|SA202|PAC|PATR|NIKE|HQ2|SCD)/, SAM_SHORT = /^(SA7|SA9|SA13|SA14|SA16|SA8|SA15|ROLAND|FIM92|CHAP|AVNG|STRK|RPGS|MIS|TOR|HQ7|SA19|2S6)/;
+function samOf(type){ const t = String(type).toUpperCase(); return SAM_LONG.test(t) ? { range: 70000, ir: false } : SAM_SHORT.test(t) ? { range: 18000, ir: true } : { range: 45000, ir: false }; }
+// a target from a map object: kind air / gnd / sea / bld, how much it takes to kill, and what it shoots
+function mkTarget(o){ return Object.assign({ hp: 6, noRespawn: true, dead: 0, cd: 0, aaaT: 0, burst: 0, gunT: 0 }, o); }
+async function placeTargetObj(t){
+  t.s = await loadShape(t.name); t.mesh = getMesh(t.s, { gear: t.kind !== "air" }); t.maxHp = t.hp; t.pos = [t.x || 0, t.y || 0, 0]; t.q = qAxis([0,0,1], t.hdg || 0);
+  placeTarget(t, 0); targets.push(t); return t;
+}
+// spots of a runway / deck SH in world coordinates: { id, x, y, z }
+function spotsOf(sh, x, y, hdg){ return (TYPES.spots[sh] || []).map(([id, a, up, b]) => { const r = rot2(hdg, a, b); return { id, x: x + r[0], y: y + r[1], up }; }); }
+function landOK(x, y, keep){ if (isSea(x, y)) return false; for (const p of keep) if (Math.hypot(x - p[0], y - p[1]) < (p[2] || 1500)) return false; return groundAt(x, y).kind === "terrain"; }
+// the airfields of a map (runway objects within 15000 ft of each other are one field)
+function mapFields(T){
+  const F = [];
+  for (const o of T.M.objs){ const type = MissionCore.get(o, "type"), sh = shOfType(type); if (!TYPES.spots[sh] || SHIPS.has(sh) || typeClass(type) === 8192) continue;
+    const p = MissionCore.pos(o), x = p[0], y = p[2], hdg = faHdg(MissionCore.heading(o)), name = MissionCore.getS(o, "name").trim(), enemy = MissionCore.isEnemy(o);
+    let f = F.find(f => Math.hypot(f.x - x, f.y - y) < 15000 && f.enemy === enemy);
+    if (!f){ f = { x, y, enemy, name: "", parts: [] }; F.push(f); }
+    if (!f.name && name) f.name = name;
+    f.parts.push({ sh, x, y, hdg });
+  }
+  F.forEach((f, i) => { if (!f.name) f.name = L("Airfield ", "機場 ") + (i + 1);
+    // take-off point: spot 18 (else 17) of the first runway that has one, facing along the runway
+    for (const p of f.parts){ const sp = spotsOf(p.sh, p.x, p.y, p.hdg), s = sp.find(q => q.id === 18) || sp.find(q => q.id === 17); if (s){ f.spawn = { x: s.x, y: s.y, hdg: p.hdg }; break; } }
+    if (!f.spawn) f.spawn = { x: f.x, y: f.y, hdg: f.parts[0].hdg }; });
+  return F;
+}
+// build every object of the loaded theater for a start at field fi
+async function buildScene(fi){
+  const T = TMAP, C = MissionCore;
+  world.objs = []; world.platforms = []; world.carrier = null; targets = []; EM.length = 0; FLAK.length = 0; PUFF.length = 0; FL.length = 0;
+  W.shots = []; W.bullets = []; W.booms = []; W.lock = null;
+  const F = world.fields = mapFields(T), field = F[fi] || F[0], home = field ? [field.x, field.y] : [T.w * CELL / 2, T.h * CELL / 2];
+  const near = (x, y, r) => Math.hypot(x - home[0], y - home[1]) < r;
+  const jobs = [], keep = [];
+  for (const f of F) keep.push([f.x, f.y, 9000]);
+  for (const o of T.M.objs){
+    const type = C.get(o, "type"), sh = shOfType(type), p = C.pos(o), x = p[0], y = p[2], alt = p[1] || 0, hdg = faHdg(C.heading(o)), enemy = C.isEnemy(o), cls = typeClass(type);
+    const ship = cls === 8192 || SHIPS.has(sh), plane = /\.PT$/i.test(type);
+    if (plane && alt > 0) continue;   // aircraft placed in the air: not part of the static map
+    if (TYPES.spots[sh] && !ship){ jobs.push(addObj(sh, x, y, 1, hdg, null, null).then(ob => { if (ob){ ob.pos[2] = Math.max(0, terrainH(x, y)) + alt - Math.min(0, ob.mesh.lo[2]); addPlatform(ob, "runway"); } })); continue; }
+    if (!enemy || plane){   // friendly side and parked aircraft: scenery
+      jobs.push(addObj(sh, x, y, ship ? 0 : 1, hdg, { gear: true }, ship ? "deck" : null).then(ob => { if (ob && !ship){ const m = ob.mesh; let h = 1e9;
+        for (const [a, b] of [[m.lo[0], m.lo[1]], [m.hi[0], m.lo[1]], [m.lo[0], m.hi[1]], [m.hi[0], m.hi[1]], [0, 0]]){ const r = rot2(hdg, a, b); h = Math.min(h, terrainH(x + r[0], y + r[1])); }
+        ob.pos[2] = Math.max(0, h) + alt - m.lo[2]; } }));
+      continue; }
+    const t = mkTarget({ name: sh, type, label: typeLabel(type), x, y, hdg, alt, enemy: true, quiet: near(x, y, 40000) });
+    if (ship){ t.kind = "sea"; t.hp = 25; t.aaa = 8000; t.shipSam = true; }
+    else if (cls === 4096){ t.kind = "gnd"; t.sam = samOf(type); t.hp = 6; }
+    else if (cls === 2048){ t.kind = "gnd"; t.aaa = 9000; t.hp = 5; }
+    else if (cls === 1024 || cls === 512 || /\.NT$/i.test(type)){ t.kind = "gnd"; t.hp = 5; }
+    else { t.kind = "bld"; t.hp = 8; }
+    jobs.push(placeTargetObj(t).then(tt => { if (tt.shipSam && tt.mesh.radius > 220) tt.sam = { range: 40000, ir: false }; }).catch(e => console.warn(type, e)));
+  }
+  await Promise.all(jobs);
+  // a friendly carrier group in open water near the start field (searched outward from it)
+  let seed = 17 + fi * 31; const rnd = () => hash(seed++, 9173);
+  if (field){ let best = null;
+    for (let r = 12000; r <= 160000 && !best; r += 8000) for (let k = 0; k < 24 && !best; k++){ const a = k * Math.PI / 12, x = field.x + Math.cos(a) * r, y = field.y + Math.sin(a) * r; if (openSea(x, y, 9000)) best = { x, y, a }; }
+    if (best){ const hdg = best.a - Math.PI / 2, at = (a, b) => { const r = rot2(hdg, a, b); return [best.x + r[0], best.y + r[1]]; };   // bow pointing away from the field's side
+      const cv = await addObj("NIMZ", best.x, best.y, 0, hdg, null, "deck");
+      const [x1, y1] = at(2600, 3800), [x2, y2] = at(-2800, 1200);
+      await Promise.all([addObj("TICON", x1, y1, 0, hdg, null, "deck"), addObj("AEGIS", x2, y2, 0, hdg, null, "deck")]);
+      if (cv) world.carrier = { x: best.x, y: best.y, hdg }; } }
+  // enemy warships in open water near the enemy's airfields, cities and bases
+  const enemyLand = targets.filter(t => t.kind !== "sea").map(t => t.pos).concat(F.filter(f => f.enemy).map(f => [f.x, f.y]));
+  if (enemyLand.length){ const groups = [];
+    for (let tries = 0; tries < 900 && groups.length < 3; tries++){
+      const e = enemyLand[Math.floor(rnd() * enemyLand.length)], a = rnd() * 6.283, r = 15000 + rnd() * 70000, x = e[0] + Math.cos(a) * r, y = e[1] + Math.sin(a) * r;
+      if (near(x, y, 70000) || world.carrier && Math.hypot(x - world.carrier.x, y - world.carrier.y) < 60000 || groups.some(g => Math.hypot(g[0] - x, g[1] - y) < 50000) || !openSea(x, y, 6000)) continue;
+      groups.push([x, y, rnd() * 6.283]); }
+    const SHIPS_E = [["KIROV.NT", 40, { range: 60000, ir: false }], ["SLAVA.NT", 30, { range: 45000, ir: false }], ["SOVR.NT", 25, { range: 30000, ir: false }], ["KRIVAK.NT", 22, { range: 25000, ir: false }]];
+    const jobs2 = [];
+    groups.forEach(([x, y, hdg], gi) => { [[0, 0], [2800, -2600], [-2900, -2300]].slice(0, 2 + (gi === 0 ? 1 : 0)).forEach(([a, b], k) => {
+      const [type, hp, sam] = SHIPS_E[k === 0 ? gi % 2 : 2 + (k + gi) % 2], r = rot2(hdg, a, b);
+      jobs2.push(placeTargetObj(mkTarget({ name: shOfType(type), type, label: typeLabel(type), kind: "sea", x: x + r[0], y: y + r[1], hdg, hp, aaa: 8000, sam, enemy: true })).catch(e => console.warn(e))); }); });
+    await Promise.all(jobs2); }
+  // air defenses round the enemy's airfields and towns: a SAM site and AAA guns each (none close to where you start)
+  const AD = [];
+  for (const f of F) if (f.enemy && !near(f.x, f.y, 50000)) AD.push([f.x, f.y, 1]);
+  const town = targets.filter(t => t.kind === "bld" && /^(CITY|CTY|TWN|FACT|IND|BLD|BNK|BARKS|CMHQ|COMM|FUEL|SUPPLY)/.test(t.name));
+  for (const t of town){ if (near(t.pos[0], t.pos[1], 50000) || AD.some(p => Math.hypot(p[0] - t.pos[0], p[1] - t.pos[1]) < 30000)) continue; AD.push([t.pos[0], t.pos[1], 0]); if (AD.length > 18) break; }
+  const SAMS = ["SA6.NT", "SA3.NT", "SA2A.NT", "SA10A.NT"], jobs3 = [];
+  AD.forEach(([cx, cy, isField], i) => {
+    const want = [[SAMS[i % SAMS.length], 4500 + rnd() * 2000], ["ZSU23.NT", 2600 + rnd() * 1200]]; if (isField) want.push([i % 2 ? "ZSU57.NT" : "ZSU23.NT", 3000 + rnd() * 1500], ["SA7.NT", 2000]);
+    for (const [type, dist] of want){
+      let x = 0, y = 0, ok = false; for (let k = 0; k < 16 && !ok; k++){ const a = rnd() * 6.283; x = cx + Math.cos(a) * dist; y = cy + Math.sin(a) * dist; ok = landOK(x, y, isField ? [] : keep); }
+      if (!ok) continue;
+      const cls = typeClass(type), t = mkTarget({ name: shOfType(type), type, label: typeLabel(type), kind: "gnd", x, y, hdg: rnd() * 6.283, hp: 6, enemy: true });
+      if (cls === 4096) t.sam = samOf(type); else t.aaa = 9000;
+      jobs3.push(placeTargetObj(t).catch(e => console.warn(e))); } });
+  await Promise.all(jobs3);
+  await homeBase(field);
+  // enemy fighters on patrol over their airfields (air targets; they come back a minute after being shot down)
+  const PL = ["MIG29", "SU27F", "MIG23", "MIG21", "MIG31", "SU24"], ef = F.filter(f => f.enemy).sort((a, b) => Math.hypot(a.x - home[0], a.y - home[1]) - Math.hypot(b.x - home[0], b.y - home[1]));
+  for (let i = 0; i < Math.min(6, ef.length); i++){ const f = ef[i], R = 12000 + rnd() * 8000;
+    await placeTargetObj(mkTarget({ name: PL[i % PL.length], label: PTN[PL[i % PL.length]] || PL[i % PL.length], kind: "air", hp: 8, noRespawn: false, enemy: true, orbit: { cx: f.x, cy: f.y, alt: 7000 + rnd() * 9000, R, ph: rnd() * 6.3, dir: rnd() < 0.5 ? 1 : -1, w: 620 / R } })).catch(e => console.warn(e)); }
+}
+
+// ===== home base life: friendly aircraft parked at the start airfield and on the carrier, and frequent take-offs and landings =====
+const TRAFFIC = [], BASES = [];   // AI aircraft flying a scripted departure / arrival; the runways and the carrier they use
+const FRIEND_FIELD = ["F16", "F15", "F18C", "F14", "F16", "F18E", "F4E", "F15", "A10", "F16"], FRIEND_CV = ["F14", "F18E", "F18F", "F18C", "E2C", "F14B", "F18E"];
+async function homeBase(field){
+  BASES.length = 0; TRAFFIC.length = 0;
+  const lanes = [], parked = [], spawnAt = field ? [field.spawn.x, field.spawn.y] : null;
+  const onLane = (x, y) => lanes.some(l => { const dx = x - l.x, dy = y - l.y, f = [-Math.sin(l.hdg), Math.cos(l.hdg)], al = dx * f[0] + dy * f[1], lat = Math.abs(dx * f[1] - dy * f[0]); return al > -600 && lat < l.w; });
+  if (field){
+    for (const p of field.parts){ const sp = spotsOf(p.sh, p.x, p.y, p.hdg), s18 = sp.find(q => q.id === 18), s17 = sp.find(q => q.id === 17);
+      for (const s of [s18, s17]) if (s && !lanes.some(l => Math.hypot(l.x - s.x, l.y - s.y) < 150)) lanes.push({ x: s.x, y: s.y, hdg: p.hdg, w: 260 }); }
+    // AI runway: a take-off spot away from yours if the field has one, else the same one (they then roll from 400 ft ahead of you)
+    const dS = l => Math.hypot(l.x - spawnAt[0], l.y - spawnAt[1]), ai = lanes.filter(l => dS(l) > 150).sort((a, b) => dS(a) - dS(b))[0] || lanes[0];
+    if (ai) BASES.push({ kind: "rw", x: ai.x, y: ai.y, hdg: ai.hdg, shared: Math.hypot(ai.x - spawnAt[0], ai.y - spawnAt[1]) < 150, types: FRIEND_FIELD, next: 5, nextArr: 22, n: 0 });
+    let k = 0;
+    for (const p of field.parts) for (const s of spotsOf(p.sh, p.x, p.y, p.hdg)){
+      if (s.id < 25 || parked.length >= 14 || onLane(s.x, s.y) || parked.some(q => Math.hypot(q[0] - s.x, q[1] - s.y) < 90) || Math.hypot(s.x - spawnAt[0], s.y - spawnAt[1]) < 250) continue;
+      // face the runway
+      const l = lanes[0], f = l ? [-Math.sin(l.hdg), Math.cos(l.hdg)] : [0, 1], side = l ? (s.x - l.x) * f[1] - (s.y - l.y) * f[0] : 0, hdg = (l ? l.hdg : 0) + (side > 0 ? Math.PI / 2 : -Math.PI / 2);
+      parked.push([s.x, s.y]); await parkPlane(FRIEND_FIELD[k++ % FRIEND_FIELD.length], s.x, s.y, hdg, false);
+    }
+  }
+  const c = world.carrier;
+  if (c){ const at = (a, b) => { const r = rot2(c.hdg, a, b); return [c.x + r[0], c.y + r[1]]; };
+    BASES.push({ kind: "cv", c, types: FRIEND_CV, next: 9, nextArr: 30, n: 0 });
+    let k = 0; const used = [];
+    for (const [id, a, up, b] of TYPES.spots.NIMZ || []){ if (id < 25 || used.some(q => Math.hypot(q[0] - a, q[1] - b) < 90) || Math.hypot(a - 136, b + 120) < 200 || Math.abs(a + 60) < 120) continue;
+      used.push([a, b]); const [x, y] = at(a, b); await parkPlane(FRIEND_CV[k++ % FRIEND_CV.length], x, y, c.hdg + (a > 0 ? Math.PI * 0.75 : -Math.PI * 0.75), true); }
+    // a second row along the island side
+    for (let i = 0; i < 4; i++){ const [x, y] = at(300, -560 - i * 70); await parkPlane(FRIEND_CV[(k++) % FRIEND_CV.length], x, y, c.hdg + Math.PI * 0.6, true); }
+  }
+}
+async function parkPlane(name, x, y, hdg, fold){
+  try { const s = await loadShape(name), mesh = getMesh(s, { gear: true, fold: fold ? 1 : 0, park: 1 }), g = groundAt(x, y).h;
+    world.objs.push({ s, mesh, pos: [x, y, g - mesh.lo[2]], q: qAxis([0, 0, 1], hdg), hdg }); } catch(e){ console.warn(name, e); }
+}
+// one AI aircraft: departures roll (or are catapulted), rotate, climb out and turn away; arrivals fly a 3° final, touch down and stop
+async function launchAI(B, arrive){
+  const name = B.types[B.n++ % B.types.length]; let s; try { s = await loadShape(name); } catch(e){ return; }
+  const hdg = B.kind === "cv" ? B.c.hdg : B.hdg, f = [-Math.sin(hdg), Math.cos(hdg)], a = { s, B, hdg, f, arrive, t: 0, v: 0, pitch: 0, bank: 0, gear: true, ph: "", turn: (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.8) };
+  const gh = st => -getMesh(s, { gear: st, flaps: st }).lo[2];
+  a.gh = gh(true);
+  if (B.kind === "cv"){ const c = B.c, r = rot2(c.hdg, -59, arrive ? -460 : 280); a.td = [c.x + r[0], c.y + r[1]]; }
+  else { const sh = B.shared && !arrive ? 400 : arrive ? 900 : 0; a.td = [B.x + f[0] * sh, B.y + f[1] * sh]; }
+  a.tdz = groundAt(a.td[0], a.td[1]).h;
+  if (arrive){ const D = B.kind === "cv" ? 16000 : 26000, slope = Math.tan((B.kind === "cv" ? 3.5 : 3) * D2R);
+    a.ph = "final"; a.v = B.kind === "cv" ? 230 : 250; a.slope = slope; a.pos = [a.td[0] - f[0] * D, a.td[1] - f[1] * D, a.tdz + a.gh + D * slope]; a.pitch = 4 * D2R; }
+  else { a.ph = B.kind === "cv" ? "cat" : "roll"; a.pos = [a.td[0], a.td[1], a.tdz + a.gh]; }
+  TRAFFIC.push(a);
+}
+function stepTraffic(dt){
+  for (const B of BASES){
+    B.next -= dt; B.nextArr -= dt;
+    const busy = TRAFFIC.filter(a => a.B === B && (a.ph === "roll" || a.ph === "cat" || a.ph === "rollout" || a.ph === "trap" || a.ph === "stop" || a.ph === "final")).length;
+    // a runway shared with you: no departures while you sit on it, and no arrivals while you roll on it
+    const youOn = B.kind === "rw" && B.shared && P.onGround && Math.hypot(P.pos[0] - B.x, P.pos[1] - B.y) < 9000 && Math.abs(P.speed) > 5;
+    if (B.next <= 0 && busy < 2 && !youOn){ B.next = 18 + Math.random() * 20; launchAI(B, false); }
+    if (B.nextArr <= 0 && busy < 2 && !youOn){ B.nextArr = 24 + Math.random() * 24; launchAI(B, true); }
+  }
+  for (const a of TRAFFIC){
+    a.t += dt; const f = a.f;
+    if (a.ph === "roll" || a.ph === "cat"){
+      a.v += (a.ph === "cat" ? 110 : 24) * dt; a.pos = vadd(a.pos, [f[0] * a.v * dt, f[1] * a.v * dt, 0]);
+      a.pos[2] = groundAt(a.pos[0], a.pos[1]).h + a.gh;
+      if (a.v > (a.ph === "cat" ? 250 : 255)){ a.ph = "climb"; a.t = 0; }
+    } else if (a.ph === "climb" || a.ph === "out"){
+      a.pitch += (Math.min(11, 4 + a.t * 4) * D2R - a.pitch) * Math.min(1, dt * 2); a.v = Math.min(480, a.v + 9 * dt);
+      if (a.t > 3) a.gear = false;
+      if (a.ph === "climb" && a.pos[2] > a.tdz + 1200){ a.ph = "out"; }
+      if (a.ph === "out"){ a.bank += (a.turn * 0.5 - a.bank) * Math.min(1, dt); a.hdg += Math.tan(a.bank) * G / a.v * dt * 0.6; if (a.pos[2] > a.tdz + 6000) a.pitch *= 1 - dt; }
+      const d = [-Math.sin(a.hdg) * Math.cos(a.pitch), Math.cos(a.hdg) * Math.cos(a.pitch), Math.sin(a.pitch)];
+      a.pos = vadd(a.pos, vmul(d, a.v * dt)); if (a.t > 70) a.gone = true;
+    } else if (a.ph === "final"){
+      a.pos = vadd(a.pos, [f[0] * a.v * dt, f[1] * a.v * dt, 0]);
+      const left = (a.td[0] - a.pos[0]) * f[0] + (a.td[1] - a.pos[1]) * f[1];
+      a.pos[2] = a.tdz + a.gh + Math.max(0, left) * a.slope;
+      if (left <= 0){ a.ph = a.B.kind === "cv" ? "trap" : "rollout"; a.pitch = 0; }
+    } else if (a.ph === "rollout" || a.ph === "trap"){
+      a.v = Math.max(0, a.v - (a.ph === "trap" ? 115 : 14) * dt); a.pos = vadd(a.pos, [f[0] * a.v * dt, f[1] * a.v * dt, 0]);
+      a.pos[2] = groundAt(a.pos[0], a.pos[1]).h + a.gh; a.pitch *= 1 - dt;
+      if (a.v <= 0){ a.ph = "stop"; a.t = 0; }
+    } else if (a.ph === "stop"){ if (a.t > 5) a.gone = true; }
+    a.q = qMul(qFromHP(a.hdg, a.pitch), qAxis([0, 1, 0], a.bank));
+  }
+  for (let i = TRAFFIC.length - 1; i >= 0; i--) if (TRAFFIC[i].gone) TRAFFIC.splice(i, 1);
+}
+
+// ===== player =====
+const P = { s: null, mode: "fly", pos: [0,0,0], q: [0,0,0,1], speed: 0, sink: 0, thr: 0, gear: true, brake: false, onGround: true, hdg: 0, pitch: 0, crashed: false, cat: 0 };
+const cam = { q: [0,0,0,1], yaw: 0, pitch: 0, zoom: 1, lastTouch: 0, mode: 0 };
+const input = { pitch: 0, roll: 0, yaw: 0, thrRate: 0 };
+const FT_KT = 1 / 1.68781, G = 32.17;
+const AC = { vStall: 215, vRot: 235, mil: 24, ab: 42, drag: 1.7e-5, v1: 506, a1: 0.0524, aStall: 0.45, aMax: 0.5, gMax: 9 };   // v1 / a1: 1 g at 300 kt needs 3° alpha
+
+const curField = () => world.fields[+$("selField").value] || world.fields[0] || null;
+function spawn(){
+  P.mode = "fly"; P.crashed = false; P.sink = 0; P.cat = 0; P.brake = false; P.dmg = 0;
+  cam.yaw = 0; cam.pitch = 0;
+  const F = curField(), sp = F ? F.spawn : { x: (TMAP.w - 1) * CELL / 2, y: (TMAP.h - 1) * CELL / 2, hdg: 0 };
+  let where = $("selSpawn").value;
+  if (where === "carrier" && !world.carrier){ where = "runway"; setTimeout(() => sub(L("No open sea near this airfield, so there is no carrier: starting on the runway.", "這個機場附近沒有開闊海域，所以沒有航艦：改從跑道起飛。")), 50); }
+  P.gear = true; P.thr = 0; P.speed = 0; P.onGround = true; P.vel = null; P.alpha = 0; P.gammaHold = null;
+  if (where === "runway"){ P.pos = [sp.x, sp.y, 0]; P.hdg = sp.hdg; }
+  else if (where === "carrier"){ const c = world.carrier, r = rot2(c.hdg, 136, -120); P.pos = [c.x + r[0], c.y + r[1], 0]; P.hdg = c.hdg; }
+  else { const f = [-Math.sin(sp.hdg), Math.cos(sp.hdg)]; P.pos = [sp.x - f[0] * 14000, sp.y - f[1] * 14000, 0]; P.pos[2] = Math.max(2500, groundAt(P.pos[0], P.pos[1]).h + 2000); P.hdg = sp.hdg;
+    P.onGround = false; P.gear = false; P.thr = 0.7; P.speed = 520; P.vel = [f[0] * 520, f[1] * 520, 0]; }
+  P.pitch = 0; P.q = qFromHP(P.hdg, 0);
+  if (P.onGround){ const g = groundAt(P.pos[0], P.pos[1]); P.pos[2] = g.h + gearH(); }
+  P.park = parkTarget();
+  cam.q = P.q.slice();
+  { const s0 = where === "air" ? sp : { x: P.pos[0], y: P.pos[1], hdg: P.hdg }, r = getMesh(P.s, {}).radius;
+    const f = [-Math.sin(s0.hdg), Math.cos(s0.hdg)], lf = [-Math.cos(s0.hdg), -Math.sin(s0.hdg)], x = s0.x + lf[0] * r * 3 + f[0] * r, y = s0.y + lf[1] * r * 3 + f[1] * r;
+    cam.rcEye = [x, y, groundAt(x, y).h + 6]; }
+  updLocalAtlas(P.pos[0], P.pos[1], true);
+  resetLoadoutCounts(); setWeapons(); if (P.s.fm) initFA();
+  W.lock = null; W.shots = []; W.bullets = []; EM.length = 0; FL.length = 0; FLAK.length = 0; PUFF.length = 0; flares = 24; chaff = 24;
+  for (const t of targets){ t.dead = 0; t.hp = t.maxHp; t.cd = 2 + Math.random() * 6; t.burst = 0; t.aaaT = Math.random() * 3; }
+  W.kills = 0; $("hKill").textContent = 0;
+  TRAFFIC.length = 0; BASES.forEach((B, i) => { B.next = 4 + i * 4; B.nextArr = 15 + i * 6; });
+  $("msg").textContent = ""; updButtons();
+  sub(where === "air" ? L("Flying. Lower the gear to land on a runway or the carrier.", "飛行中。放下起落架就能降落在跑道或航艦上。")
+      : where === "carrier" ? L("Push the throttle to full: the catapult launches you. Pull up off the bow.", "油門推到底：彈射器會把你彈出去，到艦首時拉起。")
+      : L("Push the left stick up to full throttle, pull back on the right stick at about 140 kt.", "左搖桿往上推到全油門，大約 140 節時把右搖桿往後拉。"));
+}
+let subT = null; function sub(t){ $("sub").textContent = t; clearTimeout(subT); subT = setTimeout(() => $("sub").textContent = "", 9000); }
+// afterburner flame growth (SH built with sh_ab_flame.py --grow 3000): 15% to full length over 3 s after lighting;
+// like the SH's own x86, a burner not seen for over 1 s counts as freshly lit. In 8 steps so the meshes cache well
+const AB = { t0: 0, last: 0 };
+function abGrowNow(on){ const now = performance.now(); if (!on) return 1;
+  if (now - AB.last > 1000) AB.t0 = now; AB.last = now; return Math.round(Math.min(1, (now - AB.t0) / 3000) * 8) / 8; }
+function curMesh(noAB){ return getMesh(P.s, { lo: P.mode === "fly" ? loKey() : "", sweep: P.mode === "fly" ? P.sweep : 20, gear: P.mode === "fly" ? P.gear : true, ab: !noAB && P.mode === "fly" && P.thr > 0.9, abf: Math.floor(performance.now() / 70) % 3 /* animated flame (SH op 40) */, abg: noAB ? 1 : abGrowNow(P.mode === "fly" && P.thr > 0.9), brake: P.mode === "fly" && P.brake && !P.onGround, flaps: P.mode === "fly" && P.gear && !(P.park > 0), fold: P.mode === "fly" ? Math.round((P.park || 0) * 20) / 20 : 0 }); }
+// parked wing fold (F/A-18) / oversweep (F-14), as the SH's own x86 does in the game: stopped on the ground with the gear down -> fold
+// over 4 s; moving or afterburner -> spread over 3 s; a jet that starts parked starts folded
+const parkTarget = () => P.mode === "fly" && P.onGround && P.gear && Math.abs(P.speed) < 1 && !(P.thr > 0.9) ? 1 : 0;
+function stepPark(dt){ const t = parkTarget(), p = P.park || 0; P.park = t > p ? Math.min(t, p + dt / 4) : Math.max(t, p - dt / 3); }
+function gearH(){ return Math.max(0, -getMesh(P.s, { gear: P.gear, flaps: P.gear }).lo[2]); }
+function crash(why){ P.crashed = true; P.speed = 0; P.boom = performance.now(); boom(P.pos, Math.max(150, (P.s ? curMesh(true).radius : 50) * 2.5)); $("msg").textContent = why + "\n" + L("Restarting in 5 s…", "5 秒後自動重來…"); }
+
+function stepFly(dt){
+  if (useFA()) return stepFlyFA(dt);
+  const fwd = qRot(P.q, [0,1,0]), right = qRot(P.q, [1,0,0]);
+  const ab = P.thr > 0.9, thrust = (P.thr / 0.9 > 1 ? AC.mil + (AC.ab - AC.mil) * (P.thr - 0.9) / 0.1 : AC.mil * P.thr / 0.9) * (ab ? 1 : 1);
+  const drag = AC.drag + (P.gear ? 3.5e-5 : 0) + (P.brake ? 2.2e-5 : 0);
+  if (P.onGround){
+    const g = groundAt(P.pos[0], P.pos[1]);
+    let acc = thrust - drag * P.speed * P.speed - 1.2 - (P.brake ? 18 : 0) * Math.sign(P.speed);
+    if (g.kind === "deck" && P.thr > 0.95 && P.speed < 260 && P.cat < 3){ acc += 70; P.cat += dt; }
+    P.speed = Math.max(0, P.speed + acc * dt);
+    const steer = clamp(input.yaw + input.roll * 0.6, -1, 1);
+    P.hdg -= steer * 0.7 * Math.min(1, P.speed / 40) * dt * (P.speed > 200 ? 0.4 : 1);
+    if (P.speed > AC.vRot * 0.92) P.pitch = clamp(P.pitch + input.pitch * 0.45 * dt, 0, 0.35); else P.pitch = Math.max(0, P.pitch - 0.3 * dt);
+    const f = [-Math.sin(P.hdg), Math.cos(P.hdg), 0];
+    P.pos = vadd(P.pos, vmul(f, P.speed * dt));
+    const g2 = groundAt(P.pos[0], P.pos[1]);
+    P.q = qFromHP(P.hdg, P.pitch);
+    if (g2.kind === "water" || g2.h < g.h - 25){   // rolled off the deck or the shore
+      if (P.speed > AC.vStall * 0.85){ P.onGround = false; P.vel = vmul(f, P.speed); return; }
+      if (g2.kind === "water"){ crash(L("Into the water!", "掉進海裡了！")); return; }
+    }
+    if (g2.h > g.h + 25){ crash(L("Hit an obstacle!", "撞到障礙物！")); return; }
+    P.pos[2] = g2.h + gearH();
+    if (P.speed > AC.vStall * 0.9 && P.pitch > 0.05){ P.onGround = false; P.vel = vmul(f, P.speed); P.pos[2] += 1; }
+    return;
+  }
+  // in the air: the nose and the flight path are separate. Lift grows with speed² and angle of attack (alpha), so at low
+  // speed the nose rises to hold the path; pull further and the jet mushes down nose-high, as on a carrier approach.
+  if (!P.vel) P.vel = vmul(fwd, P.speed);
+  let V = P.vel, spd = Math.max(1, vlen(V));
+  const up = qRot(P.q, [0,0,1]), alpha = Math.atan2(-vdot(V, up), Math.max(1, vdot(V, fwd)));
+  const a = clamp((spd - 50) / 120, 0, 1), dyn = (spd / AC.v1) ** 2;
+  // fly-by-wire: with the stick centred it trims to the alpha that holds a level path (also in a banked turn, up to ~70°)
+  const cosBank = up[2] / Math.max(0.2, Math.sqrt(1 - fwd[2] * fwd[2]));
+  const nNeed = cosBank > 0.05 ? Math.min(3, 1 / Math.max(cosBank, 0.34)) * Math.max(0, 1 - Math.abs(fwd[2]) * 0.6) : 0;
+  // and with the stick centred it holds the climb / dive angle it had when you let go
+  const gamma = Math.asin(clamp(V[2] / spd, -1, 1)), free = Math.abs(input.pitch) < 0.15;
+  if (!free || P.gammaHold == null || Math.abs(fwd[2]) > 0.85) P.gammaHold = gamma;
+  const nHold = cosBank > 0.05 ? nNeed + clamp((P.gammaHold - gamma) * 6, -1, 1) : nNeed;
+  const aTrim = clamp(nHold * AC.a1 / Math.max(dyn, 1e-3), -0.2, AC.aMax);
+  // the stick commands alpha (like the real jet's flight controls): full back = the most the wing gives, but never past 9 g
+  const aHi = Math.min(AC.aMax, AC.gMax * AC.a1 / Math.max(dyn, 1e-3)), aLo = Math.max(-0.25, -3 * AC.a1 / Math.max(dyn, 1e-3));
+  const ip = free ? 0 : input.pitch, aCmd = ip >= 0 ? aTrim + ip * Math.max(0, aHi - aTrim) : aTrim + ip * Math.max(0, aTrim - aLo);
+  let pr = clamp((aCmd - alpha) * 4, -1.4, 1.4) * Math.max(0.4, a);
+  const rr = input.roll * 3.0 * Math.max(0.3, a) * (alpha > 0.45 ? 0.6 : 1), yr = input.yaw * 0.45 * Math.max(0.3, a);
+  P.q = qNorm(qMul(P.q, qMul(qAxis([1,0,0], pr * dt), qMul(qAxis([0,1,0], rr * dt), qAxis([0,0,1], -yr * dt)))));
+  // forces
+  const cl = alpha < AC.aStall ? alpha : alpha < 1.2 ? AC.aStall - (alpha - AC.aStall) * 0.6 : 0.2;
+  // slow (approach speeds) the wing runs out of lift: raising the nose then mostly bleeds speed and the jet settles gently,
+  // nose high, instead of zooming up; at fighting speeds it gives up to 9 g
+  const kt = spd * FT_KT, gCap = clamp(0.92 + (kt - 185) / 150 * 8, 0.92, AC.gMax);
+  const liftAcc = clamp(G * dyn * cl / AC.a1, -Math.min(4, gCap) * G, gCap * G), d = vmul(V, 1 / spd);
+  let ld = vsub(up, vmul(d, vdot(up, d))); ld = vlen(ld) > 1e-3 ? vnorm(ld) : up;
+  const dragAcc = drag * spd * spd * (1 + 9 * alpha * alpha);
+  let acc = vadd(vadd(vmul(ld, liftAcc), vmul(fwd, thrust)), vadd(vmul(d, -dragAcc), [0, 0, -G]));
+  V = vadd(V, vmul(acc, dt));
+  // sideslip dies out quickly (the fin keeps the path lined up with the nose)
+  // the fin turns the nose into the airflow (so a banked, pulling jet turns), and leftover sideslip dies out
+  const right2 = qRot(P.q, [1,0,0]), beta = Math.atan2(vdot(V, right2), Math.max(1, vdot(V, fwd)));
+  P.q = qNorm(qMul(P.q, qAxis([0,0,1], -beta * Math.min(1, 5 * dt) * Math.max(0.3, a))));
+  V = vsub(V, vmul(right2, vdot(V, right2) * Math.min(1, 0.8 * dt)));
+  P.vel = V; P.speed = vlen(V); P.alpha = alpha; P.vz = V[2];
+  const vel = V;
+  P.pos = vadd(P.pos, vmul(vel, dt));
+  // ground contact
+  const g = groundAt(P.pos[0], P.pos[1]), hh = P.gear ? gearH() : Math.max(0, -getMesh(P.s, {}).lo[2]);
+  if (P.pos[2] - hh <= g.h){
+    const f = qRot(P.q, [0,1,0]), r = qRot(P.q, [1,0,0]), pitch = Math.asin(clamp(f[2], -1, 1)), roll = Math.asin(clamp(-r[2], -1, 1));
+    const flatOk = g.kind === "runway" || g.kind === "deck" || g.kind === "terrain" && Math.abs(terrainH(P.pos[0] + 60, P.pos[1]) - terrainH(P.pos[0] - 60, P.pos[1])) < 15 && Math.abs(terrainH(P.pos[0], P.pos[1] + 60) - terrainH(P.pos[0], P.pos[1] - 60)) < 15;
+    const deep = g.h - (P.pos[2] - hh);
+    if (g.kind === "water") crash(L("Splash! You hit the sea.", "撲通！掉進海裡了。"));
+    else if (!P.gear) crash(MS.on ? L("Crashed into the rocks!", "撞上岩壁了！") : L("Crashed: the gear was up.", "墜毀：起落架沒放下。"));
+    else if (deep > 40) crash(L("Crashed into the side!", "撞上側面了！"));
+    else if (vel[2] < -32 || Math.abs(roll) > 0.4 || pitch < -0.12 || pitch > 0.55 || !flatOk) crash(vel[2] < -32 ? L("Crashed: touched down too hard.", "墜毀：落地太重。") : L("Crashed!", "墜毀！"));
+    else { P.onGround = true; P.hdg = Math.atan2(-f[0], f[1]); P.pitch = Math.max(0, pitch); P.speed = Math.hypot(vel[0], vel[1]); P.pos[2] = g.h + hh; P.vel = null;
+      sub(L(`Touchdown at ${Math.round(-vel[2] * 60)} ft/min. Brake to stop.`, `落地，下降率 ${Math.round(-vel[2] * 60)} 呎/分。按煞車停下。`)); }
+  }
+}
+function stepDrive(dt){
+  const ship = P.mode === "sail", maxV = ship ? 55 : 90, len = Math.max(30, (curMesh().hi[1] - curMesh().lo[1]) / 2);
+  const target = clamp(P.thr, ship ? 0 : -0.3, 1) * maxV;
+  P.speed += clamp(target - P.speed, -(P.brake ? 30 : 12) * dt, (ship ? 4 : 14) * dt);
+  if (P.brake) P.speed *= Math.max(0, 1 - 2 * dt);
+  const steer = clamp(input.roll + input.yaw, -1, 1);
+  P.hdg -= steer * (ship ? 0.12 : 0.6) * clamp(Math.abs(P.speed) / 15, 0, 1) * Math.sign(P.speed || 1) * dt;
+  const f = [-Math.sin(P.hdg), Math.cos(P.hdg), 0], np = vadd(P.pos, vmul(f, P.speed * dt)), g = groundAt(np[0], np[1]);
+  const blocked = ship ? g.kind !== "water" || terrainH(np[0] + f[0]*len, np[1] + f[1]*len) > -12 : g.kind === "water" || g.h > P.pos[2] + 40;
+  if (blocked){ P.speed = 0; return; }
+  P.pos = np;
+  if (ship){ P.pos[2] = waterZ(curMesh()); P.q = qFromHP(P.hdg, 0); return; }
+  P.pos[2] = g.h;
+  const hf = groundAt(P.pos[0] + f[0]*len, P.pos[1] + f[1]*len).h, hb = groundAt(P.pos[0] - f[0]*len, P.pos[1] - f[1]*len).h;
+  P.q = qFromHP(P.hdg, Math.atan2(hf - hb, 2*len));
+}
+function step(dt){
+  P.thr = clamp(P.thr + input.thrRate * dt * 0.7, P.mode === "drive" ? -0.3 : 0, 1);
+  // swing wings (F-14 and others with _PLswingWing) follow airspeed like the F-14's wing-sweep computer: 20° up to 250 kt, fully
+  // back (68°) by 550 kt, moving about 7°/s; the mesh is rebuilt in 2° steps
+  if (P.s && P.s.m.imp && P.s.m.imp._PLswingWing){ const kt = P.onGround ? 0 : P.speed * FT_KT, want = 20 + 48 * clamp((kt - 250) / 300, 0, 1);
+    P.sweepF = (P.sweepF ?? 20) + clamp(want - (P.sweepF ?? 20), -7 * dt, 7 * dt); P.sweep = Math.round(P.sweepF / 2) * 2; } else P.sweep = 20;
+  if (!P.crashed){ if (P.mode === "fly") stepFly(dt); else stepDrive(dt); }
+  stepCombat(dt);
+  stepDefense(dt);
+  stepTraffic(dt);
+  stepWake(dt);
+}
+// foam wake behind a ship you sail: white patches that spread and fade
+const WAKE = []; let wakeT = 0;
+function stepWake(dt){
+  for (const w of WAKE) w.age += dt;
+  while (WAKE.length && WAKE[0].age > 25) WAKE.shift();
+  if (P.mode !== "sail" || P.crashed || Math.abs(P.speed) < 2) return;
+  wakeT -= dt; if (wakeT > 0) return; wakeT = 0.15;
+  const m = curMesh(), f = [-Math.sin(P.hdg), Math.cos(P.hdg)], back = -m.lo[1] * 0.92, beam = Math.max(5, (m.hi[0] - m.lo[0]) / 4);
+  WAKE.push({ pos: [P.pos[0] - f[0] * back, P.pos[1] - f[1] * back, -1], r: beam, age: 0 });
+  WAKE.push({ pos: [P.pos[0] + f[0] * m.hi[1] * 0.85, P.pos[1] + f[1] * m.hi[1] * 0.85, -1], r: beam * 0.5, age: 0, bow: true });
+}
+
+// ===== FA flight model and real loadout =====
+// The aircraft's own .PT drives the flight model (tools/fa_flight_model.js, rebuilt from FA.EXE; see skill/FA_flight_model.MD).
+// Its hardpoints give the stations, and repo JT files the weapons each one may carry. A fired round disappears from the SH,
+// because SHCore tags every store face with its station, kind and round (same rule as the SH editor's loadout panel).
+const D2R = Math.PI / 180;
+let JTI = {};
+async function loadJTIndex(){ try { const u8 = await fetchAny(["tools/jt_index.json"]); if (u8) JTI = JSON.parse(new TextDecoder().decode(u8)); } catch(e){ console.warn(e); } }
+async function loadPT(s){
+  if (s.ptTried) return s.pt; s.ptTried = true;
+  const u8 = await fetchAny(["PT/" + s.name + ".PT"]); if (!u8) return null;
+  try { const pt = PTCore.parse(new TextDecoder("latin1").decode(u8)); if (!pt.fields.PLANE || pt.fields.PLANE.length < 140) return null;
+    s.pt = pt; s.fm = FAFM.params(PTCore, pt); } catch(e){ console.warn(e); }
+  return s.pt;
+}
+const useFA = () => !!(P.s && P.s.fm && $("selFM").value === "fa" && P.mode === "fly");
+// SH store kinds (tools/shgen *_stores.py): 1 tank, 2 AIM-9, 3 AIM-120, 4 HARM, 5 GBU, 6 Mk-82, 7 AIM-7, 8 AIM-54, 9 JDAM
+function kindOf(key){
+  if (key === "TANK") return 1; const j = JTI[key]; if (!j) return 0;
+  if (j.type === 12){ if (/PHENX/.test(j.sh) || /54/.test(j.name)) return 8; if (j.guid === 2) return 2; if (j.guid === 3) return j.flags & 0x200 ? 7 : 3; return 3; }
+  if (j.type === 0 || j.type === 8) return 6;
+  if (j.guid === 1) return 5; if (j.guid === 4) return 4; if (j.guid === 2 && j.flags & 0x10) return 9; return 4;
+}
+// can this hardpoint carry this JT (Edit Hardpoint "Allow load" boxes, bit 4..12)?
+function allowed(h, key){
+  const f = h.flags; if (key === "TANK") return !!(f & 0x200);
+  const j = JTI[key]; if (!j || !(j.flags & 2) || j.type === 4) return false;   // loadable to a hardpoint, not a gun
+  if (j.wt > h.wt * 100 && h.wt) return false;
+  if (j.type === 12){ if (f & 0x1000) return false; const k = kindOf(key);
+    return k === 8 ? !!(f & 0x10) : j.guid === 2 ? !!(f & 0x80) : j.guid === 3 ? !!(f & (j.flags & 0x200 ? 0x40 : 0x20)) || !!(f & 0x10) && k === 8 : !!(f & 0x100); }
+  if (j.type === 0 || j.type === 8 || j.guid === 1 && j.spd <= 600) return !!(f & 0x400);
+  return !!(f & 0x100) || !!(f & 0x400);
+}
+const TANK_WT = 2000;   // a 250-300 gal drop tank, full (the .GAS files are not in the repo: assumed)
+function maxCount(h, key){ if (key === "TANK") return h.qty; const w = (JTI[key] || {}).wt || 1; return Math.max(0, Math.min(h.qty, h.wt ? Math.floor(h.wt * 100 / w) : h.qty)); }
+// stations of the current aircraft, with the loadout picked in the panel (kept per aircraft in localStorage)
+function buildLoadout(s){
+  if (!s.pt) return null; const H = s.pt.hp, sts = [];
+  let gun = null;
+  H.forEach((h, i) => {
+    const def = (h.type || "").toUpperCase();
+    if (h.loc === 2 && /\.JT$/.test(def)){ gun = { hp: i, key: def, count: h.qty, name: (JTI[def] || {}).name || def.replace(/\.JT$/, "") }; return; }
+    if (!(h.flags & 0x7f0)) return;   // sensors / ECM: no "allow load" box
+    const opts = Object.keys(JTI).filter(k => allowed(h, k)); if (h.flags & 0x200) opts.unshift("TANK");
+    if (/\.GAS$/.test(def) && !opts.includes("TANK")) opts.unshift("TANK");
+    if (/\.JT$/.test(def) && !opts.includes(def) && JTI[def]) opts.unshift(def);
+    const dk = /\.GAS$/.test(def) ? "TANK" : def;
+    sts.push({ hp: i, h, opts, def: dk, sel: dk, count: maxCount(h, dk), kinds: (s.M && s.M.stations && s.M.stations.get(i) || {}).kinds || new Set() });
+  });
+  const lo = { gun, sts };
+  try { const sv = JSON.parse(localStorage.getItem("fa_flight_lo_" + s.name) || "null"); if (sv) for (const S of sts){ const v = sv[S.hp]; if (v && (v.sel === "" || S.opts.includes(v.sel))){ S.sel = v.sel; S.count = Math.min(v.count, S.sel ? maxCount(S.h, S.sel) : 0); } } } catch(e){}
+  return lo;
+}
+function saveLoadout(){ if (!P.lo) return; const o = {}; for (const S of P.lo.sts) o[S.hp] = { sel: S.sel, count: S.full ?? S.count }; try { localStorage.setItem("fa_flight_lo_" + P.s.name, JSON.stringify(o)); } catch(e){} }
+const loKey = () => P.lo && !MS.on ? P.lo.sts.map(S => kindOf(S.sel) + "x" + S.count).join(",") : "";
+function loShown(t){
+  const S = P.lo.sts.find(x => x.hp === t.st); if (!S) return false;
+  if (t.type === "pylon") return !!S.sel; return S.sel && kindOf(S.sel) === t.kind && S.count >= t.rank;
+}
+function storesWeight(){ if (!P.lo) return 0; let w = 0; for (const S of P.lo.sts) if (S.sel) w += S.count * (S.sel === "TANK" ? TANK_WT : (JTI[S.sel] || {}).wt || 0);
+  if (P.lo.gun) w += P.lo.gun.count * ((JTI[P.lo.gun.key] || {}).wt || 0); return w; }
+// weapon list for the fire button: the gun, then every loaded station (as FA steps through them)
+function weaponFromJT(S){
+  const j = JTI[S.sel] || {}, nm = j.name || S.sel.replace(/\.JT$/, "");
+  const w = { id: "st" + S.hp, st: S.hp, name: nm, sh: j.sh, ammo: S.count, dmg: 10 };
+  const spd = Math.max(800, j.spd || 1500), turn = Math.max(12, Math.min(90, j.turn || 30));
+  if (j.type === 12) Object.assign(w, { air: true, range: Math.max(3, j.rMax || 10) * 6076, cone: 0.5, spd, g: turn * spd / 57.3 / G, dmg: 10 });
+  else if (j.type === 0 || j.type === 8 || (j.spd || 0) <= 900 && j.guid !== 3 && j.guid !== 4) Object.assign(w, { bomb: true, guided: j.guid > 0, dmg: 14, blast: j.wt > 1500 ? 800 : 500 });
+  else Object.assign(w, { gnd: true, range: Math.max(3, j.rMax || 8) * 6076, cone: 0.45, spd, g: Math.max(8, turn * spd / 57.3 / G * 0.5), dmg: 14 });
+  return w;
+}
+function setWeapons(){
+  if (P.lo && !MS.on){
+    const g = P.lo.gun;
+    WEAPONS = [{ id: "gun", name: g ? g.name : "GUN", ammo: g ? g.count : 0 }, ...P.lo.sts.filter(S => S.sel && S.sel !== "TANK" && S.count > 0).map(weaponFromJT)];
+    for (const w of WEAPONS) if (w.sh) loadShape(w.sh).catch(() => null);
+  } else WEAPONS = BASE_WEAPONS;
+  W.ammo = WEAPONS.map(w => w.ammo); W.sel = Math.min(W.sel, WEAPONS.length - 1);
+}
+// the store a station fires next: its highest round still drawn
+function firedFrom(w){
+  const S = P.lo && P.lo.sts.find(x => x.hp === w.st); if (!S || S.count <= 0) return null;
+  const m = curMesh(), c = m.storeAt[S.hp + ":" + S.count];
+  const pos = c ? vadd(P.pos, qRot(P.q, c)) : launchFrom();
+  S.full = S.full ?? S.count; S.count--; return pos;
+}
+// loadout panel (menu): one row per station
+function renderLoadout(){
+  const box = $("loBox"); if (!box) return;
+  if (!P.lo || !P.s.fm){ box.innerHTML = ""; return; }
+  const LOC = [L("Centerline", "中線"), L("Fuselage", "機身"), L("Gun", "機砲"), L("Bay", "彈艙"), L("Wing", "機翼"), L("Wingtip", "翼尖")];
+  const name = k => k === "TANK" ? L("Fuel tank", "副油箱") : (JTI[k] || {}).name || k.replace(/\.JT$/, "");
+  box.innerHTML = `<label>${L("Loadout (from ", "掛載（來自 ")}${P.s.name}.PT)</label>` + P.lo.sts.map(S => {
+    const mx = S.sel ? maxCount(S.h, S.sel) : 0, drawn = !S.sel || S.kinds.has(kindOf(S.sel));
+    return `<div class="lorow" data-hp="${S.hp}"><span>#${S.hp} ${LOC[S.h.loc] || ""}</span><select>${['<option value="">' + L("— empty —", "— 不掛 —") + "</option>", ...S.opts.map(k => `<option value="${k}"${k === S.sel ? " selected" : ""}>${name(k)}${k === S.def ? " ★" : ""}</option>`)].join("")}</select>`
+      + `<select class="cnt">${Array.from({ length: mx + 1 }, (_, i) => `<option${i === (S.full ?? S.count) ? " selected" : ""}>${i}</option>`).join("")}</select>${drawn ? "" : `<em title="${L("This SH has no model for this store kind", "這個 SH 沒有這種外掛的模型")}">*</em>`}</div>`; }).join("")
+    + `<p class="lonote">${L("★ = PT default. Fired rounds disappear from the model; the pylon stays. * = drawn as pylon only. Applies on Start / Restart.", "★ = PT 預設。射出的武器會從模型上消失，派龍架保留。* = 只畫派龍架。按「開始」或「重來」生效。")}</p>`;
+  box.querySelectorAll(".lorow").forEach(row => { const S = P.lo.sts.find(x => x.hp === +row.dataset.hp), [a, b] = row.querySelectorAll("select");
+    a.onchange = () => { S.sel = a.value; S.full = undefined; S.count = S.sel ? maxCount(S.h, S.sel) : 0; saveLoadout(); renderLoadout(); };
+    b.onchange = () => { S.full = undefined; S.count = +b.value; saveLoadout(); }; });
+}
+function resetLoadoutCounts(){ if (!P.lo) return; for (const S of P.lo.sts){ if (S.full != null) S.count = S.full; S.full = undefined; } if (P.lo.gun) P.lo.gun.count = P.s.pt.hp[P.lo.gun.hp].qty; }
+function initFA(){
+  const fm = P.s.fm; if (!fm) return;
+  const st = P.fs = FAFM.create(fm, { V: Math.abs(P.speed), psi: ((-P.hdg / D2R) % 360 + 360) % 360, thr: P.thr <= 0.9 ? P.thr / 0.9 : 1, onGround: P.onGround });
+  st.stores = storesWeight(); st.fuel = fm.fuel;
+  if (!P.onGround){ st.gT = 0; }
+}
+// one step of the FA model; the page keeps ground contact, landing and crashes
+function stepFlyFA(dt){
+  const fm = P.s.fm, s = P.fs; s.onGround = P.onGround; s.stores = storesWeight();
+  const g0 = P.onGround ? groundAt(P.pos[0], P.pos[1]) : null;
+  const inp = { pitch: input.pitch, roll: input.roll, yaw: input.yaw, thr: P.thr <= 0.9 ? P.thr / 0.9 : 1, ab: P.thr > 0.93, gear: P.gear, flaps: P.gear, brake: P.brake };
+  FAFM.step(fm, s, inp, dt, P.pos[2]);
+  if (P.onGround){
+    if (g0.kind === "deck" && P.thr > 0.95 && s.V < 260 && P.cat < 3){ s.V += 70 * dt; P.cat += dt; }   // catapult
+    s.V = Math.max(0, s.V);
+  }
+  let v = FAFM.velocity(s);
+  const q = qMul(qFromHP(-s.psi * D2R, s.theta * D2R), qAxis([0,1,0], s.phi * D2R));
+  P.q = qNorm(qMul(q, qMul(qAxis([1,0,0], (s.aoaVis + (P.onGround ? 0 : 0)) * D2R), qAxis([0,0,1], -s.slip * D2R))));
+  P.hdg = -s.psi * D2R; P.pitch = s.theta * D2R; P.speed = s.V; P.gN = s.n;
+  if (P.onGround){
+    const up = v[2] > 0.5 && s.V > 0.85 * s.vS;
+    if (!up) v[2] = 0;
+    P.pos = vadd(P.pos, vmul(v, dt));
+    const g2 = groundAt(P.pos[0], P.pos[1]);
+    if (g2.kind === "water" || g2.h < g0.h - 25){ if (s.V > s.vS * 0.8){ P.onGround = false; s.onGround = false; } else if (g2.kind === "water"){ crash(L("Into the water!", "掉進海裡了！")); return; } }
+    else if (g2.h > g0.h + 25){ crash(L("Hit an obstacle!", "撞到障礙物！")); return; }
+    else if (up){ P.onGround = false; s.onGround = false; P.pos[2] = Math.max(P.pos[2], g2.h + gearH() + 1); }
+    else P.pos[2] = g2.h + gearH();
+    P.vel = v; P.vz = v[2]; return;
+  }
+  P.vel = v; P.vz = v[2]; P.alpha = 0;
+  P.pos = vadd(P.pos, vmul(v, dt));
+  const g = groundAt(P.pos[0], P.pos[1]), hh = P.gear ? gearH() : Math.max(0, -getMesh(P.s, {}).lo[2]);
+  if (P.pos[2] - hh <= g.h){
+    const flatOk = g.kind === "runway" || g.kind === "deck" || g.kind === "terrain" && Math.abs(terrainH(P.pos[0] + 60, P.pos[1]) - terrainH(P.pos[0] - 60, P.pos[1])) < 15 && Math.abs(terrainH(P.pos[0], P.pos[1] + 60) - terrainH(P.pos[0], P.pos[1] - 60)) < 15;
+    const deep = g.h - (P.pos[2] - hh), roll = s.phi * D2R, pitch = s.theta * D2R;
+    if (g.kind === "water") crash(L("Splash! You hit the sea.", "撲通！掉進海裡了。"));
+    else if (!P.gear) crash(MS.on ? L("Crashed into the rocks!", "撞上岩壁了！") : L("Crashed: the gear was up.", "墜毀：起落架沒放下。"));
+    else if (deep > 40) crash(L("Crashed into the side!", "撞上側面了！"));
+    else if (v[2] < -32 || Math.abs(roll) > 0.4 || pitch < -0.12 || pitch > 0.55 || !flatOk) crash(v[2] < -32 ? L("Crashed: touched down too hard.", "墜毀：落地太重。") : L("Crashed!", "墜毀！"));
+    else { P.onGround = true; s.onGround = true; s.theta = Math.max(0, s.theta); s.phi = 0; s.p = 0; s.vz = 0; s.vy = 0; s.n = 1; P.pos[2] = g.h + hh; s.V = Math.hypot(v[0], v[1]);
+      sub(L(`Touchdown at ${Math.round(-v[2] * 60)} ft/min. Brake to stop.`, `落地，下降率 ${Math.round(-v[2] * 60)} 呎/分。按煞車停下。`)); }
+  }
+}
+
+// ===== weapons and targets =====
+const BASE_WEAPONS = [
+  { id: "gun", name: "GUN", ammo: 600 },
+  { id: "aim9", name: "AIM-9", sh: "SIDEM", ammo: 4, air: true, range: 16000, cone: 0.55, spd: 2600, g: 30, dmg: 10 },
+  { id: "aim120", name: "AIM-120", sh: "AMRAM", ammo: 4, air: true, range: 50000, cone: 0.45, spd: 3200, g: 22, dmg: 10 },
+  { id: "agm65", name: "AGM-65", sh: "MAVRK", ammo: 4, gnd: true, range: 32000, cone: 0.45, spd: 1500, g: 12, dmg: 14 },
+  { id: "mk82", name: "MK-82", sh: "MK82", ammo: 6, bomb: true, dmg: 14, blast: 500 },
+];
+let WEAPONS = BASE_WEAPONS;
+const W = { sel: 0, ammo: WEAPONS.map(w => w.ammo), bullets: [], shots: [], booms: [], lock: null, fireHeld: false, gunT: 0, kills: 0, side: 1 };
+let targets = [];
+let lastPV = null, lastEye = [0,0,0], sphere = null, COL = {};
+function nearestPal(rgb, r, g, b){ let bi = 0, bd = 1e9; for (let i = 0; i < 256; i++){ const d = (rgb[3*i]-r)**2 + (rgb[3*i+1]-g)**2 + (rgb[3*i+2]-b)**2; if (d < bd){ bd = d; bi = i; } } return bi; }
+function buildSphere(col){   // fireball: a small lat/long sphere in the model vertex format
+  const data = [], ring = (i, j) => { const th = Math.PI * i / 6, ph = 2 * Math.PI * j / 10; return [Math.sin(th)*Math.cos(ph), Math.sin(th)*Math.sin(ph), Math.cos(th)]; };
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 10; j++){ const a = ring(i, j), b = ring(i+1, j), c = ring(i+1, j+1), d = ring(i, j+1);
+    for (const q of [a, b, c, a, c, d]) data.push(q[0], q[1], q[2], 0, 0, q[0], q[1], q[2], col, 0); }
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  return { buf, faces: [0, data.length / 10], n: data.length / 10, lo: [-1,-1,-1], hi: [1,1,1], radius: 1, flat: [] };
+}
+const lineBuf = gl.createBuffer();
+function initColors(rgb){
+  COL = { tracer: nearestPal(rgb, 255, 225, 90), smoke: nearestPal(rgb, 210, 210, 205), fire: nearestPal(rgb, 255, 140, 30) };
+  if (sphere) gl.deleteBuffer(sphere.buf); sphere = buildSphere(COL.fire);
+}
+function placeTarget(t, dt){
+  if (t.kind === "air"){ const o = t.orbit; o.ph += o.w * o.dir * dt;
+    const x = o.cx + o.R * Math.cos(o.ph), y = o.cy + o.R * Math.sin(o.ph), z = Math.max(o.alt + 400 * Math.sin(o.ph * 2), terrainH(x, y) + 1500);
+    t.vel = vmul(vsub([x, y, z], t.pos), dt > 0 ? 1 / dt : 0); t.pos = [x, y, z];
+    t.q = qMul(qFromHP(o.ph + (o.dir > 0 ? 0 : Math.PI), 0), qAxis([0,1,0], -0.55 * o.dir)); return; }
+  t.vel = [0, 0, 0];
+  if (t.kind === "sea") t.pos[2] = waterZ(t.mesh);
+  else if (t.kind === "bld"){ if (dt) return; const m = t.mesh; let h = 1e9;
+    for (const [a, b] of [[m.lo[0], m.lo[1]], [m.hi[0], m.lo[1]], [m.lo[0], m.hi[1]], [m.hi[0], m.hi[1]], [0, 0]]) h = Math.min(h, terrainH(t.pos[0] + a, t.pos[1] + b));
+    t.pos[2] = Math.max(0, h) - m.lo[2] + (t.alt || 0); }
+  else { if (dt && t.pos[2]) return; t.pos[2] = Math.max(0, terrainH(t.pos[0], t.pos[1])) - Math.min(0, t.mesh.lo[2]); }
+}
+const fwdOf = q => qRot(q, [0,1,0]);
+// line of sight over the terrain (no lock on targets hidden behind a ridge)
+function clearLine(a, b){ for (let i = 1; i < 24; i++){ const k = i / 24, x = a[0] + (b[0]-a[0])*k, y = a[1] + (b[1]-a[1])*k, z = a[2] + (b[2]-a[2])*k; if (terrainH(x, y) > z + 20) return false; } return true; }
+function nextWeapon(){ if (P.mode !== "fly") return; W.sel = (W.sel + 1) % WEAPONS.length; W.lock = null; updButtons(); }
+function launchFrom(){ const r = getMesh(P.s, {}).radius, f = fwdOf(P.q), rt = qRot(P.q, [1,0,0]), up = qRot(P.q, [0,0,1]); W.side = -W.side;
+  return vadd(P.pos, vadd(vmul(rt, W.side * r * 0.25), vadd(vmul(up, -r * 0.08), vmul(f, r * 0.1)))); }
+function fireOnce(){
+  if (P.mode !== "fly" || P.crashed) return;
+  const w = WEAPONS[W.sel]; if (w.id === "gun" || W.ammo[W.sel] <= 0) return;
+  W.ammo[W.sel]--;
+  const v0 = P.vel ? P.vel.slice() : vmul(fwdOf(P.q), P.speed), pos = (w.st != null && firedFrom(w)) || launchFrom(); updButtons();
+  W.shots.push({ w, pos, vel: w.bomb ? vadd(v0, [0, 0, -15]) : vadd(v0, vmul(fwdOf(P.q), 80)), target: w.bomb ? null : W.lock, life: w.bomb ? 90 : 25, trail: [pos.slice()], t: 0 });
+}
+function damage(t, n, at){
+  if (t.dead) return; t.hp -= n;
+  if (t.hp <= 0){ t.dead = performance.now(); W.kills++; $("hKill").textContent = W.kills; boom(tCenter(t), t.mesh.radius * (t.kind === "bld" ? 1.8 : 1.4));
+    sub(L(`${t.name} destroyed!`, `擊毀 ${t.name}！`)); if (W.lock === t) W.lock = null; }
+  else boom(at || t.pos, 30);
+}
+function boom(pos, size){ W.booms.push({ pos: pos.slice(), size, t0: performance.now(), seed: (Math.random() * 1e9) | 0, vis: true, visT: 0 }); }
+const tCenter = t => t.kind === "bld" ? vadd(t.pos, [0, 0, (t.mesh.lo[2] + t.mesh.hi[2]) / 2]) : t.pos;
+function hitTarget(p, extra){ for (const t of targets) if (!t.dead && Math.abs(p[0] - t.pos[0]) < 3000 && Math.abs(p[1] - t.pos[1]) < 3000 && vlen(vsub(p, tCenter(t))) < t.mesh.radius * (t.kind === "bld" ? 0.75 : 0.6) + extra) return t; return null; }
+function stepCombat(dt){
+  for (const t of targets){ if (t.dead && !t.noRespawn && performance.now() - t.dead > 30000){ t.dead = 0; t.hp = t.maxHp; } if (!t.dead) placeTarget(t, dt); }
+  const w = WEAPONS[W.sel];
+  // lock: the valid target nearest the nose, inside the seeker cone and range
+  if (P.mode === "fly" && !P.crashed && (w.air || w.gnd)){
+    const f = fwdOf(P.q); let best = null, ba = 1e9;
+    for (const t of targets){ if (t.dead || (w.air ? t.kind !== "air" : t.kind === "air")) continue;
+      const d = vsub(tCenter(t), P.pos), dist = vlen(d), ang = Math.acos(clamp(vdot(d, f) / dist, -1, 1));
+      if (dist < w.range && ang < w.cone && ang < ba && clearLine(P.pos, tCenter(t))){ ba = ang; best = t; } }
+    W.lock = best;
+  } else W.lock = null;
+  // gun
+  W.gunT -= dt;
+  if (W.fireHeld && w.id === "gun" && P.mode === "fly" && !P.crashed && W.ammo[0] > 0 && W.gunT <= 0){
+    W.gunT = 0.06; W.ammo[0]--; const f = fwdOf(P.q), r = getMesh(P.s, {}).radius, v0 = P.vel || vmul(f, P.speed);
+    // a little aim help: bullets bend toward a target close to the gun line
+    W.bullets.push({ pos: vadd(P.pos, vmul(f, r * 0.55)), vel: vadd(v0, vmul(f, 3300)), life: 1.6 });
+    if (W.ammo[0] % 10 === 0) updButtons();
+  }
+  for (const b of W.bullets){
+    const p0 = b.pos; b.vel[2] -= G * dt; b.pos = vadd(b.pos, vmul(b.vel, dt)); b.life -= dt; b.prev = p0;
+    const t = hitTarget(b.pos, 40); if (t){ damage(t, 1, b.pos); b.life = 0; }
+    else if (b.pos[2] < terrainH(b.pos[0], b.pos[1]) || b.pos[2] < 0) b.life = 0;
+  }
+  W.bullets = W.bullets.filter(b => b.life > 0);
+  // missiles and bombs
+  for (const m of W.shots){
+    m.t += dt; m.life -= dt; const spd = vlen(m.vel);
+    if (m.w.bomb) m.vel = vadd(vmul(m.vel, 1 - 0.02 * dt), [0, 0, -G * dt]);
+    else {
+      const ns = Math.min(m.w.spd, spd + 900 * dt); let dir = vmul(m.vel, 1 / spd);
+      if (m.t > 0.25 && m.target && !m.target.dead){
+        const tc = tCenter(m.target), tt = vlen(vsub(tc, m.pos)) / Math.max(ns, 1), aim = vnorm(vsub(vadd(tc, vmul(m.target.vel || [0,0,0], tt)), m.pos));
+        const maxTurn = m.w.g * G / Math.max(ns, 300) * dt, ang = Math.acos(clamp(vdot(dir, aim), -1, 1));
+        dir = ang <= maxTurn ? aim : vnorm(vadd(vmul(dir, Math.sin(ang - maxTurn)), vmul(aim, Math.sin(maxTurn))));
+      } else if (m.t < 0.25) dir = vnorm(vadd(dir, [0, 0, -0.3 * dt]));
+      m.vel = vmul(dir, ns);
+    }
+    m.pos = vadd(m.pos, vmul(m.vel, dt));
+    if ((m.trail.length < 2 || vlen(vsub(m.pos, m.trail[m.trail.length - 1])) > 150) && !m.w.bomb){ m.trail.push(m.pos.slice()); if (m.trail.length > 40) m.trail.shift(); }
+    const t = hitTarget(m.pos, m.w.bomb ? 20 : 90), gh = Math.max(0, terrainH(m.pos[0], m.pos[1]));
+    if (t && !m.w.bomb){ damage(t, m.w.dmg, m.pos); m.life = 0; }
+    else if (m.pos[2] <= gh || t){
+      m.life = 0; boom(m.pos, m.w.bomb ? 160 : 60);
+      if (m.w.bomb) for (const u of targets) if (!u.dead && u.kind !== "air" && vlen(vsub(u.pos, m.pos)) < m.w.blast + u.mesh.radius * 0.5) damage(u, m.w.dmg, u.pos);
+    }
+  }
+  W.shots = W.shots.filter(m => m.life > 0);
+  W.booms = W.booms.filter(b => performance.now() - b.t0 < 6000);
+}
+// ===== enemy air defenses: SAM sites and warships launch missiles, AAA guns fire tracer bursts =====
+const MS = { on: false };   // (the canyon mission of fa_flight.html is not part of this page)
+const EM = [], FL = [], FLAK = [], PUFF = [];   // enemy missiles, flares / chaff, AAA rounds, flak puffs
+let flares = 24, flareT = 0, samScan = 0, chaff = 24, chaffT = 0;
+const defOn = () => $("selDef").value !== "off";
+function dropFlares(){
+  if (P.mode !== "fly" || P.crashed || flares <= 0 || flareT > 0) return;
+  flareT = 0.35; flares -= 2;
+  const v0 = P.vel || vmul(fwdOf(P.q), P.speed), rt = qRot(P.q, [1,0,0]), pair = [];
+  for (const sd of [-1, 1]){ const f = { pos: P.pos.slice(), vel: vadd(vmul(v0, 0.55), vadd(vmul(rt, sd * 120), [0, 0, -60])), life: 3.5 }; FL.push(f); pair.push(f); }
+  // a heat seeker chasing you will often go for the flares; a radar missile hardly ever
+  for (const m of EM) if (m.tgt === "player" && vlen(vsub(m.pos, P.pos)) < 12000 && Math.random() < (m.ir ? 0.8 : 0.15)) m.tgt = pair[Math.random() < 0.5 ? 0 : 1];
+  updButtons();
+}
+// chaff: a cloud of foil that hangs in the air; a radar missile chasing you may lock onto it instead
+function dropChaff(){
+  if (P.mode !== "fly" || P.crashed || chaff <= 0 || chaffT > 0) return;
+  chaffT = 0.35; chaff -= 1;
+  const v0 = P.vel || vmul(fwdOf(P.q), P.speed), c = { pos: P.pos.slice(), vel: vmul(v0, 0.25), life: 5, chaff: true }; FL.push(c);
+  for (const m of EM) if (m.tgt === "player" && vlen(vsub(m.pos, P.pos)) < 15000 && Math.random() < (m.ir ? 0.1 : 0.7)) m.tgt = c;
+  sub(L("CHAFF", "干擾絲") + " ×" + chaff);
+}
+function hurt(n, why){ if (P.crashed) return; P.dmg = (P.dmg || 0) + n; if (P.dmg >= 100){ P.dmg = 100; crash(why); } }
+function stepDefense(dt){
+  flareT -= dt; chaffT -= dt;
+  for (const f of FL){ f.vel = vmul(f.vel, 1 - Math.min(1, 0.8 * dt)); f.vel[2] -= (f.chaff ? 4 : G * 0.5) * dt; f.pos = vadd(f.pos, vmul(f.vel, dt)); f.life -= dt; }
+  for (let i = FL.length - 1; i >= 0; i--) if (FL[i].life <= 0) FL.splice(i, 1);
+  for (const p of PUFF) p.age += dt; while (PUFF.length && PUFF[0].age > 4) PUFF.shift();
+  const on = defOn(), alive = on && P.mode === "fly" && !P.crashed, agl = P.pos[2] - groundAt(P.pos[0], P.pos[1]).h, pr = P.s ? getMesh(P.s, {}).radius : 30;
+  if (!on){ EM.length = 0; FLAK.length = 0; }
+  // AAA rounds: fly with gravity; a round passing close to you hits, one that runs out near you bursts into a black puff
+  for (const b of FLAK){ b.prev = b.pos; b.vel[2] -= G * dt; b.pos = vadd(b.pos, vmul(b.vel, dt)); b.life -= dt;
+    if (alive && Math.abs(b.pos[0] - P.pos[0]) < 200 && vlen(vsub(b.pos, P.pos)) < pr * 0.6 + 12){ b.life = 0; hurt(4, L("Shot down by AAA!", "被防空砲火擊落！")); boom(b.pos, 12); continue; }
+    if (b.life <= 0 && alive && vlen(vsub(b.pos, P.pos)) < 1500) PUFF.push({ pos: b.pos.slice(), age: 0 });
+    if (b.pos[2] < terrainH(b.pos[0], b.pos[1])) b.life = 0; }
+  for (let i = FLAK.length - 1; i >= 0; i--) if (FLAK[i].life <= 0) FLAK.splice(i, 1);
+  if (alive && !P.onGround){
+    const pv = P.vel || [0, 0, 0];
+    for (const t of targets){
+      if (t.dead || t.quiet || !t.aaa) continue;
+      t.aaaT -= dt; if (t.burst <= 0 && t.aaaT > 0) continue;
+      const mz = vadd(t.pos, [0, 0, Math.max(8, t.mesh.hi[2] * 0.7)]), d = vlen(vsub(P.pos, mz));
+      if (t.burst <= 0){ if (d > t.aaa || agl > 12000) continue; if (!clearLine(mz, P.pos)){ t.aaaT = 1; continue; } t.burst = 1.6; t.aaaT = 3 + Math.random() * 2; t.gunT = 0; }
+      t.burst -= dt; t.gunT -= dt;
+      while (t.gunT <= 0 && t.burst > 0){ t.gunT += 0.07;
+        const spd = 3100, tof = d / spd, aim = vadd(vadd(P.pos, vmul(pv, tof)), [0, 0, 0.5 * G * tof * tof]);
+        const sp = 0.010 + 0.006 * Math.random(), dir = vnorm(vadd(vnorm(vsub(aim, mz)), [(Math.random() - 0.5) * 2 * sp, (Math.random() - 0.5) * 2 * sp, (Math.random() - 0.5) * 2 * sp]));
+        FLAK.push({ pos: mz.slice(), vel: vmul(dir, spd), life: Math.min(5, tof * 1.25 + 0.2) }); }
+    }
+  }
+  // SAMs: a site (or a warship) launches once you are in its reach and in sight; radar SAMs cannot see you below ~200 ft
+  samScan -= dt;
+  if (samScan <= 0){ samScan = 0.25; let inAir = EM.filter(m => m.tgt === "player").length;
+    for (const t of targets){ if (!t.sam || t.dead || t.quiet) continue; t.cd = (t.cd || 0) - 0.25; if (!alive || P.onGround || t.cd > 0 || inAir >= 2) continue;
+      const d = vlen(vsub(P.pos, t.pos)); if (d > t.sam.range || !t.sam.ir && agl < 200) continue;
+      const p = vadd(t.pos, [0, 0, Math.max(30, t.mesh.hi[2] * 0.8)]); if (!clearLine(p, P.pos)) continue;
+      const long = t.sam.range > 50000, mid = t.sam.range > 25000;
+      EM.push({ pos: p, vel: vmul(vnorm(vadd(vnorm(vsub(P.pos, p)), [0, 0, 0.8])), 300), t: 0, tgt: "player", trail: [p.slice()], ir: t.sam.ir, from: t,
+        vmax: long ? 2900 : mid ? 2400 : 1900, boost: long ? 9 : mid ? 6 : 3.5, life: long ? 34 : mid ? 24 : 12, g: t.sam.ir ? 28 : 22 });
+      t.cd = 9 + Math.random() * 5; inAir++;
+      sub(L(`${t.label || t.name} launch!`, `${t.label || t.name} 發射飛彈！`)); } }
+  for (const m of EM){
+    m.t += dt; m.life -= dt;
+    let spd = vlen(m.vel), dir = vmul(m.vel, 1 / Math.max(1, spd));
+    spd = m.t < m.boost ? Math.min(m.vmax, spd + 700 * dt) : Math.max(500, spd - 60 * dt);
+    const flare = m.tgt && m.tgt !== "player", tg = flare ? (m.tgt.life > 0 ? m.tgt.pos : null) : (P.mode === "fly" && !P.crashed) ? P.pos : null;
+    if (m.t > 0.3 && tg){
+      const tv = flare ? m.tgt.vel : P.vel || [0, 0, 0], tt = vlen(vsub(tg, m.pos)) / Math.max(spd, 1), aim = vnorm(vsub(vadd(tg, vmul(tv, tt * 0.8)), m.pos));
+      const maxTurn = m.g * G / Math.max(spd, 300) * dt, ang = Math.acos(clamp(vdot(dir, aim), -1, 1));
+      dir = ang <= maxTurn ? aim : vnorm(vadd(vmul(dir, Math.sin(ang - maxTurn)), vmul(aim, Math.sin(maxTurn))));
+    }
+    m.vel = vmul(dir, spd); m.pos = vadd(m.pos, vmul(m.vel, dt));
+    if (vlen(vsub(m.pos, m.trail[m.trail.length - 1])) > 150){ m.trail.push(m.pos.slice()); if (m.trail.length > 40) m.trail.shift(); }
+    if (!flare && tg && vlen(vsub(m.pos, P.pos)) < 90){ m.life = 0; boom(m.pos, 60); hurt(100, L("Shot down by a SAM!", "被防空飛彈擊落！")); continue; }
+    if (flare && tg && vlen(vsub(m.pos, tg)) < 160){ m.life = 0; boom(m.pos, 70); continue; }
+    if (m.pos[2] < terrainH(m.pos[0], m.pos[1]) || m.pos[2] < 0){ m.life = 0; boom(m.pos, 70); continue; }
+    if (m.life <= 0) boom(m.pos, 40);
+  }
+  for (let i = EM.length - 1; i >= 0; i--) if (EM[i].life <= 0) EM.splice(i, 1);
+  // the sharp ground picture follows you
+  if (P.s) updLocalAtlas(P.pos[0], P.pos[1]);
+}
+function renderCombat(eye){
+  for (const t of targets){
+    const dd = vlen(vsub(t.pos, eye)); if (dd > FOG[1] + t.mesh.radius) continue;
+    if (t.dead){ if (t.kind === "air") continue; gl.uniform4f(mProg.U("uTint"), 0.08, 0.07, 0.06, 0.75); }
+    drawModel(t.s, t.mesh, modelMat(t.q, vsub(t.pos, eye)), false, dd > t.mesh.radius * 25);
+    if (t.dead) gl.uniform4f(mProg.U("uTint"), 0, 0, 0, 0);
+  }
+  for (const m of W.shots){ const s = shapes[m.w.sh]; if (!s) continue; const d = vnorm(m.vel);
+    drawModel(s, getMesh(s, {}), modelMat(qFromHP(Math.atan2(-d[0], d[1]), Math.asin(clamp(d[2], -1, 1))), vsub(m.pos, eye), 0.8), false); }
+  { const s = shapes.SA6M; if (s) for (const m of EM){ const d = vnorm(m.vel);
+    drawModel(s, getMesh(s, {}), modelMat(qFromHP(Math.atan2(-d[0], d[1]), Math.asin(clamp(d[2], -1, 1))), vsub(m.pos, eye), 2), false); } }
+  // tracers and smoke trails as lines
+  const L2 = [], push = (a, b, col) => { for (const q of [a, b]) L2.push(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2], 0, 0, SUN[0], SUN[1], SUN[2], col, 0); };
+  for (const b of W.bullets) if (b.prev) push(vsub(b.pos, vmul(b.vel, 0.03)), b.pos, COL.tracer);
+  for (const m of W.shots) for (let i = 1; i < m.trail.length; i++) push(m.trail[i-1], i === m.trail.length - 1 ? m.pos : m.trail[i], COL.smoke);
+  for (const m of W.shots) if (m.trail.length && !m.w.bomb) push(m.trail[m.trail.length - 1], m.pos, COL.smoke);
+  for (const m of EM){ for (let i = 1; i < m.trail.length; i++) push(m.trail[i-1], m.trail[i], COL.smoke); push(m.trail[m.trail.length - 1], m.pos, COL.smoke); }
+  for (const b of FLAK) if (b.prev) push(vsub(b.pos, vmul(b.vel, 0.025)), b.pos, COL.tracer);
+  if (L2.length){
+    gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(L2), gl.DYNAMIC_DRAW);
+    gl.uniformMatrix4fv(mProg.U("uM"), false, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])); gl.uniform1f(mProg.U("uTex"), 0);
+    bindModelAttrs(lineBuf); gl.drawArrays(gl.LINES, 0, L2.length / 10);
+  }
+  // fireballs
+  if (W.booms.length || FL.length || WAKE.length || PUFF.length){
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    for (const b of W.booms){ const t = (performance.now() - b.t0) / 1000; if (t > 1) continue;
+      gl.uniform4f(mProg.U("uTint"), 1, 0.55 - 0.35 * t, 0.12, 0.85); gl.uniform1f(mProg.U("uAlpha"), (1 - t) * 0.9);
+      drawModel({ picTex: blankTex, pic: null }, sphere, modelMat([0,0,0,1], vsub(b.pos, eye), b.size * (0.4 + 1.2 * Math.sqrt(t))), false); }
+    gl.uniform4f(mProg.U("uTint"), 0.95, 0.97, 1, 1);
+    for (const w of WAKE){ if (w.bow && w.age > 3) continue; const k = w.age / (w.bow ? 3 : 25), M = modelMat([0,0,0,1], vsub(w.pos, eye), w.r * (1 + w.age * (w.bow ? 0.4 : 0.12))); M[10] *= 0.01;
+      gl.uniform1f(mProg.U("uAlpha"), 0.3 * (1 - k) * (1 - k)); drawModel({ picTex: blankTex, pic: null }, sphere, M, false); }
+    gl.uniform4f(mProg.U("uTint"), 1, 0.95, 0.75, 1);
+    for (const f of FL){ if (f.chaff) continue; gl.uniform1f(mProg.U("uAlpha"), Math.min(1, f.life)); drawModel({ picTex: blankTex, pic: null }, sphere, modelMat([0,0,0,1], vsub(f.pos, eye), 14 + 6 * Math.sin(f.life * 30)), false); }
+    gl.uniform4f(mProg.U("uTint"), 0.75, 0.78, 0.82, 1);
+    for (const f of FL){ if (!f.chaff) continue; gl.uniform1f(mProg.U("uAlpha"), 0.25 * Math.min(1, f.life / 2)); drawModel({ picTex: blankTex, pic: null }, sphere, modelMat([0,0,0,1], vsub(f.pos, eye), 20 + (5 - f.life) * 12), false); }
+    gl.uniform4f(mProg.U("uTint"), 0.10, 0.09, 0.08, 1);
+    for (const p of PUFF){ gl.uniform1f(mProg.U("uAlpha"), 0.55 * (1 - p.age / 4)); drawModel({ picTex: blankTex, pic: null }, sphere, modelMat([0,0,0,1], vsub(p.pos, eye), 18 + p.age * 14), false); }
+    gl.uniform4f(mProg.U("uTint"), 0, 0, 0, 0); gl.uniform1f(mProg.U("uAlpha"), 1); gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+}
+const ov = $("ov"), ox = ov.getContext("2d");
+function project(p){ if (!lastPV) return null; const v = vsub(p, lastEye), M = lastPV;
+  const x = M[0]*v[0] + M[4]*v[1] + M[8]*v[2] + M[12], y = M[1]*v[0] + M[5]*v[1] + M[9]*v[2] + M[13], w = M[3]*v[0] + M[7]*v[1] + M[11]*v[2] + M[15];
+  if (w <= 1) return null; return [(x / w * 0.5 + 0.5) * innerWidth, (0.5 - y / w * 0.5) * innerHeight, w]; }
+// screen pixels per foot at depth w
+let lastFov = 1; const pxPerFt = w => innerHeight / 2 / Math.tan(lastFov / 2) / w;
+// explosions on the overlay, as on the replay page: flash and fireball, a smoke cloud, and debris streaks falling under gravity
+function rndSeq(seed){ let s = seed % 2147483647; if (s <= 0) s += 2147483646; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+function drawBooms(){
+  const now = performance.now();
+  for (const b of W.booms){
+    const age = (now - b.t0) / 1000; if (age > 6) continue;
+    if (now > b.visT){ b.visT = now + 250; b.vis = clearLine(lastEye, vadd(b.pos, [0, 0, 20])); }   // hidden behind a hill: skip
+    if (!b.vis) continue;
+    const c = project(b.pos); if (!c) continue;
+    const R = Math.max(6, b.size * 4 * pxPerFt(c[2])), p = c;
+    if (age < 1.6){ const r = R * (0.3 + age * 1.4), a = 1 - age / 1.6;
+      const g = ox.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
+      g.addColorStop(0, `rgba(255,255,220,${a})`); g.addColorStop(.35, `rgba(255,190,60,${a * .9})`); g.addColorStop(.7, `rgba(230,70,20,${a * .6})`); g.addColorStop(1, "rgba(80,20,0,0)");
+      ox.fillStyle = g; ox.beginPath(); ox.arc(p[0], p[1], r, 0, 7); ox.fill(); }
+    if (age > 0.4){ const a = Math.max(0, 0.45 - (age - 0.4) / 12), r = R * (0.8 + age * 0.6), y = p[1] - age * R * 0.15;
+      const g = ox.createRadialGradient(p[0], y, 0, p[0], y, r);
+      g.addColorStop(0, `rgba(50,40,35,${a})`); g.addColorStop(1, "rgba(50,40,35,0)"); ox.fillStyle = g; ox.beginPath(); ox.arc(p[0], y, r, 0, 7); ox.fill(); }
+    const r = rndSeq(b.seed), k = b.size / 100;   // debris speed scales with the blast
+    ox.lineCap = "round";
+    for (let i = 0; i < 36; i++){
+      const th = r() * Math.PI * 2, ph = (r() - 0.3) * Math.PI * 0.9, v = (150 + r() * 450) * k, life = 1.5 + r() * 3, hot = r() < 0.5;
+      if (age > life) continue;
+      const dv = [Math.cos(th) * Math.cos(ph) * v, Math.sin(th) * Math.cos(ph) * v, Math.sin(ph) * v];
+      const pos = t => { const q = vadd(b.pos, vmul(dv, t)); q[2] -= 16 * t * t; return q; };
+      const A = project(pos(Math.max(0, age - 0.25))), B = project(pos(age)); if (!A || !B) continue;
+      const a = 1 - age / life;
+      ox.strokeStyle = hot ? `rgba(255,${150 + ((a * 100) | 0)},60,${a})` : `rgba(40,30,25,${a})`; ox.lineWidth = hot ? 2 : 2.5;
+      ox.beginPath(); ox.moveTo(A[0], A[1]); ox.lineTo(B[0], B[1]); ox.stroke();
+    }
+    ox.lineCap = "butt";
+  }
+}
+// target names from the PT files (tools/pt_names.json, made by tools/make_pt_names.cjs); types with no PT (ships, ground units) get a tidy name
+let PTN = {}; fetch("pt_names.json").then(r => r.ok ? r.json() : {}).then(j => PTN = j).catch(() => {});
+const OTHER_NAMES = { T72: "T-72", SA6: "SA-6", ZSU23: "ZSU-23-4", KIROV: "Kirov", KRIVAK: "Krivak", REACTR: "Reactor" };
+const tName = t => t.label || PTN[t.name] || OTHER_NAMES[t.name] || t.name;
+function drawOverlay(){
+  const d = Math.min(2, devicePixelRatio || 1); if (ov.width !== Math.round(innerWidth * d)){ ov.width = Math.round(innerWidth * d); ov.height = Math.round(innerHeight * d); }
+  ox.setTransform(d, 0, 0, d, 0, 0); ox.clearRect(0, 0, innerWidth, innerHeight);
+  drawBooms();
+  if (P.mode !== "fly" || !P.s) return;
+  ox.lineWidth = 1.5; ox.font = "600 11px ui-monospace,Consolas,monospace"; ox.textAlign = "center";
+  const w = WEAPONS[W.sel];
+  // friendly airfields (and the carrier) you can land on
+  ox.fillStyle = "#7fe0ff";
+  for (const f of [...world.fields.filter(f => !f.enemy || f === curField()), ...(world.carrier ? [{ x: world.carrier.x, y: world.carrier.y, name: L("Carrier", "航艦"), cv: true }] : [])]){
+    const d = Math.hypot(f.x - P.pos[0], f.y - P.pos[1]); if (d < 2500 || d > 150000) continue;
+    const s = project([f.x, f.y, Math.max(0, terrainH(f.x, f.y)) + 60]); if (!s) continue;
+    ox.fillText((f.cv ? "⚓ " : "⌂ ") + f.name + " " + (d / 6076).toFixed(0) + "nm", s[0], s[1]); }
+  for (const t of targets){ if (t.dead) continue; const dist = vlen(vsub(t.pos, P.pos)); if (dist > (t.kind === "bld" ? 9000 : t.kind === "air" ? 70000 : t.kind === "sea" ? 60000 : t.sam || t.aaa ? 30000 : 15000)) continue;
+    const s = project(tCenter(t)); if (!s) continue; const lock = W.lock === t, valid = w.air ? t.kind === "air" : w.gnd || w.bomb ? t.kind !== "air" : true, r = lock ? 16 : t.kind === "bld" ? 6 : 10;
+    ox.strokeStyle = lock ? "#ff4040" : valid ? "#9dffb0" : "#9dffb066"; ox.fillStyle = ox.strokeStyle;
+    if (t.kind === "air"){ ox.beginPath(); ox.moveTo(s[0], s[1] - r); ox.lineTo(s[0] + r, s[1]); ox.lineTo(s[0], s[1] + r); ox.lineTo(s[0] - r, s[1]); ox.closePath(); ox.stroke(); }
+    else ox.strokeRect(s[0] - r, s[1] - r, 2*r, 2*r);
+    if (lock){ ox.strokeRect(s[0] - r - 4, s[1] - r - 4, 2*r + 8, 2*r + 8); ox.fillText("LOCK", s[0], s[1] - r - 9); }
+    if (t.objective){ ox.strokeStyle = ox.fillStyle = lock ? "#ff4040" : "#ffd54a"; ox.strokeRect(s[0] - 20, s[1] - 20, 40, 40); ox.fillText(L("TARGET", "目標"), s[0], s[1] - 26); }
+    const tag = t.kind === "gnd" && !lock ? (t.sam ? "SAM" : t.aaa ? "AAA" : "") : "";
+    if (tag){ ox.fillStyle = "#ff9a7a"; ox.fillText(tag, s[0], s[1] - r - 5); ox.fillStyle = ox.strokeStyle; }
+    if (!t.objective && dist < (t.kind === "air" || t.kind === "sea" ? 70000 : 12000)){ const y = s[1] - r - (lock ? 22 : tag ? 18 : 5); ox.fillText(tName(t), s[0], y); }
+    if (lock || t.objective || t.kind === "air" || t.kind === "sea") ox.fillText(dist > 9000 ? (dist / 6076).toFixed(1) + "nm" : Math.round(dist) + "ft", s[0], s[1] + r + 13);
+  }
+  ox.strokeStyle = ox.fillStyle = "#ff4040";
+  for (const m of EM){ const s = project(m.pos); if (!s) continue; ox.beginPath(); ox.arc(s[0], s[1], 9, 0, 7); ox.stroke(); ox.fillText(m.tgt === "player" ? "SAM" : "", s[0], s[1] - 13); }
+  if (P.crashed) return;
+  // gun cross / bomb impact point
+  const f = fwdOf(P.q);
+  if (w.id === "gun"){ const s = project(vadd(P.pos, vmul(f, 3000))); if (s){ ox.strokeStyle = "#9dffb0"; ox.beginPath(); ox.arc(s[0], s[1], 9, 0, 7); ox.moveTo(s[0] - 16, s[1]); ox.lineTo(s[0] - 9, s[1]); ox.moveTo(s[0] + 9, s[1]); ox.lineTo(s[0] + 16, s[1]); ox.stroke(); } }
+  else if (w.bomb && !P.onGround){ let p = P.pos.slice(), v = (P.vel || vmul(f, P.speed)).slice();
+    for (let i = 0; i < 900 && p[2] > Math.max(0, terrainH(p[0], p[1])); i++){ v[2] -= G * 0.05; p = vadd(p, vmul(v, 0.05)); }
+    const s = project(p); if (s){ ox.strokeStyle = "#ffd54a"; ox.beginPath(); ox.arc(s[0], s[1], 12, 0, 7); ox.moveTo(s[0], s[1] - 4); ox.lineTo(s[0], s[1] + 4); ox.stroke(); ox.fillStyle = "#ffd54a"; ox.fillText(L("IMPACT", "落點"), s[0], s[1] + 26); } }
+  else { const s = project(vadd(P.pos, vmul(f, 6000))); if (s){ ox.strokeStyle = W.lock ? "#ff4040" : "#9dffb0"; ox.beginPath(); ox.arc(s[0], s[1], 40, 0, 7); ox.stroke(); } }
+}
+{ const b = $("bFire");
+  b.addEventListener("pointerdown", e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch(err){} W.fireHeld = true; b.classList.add("on"); fireOnce(); });
+  const up = () => { W.fireHeld = false; b.classList.remove("on"); updButtons(); };
+  b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+  $("bWpn").onclick = nextWeapon; }
+
+// ===== camera =====
+function placeFlyby(){
+  const v = P.vel && vlen(P.vel) > 30 ? P.vel : vmul(fwdOf(P.q), Math.max(P.speed, 60)), sp = vlen(v), f = vnorm(v), r = getMesh(P.s, {}).radius;
+  const D = clamp(sp * 3.5, 400, 4000);                               // about 3.5 s ahead along the flight path
+  let side = vnorm([f[1], -f[0], 0]); if (!isFinite(side[0]) || vlen(side) < 0.5) side = [1, 0, 0];
+  const eye = vadd(vadd(P.pos, vmul(f, D)), vadd(vmul(side, r * 2.5 + 40), [0, 0, r * 0.6 + 12]));
+  const gh = groundAt(eye[0], eye[1]).h; if (eye[2] < gh + 6) eye[2] = gh + 6;
+  cam.fly = { eye, D, min: 1e9 }; cam.flyFov = 0;
+}
+function toggleFlyby(){ if (cam.fly){ cam.fly = null; sub(L("Chase view", "追蹤視角")); } else { cam.rc = false; placeFlyby(); sub(L("Fly-by view (press Fly-by or F9 again to leave)", "飛掠視角（再按「飛掠」或 F9 離開）")); } updButtons(); }
+function camera(dt){
+  const mesh = getMesh(P.s, {}), r = mesh.radius;   // framed on the clean model, so the afterburner flame, gear or speed brake never change the size; a turned view stays until the Front button (or a double-tap) brings it back
+  const center0 = vadd(P.pos, [0, 0, (mesh.hi[2] + mesh.lo[2]) / 2]);
+  if (cam.fly){
+    // fly-by view (F9): a camera parked beside the flight path ahead; the jet comes at it, passes close and flies off. Once it
+    // is well past and going away, a new spot is picked ahead again
+    const F = cam.fly, eye = F.eye, d = vsub(center0, eye), dist = vlen(d), v = P.vel || vmul(fwdOf(P.q), P.speed);
+    if (dist < F.min) F.min = dist;
+    if ((F.min < F.D * 0.6 && dist > F.D * 2.5 && vdot(d, v) > 0) || dist > F.D * 6) placeFlyby();
+    const want = clamp(5 * Math.atan(r / Math.max(dist, 1)), 0.25, 1.0);
+    cam.flyFov = cam.flyFov ? cam.flyFov + (want - cam.flyFov) * (1 - Math.exp(-dt * 3)) : want;
+    return { eye: cam.fly.eye, target: center0, up: [0,0,1], fov: cam.flyFov };
+  }
+  if (cam.rc && cam.rcEye){
+    // RC view: you stand at the runway end, beside where the jet started, and follow it with your eyes. The zoom follows the
+    // distance smoothly so the jet always fills about half the screen (pinch changes that share)
+    const eye = cam.rcEye, dist = vlen(vsub(center0, eye)), asp = cv.width / Math.max(1, cv.height);
+    const want = clamp(3 * Math.atan(r / Math.max(dist, 1)) / Math.min(1, asp) * cam.zoom, 0.003, 1.2);
+    cam.rcFov = cam.rcFov ? Math.exp(Math.log(cam.rcFov) + (Math.log(want) - Math.log(cam.rcFov)) * (1 - Math.exp(-dt * 4))) : want;
+    return { eye, target: center0, up: [0,0,1], fov: cam.rcFov };
+  }
+  const tq = P.mode === "fly" ? P.q : qFromHP(P.hdg, 0);
+  cam.q = qNorm(qSlerp(cam.q, tq, 1 - Math.exp(-dt * (P.onGround ? 8 : 4))));
+  const asp = cv.width / Math.max(1, cv.height), far = [2.6, 5, 1.2][cam.mode] * cam.zoom * (asp < 1 ? 1 + (1 / asp - 1) * 0.55 : 1);   // portrait: step back so the wings fit
+  const off = qRot(qMul(qAxis([0,0,1], cam.yaw), qAxis([1,0,0], -cam.pitch)), vmul([0, -1, 0.22], r * far));
+  const center = vadd(P.pos, [0, 0, (mesh.hi[2] + mesh.lo[2]) / 2]);
+  let eye = vadd(center, qRot(cam.q, off));
+  const gh = groundAt(eye[0], eye[1]).h; if (eye[2] < gh + 8) eye[2] = gh + 8;
+  const look = Math.max(0, 1 - (Math.abs(cam.yaw) + Math.abs(cam.pitch)) * 1.5);
+  const target = vadd(center, qRot(cam.q, [0, r * 1.4 * look, r * 0.15]));
+  return { eye, target, up: P.mode === "fly" ? qRot(cam.q, [0,0,1]) : [0,0,1], fov: cam.mode === 2 ? 1.2 : 1.0 };
+}
+
+// ===== drawing =====
+let waterBuf = null;
+function initWater(){   // the sea: one big quad at sea level under the whole map (waves in the shader)
+  const T = TMAP, x0 = -600000, y0 = -600000, x1 = T.w * CELL + 600000, y1 = T.h * CELL + 600000, c = [0.16, 0.34, 0.52], n = [0,0,1], wd = [];
+  for (const [x, y] of [[x0,y0],[x1,y0],[x1,y1],[x0,y0],[x1,y1],[x0,y1]]) wd.push(x, y, -2, ...c, ...n);
+  if (!waterBuf) waterBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, waterBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(wd), gl.STATIC_DRAW);
+}
+function perspective(fov, asp, near, far){ const f = 1 / Math.tan(fov / 2); return new Float32Array([f/asp,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]); }
+function lookAt0(dir, up){ const f = vnorm(dir), s = vnorm(vcross(f, up)), u = vcross(s, f); return new Float32Array([s[0],u[0],-f[0],0, s[1],u[1],-f[1],0, s[2],u[2],-f[2],0, 0,0,0,1]); }
+function resize(){ const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; } }
+const FOG = [30000, 85000];
+function bindModelAttrs(buf){ gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  for (const [n, sz, off] of [["aP",3,0],["aUV",2,12],["aN",3,20],["aC",2,32]]){ const l = mProg.A(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 40, off); } }
+function drawModel(s, mesh, M, shadow, far){
+  gl.uniformMatrix4fv(mProg.U("uM"), false, M);
+  bindModelAttrs(mesh.buf);
+  if (shadow){ gl.uniform1f(mProg.U("uShadow"), 1); gl.disable(gl.POLYGON_OFFSET_FILL); gl.drawArrays(gl.TRIANGLES, 0, mesh.n); gl.uniform1f(mProg.U("uShadow"), 0); return; }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.picTex);
+  gl.uniform2f(mProg.U("uSize"), s.pic ? s.pic.w : 1, s.pic ? s.pic.h : 1);
+  gl.uniform1f(mProg.U("uTex"), s.pic && $("tex").checked ? 1 : 0);
+  // FA paints faces in order and decals share the body plane: pull each later face slightly forward
+  if (far){ gl.drawArrays(gl.TRIANGLES, 0, mesh.n); return; }   // far away: one draw call, face order no longer visible
+  gl.enable(gl.POLYGON_OFFSET_FILL);
+  const F = mesh.faces;
+  for (let i = 0, k = 0; i < F.length; i += 2, k++){ gl.polygonOffset(-k * 0.004, -k * 0.5); gl.drawArrays(gl.TRIANGLES, F[i], F[i+1]); }
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+}
+function render(){
+  resize(); gl.viewport(0, 0, cv.width, cv.height);
+  gl.clearColor(...SKY, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (!P.s || !TMAP) return;
+  const c = camera(lastDt), eye = c.eye, dist = vlen(vsub(c.target, eye));
+  const above = eye[2] - groundAt(eye[0], eye[1]).h;
+  FOG[0] = 30000 + Math.max(0, eye[2]) * 1.5; FOG[1] = 85000 + Math.max(0, eye[2]) * 4;   // see further from high up
+  // RC view: the eye stands on the ground (near plane would be ~3 ft) while the jet is miles away with a narrow lens, so depth
+  // precision ran out and the far side of the jet showed through the near side. Push the near plane out to half the distance.
+  const near = cam.fly ? Math.max(3, dist * 0.3) : cam.rc && cam.rcEye ? Math.max(3, dist * 0.5) : clamp(Math.min(dist * 0.15, above * 0.5), 2, 60), proj = perspective(c.fov, cv.width / cv.height, near, Math.max(260000, FOG[1] * 1.3));
+  const PV = mul4(proj, lookAt0(vsub(c.target, eye), c.up));
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  // terrain + sea
+  gl.useProgram(tProg);
+  gl.uniformMatrix4fv(tProg.U("uPV"), false, PV); gl.uniform3fv(tProg.U("uSun"), SUN); gl.uniform3fv(tProg.U("uFogC"), SKY); gl.uniform2fv(tProg.U("uFog"), FOG);
+  gl.uniform3fv(tProg.U("uOff"), vmul(eye, -1));
+  const tA = (buf) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (const [n, sz, off] of [["aP",3,0],["aCol",3,12],["aN",3,24]]){ const l = tProg.A(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 36, off); } };
+  gl.uniform3fv(tProg.U("uEye"), eye); gl.uniform1f(tProg.U("uTime"), performance.now() / 1000 % 10000); gl.uniform1f(tProg.U("uWave"), 1);
+  tA(waterBuf); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.uniform1f(tProg.U("uWave"), 0);
+  for (const n of ["aP", "aCol", "aN"]) gl.disableVertexAttribArray(tProg.A(n));
+  gl.useProgram(gProg);
+  gl.uniformMatrix4fv(gProg.U("uPV"), false, PV); gl.uniform3fv(gProg.U("uSun"), SUN); gl.uniform3fv(gProg.U("uFogC"), SKY); gl.uniform2fv(gProg.U("uFog"), FOG);
+  gl.uniform3fv(gProg.U("uOff"), vmul(eye, -1));
+  gl.uniform4f(gProg.U("uG"), 0, 0, TMAP.w * CELL, TMAP.h * CELL);
+  const lc = TMAP.loc; gl.uniform4f(gProg.U("uL"), lc ? lc.x0 * CELL : 0, lc ? lc.y0 * CELL : 0, lc ? lc.n * CELL : 1, lc ? lc.n * CELL : 1); gl.uniform1f(gProg.U("uHasL"), lc && TMAP.atlasL ? 1 : 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, TMAP.atlasG); gl.uniform1i(gProg.U("uTG"), 0);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, TMAP.atlasL || TMAP.atlasG); gl.uniform1i(gProg.U("uTL"), 2);
+  gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2);   // runways lying on the ground win over it
+  for (const c of TMAP.chunks){ gl.bindBuffer(gl.ARRAY_BUFFER, c.vb); for (const [n, sz, off] of [["aP",3,0],["aN",3,12]]){ const l = gProg.A(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 24, off); }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c.ib); gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_SHORT, 0); }
+  gl.disable(gl.POLYGON_OFFSET_FILL); for (const n of ["aP", "aN"]) gl.disableVertexAttribArray(gProg.A(n));
+  gl.activeTexture(gl.TEXTURE0);
+  // models
+  gl.useProgram(mProg);
+  gl.uniformMatrix4fv(mProg.U("uPV"), false, PV); gl.uniform3fv(mProg.U("uSun"), SUN); gl.uniform3fv(mProg.U("uFogC"), SKY); gl.uniform2fv(mProg.U("uFog"), FOG);
+  gl.uniform4f(mProg.U("uTint"), 0, 0, 0, 0); gl.uniform1f(mProg.U("uShadow"), 0); gl.uniform1f(mProg.U("uAlpha"), 1);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, palTex); gl.uniform1i(mProg.U("uPal"), 1); gl.uniform1i(mProg.U("uPic"), 0);
+  for (const o of world.objs){ const dd = vlen(vsub(o.pos, eye)); if (dd > FOG[1] + o.mesh.radius) continue; drawModel(o.s, o.mesh, modelMat(o.q, vsub(o.pos, eye)), false, dd > o.mesh.radius * 25); }
+  for (const a of TRAFFIC){ if (!a.q) continue; const dd = vlen(vsub(a.pos, eye)); if (dd > FOG[1]) continue; const m = getMesh(a.s, { gear: a.gear, flaps: a.gear }); drawModel(a.s, m, modelMat(a.q, vsub(a.pos, eye)), false, dd > m.radius * 25); }
+  renderCombat(eye);
+  lastPV = PV; lastEye = eye; lastFov = c.fov;
+  const mesh = curMesh();
+  if (!P.crashed){
+    // shadow on the ground under the player
+    const g = groundAt(P.pos[0], P.pos[1]), hgt = P.pos[2] - g.h;
+    if (hgt < 3000 && P.mode !== "sail"){
+      const M = modelMat(P.q, vsub(P.pos, eye)); for (let i = 0; i < 3; i++) M[i*4+2] = 0; M[14] = g.h + 1.5 - eye[2];
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      drawModel(P.s, curMesh(true), M, true); gl.depthMask(true); gl.disable(gl.BLEND);   // shadow without the afterburner flame (hot gas casts none)
+    }
+    drawModel(P.s, mesh, modelMat(P.q, vsub(P.pos, eye)), false);
+  }   // crashed: the aircraft is gone, only the explosion (boom() in crash) is drawn
+}
+
+// ===== HUD =====
+function hud(){
+  if (!P.s) return;
+  const g = groundAt(P.pos[0], P.pos[1]);
+  $("hSpd").textContent = Math.round(Math.abs(P.speed) * FT_KT);
+  $("hAlt").textContent = Math.round(P.pos[2]);
+  $("hHdg").textContent = String(Math.round(((-P.hdg * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0");
+  if (P.mode === "fly" && !P.onGround){ const f = qRot(P.q, [0,1,0]); $("hHdg").textContent = String(Math.round(((Math.atan2(f[0], f[1]) * 180 / Math.PI) + 360) % 360)).padStart(3, "0"); }
+  $("hTimeD").style.display = MS.on ? "" : "none"; $("hDmgD").style.display = P.dmg > 0 ? "" : "none"; $("hDmg").textContent = Math.round(P.dmg || 0);
+  $("hGD").style.display = P.mode === "fly" ? "" : "none";
+  if (P.mode === "fly"){ const fa = useFA() && P.fs; $("hG").textContent = (fa ? P.fs.n : 1).toFixed(1); $("hM").textContent = fa ? " M" + (Math.abs(P.speed) / FAFM.sound(P.pos[2])).toFixed(2) : ""; }
+  if (MS.on){ const ts = MS.phase === "done" ? MS.time : MS.clock - MS.c0; $("hTime").textContent = Math.floor(ts / 60) + ":" + String(Math.floor(ts % 60)).padStart(2, "0"); }
+  const tb = $("thrBar"), t = Math.max(0, P.thr); tb.style.height = (t * 100) + "%"; tb.classList.toggle("ab", P.mode === "fly" && P.thr > 0.9);
+  if (P.mode === "fly" && !P.onGround && !P.crashed){
+    const agl = P.pos[2] - g.h, now = performance.now();
+    const fw = useFA() && P.fs ? P.fs.warn : "";
+    let warn = fw === "STALL" ? L("STALL", "失速") : fw === "stall" ? (now % 700 < 420 ? L("stall warning", "失速警告") : "") : fw === "OVERSPEED" ? L("OVERSPEED", "超速") : !useFA() && (P.alpha || 0) > AC.aStall && (P.vz || 0) < -30 ? L("STALL", "失速") : agl < (MS.on ? 150 : 400) && !P.gear && (P.vz || 0) < -20 ? L("PULL UP", "拉起") : "";
+    if (MS.on && MS.exp > 0) warn = L("TOO HIGH: SAM RADAR!", "太高了：被防空雷達發現！");
+    const em = EM.find(m => m.tgt === "player" && vlen(vsub(m.pos, P.pos)) < 30000);
+    if (em) warn = now % 600 < 380 ? (em.ir ? L("MISSILE! FLARES!", "飛彈來襲！放熱焰彈！") : L("RADAR MISSILE! CHAFF!", "雷達飛彈來襲！放干擾絲！")) : "";
+    if (MS.on && MS.phase === "done" && now - MS.doneT < 10000) warn = L("MISSION COMPLETE", "任務完成") + "\n" + Math.floor(MS.time / 60) + ":" + String(Math.floor(MS.time % 60)).padStart(2, "0");
+    if ($("msg").textContent !== warn) $("msg").textContent = warn;
+  }
+}
+
+// ===== touch controls: two floating sticks + free camera =====
+const sticks = { L: { el: $("stL"), id: null, ox: 0, oy: 0, x: 0, y: 0 }, R: { el: $("stR"), id: null, ox: 0, oy: 0, x: 0, y: 0 } };
+const touchCam = new Map(); let pinch = null, lastTap = 0;
+function placeSticks(){
+  const w = innerWidth, h = innerHeight, m = Math.min(110, w * 0.2);
+  for (const [k, s] of Object.entries(sticks)) if (s.id === null){ s.ox = k === "L" ? m + 10 : w - m - 10 - 64; s.oy = h - m - 10; if (k === "R" && w < 500) s.ox = w - m - 10;
+    s.el.style.left = s.ox + "px"; s.el.style.top = s.oy + "px"; s.el.querySelector("i").style.transform = ""; s.el.style.opacity = 0.55; }
+}
+// a stick only takes a touch that starts inside its circle; every other touch on the screen turns the camera
+function zoneOf(x, y){ for (const [k, s] of Object.entries(sticks)) if (Math.hypot(x - s.ox, y - s.oy) < 80) return k; return null; }
+cv.addEventListener("pointerdown", e => {
+  e.preventDefault(); $("panel").classList.remove("open");
+  const z = e.pointerType === "mouse" ? null : zoneOf(e.clientX, e.clientY);
+  if (z && sticks[z].id === null){ const s = sticks[z]; s.id = e.pointerId; s.x = s.y = 0; s.el.style.opacity = 1; }
+  else {
+    touchCam.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touchCam.size === 1){ const now = performance.now(); if (now - lastTap < 300){ cam.yaw = cam.pitch = 0; cam.zoom = 1; } lastTap = now; }
+    if (touchCam.size === 2){ const [a, b] = [...touchCam.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.zoom }; }
+  }
+  try { cv.setPointerCapture(e.pointerId); } catch(err){}
+});
+cv.addEventListener("pointermove", e => {
+  for (const s of Object.values(sticks)) if (s.id === e.pointerId){ const R = 55; let dx = e.clientX - s.ox, dy = e.clientY - s.oy; const l = Math.hypot(dx, dy); if (l > R){ dx *= R / l; dy *= R / l; }
+    s.x = dx / R; s.y = dy / R; s.el.querySelector("i").style.transform = `translate(${dx}px,${dy}px)`; return; }
+  const t = touchCam.get(e.pointerId); if (!t) return;
+  if (touchCam.size >= 2 && pinch){ t.x = e.clientX; t.y = e.clientY; const [a, b] = [...touchCam.values()]; cam.zoom = clamp(pinch.z * pinch.d / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), 0.35, 6); cam.lastTouch = performance.now(); return; }
+  cam.yaw -= (e.clientX - t.x) * 0.008; cam.pitch = clamp(cam.pitch + (e.clientY - t.y) * 0.006, -1.2, 1.4);
+  t.x = e.clientX; t.y = e.clientY; cam.lastTouch = performance.now();
+});
+const endPtr = e => {
+  for (const s of Object.values(sticks)) if (s.id === e.pointerId){ s.id = null; s.x = s.y = 0; placeSticks(); }
+  touchCam.delete(e.pointerId); if (touchCam.size < 2) pinch = null; cam.lastTouch = performance.now();
+};
+cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", endPtr);
+cv.addEventListener("wheel", e => { e.preventDefault(); cam.zoom = clamp(cam.zoom * Math.exp(e.deltaY * 0.0012), 0.35, 6); }, { passive: false });
+addEventListener("resize", placeSticks);
+const keys = new Set();
+addEventListener("keydown", e => { if (e.code === "F1"){ e.preventDefault(); frontView(); return; }   // F1: front view (and no browser help page)
+  if (e.target.tagName === "SELECT") return; keys.add(e.code);
+  if (e.code === "KeyG") toggleGear(); if (e.code === "KeyB") toggleBrake(); if (e.code === "KeyR") spawn(); if (e.code === "KeyV") $("bView").click();
+  if (e.code === "KeyF" || e.code === "KeyX") nextWeapon(); if (e.code === "KeyC") cycleTime(); if (e.code === "Delete") dropFlares(); if (e.code === "Insert") dropChaff(); if (e.code === "F9"){ e.preventDefault(); toggleFlyby(); } if (e.code === "Space" && !e.repeat){ e.preventDefault(); W.fireHeld = true; fireOnce(); } });
+addEventListener("help", e => e.preventDefault());   // F1 help in some browsers
+addEventListener("keyup", e => { keys.delete(e.code); if (e.code === "Space") W.fireHeld = false; });
+addEventListener("blur", () => keys.clear());
+
+// ===== flight joystick / gamepad (Gamepad API) =====
+// Browsers only report a stick after a button is pressed (or an axis moved) while the page has focus.
+// Mapping is per page, saved in localStorage "fa_flight_joy": axes { i: axis index or -1, inv } and buttons (index or -1).
+const JOY_AXES = [["roll", "Roll", "滾轉"], ["pitch", "Pitch", "俯仰"], ["yaw", "Rudder", "方向舵"], ["thr", "Throttle", "油門"]];
+const JOY_BTNS = [["fire", "Fire", "開火"], ["gun", "Gun", "機砲"], ["weapon", "Next weapon", "切換武器"], ["flare", "Flares", "熱焰彈"], ["chaff", "Chaff", "干擾絲"], ["gear", "Gear", "起落架"], ["brake", "Brake", "煞車"], ["view", "View", "視角"], ["restart", "Restart", "重來"]];
+// defaults = Kuoyi's HOTAS (2026-11-16): rudder axis 5, throttle axis 2, fire button 4, gun button 0, next weapon button 3, view = hat on axis 9
+// (flares / chaff are on the keyboard: Delete / Insert)
+const JOY_DEF = { axes: { roll: { i: 0, inv: false }, pitch: { i: 1, inv: false }, yaw: { i: 5, inv: false }, thr: { i: 2, inv: false } },
+  btn: { fire: 4, gun: 0, weapon: 3, flare: -1, chaff: -1, gear: -1, brake: -1, view: -1, restart: -1 }, hat: 9, dead: 0.06 };
+let JOY = JSON.parse(JSON.stringify(JOY_DEF));
+try { const sv = JSON.parse(localStorage.getItem("fa_flight_joy2") || "null"); if (sv && sv.axes && sv.btn){ Object.assign(JOY.axes, sv.axes); Object.assign(JOY.btn, sv.btn); if (sv.dead != null) JOY.dead = sv.dead; if (sv.hat != null) JOY.hat = sv.hat; } } catch(e){}
+const joy = { pad: null, prevBtn: [], learn: null, base: null, lastThr: null, ui: false };
+function saveJoy(){ try { localStorage.setItem("fa_flight_joy2", JSON.stringify(JOY)); } catch(e){} }
+// hat switch reported as one axis (Windows / Chrome): -1 = up, then +2/7 per 45° clockwise; ~1.29 (outside -1..1) = centred
+function hatDir(v){ if (v == null || v < -1.05 || v > 1.05) return -1; return ((Math.round((v + 1) * 3.5) % 8) + 8) % 8; }
+function getPad(){ const ps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  // a flight stick usually has more axes than a phone-style pad: prefer the device with the most axes
+  return ps.sort((a, b) => b.axes.length - a.axes.length)[0] || null; }
+addEventListener("gamepadconnected", e => { sub(L("Joystick connected: ", "已連接搖桿：") + e.gamepad.id); renderJoy(); });
+addEventListener("gamepaddisconnected", () => { joy.pad = null; renderJoy(); });
+const joyAxis = (pad, a) => { const m = JOY.axes[a]; if (!pad || m.i < 0 || m.i >= pad.axes.length) return null; let v = pad.axes[m.i]; if (m.inv) v = -v; return v; };
+const joyDead = v => Math.abs(v) < JOY.dead ? 0 : Math.sign(v) * (Math.abs(v) - JOY.dead) / (1 - JOY.dead);
+function readJoy(){
+  const pad = getPad(); joy.pad = pad; if (!pad) return { pitch: 0, roll: 0, yaw: 0 };
+  const btn = pad.buttons.map(b => b.pressed || b.value > 0.5);
+  // learning: the first axis that moves well away from where it started, or the first button pressed
+  if (joy.learn){ const [kind, key] = joy.learn;
+    if (!joy.base) joy.base = { axes: pad.axes.slice(), btn: btn.slice() };
+    if (kind === "hat"){ let best = -1; pad.axes.forEach((v, i) => { if (best < 0 && Math.abs(v - (joy.base.axes[i] ?? v)) > 0.1 && hatDir(v) >= 0) best = i; });
+      if (best >= 0){ JOY.hat = best; joy.learn = null; joy.base = null; saveJoy(); renderJoy(); } }
+    else if (kind === "axis"){ let best = -1, d = 0.5; pad.axes.forEach((v, i) => { const dv = Math.abs(v - (joy.base.axes[i] ?? v)); if (dv > d){ d = dv; best = i; } });
+      if (best >= 0){ JOY.axes[key].i = best; joy.learn = null; joy.base = null; saveJoy(); renderJoy(); } }
+    else { const i = btn.findIndex((b, i) => b && !joy.base.btn[i]); if (i >= 0){ for (const k in JOY.btn) if (JOY.btn[k] === i) JOY.btn[k] = -1; JOY.btn[key] = i; joy.learn = null; joy.base = null; joy.prevBtn = btn; saveJoy(); renderJoy(); return { pitch: 0, roll: 0, yaw: 0 }; } }
+    joy.prevBtn = btn; return { pitch: 0, roll: 0, yaw: 0 };
+  }
+  const down = k => JOY.btn[k] >= 0 && btn[JOY.btn[k]], press = k => down(k) && !joy.prevBtn[JOY.btn[k]];
+  if (press("fire")){ W.fireHeld = true; fireOnce(); } if (JOY.btn.fire >= 0 && !down("fire") && joy.prevBtn[JOY.btn.fire]){ W.fireHeld = false; updButtons(); }
+  // gun: fires the cannon whatever weapon is selected, then goes back to that weapon
+  if (press("gun") && P.mode === "fly"){ const gi = WEAPONS.findIndex(w => w.id === "gun"); if (gi >= 0){ joy.gunPrev = W.sel; W.sel = gi; W.lock = null; W.fireHeld = true; fireOnce(); } }
+  if (JOY.btn.gun >= 0 && !down("gun") && joy.prevBtn[JOY.btn.gun] && joy.gunPrev != null){ W.fireHeld = false; W.sel = Math.min(joy.gunPrev, WEAPONS.length - 1); joy.gunPrev = null; updButtons(); }
+  if (press("weapon")) nextWeapon(); if (press("flare")) dropFlares(); if (press("chaff")) dropChaff(); if (press("gear")) toggleGear(); if (press("brake")) toggleBrake();
+  if (press("view")) $("bView").click(); if (press("restart")) spawn();
+  joy.prevBtn = btn;
+  // hat (POV) switch: pans the view smoothly while held (eases in up to 100°/s); the view stays where you leave it (Front button resets)
+  const hd = JOY.hat >= 0 && JOY.hat < pad.axes.length ? hatDir(pad.axes[JOY.hat]) : -1;
+  if (hd >= 0){ const a = hd * Math.PI / 4, dt = lastDt; joy.hatV = Math.min(1, (joy.hatV || 0) + dt / 0.35);
+    const w = joy.hatV * joy.hatV * 100 * Math.PI / 180 * dt;
+    // hat left/right sign per Kuoyi (swapped from the first version)
+    cam.yaw += Math.round(Math.sin(a) * 1e3) / 1e3 * w;
+    cam.pitch = clamp(cam.pitch - Math.round(Math.cos(a) * 1e3) / 1e3 * w, -1.2, 1.4);
+    if (cam.yaw > Math.PI) cam.yaw -= 2 * Math.PI; if (cam.yaw < -Math.PI) cam.yaw += 2 * Math.PI; }
+  else joy.hatV = 0;
+  // throttle lever: absolute (forward = full); it only takes over once it moves, so the keyboard / touch throttle still works
+  const t = joyAxis(pad, "thr");
+  if (t != null){ const want = clamp((1 - t) / 2, 0, 1); if (joy.lastThr == null || Math.abs(want - joy.lastThr) > 0.01){ if (joy.lastThr != null) P.thr = want; joy.lastThr = want; } }
+  const g = a => { const v = joyAxis(pad, a); return v == null ? 0 : joyDead(v); };
+  return { pitch: g("pitch"), roll: g("roll"), yaw: g("yaw") };
+}
+function renderJoy(){
+  const box = $("joyBox"); if (!box) return;
+  const pad = getPad();
+  let h = `<details${joy.open ? " open" : ""}><summary>🕹 ${L("Joystick", "飛行搖桿")}</summary><div class="jst">${pad ? L("Connected: ", "已連接：") + pad.id.replace(/</g, "&lt;") + ` (${pad.axes.length} ${L("axes", "軸")}, ${pad.buttons.length} ${L("buttons", "鍵")})`
+    : L("Not detected. Plug in the stick and press any button on it: browsers only show a joystick to the page after a button press.", "未偵測到。插上搖桿後按一下搖桿上任一按鈕：瀏覽器要等按過按鈕才會讓網頁看到搖桿。")}</div>`;
+  const lrn = (kind, k) => joy.learn && joy.learn[0] === kind && joy.learn[1] === k;
+  for (const [k, en, zh] of JOY_AXES){ const m = JOY.axes[k];
+    h += `<div class="jrow" data-a="${k}"><span>${L(en, zh)}: ${m.i < 0 ? "—" : L("axis ", "軸 ") + m.i}</span><div class="jbar"><i></i></div>`
+      + `<button class="${lrn("axis", k) ? "on" : ""}">${lrn("axis", k) ? L("move it…", "請移動…") : L("Learn", "設定")}</button>`
+      + `<label class="ck" style="margin:0" title="${L("invert", "反向")}"><input type="checkbox" ${m.inv ? "checked" : ""}>⇅</label></div>`; }
+  h += `<div class="jrow" data-h="1"><span>${L("View (hat)", "視角（苦力帽）")}: ${JOY.hat < 0 ? "—" : L("axis ", "軸 ") + JOY.hat}</span><span class="jhat"></span>`
+    + `<button class="${lrn("hat", "hat") ? "on" : ""}">${lrn("hat", "hat") ? L("push it…", "請壓下…") : L("Learn", "設定")}</button><button data-clr>✕</button></div>`;
+  for (const [k, en, zh] of JOY_BTNS){ const b = JOY.btn[k];
+    h += `<div class="jrow" data-b="${k}"><span>${L(en, zh)}: ${b < 0 ? "—" : L("button ", "按鈕 ") + b}</span><span></span>`
+      + `<button class="${lrn("btn", k) ? "on" : ""}">${lrn("btn", k) ? L("press it…", "請按下…") : L("Learn", "設定")}</button><button data-clr>✕</button></div>`; }
+  h += `<div class="row"><button id="joyReset">${L("Reset mapping", "還原預設")}</button></div>`
+    + `<p class="lonote">${L("Keyboard: Delete = flares, Insert = chaff. Learn, then move the axis or press the button you want. Pull back = nose up; tick ⇅ if an axis works backwards. The throttle lever takes over once you move it.", "按鍵盤：Delete = 熱焰彈，Insert = 干擾絲。按「設定」後移動想要的軸或按下想要的按鈕。往後拉 = 抬頭；方向相反就勾 ⇅。油門桿移動後才會接管油門。")}</p></details>`;
+  box.innerHTML = h; box.querySelector("details").ontoggle = e => { joy.open = e.target.open; };
+  box.querySelectorAll("[data-a]").forEach(r => { const k = r.dataset.a;
+    r.querySelector("button").onclick = () => { joy.learn = lrn("axis", k) ? null : ["axis", k]; joy.base = null; renderJoy(); };
+    r.querySelector("input").onchange = e => { JOY.axes[k].inv = e.target.checked; saveJoy(); }; });
+  { const r = box.querySelector("[data-h]"), [a, c] = r.querySelectorAll("button");
+    a.onclick = () => { joy.learn = lrn("hat", "hat") ? null : ["hat", "hat"]; joy.base = null; renderJoy(); };
+    c.onclick = () => { JOY.hat = -1; saveJoy(); renderJoy(); }; }
+  box.querySelectorAll("[data-b]").forEach(r => { const k = r.dataset.b, [a, c] = r.querySelectorAll("button");
+    a.onclick = () => { joy.learn = lrn("btn", k) ? null : ["btn", k]; joy.base = null; renderJoy(); };
+    c.onclick = () => { JOY.btn[k] = -1; saveJoy(); renderJoy(); }; });
+  $("joyReset").onclick = () => { JOY = JSON.parse(JSON.stringify(JOY_DEF)); saveJoy(); joy.learn = null; renderJoy(); };
+}
+// live axis bars while the setup panel is open
+function joyBars(){
+  if (!$("panel").classList.contains("open")) return;
+  if (!!joy.pad !== !!joy.shown){ joy.shown = !!joy.pad; renderJoy(); }
+  const hs = $("joyBox").querySelector(".jhat"); if (hs){ const d = JOY.hat >= 0 && joy.pad ? hatDir(joy.pad.axes[JOY.hat]) : -1; hs.textContent = d < 0 ? "·" : "↑↗→↘↓↙←↖"[d]; }
+  $("joyBox").querySelectorAll("[data-a]").forEach(r => { const v = joyAxis(joy.pad, r.dataset.a), i = r.querySelector("i");
+    if (v == null){ i.style.width = "0"; return; } i.style.left = (v < 0 ? 50 + v * 50 : 50) + "%"; i.style.width = Math.abs(v) * 50 + "%"; });
+}
+function readInput(){
+  const k = c => keys.has(c) ? 1 : 0, inv = $("inv").checked ? -1 : 1;
+  const j = readJoy(); joyBars();
+  input.pitch = clamp(sticks.R.y * inv + j.pitch + (k("KeyS") + k("ArrowDown") - k("KeyW") - k("ArrowUp")), -1, 1);
+  // fly: left stick X = roll, right stick X = rudder (Kuoyi 2026-11-16); drive / sail keep steering on the right stick
+  const fly = P.mode === "fly", sRoll = fly ? sticks.L.x : sticks.R.x, sYaw = fly ? sticks.R.x : sticks.L.x;
+  input.roll = clamp(sRoll + j.roll + (k("KeyD") + k("ArrowRight") - k("KeyA") - k("ArrowLeft")), -1, 1);
+  input.yaw = clamp(sYaw + j.yaw + (k("KeyE") - k("KeyQ")), -1, 1);
+  const ry = -sticks.L.y; input.thrRate = clamp((Math.abs(ry) > 0.15 ? ry : 0) + (k("ShiftLeft") + k("ShiftRight") - k("ControlLeft") - k("ControlRight")), -1, 1);
+  // smoother response near the centre
+  input.pitch = Math.sign(input.pitch) * input.pitch ** 2 * 0.6 + input.pitch * 0.4; input.roll = Math.sign(input.roll) * input.roll ** 2 * 0.5 + input.roll * 0.5;
+}
+
+// ===== buttons and setup panel =====
+function updButtons(){
+  $("bRC").classList.toggle("on", !!cam.rc); $("bFly").classList.toggle("on", !!cam.fly);
+  $("bGear").classList.toggle("on", P.gear); $("bBrake").classList.toggle("on", P.brake); $("bView").classList.toggle("on", !!cam.lock);
+  $("bGear").style.display = P.mode === "fly" ? "" : "none";
+  $("wpn").style.display = $("hKillD").style.display = $("bFlare").style.display = P.mode === "fly" ? "" : "none";
+  $("bFlare").textContent = L("FLR", "熱焰") + " ×" + flares; $("bChaff").textContent = L("CHF", "干擾") + " ×" + chaff; $("bChaff").style.display = $("bFlare").style.display;
+  const w = WEAPONS[W.sel]; $("bWpn").textContent = (w.id === "gun" ? L("GUN", "機砲") : w.name) + " ×" + W.ammo[W.sel];
+  $("stRt").textContent = P.mode === "fly" ? L("Pitch / Rudder", "俯仰 / 方向舵") : L("Steer", "轉向");
+  $("stLt").textContent = P.mode === "fly" ? L("Throttle / Roll", "油門 / 滾轉") : L("Throttle", "油門");
+}
+function toggleGear(){ if (P.mode !== "fly" || P.onGround || P.crashed) return; P.gear = !P.gear; updButtons(); }
+function toggleBrake(){ P.brake = !P.brake; updButtons(); }
+function frontView(){ cam.yaw = cam.pitch = 0; cam.zoom = 1; cam.rc = false; cam.fly = null; updButtons(); }
+$("bFly").onclick = toggleFlyby;
+$("bRC").onclick = () => { cam.rc = !cam.rc; cam.fly = null; cam.zoom = 1; cam.rcFov = 0; updButtons(); sub(cam.rc ? L("RC view: watching from the runway end, like flying a model plane. Pinch to zoom.", "遙控視角：站在跑道頭看飛機，像在飛遙控飛機。兩指可縮放。") : L("Chase view", "追蹤視角")); };
+$("bFlare").addEventListener("pointerdown", e => { e.preventDefault(); dropFlares(); });
+$("bChaff").addEventListener("pointerdown", e => { e.preventDefault(); dropChaff(); updButtons(); });
+function cycleTime(){ timeX = timeX >= 8 ? 1 : timeX * 2; $("bTime").textContent = "x" + timeX; }
+$("bTime").addEventListener("pointerdown", e => { e.preventDefault(); cycleTime(); });
+$("bGear").onclick = toggleGear; $("bBrake").onclick = toggleBrake; $("bReset").onclick = () => spawn();
+$("bView").onclick = () => { cam.mode = (cam.mode + 1) % 3; cam.yaw = cam.pitch = 0; cam.rc = false; cam.fly = null; updButtons(); sub([L("Chase view", "追蹤視角"), L("Far chase view", "遠距追蹤"), L("Close view", "近距視角")][cam.mode]); };
+$("menuBtn").onclick = () => { $("panel").classList.toggle("open"); renderLoadout(); renderJoy(); };
+$("selFM").onchange = () => { try { localStorage.setItem("fa_flight_fm", $("selFM").value); } catch(e){} spawn(); };
+try { const v = localStorage.getItem("fa_flight_fm"); if (v) $("selFM").value = v; } catch(e){}
+// aircraft: every PT file in the repo (from tools/mb_assets/types.json, PT -> SH), with its name from tools/mission_index.json
+let PT_LIST = [];
+function fillAircraft(){
+  const sel = $("selShape"), q = $("acQ").value.trim().toLowerCase().split(/\s+/).filter(Boolean), cur = sel.value || sel.dataset.want;
+  sel.innerHTML = "";
+  for (const a of PT_LIST){ if (q.length && !q.every(w => a.key.includes(w))) continue;
+    const o = document.createElement("option"); o.value = a.base; o.textContent = a.base + " · " + a.name; sel.appendChild(o); }
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur; else if (sel.options.length) sel.selectedIndex = 0;
+}
+$("acQ").addEventListener("input", fillAircraft);
+$("acQ").addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter"){ e.preventDefault(); $("bGo").click(); } });
+$("selShape").addEventListener("dblclick", () => $("bGo").click());
+function fillMaps(){ const sel = $("selMap"), v = sel.value; sel.innerHTML = THEATERS.map(([c, en, zh]) => `<option value="${c}">${L(en, zh)} (${c})</option>`).join(""); if (v) sel.value = v; }
+function fillFields(pick){
+  const sel = $("selField"), F = mapFields(TMAP), order = F.map((f, i) => i).sort((a, b) => (F[a].enemy - F[b].enemy) || F[a].name.localeCompare(F[b].name));
+  sel.innerHTML = order.map(i => `<option value="${i}">${F[i].name}${F[i].enemy ? L(" (enemy)", "（敵方）") : ""}</option>`).join("") || `<option value="0">${L("(no airfield)", "（沒有機場）")}</option>`;
+  sel.value = String(pick != null && F[pick] ? pick : order.length ? order[0] : 0);
+}
+let sceneKey = "";
+async function busy(t, fn){ $("load").style.display = "flex"; $("loadT").textContent = t; $("loadS").textContent = ""; await new Promise(r => setTimeout(r, 30));
+  try { return await fn(); } catch(e){ console.error(e); sub(e.message); } finally { $("load").style.display = "none"; } }
+async function openMap(code, field){
+  await busy(L("Loading the map ", "載入地圖 ") + code + "…", async () => { await loadTheater(code); initWater(); fillFields(field); sceneKey = "";
+    try { localStorage.setItem("fa_flight_map_code", code); } catch(e){} });
+}
+async function readyScene(){
+  const key = TMAP.code + ":" + $("selField").value; if (sceneKey === key) return;
+  await busy(L("Placing the map's objects…", "放置地圖上的物件…"), async () => { await buildScene(+$("selField").value); sceneKey = key; });
+  try { localStorage.setItem("fa_flight_map_field_" + TMAP.code, $("selField").value); } catch(e){}
+}
+$("selMap").onchange = async () => { await openMap($("selMap").value); await readyScene(); if (P.s) spawn(); };
+$("selField").onchange = async () => { await readyScene(); if (P.s) spawn(); };
+$("selSpawn").onchange = () => { if (P.s) spawn(); };
+$("bGo").onclick = async () => { $("panel").classList.remove("open"); await readyScene(); await choose($("selShape").value); };
+async function choose(base){
+  await busy(L("Loading ", "載入 ") + base + ".PT…", async () => {
+    const sh = shOfType(base + ".PT"), s0 = await loadShape(sh);
+    // the player's aircraft: the SH, flown with this PT (several PTs share one SH)
+    P.s = Object.assign(Object.create(s0), { name: base, sh, ptTried: false, pt: null, fm: null, isPlane: true, isShip: false });
+    getMesh(P.s, {}); await loadPT(P.s); P.lo = buildLoadout(P.s); renderLoadout(); spawn();
+    try { localStorage.setItem("fa_flight_map_pt", base); } catch(e){} });
+  if (!P.s){ P.s = await loadShape("F14"); spawn(); }
+}
+
+// ===== main loop =====
+let lastT = 0, lastDt = 0.016, timeX = 1;   // time compression x1/x2/x4/x8 (bTime)
+function frame(t){
+  const dt = Math.min(0.05, (t - (lastT || t)) / 1000); lastT = t; lastDt = dt || 0.016;
+  if (P.s){ readInput(); const sdt = lastDt * timeX, n = Math.ceil(sdt / 0.01); for (let i = 0; i < n; i++) step(sdt / n); stepPark(sdt); }
+  if (P.crashed && performance.now() - P.boom > 5000) spawn();   // auto restart 5 s after a crash
+  render(); hud(); drawOverlay(); requestAnimationFrame(frame);
+}
+
+FAI18N.register({
+  "FA map flight": "FA 地圖飛行", "Theater map": "戰區地圖", "Start airfield": "起飛機場", "Carrier deck (near the airfield)": "航艦甲板（機場附近）",
+  "Aircraft (every PT file in the repo)": "飛機（git 上所有 PT 檔）", "Type to search: F14, MiG, Tomcat…": "輸入文字搜尋：F14、MiG、Tomcat…",
+  "Enemy air defenses": "敵方防空火力", "On: SAMs, AAA and enemy ships fire at you": "開：防空飛彈、高射砲和敵艦會攻擊你", "Off: nobody fires back": "關：沒有人會反擊",
+  "The ground, the airfields, cities, ships and every other object come from the FA theater files in the repo (MAP/*.T2 and *.MM, with the SH, PT and NT files). Red-side objects are targets. When the map has sea, a friendly carrier group waits near your airfield and enemy warships sail near the enemy coast. Enemy SAM sites, AAA guns and warships shoot at you: radar SAMs cannot track you below about 200 ft, AAA reaches about 9,000 ft. Use flares against heat seekers and chaff against radar missiles. The cyan labels are friendly airfields you can land on.":
+    "地面、機場、城市、艦艇和其他所有物件都來自 git 上的 FA 戰區檔（MAP/*.T2 和 *.MM，加上 SH、PT、NT 檔）。紅方（敵方）物件都是目標。地圖有海域時，你的機場附近會有一支友軍航艦戰鬥群，敵方海岸附近則有敵方軍艦。敵方防空飛彈陣地、高射砲和軍艦都會對你開火：雷達導引飛彈在離地約 200 呎以下追不到你，高射砲射程約 9,000 呎。對付紅外線飛彈用熱焰彈，對付雷達飛彈用干擾絲。青色標籤是可以降落的友軍機場。",
+  "FAshion home": "FAshion 首頁", "☰ Menu": "☰ 選單", "Gear": "起落架", "Brake": "煞車", "View": "視角", "Restart": "重來",
+  "Flight setup": "飛行設定", "Model to drive (any SH)": "要駕駛的模型（任何 SH）", "Control mode": "操控方式",
+  "Auto (by model)": "自動（依模型判斷）", "Fly (aircraft)": "飛行（飛機）", "Drive (ground vehicle)": "駕駛（地面車輛）", "Sail (ship)": "航行（船艦）",
+  "Start position": "起始位置", "Airfield runway": "機場跑道", "Carrier deck": "航艦甲板", "In the air": "空中", "At sea (ships)": "海上（船艦）",
+  "▶ Start": "▶ 開始", "Invert pitch (push stick up = nose up)": "反轉俯仰（搖桿往上推 = 機頭抬起）", "Textures": "貼圖",
+  "Right stick: up/down is pitch, left/right is rudder. Left stick: up/down changes the throttle (it stays where you leave it), left/right is roll. The sticks only answer touches inside their circles: drag anywhere else to look around (the view stays where you leave it; double-tap brings it back. Fly-by parks the camera beside your path ahead and lets the jet pass it, like F9; RC view watches from the runway end like an RC model pilot), pinch to zoom, double-tap to snap the camera back. Full throttle lights the afterburner; on the carrier it also fires the catapult. The weapon button on the right picks gun, AIM-9, AIM-120 (air targets), AGM-65 (ground and ships) or MK-82 bombs; missiles lock the target nearest your nose. To land, slow down, lower the gear and raise the nose: the jet settles gently nose-high, and the throttle sets how fast it sinks.":
+    "右搖桿：上下是俯仰，左右是方向舵。左搖桿：上下調整油門（放開後會停在那個位置），左右是滾轉。搖桿只在圓圈內有效；在畫面其他地方拖曳都是轉動視角（視角會停在你轉到的地方，點兩下回到正後方；「飛掠」會把鏡頭放在前方航線旁，讓飛機從旁邊掠過，等同 F9；「遙控視角」會站在跑道頭看飛機，像飛遙控飛機一樣），兩指縮放，點兩下讓鏡頭立刻回到後方。油門推到底會開後燃器；在航艦上也會啟動彈射器。右側的武器按鈕可切換機砲、AIM-9、AIM-120（打空中目標）、AGM-65（打地面和船艦）或 MK-82 炸彈；飛彈會鎖定最靠近機頭的目標。降落時減速、放下起落架、抬起機頭：飛機會以機頭朝上的姿態緩緩下降，用油門控制下降速度。",
+  "Keyboard: W/S pitch, A/D roll, Q/E rudder, Shift/Ctrl throttle, G gear, B brake, Space fire, F weapon, C time compression x1/x2/x4/x8, Delete flares, Insert chaff, F1 front view, F9 fly-by view, R restart, mouse drag to look, wheel to zoom.":
+    "鍵盤：W/S 俯仰、A/D 滾轉、Q/E 方向舵、Shift/Ctrl 油門、G 起落架、B 煞車、空白鍵 發射、F 換武器、C 時間加速 x1/x2/x4/x8、Delete 熱焰彈、Insert 干擾絲、F1 前向視角、F9 飛掠視角、R 重來，滑鼠拖曳轉視角、滾輪縮放。",
+  "Mission": "任務", "⛰ Canyon strike mission": "⛰ 峽谷轟炸任務", "Free flight": "自由飛行", "Canyon strike": "峽谷轟炸任務",
+  "Canyon strike: fly the winding canyon at low level. Above the rim the SAM radar sees you and the sites launch. At the end of the canyon pull up over the ridge, dive into the crater and bomb the reactor (MK-82 is selected; the yellow circle shows where the bomb falls), then climb out: the SAMs on the crater rim fire at you, so turn hard and drop flares (FLARE button or Delete). Get 3 nm clear to finish.":
+    "峽谷轟炸任務：沿著蜿蜒的峽谷低空飛行。高過峽谷邊緣就會被防空雷達看到，飛彈陣地會發射。到峽谷盡頭拉起越過山脊，俯衝進入內凹的山谷，轟炸核子反應爐（已選好 MK-82，黃色圓圈是炸彈落點），然後拉出來：山谷上緣的防空飛彈會對你發射，要急轉並放熱焰彈（熱焰彈按鈕或 Delete 鍵）。飛離 3 浬即完成任務。",
+  "Pitch / Rudder": "俯仰 / 方向舵", "FIRE": "發射", "Fly-by": "飛掠", "RC view": "遙控視角", "Throttle / Roll": "油門 / 滾轉", "Loading…": "載入中…"
+});
+$("langSlot").append(FAI18N.picker()); FAI18N.apply(); FAI18N.onChange(updButtons); FAI18N.onChange(fillMaps); FAI18N.onChange(() => { if (TMAP) fillFields(+$("selField").value); }); FAI18N.onChange(renderJoy); renderJoy();
+
+(async () => {
+  try {
+    const qs = new URLSearchParams(location.search);
+    $("loadS").textContent = L("Loading the FA file index…", "載入 FA 檔案索引…");
+    const [ty, ix] = await Promise.all([fetch("mb_assets/types.json").then(r => r.json()), fetch("mission_index.json").then(r => r.json()).catch(() => ({}))]);
+    TYPES = ty; IDX = ix;
+    PT_LIST = Object.keys(TYPES.types).filter(k => /\.PT$/.test(k)).sort().map(k => { const base = k.replace(/\.PT$/, ""), i = IDX[k], name = i ? cleanName(i[1]) : base;
+      return { base, name, key: (base + " " + name + " " + (i ? cleanName(i[0]) : "") + " " + TYPES.types[k]).toLowerCase() }; });
+    fillMaps();
+    let code = qs.get("map") || ""; try { code = code || localStorage.getItem("fa_flight_map_code") || ""; } catch(e){}
+    code = code.toUpperCase(); if (!THEATERS.some(t => t[0] === code)) code = "WTA"; $("selMap").value = code;
+    let pt = qs.get("pt") || ""; try { pt = pt || localStorage.getItem("fa_flight_map_pt") || ""; } catch(e){}
+    pt = pt.toUpperCase().replace(/\.PT$/, ""); if (!PT_LIST.some(a => a.base === pt)) pt = "F14";
+    $("selShape").dataset.want = pt; fillAircraft();
+    if (qs.get("spawn")) $("selSpawn").value = qs.get("spawn");
+    if (qs.get("def")) $("selDef").value = qs.get("def") === "off" ? "off" : "on";
+    let fld = qs.get("field"); try { fld = fld ?? localStorage.getItem("fa_flight_map_field_" + code); } catch(e){}
+    await loadJTIndex();
+    await Promise.all([...BASE_WEAPONS.filter(w => w.sh).map(w => loadShape(w.sh).catch(() => null)), loadShape("SA6M").catch(() => null)]);
+    $("loadT").textContent = L("Loading the map ", "載入地圖 ") + code + "…";
+    await loadTheater(code); initWater(); fillFields(fld != null ? +fld : null);
+    $("loadT").textContent = L("Placing the map's objects…", "放置地圖上的物件…");
+    await buildScene(+$("selField").value); sceneKey = code + ":" + $("selField").value;
+    await choose($("selShape").value || pt);
+  } catch(e){ $("loadT").textContent = e.message; console.error(e); return; }
+  placeSticks(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
