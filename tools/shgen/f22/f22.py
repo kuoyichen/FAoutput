@@ -5,7 +5,7 @@ Usage: python3 f22.py F22.SH _F22.PIC out.SH out.PIC
 import os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
-import f22_outline, f22_gear, f22_ab, f22_stores
+import f22_outline, f22_gear, f22_ab, f22_stores, f22_camo
 from f18g_growler import grow_vas
 from sh_subdivide import pe_sections
 
@@ -20,6 +20,7 @@ def build(src, pb):
     d = f22_ab.add_ab(d, pb)
     d = f22_stores.make(d)
     d = f22_gear.gear_order(d)
+    d = f22_camo.camo(grow_vas(d, 0x1000), pb)        # camo block (~3.8 KB) needs more CODE VA room
     pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
