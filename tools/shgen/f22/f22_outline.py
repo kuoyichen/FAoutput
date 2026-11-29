@@ -2,9 +2,11 @@
 """F-22 (FA stock F22.SH, a YF-22-like shape) -> production F-22 outline.  Step 1 (F22_1).
 
 Production changes (vs YF-22) applied as vertex warps in every LOD (absolute-coordinate buffers only):
-  1. wing outboard of x=17 stretched x K (span +8 %): leading-edge sweep 45 -> 42 deg
+  1. wing outboard of x=17 stretched x K (span 126 -> 136 = 13.6 m at FA's 10 units/m): LE sweep 45 -> 42 deg
   2. vertical tails 20 % smaller about their root (tip up 36 -> 30; total height 18 -> 16.7 ft class)
-  3. nose shortened (fwd > 70 compressed, tip 117 -> 112): length 64 -> 62 ft class
+  3. (F22_1 shortened the nose; dropped in ATF_1: the stock length 189 = 18.9 m is already the F-22's)
+  3b. vertical tails re-swept to the Lockheed 3-view (ATF_1): side view root LE -11 -> -16 (TE -55 kept),
+      tip LE -24 -> -35, tip TE -37 -> -51
   4. dorsal speed brake (YF-22 only) never opens: _PLbrake F0 pushes retargeted to the closed branch
   5. wingtip contrail points (CE) and F2 bbox x follow the new tips
 Normals / plane points of moved faces are recomputed with sh_renormal.
@@ -16,7 +18,7 @@ sys.path.insert(0, os.path.join(HERE, '..'))
 from sh_subdivide import pe_sections
 import sh_renormal
 
-K_WING, S_TAIL, NOSE0, NOSE_K = 1.08, 0.80, 70, 0.89
+K_WING, S_TAIL, NOSE0, NOSE_K = 1.10, 0.80, 70, 1.0
 ABS_BUFS = [0x80, 0x323c, 0x3337, 0x3433, 0x352e, 0x3631, 0x39a4, 0x3c12, 0x472f, 0x48ce, 0x4b83]
 BRAKE_PUSH = [(0x256d, 0x3584, 0x3595), (0x4267, 0x527e, 0x528f)]   # F0, open-branch VA -> closed-branch VA
 
@@ -31,7 +33,22 @@ def warp(x, f, u):
     elif ax >= 13 and u >= 8 and f < 0:                                    # vertical tail
         x = sgn(x) * round(14 + (ax - 14) * S_TAIL); u = round(3 + (u - 3) * S_TAIL)
     if f > NOSE0: f = round(NOSE0 + (f - NOSE0) * NOSE_K)
+    if (ax >= 13 and u >= 8 and f < 0) or (ax == 14 and (f, u) == (-11, 4)):
+        f = tail_sweep(f, u)
     return x, f, u
+
+
+TAIL_OLD = ((-11, -55), (-24, -37))     # (LE, TE) at root (up 2.5) and tip (up 29), after S_TAIL
+TAIL_NEW = ((-16, -55), (-35, -51))
+
+
+def tail_sweep(f, u):
+    t = min(1.0, max(0.0, (u - 2.5) / 26.5))
+    lerp = lambda a, b: a + (b - a) * t
+    le0, te0 = lerp(TAIL_OLD[0][0], TAIL_OLD[1][0]), lerp(TAIL_OLD[0][1], TAIL_OLD[1][1])
+    le1, te1 = lerp(TAIL_NEW[0][0], TAIL_NEW[1][0]), lerp(TAIL_NEW[0][1], TAIL_NEW[1][1])
+    s_ = (f - le0) / (te0 - le0)
+    return round(le1 + s_ * (te1 - le1))
 
 
 def build(d):

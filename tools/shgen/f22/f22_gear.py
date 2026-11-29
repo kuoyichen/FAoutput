@@ -79,17 +79,19 @@ def build_leg(side, origin):
     st = Part(BASE); g = {}
     if side in 'LR':
         s = 1 if side == 'R' else -1
-        g['strut'] = prism(st, W((12 * s, -6, -4)), W((12 * s, -20, 3)), 1.0, 4, STRUT, rot=math.pi / 4)
-        g['strut'] += prism(st, W((12 * s, -19, 3)), W((14 * s, -19, 3)), 0.71, 4, BRACE, rot=math.pi / 4, caps=(False, False))
-        g['strut'] += prism(st, W((12 * s, -13, 0)), W((12 * s, -7, -11)), 0.6, 4, BRACE, rot=math.pi / 4)
-        wc = (15 * s, -19, 3)
+        # strut splayed a little outward (Kuoyi, ATF_1): top x 11 -> bottom x 13
+        g['strut'] = prism(st, W((11 * s, -6, -4)), W((13 * s, -20, 3)), 1.0, 4, STRUT, rot=math.pi / 4)
+        g['strut'] += prism(st, W((13 * s, -19, 3)), W((15 * s, -19, 3)), 0.71, 4, BRACE, rot=math.pi / 4, caps=(False, False))
+        g['strut'] += prism(st, W((12 * s, -13, 0)), W((11 * s, -7, -11)), 0.6, 4, BRACE, rot=math.pi / 4)
+        wc = (16 * s, -19, 3)
         tr = tread(st, W(wc), 4, -1, 1)
         wp = wheel_part(WBASE, 4, HUB_MAIN, -1, 1)
-        return st, g, wc, tr, wp, dict(kind='main', s=s, split_x=(13 if s > 0 else -13) - ox, W=W, WL=WL)
-    g['strut'] = prism(st, W((0, -8, 62)), W((0, -16, 63)), 1.0, 4, STRUT, rot=math.pi / 4)
-    g['strut'] += box(st, (-2 - ox, 3 - ox), (62 - of, 64 - of), (-17 - ou, -15 - ou), STRUT)     # fork crown
-    g['legL'] = box(st, (-3 - ox, -2 - ox), (62 - of, 64 - of), (-21 - ou, -17 - ou), BRACE)
-    g['legR'] = box(st, (2 - ox, 3 - ox), (62 - of, 64 - of), (-21 - ou, -17 - ou), BRACE)
+        return st, g, wc, tr, wp, dict(kind='main', s=s, split_x=(14 if s > 0 else -14) - ox, W=W, WL=WL)
+    # very thin nose leg (Kuoyi, ATF_1): 1x1 strut, thin fork crown and legs
+    g['strut'] = box(st, (0 - ox, 1 - ox), (62 - of, 63 - of), (-16 - ou, -8 - ou), STRUT)
+    g['strut'] += box(st, (-2 - ox, 3 - ox), (62 - of, 63 - of), (-17 - ou, -16 - ou), STRUT)    # fork crown
+    g['legL'] = box(st, (-2 - ox, -1 - ox), (62 - of, 63 - of), (-20 - ou, -17 - ou), BRACE)
+    g['legR'] = box(st, (2 - ox, 3 - ox), (62 - of, 63 - of), (-20 - ou, -17 - ou), BRACE)
     wc = (0, -20, 63)
     tr = tread(st, W(wc), 3, -1, 1)
     wp = wheel_part(WBASE, 3, HUB_NOSE, -1, 1)
@@ -112,7 +114,7 @@ def leg_block(side, at, header, tbl, thunk_va, code_va, ks, origin):
         ox, ou, of = origin
         # far fork leg, wheel + strut, near fork leg; wheel vs strut by the height plane up -17 (world)
         NODE(A, 'N1', (16384, 0, 0), (-(2 - ox), 0, 0), 'Q', 'LEGR')       # eye x >= 2: rest, then right leg
-        NODE(A, 'Q', (16384, 0, 0), (-(-2 - ox), 0, 0), 'LEGL', 'MID')    # eye x >= -2: left leg, then middle
+        NODE(A, 'Q', (16384, 0, 0), (-(-1 - ox), 0, 0), 'LEGL', 'MID')    # eye x >= -1: left leg, then middle
         NODE(A, 'MID', (0, 16384, 0), (0, -(-17 - ou), 0), 'WHEEL', 'STRUT')  # eye above -17: wheel, then strut
         A.label('STRUT'); A.b(st.group(g['strut'])[0])
         A.label('LEGL'); A.b(st.group(g['legL'])[0])
@@ -174,11 +176,24 @@ def code_of(d):
     return pe, secs, code, bytearray(d[code['ro']:code['ro'] + code['vs']])
 
 
+DOORS = (0x2FF6, 0x3051)            # big flat main-gear doors (4 verts each, hinge at the part origin)
+DOOR_K = 0.55                        # Kuoyi (ATF_1): the doors were far too big
+
+
+def shrink_doors(c):
+    for o in DOORS:
+        assert c[o] == 0x82 and struct.unpack_from('<H', c, o + 2)[0] == 4
+        for i in range(4):
+            p = o + 6 + 6 * i
+            struct.pack_into('<3h', c, p, *(round(v * DOOR_K) for v in struct.unpack_from('<3h', c, p)))
+
+
 def add_gear(d, pb):
     global HUB_MAIN, HUB_NOSE
     import keystone
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
+    shrink_doors(c)
     (u1, v1), (u2, v2) = free_areas(c, pb, ((32, 32), (24, 24)))
     HUB_MAIN = (u1 + 16, v1 + 16, 14); HUB_NOSE = (u2 + 12, v2 + 12, 10)
     G.HUB_MAIN, G.HUB_NOSE, G.HUB_AREA = HUB_MAIN, HUB_NOSE, (u1, v1, u1 + 31, v1 + 31)
