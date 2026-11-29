@@ -79,7 +79,8 @@ def door_part(side, x=None):
         F.append(p.face(b, DOORIN, X([c[k] + 4 * out_dir[k] for k in range(3)])))
     if side in 'LR':
         s = 1 if side == 'R' else -1
-        panel([(0, -9, -6), (0, -9, 10), (0, -15, 8), (0, -15, -4)], (-s, 0, 0))   # inboard door of the main well
+        # F35A_9: door top at the belly (world up -14 = -11 below the hinge), it used to stick up into the body
+        panel([(0, -11, -6), (0, -11, 10), (0, -17, 8), (0, -17, -4)], (-s, 0, 0))   # inboard door of the main well
     else:
         panel([(x, -1, -8), (x, -1, 3), (x, -5, 2), (x, -5, -7)], (1 if x > 0 else -1, 0, 0))
     return p, F
@@ -89,9 +90,11 @@ def build_leg(side):
     st = Part(BASE)
     if side in 'LR':
         s = 1 if side == 'R' else -1
-        g_s = prism(st, X((2 * s, -2, 3)), X((3 * s, -15, 3)), 1.0, 4, STRUT, rot=math.pi / 4, caps=(False, True))
+        # F35A_9: the strut and brace start at the belly (world up -14, part up -11); the hinge stays at -3 so the
+        # retraction swing is unchanged, but nothing pokes up through the fuselage side any more
+        g_s = prism(st, X((3 * s, -10, 3)), X((3 * s, -15, 3)), 1.0, 4, STRUT, rot=math.pi / 4, caps=(True, True))
         g_s += prism(st, X((3 * s, -14, 3)), X((5 * s, -14, 3)), 0.71, 4, BRACE, rot=math.pi / 4, caps=(False, False))   # axle
-        g_s += prism(st, X((3 * s, -8, 3)), X((2 * s, -2, -6)), 0.5, 4, BRACE, rot=math.pi / 4)                            # drag brace
+        g_s += prism(st, X((3 * s, -13, 3)), X((2 * s, -11, -6)), 0.5, 4, BRACE, rot=math.pi / 4)                          # drag brace
         wc = (6 * s, -14, 3); tr = tread(st, X(wc), 4, -1, 1)
         wp = wheel_part(WBASE, 4, HUB_MAIN, -1, 1)
         return st, dict(strut=g_s), [(wc, tr)], wp

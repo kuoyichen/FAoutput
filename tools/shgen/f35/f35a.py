@@ -243,10 +243,13 @@ def edge_x(poly, f):
 ROWS = [47, 28, 20, 9, -9, -26, -37, -49]
 CREST = {28: 5.0, 20: 4.7, 9: 4.3, -9: 3.7, -26: 3.2, -37: 3.0, -49: 3.0}   # high just behind the cockpit
 # blend edge on the wing plane (up -6) per row; None = the old outline vertex (no blend)
-EDGE_R = {47: None, 28: 18, 20: 18, 9: 20, -9: 20, -26: None, -37: None, -49: None}
-EDGE_L = {47: None, 28: -17, 20: -17, 9: -19, -9: -19, -26: None, -37: None, -49: None}
+EDGE_R = {47: None, 28: 18, 20: 18, 9: 20, -9: 20, -26: 14, -37: None, -49: None}
+EDGE_L = {47: None, 28: -17, 20: -17, 9: -19, -9: -19, -26: -13, -37: None, -49: None}
+# F35A_9: height of the blend edge per row (wing root -2; at -26, behind the wing root, -3 instead of the old -6 corner)
+EDGE_UP = {28: -2, 20: -2, 9: -2, -9: -2, -26: -3}
 COLS = [0, 0.14, 0.36, 0.64, 0.86, 1]
 ROOT_UP = -2            # F35A_8: wing top at the hill edge (thick root); the wing bottom stays at -6
+WING_PROFILE = [(20, -2), (30, -3), (41, -4), (52, -6)]    # F35A_9: wing top height by |x| (right-side x)
 WING_REDRAW = {}
 WING_TOP = (0x350F, 0x3582, 0x35A9, 0x391A, 0x398D)      # inner wing top faces, rebuilt around the blend
 
@@ -266,7 +269,7 @@ def poly_dir(P):
 
 # ---- F35A_6 back texture (Kuoyi 2026-11-29 "機背要有紋理"): plan-view panel texture in new PIC rows
 TEX_S = 1.5                          # pixels per SH unit
-TEX_X, TEX_F = (-32, 32), (-62, 50)  # x and fwd range covered
+TEX_X, TEX_F = (-57, 57), (-62, 50)  # x and fwd range covered (F35A_9: the whole wing, one texture)
 TEX_U0 = 0
 BODY_PX, LINE_PX, DARK_PX = 156, 157, 158
 TEX_V0 = None                        # first new PIC row (set by grow_pic)
@@ -310,11 +313,9 @@ def back_texture(pb):
     def P(x, f): return ((x - TEX_X[0]) * TEX_S, (TEX_F[1] - f) * TEX_S)
     def line(pts, k=LINE_PX): dr.line([P(*q) for q in pts], fill=k)
     for sx in (1, -1):
-        # chine: the edge of the blend, a little inside
-        line([(sx * 13.5, 46), (sx * 17, 28), (sx * 19, 9), (sx * 19, -9), (sx * 13.5, -26), (sx * 13, -37), (sx * 9, -50)])
-        # wing leading-edge band on the blend pieces and the wing-root fairing
-        line([(sx * 19, 18), (sx * 29, 10)])
-        line([(sx * 21, -10), (sx * 29, -19)])
+        # F35A_9: no line between body and wing (Kuoyi); only the outer wing has leading/trailing-edge panel lines
+        line([(sx * 33, 6.5), (sx * 50, -6)])
+        line([(sx * 33, -29.5), (sx * 53, -20.5)])
         # hexagon access panels (two columns)
         for cx, fs in ((7.5, (22, 14, 6, -2)), (11, (-12, -20))):
             for fc in fs:
@@ -365,9 +366,9 @@ def add_hump(d, orig, textured=False):
             G.append([old(p) for p in FRONT]); continue
         xl0, xr0 = edge_x(LEFT, f), edge_x(RIGHT, f)
         if EDGE_L[f] is None: L = old((round(xl0), 3, f)) if (round(xl0), 3, f) in pos0 else None
-        else: L = (EDGE_L[f], ROOT_UP, f)
+        else: L = (EDGE_L[f], EDGE_UP[f], f)
         if EDGE_R[f] is None: R = old((round(xr0), 3, f)) if (round(xr0), 3, f) in pos0 else None
-        else: R = (EDGE_R[f], ROOT_UP, f)
+        else: R = (EDGE_R[f], EDGE_UP[f], f)
         assert L and R, f
         for p in (L, R):
             if p in posN and p not in share: share[p] = posN[p]
@@ -407,41 +408,68 @@ def add_hump(d, orig, textured=False):
     polys = [q for q in map(clean, polys) if q]
     for P in polys:
         if poly_dir(P)[2] > 0: P.reverse()
-    # wing top around the blend (flat, colour 155) and the blend underside ahead of the wing LE (colour 153)
-    def pt(x, f, side):
-        return (x, -6, f)
+    # F35A_9 wing (Kuoyi on _8: root -2, mid span -4, only the tip -6, no line or step between body and wing):
+    # the whole wing top is a raised surface over the old flat sheet, which stays as the underside.  Heights: -2 at
+    # the blend edge, -3 at x 30, -4 at x 41, -6 at the tip; closing faces along the leading and trailing edges, the
+    # flap's outer side and hinge line, and the body side behind the root (the hill edge at -26 is now -3)
     wing = []; close = []; redraw = {}
-    for s, xs in ((1, {14: 14, 17: 17, 18: 18, 20: 20, 30: 30}), (-1, {14: -13, 17: -15, 18: -17, 20: -19, 30: -29})):
-        X = lambda v: xs[v]
-        RU = ROOT_UP           # F35A_8: thick wing root (top at RU where it meets the hill, -6 = thin from x 30 out)
-        top3 = [[(X(18), RU, 20), (X(30), -6, 11), (X(20), RU, 9)],
-                [(X(20), RU, 9), (X(30), -6, 11), (X(30), -6, -21), (X(20), RU, -9)],
-                [(X(20), RU, -9), (X(30), -6, -21), (X(14), -6, -26)]]
-        # the thick root's front: LERX side and wing leading edge between the raised top and the flat bottom
-        for P in ([(X(14), -6, 47), (X(18), RU, 28), (X(18), -6, 28)],
-                  [(X(18), RU, 28), (X(18), RU, 20), (X(18), -6, 20), (X(18), -6, 28)],
-                  [(X(18), RU, 20), (X(30), -6, 11), (X(18), -6, 20)]):
-            nrm, _ = normal_point([(q[0], q[2], q[1]) for q in P], 0x200)
-            if nrm[0] * s + nrm[2] < 0: P.reverse()
+    for s, xs in ((1, {14: 14, 18: 18, 20: 20, 30: 30, 41: 41, 52: 52, 55: 55}),
+                  (-1, {14: -13, 18: -17, 20: -19, 30: -29, 41: -40, 52: -52, 55: -54})):
+        X = lambda v: xs.get(v, v * s)
+        RU = ROOT_UP
+        A_, B_, C_, D_ = (X(30), -3, 11), (X(41), -4, 3), (X(52), -6, -5), (X(55), -6, -7)
+        E_, F_, G_, H_ = (X(55), -6, -21), (X(41), -4, -27), (X(30), -3, -32), (X(30), -3, -21)
+        Q_ = (X(14), EDGE_UP[-26], -26)
+        lo = lambda p: (p[0], -6, p[2])
+        tops = [[(X(18), RU, 20), A_, (X(20), RU, 9)],
+                [(X(20), RU, 9), A_, H_, (X(20), RU, -9)],
+                [(X(20), RU, -9), H_, Q_],
+                [A_, B_, F_, G_, H_], [B_, C_, F_], [C_, D_, E_, F_]]
+        sides = [([(X(14), -6, 47), (X(18), RU, 28), (X(18), -6, 28)], (X(8), -5, 30)),
+                 ([(X(18), RU, 28), (X(18), RU, 20), (X(18), -6, 20), (X(18), -6, 28)], (X(8), -5, 24)),
+                 ([(X(18), RU, 20), A_, lo(A_), (X(18), -6, 20)], (X(24), -5, 0)),
+                 ([A_, B_, lo(A_)], (X(36), -5, -8)), ([B_, C_, lo(A_)], (X(36), -5, -8)),
+                 ([G_, F_, lo(G_)], (X(36), -5, -8)), ([F_, E_, lo(G_)], (X(36), -5, -8)),
+                 ([H_, G_, lo(G_), lo(H_)], (X(36), -5, -26)),
+                 ([H_, Q_, lo(Q_), lo(H_)], (X(22), -5, -10)),
+                 ([Q_, (X(14), -6, -37), lo(Q_)], (X(8), -5, -30))]
+        for P, ins in sides:
+            n = poly_dir(P); cen = [sum(q[k] for q in P) / len(P) for k in range(3)]
+            dv = (cen[0] - ins[0], cen[2] - ins[2], cen[1] - ins[1])          # FA frame (x, fwd, up)
+            if sum(n[k] * dv[k] for k in range(3)) > 0: P.reverse()          # Newell sum points inward
             close.append(P)
-        redraw[s] = top3
-        bot = [[(X(14), -6, 47), (X(18), -6, 28), (X(14), -6, 28)],
-               [(X(18), -6, 28), (X(18), -6, 20), (X(17), -6, 25)],
-               [(X(18), -6, 28), (X(17), -6, 25), (X(14), -6, 28)]]
-        for P in top3:
+        for P in tops:
             if poly_dir(P)[2] > 0: P.reverse()
             wing.append((P, 155))
+        redraw[s] = tops
+        bot = [[(X(14), -6, 47), (X(18), -6, 28), (X(14), -6, 28)],
+               [(X(18), -6, 28), (X(18), -6, 20), (17 * s if s > 0 else -15, -6, 25)],
+               [(X(18), -6, 28), (17 * s if s > 0 else -15, -6, 25), (X(14), -6, 28)]]
         for P in bot:
             if poly_dir(P)[2] < 0: P.reverse()
             wing.append((P, 153))
-    for P, col in wing + [(P, 0) for P in close]:
+    # the old outer wing tops (and their roundel decals) at -6: skipped, decals lifted onto the new surface
+    def wing_up(x):
+        ax = abs(x) + (1 if x < 0 else 0)
+        for (x0, u0), (x1, u1) in zip(WING_PROFILE, WING_PROFILE[1:]):
+            if ax <= x1: return round(u0 + (u1 - u0) * max(0, ax - x0) / (x1 - x0))
+        return -6
+    old_top, decals = [], []
+    for f in faces:
+        if c[f['o']] != 0xFC or (f['col'] & 0xFF) not in (0, 155): continue
+        P = [MV[i] for i in f['idx']]
+        if not (all(q[2] == -6 for q in P) and all(abs(q[0]) >= 29 for q in P) and all(q[1] >= -33 for q in P)): continue
+        F = parse_face(c, f['o']); assert F['fl'] & 4, hex(f['o'])
+        old_top.append(f)
+        if (f['col'] & 0xFF) == 0:
+            decals.append(([(q[0], wing_up(q[0]), q[1]) for q in P], F))
+    assert len(old_top) == 6 and len(decals) == 2, [hex(f['o']) for f in old_top]
+    for P in [P for P, _ in wing] + close + [P for P, _ in decals]:
         for p in P:
-            if p not in share:
-                if p in posN: share[p] = posN[p]
-                elif (p[0], 3, p[2]) in pos0 and W((p[0], 3, p[2])) == p: share[p] = pos0[(p[0], 3, p[2])]
+            if p not in share and p in posN: share[p] = posN[p]
     # vertex slots
     idx = dict(share); new = []
-    for P in polys + [P for P, _ in wing] + close:
+    for P in polys + [P for P, _ in wing] + close + [P for P, _ in decals]:
         for p in P:
             if p not in idx: idx[p] = HUMP_BASE + len(new); new.append(p)
     # F6: new vertices and shared ones without F6 (garbage shade -> speckles on Gouraud faces)
@@ -473,6 +501,20 @@ def add_hump(d, orig, textured=False):
         if abs(struct.unpack_from('<h', c, f['o'] + 5)[0]) < 0.85 * 32767: continue
         walls.append(f)
     assert len(walls) == 12, [hex(f['o']) for f in walls]
+    # F35A_9: the tailplanes and the boom side walls under them were drawn after this block, so from the front they
+    # showed through the thick wing root.  They move into the block behind a plane test at fwd -38: eye ahead ->
+    # tails first, then the rest; eye behind -> the rest, then the tails
+    tails = []
+    for f in faces:
+        if c[f['o']] != 0xFC or (f['col'] & 0xFF) not in (153, 155) or f in walls: continue
+        P = [MV[i] for i in f['idx']]
+        if all(abs(q[0]) >= 12 for q in P) and all(q[1] <= -25 for q in P) and all(q[2] <= -6 for q in P): tails.append(f)
+    assert len(tails) == 9, [hex(f['o']) for f in tails]
+    tail_b = b''.join(bytes(c[f['o']:f['end']]) for f in tails)
+    # 06 node (n, d per axis x, up, fwd): 16384 * (eye fwd + 38) >= 0 -> A then B.  A = tails (right after the
+    # node and its 00 00), B = the rest of the block
+    blk += struct.pack('<BB6h', 0x06, 0, 0, 0, 0, 0, 16384, 38) + struct.pack('<hh', 4, 4 + len(tail_b)) + b'\x00\x00'
+    blk += tail_b + b'\x00\x00'
     # F35A_8: floor of the slot between the nozzle and each tail boom (seen from behind it was open: "transparent
     # triangle at the tail"); faces up, drawn first
     for fl_ in ([(6, -6, -43), (9, -6, -53), (10, -5, -57), (3, -6, -57)], [(-5, -5, -44), (-8, -6, -53), (-9, -5, -57), (-2, -6, -57)]):
@@ -486,15 +528,21 @@ def add_hump(d, orig, textured=False):
         if textured: blk += face_rec(P, [idx[p] for p in P], GREY, 0x6EE) + uvs(P)
         else: blk += face_rec(P, [idx[p] for p in P], GREY, 0x663)
     for P in close: blk += face_rec(P, [idx[p] for p in P], 156)
+    dec_b = {}
+    for P, F in decals:
+        uvb = b''.join(bytes(u) if F['fl'] & 0x100 else struct.pack('<HH', *u) for u in F['uv'])
+        blk += face_rec(P, [idx[p] for p in P], F['col'], F['fl']) + uvb
+        dec_b.setdefault(1 if P[0][0] > 0 else -1, []).append((P, F['fl'], F['col'], uvb))
     blk += b'\x00\x00'
-    global WING_REDRAW
-    WING_REDRAW = {k: [(P, uvs(P)) for P in v] for k, v in redraw.items()}
+    global WING_REDRAW, TAIL_BYTES
+    WING_REDRAW = {k: [(P, 0x6ED, 155, uvs(P)) for P in v] + dec_b[k] for k, v in redraw.items()}
+    TAIL_BYTES = tail_b
     # hook the centre face, skip the other top faces and the inner wing top
     hook_f = next(f for f in top if {tuple(orig[i]) for i in f['idx']} == {(0, -1, 4), (11, -25, 3), (-10, -25, 3)})
     tail = c.find(SIG)
     for f in top:
         if f is not hook_f: skip_face(c, f)
-    for f in walls: skip_face(c, f)
+    for f in walls + tails + old_top: skip_face(c, f)
     for o in WING_TOP:
         F = parse_face(c, o); assert (F['col'] & 0xFF) == 155 and all(MV[i][2] in (-6, -5) for i in F['idx']), hex(o)
         skip_face(c, F)
@@ -508,7 +556,7 @@ def add_hump(d, orig, textured=False):
 
 FLAP_DOWN_CALLS = {1: (0x3882, 0x3CC8), -1: (0x3B3D, 0x3D8B)}   # `12` call of the lowered-flap part, per side
 EYE_X = 0x51CDAA                                                # FA.EXE: eye x in model units (word)
-REDRAW_SLOT = 440
+REDRAW_SLOT = 530                                               # F35A_9: clear of the hump (400..)
 
 
 def add_flap_redraw(d):
@@ -525,7 +573,7 @@ def add_flap_redraw(d):
         tail = c.find(SIG)
         faces = WING_REDRAW[side]
         pts = []
-        for P, _ in faces:
+        for P, *_ in faces:
             for q in P:
                 if q not in pts: pts.append(q)
         A = FG.Asm(tail)
@@ -533,8 +581,12 @@ def add_flap_redraw(d):
         A.label('F0'); A.f(0, lambda L: b'')
         A.label('PIECES')
         A.b(struct.pack('<BBHH', 0x82, 0, len(pts), REDRAW_SLOT * 8) + b''.join(struct.pack('<hhh', x, f, u) for x, u, f in pts))
-        A.b(b''.join(face_rec(P, [REDRAW_SLOT + pts.index(q) for q in P], 155, 0x6ED) + uv for P, uv in faces))
-        A.b(b'\x00\x00')
+        # F35A_9: the whole wing top of that side (+ roundel), and the tails behind the same fwd -38 plane test as in
+        # the hill block (eye ahead: tails, then the wing; behind: the wing, then the tails)
+        pb_ = b''.join(face_rec(P, [REDRAW_SLOT + pts.index(q) for q in P], col, fl) + uv for P, fl, col, uv in faces)
+        A.b(struct.pack('<BB6h', 0x06, 0, 0, 0, 0, 0, 16384, 38) + struct.pack('<hh', 4, 4 + len(TAIL_BYTES)) + b'\x00\x00')
+        A.b(TAIL_BYTES + b'\x00\x00')
+        A.b(pb_ + b'\x00\x00')
         A.label('END'); A.b(b'\x00\x00')
         def f0(L, nxt):
             src = f"""
