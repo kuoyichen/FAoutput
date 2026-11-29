@@ -776,13 +776,30 @@ const SAM_LONG = /^(SA2|SA5|SA10|SA12|SA20|SA202|PAC|PATR|NIKE|HQ2|SCD)/, SAM_SH
 function samOf(type){ const t = String(type).toUpperCase(); return SAM_LONG.test(t) ? { range: 70000, ir: false } : SAM_SHORT.test(t) ? { range: 18000, ir: true } : { range: 45000, ir: false }; }
 // a target from a map object: kind air / gnd / sea / bld, how much it takes to kill, and what it shoots
 function mkTarget(o){ return Object.assign({ hp: 6, noRespawn: true, dead: 0, cd: 0, aaaT: 0, burst: 0, gunT: 0 }, o); }
-async function placeTargetObj(t){
-  t.s = await loadShape(t.name); t.mesh = getMesh(t.s, { gear: t.kind !== "air" }); t.maxHp = t.hp; t.pos = [t.x || 0, t.y || 0, 0]; t.q = qAxis([0,0,1], t.hdg || 0);
-  placeTarget(t, 0); targets.push(t); return t;
+// Objects stream in: every map object is known from the start (map view, defenses), but its SH is loaded and it is placed
+// only once you come within STREAM_R of it. ALLT = every target record, targets = the loaded ones; PEND = what still waits.
+const STREAM_R = 110000, PEND = [], SCEN = [];
+let ALLT = [], streamT = 0, streaming = 0;
+function placeTargetObj(t){
+  t.maxHp = t.hp; t.pos = [t.x || 0, t.y || 0, 0]; t.q = qAxis([0,0,1], t.hdg || 0); ALLT.push(t);
+  PEND.push({ x: t.pos[0], y: t.pos[1], t, run: async () => { t.s = await loadShape(t.name); t.mesh = getMesh(t.s, { gear: t.kind !== "air" }); placeTarget(t, 0); if (t.onLoad) t.onLoad(t); targets.push(t); } });
+  return t;
 }
+function addScenery(x, y, hdg, name, ship, run){ const r = { x, y, hdg, name, ship, run, done: false }; SCEN.push(r); PEND.push(r); }
+// load what is within reach of (x, y): a few at a time while flying, everything at once when asked (start)
+async function streamNear(x, y, all){
+  const due = [];
+  for (let i = PEND.length - 1; i >= 0; i--){ const e = PEND[i], px = e.t ? e.t.pos[0] : e.x, py = e.t ? e.t.pos[1] : e.y;
+    if (Math.abs(px - x) < STREAM_R && Math.abs(py - y) < STREAM_R && Math.hypot(px - x, py - y) < STREAM_R){ PEND.splice(i, 1); due.push(e); } }
+  const go = e => e.run().then(() => { e.done = true; }).catch(err => console.warn(err));
+  if (all){ await Promise.all(due.map(go)); return due.length; }
+  for (const e of due){ streaming++; go(e).finally(() => streaming--); }
+  return due.length;
+}
+function stepStream(dt){ streamT -= dt; if (streamT > 0 || !P.s) return; streamT = 1; streamNear(P.pos[0], P.pos[1], false); }
 // spots of a runway / deck SH in world coordinates: { id, x, y, z }
 function spotsOf(sh, x, y, hdg){ return (TYPES.spots[sh] || []).map(([id, a, up, b]) => { const r = rot2(hdg, a, b); return { id, x: x + r[0], y: y + r[1], up }; }); }
-function landOK(x, y, keep){ if (isSea(x, y)) return false; for (const p of keep) if (Math.hypot(x - p[0], y - p[1]) < (p[2] || 1500)) return false; return groundAt(x, y).kind === "terrain"; }
+function landOK(x, y, keep){ if (isSea(x, y)) return false; for (const p of keep) if (Math.hypot(x - p[0], y - p[1]) < (p[2] || 1500)) return false; if (world.fields.some(f => f.parts.some(p => { const dx = x - p.x, dy = y - p.y, fx = -Math.sin(p.hdg), fy = Math.cos(p.hdg); return Math.abs(dx * fx + dy * fy) < 7000 && Math.abs(dx * fy - dy * fx) < 900; }))) return false; return groundAt(x, y).kind === "terrain"; }
 // the airfields of a map (runway objects within 15000 ft of each other are one field)
 function mapFields(T){
   const F = [];
@@ -802,7 +819,7 @@ function mapFields(T){
 // build every object of the loaded theater for a start at field fi
 async function buildScene(fi){
   const T = TMAP, C = MissionCore;
-  world.objs = []; world.platforms = []; world.carrier = null; targets = []; EM.length = 0; FLAK.length = 0; PUFF.length = 0; FL.length = 0;
+  world.objs = []; world.platforms = []; world.carrier = null; targets = []; ALLT = []; PEND.length = 0; SCEN.length = 0; EM.length = 0; FLAK.length = 0; PUFF.length = 0; FL.length = 0;
   W.shots = []; W.bullets = []; W.booms = []; W.lock = null;
   const F = world.fields = mapFields(T), field = F[fi] || F[0], home = field ? [field.x, field.y] : [T.w * CELL / 2, T.h * CELL / 2];
   const near = (x, y, r) => Math.hypot(x - home[0], y - home[1]) < r;
@@ -812,9 +829,9 @@ async function buildScene(fi){
     const type = C.get(o, "type"), sh = shOfType(type), p = C.pos(o), x = p[0], y = p[2], alt = p[1] || 0, hdg = faHdg(C.heading(o)), enemy = C.isEnemy(o), cls = typeClass(type);
     const ship = cls === 8192 || SHIPS.has(sh), plane = /\.PT$/i.test(type);
     if (plane && alt > 0) continue;   // aircraft placed in the air: not part of the static map
-    if (TYPES.spots[sh] && !ship){ jobs.push(addObj(sh, x, y, 1, hdg, null, null).then(ob => { if (ob){ ob.pos[2] = Math.max(0, terrainH(x, y)) + alt - Math.min(0, ob.mesh.lo[2]); addPlatform(ob, "runway"); } })); continue; }
+    if (TYPES.spots[sh] && !ship){ addScenery(x, y, hdg, sh, false, () => addObj(sh, x, y, 1, hdg, null, null).then(ob => { if (ob){ ob.pos[2] = Math.max(0, terrainH(x, y)) + alt - Math.min(0, ob.mesh.lo[2]); addPlatform(ob, "runway"); } })); continue; }
     if (!enemy || plane){   // friendly side and parked aircraft: scenery
-      jobs.push(addObj(sh, x, y, ship ? 0 : 1, hdg, { gear: true }, ship ? "deck" : null).then(ob => { if (ob && !ship){ const m = ob.mesh; let h = 1e9;
+      addScenery(x, y, hdg, sh, ship, () => addObj(sh, x, y, ship ? 0 : 1, hdg, { gear: true }, ship ? "deck" : null).then(ob => { if (ob && !ship){ const m = ob.mesh; let h = 1e9;
         for (const [a, b] of [[m.lo[0], m.lo[1]], [m.hi[0], m.lo[1]], [m.lo[0], m.hi[1]], [m.hi[0], m.hi[1]], [0, 0]]){ const r = rot2(hdg, a, b); h = Math.min(h, terrainH(x + r[0], y + r[1])); }
         ob.pos[2] = Math.max(0, h) + alt - m.lo[2]; } }));
       continue; }
@@ -824,9 +841,10 @@ async function buildScene(fi){
     else if (cls === 2048){ t.kind = "gnd"; t.aaa = 9000; t.hp = 5; }
     else if (cls === 1024 || cls === 512 || /\.NT$/i.test(type)){ t.kind = "gnd"; t.hp = 5; }
     else { t.kind = "bld"; t.hp = 8; }
-    jobs.push(placeTargetObj(t).then(tt => { if (tt.shipSam && tt.mesh.radius > 220) tt.sam = { range: 40000, ir: false }; }).catch(e => console.warn(type, e)));
+    if (ship) t.onLoad = tt => { if (tt.mesh.radius > 220) tt.sam = { range: 40000, ir: false }; };
+    placeTargetObj(t);
   }
-  await Promise.all(jobs);
+  await streamNear(home[0], home[1], true);   // what is near the start, now; the rest as you fly there
   // a friendly carrier group in open water near the start field (searched outward from it)
   let seed = 17 + fi * 31; const rnd = () => hash(seed++, 9173);
   if (field){ let best = null;
@@ -837,7 +855,7 @@ async function buildScene(fi){
       await Promise.all([addObj("TICON", x1, y1, 0, hdg, null, "deck"), addObj("AEGIS", x2, y2, 0, hdg, null, "deck")]);
       if (cv) world.carrier = { x: best.x, y: best.y, hdg }; } }
   // enemy warships in open water near the enemy's airfields, cities and bases
-  const enemyLand = targets.filter(t => t.kind !== "sea").map(t => t.pos).concat(F.filter(f => f.enemy).map(f => [f.x, f.y]));
+  const enemyLand = ALLT.filter(t => t.kind !== "sea").map(t => t.pos).concat(F.filter(f => f.enemy).map(f => [f.x, f.y]));
   if (enemyLand.length){ const groups = [];
     for (let tries = 0; tries < 900 && groups.length < 3; tries++){
       const e = enemyLand[Math.floor(rnd() * enemyLand.length)], a = rnd() * 6.283, r = 15000 + rnd() * 70000, x = e[0] + Math.cos(a) * r, y = e[1] + Math.sin(a) * r;
@@ -847,12 +865,12 @@ async function buildScene(fi){
     const jobs2 = [];
     groups.forEach(([x, y, hdg], gi) => { [[0, 0], [2800, -2600], [-2900, -2300]].slice(0, 2 + (gi === 0 ? 1 : 0)).forEach(([a, b], k) => {
       const [type, hp, sam] = SHIPS_E[k === 0 ? gi % 2 : 2 + (k + gi) % 2], r = rot2(hdg, a, b);
-      jobs2.push(placeTargetObj(mkTarget({ name: shOfType(type), type, label: typeLabel(type), kind: "sea", x: x + r[0], y: y + r[1], hdg, hp, aaa: 8000, sam, enemy: true })).catch(e => console.warn(e))); }); });
+      jobs2.push(placeTargetObj(mkTarget({ name: shOfType(type), type, label: typeLabel(type), kind: "sea", x: x + r[0], y: y + r[1], hdg, hp, aaa: 8000, sam, enemy: true }))); }); });
     await Promise.all(jobs2); }
   // air defenses round the enemy's airfields and towns: a SAM site and AAA guns each (none close to where you start)
   const AD = [];
   for (const f of F) if (f.enemy && !near(f.x, f.y, 50000)) AD.push([f.x, f.y, 1]);
-  const town = targets.filter(t => t.kind === "bld" && /^(CITY|CTY|TWN|FACT|IND|BLD|BNK|BARKS|CMHQ|COMM|FUEL|SUPPLY)/.test(t.name));
+  const town = ALLT.filter(t => t.kind === "bld" && /^(CITY|CTY|TWN|FACT|IND|BLD|BNK|BARKS|CMHQ|COMM|FUEL|SUPPLY)/.test(t.name));
   for (const t of town){ if (near(t.pos[0], t.pos[1], 50000) || AD.some(p => Math.hypot(p[0] - t.pos[0], p[1] - t.pos[1]) < 30000)) continue; AD.push([t.pos[0], t.pos[1], 0]); if (AD.length > 18) break; }
   const SAMS = ["SA6.NT", "SA3.NT", "SA2A.NT", "SA10A.NT"], jobs3 = [];
   AD.forEach(([cx, cy, isField], i) => {
@@ -862,13 +880,15 @@ async function buildScene(fi){
       if (!ok) continue;
       const cls = typeClass(type), t = mkTarget({ name: shOfType(type), type, label: typeLabel(type), kind: "gnd", x, y, hdg: rnd() * 6.283, hp: 6, enemy: true });
       if (cls === 4096) t.sam = samOf(type); else t.aaa = 9000;
-      jobs3.push(placeTargetObj(t).catch(e => console.warn(e))); } });
+      jobs3.push(placeTargetObj(t)); } });
   await Promise.all(jobs3);
   await homeBase(field);
   // enemy fighters on patrol over their airfields (air targets; they come back a minute after being shot down)
   const PL = ["MIG29", "SU27F", "MIG23", "MIG21", "MIG31", "SU24"], ef = F.filter(f => f.enemy).sort((a, b) => Math.hypot(a.x - home[0], a.y - home[1]) - Math.hypot(b.x - home[0], b.y - home[1]));
   for (let i = 0; i < Math.min(6, ef.length); i++){ const f = ef[i], R = 12000 + rnd() * 8000;
-    await placeTargetObj(mkTarget({ name: PL[i % PL.length], label: PTN[PL[i % PL.length]] || PL[i % PL.length], kind: "air", hp: 8, noRespawn: false, enemy: true, orbit: { cx: f.x, cy: f.y, alt: 7000 + rnd() * 9000, R, ph: rnd() * 6.3, dir: rnd() < 0.5 ? 1 : -1, w: 620 / R } })).catch(e => console.warn(e)); }
+    placeTargetObj(mkTarget({ name: PL[i % PL.length], label: PTN[PL[i % PL.length]] || PL[i % PL.length], kind: "air", hp: 8, noRespawn: false, enemy: true, orbit: { cx: f.x, cy: f.y, alt: 7000 + rnd() * 9000, R, ph: rnd() * 6.3, dir: rnd() < 0.5 ? 1 : -1, w: 620 / R } })); }
+  for (let i = PEND.length - 1; i >= 0; i--) if (PEND[i].t && PEND[i].t.kind === "air"){ const e = PEND.splice(i, 1)[0]; await e.run().catch(err => console.warn(err)); }   // patrols move: load them now
+  await streamNear(home[0], home[1], true);
 }
 
 // ===== home base life: friendly aircraft parked at the start airfield and on the carrier, and frequent take-offs and landings =====
@@ -986,7 +1006,7 @@ function spawn(){
   updLocalAtlas(P.pos[0], P.pos[1], true);
   resetLoadoutCounts(); setWeapons(); if (P.s.fm) initFA();
   W.lock = null; W.shots = []; W.bullets = []; EM.length = 0; FL.length = 0; FLAK.length = 0; PUFF.length = 0; flares = 24; chaff = 24;
-  for (const t of targets){ t.dead = 0; t.hp = t.maxHp; t.cd = 2 + Math.random() * 6; t.burst = 0; t.aaaT = Math.random() * 3; }
+  for (const t of ALLT){ t.dead = 0; t.hp = t.maxHp; t.cd = 2 + Math.random() * 6; t.burst = 0; t.aaaT = Math.random() * 3; }
   W.kills = 0; $("hKill").textContent = 0;
   TRAFFIC.length = 0; BASES.forEach((B, i) => { B.next = 4 + i * 4; B.nextArr = 15 + i * 6; });
   $("msg").textContent = ""; updButtons();
@@ -1112,6 +1132,7 @@ function step(dt){
   stepCombat(dt);
   stepDefense(dt);
   stepTraffic(dt);
+  stepStream(dt);
   stepWake(dt);
 }
 // foam wake behind a ship you sail: white patches that spread and fade
@@ -1986,13 +2007,14 @@ function drawMap(){
     g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.8, s * 0.55); g.lineTo(0, s * 0.25); g.lineTo(-s * 0.8, s * 0.55); g.closePath(); g.fill(); g.stroke(); g.restore(); };
   const big = k * 8000 > 30;   // zoomed in enough for names of small things
   // buildings, ground units, SAM / AAA, ships (off unless picked)
-  for (const t of targets){ if (t.dead || t.kind === "air") continue; const x = sx(t.pos[0]), y = sy(t.pos[1]); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+  for (const t of ALLT){ if (t.dead || t.kind === "air") continue; const x = sx(t.pos[0]), y = sy(t.pos[1]); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
     const cv = t.kind === "sea" && CVS.test(t.name);
     if (t.kind === "sea" ? (cv ? S.cv : S.ship) : t.sam || t.aaa ? S.sam : t.kind === "gnd" ? S.gnd : S.bld){
       if (t.kind === "sea") shipIcon(x, y, t.hdg || 0, cv ? 8 : 5, "#ff5a4a");
       else if (t.sam || t.aaa){ dot(x, y, 3.5, t.sam ? "#ff3b3b" : "#ff9a3c"); if (t.sam && S.sam){ g.strokeStyle = "#ff3b3b55"; g.lineWidth = 1; g.beginPath(); g.arc(x, y, t.sam.range * k, 0, 7); g.stroke(); } }
       else dot(x, y, t.kind === "gnd" ? 2.5 : 2, t.kind === "gnd" ? "#ffb08a" : "#d9a0a0", t.kind === "bld");
       if (big || t.kind === "sea") label(tName(t), x, y - 8, "#ffc4b8"); } }
+  for (const r of SCEN){ if (r.done) continue; const x = sx(r.x), y = sy(r.y); if (r.ship){ const cv = CVS.test(r.name); if (cv ? S.cv : S.ship) shipIcon(x, y, r.hdg, cv ? 8 : 5, "#4aa8ff"); } else if (S.bld && !TYPES.spots[r.name]) dot(x, y, 2, "#a8c8ff", true); }
   for (const o of world.objs){ if (!o.s.isShip) { if (!S.bld || /^(F\d|A10|E2C)/.test(o.s.name)) continue; dot(sx(o.pos[0]), sy(o.pos[1]), 2, "#a8c8ff", true); continue; }
     const cv = CVS.test(o.s.name); if (cv ? !S.cv : !S.ship) continue; shipIcon(sx(o.pos[0]), sy(o.pos[1]), o.hdg, cv ? 8 : 5, "#4aa8ff"); }
   if (world.carrier && S.cv) label(L("Carrier", "航艦"), sx(world.carrier.x), sy(world.carrier.y) + 20, "#9fd4ff");
@@ -2005,7 +2027,7 @@ function drawMap(){
   // aircraft: traffic, enemy patrols, missiles in flight, you
   if (S.air){
     for (const a of TRAFFIC) if (a.pos) plane(sx(a.pos[0]), sy(a.pos[1]), a.hdg, 5, "#4aa8ff");
-    for (const t of targets) if (t.kind === "air" && !t.dead){ const v = t.vel || [0, 1, 0]; plane(sx(t.pos[0]), sy(t.pos[1]), Math.atan2(-v[0], v[1]), 6, "#ff4a3a"); if (big) label(tName(t), sx(t.pos[0]), sy(t.pos[1]) - 10, "#ffc4b8"); }
+    for (const t of ALLT) if (t.kind === "air" && !t.dead){ const v = t.vel || [0, 1, 0]; plane(sx(t.pos[0]), sy(t.pos[1]), Math.atan2(-v[0], v[1]), 6, "#ff4a3a"); if (big) label(tName(t), sx(t.pos[0]), sy(t.pos[1]) - 10, "#ffc4b8"); }
     for (const m of EM) dot(sx(m.pos[0]), sy(m.pos[1]), 2.5, "#fff200");
   }
   const f = fwdOf(P.q), ph = Math.atan2(-f[0], f[1]);
