@@ -228,8 +228,8 @@ def add_hump(d):
     return insert_blocks(d, pe, secs, code, c, tail, bytes(blk))
 
 
-def free_areas(c, pb):
-    """Two white (255) PIC areas no face's UV box touches: 32x32 and 24x24."""
+def free_areas(c, pb, sizes=((32, 32), (24, 24))):
+    """White (255) PIC areas (w, h) that no face's UV box touches (default: 32x32 and 24x24 for the hubs)."""
     import numpy as np
     sys.path.insert(0, HERE)
     w, h = struct.unpack_from('<II', pb, 2); rt = struct.unpack_from('<I', pb, 0x22)[0]
@@ -244,13 +244,14 @@ def free_areas(c, pb):
             if max(us) < w and max(vs) < h: used[min(vs):max(vs) + 1, min(us):max(us) + 1] = True
     free = (T == 255) & ~used
     got = []
-    for size in (32, 24):
-        for v in range(0, h - size, 2):
+    for sw, sh in sizes:
+        for v in range(0, h - sh, 2):
             ok = None
-            for u in range(0, w - size, 2):
-                if free[v:v + size, u:u + size].all(): ok = (u, v); break
+            for u in range(0, w - sw, 2):
+                if free[v:v + sh, u:u + sw].all(): ok = (u, v); break
             if ok:
-                got.append(ok); free[ok[1]:ok[1] + size, ok[0]:ok[0] + size] = False; break
+                got.append(ok); free[ok[1]:ok[1] + sh, ok[0]:ok[0] + sw] = False; break
+        else: raise RuntimeError(f'no free {sw}x{sh} PIC area')
     return got
 
 
@@ -298,9 +299,12 @@ def add_gear(d, pb):
     return out
 
 
-def build(src_bytes, grow=0x2000, pic=None):
+def build(src_bytes, grow=0x3000, pic=None):
     from f18g_growler import grow_vas
-    d = bytearray(grow_vas(bytearray(src_bytes), grow)) if grow else bytearray(src_bytes)
+    from f35_imports import add_imports
+    d = bytearray(src_bytes)
+    if pic is not None: d = bytearray(add_imports(d, ['_PLafterBurner', '_PLbayOpen', '_PLbayDoorPos'])[0])
+    d = bytearray(grow_vas(d, grow)) if grow else d
     pe, secs, code, c = code_of(d)
     faces = main_faces(c)
     MV = vbuf(c, MAIN)
@@ -356,8 +360,17 @@ def build(src_bytes, grow=0x2000, pic=None):
 
     # 5. rounded dorsal hump replacing the flat top
     out = add_hump(out)
-    # 6. 3D gear, spinning wheels, gear doors
-    if pic is not None: out = add_gear(out, pic)
+    if pic is not None:
+        import f35_bay_ab as BA
+        import f35_gear as FG
+        # 6. weapon bays (header = the range header in front of the old gear parts)
+        pe, secs, code, c = code_of(out)
+        out = BA.add_bay(out, bytes(c[FG.OLD['R'] - 6:FG.OLD['R']]))
+        # 7. afterburner flame: 3 frames 41x61 in free PIC areas
+        pe, secs, code, c = code_of(out)
+        out = BA.add_ab(out, pic, free_areas(c, pic, [(41, 61)] * 3))
+        # 8. 3D gear, spinning wheels, gear doors
+        out = add_gear(out, pic)
     pe, secs, code, c2 = code_of(out)
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
