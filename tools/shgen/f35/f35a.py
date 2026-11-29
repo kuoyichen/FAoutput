@@ -29,8 +29,6 @@ HUMP_BASE = 400        # vertex slots for the dorsal hump
 RIGHT = [(14, 3, 47), (14, 3, 28), (14, 3, 9), (14, 3, -26), (14, 3, -31), (14, 3, -37), (11, 3, -38), (6, 3, -49)]
 LEFT = [(-13, 3, 47), (-13, 3, 28), (-12, 3, 9), (-13, 3, -26), (-13, 3, -31), (-13, 3, -37), (-10, 3, -38), (-5, 3, -49)]
 FRONT = [(-13, 3, 47), (-11, 3, 47), (-5, 3, 47), (-3, 6, 45), (1, 7, 44), (4, 6, 45), (6, 3, 47), (14, 3, 47)]
-ROWS = [47, 38, 28, 18, 9, 0, -9, -18, -26, -31, -37, -43, -49]
-CREST = {47: 7, 38: 7.0, 28: 7.0, 18: 6.9, 9: 6.8, 0: 6.6, -9: 6.3, -18: 5.9, -26: 5.4, -31: 5.0, -37: 4.5, -43: 3.8, -49: 3}
 
 
 def code_of(d):
@@ -112,19 +110,31 @@ INTAKE_TOPS = (0x16E5, 0x2E47)
 INTAKE = {(12, 57, 2): (14, -3), (-11, 57, 2): (-13, -3), (12, 48, -10): (10, -12), (-11, 48, -10): (-9, -12)}
 
 
+def fin(x, fwd, up):
+    """Vertical tail (Yak: root fwd -40..-63 at up 6, tip -55..-66 at up 27, 8 out) -> F-35 trapezoid from the
+    3-view: root on the body (up 3) fwd -40..-66, tip -57..-68 at up 19, 6 out (about 20 deg cant)."""
+    t = (up - 6) / 21
+    le, te = -40 - 15 * t, -63 - 3 * t
+    s = (fwd - le) / (te - le)
+    xr = 12 if x > 0 else -10
+    nt_le, nt_te = -40 - 17 * t, -66 - 2 * t
+    return round(xr + (x - xr) * 0.75), round(3 + 16 * t), round(nt_le + s * (nt_te - nt_le))
+
+
 def warp_v(x, fwd, up):
     """(x, fwd, up) vertex -> new (x, up).  Fin roots (left floating when the Yak fences went) go onto the body."""
     if (x, fwd, up) in INTAKE: return INTAKE[(x, fwd, up)]
-    if 10 <= abs(x) <= 12 and 6 <= up <= 8 and fwd <= -40:
-        return x, round(warp_up(x, 3, fwd)) + (up - 6)
+    if 10 <= abs(x) <= 20 and up >= 6 and fwd <= -40:
+        return fin(x, fwd, up)
     return x, round(warp_up(x, up, fwd))
 
 
 def warp_buf(c, o):
     V = vbuf(c, o); moved = set()
     for i, v in V.items():
-        nx, nu = warp_v(*v)
-        if (nx, nu) != (v[0], v[2]): v[0], v[2] = nx, nu; moved.add(i)
+        r = warp_v(*v)
+        nx, nu = r[0], r[1]; nf = r[2] if len(r) > 2 else v[1]
+        if (nx, nu, nf) != (v[0], v[2], v[1]): v[0], v[2], v[1] = nx, nu, nf; moved.add(i)
     put_vbuf(c, o, V)
     return moved
 
@@ -196,107 +206,159 @@ def edge_x(poly, f):
     raise ValueError(f)
 
 
-def hump():
-    """Rounded dorsal hump over the old flat top: grid of ROWS x 8 points, outline points fixed (shared with the
-    neighbours), interior heights 3 + (crest-3) * (1-u^2)^0.8.  Returns rows of (x, up, fwd) and the F6 normals."""
-    tf = [(p[0] + 13) / 27 for p in FRONT]
-    G = []
-    for f in ROWS:
-        if f == 47: G.append([tuple(p) for p in FRONT]); continue
-        xl, xr = edge_x(LEFT, f), edge_x(RIGHT, f)
-        a = min(1.0, (47 - f) / 20)
-        row = []
-        for k, t0 in enumerate(tf):
-            t = (1 - a) * t0 + a * k / 7
-            x = xl + t * (xr - xl)
-            u = 2 * t - 1
-            if f == -49 or k in (0, 7): up = 3
-            else: up = 3 + (CREST[f] - 3) * max(0.0, 1 - u * u) ** 0.8
-            row.append((round(x), round(up), f))
-        G.append(row)
-    return G
+# ---- F35A_5 back + wing-body blend (Kuoyi 2026-11-29, 3-view): few big faces (texture later)
+ROWS = [47, 28, 20, 9, -9, -26, -37, -49]
+CREST = {28: 5.0, 20: 4.7, 9: 4.3, -9: 3.7, -26: 3.2, -37: 3.0, -49: 3.0}   # high just behind the cockpit
+# blend edge on the wing plane (up -6) per row; None = the old outline vertex (no blend)
+EDGE_R = {47: None, 28: 18, 20: 18, 9: 20, -9: 20, -26: None, -37: None, -49: None}
+EDGE_L = {47: None, 28: -17, 20: -17, 9: -19, -9: -19, -26: None, -37: None, -49: None}
+COLS = [0, 0.14, 0.36, 0.64, 0.86, 1]
+WING_TOP = (0x350F, 0x3582, 0x35A9, 0x391A, 0x398D)      # inner wing top faces, rebuilt around the blend
 
 
-def tri_ok(P):
-    return len({tuple(p) for p in P}) == 3
+def _smooth(t):
+    t = min(1.0, max(0.0, t)); return t * t * (3 - 2 * t)
 
 
-def down_oriented(P):
-    """P (x, up, fwd); FA wants sum P x P in (x, fwd, up) pointing inward = down for the top skin."""
+def poly_dir(P):
+    """Newell sum of P (x, up, fwd) in FA's (x, fwd, up) frame; its up component < 0 = face looks up."""
     Q = [(p[0], p[2], p[1]) for p in P]; n = [0, 0, 0]
-    for k in range(3):
-        p, q = Q[k], Q[(k + 1) % 3]
+    for k in range(len(Q)):
+        p, q = Q[k], Q[(k + 1) % len(Q)]
         n[0] += p[1]*q[2]-p[2]*q[1]; n[1] += p[2]*q[0]-p[0]*q[2]; n[2] += p[0]*q[1]-p[1]*q[0]
-    return n[2] < 0
+    return n
 
 
 def add_hump(d, orig):
-    """orig: main-LOD vertices before the mid-wing warp (top faces and the outline are found there; the hump
-    is built in the old shape, then every point goes through the same warp as the mesh)."""
+    """Back + wing-body blend.  orig: main-LOD vertices before the mid-wing warp (used to find the old top faces
+    and the outline vertices); every row runs from blend edge to blend edge, heights
+    edge + (crest - edge) * (1 - smoothstep((|u| - 0.2) / 0.8)) (flat top, round shoulders, tangent to the wing)."""
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
     faces = main_faces(c)
-    MV = orig
-    pos2idx = {}
-    for i, (x, f, u) in MV.items(): pos2idx.setdefault((x, u, f), i)
+    MV = vbuf(c, MAIN)
+    pos0 = {}
+    for i, (x, f, u) in orig.items(): pos0.setdefault((x, u, f), i)
+    posN = {}
+    for i, (x, f, u) in MV.items(): posN.setdefault((x, u, f), i)
     top = []
     for f in faces:
         if c[f['o']] != 0xFC: continue
-        P = [MV[i] for i in f['idx']]
+        P = [orig[i] for i in f['idx']]
         if all(p[2] >= 2 for p in P) and all(abs(p[0]) <= 14 for p in P) and all(-50 <= p[1] <= 47 for p in P):
             top.append(f)
     assert len(top) == 30, len(top)
-    G = hump()
-    # vertices: outline points shared with the old mesh keep their index, the rest get new slots
-    new, idx = [], {}
-    for row in G:
-        for p in row:
-            if p in idx: continue
-            if p in pos2idx and (p[1] == 3 or p in FRONT): idx[p] = pos2idx[p]
-            else: idx[p] = HUMP_BASE + len(new); new.append(p)
-    tris = []
+    W = lambda p: warp_v(p[0], p[2], p[1])[:2] + (p[2],)
+    share = {}                                     # final point -> existing vertex index
+    def old(p0):
+        q = W(p0); share[q] = pos0[p0]; return q
+    G = []
+    for f in ROWS:
+        if f == 47:
+            G.append([old(p) for p in FRONT]); continue
+        xl0, xr0 = edge_x(LEFT, f), edge_x(RIGHT, f)
+        if EDGE_L[f] is None: L = old((round(xl0), 3, f)) if (round(xl0), 3, f) in pos0 else None
+        else: L = (EDGE_L[f], -6, f)
+        if EDGE_R[f] is None: R = old((round(xr0), 3, f)) if (round(xr0), 3, f) in pos0 else None
+        else: R = (EDGE_R[f], -6, f)
+        assert L and R, f
+        for p in (L, R):
+            if p in posN and p not in share: share[p] = posN[p]
+        row = [L]
+        for t in COLS[1:-1]:
+            x = L[0] + t * (R[0] - L[0]); u = 2 * t - 1
+            base = L[1] + t * (R[1] - L[1])
+            up = base + (CREST[f] - base) * (1 - _smooth((abs(u) - 0.2) / 0.8))
+            row.append((round(x), round(up), f))
+        row.append(R)
+        G.append(row)
+    polys = []
+    def stitch(A, B):
+        """triangles between two rows of different length (by x)"""
+        i = j = 0; out = []
+        while i < len(A) - 1 or j < len(B) - 1:
+            if j == len(B) - 1 or (i < len(A) - 1 and A[i + 1][0] <= B[j + 1][0]): out.append([A[i], A[i + 1], B[j]]); i += 1
+            else: out.append([A[i], B[j + 1], B[j]]); j += 1
+        return out
     for r in range(len(G) - 1):
         A, B = G[r], G[r + 1]
-        for k in range(7):
-            for T in ((A[k], A[k + 1], B[k + 1]), (A[k], B[k + 1], B[k])):
-                if tri_ok(T): tris.append(list(T))
+        if len(A) != len(B): polys += stitch(A, B)
+        else:
+            for k in range(len(A) - 1):
+                polys.append([A[k], A[k + 1], B[k + 1], B[k]])
         # outline corners skipped between the two rows (e.g. (14,3,-37) -> (11,3,-38))
-        for side, poly, ka in ((0, LEFT, 0), (1, RIGHT, 7)):
+        for poly, ka in ((LEFT, 0), (RIGHT, -1)):
             fa, fb = A[ka][2], B[ka][2]
             for q in poly:
-                if fb < q[2] < fa and q not in (A[ka], B[ka]) and edge_x(poly, q[2]) == q[0]:
-                    if q not in idx: idx[q] = pos2idx[q]
-                    T = [A[ka], q, B[ka]]
-                    if tri_ok(T): tris.append(T)
-    W = lambda p: warp_v(p[0], p[2], p[1]) + (p[2],)
-    tris = [T for T in tris if tri_ok([W(p) for p in T])]
-    for T in tris:
-        if not down_oriented([W(p) for p in T]): T.reverse()
-    # smooth vertex normals (average of face normals), (x, up, fwd) i8: new vertices, and the shared outline
-    # vertices that had no F6 (their shade byte was garbage -> speckles on the Gouraud hump faces)
+                if fb < q[2] < fa and edge_x(poly, q[2]) == q[0]:
+                    polys.append([A[ka], old(q), B[ka]])
+    def clean(P):
+        Q = []
+        for p in P:
+            if p not in Q: Q.append(p)
+        return Q if len(Q) >= 3 else None
+    polys = [q for q in map(clean, polys) if q]
+    for P in polys:
+        if poly_dir(P)[2] > 0: P.reverse()
+    # wing top around the blend (flat, colour 155) and the blend underside ahead of the wing LE (colour 153)
+    def pt(x, f, side):
+        return (x, -6, f)
+    wing = []
+    for s, xs in ((1, {14: 14, 17: 17, 18: 18, 20: 20, 30: 30}), (-1, {14: -13, 17: -15, 18: -17, 20: -19, 30: -29})):
+        X = lambda v: xs[v]
+        top3 = [[(X(18), -6, 20), (X(30), -6, 11), (X(20), -6, 9)],
+                [(X(20), -6, 9), (X(30), -6, 11), (X(30), -6, -21), (X(20), -6, -9)],
+                [(X(20), -6, -9), (X(30), -6, -21), (X(14), -6, -26)]]
+        bot = [[(X(14), -6, 47), (X(18), -6, 28), (X(14), -6, 28)],
+               [(X(18), -6, 28), (X(18), -6, 20), (X(17), -6, 25)],
+               [(X(18), -6, 28), (X(17), -6, 25), (X(14), -6, 28)]]
+        for P in top3:
+            if poly_dir(P)[2] > 0: P.reverse()
+            wing.append((P, 155))
+        for P in bot:
+            if poly_dir(P)[2] < 0: P.reverse()
+            wing.append((P, 153))
+    for P, col in wing:
+        for p in P:
+            if p not in share:
+                if p in posN: share[p] = posN[p]
+                elif (p[0], 3, p[2]) in pos0 and W((p[0], 3, p[2])) == p: share[p] = pos0[(p[0], 3, p[2])]
+    # vertex slots
+    idx = dict(share); new = []
+    for P in polys + [P for P, _ in wing]:
+        for p in P:
+            if p not in idx: idx[p] = HUMP_BASE + len(new); new.append(p)
+    # F6: new vertices and shared ones without F6 (garbage shade -> speckles on Gouraud faces)
     f6 = f6_records(c, MAIN)
     acc = {p: [0.0, 0.0, 0.0] for p in idx if p in new or idx[p] not in f6}
-    for T in tris:
-        nrm, _ = normal_point([(W(p)[0], W(p)[2], W(p)[1]) for p in T], 0x661)
-        for p in T:
+    for P in polys:
+        nrm, _ = normal_point([(p[0], p[2], p[1]) for p in P], 0x661)
+        for p in P:
             if p in acc:
                 for j in range(3): acc[p][j] += nrm[j]
+    for p in acc:
+        if not any(acc[p]): acc[p] = [0, 32767, 0]
     blk = bytearray(struct.pack('<BBHH', 0x82, 0, len(new), HUMP_BASE * 8))
-    for p in new: x, u, f = W(p); blk += struct.pack('<hhh', x, f, u)
+    for x, u, f in new: blk += struct.pack('<hhh', x, f, u)
     for p, n in acc.items():
         L = sum(v * v for v in n) ** 0.5 or 1
         blk += struct.pack('<BHBbbb', 0xF6, idx[p], GREY, *[round(v / L * 127) for v in n])
-    for T in tris: blk += face_rec([W(p) for p in T], [idx[p] for p in T], GREY, 0x663)
+    for P in polys: blk += face_rec(P, [idx[p] for p in P], GREY, 0x663)
+    for P, col in wing: blk += face_rec(P, [idx[p] for p in P], col)
     blk += b'\x00\x00'
-    # hook the centre face, skip the other top faces
-    hook_f = next(f for f in top if {tuple(MV[i]) for i in f['idx']} == {(0, -1, 4), (11, -25, 3), (-10, -25, 3)})
+    # hook the centre face, skip the other top faces and the inner wing top
+    hook_f = next(f for f in top if {tuple(orig[i]) for i in f['idx']} == {(0, -1, 4), (11, -25, 3), (-10, -25, 3)})
     tail = c.find(SIG)
     for f in top:
         if f is not hook_f: skip_face(c, f)
+    for o in WING_TOP:
+        F = parse_face(c, o); assert (F['col'] & 0xFF) == 155 and all(MV[i][2] in (-6, -5) for i in F['idx']), hex(o)
+        skip_face(c, F)
     o, e = hook_f['o'], hook_f['end']
     hook = struct.pack('<BBh', 0x12, 0, tail - (o + 4)) + b'\x38' + struct.pack('<h', e - (o + 7))
     c[o:e] = hook + b'\x1e' * (e - o - len(hook))
-    print(f'hump: {len(new)} new vertices, {len(acc) - len(new)} F6 added, {len(tris)} faces, {len(blk)} bytes')
+    print(f'back+blend: {len(new)} new vertices, {len(acc) - len(new)} F6 added, {len(polys)} + {len(wing)} faces, {len(blk)} bytes')
+    assert HUMP_BASE + len(new) <= 460
     return insert_blocks(d, pe, secs, code, c, tail, bytes(blk))
 
 
