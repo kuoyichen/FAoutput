@@ -9,8 +9,8 @@ Production changes (vs YF-22) applied as vertex warps in every LOD (absolute-coo
       tip LE -24 -> -35, tip TE -37 -> -51
   4. dorsal speed brake (YF-22 only) never opens: _PLbrake F0 pushes retargeted to the closed branch
   5. wingtip contrail points (CE) and F2 bbox x follow the new tips
-  6. (ATF_2) canopy lower and smaller: glass centreline peak up 15 -> 12 (real F-22 side profile), rear
-     canopy/spine at fwd 51..57 1-3 units lower, sill and windscreen base unchanged; all LODs
+  6. canopy lower and smaller (ATF_2 peak 12, ATF_3 peak 14), rear canopy and spine ridge lowered to the real
+     F-22 side profile (fwd 51: 12 -> 9, fwd 27: 8 -> 6); sill and windscreen base unchanged; all LODs
   7. (ATF_2) stock nose seams: vertex (+-5, 80, 5) sits on the long nose-side edge (+-5,99,0)-(+-5,68,8) of
      faces 0x1444 / 0x1202 (T-junction -> thin crack).  The two small faces that used it are merged into one
      triangle on that edge (0xF6B / 0xF45 take the far vertex, 0x11B4 / 0x1188 are skipped).
@@ -31,15 +31,23 @@ BRAKE_PUSH = [(0x256d, 0x3584, 0x3595), (0x4267, 0x527e, 0x528f)]   # F0, open-b
 def sgn(v): return -1 if v < 0 else 1
 
 
-# canopy (ATF_2): (fwd, up) -> new up for |x| <= 5, fwd 48..84 (main LOD keys, then LOD2 / LOD3 keys)
-CANOPY = {(74, 11): 10, (73, 11): 9, (70, 13): 11, (67, 15): 12, (61, 15): 12, (57, 14): 11, (55, 13): 11,
-          (51, 12): 10, (52, 11): 9,
-          (70, 15): 12, (63, 13): 11, (76, 11): 10, (53, 11): 10}
+# canopy (ATF_3): (fwd, up) -> new up for |x| <= 5, fwd 48..84 (main LOD keys, then LOD2 / LOD3 keys).
+# Peak 15 -> 14 (ATF_2 had 12, Kuoyi: two units higher), rear canopy / spine start 12 -> 9.
+CANOPY = {(74, 11): 10, (73, 11): 10, (70, 13): 12, (67, 15): 14, (61, 15): 14, (57, 14): 11, (55, 13): 11,
+          (51, 12): 9, (52, 11): 8,
+          (70, 15): 14, (63, 13): 12, (76, 11): 10, (53, 11): 9}
+# exact-coordinate moves (x, fwd, up): spine ridge lowered to the real profile (main, LOD2, LOD3); nose-tip top
+# verts (+-2,106,1) sat 0.7 above the edge tip-(3,98,2) / tip-(-4,98,2) of side faces 0x1F45 / 0x2790 -> a
+# sliver hole (Kuoyi's "nose crack").  Made exactly collinear: (+-4,97,2) and midpoint (+-2,107,0).
+MOVE = {(0, 27, 8): (0, 27, 6), (0, 30, 7): (0, 30, 5), (0, 40, 8): (0, 40, 6),
+        (2, 106, 1): (2, 107, 0), (-2, 106, 1): (-2, 107, 0), (3, 98, 2): (4, 97, 2), (-4, 98, 2): (-4, 97, 2)}
 NOSE_TJ = [(0xF6B, 1, 25, 46, 0x11B4), (0xF45, 2, 23, 35, 0x1188)]   # face, index slot, old vertex, new, face to skip
 
 
 def warp(x, f, u):
     ax = abs(x)
+    if (x, f, u) in MOVE:
+        return MOVE[(x, f, u)]
     if ax <= 5 and 48 <= f <= 84 and (f, u) in CANOPY:
         u = CANOPY[(f, u)]
     if ax > 17 and -41 <= f <= 40 and -6 <= u <= 3:                       # wing
