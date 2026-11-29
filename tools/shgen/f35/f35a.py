@@ -83,6 +83,72 @@ def fatten(V, k=0.35):
     return moved
 
 
+# ---- mid wing (F35A_4): wing and chine down to the nose-tip level, upper body squashed into a hill
+LOW = 0x4D0A           # low LOD vertex buffer
+FLAPS = (0x3CC8, 0x3D1D, 0x3D8B, 0x3DE0)    # flap parts (absolute coordinates, no C4)
+DROP = 9               # wing up 3 -> -6 (nose tip)
+FLOOR = -14            # below this nothing moves; between FLOOR and 3 the side is squashed
+
+
+def _ramp(v, a, b):
+    return min(1.0, max(0.0, (v - a) / (b - a)))
+
+
+def drop_at(x, fwd):
+    sx = _ramp(abs(x), 5, 13)                             # spine stays, full drop at the chine / wing root
+    sf = _ramp(fwd, -40, -37) * (1 - _ramp(fwd, 48, 56))  # wing region only (tail and forebody stay)
+    return DROP * sx * sf
+
+
+def warp_up(x, up, fwd):
+    D = drop_at(x, fwd)
+    if up >= 3: return up - D
+    if up <= FLOOR: return up
+    return FLOOR + (up - FLOOR) * (3 - D - FLOOR) / (3 - FLOOR)
+
+
+# intake mouth: square Yak box -> canted polygon (top lip out to the chine, bottom outer corner in)
+INTAKE_TOPS = (0x16E5, 0x2E47)
+INTAKE = {(12, 57, 2): (14, -3), (-11, 57, 2): (-13, -3), (12, 48, -10): (10, -12), (-11, 48, -10): (-9, -12)}
+
+
+def warp_v(x, fwd, up):
+    """(x, fwd, up) vertex -> new (x, up).  Fin roots (left floating when the Yak fences went) go onto the body."""
+    if (x, fwd, up) in INTAKE: return INTAKE[(x, fwd, up)]
+    if 10 <= abs(x) <= 12 and 6 <= up <= 8 and fwd <= -40:
+        return x, round(warp_up(x, 3, fwd)) + (up - 6)
+    return x, round(warp_up(x, up, fwd))
+
+
+def warp_buf(c, o):
+    V = vbuf(c, o); moved = set()
+    for i, v in V.items():
+        nx, nu = warp_v(*v)
+        if (nx, nu) != (v[0], v[2]): v[0], v[2] = nx, nu; moved.add(i)
+    put_vbuf(c, o, V)
+    return moved
+
+
+def refresh_f6(c, o, lo, hi, moved):
+    """F6 normals of moved vertices = mean of the (renormalled) normals of the faces using them, CODE lo..hi."""
+    acc = {i: [0, 0, 0] for i in moved}
+    n = struct.unpack_from('<H', c, o + 2)[0]
+    for p in range(lo, hi):
+        if c[p] != 0xFC: continue
+        F = parse_face(c, p)
+        if not F or not all(i in range(n + 1000) for i in F['idx']): continue
+        if not any(i in acc for i in F['idx']): continue
+        nrm = struct.unpack_from('<3h', c, p + 5)
+        for i in F['idx']:
+            if i in acc:
+                for j in range(3): acc[i][j] += nrm[j]
+    rec = f6_records(c, o)
+    for i, a in acc.items():
+        L = sum(v * v for v in a) ** 0.5
+        if not L: continue
+        for p in rec.get(i, []): struct.pack_into('<3b', c, p + 4, *[round(v / L * 127) for v in a])
+
+
 def face_rec(P, idx, col, fl=0x661):
     """P in (x, up, fwd)."""
     nrm, pt = normal_point([(p[0], p[2], p[1]) for p in P], fl)
@@ -164,11 +230,13 @@ def down_oriented(P):
     return n[2] < 0
 
 
-def add_hump(d):
+def add_hump(d, orig):
+    """orig: main-LOD vertices before the mid-wing warp (top faces and the outline are found there; the hump
+    is built in the old shape, then every point goes through the same warp as the mesh)."""
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
     faces = main_faces(c)
-    MV = vbuf(c, MAIN)
+    MV = orig
     pos2idx = {}
     for i, (x, f, u) in MV.items(): pos2idx.setdefault((x, u, f), i)
     top = []
@@ -200,21 +268,25 @@ def add_hump(d):
                     if q not in idx: idx[q] = pos2idx[q]
                     T = [A[ka], q, B[ka]]
                     if tri_ok(T): tris.append(T)
+    W = lambda p: warp_v(p[0], p[2], p[1]) + (p[2],)
+    tris = [T for T in tris if tri_ok([W(p) for p in T])]
     for T in tris:
-        if not down_oriented(T): T.reverse()
-    # smooth vertex normals for the new vertices (average of face normals), (x, up, fwd) i8
-    acc = {p: [0.0, 0.0, 0.0] for p in new}
+        if not down_oriented([W(p) for p in T]): T.reverse()
+    # smooth vertex normals (average of face normals), (x, up, fwd) i8: new vertices, and the shared outline
+    # vertices that had no F6 (their shade byte was garbage -> speckles on the Gouraud hump faces)
+    f6 = f6_records(c, MAIN)
+    acc = {p: [0.0, 0.0, 0.0] for p in idx if p in new or idx[p] not in f6}
     for T in tris:
-        nrm, _ = normal_point([(p[0], p[2], p[1]) for p in T], 0x661)
+        nrm, _ = normal_point([(W(p)[0], W(p)[2], W(p)[1]) for p in T], 0x661)
         for p in T:
             if p in acc:
                 for j in range(3): acc[p][j] += nrm[j]
     blk = bytearray(struct.pack('<BBHH', 0x82, 0, len(new), HUMP_BASE * 8))
-    for x, u, f in new: blk += struct.pack('<hhh', x, f, u)
-    for k, p in enumerate(new):
-        n = acc[p]; L = sum(v * v for v in n) ** 0.5 or 1
-        blk += struct.pack('<BHBbbb', 0xF6, HUMP_BASE + k, GREY, *[round(v / L * 127) for v in n])
-    for T in tris: blk += face_rec(T, [idx[p] for p in T], GREY, 0x663)
+    for p in new: x, u, f = W(p); blk += struct.pack('<hhh', x, f, u)
+    for p, n in acc.items():
+        L = sum(v * v for v in n) ** 0.5 or 1
+        blk += struct.pack('<BHBbbb', 0xF6, idx[p], GREY, *[round(v / L * 127) for v in n])
+    for T in tris: blk += face_rec([W(p) for p in T], [idx[p] for p in T], GREY, 0x663)
     blk += b'\x00\x00'
     # hook the centre face, skip the other top faces
     hook_f = next(f for f in top if {tuple(MV[i]) for i in f['idx']} == {(0, -1, 4), (11, -25, 3), (-10, -25, 3)})
@@ -224,7 +296,7 @@ def add_hump(d):
     o, e = hook_f['o'], hook_f['end']
     hook = struct.pack('<BBh', 0x12, 0, tail - (o + 4)) + b'\x38' + struct.pack('<h', e - (o + 7))
     c[o:e] = hook + b'\x1e' * (e - o - len(hook))
-    print(f'hump: {len(new)} new vertices, {len(tris)} faces, {len(blk)} bytes')
+    print(f'hump: {len(new)} new vertices, {len(acc) - len(new)} F6 added, {len(tris)} faces, {len(blk)} bytes')
     return insert_blocks(d, pe, secs, code, c, tail, bytes(blk))
 
 
@@ -331,12 +403,40 @@ def build(src_bytes, grow=0x3000, pic=None):
     before = bytes(d[:code['ro']]) + bytes(c) + bytes(d[code['ro'] + code['vs']:])
     fatten(MV); put_vbuf(c, MAIN, MV)
     W = vbuf(c, MID); fatten(W); put_vbuf(c, MID, W)
+    # 3b. mid wing: warp every LOD, the flap parts drop as a whole
+    orig = {i: list(v) for i, v in MV.items()}
+    moved = {o: warp_buf(c, o) for o in (MAIN, MID, LOW)}
+    for o in FLAPS:
+        V = vbuf(c, o)
+        for v in V.values(): v[2] -= DROP
+        put_vbuf(c, o, V)
     after = bytearray(d[:code['ro']]) + c + d[code['ro'] + code['vs']:]
     open('/tmp/_f35_a', 'wb').write(before); open('/tmp/_f35_b', 'wb').write(after)
     sh_renormal.main('/tmp/_f35_a', '/tmp/_f35_b', '/tmp/_f35_c')
     d = bytearray(open('/tmp/_f35_c', 'rb').read())
     pe, secs, code, c = code_of(d)
+    refresh_f6(c, MAIN, MAIN, MID, moved[MAIN]); refresh_f6(c, MID, MID, LOW, moved[MID])
     MV = vbuf(c, MAIN)
+    # 3c. faces touching the moved intake corners: fresh normal + plane point (sh_renormal leaves the mouth
+    #     faces alone), keeping the stored facing
+    ivs = {i for i, v in orig.items() if tuple(v) in INTAKE}
+    for f in faces:
+        o = f['o']
+        if c[o] != 0xFC or not ivs & set(f['idx']) or o in INTAKE_TOPS: continue
+        F = parse_face(c, o); fl = F['fl']
+        nrm, pt = normal_point([tuple(MV[i]) for i in F['idx']], fl)
+        old = struct.unpack_from('<3h', c, o + 5)
+        if sum(a * b for a, b in zip(nrm, old)) < 0: nrm = [-v for v in nrm]
+        struct.pack_into('<3h', c, o + 5, *nrm)
+        struct.pack_into('<3b' if fl & 0x200 else '<3h', c, o + 11, *pt)
+    # 3d. the intake top covers (textured, dark) now slope down to the chine and show: plain grey flat faces
+    for o in INTAKE_TOPS:
+        F = parse_face(c, o); assert F['fl'] == 0x7EE and any(tuple(orig[i]) in INTAKE for i in F['idx']), hex(o)
+        P = [(MV[i][0], MV[i][2], MV[i][1]) for i in F['idx']]
+        b = face_rec(P, F['idx'], GREY)
+        b += b'\x38' + struct.pack('<h', F['end'] - (o + len(b) + 3))
+        assert len(b) <= F['end'] - o
+        c[o:F['end']] = b + b'\x1e' * (F['end'] - o - len(b))
 
     # 4. EOTS on the chin face (bottom quad fwd 66..79)
     chin = next(f for f in faces if (f['col'] & 0xFF) == 153 and sorted(MV[i][1] for i in f['idx'])[0] >= 66)
@@ -359,7 +459,7 @@ def build(src_bytes, grow=0x3000, pic=None):
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk))
 
     # 5. rounded dorsal hump replacing the flat top
-    out = add_hump(out)
+    out = add_hump(out, orig)
     if pic is not None:
         import f35_bay_ab as BA
         import f35_gear as FG
