@@ -230,39 +230,82 @@ def add_gear(d, pb):
     return out
 
 
-# --- main-gear draw order (ATF_5) -------------------------------------------------------------------------------
+# --- main-gear (and gear-door) draw order (ATF_5, doors ATF_8) ---------------------------------------------------
 # Stock chain: F0 0x2E10 (gearDown? pitch L -> C4 0x2E40) -> C4 L -> F0 0x2E5D (pitch R -> C4 0x2E90) -> C4 R ->
-# 0x2EAD.  L is always drawn before R, so from the left the right gear shows through the left one (Kuoyi, ATF_4).
-# New: both C4s are copied (each + 1E) into the dead bytes of old part 0x30AC after its trampoline, the two F0s write
-# their pitch into the copies, the L F0 goes straight on to the R F0, and the R F0 continues at a stub
-#   06 node on x = 0 (eye x >= 0: L then R, else R then L) ; 38 -> 0x2EAD
-ORDER_F0 = {'L': (0x2E10, 0x2E40, 0x2E5D), 'R': (0x2E5D, 0x2E90, None)}   # F0, its C4, new push (None = stub)
-ORDER_AT, ORDER_END, ORDER_CONT = 0x30BC, 0x310A, 0x2EAD
+# 0x2EAD.  L is always drawn before R, so from the left the right gear showed through the left one (Kuoyi, ATF_4).
+# The big main-gear doors are drawn the same way from the wing branches (F0 0x2256 -> C4 0x2289 R door,
+# F0 0x2C59 -> C4 0x2C89 L door) and showed through the fuselage (Kuoyi, ATF_7).
+# New, in the dead bytes of old part 0x3117 after its trampoline:
+#   C4 copies (+1E) of L gear, R gear, L door, R door; the gear F0s write their pitch into the gear copies; the door
+#   F0s just continue (doors no longer drawn there).  The R gear F0 continues at DOORF0 (x86: door pitch = the same
+#   side's gear pitch, both are +-gearPos/2), which continues at STUB:
+#     06 x = 0:  A = LSUB, B = RSUB ; 38 -> 0x2EAD
+#     LSUB: 06 x = -14: A = L door, B = L gear ; 1E      RSUB: 06 x = 15: A = R gear, B = R door ; 1E
+#   i.e. far to near along x from either side.
+ORDER_AT, ORDER_END, ORDER_CONT = 0x3124, 0x31D8, 0x2EAD
+GEAR_F0 = {'L': (0x2E10, 0x2E40, 0x2E5D), 'R': (0x2E5D, 0x2E90, None)}   # F0, its C4, new push (None = DOORF0)
+DOOR_F0 = {'L': (0x2C59, 0x2C89, 0x2CA6), 'R': (0x2256, 0x2289, 0x22A6)}  # F0, its C4, continue address
 
 
 def gear_order(d):
+    import keystone
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
     va = code['va']
-    assert c[OLD['R']:OLD['R'] + 3] == b'\xf0\x00\x68'
-    CL, CR = ORDER_AT, ORDER_AT + 17
-    STUB = ORDER_AT + 34
-    copies = {'L': CL, 'R': CR}
-    for side, (f0, c4at, nxt) in ORDER_F0.items():
-        assert c[c4at] == 0xC4 and c[f0] == 0xF0
-        tgt = c4at + 16 + struct.unpack_from('<h', c, c4at + 14)[0]
-        cp = copies[side]
-        c[cp:cp + 16] = c[c4at:c4at + 14] + struct.pack('<h', tgt - (cp + 16)); c[cp + 16] = 0x1E
-        # call next; pop ebx; add ebx, imm32 (ebx = C4 + 2)
+    assert c[OLD['L']:OLD['L'] + 3] == b'\xf0\x00\x68' and c[OLD['L'] + 12] == 0xC3
+    at = {}; p = ORDER_AT
+    for k in ('GL', 'GR', 'DL', 'DR'): at[k] = p; p += 17
+    at['STUB'] = p; p += 21
+    at['LSUB'] = p; p += 19
+    at['RSUB'] = p; p += 19
+    at['DOORF0'] = p
+
+    def copy_c4(src, dst):
+        tgt = src + 16 + struct.unpack_from('<h', c, src + 14)[0]
+        c[dst:dst + 16] = c[src:src + 14] + struct.pack('<h', tgt - (dst + 16)); c[dst + 16] = 0x1E
+
+    def f0_parts(f0, c4at):
         k = bytes(c[f0:c4at]).find(b'\x5b\x81\xc3'); assert k > 0
-        call_end = f0 + k                                   # address the call pushed (= pop ebx target)
-        assert struct.unpack_from('<i', c, f0 + k + 3)[0] == c4at + 2 - call_end
-        struct.pack_into('<i', c, f0 + k + 3, cp + 2 - call_end)
-        p = bytes(c[f0:c4at]).find(b'\x68' + struct.pack('<I', va + c4at)); assert p > 0
-        struct.pack_into('<I', c, f0 + p + 1, va + (nxt if nxt is not None else STUB))
-    st = node(STUB, (16384, 0, 0), (0, 0, 0), CL, CR)
-    st += b'\x38' + struct.pack('<h', ORDER_CONT - (STUB + 18 + 3))
-    c[STUB:STUB + len(st)] = st
-    assert STUB + len(st) <= ORDER_END
+        q = bytes(c[f0:c4at]).find(b'\x68' + struct.pack('<I', va + c4at)); assert q > 0
+        return f0 + k, f0 + q + 1                       # pop ebx address (= call return), push imm field
+    for side, (f0, c4at, nxt) in GEAR_F0.items():
+        assert c[c4at] == 0xC4 and c[f0] == 0xF0
+        g = at['G' + side]; copy_c4(c4at, g)
+        pop, imm = f0_parts(f0, c4at)
+        assert struct.unpack_from('<i', c, pop + 3)[0] == c4at + 2 - pop
+        struct.pack_into('<i', c, pop + 3, g + 2 - pop)
+        struct.pack_into('<I', c, imm, va + (nxt if nxt is not None else at['DOORF0']))
+        if side == 'R': thunk_imm = imm + 5             # the F0's `push thunk` imm32 (has a reloc)
+    assert c[thunk_imm - 1] == 0x68
+    for side, (f0, c4at, cont) in DOOR_F0.items():
+        assert c[c4at] == 0xC4 and c[f0] == 0xF0
+        copy_c4(c4at, at['D' + side])
+        pop, imm = f0_parts(f0, c4at)
+        struct.pack_into('<I', c, imm, va + cont)       # door no longer drawn here
+    nd = lambda o, x, A, B: node(o, (16384, 0, 0), (-x, 0, 0), A, B)
+    o = at['STUB']; c[o:o + 21] = nd(o, 0, at['LSUB'], at['RSUB']) + b'\x38' + struct.pack('<h', ORDER_CONT - (o + 21))
+    o = at['LSUB']; c[o:o + 19] = nd(o, -14, at['DL'], at['GL']) + b'\x1e'
+    o = at['RSUB']; c[o:o + 19] = nd(o, 15, at['GR'], at['DR']) + b'\x1e'
+    o = at['DOORF0']
+    def src(nxt):
+        r = lambda k: f'{k} - {nxt}'
+        return f"""
+            call nx
+        nx:
+            pop ebx
+            mov ax, word ptr [ebx + {at['GL'] + 12 - nxt}]
+            mov word ptr [ebx + {at['DL'] + 12 - nxt}], ax
+            mov ax, word ptr [ebx + {at['GR'] + 12 - nxt}]
+            mov word ptr [ebx + {at['DR'] + 12 - nxt}], ax
+            lea eax, [ebx + {at['STUB'] - nxt}]
+            push eax
+            push dword ptr [ebx + {thunk_imm - nxt}]
+            ret
+        """
+    ks = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
+    nxt = o + 2 + 5
+    b = b'\xf0\x00' + bytes(ks.asm(src(nxt), va + o + 2)[0])
+    assert b[2] == 0xE8 and o + len(b) <= ORDER_END
+    c[o:o + len(b)] = b
     out = bytearray(d); out[code['ro']:code['ro'] + code['vs']] = c
     return bytes(out)
