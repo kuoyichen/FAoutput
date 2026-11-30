@@ -155,6 +155,19 @@ function parseSH(u8){
     let uv = null; if (fl & 4){ uv = []; for (let k = 0; k < n; k++){ if (fl & 0x100){ uv.push([c[p], c[p+1]]); p += 2; } else { uv.push([cv.getUint16(p, true), cv.getUint16(p+2, true)]); p += 4; } } }
     idx.uv = uv; idx.col = c[t+3]; idx.fl = fl; f.push(idx); return p;
   };
+  // F0 far jumps `F0 00 68 <VA> 68 <thunk> C3` (f22_camo.py, f22_stab.py): a face that grew (UVs, an extra corner) was moved
+  // to an appended block of F6 shades + FC faces, which jumps back the same way; draw those faces in the main LOD.
+  for (let o = main.e; o < mainEnd - 13; o++){
+    if (c[o] !== 0xF0 || c[o+1] !== 0 || c[o+2] !== 0x68 || c[o+7] !== 0x68 || c[o+12] !== 0xC3) continue;
+    let t = cv.getUint32(o+3, true) - 0x1000; if (t < mainEnd || t >= L - 8) continue;
+    for (let g = 0; g < 64 && t < L - 8; g++){
+      if (c[t] === 0xF6) t += 7;
+      else if (c[t] === 0xFC){ const fl = cv.getUint16(t+1, true); if (fl & 0xF000 || !FACE_OPS.has(fl & 0xFF)) break; const n0 = f.length; t = faceAt(t);
+        const idx = f[f.length-1]; if (idx.some(i => i >= main.n || !v[i]) || new Set(idx).size < idx.length) f.length = n0; }
+      else break;
+    }
+    o += 12;
+  }
   // C4 00 x up fwd hdg pitch roll rel16 inside a hooked block (f18g_growler.py): draw the part at an offset (rotation 0).
   // Each placement gets its own vertex slots, so one shared part can be drawn several times.
   const placePart = (t, pos) => {
