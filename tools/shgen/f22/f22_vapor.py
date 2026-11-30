@@ -29,9 +29,9 @@ CEN = (24, 2, 10)                   # cloud centre (x, up, fwd), right side; sma
 # sheets (right side, world x, up, fwd): corners in texture order (u0v0, u1v0, u1v1, u0v1), texture size
 SHEETS = {
     'H': ([(11, 5, 40), (39, 5, 40), (39, 5, -20), (11, 5, -20)], (28, 34)),    # top view: u = x out, v = aft
-    'L': ([(23, 14, 38), (23, 14, -18), (23, 0, -18), (23, 0, 38)], (34, 14)),  # side view: u = aft, v = down
-    'T1': ([(11, 14, 22), (39, 14, 22), (39, 0, 22), (11, 0, 22)], (28, 14)),   # front view at fwd 22
-    'T2': ([(11, 14, 2), (39, 14, 2), (39, 0, 2), (11, 0, 2)], (28, 14)),       # and at fwd 2
+    'L': ([(23, 18, 40), (23, 18, -20), (23, 0, -20), (23, 0, 40)], (34, 14)),  # side view: u = aft, v = down
+    'T1': ([(11, 18, 22), (39, 18, 22), (39, 0, 22), (11, 0, 22)], (28, 14)),   # front view at fwd 22
+    'T2': ([(11, 18, 2), (39, 18, 2), (39, 0, 2), (11, 0, 2)], (28, 14)),       # and at fwd 2
 }
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
@@ -39,21 +39,23 @@ BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 def density(name, s, t, rnd):
     """0..1 cloud density at texture coords s, t in 0..1 (s = u, t = v) for one sheet: a soft lumpy blob whose
     edge is pushed in and out by random puffs, so the outline is ragged like the photo, not a rectangle."""
-    if name == 'H':            # top view: blob over the root and LEX, edge sweeping back like the wing LE
-        cs, ct, rs, rt = 0.36 - 0.12 * t, 0.42, 0.30, 0.44
-        r = math.hypot((s - cs) / rs, (t - ct) / rt)
-    elif name == 'L':          # side view: a pillow sitting on the wing, tallest a third of the way back
+    # Kuoyi 2026-11-30: thin at the LEX / wing-root tip, widening and rising towards the tail
+    if name == 'H':            # top view: a wedge from a point at the root tip, fanning out aft
+        x, f = s, t                                         # f = 0 at fwd 40, 1 at fwd -20
+        w = 0.03 + 0.52 * f
+        r = max(abs(x - (0.12 + 0.36 * f)) / w, abs(f - 0.5) / 0.52)
+    elif name == 'L':          # side view: a horn from the tip, growing taller aft
         f, h = s, 1 - t
-        top = 0.30 + 0.65 * math.exp(-((f - 0.40) / 0.30) ** 2)
-        r = max(abs(f - 0.42) / 0.46, h / max(top, 0.05))
-    else:                      # front view: a mound over the root
+        top = 0.04 + 0.90 * f ** 1.1
+        r = max(h / top, abs(f - 0.5) / 0.52)
+    else:                      # cross sections: small forward (T1, fwd 22), big aft (T2, fwd 2)
         x, h = s, 1 - t
-        top = 0.90 * math.exp(-((x - 0.42) / 0.30) ** 2)
-        r = max(abs(x - 0.42) / 0.40, h / max(top, 0.05))
+        cx, hw, top = (0.20, 0.16, 0.28) if name == 'T1' else (0.34, 0.34, 0.60)
+        r = max(abs(x - cx) / hw, h / top)
     puff = 0
     for (pu, pv, pr, pa) in rnd:
         puff += pa * math.exp(-((s - pu) ** 2 + (t - pv) ** 2) / pr ** 2)
-    return max(0.0, min(1.0, (1 - r) * 2.0 + (puff - 0.45) * 0.9))
+    return max(0.0, min(1.0, (1 - r) * 2.6 + (puff - 0.30) * 0.9))
 
 
 def frames(name, w, h, k):
