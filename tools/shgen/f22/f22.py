@@ -7,7 +7,7 @@ Usage (sources = the factory files kept in tools/shgen/f22/stock/; SH/ and PIC/ 
 import os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
-import f22_outline, f22_gear, f22_ab, f22_stores, f22_camo, f22_vapor, f22_badge, f22_stab
+import f22_outline, f22_gear, f22_ab, f22_stores, f22_camo, f22_vapor, f22_badge, f22_stab, f22_wingtip
 from f18g_growler import grow_vas
 from sh_subdivide import pe_sections
 
@@ -17,6 +17,7 @@ GROW = 0x3000
 def build(src, pb, camo=True, vapor='cloud', badge=True):
     tmp = tempfile.mktemp(suffix='.SH')
     f22_outline.main(src, tmp); d = open(tmp, 'rb').read(); os.remove(tmp)
+    d = f22_wingtip.wingtip(d)                         # clipped aft wingtip + flaperon TE on the cut (F22_20 / ATF_14)
     d = grow_vas(d, GROW)
     d = f22_gear.add_gear(d, pb)
     d = f22_ab.add_ab(d, pb)
