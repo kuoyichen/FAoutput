@@ -46,7 +46,7 @@ def build(src, pb, camo=True, vapor='cloud'):
 if __name__ == '__main__':
     src, psrc, dst, pdst = sys.argv[1:5]
     pb = bytearray(open(psrc, 'rb').read())
-    vap = next((a.split('=')[1] for a in sys.argv if a.startswith('--vapor=')), 'cloud')
+    vap = next((a.split('=')[1] for a in sys.argv if a.startswith('--vapor=')), 'clear5')
     out = build(src, pb, camo='--nocamo' not in sys.argv, vapor=None if vap == 'none' else vap)
     open(dst, 'wb').write(out); open(pdst, 'wb').write(pb)
     print('wrote', dst, len(out))
