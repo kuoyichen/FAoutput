@@ -23,6 +23,7 @@ from bsp import Face, Obj, Order
 from sh_subdivide import parse_face, insert_blocks
 
 SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
+PACK = True                     # F35A_34: lay the new tree into the old tree's dead bytes (pack_holes)
 NMAIN = 316
 FREE_SLOTS = list(range(684, 800)) + list(range(832, 900)) + list(range(316, 460))   # 368..387 = the old flap parts (hooked)
 GEAR_LEGS = [(0x33D3, 0x3420), (0x3420, 0x3470), (0x3470, 0x34CC)]       # [start, old join) per leg
@@ -234,6 +235,117 @@ def collect(c, model):
     return faces, f6, calls, vt
 
 
+def dead_spans(c, model, units, keep=()):
+    """Bytes reached only by walking the old painter tree from `model` (units [s,e) are skipped, not marked)."""
+    h = lambda p: struct.unpack_from('<h', c, p)[0]
+    unit_at = dict(units); mark = bytearray(len(c)); seen = set()
+    def m(a, b):
+        for i in range(a, b): mark[i] = 1
+    def seq(p, depth=0):
+        assert depth < 80
+        while True:
+            if p in seen: return
+            seen.add(p)
+            op = c[p]
+            if op == 0 and c[p + 1] == 0: m(p, p + 2); return
+            if op == 0x1E: m(p, p + 1); return
+            if p in unit_at: p = unit_at[p]; continue
+            if op == 0x82 and c[p + 1] == 0:
+                n = struct.unpack_from('<H', c, p + 2)[0]; m(p, p + 6 + 6 * n); p += 6 + 6 * n
+            elif op == 0xF6: m(p, p + 7); p += 7
+            elif op == 0xFC:
+                e = parse_face(c, p)['end']; m(p, e); p = e
+            elif op == 0x06 and c[p + 1] == 0:
+                m(p, p + 18); seq(p + 16 + h(p + 14), depth + 1); seq(p + 18 + h(p + 16), depth + 1); p += 18
+            elif op in (0x0C, 0x0E, 0x10) and c[p + 1] == 0:
+                m(p, p + 14); seq(p + 12 + h(p + 10), depth + 1); seq(p + 14 + h(p + 12), depth + 1); p += 14
+            elif op == 0x6C and c[p + 1] == 0:
+                m(p, p + 10); seq(p + 8 + h(p + 6), depth + 1); seq(p + 10 + h(p + 8), depth + 1); p += 10
+            elif op == 0x12 and c[p + 1] == 0:
+                m(p, p + 4); tgt = p + 4 + h(p + 2)
+                if c[tgt] != 0xF0: seq(tgt, depth + 1)
+                p += 4
+            elif op == 0x38:
+                m(p, p + 3); q = p + 3 + h(p + 1)
+                if p + 3 < q < p + 80 and all(x == 0x1E for x in c[p + 3:q]): m(p + 3, q)
+                p = q
+            elif op == 0x48 and c[p + 1] == 0: m(p, p + 4); p = p + 4 + h(p + 2)
+            elif op in (0xD0, 0xE0) and c[p + 1] == 0: m(p, p + 4); p += 4
+            elif op == 0xE2 and c[p + 1] == 0: m(p, p + 16); p += 16
+            else: raise RuntimeError(f'op {op:#x} at {p:#x}')
+    seq(model)
+    for s, e in list(units) + list(keep):
+        for i in range(s, e): mark[i] = 0
+    spans = []; i = 0
+    while i < len(c):
+        if mark[i]:
+            j = i
+            while j < len(c) and mark[j]: j += 1
+            spans.append((i, j)); i = j
+        else: i += 1
+    return spans
+
+def pack_holes(out, tail, holes, log=print):
+    """F35A_34: lay the linear tree block `out` (built for address `tail`: header, `38` skip, trampolines, tree)
+    into the dead holes of the old tree instead of appending it.  The block is cut into ops; each rel16 is kept as a
+    reference to an op (or, for a trampoline, to its absolute target) and refilled at the new addresses.  A `38`
+    link joins two holes where the flow falls through.  What does not fit goes back to the tail.
+    Returns (patches [(addr, bytes)], entry address, tail bytes)."""
+    h = lambda p: struct.unpack_from('<h', out, p)[0]
+    items = []                                     # [offset, size, refs [(at, base, target), ...], falls through]
+    p = 0
+    while out[p] in (0x82, 0xF6):
+        n = 6 + 6 * struct.unpack_from('<H', out, p + 2)[0] if out[p] == 0x82 else 7
+        items.append([p, n, [], True]); p += n
+    assert out[p] == 0x38; tr0 = p + 3; tr1 = tr0 + h(p + 1)
+    hdr_end = p; tramps = []
+    for q in range(tr0, tr1, 3):
+        tramps.append([q, 3, [(1, 3, ('abs', tail + q + 3 + h(q + 1)))], False])
+    p = tr1
+    while p < len(out):
+        op = out[p]
+        if op == 0x06: items.append([p, 18, [(14, 16, p + 16 + h(p + 14)), (16, 18, p + 18 + h(p + 16))], True]); p += 18
+        elif op == 0x38: items.append([p, 3, [(1, 3, p + 3 + h(p + 1))], False]); p += 3
+        elif op == 0x12: items.append([p, 4, [(2, 4, p + 4 + h(p + 2))], True]); p += 4
+        elif op == 0x00: items.append([p, 2, [], False]); p += 2
+        elif op == 0xFC: e = parse_face(out, p)['end']; items.append([p, e - p, [], True]); p = e
+        else: raise RuntimeError(f'pack: op {op:#x} at block +{p:#x}')
+    assert p == len(out)
+    stream = tramps + items                        # trampolines first: they go into the first (highest) hole
+    addr = {}; holes = sorted(holes, key=lambda ab: -ab[0]); hi = 0; cur = holes[0][0] if holes else None
+    links = []; rest = []
+    for k, it in enumerate(stream):
+        n = it[1]; last = k == len(stream) - 1
+        while cur is not None:
+            room = holes[hi][1] - cur
+            if n + (0 if last else 3) <= room: break
+            hi += 1; nxt = holes[hi][0] if hi < len(holes) else None
+            if k and stream[k - 1][3] and it is not items[0]:
+                links.append((cur, nxt))                       # flow continues in the next hole (or the tail)
+            cur = nxt
+        if cur is None: rest.append(it); continue
+        addr[it[0]] = cur; cur += n
+    tb = bytearray()
+    for it in rest: addr[it[0]] = tail + len(tb); tb += out[it[0]:it[0] + it[1]]
+    patches = []
+    for it in stream:
+        a = addr[it[0]]; b = bytearray(out[it[0]:it[0] + it[1]])
+        for off, base, tgt in it[2]:
+            t = tgt[1] if isinstance(tgt, tuple) else addr[tgt]
+            assert -32768 <= t - (a + base) <= 32767, ('rel16 out of range', hex(a), hex(t))
+            struct.pack_into('<h', b, off, t - (a + base))
+        if a >= tail: tb[a - tail:a - tail + len(b)] = b
+        else: patches.append((a, bytes(b)))
+    for at, nxt in links:
+        t = nxt if nxt is not None else tail
+        patches.append((at, b'\x38' + struct.pack('<h', t - (at + 3))))
+        assert -32768 <= t - (at + 3) <= 32767
+    free = sum(b - a for a, b in holes) - sum(len(b) for a, b in patches)
+    log(f'pack: {len(stream) - len(rest)} of {len(stream)} ops in {len(holes)} holes, {len(links)} links, '
+        f'{len(tb)} bytes left for the tail, {free} hole bytes still free')
+    return patches, addr[items[0][0]], bytes(tb)
+
+
 def add_order(d, boxes, code_of, log=print, extra=()):
     """boxes: {('unit'|'call', address): (lo, hi)} in file order (x, fwd, up).  extra: more ('call', address)
     objects that the old tree does not reach (the stores, f35_stores.py).  Returns the new file."""
@@ -246,6 +358,8 @@ def add_order(d, boxes, code_of, log=print, extra=()):
     model = ab + 20
     assert c[ab] == 0x06 and c[model] == 0x6C, (hex(ab), hex(c[model]))
     faces, f6, calls, vt = collect(c, model)
+    keep = [(e, e + 2) for s, e in FLAP_UNITS] + [(GEAR_END, GEAR_END + 2), (model, model + 12)]
+    holes = [(a, b) for a, b in dead_spans(c, model, GEAR_LEGS + FLAP_UNITS, keep) if b - a >= 8] if PACK else []
     calls += [k for k in extra if k not in calls]
     if FACE_HOOK is not None: faces = [G for G in map(FACE_HOOK, faces) if G is not None]
     if EXTRA_FACES:                     # new flat faces on existing points (their slots, so F6 shading is shared)
@@ -412,6 +526,11 @@ def add_order(d, boxes, code_of, log=print, extra=()):
     for o, a in fix:
         struct.pack_into('<h', out, o + 2, (tramp0 + 3 * targets.index(a)) - (o + 4))
     # root: MODEL (the old 6C, 10 bytes + 00 00) -> call the new tree
-    c[model:model + 12] = struct.pack('<BBh', 0x12, 0, tail - (model + 4)) + b'\x00\x00' + b'\x1e' * 6
     log(f'order: tree {len(out)} bytes')
+    entry = tail
+    if holes:                                   # F35A_34: the old tree's dead bytes take the new tree
+        for a, b in holes: c[a:b] = b'\x1e' * (b - a)
+        patches, entry, out = pack_holes(out, tail, holes, log)
+        for a, b in patches: c[a:a + len(b)] = b
+    c[model:model + 12] = struct.pack('<BBh', 0x12, 0, entry - (model + 4)) + b'\x00\x00' + b'\x1e' * 6
     return insert_blocks(d, pe, secs, code, c, tail, bytes(out))
