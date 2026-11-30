@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """F-22 production build: outline (f22_outline) -> grow CODE -> 3D gear (f22_gear) -> AB flame (f22_ab) -> underwing stores (f22_stores).
-Usage: python3 f22.py F22.SH _F22.PIC out.SH out.PIC
+Usage: python3 f22.py ATF.SH _ATF.PIC out.SH out.PIC            (game F-22: + top camouflage)
+       python3 f22.py F22.SH _F22.PIC out.SH out.PIC --nocamo   (stock black/white F22.SH, same shape)
 """
 import os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -12,7 +13,7 @@ from sh_subdivide import pe_sections
 GROW = 0x3000
 
 
-def build(src, pb):
+def build(src, pb, camo=True):
     tmp = tempfile.mktemp(suffix='.SH')
     f22_outline.main(src, tmp); d = open(tmp, 'rb').read(); os.remove(tmp)
     d = grow_vas(d, GROW)
@@ -20,7 +21,8 @@ def build(src, pb):
     d = f22_ab.add_ab(d, pb)
     d = f22_stores.make(d)
     d = f22_gear.gear_order(d)
-    d = f22_camo.camo(grow_vas(d, 0x1000), pb)        # camo block (~3.8 KB) needs more CODE VA room
+    if camo:                                           # ATF only; F22.SH keeps its stock black/white scheme
+        d = f22_camo.camo(grow_vas(d, 0x1000), pb)    # camo block (~3.8 KB) needs more CODE VA room
     pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
@@ -31,6 +33,6 @@ def build(src, pb):
 if __name__ == '__main__':
     src, psrc, dst, pdst = sys.argv[1:5]
     pb = bytearray(open(psrc, 'rb').read())
-    out = build(src, pb)
+    out = build(src, pb, camo='--nocamo' not in sys.argv)
     open(dst, 'wb').write(out); open(pdst, 'wb').write(pb)
     print('wrote', dst, len(out))
