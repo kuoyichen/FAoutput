@@ -185,8 +185,15 @@ HUMP12 = {(-17, -2, 28): (-17, -4, 28), (-2, 4, 28): (-2, 5, 28), (3, 4, 28): (3
           (-4, 0, -26): (-6, 0, -26), (5, 0, -26): (6, 0, -26), (-4, 0, -37): (-5, 0, -37), (5, 3, -49): (5, 0, -49)}
 
 
+# F35A_18 = Kuoyi's 3rd hand edit (on _17): ridge 1 lower (RIDGE) and the intake lip bottom corners wider
+KUOYI18 = {(14, 47, -6): (17, 47, -6), (-13, 47, -6): (-15, 47, -6)}
+
+
+HUMP12.update({(14, -6, 47): (17, -6, 47), (-13, -6, 47): (-15, -6, 47)})     # F35A_18 root front = moved lip corner
+
+
 def main_override(x, fwd, up):
-    for D in (KUOYI10, KUOYI12):
+    for D in (KUOYI10, KUOYI12, KUOYI18):
         if (x, fwd, up) in D: x, fwd, up = D[(x, fwd, up)]
     return x, fwd, up
 
@@ -293,21 +300,22 @@ CORE_R = {28: 6.5, 20: 6.5, 9: 6.5, -9: 6.0, -26: 5.5, -37: 5.0, -49: 4.0}
 # F35A_17 (Kuoyi on _16: "the back has an obvious flat plane; make the centre the top, one line, then go down
 # gently as a hill"): ridge line on the centreline at RIDGE[f], each side falls as (1-t)^2 (1 + 1.4 t) of the
 # ridge-to-edge drop (t = 0 at the ridge, 1 at the blend edge): a crease on top, convex flanks, tangent to the wing
-RIDGE = {28: 6, 20: 6, 9: 5, -9: 5, -26: 4, -37: 4, -49: 3}
+RIDGE = {28: 5, 20: 5, 9: 4, -9: 4, -26: 3, -37: 3, -49: 3}   # F35A_18: Kuoyi lowered the ridge by 1
 RIDGE_T = (0.24, 0.5, 0.76)
+RIDGE_FLANK = {28: 6, 20: 6, 9: 5, -9: 5, -26: 4, -37: 4, -49: 3}
 RIDGE_X = 1                          # the centreline (canopy peak (1, 7, 44); the body runs x -13..14)
 
 
 def back_row(L, R, f):
     L, R = HUMP12.get(L, L), HUMP12.get(R, R)
-    xc = RIDGE_X; H = RIDGE[f]
+    xc = RIDGE_X; H = RIDGE_FLANK[f]        # flanks as on F35A_17; Kuoyi lowered only the ridge point
     def half(E, sg):
         w = abs(E[0] - xc); out = []
         for t in RIDGE_T[::-1]:
             g = (1 - t) ** 2 * (1 + 1.4 * t)
             out.append((round(xc + sg * t * w), round(E[1] + (H - E[1]) * g), f))
         return out
-    row = [L] + half(L, -1) + [(xc, H, f)] + half(R, 1)[::-1] + [R]
+    row = [L] + half(L, -1) + [(xc, RIDGE[f], f)] + half(R, 1)[::-1] + [R]
     out = []
     for p in row:
         if not out or p != out[-1]: out.append(p)
@@ -345,10 +353,32 @@ def poly_dir(P):
 
 # ---- F35A_6 back texture (Kuoyi 2026-11-29 "機背要有紋理"): plan-view panel texture in new PIC rows
 TEX_S = 1.5                          # pixels per SH unit
-TEX_X, TEX_F = (-57, 57), (-62, 50)  # x and fwd range covered (F35A_9: the whole wing, one texture)
+TEX_X, TEX_F = (-57, 57), (-70, 50)  # x and fwd range covered (F35A_9: the whole wing; F35A_19: + tailplanes)
+TEX_CX = 0.5                         # body centre of the plan pattern
+FIN_U0, FIN_F, FIN_UP, FIN_S = 176, (-70, -36), (-3, 20), 2.0   # fin side-view texture (u, fwd range, up range, px/unit)
+EDGE_PX = 159                        # near-black edge lines
 TEX_U0 = 0
 BODY_PX, LINE_PX, DARK_PX = 156, 157, 158
 TEX_V0 = None                        # first new PIC row (set by grow_pic)
+
+
+def face_hook(F):
+    """F35A_19 texture pass over the main-LOD faces (file frame x, fwd, up): drop the wing roundel decals (Kuoyi:
+    "the strange texture on the left wing"), give the tailplane tops the plan-view texture and the fins the
+    side-view one (edge lines)"""
+    P = F['P']; xs = [p[0] for p in P]; fs = [p[1] for p in P]; us = [p[2] for p in P]; col = F['col'] & 0xFF
+    if F['fl'] & 4 and col == 0 and min(abs(x) for x in xs) >= 29 and max(us) <= -4: return None
+    if col == 0 or not F['nrm']: return F
+    nx, nu, nf = F['nrm']
+    if max(fs) <= -40 and all(u == -6 for u in us) and min(abs(x) for x in xs) >= 12 and nu > 0.9 * 32767:
+        return dict(F, fl=(F['fl'] | 4) & ~0x100, uv=[tex_uv(x, f) for x, f, u in P])
+    if max(fs) <= -36 and max(us) >= 15 and abs(nx) > 0.8 * 32767:
+        return dict(F, fl=(F['fl'] | 4) & ~0x100, uv=[fin_uv(f, u) for x, f, u in P])
+    return F
+
+
+def fin_uv(fwd, up):
+    return (int(round(FIN_U0 + (fwd - FIN_F[0]) * FIN_S)), int(round(TEX_V0 + (FIN_UP[1] - up) * FIN_S)))
 
 
 def tex_uv(x, fwd):
@@ -385,29 +415,61 @@ def back_texture(pb):
     T = pic_rows(pb); h, w = T.shape
     W = int((TEX_X[1] - TEX_X[0]) * TEX_S) + 2; H = int((TEX_F[1] - TEX_F[0]) * TEX_S) + 2
     TEX_V0 = h
+    W = FIN_U0 - TEX_U0 + int((FIN_F[1] - FIN_F[0]) * FIN_S) + 2
     im = Image.new('L', (W, H), BODY_PX); dr = ImageDraw.Draw(im)
     def P(x, f): return ((x - TEX_X[0]) * TEX_S, (TEX_F[1] - f) * TEX_S)
     def line(pts, k=LINE_PX): dr.line([P(*q) for q in pts], fill=k)
+    # F35A_19 (Kuoyi on _18: "align the back texture with the reference top view; give the wing texture too, black
+    # lines along the wing leading and trailing edges and on the tails, so it is not so plain").  The pattern is
+    # mirrored about the body centre x = TEX_CX (the body runs -13..14) and placed on this model's wing / deck
+    # (the reference's features mapped from its wing root and trailing-edge root onto ours)
+    C = TEX_CX
+    def ln(pts, k=LINE_PX, wd=1): dr.line([P(C + x, f) for x, f in pts], fill=k, width=wd)
+    def hexa(cx, fc, hw, hh, k=LINE_PX):
+        ln([(cx - hw, fc), (cx - hw / 2, fc + hh), (cx + hw / 2, fc + hh), (cx + hw, fc), (cx + hw / 2, fc - hh),
+            (cx - hw / 2, fc - hh), (cx - hw, fc)], k)
+    def inset(pts, d):
+        """polyline (x, fwd) moved d units to its right-hand side (inside for the edges listed below)"""
+        out = []
+        for k, (x, f) in enumerate(pts):
+            ns = []
+            for a, b in ((pts[k - 1], pts[k]) if k else (None, None), (pts[k], pts[k + 1]) if k + 1 < len(pts) else (None, None)):
+                if a is None: continue
+                dx, df = b[0] - a[0], b[1] - a[1]; L = (dx * dx + df * df) ** 0.5
+                ns.append((df / L, -dx / L))
+            nx, nf = sum(n[0] for n in ns) / len(ns), sum(n[1] for n in ns) / len(ns); L = (nx * nx + nf * nf) ** 0.5
+            out.append((x + d * nx / L, f + d * nf / L))
+        return out
     for sx in (1, -1):
-        # F35A_9: no line between body and wing (Kuoyi); only the outer wing has leading/trailing-edge panel lines
-        line([(sx * 33, 6.5), (sx * 50, -6)])
-        line([(sx * 33, -29.5), (sx * 53, -20.5)])
-        # hexagon access panels (two columns)
-        for cx, fs in ((7.5, (22, 14, 6, -2)), (11, (-12, -20))):
-            for fc in fs:
-                hx = [(sx * (cx - 2.5), fc), (sx * (cx - 1.5), fc + 3), (sx * (cx + 1.5), fc + 3),
-                      (sx * (cx + 2.5), fc), (sx * (cx + 1.5), fc - 3), (sx * (cx - 1.5), fc - 3), (sx * (cx - 2.5), fc)]
-                line(hx)
+        m = lambda pts: [(sx * x, f) for x, f in pts]
+        # wing: black band just inside the leading and trailing edges, a thin panel line further in
+        le = [(16, 38), (18, 28), (30, 11), (41, 3), (52, -5), (55, -7)]
+        te = [(55, -21), (41, -27), (30, -32)]
+        for edge, sg in ((le, 1), (te, 1)):
+            e = m(edge); s_ = sg * sx
+            ln(inset(e, s_ * 1.0), EDGE_PX, 2); ln(inset(e, s_ * 3.5), LINE_PX)
+        ln(m([(55, -9), (55, -19)]), EDGE_PX, 2)                                   # tip
+        # tailplanes (plan view)
+        tl = [(13, -41), (33, -51)]; tt = [(33, -59), (13.5, -67.5)]
+        ln(inset(m(tl), sx * 1.0), EDGE_PX, 2); ln(inset(m(tt), sx * 1.0), EDGE_PX, 2)
+        ln(inset(m(tl), sx * 3.0), LINE_PX); ln(m([(33, -51), (33, -59)]), EDGE_PX, 2)
+        # hexagon access panels: two columns of four on the aft deck, a pentagon on each LERX, one on each root
+        for fc in (-8, -14.5, -21, -27.5): hexa(sx * 7.5, fc, 3.6, 3.0)
+        ln(m([(16, 35), (18, 33), (18, 30.5), (14, 30.5), (14, 33), (16, 35)]))
+        hexa(sx * 20, -15, 1.6, 2.6)
         # aft deck: stinger panel lines
-        line([(sx * 5, -36), (sx * 9, -52)])
-        line([(sx * 11, -40), (sx * 12, -55)], DARK_PX)
-    # spine: the raised strip between the intakes behind the cockpit
-    line([(-2.5, 44), (-2.5, -30)]); line([(2.5, 44), (2.5, -30)])
-    line([(-2.5, 36), (2.5, 36)]); line([(-2.5, 10), (2.5, 10)]); line([(-2.5, -30), (2.5, -30)])
-    # refuelling door (USAF boom receptacle behind the cockpit)
-    line([(-1.5, 31), (1.5, 31), (1.5, 26), (-1.5, 26), (-1.5, 31)], DARK_PX)
+        ln(m([(5, -37), (9, -52)])); ln(m([(11, -40), (12, -55)]), DARK_PX)
+    # centre: a stack of hexagon panels behind the canopy (large, medium, small chevron)
+    hexa(0, 30, 4.5, 3.2); hexa(0, 23.5, 3.5, 2.4); ln([(-2.5, 17), (0, 19.5), (2.5, 17), (0, 14.5), (-2.5, 17)])
     # engine bay doors across the aft deck
-    line([(-6, -37), (6, -37)]); line([(-5, -46), (5, -46)])
+    ln([(-6, -37), (6, -37)]); ln([(-5, -46), (5, -46)])
+    # fins: side view (fwd, up) beside the plan view, shared by both fins
+    def FP(f, u): return (FIN_U0 - TEX_U0 + (f - FIN_F[0]) * FIN_S, (FIN_UP[1] - u) * FIN_S)
+    fin = [(-38, -2), (-58, 19), (-68, 19), (-58, -2)]
+    dr.polygon([FP(*q) for q in fin], fill=BODY_PX)
+    def fl(pts, k, wd=1): dr.line([FP(*q) for q in pts], fill=k, width=wd)
+    fl([(-39.2, -1), (-58.6, 17.8)], EDGE_PX, 2); fl([(-58.4, 17.8), (-67, 17.8)], EDGE_PX, 2)
+    fl([(-67.2, 18), (-58.8, -1)], EDGE_PX, 2); fl([(-42, -1), (-59, 15.5)], LINE_PX)
     A = np.full((H, w), 255, np.uint8); A[:, TEX_U0:TEX_U0 + W] = np.array(im)
     write_pic(pb, np.vstack([T, A]))
     print(f'back texture: {W}x{H} px at u {TEX_U0}, v {TEX_V0}; PIC {w}x{h + H}')
@@ -578,7 +640,7 @@ def add_hump(d, orig, textured=False):
         if c[f['o']] != 0xFC or (f['col'] & 0xFF) != 155: continue
         P = [MV[i] for i in f['idx']]
         if not (all(abs(q[0]) >= 9 for q in P) and max(q[2] for q in P) <= -3 and all(-42 <= q[1] <= 58 for q in P)): continue
-        if abs(struct.unpack_from('<h', c, f['o'] + 5)[0]) < 0.85 * 32767: continue
+        if abs(struct.unpack_from("<h", c, f["o"] + 5)[0]) < 0.75 * 32767: continue      # F35A_18 lip corners make one wall lean
         walls.append(f)
     assert len(walls) == 12, [hex(f['o']) for f in walls]
     # F35A_9: the tailplanes and the boom side walls under them were drawn after this block, so from the front they
@@ -948,7 +1010,9 @@ def build(src_bytes, grow=0x6000, pic=None):
         pe, secs, code, c = code_of(out)
         # F35A_7: flame starts at the new nozzle exit (fwd -57, radius ~4), same 52 ft length
         BA.NOZ, BA.TAIL = NOZ_EXIT, NOZ_EXIT - 52
-        BA.FX0, BA.FX1, BA.FU0, BA.FU1, BA.FX, BA.FUP = -3, 4, -7, 1, 0, -3
+        # F35A_19 (Kuoyi: "the flame must be as big as the engine now"): exit ring x -4..5, up -8..2, and the flame
+        # texture is opaque over ~3/4 of its width at the nozzle end, so the sheets are 13-14 wide
+        BA.FX0, BA.FX1, BA.FU0, BA.FU1, BA.FX, BA.FUP = -6, 7, -10, 4, 1, -3
         out = BA.add_ab(out, pic, free_areas(c, pic, [(41, 61)] * 3))
         # 8. 3D gear, spinning wheels, gear doors
         out = add_gear(out, pic)
@@ -963,7 +1027,16 @@ def build(src_bytes, grow=0x6000, pic=None):
                  ('call', bay + 4 + struct.unpack_from('<h', c, bay + 2)[0]): ((-6, 9, -22), (7, 51, -13.5))}
         for (s_, e_), o in zip(FO.FLAP_UNITS, (0x3D1D, 0x3CC8, 0x3DE0, 0x3D8B)):
             boxes[('unit', s_)] = FLAP_BOX[o]
+        FO.FACE_HOOK = face_hook if pic is not None else None
         out = FO.add_order(out, boxes, code_of)
+    # F35A_19 (Kuoyi: "the wingtips must pull white lines"): the CE header's two vapour-trail points (int32 x, up,
+    # fwd * 256 at CODE+0x22 / +0x2E; FA negates the first x) were the Yak's (+-54, 3, -36), now off the wing:
+    # move them to this wing's trailing tips (55, -6, -21) / (-54, -6, -21)
+    out = bytearray(out); pe, secs, code, c2 = code_of(out)
+    assert c2[0x12:0x14] == b'\xce\x00'
+    for off, x in ((0x14 + 0xE, -54), (0x14 + 0x1A, 55)):
+        struct.pack_into('<3i', out, code['ro'] + off, x * 256, -6 * 256, -21 * 256)
+    out = bytes(out)
     pe, secs, code, c2 = code_of(out)
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
