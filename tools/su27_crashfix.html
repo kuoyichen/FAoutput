@@ -230,11 +230,11 @@ footer{max-width:1060px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <p data-lang="en">The same trap is in many FA shapes, factory and home-made. A long thin face with 4 or more corners is all it takes. From now on every SH change gets this check:</p>
   <p data-lang="zh">很多 FA 模型都有同樣的陷阱，原廠的、自製的都有，只要一個 4 個角以上的細長面就夠了。從現在起，每次修改 SH 都要做這個檢查：</p>
   <ul data-lang="en">
-    <li>The <a href="sh_editor.html">SH Editor</a> checks every shape when it opens, before Save and before a GitHub commit. If it finds risky faces it explains the problem and splits them into triangles once you agree. There is also a <b>Crash check</b> button.</li>
+    <li>The <a href="sh_editor.html">SH Editor</a> has a <b>Twisted-face fix on save</b> switch under Save options (off by default). When it is on, Save and GitHub commit look for risky faces, show a reminder, then split them into triangles.</li>
     <li>For scripts: <code>python tools/shgen/sh_crashfix.py X.SH</code> lists the risky faces, <code>sh_crashfix.py X.SH OUT.SH</code> fixes them.</li>
   </ul>
   <ul data-lang="zh">
-    <li><a href="sh_editor.html">SH Editor</a> 開檔、存檔、提交到 GitHub 前都會自動檢查。發現危險的面會跳出視窗說明，你同意後就把它們拆成三角形。工具列上也有「<b>當機檢查</b>」按鈕。</li>
+    <li><a href="sh_editor.html">SH Editor</a> 的存檔選項有「<b>存檔時做扭面修正</b>」開關（預設關閉）。打開後，存檔和提交到 GitHub 時會找出危險的面，先跳提示，再拆成三角形。</li>
     <li>用程式處理：<code>python tools/shgen/sh_crashfix.py X.SH</code> 列出危險的面，<code>sh_crashfix.py X.SH OUT.SH</code> 修正。</li>
   </ul>
 </main>

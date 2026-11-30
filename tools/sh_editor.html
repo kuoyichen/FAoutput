@@ -84,7 +84,6 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
   <button id="save" disabled title="Write the edited SH (Ctrl+S). Opened from a folder: overwrites that file. Otherwise: download.">Save</button>
   <button id="saveAs" disabled title="Save under a new name / download a copy">Save as…</button>
   <button id="ghBtn" disabled title="Write the edited SH to SH/ on GitHub (admin key required)">☁ Commit to GitHub</button>
-  <button id="cfBtn" disabled title="Look for faces that can crash FA at some view angles and split them into triangles">Crash check</button>
   <span class="sep"></span>
   <span id="langSlot"></span>
   <span id="msg"></span>
@@ -146,7 +145,8 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
     </div>
     <div class="box"><h2>Save options</h2>
       <label class="ck" title="Faces whose vertices moved get a new FC normal and plane point when you save"><input type="checkbox" id="optNorm" checked>Recompute normals of edited faces</label><br>
-      <label class="ck" title="Moved vertices get a new F6 vertex normal (Gouraud shading in FA) from the faces around them"><input type="checkbox" id="optF6" checked>Recompute F6 vertex normals</label>
+      <label class="ck" title="Moved vertices get a new F6 vertex normal (Gouraud shading in FA) from the faces around them"><input type="checkbox" id="optF6" checked>Recompute F6 vertex normals</label><br>
+      <label class="ck" title="Off by default. When on, Save and Commit split long thin 4+ corner faces (can crash FA at some view angles) into triangles, after a reminder."><input type="checkbox" id="optCrash">Twisted-face fix on save</label>
       <div class="row" style="color:var(--muted);font-size:11px">Saving only rewrites bytes in place, so the file layout, jumps and relocations stay exactly as they were. New vertex groups (F-14N nose, EA-18G stores, loadout stores, grown CODE) load and save normally.</div>
     </div>
     <div class="box"><h2>Reference images</h2><div id="refs"></div>
@@ -810,8 +810,6 @@ async function openModel(name, u8, opts = {}){
   document.title = name + " · SH Editor";
   rebuild(false); setView("persp"); modelInfo();
   msg(cur.pic ? "" : L(`Texture ${picName} not found: showing face colours`, `找不到貼圖 ${picName}：只顯示面的色號`));
-  $("cfBtn").disabled = false;
-  await crashCheck("open");
 }
 async function readFromDir(name){
   if (!dirHandle) return null;
@@ -869,7 +867,8 @@ view.addEventListener("drop", e => { e.preventDefault(); $("drop").style.display
 // ---------- crash check (tools/sh_crashfix.js, skill/SH_edit_note.MD "Crash check") ----------
 // FA.EXE's flat polygon filler leaks stack on a polygon that turns concave on screen and then jumps into its
 // vertex table. FA rounds vertices to a coarse grid, so a long thin face with 4+ corners can do that at some
-// view angles. Every SH change is checked: on open, before Save and before Commit. The fix asks first.
+// view angles. The fix is a switch (Save options, "Twisted-face fix on save"), OFF by default: only when it is
+// on do Save / Commit look for such faces, and a reminder pops up before the fix is applied. Nothing runs on open.
 const unsaved = () => undoS.length || !!(cur && cur.crashFixed);
 let cfAnswer = null;
 $("cfYes").onclick = () => { $("cfDlg").close(); cfAnswer && cfAnswer(true); };
@@ -884,31 +883,17 @@ function crashScan(bytes){
   } catch(e){ console.warn("crash check:", e); return null; }
 }
 function askCrashFix(r, when){
-  $("cfTitle").textContent = L("This SH can crash FA", "這個 SH 可能讓 FA 當機");
+  $("cfTitle").textContent = L("Twisted-face fix will be applied", "存檔時會做扭面修正");
   $("cfWhy").textContent = L(`${r.risky} face${r.risky > 1 ? "s have" : " has"} 4 or more corners with one corner almost on the line through its neighbours (long thin strips). FA rounds points to a coarse grid, so at some view angles such a face turns concave on screen, FA's polygon filler loses track of its stack and the game crashes (c0000005, often with no clear address).`,
     `有 ${r.risky} 個面有 4 個以上的角，其中一個角幾乎落在相鄰兩角的連線上（細長條）。FA 會把點捨入到粗的格子，某些視角下這種面在螢幕上會變成凹多邊形，FA 的填多邊形程式就會弄亂堆疊，遊戲當掉（c0000005，常常沒有明確位址）。`);
-  $("cfWhat").textContent = L(`Fix: split ${r.fixed} of them into triangles (looks the same, file ${r.from} → ${r.to} bytes${r.left ? `; ${r.left} cannot fit under FA's 65,024-byte SH limit and stay as they are` : ""}). ${when === "save" ? "Fix before saving?" : when === "commit" ? "Fix before committing?" : "Fix now? (you still need to Save)"}`,
-    `修正：把其中 ${r.fixed} 個面拆成三角形（外觀不變，檔案 ${r.from} → ${r.to} 位元組${r.left ? `；另外 ${r.left} 個因 FA 的 SH 上限 65,024 位元組放不下，維持原樣` : ""}）。${when === "save" ? "存檔前先修正嗎？" : when === "commit" ? "提交前先修正嗎？" : "現在修正嗎？（之後還要存檔）"}`);
-  $("cfYes").textContent = L("Fix", "修正"); $("cfNo").textContent = L("Not now", "先不要");
+  $("cfWhat").textContent = L(`Fix: split ${r.fixed} of them into triangles (looks the same, file ${r.from} → ${r.to} bytes${r.left ? `; ${r.left} cannot fit under FA's 65,024-byte SH limit and stay as they are` : ""}). ${when === "commit" ? "The fix is applied to the committed file." : "The fix is applied to the saved file."} (Turn off "Twisted-face fix on save" in Save options to skip it.)`,
+    `修正：把其中 ${r.fixed} 個面拆成三角形（外觀不變，檔案 ${r.from} → ${r.to} 位元組${r.left ? `；另外 ${r.left} 個因 FA 的 SH 上限 65,024 位元組放不下，維持原樣` : ""}）。${when === "commit" ? "提交的檔案會套用這個修正。" : "存檔的檔案會套用這個修正。"}（不想修正請在存檔選項關掉「存檔時做扭面修正」。）`);
+  $("cfYes").textContent = L("Fix and save", "修正並存檔"); $("cfNo").textContent = L("Save without fix", "不修正直接存");
   return new Promise(res => { cfAnswer = v => { cfAnswer = null; res(v); }; $("cfDlg").showModal(); });
 }
-// open / Crash check button: ask, then load the fixed bytes as the new (unsaved) baseline
-async function crashCheck(when){
-  if (!M) return;
-  const r = crashScan(M.u8); if (!r) return;
-  if (!r.risky){ if (when === "button") msg(L("Crash check: no risky faces", "當機檢查：沒有危險的面")); return; }
-  if (!r.fixed){ msg(L(`Crash check: ${r.risky} risky faces, but the file is at FA's size limit so none can be split`, `當機檢查：有 ${r.risky} 個危險的面，但檔案已到 FA 的大小上限，無法拆開`), true); return; }
-  if (unsaved() && undoS.length){ msg(L("Crash check: save or undo your edits first (Save also offers the fix)", "當機檢查：請先存檔或復原修改（存檔時也會提示修正）"), true); return; }
-  if (!await askCrashFix(r, when)){ msg(L(`Crash check: ${r.risky} risky faces left as they are`, `當機檢查：${r.risky} 個危險的面維持原樣`), true); return; }
-  const keep = { lod: $("lod").value }, c0 = cur, keepLo = loadout;
-  M = S.parseModel(r.bytes); cur = { ...c0, crashFixed: (c0.crashFixed || 0) + r.fixed }; M.place({ gear: $("gear").checked });
-  loadPreset("default"); for (const [st, lo] of keepLo) if (loadout.has(st)) loadout.set(st, lo); loadUI();
-  sel.clear(); dirty(); $("lod").value = keep.lod; rebuild(true); modelInfo();
-  msg(L(`Split ${r.fixed} risky faces into triangles${r.left ? ` (${r.left} left: no room)` : ""}. Save to keep it.`, `已把 ${r.fixed} 個危險的面拆成三角形${r.left ? `（${r.left} 個放不下）` : ""}。記得存檔。`));
-}
-$("cfBtn").onclick = () => crashCheck("button");
-// Save / Commit: check the bytes that are about to be written
+// Save / Commit (switch on only): check the bytes that are about to be written
 async function crashGuard(bytes, when = "save"){
+  if (!$("optCrash").checked) return { bytes, fixed: 0 };
   const r = crashScan(bytes);
   if (!r || !r.fixed || !await askCrashFix(r, when)) return { bytes, fixed: 0 };
   return { bytes: r.bytes, fixed: r.fixed };
@@ -1055,7 +1040,7 @@ FAI18N.register({
   "Write the edited SH (Ctrl+S). Opened from a folder: overwrites that file. Otherwise: download.": "寫出編輯後的 SH（Ctrl+S）。從資料夾開的會直接覆寫，否則下載。",
   "Save under a new name / download a copy": "存成新檔名／下載一份",
   "☁ Commit to GitHub": "☁ 提交到 GitHub", "Write the edited SH to SH/ on GitHub (admin key required)": "把修改後的 SH 寫到 GitHub 的 SH/（需要管理金鑰）",
-  "Crash check": "當機檢查", "Look for faces that can crash FA at some view angles and split them into triangles": "找出某些視角會讓 FA 當機的面，並拆成三角形",
+  "Twisted-face fix on save": "存檔時做扭面修正", "Off by default. When on, Save and Commit split long thin 4+ corner faces (can crash FA at some view angles) into triangles, after a reminder.": "預設關閉。打開後，存檔與提交時會先跳提示，再把細長的 4 角以上面（某些視角會讓 FA 當機）拆成三角形。",
   "Commit to GitHub": "提交到 GitHub", "File name": "檔名", "Admin key": "管理金鑰", "Commit message": "提交說明", "Cancel": "取消", "Commit": "提交",
   "Name in SH/ on GitHub, e.g. F14.SH (the game loads F14.SH)": "GitHub 上 SH/ 裡的檔名，例如 F14.SH（遊戲讀的是 F14.SH）",
   "Level of detail": "細節層級", "Textured": "貼圖", "Flat": "單色", "Wireframe": "線框", "Edges": "邊線", "Points": "點", "All parts": "所有零件", "Gear down": "起落架放下",
