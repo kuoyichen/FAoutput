@@ -224,6 +224,18 @@ HOLES24 = [([(-5, -49, 0), (-4, -49, 0), (-2, -49, 1), (0, -49, 2), (1, -49, 3)]
            ([(6, 41, -11), (6, 49, -11), (6, 50, -13)], 155, (1, 0, 0)),
            ([(14, -31, -6), (14, -26, -6), (14, -26, -5)], 155, (1, 0, 0)),
            ([(-13, -31, -6), (-13, -26, -6), (-13, -26, -5)], 155, (-1, 0, 0))]
+# F35A_29 (Kuoyi: "make the frame outside the intake solid"): the intake's outer wall was a thin slanted plate seen
+# edge-on from ahead; close the space under the wing root outboard of it with a solid cheek (front, outer side x 17,
+# bottom up -12, aft end), so the front view is the wide F-35 body.  (x, fwd, up), right side, mirrored below
+CHEEK = [([(17, 47, -6), (10, 48, -12), (17, 47, -12)], 155, (0, 1, 0)),
+         ([(17, 47, -6), (17, 47, -12), (17, 29, -12), (17, 28, -6)], 155, (1, 0, 0)),
+         ([(10, 48, -12), (17, 47, -12), (17, 29, -12), (13, 29, -13)], 153, (0, 0, -1)),
+         ([(17, 28, -6), (17, 29, -12), (13, 29, -13), (14, 28, -6)], 155, (0, -1, 0))]
+CHEEK += [([(-15, 47, -6), (-16, 47, -6), (-16, 47, -12), (-9, 48, -12)], 155, (0, 1, 0)),   # left: body is
+          ([(-16, 47, -6), (-16, 47, -12), (-16, 29, -12), (-16, 28, -6)], 155, (-1, 0, 0)),   # 1 off centre
+          ([(-9, 48, -12), (-16, 47, -12), (-16, 29, -12), (-13, 29, -13)], 153, (0, 0, -1)),
+          ([(-16, 28, -6), (-16, 29, -12), (-13, 29, -13), (-13, 28, -6)], 155, (0, -1, 0))]
+HOLES24 += CHEEK
 
 
 def main_override(x, fwd, up):
@@ -424,13 +436,11 @@ def tex_uv(x, fwd):
     return (int(round(TEX_U0 + (x - TEX_X[0]) * TEX_S)), int(round(TEX_V0 + (TEX_F[1] - fwd) * TEX_S)))
 
 
-# F35A_28 (Kuoyi: "the nozzle needs the F-14/F-18 nozzle texture, not black"; "the intake front looks like an empty
-# frame, fill it in, more like the F-35 front"): the exit face (UV u 207..238, v 2..34) gets the F-14's glowing
-# nozzle disc, and the intake mouth texture (u 0..33, v 11..43, u 0 = outer edge, v 43 = top, shared by both
-# intakes) becomes the grey DSI bump with only a narrow dark slot along the outer lip
+# F35A_28 (Kuoyi: "the nozzle needs the F-14/F-18 nozzle texture, not black"): the exit face (UV u 207..238,
+# v 2..34) gets the F-14's glowing nozzle disc.  (F35A_28 also repainted the intake mouth; F35A_29, Kuoyi: back to
+# the original texture, the outer frame is made solid instead, see CHEEK)
 NOZ_TEX = (207, 2, 239, 35)            # u0, v0, u1, v1 of the exit disc in _F35A.PIC
 F14_GLOW = (46, 27, 80, 61)            # the F-14 nozzle disc in _F14.PIC
-INTAKE_TEX = (0, 11, 34, 44)
 
 
 def nozzle_intake_texture(pb):
@@ -440,18 +450,6 @@ def nozzle_intake_texture(pb):
     g = G[F14_GLOW[1]:F14_GLOW[3], F14_GLOW[0]:F14_GLOW[2]]
     u0, v0, u1, v1 = NOZ_TEX; W, H = u1 - u0, v1 - v0
     T[v0:v1, u0:u1] = g[(np.arange(H) * g.shape[0] // H)[:, None], (np.arange(W) * g.shape[1] // W)[None, :]]
-    u0, v0, u1, v1 = INTAKE_TEX; W, H = u1 - u0, v1 - v0
-    B = np.array([[0, 2], [3, 1]])
-    for v in range(H):
-        for u in range(W):
-            slot = 4 + v * 3 // H                  # dark slot 4 px wide at the bottom, 6 at the top
-            if u < slot: k = 159
-            elif u == slot: k = 158
-            elif u == slot + 1: k = 154            # lit lip
-            else:                                  # bump: darker outboard, lighter inboard, 2x2 dithered
-                t = (u - slot - 2) / max(1, W - slot - 3)
-                k = min(156, max(154, int(156.99 - 2 * t + (B[v % 2, u % 2] + 0.5) / 4 - 0.5)))
-            T[v0 + v, u0 + u] = k
     write_pic(pb, T)
 
 
