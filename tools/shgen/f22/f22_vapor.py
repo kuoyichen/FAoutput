@@ -76,20 +76,59 @@ def frames(name, w, h, k):
     return img
 
 
-def scaled(p, k):
-    return tuple(round(CEN[j] + (p[j] - CEN[j]) * k) for j in range(3))
+def scaled(p, k, cen=CEN):
+    return tuple(round(cen[j] + (p[j] - cen[j]) * k) for j in range(3))
 
 
-def add_vapor(d, pb, log=print):
+# style 'smoke' (F22_7, Kuoyi 2026-11-30: "use the missile smoke"): the AIM-120 smoke-trail texture of _AMRAM.PIC
+# (u 0..61, v 3..127: dense at v 127 = the motor, breaking up into dots at v 3) on two crossed tapered quads per
+# side (like AMRAM.SH's own trail), from a thin tip at the LEX / wing-root junction widening and rising aft.
+# Frames: texture, mirrored, texture (op 40 flicker).  The small trail (G_LO) is the full one shortened about the tip.
+SMOKE_SRC = (0, 3, 62, 125)                   # u, v, w, h in _AMRAM.PIC
+SMOKE_TEX = (31, 63)                          # every 2nd texel, so it fits in _F22.PIC
+TIP = (14, 4, 38)                             # x, up, fwd: start of the trail (right side)
+END = (22, 8, -34)                            # centre of the far end
+SMOKE = {                                     # corners: far u0, far u1, near u1, near u0 (v0 = far end)
+    'SH': [(END[0] - 12, END[1], END[2]), (END[0] + 12, END[1], END[2]), (TIP[0] + 1.5, TIP[1], TIP[2]),
+           (TIP[0] - 1.5, TIP[1], TIP[2])],
+    'SV': [(END[0], END[1] + 12, END[2]), (END[0], END[1] - 5, END[2]), (TIP[0], TIP[1] - 1, TIP[2]),
+           (TIP[0], TIP[1] + 1.5, TIP[2])],
+}
+
+
+def smoke_texture(pb, P, spot):
+    a = open(os.path.join(HERE, '..', '..', '..', 'PIC', '_AMRAM.PIC'), 'rb').read()
+    aw, ah, rows = read_pic(a)
+    su, sv, sw, sh = SMOKE_SRC; w, h = SMOKE_TEX
+    for v in range(h):
+        for u in range(w):
+            put(pb, P, spot[0] + u, spot[1] + v, a[rows[ah - 1 - (sv + min(sh - 1, v * 2))] + su + u * 2])
+
+
+def quad_normal(Q):
+    import numpy as np
+    Q = np.array([(p[0], p[1], p[2]) for p in Q], float); n = np.zeros(3)
+    for i in range(4): n += np.cross(Q[i], Q[(i + 1) % 4])
+    return tuple(n / np.linalg.norm(n))
+
+
+def add_vapor(d, pb, log=print, style='cloud'):
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
     va = code['va']
     # 1. textures
-    names = list(SHEETS)
-    sizes = [SHEETS[n][1] for n in names for _ in range(3)]
-    spots = free_areas(c, pb, sizes)
     P = read_pic(pb); UV = {}
-    for i, n in enumerate(names):
+    if style == 'smoke':
+        names = list(SMOKE)
+        spots = free_areas(c, pb, [SMOKE_TEX]); smoke_texture(pb, P, spots[0])
+        (u0, v0), (w, h) = spots[0], SMOKE_TEX
+        q = [(u0, v0), (u0 + w - 1, v0), (u0 + w - 1, v0 + h - 1), (u0, v0 + h - 1)]
+        for n in names:
+            UV[n, 0] = UV[n, 2] = q; UV[n, 1] = [q[1], q[0], q[3], q[2]]
+    names = list(SMOKE) if style == 'smoke' else list(SHEETS)
+    sizes = [] if style == 'smoke' else [SHEETS[n][1] for n in names for _ in range(3)]
+    spots = spots if style == 'smoke' else free_areas(c, pb, sizes)
+    for i, n in (() if style == 'smoke' else enumerate(names)):
         w, h = SHEETS[n][1]
         for k in range(3):
             u0, v0 = spots[3 * i + k]; img = frames(n, w, h, k)
@@ -115,12 +154,14 @@ def add_vapor(d, pb, log=print):
         for sgn, side in ((1, 'R'), (-1, 'L')):
             S = []
             for n in names:
-                pts = [scaled(p, k) for p in SHEETS[n][0]]
+                pts = [scaled(p, k, TIP) for p in SMOKE[n]] if style == 'smoke' else \
+                      [scaled(p, k) for p in SHEETS[n][0]]
                 pts = [(sgn * p[0], p[1], p[2]) for p in pts]
                 b = len(V); V.extend(pts)
                 q = list(range(b, b + 4)); uvi = [0, 1, 2, 3]
                 nrm = [0, 0, 0]
-                ax = {'H': 1, 'L': 0}.get(n, 2); nrm[ax] = 1
+                if style == 'smoke': nrm = list(quad_normal(pts))
+                else: nrm[{'H': 1, 'L': 0}.get(n, 2)] = 1
                 fl = []
                 for out in (tuple(nrm), tuple(-x for x in nrm)):
                     idx, ui = q[:], uvi[:]
@@ -157,7 +198,7 @@ def add_vapor(d, pb, log=print):
     A.label('AIRC'); A.b(bytes(13))                    # F0 trampoline to T, written below
     A.label('SKIP'); A.b(b'\x1e')
     A.label('VAPS'); A.f(0, lambda L: b'')
-    cloud('LO', 0.6); cloud('HI', 1.0)
+    cloud('LO', 0.55 if style == 'smoke' else 0.6); cloud('HI', 1.0)
     A.build()
     tk_old = thunk(c)
 
@@ -224,5 +265,127 @@ def add_vapor(d, pb, log=print):
     p1 = A.lab['AIRC'] - tail; tramp(blk, p1, T); relocs += [p1 + 3, p1 + 8]
     tramp(c, STUB, A.lab['V']); relocs += [STUB + 3 - tail, STUB + 8 - tail]
     struct.pack_into('<h', c, root + 2, STUB - (root + 4))
-    log(f'vapor: {L} bytes, textures at {spots}')
+    log(f'vapor ({style}): {L} bytes, textures at {spots}')
+    return insert_blocks(d, pe, secs, code, c, tail, bytes(blk), extra_relocs=relocs)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# F22_7 (Kuoyi 2026-11-30: "back to F22_4, use the missile smoke"): no SH-drawn cloud.  While the F-22 is drawn and
+# pulls G, its F0 spawns FA's own smoke puffs (smoke.SH effects, the white type 9 that missile / burning trails use)
+# at both wing-root leading edges.  A puff stays where it was made and grows from R0 to R1 over its short life, so
+# the stream is thin at the root and widens behind the aircraft.  FA.EXE calls (absolute, the EXE is not relocated):
+#   0x4d5e58(&m, a, b, c)  stdcall: matrix from the object's angles words +0x1D/+0x1F/+0x21 (as FA 0x4A0200)
+#   0x4d64d8(&v, &m)       stdcall: rotate dword vector v (x, up, fwd; SH units << 8, like the CE wingtip points)
+#   0x443e80(-1, type, &pos, life s, r0, r1, owner) stdcall: FA's smoke-puff spawner (as the smoke emitters 0x4430A6)
+# then the puff's end time +0x44 = start +0x40 + PUFF_LIFE (1/256 s), shorter than the 1 s minimum of `life`.
+ROOT = (14, 4, 36)                  # right wing-root leading edge (x, up, fwd)
+PUFF_TYPE = 9                       # smoke.SH: 7 dark, 8 grey, 9 white
+PUFF_LIFE = 0x60                    # 0.375 s
+R0, R1_LO, R1_HI = 3, 18, 36        # puff radius at birth / at death (small G_LO, big G_HI)
+
+
+def add_smoke(d, log=print):
+    d = bytearray(d)
+    pe, secs, code, c = code_of(d)
+    va = code['va']
+    tail = c.find(SIG)
+    o, n0, _, e = main_lod(c)[0]
+    root = e
+    while c[root] == 0xF6: root += 7
+    assert c[root] == 0x12 and c[root + 1] == 0 and c[root + 4] == 0x38, 'main root is not the f18_stores hook'
+    T = root + 4 + struct.unpack_from('<h', c, root + 2)[0]
+    assert c[T] == 0x6C and c[T + 1] == 0
+    assert c[OLD_R:OLD_R + 3] == b'\xf0\x00\x68' and c[OLD_R + 12] == 0xC3
+    x, u, f = (k << 8 for k in ROOT)
+
+    def side(sx, n):
+        return f"""
+            mov dword ptr [esp + 0x40], {sx}
+            mov dword ptr [esp + 0x44], {u}
+            mov dword ptr [esp + 0x48], {f}
+            movsx eax, word ptr [ebx + 0x21]
+            push eax
+            movsx eax, word ptr [ebx + 0x1f]
+            push eax
+            movsx eax, word ptr [ebx + 0x1d]
+            push eax
+            lea eax, [esp + 0x0c]
+            push eax
+            mov eax, 0x4d5e58
+            call eax
+            lea eax, [esp]
+            push eax
+            lea eax, [esp + 0x44]
+            push eax
+            mov eax, 0x4d64d8
+            call eax
+            mov eax, dword ptr [ebx + 0x11]
+            add dword ptr [esp + 0x40], eax
+            mov eax, dword ptr [ebx + 0x15]
+            add dword ptr [esp + 0x44], eax
+            mov eax, dword ptr [ebx + 0x19]
+            add dword ptr [esp + 0x48], eax
+            push 0
+            push esi
+            push {R0}
+            push 1
+            lea eax, [esp + 0x50]
+            push eax
+            push {PUFF_TYPE}
+            push -1
+            mov eax, 0x443e80
+            call eax
+            test eax, eax
+            je nopuff{n}
+            mov ecx, dword ptr [eax + 0x40]
+            add ecx, {PUFF_LIFE}
+            mov dword ptr [eax + 0x44], ecx
+        nopuff{n}:
+        """
+
+    def f0(at, tk):
+        src = f"""
+            pushfd
+            pushad
+            mov eax, dword ptr [0x51ce26]
+            test eax, eax
+            jle done
+            movzx ecx, word ptr [0x580bec]
+            mov ebx, dword ptr [ecx*4 + 0x553848]
+            test ebx, ebx
+            je done
+            cmp byte ptr [ebx], 4
+            jne done
+            mov eax, dword ptr [ebx + 0x19b]
+            mov esi, {R1_HI}
+            cmp eax, {G_HI}
+            jge go
+            mov esi, {R1_LO}
+            cmp eax, {G_LO}
+            jl done
+        go:
+            sub esp, 0x50
+            {side(x, 0)}
+            {side(-x, 1)}
+            add esp, 0x50
+        done:
+            popad
+            popfd
+            push {va + T:#x}
+            push {tk:#x}
+            ret
+        """
+        return b'\xf0\x00' + ks_asm(src, at)
+    tk_old = thunk(c)
+    k = len(f0(va + tail + 2, 0x7FFFFFF0))
+    tk = tk_old + k
+    blk = f0(va + tail + 2, tk); assert len(blk) == k
+    relocs = []
+    for v in (va + T, tk):
+        q = blk.find(struct.pack('<I', v)); assert q > 0 and blk.find(struct.pack('<I', v), q + 1) < 0
+        relocs.append(q)
+    c[STUB:STUB + 13] = b'\xf0\x00\x68' + struct.pack('<I', va + tail) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
+    relocs += [STUB + 3 - tail, STUB + 8 - tail]
+    struct.pack_into('<h', c, root + 2, STUB - (root + 4))
+    log(f'smoke: {k}-byte F0, puffs type {PUFF_TYPE} r {R0}->{R1_LO}/{R1_HI}, life {PUFF_LIFE}/256 s')
     return insert_blocks(d, pe, secs, code, c, tail, bytes(blk), extra_relocs=relocs)

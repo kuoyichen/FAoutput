@@ -13,7 +13,7 @@ from sh_subdivide import pe_sections
 GROW = 0x3000
 
 
-def build(src, pb, camo=True):
+def build(src, pb, camo=True, vapor='cloud'):
     tmp = tempfile.mktemp(suffix='.SH')
     f22_outline.main(src, tmp); d = open(tmp, 'rb').read(); os.remove(tmp)
     d = grow_vas(d, GROW)
@@ -23,7 +23,9 @@ def build(src, pb, camo=True):
     d = f22_gear.gear_order(d)
     if camo:                                           # ATF only; F22.SH keeps its stock black/white scheme
         d = f22_camo.camo(grow_vas(d, 0x1000), pb)    # camo block (~3.8 KB) needs more CODE VA room
-    d = f22_vapor.add_vapor(grow_vas(d, 0x2000), pb)  # high-G vapour cloud over the wing roots
+    if vapor:                                          # high-G vapour over the wing roots: 'cloud' (F22_5/6), 'puffs' = FA smoke puffs (F22_7)
+        d = f22_vapor.add_smoke(grow_vas(d, 0x1000)) if vapor == 'puffs' else \
+            f22_vapor.add_vapor(grow_vas(d, 0x2000), pb, style=vapor)
     pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
@@ -34,6 +36,7 @@ def build(src, pb, camo=True):
 if __name__ == '__main__':
     src, psrc, dst, pdst = sys.argv[1:5]
     pb = bytearray(open(psrc, 'rb').read())
-    out = build(src, pb, camo='--nocamo' not in sys.argv)
+    vap = next((a.split('=')[1] for a in sys.argv if a.startswith('--vapor=')), 'cloud')
+    out = build(src, pb, camo='--nocamo' not in sys.argv, vapor=None if vap == 'none' else vap)
     open(dst, 'wb').write(out); open(pdst, 'wb').write(pb)
     print('wrote', dst, len(out))
