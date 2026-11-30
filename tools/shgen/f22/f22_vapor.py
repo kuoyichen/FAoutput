@@ -283,13 +283,20 @@ PUFF_TYPE = 9                       # smoke.SH: 7 dark, 8 grey, 9 white
 PUFF_LIFE = 0x60                    # 0.375 s
 R0, R1_LO, R1_HI = 3, 18, 36        # puff radius at birth / at death (small G_LO, big G_HI)
 MARGIN, S_MIN = 30, 512             # puff at least 30 units nearer than the aircraft centre; pull factor >= 1/2
+# Draw order (found after F22_8/9 still hid the smoke seen from straight behind): FA's draw list 0x4D057C sorts by
+# key = rough distance (max + mid/4 + min/4 of |d|) + CODE word +2 << 8, far first.  That word is a push-back:
+# 0 on every aircraft, 330 on SMOKE.SH, 1000s on runways / ships.  So a puff counts 330 units farther than it is
+# and anything near it is drawn over it.  F22_10/11: give the F-22 a push-back of SORT_BIAS (> 330 + root offset)
+# and no eye-ray pull.  Cost: an aircraft / missile less than ~SORT_BIAS units behind the F-22 is drawn over it.
+SORT_BIAS = 384
+NO_PULL = dict(margin=-30000, bias=SORT_BIAS)
 # F22_9 (Kuoyi: the fainter clear smoke of a Sidewinder launch): AIM9M.JT PROJ smoke = type 10, life 2, r 5 -> 30
 SIDEWINDER = dict(ptype=10, r0=5, r1=(18, 30))
 # smoke-type demo (Kuoyi: show every FA smoke): types 7..11 side by side across the span, left to right
 DEMO = dict(demo=[(t, (x, 4, 0)) for t, x in zip((7, 8, 9, 10, 11), (-60, -30, 0, 30, 60))], r0=4, r1=(30, 30))
 
 
-def add_smoke(d, log=print, demo=None, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_LIFE):
+def add_smoke(d, log=print, demo=None, margin=None, bias=None, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_LIFE):
     r1_lo, r1_hi = r1[0] or R1_LO, r1[1] or R1_HI
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
@@ -345,7 +352,7 @@ def add_smoke(d, log=print, demo=None, ptype=PUFF_TYPE, r0=R0, r1=(None, None), 
             fmul st(0), st(0)
             faddp st(1), st(0)
             fsqrt
-            mov dword ptr [esp + 0x68], {MARGIN}
+            mov dword ptr [esp + 0x68], {MARGIN if margin is None else margin}
             fisub dword ptr [esp + 0x68]
             fdiv st(0), st(1)
             mov dword ptr [esp + 0x68], 1024
@@ -472,5 +479,7 @@ def add_smoke(d, log=print, demo=None, ptype=PUFF_TYPE, r0=R0, r1=(None, None), 
     c[STUB:STUB + 13] = b'\xf0\x00\x68' + struct.pack('<I', va + tail) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
     relocs += [STUB + 3 - tail, STUB + 8 - tail]
     struct.pack_into('<h', c, root + 2, STUB - (root + 4))
-    log(f'smoke: {k}-byte F0, puffs type {ptype} r {r0}->{r1_lo}/{r1_hi}, life {life}/256 s, eye-ray margin {MARGIN}')
+    if bias is not None:                     # CODE+2 = FA draw-sort push-back (see SORT_BIAS)
+        assert struct.unpack_from('<h', c, 2)[0] == 0; struct.pack_into('<h', c, 2, bias)
+    log(f'smoke (bias {bias}, margin {margin}): {k}-byte F0, puffs type {ptype} r {r0}->{r1_lo}/{r1_hi}, life {life}/256 s, eye-ray margin {MARGIN}')
     return insert_blocks(d, pe, secs, code, c, tail, bytes(blk), extra_relocs=relocs)

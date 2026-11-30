@@ -26,6 +26,8 @@ def build(src, pb, camo=True, vapor='cloud'):
     if vapor:                                          # high-G vapour over the wing roots: 'cloud' (F22_5/6), 'puffs' = FA white smoke puffs (F22_8), 'clear' = Sidewinder smoke (F22_9)
         if vapor == 'puffs': d = f22_vapor.add_smoke(grow_vas(d, 0x1000))                         # F22_8
         elif vapor == 'clear': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.SIDEWINDER)  # F22_9
+        elif vapor == 'puffs2': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.NO_PULL)    # F22_10
+        elif vapor == 'clear2': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.NO_PULL, **f22_vapor.SIDEWINDER)  # F22_11
         elif vapor == 'demo': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.DEMO)       # F22_T
         else: d = f22_vapor.add_vapor(grow_vas(d, 0x2000), pb, style=vapor)
     pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
