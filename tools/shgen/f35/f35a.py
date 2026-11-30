@@ -213,7 +213,17 @@ HOLES24 = [([(-5, -49, 0), (-4, -49, 0), (-2, -49, 1), (0, -49, 2), (1, -49, 3)]
            ([(1, -49, 3), (2, -49, 2), (4, -49, 1)], 155, (0, -1, 0)),
            ([(1, -49, 3), (4, -49, 1), (6, -49, 0)], 155, (0, -1, 0)),
            ([(4, -49, 1), (5, -49, 0), (6, -49, 0)], 155, (0, -1, 0)),
-           ([(6, -41, -9), (8, -51, -6), (9, -53, -6)], 153, (1, 0, -1))]
+           ([(6, -41, -9), (8, -51, -6), (9, -53, -6)], 153, (1, 0, -1)),
+           # F35A_27 (Kuoyi: still see-through in front of both fin roots and behind the canopy): the fin-root
+           # fairing's front triangles only face outboard-aft, so from ahead the ground shows through; add the
+           # forward-facing side.  The canopy's rear bulkhead leaves a sliver open on the left; the right lower
+           # body has an open triangle at x 6
+           ([(-13, -37, -6), (-10, -38, -1), (-5, -49, 0)], 155, (27355, 11145, -14184)),
+           ([(6, -49, 0), (11, -38, -2), (14, -37, -6)], 155, (-26272, 8757, -17515)),
+           ([(-1, 54, 7), (-2, 54, 7), (-3, 54, 6)], 155, (0, 1, 0)),
+           ([(6, 41, -11), (6, 49, -11), (6, 50, -13)], 155, (1, 0, 0)),
+           ([(14, -31, -6), (14, -26, -6), (14, -26, -5)], 155, (1, 0, 0)),
+           ([(-13, -31, -6), (-13, -26, -6), (-13, -26, -5)], 155, (-1, 0, 0))]
 
 
 def main_override(x, fwd, up):
@@ -1047,6 +1057,8 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         # F35A_24 (Kuoyi: "the flame is bigger than the nozzle, match it to the nozzle"): sheets 11 x 12 for the
         # round exit (x -4..5, up -8..2), the opaque core (~3/4) then fills the exit
         BA.FX0, BA.FX1, BA.FU0, BA.FU1 = -4, 5, -8, 2       # F35A_25: tapered exit 7 x 8
+        # F35A_27 (Kuoyi: "the flame must match the nozzle now"): sheets exactly the exit (x -3..4, up -7..1)
+        BA.FX0, BA.FX1, BA.FU0, BA.FU1 = -3, 4, -7, 1
         out = BA.add_ab(out, pic, free_areas(c, pic, [(41, 61)] * 3))
         # 8. 3D gear, spinning wheels, gear doors
         out = add_gear(out, pic)
