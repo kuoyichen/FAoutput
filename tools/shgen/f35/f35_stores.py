@@ -33,6 +33,8 @@ UNDER = -6                                             # wing underside
 PT = {6: (25, -14, -15), 7: (39, -12, -1), 8: (51, -10, -9)}
 DEF = {6: AAM, 7: LGB, 8: AIM9}                        # hp6 AGM-158: drawn as AIM-120 (no HARM shape)
 ATT = {st: (x, round(u + S.top_of(DEF[st])), f) for st, (x, u, f) in PT.items()}
+ATT[6] = (25, ATT[7][1], -15)   # F35A_26 (Kuoyi: "inner pylon too long, too near the ground"): as short as the middle one
+TANK_FWD = 10                      # F35A_26 (Kuoyi: "hang the tank further forward"): tank 10 ahead of the slot point
 mx = lambda p: (-p[0],) + tuple(p[1:])
 SLOTS = {'R6': (6, 2, ATT[6]), 'L6': (6, 1, mx(ATT[6])), 'R7': (7, 2, ATT[7]), 'L7': (7, 1, mx(ATT[7])),
          'R8': (8, 2, ATT[8]), 'L8': (8, 1, mx(ATT[8]))}     # right rank 2: FA fires the right store first
@@ -97,7 +99,8 @@ def add_stores(d, log=print):
             blk += struct.pack('<h', (at[('L', s, k)] if k in KEEP else at['EMPTY']) - (o + 12))
         for k in KEEP:
             q = at[('L', s, k)]
-            blk += struct.pack('<BB6h', 0xC4, 0, *ps, 0, 0, 0) + struct.pack('<h', at[('K', k)] - (q + 16)) + b'\x00\x00'
+            pk = (ps[0], ps[1], ps[2] + (TANK_FWD if k == TANK else 0))
+            blk += struct.pack('<BB6h', 0xC4, 0, *pk, 0, 0, 0) + struct.pack('<h', at[('K', k)] - (q + 16)) + b'\x00\x00'
         o = at['P' + s]; assert len(blk) == o - tail
         blk += b'\xf0\x00\x68' + struct.pack('<I', st | 1 << 8 | 1 << 16 | 1 << 24) + b'\xe8' + struct.pack('<i', at['SUB'] - (o + 12))
         blk += struct.pack('<hh', at['EMPTY'] - (o + 12), at[('LP', s)] - (o + 12))
@@ -115,6 +118,7 @@ def add_stores(d, log=print):
     boxes = {}
     bx = lambda P: (tuple(min(q[j] for q in P) for j in range(3)), tuple(max(q[j] for q in P) for j in range(3)))
     for s, (st, rank, ps) in SLOTS.items():
-        boxes[('call', at['S' + s])] = bx([(ps[0] + x, ps[2] + f, ps[1] + u) for V, F in SH.values() for x, f, u in V])
+        boxes[('call', at['S' + s])] = bx([(ps[0] + x, ps[2] + f + (TANK_FWD if k == TANK else 0), ps[1] + u)
+                                           for k, (V, F) in SH.items() for x, f, u in V])
         boxes[('call', at['P' + s])] = bx([(ps[0] + x, f, ps[1] + u) for x, f, u in PYLONS[st][0]])
     return out, boxes
