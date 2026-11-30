@@ -32,6 +32,8 @@ def build(src, pb, camo=True, vapor='cloud'):
         elif vapor == 'clear3': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.DYN, **f22_vapor.SIDEWINDER)  # F22_13
         elif vapor == 'puffs4': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.SPREADING)  # F22_14
         elif vapor == 'clear4': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.SPREADING, **f22_vapor.SIDEWINDER)  # F22_15
+        elif vapor == 'puffs5': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.MAIN_ONLY)  # F22_16
+        elif vapor == 'clear5': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.MAIN_ONLY, **f22_vapor.SIDEWINDER)  # F22_17
         elif vapor == 'demo': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.DEMO)       # F22_T
         else: d = f22_vapor.add_vapor(grow_vas(d, 0x2000), pb, style=vapor)
     pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')

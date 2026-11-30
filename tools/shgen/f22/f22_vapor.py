@@ -300,13 +300,14 @@ DYN = dict(margin=-30000, dyn_bias=SORT_BIAS)
 # axis = atan((G - 3.5) * 0.06), about 3 deg at 4.5 G, 10 deg at 6.5 G, 18 deg at 9 G (capped at 24 deg).
 SPREAD_G0, SPREAD_KMAX, SPREAD_DIV, SPREAD_UP = 896, 1900, 4267, 77
 SPREADING = dict(DYN, spread=True)
+MAIN_ONLY = dict(SPREADING, main_only=True)   # F22_16/17
 # F22_9 (Kuoyi: the fainter clear smoke of a Sidewinder launch): AIM9M.JT PROJ smoke = type 10, life 2, r 5 -> 30
 SIDEWINDER = dict(ptype=10, r0=5, r1=(18, 30))
 # smoke-type demo (Kuoyi: show every FA smoke): types 7..11 side by side across the span, left to right
 DEMO = dict(demo=[(t, (x, 4, 0)) for t, x in zip((7, 8, 9, 10, 11), (-60, -30, 0, 30, 60))], r0=4, r1=(30, 30))
 
 
-def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, spread=False, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_LIFE):
+def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, spread=False, main_only=False, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_LIFE):
     r1_lo, r1_hi = r1[0] or R1_LO, r1[1] or R1_HI
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
@@ -319,6 +320,20 @@ def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, sp
     T = root + 4 + struct.unpack_from('<h', c, root + 2)[0]
     assert c[T] == 0x6C and c[T + 1] == 0
     assert c[OLD_R:OLD_R + 3] == b'\xf0\x00\x68' and c[OLD_R + 12] == 0xC3
+
+    def main_view_check():
+        # only the main 3D view sets the sort word: FA also draws the F-22 in the small OTHER VIEW / TARGET CAM
+        # panels, and the last view drawn would otherwise decide the main view's order (Kuoyi on F22_14).  A panel has a
+        # much smaller projection scale (dword 0x518308) than the main view; DATA keeps the largest one seen.
+        return f'''mov eax, dword ptr [0x518308]
+            cmp eax, dword ptr [{DATA[0]:#x}]
+            jle mv0
+            mov dword ptr [{DATA[0]:#x}], eax
+        mv0:
+            mov edx, dword ptr [{DATA[0]:#x}]
+            shr edx, 1
+            cmp eax, edx
+            jl out'''
 
     def spread_lat():
         # edi = sideways puff speed = aircraft speed (obj+0x34, ft/s << 8 = world units/s << 8) x tan(angle),
@@ -525,11 +540,12 @@ def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, sp
             cmp eax, {EYE_UP}
             jl setb
             mov ecx, {dyn_bias}
-        setb:
-            mov word ptr [{va + 2:#x}], cx
-            jmp out
+            jmp setb
         done:
-            mov word ptr [{va + 2:#x}], 0
+            xor ecx, ecx
+        setb:
+            {main_view_check() if main_only else ''}
+            mov word ptr [{va + 2:#x}], cx
         out:''' if dyn_bias else 'done:'}
             popad
             popfd
@@ -537,20 +553,26 @@ def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, sp
             push {tk:#x}
             ret
         """
-        return b'\xf0\x00' + ks_asm(src, at)
+        b = b'\xf0\x00' + ks_asm(src, at)
+        return b + bytes(4) if main_only else b   # + DATA dword (largest projection scale seen)
     tk_old = thunk(c)
+    DATA = [0x7FFFFF00]
     k = len(f0(va + tail + 2, 0x7FFFFFF0))
     tk = tk_old + k
+    DATA[0] = va + tail + k - 4
     blk = f0(va + tail + 2, tk); assert len(blk) == k
     relocs = []
     for v in (va + T, tk):
         q = blk.find(struct.pack('<I', v)); assert q > 0 and blk.find(struct.pack('<I', v), q + 1) < 0
         relocs.append(q)
-    if dyn_bias:                             # the two `mov word ptr [CODE+2], ...` addresses
+    if dyn_bias:                             # the `mov word ptr [CODE+2], cx` address
+        q = blk.find(struct.pack('<I', va + 2)); assert q > 0; relocs.append(q)   # one write since F22_16
+        assert blk.find(struct.pack('<I', va + 2), q + 1) < 0         # (F22_12..15: two, see git history)
+    if main_only:                            # the 3 DATA references
         q = -1
-        for _ in range(2):
-            q = blk.find(struct.pack('<I', va + 2), q + 1); assert q > 0; relocs.append(q)
-        assert blk.find(struct.pack('<I', va + 2), q + 1) < 0
+        for _ in range(3):
+            q = blk.find(struct.pack('<I', DATA[0]), q + 1); assert 0 < q < k - 4; relocs.append(q)
+        assert blk.find(struct.pack('<I', DATA[0]), q + 1) in (-1,)
     c[STUB:STUB + 13] = b'\xf0\x00\x68' + struct.pack('<I', va + tail) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
     relocs += [STUB + 3 - tail, STUB + 8 - tail]
     struct.pack_into('<h', c, root + 2, STUB - (root + 4))
