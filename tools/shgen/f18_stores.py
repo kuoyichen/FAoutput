@@ -187,6 +187,8 @@ KIND_POS = {}                      # (slot, kind) -> attach point when that kind
 FALL_SLOTS = {'C4': 0, 'R6': 1, 'L6': 2, 'R7': 3, 'L7': 4}   # slot -> fall index k: a jettisoned tank there falls away
 FALL_MS = 2000                     # for this long (wall clock, timeGetTime)
 FALL_NSTATE = 128                  # aircraft tracked (object index & 127; the object pointer guards collisions)
+GROUPS = None                      # GROUPS(leaves, ubox): an aircraft may merge leaves (e.g. into ('node', n, d, A, B) items)
+MERGE_PYLONS = False               # True: a hidden-when-empty pylon is drawn in its slot's leaf (pylon, then store)
 PLACER = None                      # e.g. sh_order-based placement: PLACER(c, ROOT, unit geometry, unit boxes)
 
 
@@ -608,8 +610,9 @@ def build(d, static=False, debug=False):
     HOOK = None
     if c[ROOT] == 0x12 and c[ROOT+1] == 0:            # root already hooked by an earlier edit (e.g. the F-14N nose):
         HOOK = ROOT; ROOT = ROOT + 4 + struct.unpack_from('<h', c, ROOT+2)[0]   # the real root node is its target
-    assert c[ROOT] in (0x06, 0x0C, 0x0E, 0x10) and c[ROOT+1] == 0, 'root is not a plane node'
-    NL = 18 if c[ROOT] == 0x06 else 14                # 06 = 3D plane (18 B); 0C/0E/10 = 2D planes (14 B, F18C/E/T)
+    assert c[ROOT] in (0x06, 0x0C, 0x0E, 0x10, 0x6C) and c[ROOT+1] == 0, 'root is not a plane node'
+    # 06 = 3D plane (18 B); 0C/0E/10 = 2D planes (14 B, F18C/E/T); 6C = eye-component test (10 B, F-22)
+    NL = {0x06: 18, 0x6C: 10}.get(c[ROOT], 14)
     tail = bytes(c).find(SIG)
     thunk_old = find_thunk(c, tail)
 
@@ -654,6 +657,14 @@ def build(d, static=False, debug=False):
         return lo, hi
     ubox = {k: box(shapes[v[2] or GENERIC][0], v[3]) for k, v in SLOTS.items()}   # no default store: a generic missile
     for name, part, ps, top in pyu: ubox[name] = box(PYLONS[part][0], ps, top)
+    if MERGE_PYLONS:
+        for name, part, ps, top in pyu:
+            s = name[2:]
+            if name in pstub and s in leaves:
+                leaves[s] = leaves.pop(name) + leaves[s]
+                a, b = ubox.pop(name), ubox[s]
+                ubox[s] = ([min(a[0][j], b[0][j]) for j in range(3)], [max(a[1][j], b[1][j]) for j in range(3)])
+    if GROUPS is not None: GROUPS(leaves, ubox)
     if PLACER is None: plan, rootrefs = place_units(c, ROOT, ubox)
     else:
         ugeo = {}
@@ -668,7 +679,9 @@ def build(d, static=False, debug=False):
         for i, (u, nn, dd) in enumerate(lst):
             k = ('N', T, i); nodes.append((k, nn, dd, prev, u)); prev = ('K', k)
         chain_top[T] = prev
-    isz = lambda it: 16 if it[0] == 'c4' else 4
+    def isz(it):                                      # ('node', n, d, A items, B items): 06 + 38 over A 1E B 1E
+        if it[0] == 'node': return 21 + sum(isz(x) for x in it[3]) + 1 + sum(isz(x) for x in it[4]) + 1
+        return 16 if it[0] == 'c4' else 4
     NK = len(SHAPES) + 1
     STUB = 2 + 5 + 5 + 2 * NK                       # F0 00, push imm32, call rel32, kind table
     order = ['BODY'] + [k for k, *_ in nodes] + list(leaves)
@@ -728,14 +741,22 @@ def build(d, static=False, debug=False):
     else:
         patch = b'\x12\x00' + struct.pack('<h', top - (ROOT+4)) + b'\x38' + struct.pack('<h', ROOT + NL - (ROOT+7))
         c[ROOT:ROOT+NL] = patch + b'\x1e' * (NL - len(patch))
-    for k, items in leaves.items():
-        o = at[k]
+    def emit(items, o):
+        out = bytearray()
         for it in items:
             if it[0] == 'c4':
-                blk += struct.pack('<BB6h', 0xC4, 0, *it[2], 0, 0, 0) + struct.pack('<h', at[it[1]] - (o+16)); o += 16
+                out += struct.pack('<BB6h', 0xC4, 0, *it[2], 0, 0, 0) + struct.pack('<h', at[it[1]] - (o+16)); o += 16
+            elif it[0] == 'node':
+                _, nn, dd, A, B = it
+                la = sum(isz(x) for x in A) + 1; lb = sum(isz(x) for x in B) + 1
+                out += struct.pack('<BB6h', 0x06, 0, nn[0], dd[0], nn[1], dd[1], nn[2], dd[2])
+                out += struct.pack('<hh', (o+21) - (o+16), (o+21+la) - (o+18)) + b'\x38' + struct.pack('<h', la + lb)
+                out += emit(A, o+21) + b'\x1e' + emit(B, o+21+la) + b'\x1e'; o += 21 + la + lb
             else:
-                blk += b'\x12\x00' + struct.pack('<h', at['S' + it[1]] - (o+4)); o += 4
-        blk += b'\x00\x00'
+                out += b'\x12\x00' + struct.pack('<h', at['S' + it[1]] - (o+4)); o += 4
+        return out
+    for k, items in leaves.items():
+        blk += emit(items, at[k]) + b'\x00\x00'
     for s, (st, rank, dflt, ps) in SLOTS.items():
         o = at['S' + s]; assert len(blk) == o - tail
         if static:

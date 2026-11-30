@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F-22 Raptor</title>
+<meta name="description" content="FAshion release #19: two production F-22 Raptors for Fighters Anthology. Production outline, 3D landing gear with spinning wheels, animated afterburner flames, removable underwing pylons, top camouflage, and high-G vapour from the wing roots made of FA&#39;s own Sidewinder smoke. SH, PIC and PT files, no FA.EXE patch.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+iframe.gal{width:100%;max-width:330px;height:400px;border:1px solid var(--line);border-radius:12px;background:#0b0f13;display:block;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+</style>
+<script src="fashion_i18n.js"></script>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb">F-22 Raptor</span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker">Release #19 · Dec 1, 2026</div>
+  <h1 data-lang="en">Two production <b>F-22 Raptors</b></h1>
+  <h1 data-lang="zh">兩架量產型 <b>F-22 猛禽</b></h1>
+  <p class="lead" data-lang="en">FA's F-22 was really the YF-22 prototype: a flat paper-thin gear picture, a static flame, a speed brake on the spine and the prototype's wing and tails. Both of FA's F-22 shapes are now rebuilt as the production Raptor, with 3D gear, animated afterburners, removable underwing pylons, and white vapour streaming off the wing roots when you pull hard.</p>
+  <p class="lead" data-lang="zh">FA 原本的 F-22 其實是 YF-22 原型機：起落架是一張平面圖片、火焰不會動、機背有減速板，機翼和尾翼也是原型機的樣子。現在 FA 的兩個 F-22 外形都改成了量產型猛禽：3D 起落架、會動的後燃器、可拆的翼下掛架，用力拉 G 時翼根還會拉出白色的雲霧。</p>
+  <div class="dl">
+    <a class="btn ghost" href="#two"><span data-lang="en">The two F-22s</span><span data-lang="zh">兩架 F-22</span></a>
+    <a class="btn ghost" href="#changes"><span data-lang="en">What changed</span><span data-lang="zh">改了什麼</span></a>
+    <a class="btn ghost" href="#vapor"><span data-lang="en">High-G vapour</span><span data-lang="zh">高 G 雲霧</span></a>
+    <a class="btn ghost" href="#install"><span data-lang="en">Download and install</span><span data-lang="zh">下載與安裝</span></a>
+  </div>
+  <figure><img src="img/f22/f05.jpg" alt="Hard turn: vapour fans out from both wing roots." loading="lazy"><figcaption data-lang="en">Hard turn: vapour fans out from both wing roots.</figcaption><figcaption data-lang="zh">急轉彎：雲霧從兩邊翼根向外散開。</figcaption></figure>
+
+  <h2 id="two" data-lang="en">The two F-22s</h2><h2 data-lang="zh">兩架 F-22</h2>
+  <p data-lang="en">FA has two F-22 shapes, and both get the same new airframe. They differ in paint and in the PT that uses them.</p>
+  <p data-lang="zh">FA 有兩個 F-22 外形，兩個都換成同一副新機體，差別在塗裝和使用它的 PT。</p>
+  <div class="scroll"><table>
+    <thead><tr><th data-lang="en">Aircraft</th><th data-lang="zh">機型</th><th data-lang="en">Shape and paint</th><th data-lang="zh">外形與塗裝</th><th data-lang="en">Weapons</th><th data-lang="zh">武器</th></tr></thead>
+    <tbody>
+      <tr><td data-lang="en"><b>F-22A Raptor</b><br>F22.PT, year 2004</td><td data-lang="zh"><b>F-22A Raptor</b><br>F22.PT，2004 年</td><td data-lang="en"><code>F22.SH</code> + <code>_F22.PIC</code>: FA's black-and-white scheme, with a smaller nose badge laid flat on the nose</td><td data-lang="zh"><code>F22.SH</code> + <code>_F22.PIC</code>：FA 原本的黑白塗裝，機頭隊徽縮小並平貼在機頭上</td><td data-lang="en">Internal AIM-120 ×6 and AIM-9X ×2, underwing AIM-120 and AIM-9X, 30 mm gun</td><td data-lang="zh">機內 AIM-120 ×6、AIM-9X ×2，翼下 AIM-120 和 AIM-9X，30 公釐機砲</td></tr>
+      <tr><td data-lang="en"><b>F-22A Raptor Blk 30</b><br>F222.PT, year 2009</td><td data-lang="zh"><b>F-22A Raptor Blk 30</b><br>F222.PT，2009 年</td><td data-lang="en"><code>ATF.SH</code> + <code>_ATF.PIC</code>: grey with darker camouflage patches on top and the white outline of the refuelling door</td><td data-lang="zh"><code>ATF.SH</code> + <code>_ATF.PIC</code>：灰色機身，上方有深色迷彩塊和空中加油口的白色框線</td><td data-lang="en">AIM-120D (MK12.JT) instead of AIM-120, plus an electronic attack station (AEMP1 ×40)</td><td data-lang="zh">用 AIM-120D（MK12.JT）取代 AIM-120，另外多一個電子攻擊站（AEMP1 ×40）</td></tr>
+    </tbody>
+  </table></div>
+  <div class="two">
+    <figure><img src="img/f22/f06.jpg" alt="Parked by runway 2: wider wing, smaller tails, 3D gear." loading="lazy"><figcaption data-lang="en">Parked by runway 2: wider wing, smaller tails, 3D gear.</figcaption><figcaption data-lang="zh">停在 2 號跑道旁：較寬的機翼、較小的尾翼、3D 起落架。</figcaption></figure>
+    <figure><img src="img/f22/f07.jpg" alt="Lined up head-on: underwing pylons with AIM-120 and AIM-9X." loading="lazy"><figcaption data-lang="en">Lined up head-on: underwing pylons with AIM-120 and AIM-9X.</figcaption><figcaption data-lang="zh">正面對準跑道：翼下掛架上的 AIM-120 和 AIM-9X。</figcaption></figure>
+    <figure><img src="img/f22/f01.jpg" alt="Take-off roll with both afterburners lit." loading="lazy"><figcaption data-lang="en">Take-off roll with both afterburners lit.</figcaption><figcaption data-lang="zh">兩具後燃器全開起飛滑跑。</figcaption></figure>
+    <figure><img src="img/f22/f08.jpg" alt="Just airborne over the hangars, gear still down." loading="lazy"><figcaption data-lang="en">Just airborne over the hangars, gear still down.</figcaption><figcaption data-lang="zh">剛離地飛過機庫，起落架還沒收。</figcaption></figure>
+  </div>
+
+  <h2 id="changes" data-lang="en">What changed, and how it differs from the original</h2><h2 data-lang="zh">改了什麼，跟原版有什麼不同</h2>
+  <div class="scroll"><table>
+    <thead><tr><th data-lang="en">Part</th><th data-lang="zh">部分</th><th data-lang="en">Original FA F-22</th><th data-lang="zh">原版 FA F-22</th><th data-lang="en">New F-22</th><th data-lang="zh">新 F-22</th></tr></thead>
+    <tbody>
+      <tr><td data-lang="en">Wing</td><td data-lang="zh">機翼</td><td data-lang="en">YF-22 wing, 12.6 m span, 45° leading edge</td><td data-lang="zh">YF-22 機翼，翼展 12.6 公尺，前緣後掠 45°</td><td data-lang="en">Production wing: 13.6 m span, 42° leading edge; wingtip contrails follow the new tips</td><td data-lang="zh">量產型機翼：翼展 13.6 公尺，前緣 42°；翼尖凝結尾跟著新翼尖</td></tr>
+      <tr><td data-lang="en">Vertical tails</td><td data-lang="zh">垂直尾翼</td><td data-lang="en">Tall YF-22 tails</td><td data-lang="zh">YF-22 的高尾翼</td><td data-lang="en">20% smaller and re-swept to the Lockheed three-view</td><td data-lang="zh">縮小 20%，後掠角照 Lockheed 三視圖重新調整</td></tr>
+      <tr><td data-lang="en">Canopy and spine</td><td data-lang="zh">座艙罩和機背</td><td data-lang="en">High bubble canopy, spine speed brake that opens</td><td data-lang="zh">高聳的座艙罩，機背減速板會打開</td><td data-lang="en">Lower, smaller canopy and lower spine like the real side profile; the YF-22 speed brake is gone</td><td data-lang="zh">較低較小的座艙罩、較低的機背，照真機側面；YF-22 的減速板拿掉</td></tr>
+      <tr><td data-lang="en">Nose</td><td data-lang="zh">機頭</td><td data-lang="en">Thin cracks along the nose seams</td><td data-lang="zh">機頭接縫有細裂縫</td><td data-lang="en">Seams closed; on F22.SH the nose badge is smaller and flat on the nose</td><td data-lang="zh">接縫補好；F22.SH 的機頭隊徽縮小並平貼在機頭上</td></tr>
+      <tr><td data-lang="en">Landing gear</td><td data-lang="zh">起落架</td><td data-lang="en">Flat pictures of the gear</td><td data-lang="zh">起落架只是平面圖片</td><td data-lang="en">3D struts, braces, nose fork and gear doors; textured wheels that spin with ground speed; short legs so the jet sits low like the real one</td><td data-lang="zh">3D 支柱、斜撐、鼻輪叉和起落架艙門；有貼圖的輪子隨地速轉動；腿縮短，讓飛機像真機一樣貼地</td></tr>
+      <tr><td data-lang="en">Afterburner</td><td data-lang="zh">後燃器</td><td data-lang="en">One flat static flame</td><td data-lang="zh">一片不會動的平面火焰</td><td data-lang="en">Animated flames from both 2D nozzles (three frames, grows to full length after light-up)</td><td data-lang="zh">兩個 2D 噴嘴各有動態火焰（三格動畫，點火後慢慢變長）</td></tr>
+      <tr><td data-lang="en">Underwing stores</td><td data-lang="zh">翼下外掛</td><td data-lang="en">None drawn</td><td data-lang="zh">不畫</td><td data-lang="en">AIM-120 inboard and AIM-9X outboard on pylons; a pylon is drawn only when its station is loaded, like the real removable pylons</td><td data-lang="zh">內側掛 AIM-120、外側掛 AIM-9X；有掛彈時才畫掛架，跟真機可拆掛架一樣</td></tr>
+      <tr><td data-lang="en">Paint (ATF.SH)</td><td data-lang="zh">塗裝（ATF.SH）</td><td data-lang="en">Plain grey</td><td data-lang="zh">單純灰色</td><td data-lang="en">Dark grey camouflage patches on the spine, wings and stabilators, and the refuelling door outline, from a top-view photo</td><td data-lang="zh">照真機上視照片，在機背、機翼和水平尾翼加深灰色迷彩塊，以及加油口外框</td></tr>
+      <tr><td data-lang="en">High-G vapour</td><td data-lang="zh">高 G 雲霧</td><td data-lang="en">None</td><td data-lang="zh">沒有</td><td data-lang="en">Clear smoke streams from both wing roots above about 4.5 G and fans out sideways as G rises</td><td data-lang="zh">約 4.5 G 以上兩邊翼根冒出淡淡的煙，G 越大越往兩側散開</td></tr>
+    </tbody>
+  </table></div>
+  <div class="two">
+    <figure><img src="img/f22/f03.jpg" alt="Climbing away: camouflage on top, flames from the 2D nozzles." loading="lazy"><figcaption data-lang="en">Climbing away: camouflage on top, flames from the 2D nozzles.</figcaption><figcaption data-lang="zh">爬升離開：上方的迷彩，2D 噴嘴的火焰。</figcaption></figure>
+    <figure><img src="img/f22/f02.jpg" alt="Pulling up after take-off." loading="lazy"><figcaption data-lang="en">Pulling up after take-off.</figcaption><figcaption data-lang="zh">起飛後拉起。</figcaption></figure>
+  </div>
+
+  <h2 id="vapor" data-lang="en">High-G vapour from the wing roots</h2><h2 data-lang="zh">翼根的高 G 雲霧</h2>
+  <p data-lang="en">Real F-22s trail white vapour from the wing roots in hard turns. FA has no such effect, so the shape makes one from FA's own smoke: the same thin clear smoke a Sidewinder leaves behind. While you pull more than about 4.5 G, small x86 code inside the shape spawns a puff at each wing root every frame; above 6.5 G the puffs grow twice as large. The more G, the wider the two trails fan out to the sides.</p>
+  <p data-lang="zh">真的 F-22 在急轉彎時翼根會拉出白色雲霧。FA 沒有這種效果，所以由外形自己用 FA 內建的煙做出來：跟響尾蛇飛彈發射時一樣的淡清煙。拉超過約 4.5 G 時，外形裡的一小段 x86 程式每一格都在兩邊翼根各放一團煙；超過 6.5 G 煙團變成兩倍大。G 越大，兩道煙往兩側散得越開。</p>
+  <div class="two">
+    <figure><img src="img/f22/f12.jpg" alt="Pulling through a turn low over the ground." loading="lazy"><figcaption data-lang="en">Pulling through a turn low over the ground.</figcaption><figcaption data-lang="zh">貼近地面拉轉彎。</figcaption></figure>
+    <figure><img src="img/f22/f13.jpg" alt="The trails spread wider as the G builds." loading="lazy"><figcaption data-lang="en">The trails spread wider as the G builds.</figcaption><figcaption data-lang="zh">G 越大，兩道煙散得越開。</figcaption></figure>
+    <figure><img src="img/f22/f10.jpg" alt="Rolling into a turn." loading="lazy"><figcaption data-lang="en">Rolling into a turn.</figcaption><figcaption data-lang="zh">滾轉進入轉彎。</figcaption></figure>
+    <figure><img src="img/f22/f11.jpg" alt="Diving turn toward the sea." loading="lazy"><figcaption data-lang="en">Diving turn toward the sea.</figcaption><figcaption data-lang="zh">朝海面俯衝轉彎。</figcaption></figure>
+    <figure><img src="img/f22/f15.jpg" alt="From behind: the trail follows the turn." loading="lazy"><figcaption data-lang="en">From behind: the trail follows the turn.</figcaption><figcaption data-lang="zh">從後方看：煙跟著轉彎的軌跡。</figcaption></figure>
+    <figure><img src="img/f22/f09.jpg" alt="Short bursts in a quick pull." loading="lazy"><figcaption data-lang="en">Short bursts in a quick pull.</figcaption><figcaption data-lang="zh">快速拉一下就有短短一團。</figcaption></figure>
+    <figure><img src="img/f22/f04.jpg" alt="From above: smoke over the wing roots, not hidden by the spine." loading="lazy"><figcaption data-lang="en">From above: smoke over the wing roots, not hidden by the spine.</figcaption><figcaption data-lang="zh">從上方看：煙在翼根上方，不會被機背擋住。</figcaption></figure>
+    <figure><img src="img/f22/f14.jpg" alt="A tight turn over the airfield." loading="lazy"><figcaption data-lang="en">A tight turn over the airfield.</figcaption><figcaption data-lang="zh">在機場上空急轉。</figcaption></figure>
+  </div>
+  <h3 data-lang="en">Getting the smoke in front of the right parts</h3><h3 data-lang="zh">讓煙出現在正確的前後順序</h3>
+  <div class="flow">
+    <div data-lang="en"><b>FA draws whole objects in order.</b> It sorts every object by distance and draws far to near, so smoke over the spine was hidden by the spine when seen from behind.</div>
+    <div data-lang="zh"><b>FA 是整個物件依序畫的。</b>它依距離排序所有物件，從遠畫到近，所以從後方看時，機背上的煙會被機背蓋住。</div>
+    <div data-lang="en"><b>The F-22 steps back when it smokes.</b> Each shape has a sort offset; the F-22 code sets its own offset only while it is making smoke and you see it from above, so the jet is drawn first and the smoke over it. Seen from below it stays at 0, so the fuselage still hides the smoke.</div>
+    <div data-lang="zh"><b>F-22 冒煙時自己往後排。</b>每個外形都有一個排序偏移值；F-22 的程式只在冒煙而且從上方看時才改這個值，讓飛機先畫、煙後畫蓋在上面。從下方看時保持 0，機身還是會擋住煙。</div>
+    <div data-lang="en"><b>Only the main view decides.</b> The OTHER VIEW and TARGET CAM panels draw the same jet from other angles; the code ignores them so they cannot undo the main view's order.</div>
+    <div data-lang="zh"><b>只有主畫面說了算。</b>OTHER VIEW 和 TARGET CAM 小視窗會從別的角度畫同一架飛機；程式忽略它們，免得把主畫面的順序改掉。</div>
+    <div data-lang="en"><b>One limit.</b> All F-22s share that offset, so when two F-22s are seen at once, one from above and one from below, only the nearer one gets the smoke order right.</div>
+    <div data-lang="zh"><b>一個限制。</b>所有 F-22 共用這個偏移值，所以同時看到兩架 F-22、一架從上方看一架從下方看時，只有比較近的那架順序正確。</div>
+  </div>
+
+  <h2 data-lang="en">How it works</h2><h2 data-lang="zh">怎麼做到的</h2>
+  <p class="muted" data-lang="en">Everything is in the SH, PIC and PT files. FA.EXE was not changed.</p>
+  <p class="muted" data-lang="zh">全部都在 SH、PIC 和 PT 檔裡完成，FA.EXE 完全沒有動。</p>
+  <div class="flow">
+    <div data-lang="en"><b>Outline.</b> The wing, tails and canopy are reshaped by moving vertices in every level of detail, so the jet keeps its shape far away too.</div>
+    <div data-lang="zh"><b>外形。</b>機翼、尾翼和座艙罩是移動每一個細節層級（LOD）的頂點改出來的，所以遠看也是同樣的外形。</div>
+    <div data-lang="en"><b>Gear, flames and stores.</b> Built the same way as on the new F-14, F/A-18 and F-35: new parts reached through small jumps from the old ones, wheel spin and flame growth in small x86 blocks, and the stores placed into the shape's draw-order tree.</div>
+    <div data-lang="zh"><b>起落架、火焰和外掛。</b>做法跟新 F-14、F/A-18、F-35 一樣：從舊零件小跳躍到新零件，輪子轉動和火焰變長用小段 x86，外掛放進外形的繪製順序樹。</div>
+    <div data-lang="en"><b>Smoke.</b> The shape calls FA's own smoke-puff routine, sets each puff's sideways speed from the G load, and changes its own sort offset as described above.</div>
+    <div data-lang="zh"><b>煙。</b>外形呼叫 FA 內建的放煙程式，依 G 力設定每團煙的側向速度，並像上面說的那樣改自己的排序偏移值。</div>
+  </div>
+  <p class="muted" data-lang="en">The build script is <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/f22">tools/shgen/f22</a> (<code>f22.py</code>); the factory files it starts from are kept in <code>tools/shgen/f22/stock</code>.</p>
+  <p class="muted" data-lang="zh">產生程式在 <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/f22">tools/shgen/f22</a>（<code>f22.py</code>），它用的原廠檔放在 <code>tools/shgen/f22/stock</code>。</p>
+  <div class="two">
+    <iframe class="gal" src="sh_gallery.html?only=ATF&amp;embed=1" title="ATF.SH in the SH gallery" loading="lazy"></iframe>
+    <iframe class="gal" src="sh_gallery.html?only=F22&amp;embed=1" title="F22.SH in the SH gallery" loading="lazy"></iframe>
+  </div>
+  <p class="muted" style="font-size:13px" data-lang="en">In-game screenshots from FA 1.02f with the released files, taken by Kuoyi.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">以上是 Kuoyi 用發布版檔案在 FA 1.02f 裡的實機截圖。</p>
+
+  <h2 id="install" data-lang="en">Download and install</h2><h2 data-lang="zh">下載與安裝</h2>
+  <h3>F-22A Raptor (F22.PT)</h3>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/F22.SH" download>⬇ F22.SH</a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_F22.PIC" download>⬇ _F22.PIC</a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/F22.PT" download>⬇ F22.PT</a>
+    <span class="muted" style="font-size:13px">F22.SH 52,224 B · _F22.PIC 133,184 B · F22.PT 14,852 B</span>
+  </div>
+  <h3>F-22A Raptor Blk 30 (F222.PT)</h3>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/ATF.SH" download>⬇ ATF.SH</a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_ATF.PIC" download>⬇ _ATF.PIC</a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/F222.PT" download>⬇ F222.PT</a>
+    <span class="muted" style="font-size:13px">ATF.SH 55,808 B · _ATF.PIC 133,952 B · F222.PT 15,077 B · FA 1.02f · <span data-lang="en">no FA.EXE patch</span><span data-lang="zh">不改 FA.EXE</span></span>
+  </div>
+  <ol class="steps" data-lang="en">
+    <li>Copy <code>F22.SH</code>, <code>_F22.PIC</code>, <code>ATF.SH</code> and <code>_ATF.PIC</code> to where your FA install loads add-on SH and PIC files, and <code>F22.PT</code> and <code>F222.PT</code> to where it loads PT files. Keep a backup of the originals.</li>
+    <li>Pick "F-22A Raptor" or "F-22A Raptor Blk 30" as your aircraft. The Blk 30 PT uses <code>MK12.JT</code> (AIM-120D) and <code>AEMP1.JT</code>, which come with JKP 600.</li>
+    <li>Pull more than about 4.5 G to see the vapour; light the afterburner for the flames.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>把 <code>F22.SH</code>、<code>_F22.PIC</code>、<code>ATF.SH</code> 和 <code>_ATF.PIC</code> 放到 FA 讀取外加 SH、PIC 檔的地方，<code>F22.PT</code> 和 <code>F222.PT</code> 放到讀取 PT 檔的地方。原本的檔案請先備份。</li>
+    <li>選「F-22A Raptor」或「F-22A Raptor Blk 30」當座機。Blk 30 的 PT 用到 <code>MK12.JT</code>（AIM-120D）和 <code>AEMP1.JT</code>，JKP 600 裡都有。</li>
+    <li>拉超過約 4.5 G 就會看到雲霧；開後燃器就有火焰。</li>
+  </ol>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁", "F-22 Raptor": "F-22 猛禽", "Release #19 · Dec 1, 2026": "發布 #19 · 2026 年 12 月 1 日", "no FA.EXE patch": "不改 FA.EXE" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
