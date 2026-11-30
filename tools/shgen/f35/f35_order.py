@@ -227,7 +227,7 @@ def collect(c, model):
                 p += 4
             elif op == 0x38: p = p + 3 + h(p + 1)
             elif op == 0x48 and c[p + 1] == 0: p = p + 4 + h(p + 2)
-            elif op in (0xD0, 0xE0) and c[p + 1] == 0: p += 4
+            elif op in (0xD0, 0xE0) and c[p + 1] == 0: p += 4   # D0 = wingtip trail, put back by add_order
             elif op == 0xE2 and c[p + 1] == 0: p += 16          # texture select (always _f35a.PIC here)
             else:
                 raise RuntimeError(f'unhandled op {op:#x} at {p:#x}')
@@ -308,6 +308,7 @@ def pack_holes(out, tail, holes, log=print):
         elif op == 0x38: items.append([p, 3, [(1, 3, p + 3 + h(p + 1))], False]); p += 3
         elif op == 0x12: items.append([p, 4, [(2, 4, p + 4 + h(p + 2))], True]); p += 4
         elif op == 0x00: items.append([p, 2, [], False]); p += 2
+        elif op == 0xD0: items.append([p, 4, [], True]); p += 4
         elif op == 0xFC: e = parse_face(out, p)['end']; items.append([p, e - p, [], True]); p = e
         else: raise RuntimeError(f'pack: op {op:#x} at block +{p:#x}')
     assert p == len(out)
@@ -362,6 +363,13 @@ def add_order(d, boxes, code_of, log=print, extra=()):
     holes = [(a, b) for a, b in dead_spans(c, model, GEAR_LEGS + FLAP_UNITS, keep) if b - a >= 8] if PACK else []
     calls += [k for k in extra if k not in calls]
     if FACE_HOOK is not None: faces = [G for G in map(FACE_HOOK, faces) if G is not None]
+    # F35A_35: FA draws its wingtip vapour trails (from the CE header points) at SH op `D0 00 side 00` (handler
+    # 0x4D47B8 -> 0x49FD90; side 0 = left, 1 = right).  The Yak's two D0 ops sat in front of wing faces that the
+    # rebuild dropped, so since F35A_14 no trail was ever drawn.  Like the stock F-14/F-18, put each one in front
+    # of the outermost wing face of its side.
+    for side, sgn in ((0, -1), (1, 1)):
+        tip = max((F for F in faces if all(sgn * q[0] > 0 for q in F['P'])), key=lambda F: min(sgn * q[0] for q in F['P']))
+        tip['pre'] = bytes([0xD0, 0, side, 0])
     if EXTRA_FACES:                     # new flat faces on existing points (their slots, so F6 shading is shared)
         at_p = {}
         for F in faces:
@@ -451,7 +459,7 @@ def add_order(d, boxes, code_of, log=print, extra=()):
     def face_bytes(f):
         F = f.col; ids = f.ids; fl = F['fl']
         if any(i > 255 for i in ids): fl |= 0x400
-        b = bytearray(struct.pack('<BHH', 0xFC, fl, F['col']))
+        b = bytearray(F.get('pre', b'')) + struct.pack('<BHH', 0xFC, fl, F['col'])
         if fl & 0x60:
             b += struct.pack('<3h', *F['nrm'])
             b += F['ptb'] if (getattr(f, 'orig', False) and F['ptb']) else pt_bytes(f, fl)
