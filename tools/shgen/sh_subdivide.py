@@ -62,7 +62,7 @@ def main_lod(c):
         if o >= le and t//8 == lt + ln: bufs.append((o, n, t//8, e))
     return bufs
 
-def insert_blocks(d, pe, secs, code, c, tail, blocks, extra_relocs=()):
+def insert_blocks(d, pe, secs, code, c, tail, blocks, extra_relocs=(), extra_abs=()):
     """把 blocks 插在 CODE 的簽章（位置 tail）之前，修正重定位、區段大小與位置，回傳新的檔案內容。"""
     L = len(blocks)
     c = c[:tail] + blocks + c[tail:]
@@ -86,6 +86,7 @@ def insert_blocks(d, pe, secs, code, c, tail, blocks, extra_relocs=()):
             if cut <= val < cend: struct.pack_into('<I', c, off, val + L)
         new_ents.append((t, r))
     new_ents += [(3, code['va'] + tail + o) for o in extra_relocs]   # HIGHLOW dwords inside the new blocks
+    new_ents += [(3, code['va'] + o) for o in extra_abs]              # new HIGHLOW dwords before the blocks (value written by the caller)
     # 其他區段裡指到簽章後面的絕對位址（理論上沒有，檢查一下）
     for t, r in ents:
         if not code['va'] <= r < cend:
@@ -97,22 +98,35 @@ def insert_blocks(d, pe, secs, code, c, tail, blocks, extra_relocs=()):
     for pg, es in sorted(pages.items()):
         if len(es) % 2: es.append(0)
         tbl += struct.pack('<II', pg, 8 + 2*len(es)) + b''.join(struct.pack('<H', e) for e in es)
-    if len(tbl) > rel['rs'] - (rva - rel['va']): sys.exit('重定位表放不下')
-    # 重新組檔：CODE 變長，後面區段的檔案位置往後移（虛擬位址不變）
+    # 重定位表放不下時，.reloc 可以在它的虛擬位址空間內（到下一個區段之前）變大：檔案大小加大，後面區段的檔案位置往後移
     falign = struct.unpack_from('<I', d, pe+24+36)[0]
+    rel_need = (rva - rel['va']) + len(tbl)
+    rel_rs = rel['rs']
+    if rel_need > rel['rs']:
+        nva = min([x['va'] for x in secs if x['va'] > rel['va']] or [1 << 31])
+        if rel['va'] + rel_need > nva: sys.exit('重定位表放不下')
+        rel_rs = (rel_need + falign - 1) // falign * falign
+    # 重新組檔：CODE 變長，後面區段的檔案位置往後移（虛擬位址不變）
     new_rs = (len(c) + falign - 1) // falign * falign
     shift = new_rs - code['rs']
     out = bytearray(d[:code['ro']]) + c + b'\x00' * (new_rs - len(c))
+    newro = {}
     for s in sorted(secs, key=lambda s: s['ro']):
-        if s['ro'] > code['ro']: out += d[s['ro']:s['ro']+s['rs']]
+        if s['ro'] > code['ro']:
+            newro[s['name']] = len(out)
+            out += d[s['ro']:s['ro']+s['rs']]
+            if s is rel and rel_rs > s['rs']: out += b'\x00' * (rel_rs - s['rs'])
     out += d[max(s['ro']+s['rs'] for s in secs):]
     struct.pack_into('<I', out, code['hdr']+8, len(c)); struct.pack_into('<I', out, code['hdr']+16, new_rs)
     for s in secs:
-        if s['ro'] > code['ro']: struct.pack_into('<I', out, s['hdr']+20, s['ro'] + shift)
+        if s['ro'] > code['ro']: struct.pack_into('<I', out, s['hdr']+20, newro[s['name']])
+    if rel_rs > rel['rs']:
+        struct.pack_into('<I', out, rel['hdr']+16, rel_rs)
+        struct.pack_into('<I', out, rel['hdr']+8, max(rel['vs'], rel_need))
     soc = struct.unpack_from('<I', out, pe+24+4)[0]; struct.pack_into('<I', out, pe+24+4, soc + shift)
     # 寫回新的重定位表（區段位置已經移過）
-    rel_ro = rel['ro'] + shift + (rva - rel['va'])
-    out[rel_ro:rel_ro + rsz] = b'\x00' * rsz
+    rel_ro = newro[rel['name']] + (rva - rel['va'])
+    out[rel_ro:rel_ro + max(rsz, len(tbl))] = b'\x00' * max(rsz, len(tbl))
     out[rel_ro:rel_ro + len(tbl)] = tbl
     struct.pack_into('<I', out, rdir + 4, len(tbl))
     return out

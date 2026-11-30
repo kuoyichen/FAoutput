@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Su-27 crash, solved</title>
+<meta name="description" content="Why FA's Su-27 family shapes crash Fighters Anthology at some view angles, found from a full crash dump, and the fixed SU35B / SU35C / SU35G / SU27F / SU27G / SU35 shapes.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff5050; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+html[lang=en] [data-lang=zh], html[lang=zh-Hant] [data-lang=en]{display:none!important}
+main{max-width:1060px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:clamp(28px,5.5vw,46px);line-height:1.12;margin:10px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:780px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px;border:0;cursor:pointer;font-size:15px}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+code,kbd{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+pre{font:13px/1.55 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;margin:10px 0}
+pre .c{color:var(--muted)} pre .b{color:var(--bad);font-weight:700}
+.joy{margin:18px 0 0;padding:14px 16px;border-radius:14px;background:linear-gradient(90deg,#ffd54a22,#5fd38a1a);border:1px solid #ffd54a55;font-size:16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.fact b{display:block;font-size:26px;color:var(--accent);font-variant-numeric:tabular-nums}
+.fact.bad b{color:var(--bad)} .fact.ok b{color:var(--ok)}
+.fact span{font-size:13px;color:var(--muted)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+/* viewer */
+.viewer{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:14px}
+#view{position:relative;min-height:560px;background:radial-gradient(ellipse at 50% 40%,#1d2731,#0b0f13)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vinfo{position:absolute;left:12px;bottom:10px;font:12px ui-monospace,Consolas,monospace;color:#c4ccd5;background:#0b0f13cc;border-radius:8px;padding:5px 9px;pointer-events:none}
+#vload{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+.side{border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:14px;font-size:14px}
+.side h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#1a1a1a;border-color:var(--accent);font-weight:700}
+.ck{display:flex;align-items:center;gap:7px;cursor:pointer;margin:3px 0}
+.count{font-size:13px;line-height:1.5}
+.count b{color:var(--bad);font-size:20px}
+.count.ok b{color:var(--ok)}
+#faceList{max-height:220px;overflow:auto;font:12px ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:8px;padding:4px}
+#faceList div{padding:2px 6px;border-radius:5px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+#faceList div:hover,#faceList div.on{background:#ff505033}
+#faceList .hd{cursor:default;color:var(--muted);background:none!important;position:sticky;top:0;background:#0b0f13!important}
+#faceList span.c{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px;border:1px solid #0006}
+#drop{position:absolute;inset:0;display:none;place-items:center;background:#0b0f13d9;border:2px dashed var(--accent);border-radius:0;color:var(--accent);font-weight:700;font-size:18px;z-index:5;text-align:center;padding:20px}
+#userBox{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}
+#userBox .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#userBox .btn{padding:7px 12px;font-size:13px}
+#stats{font-size:12px;line-height:1.55;color:#c4ccd5}
+#stats b{color:var(--text)}
+#fixBtn{width:100%;justify-content:center;background:var(--bad);color:#fff;margin-top:8px}
+#fixBtn[disabled]{opacity:.45;cursor:default}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;max-width:560px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 10px;font-size:19px}
+dialog ul{padding-left:20px;margin:8px 0}
+dialog .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:14px}
+/* demo */
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+#demo{width:100%;height:auto;background:#0b0f13;border:1px solid var(--line);border-radius:12px;display:block}
+.ctl{display:grid;gap:4px;margin-bottom:10px}
+.ctl label{color:var(--muted);font-size:13px;display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.verdict{padding:10px 12px;border-radius:10px;font-weight:700;margin-top:6px}
+.verdict.ok{background:#5fd38a1a;color:var(--ok)} .verdict.bad{background:#ff50501f;color:var(--bad)}
+.verdict small{display:block;font-weight:500;color:#c4ccd5}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+footer{max-width:1060px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:820px){ .viewer{grid-template-columns:1fr} .side{border-left:0;border-top:1px solid var(--line)} #view{height:420px} .demo{grid-template-columns:1fr} }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script src="sh_editor_core.js"></script>
+<script src="sh_crashfix.js"></script>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb" data-lang="en">The Su-27 crash, solved</span><span class="crumb" data-lang="zh">Su-27 當機之謎，解開了</span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <h1 data-lang="en">The <b>Su-27</b> crash, solved</h1>
+  <h1 data-lang="zh"><b>Su-27</b> 當機之謎，終於解開了</h1>
+  <p class="lead" data-lang="en">Fly or watch a Su-27 in Fighters Anthology, swing the outside camera around it, and sooner or later the game is gone: an access violation, a different address every time, sometimes no address at all. This crash has followed the FA series and its Su-27 family for years, and nobody could say why. A full crash dump finally caught it in the act. The cause is a small bug deep in FA.EXE's polygon filler, set off by a handful of long, thin faces in the factory Su-27 shapes. The fix needs no FA.EXE patch at all.</p>
+  <p class="lead" data-lang="zh">在 Fighters Anthology 裡飛或看一架 Su-27，把外部視角繞著它轉，遲早遊戲就會消失：存取違規，每次位址都不一樣，有時甚至沒有位址。這個當機跟著 FA 系列和它的 Su-27 家族很多年了，一直沒有人說得出原因。這次靠一份完整的當機傾印檔，終於當場抓到它。原因是 FA.EXE 填多邊形程式深處的一個小 bug，被原廠 Su-27 模型裡一些細長的面觸發。修正完全不用改 FA.EXE。</p>
+  <div class="joy" data-lang="en">🎉 After all these years the Su-27 family can be flown and watched from every angle again. In-game tests of the fixed shapes: no more crashes, near or far, afterburner on or off.</div>
+  <div class="joy" data-lang="zh">🎉 這麼多年之後，Su-27 家族終於可以從任何角度飛、任何角度看了。修正後的模型在遊戲裡測試：遠看近看、開不開後燃器，都不再當機。真的非常開心！</div>
+  <div class="dl">
+    <a class="btn" href="../release/su27_crashfix/SU27_crashfix.zip" download><span data-lang="en">⬇ Download the fixed Su-27 family (ZIP)</span><span data-lang="zh">⬇ 下載修正好的 Su-27 家族（ZIP）</span></a>
+    <a class="btn ghost" href="#viewer"><span data-lang="en">See the 3D shapes</span><span data-lang="zh">看 3D 模型</span></a>
+    <a class="btn ghost" href="#cause"><span data-lang="en">Why it crashed</span><span data-lang="zh">為什麼會當</span></a>
+    <a class="btn ghost" href="#dumps"><span data-lang="en">Crash dump tool</span><span data-lang="zh">當機傾印工具</span></a>
+  </div>
+  <div class="facts">
+    <div class="fact bad"><b>188</b><span data-lang="en">faces that can twist in SU35B (185 in SU27F)</span><span data-lang="zh">SU35B 裡會被扭曲的面（SU27F 有 185 個）</span></div>
+    <div class="fact bad"><b>8</b><span data-lang="en">crashes in 120,000 random views of the factory SU35B (simulated)</span><span data-lang="zh">原廠 SU35B 在 12 萬個隨機視角中當機 8 次（模擬）</span></div>
+    <div class="fact ok"><b>0</b><span data-lang="en">crashes in 120,000 views after the fix</span><span data-lang="zh">修正後 12 萬個視角 0 次當機</span></div>
+    <div class="fact ok"><b>0</b><span data-lang="en">bytes of FA.EXE changed</span><span data-lang="zh">FA.EXE 改動的位元組</span></div>
+  </div>
+
+  <h2 data-lang="en">What players saw</h2>
+  <h2 data-lang="zh">玩家看到的現象</h2>
+  <ul data-lang="en">
+    <li>The game closes with <code>c0000005</code> (access violation) while a Su-27 family aircraft is on screen, most often in an outside view.</li>
+    <li>The crash address is different every time: <code>FA.EXE+0x11614b</code>, <code>0x00000000</code>, a <code>StackHash_…</code> module, a place inside <code>ntdll</code>. Those addresses are not code at all, which made it look like random memory damage.</li>
+    <li>It seemed to depend on the afterburner, the distance and the angle. We first suspected the flame textures and replaced the flame twice; the crashes stayed. The afterburner turned out to have nothing to do with it.</li>
+    <li>The family shares one layout: SU35B is the prototype and SU35C, SU35G, SU27F and SU27G are recolours of it; SU35 is a sister shape. Every aircraft that uses them (Su-27, Su-30, Su-33, Su-35 and their variants) could crash.</li>
+  </ul>
+  <ul data-lang="zh">
+    <li>畫面上有 Su-27 家族的飛機時（最常是外部視角），遊戲出現 <code>c0000005</code>（存取違規）直接關閉。</li>
+    <li>每次當機的位址都不一樣：<code>FA.EXE+0x11614b</code>、<code>0x00000000</code>、<code>StackHash_…</code>、<code>ntdll</code> 裡的某處。這些位址根本不是程式碼，看起來就像隨機的記憶體損壞。</li>
+    <li>看起來跟後燃器、距離、角度有關。我們一開始懷疑火焰貼圖，換了兩次火焰，還是照當。最後證明後燃器跟它完全無關。</li>
+    <li>這個家族共用一個結構：SU35B 是原型，SU35C、SU35G、SU27F、SU27G 是它的換色版，SU35 是姊妹模型。所有用到它們的飛機（Su-27、Su-30、Su-33、Su-35 及各種衍生型）都可能當機。</li>
+  </ul>
+
+  <h2 id="viewer" data-lang="en">See the faces that crash the game</h2>
+  <h2 data-lang="zh">看看讓遊戲當掉的面</h2>
+  <p data-lang="en">The factory SU35B and SU27F, exactly as FA ships them. Every face that FA's rounding can twist is marked in red. Drag to turn, scroll to zoom, right-drag to pan. Click a face in the list to fly to it. Switch to <b>Fixed</b> to see the same faces split into triangles. <b>Check your own shapes too:</b> open or drop any FA .SH and its risky faces light up with their data; <b>Fix now</b> splits them and gives you the fixed SH to download.</p>
+  <p data-lang="zh">原廠的 SU35B 和 SU27F，和 FA 附的檔案一模一樣。所有會被 FA 的捨入扭曲的面都用紅色標出來。拖曳旋轉、滾輪縮放、右鍵拖曳平移。點清單裡的面可以飛過去看。切到「<b>修正後</b>」可以看到同樣的面被拆成三角形。<b>也可以檢查你自己的模型：</b>開啟或拖入任何 FA 的 .SH，危險的面和它們的數據會馬上標出來；按「<b>立即修復</b>」會把它們拆開，並提供修好的 SH 下載。</p>
+  <div class="viewer">
+    <div id="view"><canvas id="cv"></canvas><div id="drop"><span data-lang="en">Drop your .SH (and .PIC) here</span><span data-lang="zh">把 .SH（和 .PIC）放到這裡</span></div><div id="vload">Loading…</div><div id="vinfo"></div></div>
+    <div class="side">
+      <div><h4>Shape</h4><div class="seg" id="mdl"><button data-v="SU35B" class="on">SU35B</button><button data-v="SU27F">SU27F</button><button data-v="USER" id="userTab" style="display:none"></button></div></div>
+      <div id="userBox">
+        <div class="row"><label class="btn ghost" style="cursor:pointer"><input type="file" id="userFile" accept=".SH,.sh,.PIC,.pic" multiple hidden><span data-lang="en">Open your SH…</span><span data-lang="zh">開啟你的 SH…</span></label></div>
+        <div class="muted" style="margin-top:6px" data-lang="en">Or drop an .SH (and its .PIC) on the 3D view. It stays in your browser; nothing is uploaded.</div>
+        <div class="muted" style="margin-top:6px" data-lang="zh">或把 .SH（和它的 .PIC）拖到 3D 視窗。檔案只在你的瀏覽器裡處理，不會上傳。</div>
+        <div id="stats" style="margin-top:8px"></div>
+        <button class="btn" id="fixBtn" style="display:none"><span data-lang="en">⚡ Fix now</span><span data-lang="zh">⚡ 立即修復</span></button>
+      </div>
+      <div><h4>Version</h4><div class="seg" id="ver"><button data-v="factory" class="on">Factory</button><button data-v="fixed">Fixed</button></div></div>
+      <div><h4>Display</h4><div class="seg" id="disp"><button data-v="tex" class="on">Textured</button><button data-v="flat">Faces</button><button data-v="wire">Wireframe</button></div>
+        <label class="ck"><input type="checkbox" id="edges" checked><span>Edges</span></label></div>
+      <div><h4>Twisted faces</h4><div class="seg" id="hl"><button data-v="flash" class="on">Flash red</button><button data-v="solid">Solid red</button><button data-v="outline">Red outline</button><button data-v="xray">X-ray</button><button data-v="off">Off</button></div>
+        <label class="ck" title="Only faces with a corner less than 2 units from the line through its neighbours"><input type="checkbox" id="worst"><span>Only the thinnest (under 2 units)</span></label></div>
+      <div><h4>Level of detail</h4><div class="seg" id="lod"><button data-v="0" class="on">Main</button><button data-v="1">LOD 1</button><button data-v="2">LOD 2</button></div></div>
+      <div class="count" id="count"></div>
+      <div id="faceList"></div>
+    </div>
+  </div>
+
+  <h2 id="cause" data-lang="en">Why it crashed</h2>
+  <h2 data-lang="zh">為什麼會當</h2>
+  <h3 data-lang="en">1. Catching it: a full crash dump</h3>
+  <h3 data-lang="zh">1. 抓到它：完整的當機傾印檔</h3>
+  <p data-lang="en">The Windows error box only shows the address where the program died, and here that address was garbage, so it pointed nowhere. We turned on Windows Error Reporting's <code>LocalDumps</code> for FA.EXE (a small .reg file, no change to the game) so that the next crash left a full memory dump. In it, the instruction pointer sat inside FA's <b>vertex table</b> at <code>0x515F90</code>: the game was executing the coordinates of the Su-27 as if they were machine code. The stack showed how it got there.</p>
+  <p data-lang="zh">Windows 的錯誤視窗只會顯示程式死在哪個位址，而這次的位址是亂的，什麼都指不出來。我們替 FA.EXE 打開 Windows 錯誤回報的 <code>LocalDumps</code>（一個小 .reg 檔，不改遊戲），讓下一次當機留下完整的記憶體傾印。傾印裡，指令指標停在 FA 的<b>頂點表</b> <code>0x515F90</code> 裡面：遊戲把 Su-27 的座標當成機器碼在執行。堆疊則顯示了它是怎麼跑到那裡的。</p>
+
+  <div class="card" id="dumps" style="margin:14px 0 22px">
+    <h3 data-lang="en">Catch your own FA crashes: FA_crashdump.zip</h3>
+    <h3 data-lang="zh">抓你自己的 FA 當機：FA_crashdump.zip</h3>
+    <p data-lang="en" style="margin:4px 0 8px">The two registry files we used, for any crash in FA, not only the Su-27. They only tell Windows to keep a full dump when FA.EXE crashes; FA itself is not changed.</p>
+    <p data-lang="zh" style="margin:4px 0 8px">我們用的那兩個登錄檔，任何 FA 當機都能用，不只 Su-27。它們只是讓 Windows 在 FA.EXE 當掉時留下完整的傾印檔，FA 本身完全不動。</p>
+    <ol class="steps" data-lang="en">
+      <li>Make a folder <code>C:\FA_dumps</code>, then double-click <code>FA_crashdump_on.reg</code> and answer <b>Yes</b> (needs administrator rights).</li>
+      <li>Play FA as usual. After a crash the dump is in <code>C:\FA_dumps</code> (<code>FA.EXE.&lt;number&gt;.dmp</code>, about 400 MB; at most 5 are kept, the oldest is replaced).</li>
+      <li>Zip the .dmp (it shrinks a lot) and share it with what you were doing: aircraft, view, distance, time of the crash. The dump shows exactly which code and which data were running.</li>
+      <li>When you are done, double-click <code>FA_crashdump_off.reg</code> to switch it off, and delete <code>C:\FA_dumps</code> to get the space back.</li>
+    </ol>
+    <ol class="steps" data-lang="zh">
+      <li>先建立資料夾 <code>C:\FA_dumps</code>，再雙擊 <code>FA_crashdump_on.reg</code>，按「<b>是</b>」（需要系統管理員權限）。</li>
+      <li>照常玩 FA。當機之後，傾印檔會在 <code>C:\FA_dumps</code>（<code>FA.EXE.&lt;數字&gt;.dmp</code>，每個約 400 MB；最多保留 5 個，最舊的會被取代）。</li>
+      <li>把 .dmp 壓縮（會小很多），連同當時的狀況一起分享：飛機、視角、距離、當機時間。傾印檔能看出當時正在跑哪段程式、用哪些資料。</li>
+      <li>用完後雙擊 <code>FA_crashdump_off.reg</code> 關閉，刪掉 <code>C:\FA_dumps</code> 就能拿回磁碟空間。</li>
+    </ol>
+    <p class="muted" style="font-size:13px" data-lang="en">It sets <code>HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\FA.EXE</code>: DumpFolder <code>C:\FA_dumps</code>, DumpType 2 (full dump), DumpCount 5. To use another folder, change DumpFolder in regedit.</p>
+    <p class="muted" style="font-size:13px" data-lang="zh">設定的是 <code>HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\FA.EXE</code>：DumpFolder <code>C:\FA_dumps</code>、DumpType 2（完整傾印）、DumpCount 5。想換資料夾，用 regedit 改 DumpFolder 即可。</p>
+    <div class="dl" style="margin-top:8px"><a class="btn" href="../release/crashdump/FA_crashdump.zip" download><span data-lang="en">⬇ FA_crashdump.zip (on / off .reg + readme)</span><span data-lang="zh">⬇ FA_crashdump.zip（開／關 .reg + 說明）</span></a></div>
+  </div>
+  <h3 data-lang="en">2. The bug in FA.EXE's flat polygon filler</h3>
+  <h3 data-lang="zh">2. FA.EXE 單色多邊形填色程式的 bug</h3>
+  <p data-lang="en">FA draws every face without a texture with one routine at <code>0x4C6ECC</code>. It walks down the polygon one scanline at a time, following a left edge and a right edge, and fills the span between them. For each scanline it saves four registers on the stack. When the right edge comes out to the left of the left edge (a negative width), it skips that line, and that path forgets to take the four registers back off the stack:</p>
+  <p data-lang="zh">FA 用 <code>0x4C6ECC</code> 這一個函式畫所有沒貼圖的面。它一條掃描線一條掃描線往下走，沿著左邊和右邊兩條邊，把中間填滿。每條掃描線它都先把 4 個暫存器存到堆疊上。如果右邊算出來跑到左邊的左側（寬度是負的），它就跳過這條線，而這條路徑忘了把那 4 個暫存器從堆疊拿回來：</p>
+<pre><span class="c">; FA.EXE flat polygon filler, per scanline</span>
+004C728F  push eax / push ecx / push edx / push edi   <span class="c">; save 16 bytes</span>
+  …       compute left x and right x of this scanline
+004C72DA  jl   004C7341                              <span class="b">; right &lt; left - 1: skip the line, no pops</span>
+  …       fill the span, then pop edi / edx / ecx / eax
+004C7341  next scanline …
+  …       popal / ret                                <span class="b">; returns with the stack 16 bytes off</span></pre>
+  <p data-lang="en">Each skipped line leaves 16 bytes behind. When the routine finishes, <code>popal</code> and <code>ret</code> pick up the wrong values: the return address is now the saved <code>EBX</code>, which holds a pointer to the last vertex it read, <code>0x515F90 + index × 8</code>. The CPU "returns" into the vertex table, runs a few coordinates as instructions and crashes somewhere unpredictable. That is why every crash showed a different, meaningless address.</p>
+  <p data-lang="zh">每跳過一條線就留下 16 個位元組。函式結束時，<code>popal</code> 和 <code>ret</code> 拿到錯的值：返回位址變成存起來的 <code>EBX</code>，也就是它最後讀的那個頂點的指標 <code>0x515F90 + 索引 × 8</code>。CPU 就「返回」到頂點表裡，把幾個座標當指令執行，然後在無法預測的地方當掉。這就是為什麼每次當機的位址都不同、而且毫無意義。</p>
+  <p data-lang="en">For a proper convex polygon the right edge is never left of the left edge, so the bad path never runs. It only runs when the polygon on screen is <b>concave or folded</b>. Textured faces and smooth-shaded faces go through other routines that do not have this leak.</p>
+  <p data-lang="zh">正常的凸多邊形，右邊永遠不會跑到左邊的左側，所以這條壞路徑不會執行。只有螢幕上的多邊形是<b>凹的或摺起來的</b>時候才會走到。有貼圖的面和平滑著色的面用的是別的程式，沒有這個漏洞。</p>
+
+  <h3 data-lang="en">3. How a flat face becomes concave: FA's coarse rounding</h3>
+  <h3 data-lang="zh">3. 平的面怎麼會變凹：FA 粗糙的捨入</h3>
+  <p data-lang="en">Before projecting a shape, FA converts every corner to eye space with integer math and drops the fraction. The step size depends on distance: at middle range one step is about 2 model units across and up, and much more in depth (we measured x 0.428, y 0.507 and z 0.075 eye units per model unit, doubled for each step closer). A face is safe as long as rounding cannot push any corner across the line through its two neighbours. The Su-27 shapes have many long, thin faces, such as the strip down the side of the engine (face <code>0x18A6</code> in SU35B, 42 units long and under 6 tall) whose middle corner sits a fraction of a unit from that line. Round it the wrong way and the face folds. Try it:</p>
+  <p data-lang="zh">FA 在投影模型之前，會用整數運算把每個角換到視點座標，並捨去小數。每一格的大小隨距離改變：中距離時橫向和縱向一格大約是 2 個模型單位，深度方向更粗（實測每個模型單位 x 0.428、y 0.507、z 0.075 個視點單位，每靠近一級加倍）。只要捨入不會把任何一個角推過它兩個鄰角的連線，面就安全。Su-27 模型有很多細長的面，例如發動機側面那條長條（SU35B 的 <code>0x18A6</code>，長 42、高不到 6），它中間那個角距離那條連線不到一個單位。捨入方向一錯，面就摺起來了。動手試試：</p>
+  <div class="demo card">
+    <canvas id="demo" width="720" height="300"></canvas>
+    <div>
+      <div class="ctl"><label><span data-lang="en">Rounding step (distance)</span><span data-lang="zh">捨入格子大小（距離）</span><output id="gOut"></output></label><input type="range" id="g" min="0.2" max="4" step="0.1" value="1.5"></div>
+      <div class="ctl"><label><span data-lang="en">Camera position (where the grid falls)</span><span data-lang="zh">攝影機位置（格子落在哪）</span><output id="sOut"></output></label><input type="range" id="sh" min="0" max="1" step="0.01" value="0.4"></div>
+      <div class="ctl"><label><span data-lang="en">View angle</span><span data-lang="zh">觀看角度</span><output id="aOut"></output></label><input type="range" id="ang" min="0" max="90" step="1" value="18"></div>
+      <div class="ctl"><label><span data-lang="en">Middle corner off the line</span><span data-lang="zh">中間角離連線的距離</span><output id="hOut"></output></label><input type="range" id="h" min="0" max="6" step="0.1" value="0.6"></div>
+      <div id="verdict" class="verdict"></div>
+      <p class="muted" style="font-size:13px" data-lang="en">Grey: the face as stored. Coloured: after FA's rounding. Triangles can never fold this way, which is why the fix splits these faces.</p>
+      <p class="muted" style="font-size:13px" data-lang="zh">灰色：檔案裡存的面。彩色：FA 捨入之後。三角形不可能這樣摺起來，所以修正方法就是把這些面拆成三角形。</p>
+    </div>
+  </div>
+
+  <h3 data-lang="en">4. Proving it</h3>
+  <h3 data-lang="zh">4. 證明</h3>
+  <p data-lang="en">We wrote a simulator that rounds the corners exactly the way FA does and walks the edges exactly the way <code>0x4C6ECC</code> does, then looked at each shape from 120,000 random positions:</p>
+  <p data-lang="zh">我們寫了一個模擬器，完全照 FA 的方式捨入每個角、完全照 <code>0x4C6ECC</code> 的方式走邊，然後從 12 萬個隨機位置看每個模型：</p>
+  <div class="scroll"><table>
+    <tr><th data-lang="en">Shape</th><th data-lang="zh">模型</th><th data-lang="en">Views that leak the stack</th><th data-lang="zh">會弄亂堆疊的視角</th></tr>
+    <tr><td data-lang="en">Factory SU35B</td><td data-lang="zh">原廠 SU35B</td><td class="n" style="color:var(--bad)">8 / 120,000</td></tr>
+    <tr><td>F-14 (F14.SH)</td><td class="n">1 / 110,000</td></tr>
+    <tr><td>F-15 (F15.SH)</td><td class="n">0 / 120,000</td></tr>
+    <tr><td data-lang="en">SU35B with the twisted faces split</td><td data-lang="zh">SU35B 扭面拆開後</td><td class="n" style="color:var(--ok)">0 / 120,000</td></tr>
+  </table></div>
+  <p data-lang="en">The simulator found the exact face from the crash dump (the engine side strip) among its hits. Then came the real test: the fixed shapes were flown in FA from every angle, near and far, with and without afterburner, and the crash was gone.</p>
+  <p data-lang="zh">模擬器找到的面裡，正好就包含傾印檔裡那個面（發動機側面的長條）。接著是真正的考驗：修正後的模型在 FA 裡從各種角度、遠近、開關後燃器實際飛過，再也沒有當機。</p>
+
+  <h2 data-lang="en">The fix</h2>
+  <h2 data-lang="zh">修正方法</h2>
+  <ol class="steps" data-lang="en">
+    <li><b>Find every face that can fold:</b> no texture, 4 or more corners. (Triangles cannot fold; textured faces use another routine.)</li>
+    <li><b>Split it into triangles</b> with the same colour, flags, normal and corner points, choosing the fan that gives the best-shaped triangles. On screen it looks exactly the same.</li>
+    <li><b>Put the triangles in a new block</b> at the end of the shape's code. The old face's first bytes become a jump to the block, and the block jumps back to where the old face ended, so every other offset, jump and relocation in the file stays valid.</li>
+    <li><b>Nothing else changes:</b> same flame, same textures, same parts, same PICs. The file grows from 33,280 to about 42,000 bytes, well inside what FA loads.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li><b>找出所有會摺起來的面：</b>沒有貼圖、4 個角以上。（三角形摺不起來；有貼圖的面用另一個程式。）</li>
+    <li><b>拆成三角形</b>，顏色、旗標、法向量、角點全部沿用，並挑出三角形形狀最好的拆法。畫面上看起來完全一樣。</li>
+    <li><b>把三角形放到新的區塊</b>，接在模型程式碼的最後。舊面的開頭改成跳到這個區塊，區塊最後再跳回舊面結束的地方，所以檔案裡其他所有位移、跳躍和重定位都維持有效。</li>
+    <li><b>其他什麼都不動：</b>火焰、貼圖、零件、PIC 都一樣。檔案從 33,280 長到約 42,000 位元組，遠在 FA 能載入的範圍內。</li>
+  </ol>
+  <div class="scroll"><table>
+    <tr><th>SH</th><th>PIC</th><th data-lang="en">Faces split</th><th data-lang="zh">拆開的面</th><th data-lang="en">Used by (PT)</th><th data-lang="zh">使用它的 PT</th></tr>
+    <tr><td>SU35B.SH</td><td>_SU35B.PIC</td><td class="n">188</td><td>SU35O</td></tr>
+    <tr><td>SU35C.SH</td><td>_SU35C.PIC</td><td class="n">188</td><td>SU27X, SU33</td></tr>
+    <tr><td>SU35G.SH</td><td>_SU35G.PIC</td><td class="n">188</td><td>SU30</td></tr>
+    <tr><td>SU27F.SH</td><td>_su27f.PIC</td><td class="n">185</td><td>SU27, SU35, SU35B</td></tr>
+    <tr><td>SU27G.SH</td><td>_SU27G.PIC</td><td class="n">185</td><td>SU27V, SU27W, SU30K</td></tr>
+    <tr><td>SU35.SH</td><td>_SU35.PIC</td><td class="n">168</td><td>—</td></tr>
+  </table></div>
+
+  <h2 data-lang="en">Download</h2>
+  <h2 data-lang="zh">下載</h2>
+  <p data-lang="en">The ZIP has the six fixed SH files, their factory PIC files and a short readme. Copy them into your FA folder (or build them into your LIB), replacing the old files.</p>
+  <p data-lang="zh">ZIP 裡有修正好的 6 個 SH、它們的原廠 PIC 和簡短說明。複製到 FA 資料夾（或編進你的 LIB），取代舊檔即可。</p>
+  <div class="note" data-lang="en">This download is the <b>factory shapes with only the crash fix</b>. The Su-27 shapes in the repository's <code>SH/</code> folder will keep getting upgrades (new afterburner flames, wheels, weapons). This ZIP stays as it is.</div>
+  <div class="note" data-lang="zh">這個下載是<b>原廠模型、只加上防當機修正</b>的版本。repo <code>SH/</code> 資料夾裡的 Su-27 模型之後還會繼續升級（新的後燃器火焰、輪子、武器），這個 ZIP 會保持原樣。</div>
+  <div class="dl"><a class="btn" href="../release/su27_crashfix/SU27_crashfix.zip" download><span data-lang="en">⬇ SU27_crashfix.zip (6 SH + 6 PIC)</span><span data-lang="zh">⬇ SU27_crashfix.zip（6 個 SH + 6 個 PIC）</span></a></div>
+
+  <h2 data-lang="en">For shape makers: check every SH</h2>
+  <h2 data-lang="zh">給做模型的人：每個 SH 都要檢查</h2>
+  <p data-lang="en">The same trap is in many FA shapes, factory and home-made. A long thin face with 4 or more corners is all it takes. From now on every SH change gets this check:</p>
+  <p data-lang="zh">很多 FA 模型都有同樣的陷阱，原廠的、自製的都有，只要一個 4 個角以上的細長面就夠了。從現在起，每次修改 SH 都要做這個檢查：</p>
+  <ul data-lang="en">
+    <li>The <a href="sh_editor.html">SH Editor</a> has a <b>Twisted-face fix on save</b> switch under Save options (off by default). When it is on, Save and GitHub commit look for risky faces, show a reminder, then split them into triangles.</li>
+    <li>For scripts: <code>python tools/shgen/sh_crashfix.py X.SH</code> lists the risky faces, <code>sh_crashfix.py X.SH OUT.SH</code> fixes them.</li>
+  </ul>
+  <ul data-lang="zh">
+    <li><a href="sh_editor.html">SH Editor</a> 的存檔選項有「<b>存檔時做扭面修正</b>」開關（預設關閉）。打開後，存檔和提交到 GitHub 時會找出危險的面，先跳提示，再拆成三角形。</li>
+    <li>用程式處理：<code>python tools/shgen/sh_crashfix.py X.SH</code> 列出危險的面，<code>sh_crashfix.py X.SH OUT.SH</code> 修正。</li>
+  </ul>
+<dialog id="fixDlg">
+  <h3 id="fxTitle"></h3>
+  <div id="fxBody" style="font-size:14px;line-height:1.6"></div>
+  <div class="row"><button class="btn ghost" id="fxClose"></button><button class="btn" id="fxView"></button><button class="btn" id="fxDl"></button></div>
+</dialog>
+</main>
+<footer><span data-lang="en">FAshion · hawke (kuoyichen) · Release #18, Nov 30, 2026</span><span data-lang="zh">FAshion · hawke（kuoyichen）· Release #18，2026 年 11 月 30 日</span></footer>
+
+<script>
+FAI18N.register({
+  "Loading…": "載入中…", "Shape": "模型", "Version": "版本", "Factory": "原廠", "Fixed": "修正後", "Display": "顯示", "Textured": "貼圖", "Faces": "面", "Wireframe": "框線", "Edges": "邊線",
+  "Twisted faces": "扭面", "Flash red": "紅色閃動", "Solid red": "紅色實心", "Red outline": "紅色外框", "X-ray": "透視", "Off": "不標示",
+  "Only the thinnest (under 2 units)": "只顯示最細的（小於 2 單位）", "Only faces with a corner less than 2 units from the line through its neighbours": "只顯示有一個角離鄰角連線不到 2 單位的面",
+  "Level of detail": "細節層級", "Main": "主模型", "LOD 1": "LOD 1", "LOD 2": "LOD 2", "FAshion home": "FAshion 首頁"
+});
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const S = window.SHCore, C = window.SHCrashFix, $ = id => document.getElementById(id), L = (en, zh) => FAI18N.L(en, zh);
+const BASE = "../release/su27_crashfix/";
+const PICS = { SU35B: "_SU35B.PIC", SU27F: "_su27f.PIC" };
+const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + " " + r.status); return new Uint8Array(await r.arrayBuffer()); };
+
+// ---------- crash demo (2D) ----------
+const dc = $("demo"), dx = dc.getContext("2d");
+function demo(){
+  const g = +$("g").value, sh = +$("sh").value, h = +$("h").value, a = +$("ang").value * Math.PI / 180;
+  $("gOut").textContent = g.toFixed(1); $("sOut").textContent = sh.toFixed(2); $("hOut").textContent = h.toFixed(1); $("aOut").textContent = $("ang").value + "°";
+  // a thin strip like SU35B face 0x18A6: 42 long, 5.6 tall, a middle corner h below the line through its neighbours
+  const P0 = [[0, 0], [21, -h], [42, 0], [42, 5.6], [0, 5.6]];
+  const ca = Math.cos(a), sa = Math.sin(a), P = P0.map(([x, y]) => [x * ca - y * sa, x * sa + y * ca]);   // seen from another angle
+  const R = P.map(([x, y]) => [Math.floor(x / g + sh) * g, Math.floor(y / g + sh * 0.61) * g]);           // FA drops the fraction
+  const xs = P.map(q => q[0]), ys = P.map(q => q[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const W = dc.width, H = dc.height, k = Math.min((W - 60) / (Math.max(...xs) - Math.min(...xs) + 8), (H - 60) / (Math.max(...ys) - Math.min(...ys) + 8));
+  const T = ([x, y]) => [W / 2 + (x - cx) * k, H / 2 - (y - cy) * k];
+  dx.clearRect(0, 0, W, H);
+  dx.strokeStyle = "#1c242c"; dx.lineWidth = 1;
+  const x0 = cx - W / 2 / k, y0 = cy - H / 2 / k;
+  for (let x = (Math.floor(x0 / g + sh) - sh) * g; x < cx + W / 2 / k; x += g){ const [u] = T([x, 0]); dx.beginPath(); dx.moveTo(u, 0); dx.lineTo(u, H); dx.stroke(); }
+  for (let y = (Math.floor(y0 / g + sh * 0.61) - sh * 0.61) * g; y < cy + H / 2 / k; y += g){ const [, v] = T([0, y]); dx.beginPath(); dx.moveTo(0, v); dx.lineTo(W, v); dx.stroke(); }
+  const poly = (Q, fill, stroke, w) => { dx.beginPath(); Q.forEach((q, i) => { const [u, v] = T(q); i ? dx.lineTo(u, v) : dx.moveTo(u, v); }); dx.closePath(); if (fill){ dx.fillStyle = fill; dx.fill(); } dx.strokeStyle = stroke; dx.lineWidth = w; dx.stroke(); };
+  poly(P, "#8a96a422", "#8a96a4", 1.5);
+  // folded? the turns must all go the same way (straight corners are fine)
+  let sgn = 0, bad = false; for (let i = 0; i < R.length; i++){ const p = R[i], q = R[(i + 1) % R.length], r = R[(i + 2) % R.length];
+    const z = (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]); if (Math.abs(z) < 1e-9) continue; if (!sgn) sgn = Math.sign(z); else if (Math.sign(z) !== sgn) bad = true; }
+  const t = performance.now() / 300;
+  poly(R, bad ? `rgba(255,80,80,${0.35 + 0.25 * Math.sin(t)})` : "#5fd38a33", bad ? "#ff5050" : "#5fd38a", 2.5);
+  for (const q of R){ const [u, v] = T(q); dx.fillStyle = bad ? "#ff5050" : "#5fd38a"; dx.beginPath(); dx.arc(u, v, 4, 0, 7); dx.fill(); }
+  const html = bad ? L("Concave on screen: the filler can get a negative span, leave 16 bytes on the stack and crash<small>The middle corner was rounded across the line through its neighbours.</small>", "螢幕上變成凹形：填色程式可能算出負的寬度，堆疊多留 16 位元組，然後當機<small>中間的角被捨入到鄰角連線的另一側。</small>")
+    : L("Still convex: drawn safely<small>Turn the angle or move the camera: a thin face only needs one unlucky rounding.</small>", "還是凸的：安全畫出<small>轉一下角度或移動攝影機：細長的面只要捨入一次不走運就會出事。</small>");
+  if ($("verdict").innerHTML !== html){ $("verdict").className = "verdict " + (bad ? "bad" : "ok"); $("verdict").innerHTML = html; }
+  return bad;
+}
+for (const id of ["g", "sh", "h", "ang"]) $(id).oninput = demo;
+FAI18N.onChange(demo);
+(function loop(){ if (demo()) {} requestAnimationFrame(loop); })();
+
+// ---------- 3D viewer ----------
+const cv = $("cv"), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.5, 20000);
+const controls = new OrbitControls(camera, cv); controls.enableDamping = true;
+const root = new THREE.Group(); scene.add(root);
+const toW = p => new THREE.Vector3(-p[0], p[2], p[1]);
+const faceMat = new THREE.ShaderMaterial({
+  uniforms: { uPic: { value: null }, uPal: { value: null }, uSize: { value: new THREE.Vector2(256, 256) }, uMode: { value: 0 }, uHasPic: { value: 0 } },
+  vertexShader: `attribute vec2 aUV; attribute vec3 aCol; varying vec2 vUV; varying vec3 vCol; varying vec3 vN;
+    void main(){ vUV = aUV; vCol = aCol; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z -= aCol.z * 2e-6 * gl_Position.w; }`,
+  fragmentShader: `uniform sampler2D uPic; uniform sampler2D uPal; uniform vec2 uSize; uniform float uMode; uniform float uHasPic;
+    varying vec2 vUV; varying vec3 vCol; varying vec3 vN;
+    void main(){
+      float d = abs(dot(normalize(vN), normalize(vec3(0.3, 0.55, 0.8))));
+      float idx = vCol.x; bool own = true;
+      if (uMode < 0.5 && vCol.y > 0.5 && uHasPic > 0.5){
+        float t = floor(texture2D(uPic, (floor(vUV) + 0.5) / uSize).r * 255.0 + 0.5);
+        if (t > 254.5){ if (vCol.x < 0.5) discard; } else { idx = t; own = false; }
+      }
+      if (own && idx >= 144.0 && idx <= 155.0) idx = clamp(idx + floor((0.75 - d) * 8.0 + 0.5), 144.0, 155.0);
+      vec3 c = texture2D(uPal, vec2((idx + 0.5) / 256.0, 0.5)).rgb;
+      if (!(own && idx >= 144.0 && idx <= 155.0)) c *= 0.68 + 0.42 * d;
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+  side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x0b0e12, transparent: true, opacity: 0.55 });
+const wireMat = new THREE.LineBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.8 });
+const hiMat = new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const hiLine = new THREE.LineBasicMaterial({ color: 0xff3030 });
+const pickMat = new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false });
+let palTex = null, picTex = null;
+let curPal = null;
+function setPal(p){ curPal = p; setPal0(p); }
+function setPal0(p){ const a = new Uint8Array(1024); for (let i = 0; i < 256; i++){ a[4*i] = p[3*i]; a[4*i+1] = p[3*i+1]; a[4*i+2] = p[3*i+2]; a[4*i+3] = 255; }
+  palTex = new THREE.DataTexture(a, 256, 1, THREE.RGBAFormat); palTex.needsUpdate = true; faceMat.uniforms.uPal.value = palTex; }
+function setPic(pic){ picTex?.dispose(); picTex = null; faceMat.uniforms.uHasPic.value = 0; if (!pic) return;
+  picTex = new THREE.DataTexture(pic.px, pic.w, pic.h, THREE.RedFormat, THREE.UnsignedByteType); picTex.magFilter = picTex.minFilter = THREE.NearestFilter; picTex.unpackAlignment = 1; picTex.needsUpdate = true;
+  faceMat.uniforms.uPic.value = picTex; faceMat.uniforms.uSize.value.set(pic.w, pic.h); faceMat.uniforms.uHasPic.value = 1; }
+
+const st = { mdl: "SU35B", ver: "factory", disp: "tex", hl: "flash", lod: 0, pick: null };
+const cache = {};
+const user = { name: "", u8: null, pic: null, fixed: null };
+async function load(name, ver){
+  const key = name + "/" + ver; if (cache[key]) return cache[key];
+  if (name === "USER"){
+    const u8 = ver === "fixed" ? user.fixed.bytes : user.u8, M = S.parseModel(u8); M.place({ gear: true });
+    const out = { M, u8 };
+    if (ver === "factory") out.risky = new Map(C.check(M, Infinity).map(f => [f.o, f]));
+    else { const tail = S.findSig(cache["USER/factory"].M.c); out.newTri = new Set(M.faces.filter(x => x.o >= tail && x.n === 3).map(x => x.o)); out.risky = new Map(C.check(M, Infinity).map(f => [f.o, f])); }
+    return cache[key] = out;
+  }
+  const u8 = await get(BASE + ver + "/" + name + ".SH"), M = S.parseModel(u8); M.place({ gear: true });
+  const out = { M };
+  if (ver === "factory"){
+    const risky = C.check(M, Infinity); out.risky = new Map(risky.map(f => [f.o, f]));
+  } else {
+    const f = await load(name, "factory"), c0 = f.M.c, tail = S.findSig(c0);
+    out.newTri = new Set(M.faces.filter(x => x.o >= tail && x.n === 3).map(x => x.o)); out.risky = new Map();
+  }
+  return cache[key] = out;
+}
+let objs = [], current = null, fitted = "";
+function clear(){ for (const o of objs){ root.remove(o); o.geometry.dispose(); } objs = []; }
+function add(o){ root.add(o); objs.push(o); return o; }
+async function rebuild(){
+  if (st.mdl === "USER" && st.ver === "fixed" && !user.fixed){ st.ver = "factory"; for (const x of $("ver").querySelectorAll("button")) x.classList.toggle("on", x.dataset.v === "factory"); }
+  const d = await load(st.mdl, st.ver); current = d;
+  if (st.mdl === "USER") picCache.USER = user.pic;
+  else if (!picCache[st.mdl]){ try { picCache[st.mdl] = S.parsePIC(await get(BASE + "factory/" + PICS[st.mdl])); } catch(e){ picCache[st.mdl] = null; } }
+  setPic(picCache[st.mdl]);
+  clear();
+  const M = d.M, worst = $("worst").checked;
+  const faces = M.faces.filter(f => f.lod === st.lod && !f.del && !f.ab && f.refs.every(r => r[1] || M.bufs[M.verts[r[0]].buf].placed));
+  const seen = new Set(), list = [];
+  const pos = [], nrm = [], uv = [], col = [], hp = [], he = [], ep = [], es = new Set();
+  faces.forEach((f, order) => {
+    const P = f.refs.map(r => S.worldOf(M, r[0], r[1])), n = S.faNormal(P) || [0, 1, 0], nw = new THREE.Vector3(-n[0], n[1], n[2]);
+    for (let k = 1; k < P.length - 1; k++) for (const j of [0, k, k + 1]){ const w = toW(P[j]); pos.push(w.x, w.y, w.z); nrm.push(nw.x, nw.y, nw.z); const q = f.uv ? f.uv[j] : [0, 0]; uv.push(q[0], q[1]); col.push(f.col, f.uv ? 1 : 0, order / faces.length * 100); }
+    for (let k = 0; k < P.length; k++){ const a = toW(P[k]), b = toW(P[(k + 1) % P.length]), id = [a.x, a.y, a.z, b.x, b.y, b.z].map(v => v.toFixed(2)); const key = id.join() , key2 = id.slice(3).concat(id.slice(0, 3)).join(); if (es.has(key) || es.has(key2)) continue; es.add(key); ep.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+    const r = d.risky.get(f.o), isNew = d.newTri && d.newTri.has(f.o);
+    if ((r && (!worst || r.m < 2)) || isNew){
+      for (let k = 1; k < P.length - 1; k++) for (const j of [0, k, k + 1]){ const w = toW(P[j]); hp.push(w.x, w.y, w.z); }
+      for (let k = 0; k < P.length; k++){ const a = toW(P[k]), b = toW(P[(k + 1) % P.length]); he.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+      if (r && !seen.has(f.o)){ seen.add(f.o); list.push({ f, r, P }); }
+    }
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute("aUV", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("aCol", new THREE.Float32BufferAttribute(col, 3));
+  const mesh = add(new THREE.Mesh(g, faceMat)); mesh.visible = st.disp !== "wire"; faceMat.uniforms.uMode.value = st.disp === "flat" ? 1 : 0;
+  const eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.Float32BufferAttribute(ep, 3));
+  const edges = add(new THREE.LineSegments(eg, st.disp === "wire" ? wireMat : edgeMat)); edges.visible = st.disp === "wire" || $("edges").checked;
+  const green = st.ver === "fixed";
+  hiMat.color.set(green ? 0x30e070 : 0xff2020); hiLine.color.set(green ? 0x50ff90 : 0xff3030);
+  if (st.hl !== "off" && hp.length){
+    const hg = new THREE.BufferGeometry(); hg.setAttribute("position", new THREE.Float32BufferAttribute(hp, 3));
+    const hm = add(new THREE.Mesh(hg, hiMat)); hm.renderOrder = 3; hm.visible = st.hl !== "outline"; hm.name = "hi";
+    const hl = new THREE.BufferGeometry(); hl.setAttribute("position", new THREE.Float32BufferAttribute(he, 3));
+    const ho = add(new THREE.LineSegments(hl, hiLine)); ho.renderOrder = 4;
+    const x = st.hl === "xray"; hiMat.depthTest = hiLine.depthTest = !x; hiMat.opacity = x ? 0.55 : 0.85;
+  }
+  // counts and list
+  const all = d.risky.size, nm = st.mdl === "USER" ? user.name : st.mdl + ".SH";
+  const inLod = list.length;
+  if (st.ver === "factory"){
+    $("count").className = "count";
+    $("count").className = "count" + (all ? "" : " ok");
+    $("count").innerHTML = L(`<b>${all}</b> twisted-risk faces in ${nm} · ${inLod} shown in this LOD`, `${nm} 共有 <b>${all}</b> 個可能被扭曲的面 · 這個 LOD 顯示 ${inLod} 個`);
+  } else {
+    const nt = faces.filter(f => d.newTri.has(f.o)).length;
+    $("count").className = "count ok";
+    $("count").className = "count" + (all ? "" : " ok");
+    $("count").innerHTML = L(`<b>${all}</b> twisted-risk faces left. ${nt} new triangles in this LOD shown in green.`, `剩下 <b>${all}</b> 個危險的面。這個 LOD 有 ${nt} 個新三角形，以綠色顯示。`);
+  }
+  list.sort((a, b) => a.r.m - b.r.m);
+  const pal = curPal, sw = i => pal ? `rgb(${pal[3*i]},${pal[3*i+1]},${pal[3*i+2]})` : "#888";
+  $("faceList").innerHTML = (list.length ? `<div class="hd"><span>${L("Offset · n · colour", "位移 · 角數 · 色號")}</span><span title="${L("distance of the worst corner from the line through its neighbours (model units)", "最差那個角到鄰角連線的距離（模型單位）")}">${L("gap", "距離")}</span></div>` : "")
+    + list.map((x, i) => `<div data-i="${i}"><span>0x${x.f.o.toString(16).toUpperCase()} · n=${x.f.n} · <span class="c" style="background:${sw(x.f.col)}"></span>${x.f.col}</span><span style="color:${x.r.m < 1 ? "var(--bad)" : x.r.m < 2 ? "var(--warn)" : "inherit"}">${x.r.m.toFixed(2)}</span></div>`).join("");
+  $("faceList").style.display = list.length ? "" : "none";
+  for (const el of $("faceList").querySelectorAll("[data-i]")) el.onclick = () => focusFace(list[+el.dataset.i], el);
+  userStats();
+  $("vinfo").textContent = `${nm} · ${st.ver === "factory" ? L("factory", "原廠") : L("fixed", "修正後")} · ${faces.length} ${L("faces", "面")}`;
+  const fk = st.mdl + st.lod; if (fitted !== fk){ fitted = fk; fit(new THREE.Box3().setFromBufferAttribute(g.getAttribute("position"))); }
+  $("vload").style.display = "none";
+}
+const picCache = {};
+let pickObj = null, pickT = 0;
+function focusFace(x, el){
+  for (const e of $("faceList").querySelectorAll("[data-i]")) e.classList.toggle("on", e === el);
+  if (pickObj){ root.remove(pickObj); pickObj.geometry.dispose(); }
+  const p = []; const P = x.P.map(toW); for (let k = 1; k < P.length - 1; k++) for (const j of [0, k, k + 1]) p.push(P[j].x, P[j].y, P[j].z);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); pickObj = new THREE.Mesh(g, pickMat); pickObj.renderOrder = 9; root.add(pickObj); pickT = performance.now();
+  const b = new THREE.Box3().setFromPoints(P), c = b.getCenter(new THREE.Vector3()), r = Math.max(30, b.getSize(new THREE.Vector3()).length() * 1.6);
+  const n = new THREE.Vector3().subVectors(P[1], P[0]).cross(new THREE.Vector3().subVectors(P[2], P[0])).normalize();
+  if (!isFinite(n.x)) n.set(1, 0.5, 1).normalize();
+  const dir = camera.position.clone().sub(controls.target).normalize(); if (dir.dot(n) < 0) n.negate();
+  controls.target.copy(c); camera.position.copy(c).add(n.add(new THREE.Vector3(0.3, 0.4, 0.2)).normalize().multiplyScalar(r * 2.2)); controls.update();
+}
+function fit(b){
+  const c = b.getCenter(new THREE.Vector3()), r = Math.max(4, b.getSize(new THREE.Vector3()).length() / 2);
+  controls.target.copy(c); camera.position.copy(c).add(new THREE.Vector3(-0.9, 0.55, 1.2).normalize().multiplyScalar(r / Math.tan(THREE.MathUtils.degToRad(20)) * 0.75));
+  camera.near = r / 50; camera.far = r * 200; camera.updateProjectionMatrix(); controls.update();
+}
+function resize(){ const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe($("view"));
+(function tick(t){
+  requestAnimationFrame(tick); controls.update();
+  if (st.hl === "flash" || st.ver === "fixed" && st.hl !== "off" && st.hl !== "outline"){ const a = 0.5 + 0.5 * Math.sin(t / 160); hiMat.opacity = st.hl === "flash" ? 0.15 + 0.8 * a : hiMat.opacity; hiLine.opacity = 1; }
+  if (pickObj){ const k = (t - pickT) / 2500; pickMat.opacity = k > 1 ? 0 : 0.9 * (1 - k) * (0.5 + 0.5 * Math.sin(t / 80)); }
+  renderer.render(scene, camera);
+})(0);
+// ---------- your own SH ----------
+function lodButtons(M){
+  const ids = M.lods.map(l => l.id); if (!ids.includes(st.lod)) st.lod = 0;
+  $("lod").innerHTML = ids.map(i => `<button data-v="${i}"${i === st.lod ? ' class="on"' : ""}>${i ? "LOD " + i : L("Main", "主模型")}</button>`).join("");
+  seg("lod", "lod");
+}
+async function openUser(files){
+  const sh = files.find(f => /\.SH$/i.test(f.name)), pic = files.find(f => /\.PIC$/i.test(f.name));
+  if (!sh){ if (pic && st.mdl === "USER"){ try { user.pic = S.parsePIC(new Uint8Array(await pic.arrayBuffer())); } catch(e){} rebuild(); } return; }
+  const u8 = new Uint8Array(await sh.arrayBuffer());
+  let M; try { M = S.parseModel(u8); if (!M.faces.length) throw new Error(L("no faces found", "找不到面")); }
+  catch(e){ $("stats").innerHTML = `<span style="color:var(--bad)">${L("Cannot read ", "讀不了 ")}${sh.name}: ${e.message}</span>`; return; }
+  user.name = sh.name; user.u8 = u8; user.fixed = null; user.pic = null; delete cache["USER/factory"]; delete cache["USER/fixed"];
+  if (pic){ try { user.pic = S.parsePIC(new Uint8Array(await pic.arrayBuffer())); } catch(e){} }
+  if (!user.pic){ const pn = (M.texNames[0] || "_" + sh.name.replace(/\.SH$/i, "") + ".PIC").toUpperCase();
+    for (const u of ["../PIC/" + pn, "../PIC/" + pn.toLowerCase()]) { try { user.pic = S.parsePIC(await get(u)); break; } catch(e){} } }
+  $("userTab").textContent = sh.name.replace(/\.SH$/i, "").toUpperCase(); $("userTab").style.display = "";
+  for (const x of $("mdl").querySelectorAll("button")) x.classList.toggle("on", x.dataset.v === "USER");
+  for (const x of $("ver").querySelectorAll("button")) x.classList.toggle("on", x.dataset.v === "factory");
+  st.mdl = "USER"; st.ver = "factory"; fitted = ""; lodButtons(M);
+  await rebuild();
+}
+function userStats(){
+  const on = st.mdl === "USER"; $("fixBtn").style.display = on ? "" : "none";
+  if (!on){ $("stats").innerHTML = ""; return; }
+  const d = cache["USER/factory"]; if (!d) return;
+  const R = [...d.risky.values()], m1 = R.filter(f => f.m < 1).length, m2 = R.filter(f => f.m < 2).length;
+  const byLod = {}; for (const f of d.M.faces) if (d.risky.has(f.o)) byLod[f.lod] = (byLod[f.lod] || 0) + 1;
+  const nf = new Set(d.M.faces.map(f => f.o)).size, worst = R.length ? Math.min(...R.map(f => f.m)) : 0;
+  $("stats").innerHTML = R.length
+    ? L(`<b>${user.name}</b> · ${user.u8.length.toLocaleString()} bytes · ${nf} faces<br><b style="color:var(--bad)">${R.length}</b> twisted-risk faces (no texture, 4+ corners)<br>gap under 1 unit: <b>${m1}</b> · under 2: <b>${m2}</b> · smallest ${worst.toFixed(2)}<br>by LOD: ${Object.entries(byLod).map(([l, n]) => (l === "0" ? "main" : "LOD " + l) + " " + n).join(" · ")}`,
+        `<b>${user.name}</b> · ${user.u8.length.toLocaleString()} 位元組 · ${nf} 個面<br><b style="color:var(--bad)">${R.length}</b> 個可能被扭曲的面（沒貼圖、4 個角以上）<br>距離小於 1：<b>${m1}</b> · 小於 2：<b>${m2}</b> · 最小 ${worst.toFixed(2)}<br>各 LOD：${Object.entries(byLod).map(([l, n]) => (l === "0" ? "主模型" : "LOD " + l) + " " + n).join(" · ")}`)
+    : L(`<b>${user.name}</b> · ${user.u8.length.toLocaleString()} bytes · ${nf} faces<br><b style="color:var(--ok)">No risky faces.</b> This shape cannot trigger this crash.`, `<b>${user.name}</b> · ${user.u8.length.toLocaleString()} 位元組 · ${nf} 個面<br><b style="color:var(--ok)">沒有危險的面。</b>這個模型不會觸發這個當機。`);
+  $("fixBtn").disabled = !R.length || !!user.fixed;
+  if (user.fixed) $("stats").innerHTML += L(`<br><b style="color:var(--ok)">Fixed:</b> ${user.fixed.fixed} faces split.`, `<br><b style="color:var(--ok)">已修復：</b>拆了 ${user.fixed.fixed} 個面。`);
+}
+let fixInfo = null;
+$("fixBtn").onclick = () => {
+  const d = cache["USER/factory"]; if (!d) return;
+  let r; try { r = C.fixAll(user.u8, S.parseModel, Infinity); } catch(e){ fixInfo = { err: e.message }; showFix(); return; }
+  const before = [...d.risky.values()];
+  const M2 = S.parseModel(r.bytes), tail = S.findSig(d.M.c), tris = new Set(M2.faces.filter(x => x.o >= tail && x.n === 3).map(x => x.o)).size;
+  user.fixed = r; delete cache["USER/fixed"];
+  fixInfo = { r, before, tris, from: user.u8.length, to: r.bytes.length };
+  showFix(); userStats();
+};
+function showFix(){
+  const x = fixInfo; if (!x) return;
+  $("fxClose").textContent = L("Close", "關閉"); $("fxView").textContent = L("See it in 3D", "在 3D 裡看"); $("fxDl").textContent = L("⬇ Download ", "⬇ 下載 ") + user.name;
+  $("fxView").style.display = $("fxDl").style.display = x.err || !x.r.fixed ? "none" : "";
+  if (x.err){ $("fxTitle").textContent = L("Could not fix this SH", "無法修復這個 SH"); $("fxBody").textContent = x.err; $("fixDlg").showModal(); return; }
+  const { r, before, tris, from, to } = x;
+  if (!r.fixed){ $("fxTitle").textContent = L("No room to fix", "放不下修正"); $("fxBody").innerHTML = L(`This SH is already at FA's size limit (65,024 bytes), so none of its ${before.length} risky faces can be split.`, `這個 SH 已經到 FA 的大小上限（65,024 位元組），${before.length} 個危險的面都放不下修正。`); $("fixDlg").showModal(); return; }
+  $("fxTitle").textContent = L(`Fixed ${user.name}`, `已修復 ${user.name}`);
+  $("fxBody").innerHTML = L(`<p>What was changed:</p><ul>
+      <li><b>${r.fixed}</b> faces (no texture, 4 or more corners) were split into <b>${tris}</b> triangles. Same colour, flags, normal and corner points, so the shape looks the same.</li>
+      <li>The triangles sit in a new block at the end of the shape's code. Each old face now starts with a jump to its triangles, which jump back to where the old face ended.</li>
+      <li>The relocation table, section addresses and file size were updated: ${from.toLocaleString()} → ${to.toLocaleString()} bytes.</li>
+      ${r.left ? `<li style="color:var(--warn)"><b>${r.left}</b> faces could not be fixed: no room under FA's 65,024-byte limit. The thinnest faces were fixed first.</li>` : ""}
+    </ul><p>Nothing else was touched: vertices, textures, parts, flames and every other face stay byte for byte the same. Copy the downloaded file over the old one (keep a backup) and test it in FA.</p>`,
+    `<p>修改的部分：</p><ul>
+      <li><b>${r.fixed}</b> 個面（沒貼圖、4 個角以上）拆成 <b>${tris}</b> 個三角形。顏色、旗標、法向量、角點全部沿用，外觀不變。</li>
+      <li>三角形放在模型程式碼最後的新區塊。每個舊面的開頭改成跳到它的三角形，三角形畫完再跳回舊面結束的地方。</li>
+      <li>重定位表、區段位址和檔案大小一起更新：${from.toLocaleString()} → ${to.toLocaleString()} 位元組。</li>
+      ${r.left ? `<li style="color:var(--warn)"><b>${r.left}</b> 個面沒修到：FA 的 65,024 位元組上限放不下。最細的面優先修。</li>` : ""}
+    </ul><p>其他都沒動：頂點、貼圖、零件、火焰和其他所有面都一個位元組都不變。把下載的檔案蓋掉舊檔（先備份）再進 FA 測試。</p>`);
+  $("fixDlg").showModal();
+}
+$("fxClose").onclick = () => $("fixDlg").close();
+$("fxView").onclick = () => { $("fixDlg").close(); st.ver = "fixed"; for (const x of $("ver").querySelectorAll("button")) x.classList.toggle("on", x.dataset.v === "fixed"); rebuild(); };
+$("fxDl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([user.fixed.bytes], { type: "application/octet-stream" })); a.download = user.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); };
+$("userFile").onchange = e => { openUser([...e.target.files]); e.target.value = ""; };
+const viewEl = $("view");
+viewEl.addEventListener("dragover", e => { e.preventDefault(); $("drop").style.display = "grid"; });
+$("drop").addEventListener("dragleave", () => { $("drop").style.display = "none"; });
+viewEl.addEventListener("drop", e => { e.preventDefault(); $("drop").style.display = "none"; openUser([...e.dataTransfer.files]); });
+
+const seg = (id, key, fn) => { for (const b of $(id).querySelectorAll("button")) b.onclick = () => { for (const x of $(id).querySelectorAll("button")) x.classList.toggle("on", x === b); st[key] = key === "lod" ? +b.dataset.v : b.dataset.v; (fn || rebuild)(); }; };
+seg("mdl", "mdl", async () => { fitted = ""; const d = await load(st.mdl, "factory"); lodButtons(d.M); if (st.mdl === "USER" && st.ver === "fixed" && !user.fixed) st.ver = "factory"; rebuild(); }); seg("ver", "ver"); seg("disp", "disp"); seg("hl", "hl"); seg("lod", "lod");
+$("edges").onchange = rebuild; $("worst").onchange = rebuild;
+FAI18N.onChange(() => { if (current) rebuild(); if ($("fixDlg").open) showFix(); });
+(async () => {
+  try { setPal(S.palFromBytes(await get("../PIC/PALETTE.PAL"))); }
+  catch(e){ const p = new Uint8Array(768); for (let i = 0; i < 768; i++) p[i] = i / 3 | 0; setPal(p); }
+  try { await rebuild(); } catch(e){ $("vload").textContent = L("Could not load the shapes: ", "無法載入模型：") + e.message; console.error(e); }
+})();
+</script>
+</body>
+</html>
