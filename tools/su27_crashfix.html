@@ -112,6 +112,7 @@ footer{max-width:1060px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
     <a class="btn" href="../release/su27_crashfix/SU27_crashfix.zip" download><span data-lang="en">⬇ Download the fixed Su-27 family (ZIP)</span><span data-lang="zh">⬇ 下載修正好的 Su-27 家族（ZIP）</span></a>
     <a class="btn ghost" href="#viewer"><span data-lang="en">See the 3D shapes</span><span data-lang="zh">看 3D 模型</span></a>
     <a class="btn ghost" href="#cause"><span data-lang="en">Why it crashed</span><span data-lang="zh">為什麼會當</span></a>
+    <a class="btn ghost" href="#dumps"><span data-lang="en">Crash dump tool</span><span data-lang="zh">當機傾印工具</span></a>
   </div>
   <div class="facts">
     <div class="fact bad"><b>188</b><span data-lang="en">faces that can twist in SU35B (185 in SU27F)</span><span data-lang="zh">SU35B 裡會被扭曲的面（SU27F 有 185 個）</span></div>
@@ -168,6 +169,27 @@ footer{max-width:1060px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <p data-lang="en">The Windows error box only shows the address where the program died, and here that address was garbage, so it pointed nowhere. We turned on Windows Error Reporting's <code>LocalDumps</code> for FA.EXE (a small .reg file, no change to the game) so that the next crash left a full memory dump. In it, the instruction pointer sat inside FA's <b>vertex table</b> at <code>0x515F90</code>: the game was executing the coordinates of the Su-27 as if they were machine code. The stack showed how it got there.</p>
   <p data-lang="zh">Windows 的錯誤視窗只會顯示程式死在哪個位址，而這次的位址是亂的，什麼都指不出來。我們替 FA.EXE 打開 Windows 錯誤回報的 <code>LocalDumps</code>（一個小 .reg 檔，不改遊戲），讓下一次當機留下完整的記憶體傾印。傾印裡，指令指標停在 FA 的<b>頂點表</b> <code>0x515F90</code> 裡面：遊戲把 Su-27 的座標當成機器碼在執行。堆疊則顯示了它是怎麼跑到那裡的。</p>
 
+  <div class="card" id="dumps" style="margin:14px 0 22px">
+    <h3 data-lang="en">Catch your own FA crashes: FA_crashdump.zip</h3>
+    <h3 data-lang="zh">抓你自己的 FA 當機：FA_crashdump.zip</h3>
+    <p data-lang="en" style="margin:4px 0 8px">The two registry files we used, for any crash in FA, not only the Su-27. They only tell Windows to keep a full dump when FA.EXE crashes; FA itself is not changed.</p>
+    <p data-lang="zh" style="margin:4px 0 8px">我們用的那兩個登錄檔，任何 FA 當機都能用，不只 Su-27。它們只是讓 Windows 在 FA.EXE 當掉時留下完整的傾印檔，FA 本身完全不動。</p>
+    <ol class="steps" data-lang="en">
+      <li>Make a folder <code>C:\FA_dumps</code>, then double-click <code>FA_crashdump_on.reg</code> and answer <b>Yes</b> (needs administrator rights).</li>
+      <li>Play FA as usual. After a crash the dump is in <code>C:\FA_dumps</code> (<code>FA.EXE.&lt;number&gt;.dmp</code>, about 400 MB; at most 5 are kept, the oldest is replaced).</li>
+      <li>Zip the .dmp (it shrinks a lot) and share it with what you were doing: aircraft, view, distance, time of the crash. The dump shows exactly which code and which data were running.</li>
+      <li>When you are done, double-click <code>FA_crashdump_off.reg</code> to switch it off, and delete <code>C:\FA_dumps</code> to get the space back.</li>
+    </ol>
+    <ol class="steps" data-lang="zh">
+      <li>先建立資料夾 <code>C:\FA_dumps</code>，再雙擊 <code>FA_crashdump_on.reg</code>，按「<b>是</b>」（需要系統管理員權限）。</li>
+      <li>照常玩 FA。當機之後，傾印檔會在 <code>C:\FA_dumps</code>（<code>FA.EXE.&lt;數字&gt;.dmp</code>，每個約 400 MB；最多保留 5 個，最舊的會被取代）。</li>
+      <li>把 .dmp 壓縮（會小很多），連同當時的狀況一起分享：飛機、視角、距離、當機時間。傾印檔能看出當時正在跑哪段程式、用哪些資料。</li>
+      <li>用完後雙擊 <code>FA_crashdump_off.reg</code> 關閉，刪掉 <code>C:\FA_dumps</code> 就能拿回磁碟空間。</li>
+    </ol>
+    <p class="muted" style="font-size:13px" data-lang="en">It sets <code>HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\FA.EXE</code>: DumpFolder <code>C:\FA_dumps</code>, DumpType 2 (full dump), DumpCount 5. To use another folder, change DumpFolder in regedit.</p>
+    <p class="muted" style="font-size:13px" data-lang="zh">設定的是 <code>HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\FA.EXE</code>：DumpFolder <code>C:\FA_dumps</code>、DumpType 2（完整傾印）、DumpCount 5。想換資料夾，用 regedit 改 DumpFolder 即可。</p>
+    <div class="dl" style="margin-top:8px"><a class="btn" href="../release/crashdump/FA_crashdump.zip" download><span data-lang="en">⬇ FA_crashdump.zip (on / off .reg + readme)</span><span data-lang="zh">⬇ FA_crashdump.zip（開／關 .reg + 說明）</span></a></div>
+  </div>
   <h3 data-lang="en">2. The bug in FA.EXE's flat polygon filler</h3>
   <h3 data-lang="zh">2. FA.EXE 單色多邊形填色程式的 bug</h3>
   <p data-lang="en">FA draws every face without a texture with one routine at <code>0x4C6ECC</code>. It walks down the polygon one scanline at a time, following a left edge and a right edge, and fills the span between them. For each scanline it saves four registers on the stack. When the right edge comes out to the left of the left edge (a negative width), it skips that line, and that path forgets to take the four registers back off the stack:</p>
