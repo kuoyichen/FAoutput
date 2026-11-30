@@ -1,5 +1,6 @@
-import sys, struct
+#!/usr/bin/env python3
 """Unicorn check of the F22_7..9 smoke F0: python3 f22_smoke_emu.py F22_8.SH 0x700 [eye x,up,fwd] (G*256) -> FA calls it makes."""
+import sys, struct
 sys.path.insert(0,'/home/user/FAoutput/tools/shgen')
 from sh_subdivide import pe_sections
 from unicorn import *
