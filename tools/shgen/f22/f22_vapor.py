@@ -285,9 +285,11 @@ R0, R1_LO, R1_HI = 3, 18, 36        # puff radius at birth / at death (small G_L
 MARGIN, S_MIN = 30, 512             # puff at least 30 units nearer than the aircraft centre; pull factor >= 1/2
 # F22_9 (Kuoyi: the fainter clear smoke of a Sidewinder launch): AIM9M.JT PROJ smoke = type 10, life 2, r 5 -> 30
 SIDEWINDER = dict(ptype=10, r0=5, r1=(18, 30))
+# smoke-type demo (Kuoyi: show every FA smoke): types 7..11 side by side across the span, left to right
+DEMO = dict(demo=[(t, (x, 4, 0)) for t, x in zip((7, 8, 9, 10, 11), (-60, -30, 0, 30, 60))], r0=4, r1=(30, 30))
 
 
-def add_smoke(d, log=print, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_LIFE):
+def add_smoke(d, log=print, demo=None, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_LIFE):
     r1_lo, r1_hi = r1[0] or R1_LO, r1[1] or R1_HI
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
@@ -301,13 +303,14 @@ def add_smoke(d, log=print, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_L
     assert c[T] == 0x6C and c[T + 1] == 0
     assert c[OLD_R:OLD_R + 3] == b'\xf0\x00\x68' and c[OLD_R + 12] == 0xC3
 
-    def side(sx, n):
+    def side(sx, n, pt=None, pos=None):
         # painter fix (F22_8, Kuoyi: the smoke over the spine was hidden by the spine): FA sorts objects by distance,
         # and a puff born at the root lies beyond the aircraft centre when seen from behind, so the aircraft is drawn
         # over it.  Slide the puff along the eye ray (same spot on screen) to at most MARGIN units nearer than the
         # aircraft centre, and shrink its radii by the same factor so it looks the same size.  Eye = words
         # 0x51CDAA/AC/AE (x, up, fwd) in model units while the object is drawn.
-        rx, ru, rf = sx, ROOT[1], ROOT[2]
+        rx, ru, rf = pos or (sx, ROOT[1], ROOT[2])
+        pt = ptype if pt is None else pt
         return f"""
             movsx eax, word ptr [0x51cdaa]
             mov dword ptr [esp + 0x50], eax
@@ -414,7 +417,7 @@ def add_smoke(d, log=print, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_L
             push 1
             lea eax, [esp + 0x50]
             push eax
-            push {ptype}
+            push {pt}
             push -1
             mov eax, 0x443e80
             call eax
@@ -448,8 +451,7 @@ def add_smoke(d, log=print, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_L
             jl done
         go:
             sub esp, 0x80
-            {side(ROOT[0], 0)}
-            {side(-ROOT[0], 1)}
+            {''.join(side(0, i, t, q) for i, (t, q) in enumerate(demo)) if demo else side(ROOT[0], 0) + side(-ROOT[0], 1)}
             add esp, 0x80
         done:
             popad
