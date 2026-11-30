@@ -6,14 +6,14 @@ Usage: python3 f22.py ATF.SH _ATF.PIC out.SH out.PIC            (game F-22: + to
 import os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
-import f22_outline, f22_gear, f22_ab, f22_stores, f22_camo, f22_vapor
+import f22_outline, f22_gear, f22_ab, f22_stores, f22_camo, f22_vapor, f22_badge
 from f18g_growler import grow_vas
 from sh_subdivide import pe_sections
 
 GROW = 0x3000
 
 
-def build(src, pb, camo=True, vapor='cloud'):
+def build(src, pb, camo=True, vapor='cloud', badge=True):
     tmp = tempfile.mktemp(suffix='.SH')
     f22_outline.main(src, tmp); d = open(tmp, 'rb').read(); os.remove(tmp)
     d = grow_vas(d, GROW)
@@ -36,6 +36,7 @@ def build(src, pb, camo=True, vapor='cloud'):
         elif vapor == 'clear5': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.MAIN_ONLY, **f22_vapor.SIDEWINDER)  # F22_17
         elif vapor == 'demo': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.DEMO)       # F22_T
         else: d = f22_vapor.add_vapor(grow_vas(d, 0x2000), pb, style=vapor)
+    if badge: d = f22_badge.badge(d)                  # F22_18: smaller nose badge, flat on the nose side
     pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
@@ -47,6 +48,7 @@ if __name__ == '__main__':
     src, psrc, dst, pdst = sys.argv[1:5]
     pb = bytearray(open(psrc, 'rb').read())
     vap = next((a.split('=')[1] for a in sys.argv if a.startswith('--vapor=')), 'clear5')
-    out = build(src, pb, camo='--nocamo' not in sys.argv, vapor=None if vap == 'none' else vap)
+    out = build(src, pb, camo='--nocamo' not in sys.argv, vapor=None if vap == 'none' else vap,
+                badge='--nobadge' not in sys.argv)
     open(dst, 'wb').write(out); open(pdst, 'wb').write(pb)
     print('wrote', dst, len(out))
