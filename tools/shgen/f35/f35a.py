@@ -28,7 +28,7 @@ HUMP_BASE = 720        # vertex slots for the dorsal hump (F35A_10: after the ge
 # outer outline of the old flat top (x, up, fwd), from the boundary edges of the removed faces
 RIGHT = [(14, 3, 47), (14, 3, 28), (14, 3, 9), (14, 3, -26), (14, 3, -31), (14, 3, -37), (11, 3, -38), (6, 3, -49)]
 LEFT = [(-13, 3, 47), (-13, 3, 28), (-12, 3, 9), (-13, 3, -26), (-13, 3, -31), (-13, 3, -37), (-10, 3, -38), (-5, 3, -49)]
-FRONT = [(-13, 3, 47), (-11, 3, 47), (-5, 3, 47), (-3, 6, 45), (1, 7, 44), (4, 6, 45), (6, 3, 47), (14, 3, 47)]
+FRONT = [(-13, 3, 47), (-5, 3, 47), (-3, 6, 45), (1, 7, 44), (4, 6, 45), (6, 3, 47), (14, 3, 47)]
 
 
 def code_of(d):
@@ -189,11 +189,20 @@ HUMP12 = {(-17, -2, 28): (-17, -4, 28), (-2, 4, 28): (-2, 5, 28), (3, 4, 28): (3
 KUOYI18 = {(14, 47, -6): (17, 47, -6), (-13, 47, -6): (-15, 47, -6)}
 
 
+# F35A_20 (Kuoyi on _19, after the real plan view): wing leading edge swept further back (underside sheet; the
+# raised top is in add_hump), larger tailplanes (tip out to x 38, chord -50..-62), fins up to 23 along their edges
+KUOYI20 = {(30, 11, -6): (30, 7, -6), (52, -5, -6): (52, -9, -6), (55, -7, -6): (55, -11, -6), (55, -21, -6): (55, -25, -6),
+           (-29, 11, -6): (-29, 7, -6), (-52, -5, -6): (-52, -9, -6), (-54, -7, -6): (-54, -11, -6),
+           (-54, -21, -6): (-54, -25, -6),
+           (33, -51, -6): (38, -50, -6), (33, -59, -6): (38, -62, -6), (-32, -51, -6): (-37, -50, -6),
+           (-32, -59, -6): (-37, -62, -6),
+           (18, -58, 19): (19, -62, 23), (18, -68, 19): (19, -70, 23), (-16, -58, 19): (-17, -62, 23),
+           (-16, -68, 19): (-17, -70, 23)}
 HUMP12.update({(14, -6, 47): (17, -6, 47), (-13, -6, 47): (-15, -6, 47)})     # F35A_18 root front = moved lip corner
 
 
 def main_override(x, fwd, up):
-    for D in (KUOYI10, KUOYI12, KUOYI18):
+    for D in (KUOYI10, KUOYI12, KUOYI18, KUOYI20):
         if (x, fwd, up) in D: x, fwd, up = D[(x, fwd, up)]
     return x, fwd, up
 
@@ -355,7 +364,7 @@ def poly_dir(P):
 TEX_S = 1.5                          # pixels per SH unit
 TEX_X, TEX_F = (-57, 57), (-70, 50)  # x and fwd range covered (F35A_9: the whole wing; F35A_19: + tailplanes)
 TEX_CX = 0.5                         # body centre of the plan pattern
-FIN_U0, FIN_F, FIN_UP, FIN_S = 176, (-70, -36), (-3, 20), 2.0   # fin side-view texture (u, fwd range, up range, px/unit)
+FIN_U0, FIN_F, FIN_UP, FIN_S = 176, (-71, -36), (-3, 24), 2.0   # fin side-view texture (u, fwd range, up range, px/unit)
 EDGE_PX = 159                        # near-black edge lines
 TEX_U0 = 0
 BODY_PX, LINE_PX, DARK_PX = 156, 157, 158
@@ -443,16 +452,16 @@ def back_texture(pb):
     for sx in (1, -1):
         m = lambda pts: [(sx * x, f) for x, f in pts]
         # wing: black band just inside the leading and trailing edges, a thin panel line further in
-        le = [(16, 38), (18, 28), (30, 11), (41, 3), (52, -5), (55, -7)]
-        te = [(55, -21), (41, -27), (30, -32)]
+        le = [(16, 38), (18, 28), (30, 7), (41, -1), (52, -9), (55, -11)]
+        te = [(55, -25), (41, -29), (30, -32)]
         for edge, sg in ((le, 1), (te, 1)):
             e = m(edge); s_ = sg * sx
             ln(inset(e, s_ * 1.0), EDGE_PX, 2); ln(inset(e, s_ * 3.5), LINE_PX)
-        ln(m([(55, -9), (55, -19)]), EDGE_PX, 2)                                   # tip
+        ln(m([(55, -13), (55, -23)]), EDGE_PX, 2)                                   # tip
         # tailplanes (plan view)
-        tl = [(13, -41), (33, -51)]; tt = [(33, -59), (13.5, -67.5)]
+        tl = [(13, -41), (38, -50)]; tt = [(38, -62), (13.5, -67.5)]
         ln(inset(m(tl), sx * 1.0), EDGE_PX, 2); ln(inset(m(tt), sx * 1.0), EDGE_PX, 2)
-        ln(inset(m(tl), sx * 3.0), LINE_PX); ln(m([(33, -51), (33, -59)]), EDGE_PX, 2)
+        ln(inset(m(tl), sx * 3.0), LINE_PX); ln(m([(38, -50), (38, -62)]), EDGE_PX, 2)
         # hexagon access panels: two columns of four on the aft deck, a pentagon on each LERX, one on each root
         for fc in (-8, -14.5, -21, -27.5): hexa(sx * 7.5, fc, 3.6, 3.0)
         ln(m([(16, 35), (18, 33), (18, 30.5), (14, 30.5), (14, 33), (16, 35)]))
@@ -465,11 +474,11 @@ def back_texture(pb):
     ln([(-6, -37), (6, -37)]); ln([(-5, -46), (5, -46)])
     # fins: side view (fwd, up) beside the plan view, shared by both fins
     def FP(f, u): return (FIN_U0 - TEX_U0 + (f - FIN_F[0]) * FIN_S, (FIN_UP[1] - u) * FIN_S)
-    fin = [(-38, -2), (-58, 19), (-68, 19), (-58, -2)]
+    fin = [(-38, -2), (-62, 23), (-70, 23), (-58, -2)]
     dr.polygon([FP(*q) for q in fin], fill=BODY_PX)
     def fl(pts, k, wd=1): dr.line([FP(*q) for q in pts], fill=k, width=wd)
-    fl([(-39.2, -1), (-58.6, 17.8)], EDGE_PX, 2); fl([(-58.4, 17.8), (-67, 17.8)], EDGE_PX, 2)
-    fl([(-67.2, 18), (-58.8, -1)], EDGE_PX, 2); fl([(-42, -1), (-59, 15.5)], LINE_PX)
+    fl([(-39.2, -1), (-62.4, 21.8)], EDGE_PX, 2); fl([(-62.2, 21.8), (-69, 21.8)], EDGE_PX, 2)
+    fl([(-69.2, 22), (-58.8, -1)], EDGE_PX, 2); fl([(-42, -1), (-62.5, 19.3)], LINE_PX)
     A = np.full((H, w), 255, np.uint8); A[:, TEX_U0:TEX_U0 + W] = np.array(im)
     write_pic(pb, np.vstack([T, A]))
     print(f'back texture: {W}x{H} px at u {TEX_U0}, v {TEX_V0}; PIC {w}x{h + H}')
@@ -552,8 +561,10 @@ def add_hump(d, orig, textured=False):
         X = lambda v: xs.get(v, v * s)
         RU = ROOT_UP
         u30, u41 = dict(WING_PROFILE)[30], dict(WING_PROFILE)[41]
-        A_, B_, C_, D_ = (X(30), u30, 11), (X(41), u41, 3), (X(52), -6, -5), (X(55), -6, -7)
-        E_, F_, G_, H_ = (X(55), -6, -21), (X(41), u41, -27), (X(30), u30, -32), (X(30), u30, -21)
+        # F35A_20 (Kuoyi: "the leading edge should sweep back more, compare with the real plan view"): LE 4 further
+        # aft (tip LE -11), tip trailing corner -25, TE point at x 41 -29 (see KUOYI20 for the underside)
+        A_, B_, C_, D_ = (X(30), u30, 7), (X(41), u41, -1), (X(52), -6, -9), (X(55), -6, -11)
+        E_, F_, G_, H_ = (X(55), -6, -25), (X(41), u41, -29), (X(30), u30, -32), (X(30), u30, -21)
         Q_ = (X(14), EDGE_UP[-26], -26)
         lo = lambda p: (p[0], -6, p[2])
         tops = [[(X(18), RU, 20), A_, (X(20), RU, 9)],
@@ -1031,11 +1042,11 @@ def build(src_bytes, grow=0x6000, pic=None):
         out = FO.add_order(out, boxes, code_of)
     # F35A_19 (Kuoyi: "the wingtips must pull white lines"): the CE header's two vapour-trail points (int32 x, up,
     # fwd * 256 at CODE+0x22 / +0x2E; FA negates the first x) were the Yak's (+-54, 3, -36), now off the wing:
-    # move them to this wing's trailing tips (55, -6, -21) / (-54, -6, -21)
+    # move them to this wing's trailing tips (55, -6, -25) / (-54, -6, -25) (F35A_20 tip)
     out = bytearray(out); pe, secs, code, c2 = code_of(out)
     assert c2[0x12:0x14] == b'\xce\x00'
     for off, x in ((0x14 + 0xE, -54), (0x14 + 0x1A, 55)):
-        struct.pack_into('<3i', out, code['ro'] + off, x * 256, -6 * 256, -21 * 256)
+        struct.pack_into('<3i', out, code['ro'] + off, x * 256, -6 * 256, -25 * 256)
     out = bytes(out)
     pe, secs, code, c2 = code_of(out)
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
