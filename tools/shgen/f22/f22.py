@@ -23,9 +23,10 @@ def build(src, pb, camo=True, vapor='cloud'):
     d = f22_gear.gear_order(d)
     if camo:                                           # ATF only; F22.SH keeps its stock black/white scheme
         d = f22_camo.camo(grow_vas(d, 0x1000), pb)    # camo block (~3.8 KB) needs more CODE VA room
-    if vapor:                                          # high-G vapour over the wing roots: 'cloud' (F22_5/6), 'puffs' = FA smoke puffs (F22_7)
-        d = f22_vapor.add_smoke(grow_vas(d, 0x1000)) if vapor == 'puffs' else \
-            f22_vapor.add_vapor(grow_vas(d, 0x2000), pb, style=vapor)
+    if vapor:                                          # high-G vapour over the wing roots: 'cloud' (F22_5/6), 'puffs' = FA white smoke puffs (F22_8), 'clear' = Sidewinder smoke (F22_9)
+        if vapor == 'puffs': d = f22_vapor.add_smoke(grow_vas(d, 0x1000))                         # F22_8
+        elif vapor == 'clear': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.SIDEWINDER)  # F22_9
+        else: d = f22_vapor.add_vapor(grow_vas(d, 0x2000), pb, style=vapor)
     pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'

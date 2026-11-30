@@ -1,11 +1,10 @@
-#!/usr/bin/env python3
-"""Unicorn check of the F22_7 smoke F0: python3 f22_smoke_emu.py F22_7.SH 0x700 (G*256) -> FA calls it makes."""
 import sys, struct
+"""Unicorn check of the F22_7..9 smoke F0: python3 f22_smoke_emu.py F22_8.SH 0x700 [eye x,up,fwd] (G*256) -> FA calls it makes."""
 sys.path.insert(0,'/home/user/FAoutput/tools/shgen')
 from sh_subdivide import pe_sections
 from unicorn import *
 from unicorn.x86_const import *
-d=open(sys.argv[1],'rb').read(); G=int(sys.argv[2],0)
+d=open(sys.argv[1],'rb').read(); G=int(sys.argv[2],0); EYE=[int(x) for x in (sys.argv[3] if len(sys.argv)>3 else '0,100,-300').split(',')]
 pe,opt,secs=pe_sections(bytearray(d)); code=next(s for s in secs if s['name']=='CODE')
 c=d[code['ro']:code['ro']+code['vs']]; va=code['va']
 stub=0x30C0; assert c[stub:stub+3]==b'\xf0\x00\x68'
@@ -15,7 +14,7 @@ mu=Uc(UC_ARCH_X86,UC_MODE_32)
 mu.mem_map(0,0x20000); mu.mem_write(va,c[:0x10000-va] if len(c)>0x10000-va else c)
 mu.mem_map(0x400000,0x200000)   # EXE range
 OBJ=0x5f0000
-mu.mem_write(0x51ce26,struct.pack('<i',5)); mu.mem_write(0x580bec,struct.pack('<H',3))
+mu.mem_write(0x51cdaa,struct.pack('<3h',*EYE)); mu.mem_write(0x51ce26,struct.pack('<i',5)); mu.mem_write(0x580bec,struct.pack('<H',3))
 mu.mem_write(0x553848+12,struct.pack('<I',OBJ))
 obj=bytearray(0x200); obj[0]=4
 struct.pack_into('<3i',obj,0x11,1000<<8,2000<<8,3000<<8); struct.pack_into('<3h',obj,0x1d,0x100,0x200,0x300)
@@ -43,6 +42,6 @@ def hook(uc,addr,size,ud):
 mu.hook_add(UC_HOOK_CODE,hook)
 mu.mem_write(tk,b'\x90')
 for f in (0x4d5e58,0x4d64d8,0x443e80): mu.mem_write(f,b'\x90')
-mu.emu_start(tgt+2,0, count=5000)
+mu.emu_start(tgt+2,0, count=20000)
 for x in calls: print(x)
 print('puff end', struct.unpack('<i',mu.mem_read(PUFF+0x44,4))[0])

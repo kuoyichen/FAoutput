@@ -282,9 +282,13 @@ ROOT = (14, 4, 36)                  # right wing-root leading edge (x, up, fwd)
 PUFF_TYPE = 9                       # smoke.SH: 7 dark, 8 grey, 9 white
 PUFF_LIFE = 0x60                    # 0.375 s
 R0, R1_LO, R1_HI = 3, 18, 36        # puff radius at birth / at death (small G_LO, big G_HI)
+MARGIN, S_MIN = 30, 512             # puff at least 30 units nearer than the aircraft centre; pull factor >= 1/2
+# F22_9 (Kuoyi: the fainter clear smoke of a Sidewinder launch): AIM9M.JT PROJ smoke = type 10, life 2, r 5 -> 30
+SIDEWINDER = dict(ptype=10, r0=5, r1=(18, 30))
 
 
-def add_smoke(d, log=print):
+def add_smoke(d, log=print, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_LIFE):
+    r1_lo, r1_hi = r1[0] or R1_LO, r1[1] or R1_HI
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
     va = code['va']
@@ -296,13 +300,92 @@ def add_smoke(d, log=print):
     T = root + 4 + struct.unpack_from('<h', c, root + 2)[0]
     assert c[T] == 0x6C and c[T + 1] == 0
     assert c[OLD_R:OLD_R + 3] == b'\xf0\x00\x68' and c[OLD_R + 12] == 0xC3
-    x, u, f = (k << 8 for k in ROOT)
 
     def side(sx, n):
+        # painter fix (F22_8, Kuoyi: the smoke over the spine was hidden by the spine): FA sorts objects by distance,
+        # and a puff born at the root lies beyond the aircraft centre when seen from behind, so the aircraft is drawn
+        # over it.  Slide the puff along the eye ray (same spot on screen) to at most MARGIN units nearer than the
+        # aircraft centre, and shrink its radii by the same factor so it looks the same size.  Eye = words
+        # 0x51CDAA/AC/AE (x, up, fwd) in model units while the object is drawn.
+        rx, ru, rf = sx, ROOT[1], ROOT[2]
         return f"""
-            mov dword ptr [esp + 0x40], {sx}
-            mov dword ptr [esp + 0x44], {u}
-            mov dword ptr [esp + 0x48], {f}
+            movsx eax, word ptr [0x51cdaa]
+            mov dword ptr [esp + 0x50], eax
+            movsx eax, word ptr [0x51cdac]
+            mov dword ptr [esp + 0x54], eax
+            movsx eax, word ptr [0x51cdae]
+            mov dword ptr [esp + 0x58], eax
+            mov eax, {rx}
+            sub eax, dword ptr [esp + 0x50]
+            mov dword ptr [esp + 0x5c], eax
+            mov eax, {ru}
+            sub eax, dword ptr [esp + 0x54]
+            mov dword ptr [esp + 0x60], eax
+            mov eax, {rf}
+            sub eax, dword ptr [esp + 0x58]
+            mov dword ptr [esp + 0x64], eax
+            fild dword ptr [esp + 0x5c]
+            fmul st(0), st(0)
+            fild dword ptr [esp + 0x60]
+            fmul st(0), st(0)
+            faddp st(1), st(0)
+            fild dword ptr [esp + 0x64]
+            fmul st(0), st(0)
+            faddp st(1), st(0)
+            fsqrt
+            fild dword ptr [esp + 0x50]
+            fmul st(0), st(0)
+            fild dword ptr [esp + 0x54]
+            fmul st(0), st(0)
+            faddp st(1), st(0)
+            fild dword ptr [esp + 0x58]
+            fmul st(0), st(0)
+            faddp st(1), st(0)
+            fsqrt
+            mov dword ptr [esp + 0x68], {MARGIN}
+            fisub dword ptr [esp + 0x68]
+            fdiv st(0), st(1)
+            mov dword ptr [esp + 0x68], 1024
+            fimul dword ptr [esp + 0x68]
+            fistp dword ptr [esp + 0x6c]
+            fstp st(0)
+            mov eax, dword ptr [esp + 0x6c]
+            cmp eax, 1024
+            jle sa{n}
+            mov eax, 1024
+        sa{n}:
+            cmp eax, {S_MIN}
+            jge sb{n}
+            mov eax, {S_MIN}
+        sb{n}:
+            mov ecx, dword ptr [esp + 0x5c]
+            imul ecx, eax
+            sar ecx, 10
+            add ecx, dword ptr [esp + 0x50]
+            shl ecx, 8
+            mov dword ptr [esp + 0x40], ecx
+            mov ecx, dword ptr [esp + 0x60]
+            imul ecx, eax
+            sar ecx, 10
+            add ecx, dword ptr [esp + 0x54]
+            shl ecx, 8
+            mov dword ptr [esp + 0x44], ecx
+            mov ecx, dword ptr [esp + 0x64]
+            imul ecx, eax
+            sar ecx, 10
+            add ecx, dword ptr [esp + 0x58]
+            shl ecx, 8
+            mov dword ptr [esp + 0x48], ecx
+            mov ecx, esi
+            imul ecx, eax
+            sar ecx, 10
+            inc ecx
+            mov dword ptr [esp + 0x70], ecx
+            mov ecx, {r0}
+            imul ecx, eax
+            sar ecx, 10
+            inc ecx
+            mov dword ptr [esp + 0x74], ecx
             movsx eax, word ptr [ebx + 0x21]
             push eax
             movsx eax, word ptr [ebx + 0x1f]
@@ -326,19 +409,19 @@ def add_smoke(d, log=print):
             mov eax, dword ptr [ebx + 0x19]
             add dword ptr [esp + 0x48], eax
             push 0
-            push esi
-            push {R0}
+            push dword ptr [esp + 0x74]
+            push dword ptr [esp + 0x7c]
             push 1
             lea eax, [esp + 0x50]
             push eax
-            push {PUFF_TYPE}
+            push {ptype}
             push -1
             mov eax, 0x443e80
             call eax
             test eax, eax
             je nopuff{n}
             mov ecx, dword ptr [eax + 0x40]
-            add ecx, {PUFF_LIFE}
+            add ecx, {life}
             mov dword ptr [eax + 0x44], ecx
         nopuff{n}:
         """
@@ -357,17 +440,17 @@ def add_smoke(d, log=print):
             cmp byte ptr [ebx], 4
             jne done
             mov eax, dword ptr [ebx + 0x19b]
-            mov esi, {R1_HI}
+            mov esi, {r1_hi}
             cmp eax, {G_HI}
             jge go
-            mov esi, {R1_LO}
+            mov esi, {r1_lo}
             cmp eax, {G_LO}
             jl done
         go:
-            sub esp, 0x50
-            {side(x, 0)}
-            {side(-x, 1)}
-            add esp, 0x50
+            sub esp, 0x80
+            {side(ROOT[0], 0)}
+            {side(-ROOT[0], 1)}
+            add esp, 0x80
         done:
             popad
             popfd
@@ -387,5 +470,5 @@ def add_smoke(d, log=print):
     c[STUB:STUB + 13] = b'\xf0\x00\x68' + struct.pack('<I', va + tail) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
     relocs += [STUB + 3 - tail, STUB + 8 - tail]
     struct.pack_into('<h', c, root + 2, STUB - (root + 4))
-    log(f'smoke: {k}-byte F0, puffs type {PUFF_TYPE} r {R0}->{R1_LO}/{R1_HI}, life {PUFF_LIFE}/256 s')
+    log(f'smoke: {k}-byte F0, puffs type {ptype} r {r0}->{r1_lo}/{r1_hi}, life {life}/256 s, eye-ray margin {MARGIN}')
     return insert_blocks(d, pe, secs, code, c, tail, bytes(blk), extra_relocs=relocs)
