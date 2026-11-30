@@ -198,11 +198,6 @@ KUOYI20 = {(30, 11, -6): (30, 7, -6), (52, -5, -6): (52, -9, -6), (55, -7, -6): 
            (-32, -59, -6): (-37, -62, -6),
            (18, -58, 19): (19, -62, 23), (18, -68, 19): (19, -70, 23), (-16, -58, 19): (-17, -62, 23),
            (-16, -68, 19): (-17, -70, 23)}
-# F35A_21 (Kuoyi: "the intake frames seen from the front don't match the real aircraft"): the mouth becomes a
-# trapezoid like the photo, top lip running out and slightly down from the body to an outer corner at up -2, the
-# outer edge leaning in to a raised bottom corner (up -9)
-KUOYI20.update({(12, 54, -3): (15, 53, -2), (10, 48, -12): (13, 47, -9),
-                (-11, 54, -3): (-14, 53, -2), (-9, 48, -12): (-12, 47, -9)})
 HUMP12.update({(14, -6, 47): (17, -6, 47), (-13, -6, 47): (-15, -6, 47)})     # F35A_18 root front = moved lip corner
 
 
@@ -371,7 +366,6 @@ TEX_X, TEX_F = (-57, 57), (-70, 50)  # x and fwd range covered (F35A_9: the whol
 TEX_CX = 0.5                         # body centre of the plan pattern
 FIN_U0, FIN_F, FIN_UP, FIN_S = 176, (-71, -36), (-3, 24), 2.0   # fin side-view texture (u, fwd range, up range, px/unit)
 EDGE_PX = 159                        # near-black edge lines
-INTAKE_PX = 158                      # inlet mouth (F35A_21)
 TEX_U0 = 0
 BODY_PX, LINE_PX, DARK_PX = 156, 157, 158
 TEX_V0 = None                        # first new PIC row (set by grow_pic)
@@ -383,8 +377,6 @@ def face_hook(F):
     side-view one (edge lines)"""
     P = F['P']; xs = [p[0] for p in P]; fs = [p[1] for p in P]; us = [p[2] for p in P]; col = F['col'] & 0xFF
     if F['fl'] & 4 and col == 0 and min(abs(x) for x in xs) >= 29 and max(us) <= -4: return None
-    if F['fl'] & 4 and col == 0 and len(P) == 4 and min(fs) >= 40 and max(fs) <= 56 and min(us) <= -9 and max(us) >= 0:
-        return dict(F, fl=(F['fl'] & ~0x104) | 0x21, col=(F['col'] & ~0xFF) | INTAKE_PX, uv=None)   # F35A_21: dark inlet, no framed texture
     if col == 0 or not F['nrm']: return F
     nx, nu, nf = F['nrm']
     if max(fs) <= -40 and all(u == -6 for u in us) and min(abs(x) for x in xs) >= 12 and nu > 0.9 * 32767:
@@ -658,7 +650,7 @@ def add_hump(d, orig, textured=False):
     for f in faces:
         if c[f['o']] != 0xFC or (f['col'] & 0xFF) != 155: continue
         P = [MV[i] for i in f['idx']]
-        if not (all(abs(q[0]) >= 9 for q in P) and max(q[2] for q in P) <= -2 and all(-42 <= q[1] <= 58 for q in P)): continue
+        if not (all(abs(q[0]) >= 9 for q in P) and max(q[2] for q in P) <= -3 and all(-42 <= q[1] <= 58 for q in P)): continue
         if abs(struct.unpack_from("<h", c, f["o"] + 5)[0]) < 0.75 * 32767: continue      # F35A_18 lip corners make one wall lean
         walls.append(f)
     assert len(walls) == 12, [hex(f['o']) for f in walls]
