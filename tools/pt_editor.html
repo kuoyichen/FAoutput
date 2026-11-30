@@ -46,6 +46,9 @@ legend{color:#ff8f70;font-weight:700;padding:0 6px}
 #vbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px;padding:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:8px}
 #vbar .grp{display:inline-flex;gap:3px;align-items:center}
 #vhint{color:var(--muted);font-size:12px;margin-top:6px}
+#drop{position:absolute;left:0;right:0;top:0;height:min(70vh,640px);display:none;place-items:center;background:#0b0f13d9;border:2px dashed var(--accent);border-radius:8px;color:var(--accent);font-weight:700;font-size:18px;z-index:5;text-align:center;padding:20px;pointer-events:none}
+#localBar{display:none;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px;padding:5px 8px;border:1px dashed var(--accent);border-radius:8px;font-size:12px}
+#localBar b{color:var(--accent)}
 #hpTable{width:100%;border-collapse:collapse;font-size:12px}
 #hpTable th{color:#ff8f70;text-align:left;font-weight:600;padding:2px 4px}
 #hpTable td{padding:2px 3px;border-top:1px solid var(--line)}
@@ -89,6 +92,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <h1>PT Editor</h1>
   <select id="ptList" title="PT files in the FAoutput repository"><option value="">PT file…</option></select>
   <label class="btn" title="Open a .PT file from your disk">📂 Open .PT<input type="file" id="ptFile" accept=".pt,.PT" hidden></label>
+  <label class="btn" title="Show your own .SH / .PIC files (not on GitHub yet) in the 3D view. They stay in your browser; nothing is uploaded.">🧩 Load SH / PIC<input type="file" id="localFile" accept=".SH,.sh,.PIC,.pic" multiple hidden></label>
   <button id="saveBtn" disabled title="Download the edited .PT file">⬇ Save .PT</button>
   <button id="ghBtn" disabled title="Write this PT file to PT/ on GitHub (admin key required)">☁ Commit to GitHub</button>
   <span id="langSlot"></span>
@@ -101,6 +105,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <div id="hpWrap">
       <div id="view">
         <canvas id="cv"></canvas>
+        <div id="drop"><span data-lang="en">Drop your .SH and .PIC files here (or a .PT)</span><span data-lang="zh">把 .SH 和 .PIC 檔拖到這裡（也可以拖 .PT）</span></div>
         <div id="vbar">
           <span class="grp"><button data-v="iso">3/4</button><button data-v="top">Top</button><button data-v="bottom">Bottom</button><button data-v="side">Side</button><button data-v="front">Front</button><button data-v="rear">Rear</button></span>
           <span class="grp"><b class="small">Drag:</b><button id="mMove" class="on" title="Drag a store to move it">✥ Move</button><button id="mRot" title="Drag a store to slew it (heading / pitch)">⟳ Rotate</button></span>
@@ -111,6 +116,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
           <label class="chk small"><input type="checkbox" id="wire"> Wireframe</label>
           <span class="grp small">Attach <select id="attach"><option value="c">store centre</option><option value="t">store top</option></select></span>
         </div>
+        <div id="localBar"><span id="localTxt"></span><span style="flex:1"></span><button id="localClr" title="Forget the local files and show the GitHub copies again">✕ Use repo files</button></div>
         <div id="vhint">Drag empty space to orbit · scroll to zoom · click a store to select it, drag it to move (Shift = rotate) · arrow keys / PgUp PgDn nudge the selected store by 1 (Shift ×5)</div>
       </div>
       <div>
@@ -470,7 +476,13 @@ function partTf(e){
 const $ = id => document.getElementById(id), L = (en, zh) => FAI18N.L(en, zh);
 const REMOTE = "https://raw.githubusercontent.com/kuoyichen/faoutput/main/";
 const SH_VIEW = p => p;   // SHCore now follows the F14/F18 x86-only parts (wing fold, flaps, parked sweep), so every viewer loads the real SH
+// Local .SH / .PIC files the user loaded (file picker or drop on the 3D view). They win over the repo copies with the same
+// name, for the aircraft and for the stores; nothing is uploaded. localAc = a local SH shown as the aircraft even when its
+// name is not the PT's shape (e.g. F14_57.SH for F14.PT); localPic = last local PIC, used when the SH's own PIC name is not loaded.
+const localFiles = new Map();   // "SH/NAME.SH" | "PIC/NAME.PIC" -> Uint8Array
+let localAc = null, localPic = null;
 async function fetchAny(paths){
+  for (const p of paths){ const k = p.toUpperCase(); if (localFiles.has(k)) return localFiles.get(k); }
   paths = paths.map(SH_VIEW);
   const urls = [];
   for (const p of paths){ if (/^https?:$/.test(location.protocol)) urls.push(new URL("../" + p, location.href).href); }
@@ -694,7 +706,7 @@ function texNames(u8){ const names = new Set();
   for (let i = 0; i < u8.length - 16; i++) if (u8[i] === 0xE2 && u8[i+1] === 0){ let s = ""; for (let k = 2; k < 16 && u8[i+k]; k++) s += String.fromCharCode(u8[i+k]); if (/^[\w-]+\.PIC$/i.test(s)) names.add(s.toUpperCase()); }
   return [...names]; }
 async function loadAircraft(shape){
-  const name = String(shape || "").toUpperCase().replace(/\.SH$/, "");
+  const ptShape = String(shape || "").toUpperCase().replace(/\.SH$/, ""), name = localAc || ptShape;
   ac = null; scene = null;
   if (!name){ draw(); return; }
   const u8 = await fetchAny(["SH/" + name + ".SH"]);
@@ -703,7 +715,9 @@ async function loadAircraft(shape){
   try { m = parseSH(u8); } finally { PARSE_NO_STORES = false; }
   if (!m){ msg(L("Cannot read ", "無法解析 ") + name + ".SH", true); return; }
   const tn = texNames(u8), picName = (tn[0] || "_" + name + ".PIC").toUpperCase();
-  let pic = null; const pu8 = await fetchAny(["PIC/" + picName]); try { if (pu8) pic = parsePIC(pu8); } catch(e){}
+  const shLocal = localFiles.has("SH/" + name + ".SH");
+  let pic = null, pu8 = localFiles.get("PIC/" + picName) || (shLocal && localPic ? localFiles.get(localPic) : null) || await fetchAny(["PIC/" + picName]);
+  try { if (pu8) pic = parsePIC(pu8); } catch(e){ msg(L("Cannot read the PIC: ", "無法讀取 PIC：") + e.message, true); }
   ac = { name, m, pic, u8 }; acScale = m.scale;
   if (pic && gl) setTex(picTex, pic.w, pic.h, gl.LUMINANCE, pic.px);
   // body + parts for the chosen configuration (gear down / up), as in the showcase
@@ -715,7 +729,7 @@ async function loadAircraft(shape){
   const drawn = new Set();
   for (const e of evalCtl(m, vars)){ if (drawn.has(e.part)) continue; drawn.add(e.part); const tf = partTf(e); for (const idx of m.subs[e.part].f) add(idx, tf); }
   ac.faces = faces;
-  await buildScene(true);
+  await buildScene(true); renderLocal();
 }
 function rot(p, hdg, pitch){   // heading about up (+ = nose right), pitch about x (+ = nose up); degrees
   const h = hdg * Math.PI / 180, q = pitch * Math.PI / 180;
@@ -1076,6 +1090,7 @@ function renderTitle(){
 async function openPT(name, text){
   try { pt = P.parse(text); } catch(e){ msg(L("Cannot read this PT: ", "無法讀取這個 PT：") + e.message, true); return; }
   if (!pt.fields.OBJ.length || !pt.fields.PLANE.length){ msg(L("This is not an aircraft PT file.", "這不是飛機 PT 檔。"), true); pt = null; return; }
+  { const sh = P.ptrStr(pt, "OBJ", 6).toUpperCase(); if (localAc && sh !== openPT.shape) localAc = null; openPT.shape = sh; }   // another aircraft: drop the local stand-in shape
   ptName = name.toUpperCase(); dirty = false; selHp = -1; renderEnvelope.done = 0; envSel = 0;
   try { localStorage.setItem("pt_last", ptName); } catch(e){}
   $("saveBtn").disabled = false; $("ghBtn").disabled = false; $("ptList").value = ptName;
@@ -1106,6 +1121,46 @@ async function listRepoPT(){
   if (!names.length) names = ["F18.PT", "F14.PT", "F16.PT", "F15.PT", "AV8.PT", "F22.PT", "SU27.PT", "MIG29.PT"];
   for (const n of names.sort()) sel.add(new Option(n, n.toUpperCase()));
 }
+
+// ---------- local SH / PIC files (not on GitHub yet) ----------
+function renderLocal(){
+  const names = [...localFiles.keys()].map(k => k.replace(/^\w+\//, ""));
+  $("localBar").style.display = names.length ? "flex" : "none"; if (!names.length) return;
+  const ptShape = pt ? P.ptrStr(pt, "OBJ", 6).toUpperCase().replace(/\.SH$/, "") : "";
+  let t = `<b>${esc(L("Local files:", "本機檔案："))}</b> ${esc(names.join(", "))}`;
+  if (localAc && localAc !== ptShape) t += ` · ${esc(L(`aircraft shown with ${localAc}.SH instead of ${ptShape}.SH`, `飛機改用 ${localAc}.SH 顯示（取代 ${ptShape}.SH）`))}`;
+  if (ac && !ac.pic && localFiles.has("SH/" + ac.name + ".SH")) t += ` · ${esc(L("no PIC found, textures off", "找不到 PIC，不顯示貼圖"))}`;
+  $("localTxt").innerHTML = t;
+}
+async function openLocal(files){
+  const pts = files.filter(f => /\.PT$/i.test(f.name)), shs = files.filter(f => /\.SH$/i.test(f.name)), pics = files.filter(f => /\.PIC$/i.test(f.name));
+  if (!shs.length && !pics.length && !pts.length){ msg(L("Drop .SH, .PIC or .PT files.", "請放入 .SH、.PIC 或 .PT 檔。"), true); return; }
+  for (const f of shs){ const u8 = new Uint8Array(await f.arrayBuffer());
+    if (u8[0] !== 0x4D || u8[1] !== 0x5A){ msg(f.name + L(" is not an FA SH file.", " 不是 FA 的 SH 檔。"), true); continue; }
+    localFiles.set("SH/" + f.name.toUpperCase(), u8); }
+  for (const f of pics){ const k = "PIC/" + f.name.toUpperCase(); localFiles.set(k, new Uint8Array(await f.arrayBuffer())); localPic = k; }
+  if (pts.length){
+    const f = pts[0]; if (dirty && !confirm(L("Discard the changes to " + ptName + "?", "放棄對 " + ptName + " 的修改？"))) return;
+    if (![...$("ptList").options].some(o => o.value === f.name.toUpperCase())) $("ptList").add(new Option(f.name.toUpperCase() + " " + L("(local)", "（本機）"), f.name.toUpperCase()));
+    await openPT(f.name, bytesToStr(new Uint8Array(await f.arrayBuffer())));
+  }
+  // which local SH is the aircraft: the one named like the PT's shape, else the first SH dropped (stores keep using repo/local by name)
+  const ptShape = pt ? P.ptrStr(pt, "OBJ", 6).toUpperCase().replace(/\.SH$/, "") : "";
+  const shNames = shs.map(f => f.name.toUpperCase().replace(/\.SH$/, "")).filter(n => localFiles.has("SH/" + n + ".SH"));
+  if (shNames.length) localAc = shNames.includes(ptShape) ? null : shNames[0];
+  shCache.clear(); weaponCache.clear();
+  if (pt) await loadAircraft(P.ptrStr(pt, "OBJ", 6));
+  renderLocal();
+  if (shNames.length || pics.length) msg(L("Showing your local ", "顯示你的本機檔案 ") + [...shNames.map(n => n + ".SH"), ...pics.map(f => f.name.toUpperCase())].join(", "));
+}
+$("localFile").onchange = e => { const f = [...e.target.files]; e.target.value = ""; openLocal(f); };
+$("localClr").onclick = async () => { localFiles.clear(); localAc = null; localPic = null; shCache.clear(); weaponCache.clear();
+  renderLocal(); if (pt) await loadAircraft(P.ptrStr(pt, "OBJ", 6)); msg(L("Back to the GitHub files.", "已改回 GitHub 上的檔案。")); };
+{ const v = $("view"), d = $("drop"); let n = 0;
+  v.addEventListener("dragenter", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")){ n++; d.style.display = "grid"; } });
+  v.addEventListener("dragover", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); });
+  v.addEventListener("dragleave", () => { if (--n <= 0){ n = 0; d.style.display = "none"; } });
+  v.addEventListener("drop", e => { e.preventDefault(); n = 0; d.style.display = "none"; openLocal([...e.dataTransfer.files]); }); }
 
 // ---------- commit to GitHub (Vercel function, admin key) ----------
 const API = /vercel\.app$|^localhost$|^127\./.test(location.hostname) ? "" : VERCEL;
@@ -1143,6 +1198,8 @@ FAI18N.register({
   "FAshion home": "FAshion 首頁", "PT Editor": "PT 編輯器", "PT file…": "PT 檔…", "📂 Open .PT": "📂 開啟 .PT", "⬇ Save .PT": "⬇ 儲存 .PT", "☁ Commit to GitHub": "☁ 提交到 GitHub",
   "Open a .PT file from your disk": "從電腦開啟 .PT 檔", "Download the edited .PT file": "下載修改後的 .PT 檔", "Write this PT file to PT/ on GitHub (admin key required)": "把這個 PT 檔寫到 GitHub 的 PT/（需要管理金鑰）",
   "PT files in the FAoutput repository": "FAoutput 儲存庫中的 PT 檔",
+  "🧩 Load SH / PIC": "🧩 載入 SH / PIC", "Show your own .SH / .PIC files (not on GitHub yet) in the 3D view. They stay in your browser; nothing is uploaded.": "在 3D 視窗顯示你自己的 .SH / .PIC 檔（還沒放上 GitHub 的也可以）。檔案只在瀏覽器裡處理，不會上傳。",
+  "✕ Use repo files": "✕ 改回儲存庫檔案", "Forget the local files and show the GitHub copies again": "清除本機檔案，改回顯示 GitHub 上的版本",
   "Top": "上視", "Bottom": "下視", "Side": "側視", "Front": "前視", "Rear": "後視", "Drag:": "拖曳：", "✥ Move": "✥ 移動", "⟳ Rotate": "⟳ 旋轉", "Axis:": "軸：", "Free": "自由",
   "Drag a store to move it": "拖曳外掛來移動", "Drag a store to slew it (heading / pitch)": "拖曳外掛來旋轉（航向／俯仰）", "Move in the screen plane": "在螢幕平面移動",
   "Right / left only": "只動左右", "Up / down only": "只動上下", "Front / back only": "只動前後",
@@ -1156,7 +1213,7 @@ FAI18N.register({
   "Commit to GitHub": "提交到 GitHub", "Admin key": "管理金鑰", "Commit message": "提交說明", "Cancel": "取消", "Commit": "提交"
 });
 $("langSlot").append(FAI18N.picker()); FAI18N.apply();
-FAI18N.onChange(() => { renderTabs(); if (pt){ renderTitle(); renderHpTable(); renderHpForm(); renderForms(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); } });
+FAI18N.onChange(() => { renderTabs(); renderLocal(); if (pt){ renderTitle(); renderHpTable(); renderHpForm(); renderForms(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); } });
 { const dl = document.createElement("datalist"); dl.id = "storeList"; dl.innerHTML = STORE_NAMES.map(n => `<option value="${n}">`).join(""); document.body.appendChild(dl); }
 renderTabs(); showTab();
 (async () => {
