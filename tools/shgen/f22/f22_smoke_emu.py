@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unicorn check of the F22_7..13 smoke F0: python3 f22_smoke_emu.py F22_12.SH 0x700 [eye x,up,fwd] (G*256) -> FA calls it makes, CODE+2."""
+"""Unicorn check of the F22_7..15 smoke F0: python3 f22_smoke_emu.py F22_14.SH 0x700 [eye x,up,fwd] (G*256, speed 800 ft/s) -> FA calls, CODE+2, puff velocity."""
 import sys, struct
 sys.path.insert(0,'/home/user/FAoutput/tools/shgen')
 from sh_subdivide import pe_sections
@@ -19,7 +19,7 @@ mu.mem_write(0x51cdaa,struct.pack('<3h',*EYE)); mu.mem_write(0x51ce26,struct.pac
 mu.mem_write(0x553848+12,struct.pack('<I',OBJ))
 obj=bytearray(0x200); obj[0]=4
 struct.pack_into('<3i',obj,0x11,1000<<8,2000<<8,3000<<8); struct.pack_into('<3h',obj,0x1d,0x100,0x200,0x300)
-struct.pack_into('<i',obj,0x19b,G); mu.mem_write(OBJ,bytes(obj))
+struct.pack_into('<i',obj,0x19b,G); struct.pack_into('<i',obj,0x34,800<<8); mu.mem_write(OBJ,bytes(obj))
 mu.mem_map(0x7f0000,0x10000); sp=0x7ff000; mu.reg_write(UC_X86_REG_ESP,sp)
 mu.mem_write(sp,struct.pack('<I',0x7f0100))   # return addr unused
 PUFF=0x5e0000
@@ -38,6 +38,7 @@ def hook(uc,addr,size,ud):
     elif addr==0x443e80:
         pos=struct.unpack('<3i',uc.mem_read(a(3),12))
         calls.append(('puff',a(1),a(2),[x/256 for x in pos],a(4),a(5),a(6),a(7))); ret(7,PUFF)
+    elif addr==tgt+2 and False: pass
     elif addr==tk:
         print('-> thunk, target',hex(a(0)),'esp delta',sp-esp-4); uc.emu_stop()
 mu.hook_add(UC_HOOK_CODE,hook)
@@ -45,4 +46,5 @@ mu.mem_write(tk,b'\x90')
 for f in (0x4d5e58,0x4d64d8,0x443e80): mu.mem_write(f,b'\x90')
 mu.emu_start(tgt+2,0, count=20000)
 for x in calls: print(x)
+print('vel', [x/256 for x in struct.unpack('<3i',mu.mem_read(PUFF+0x22,12))])
 print('puff end', struct.unpack('<i',mu.mem_read(PUFF+0x44,4))[0], 'CODE+2 =', struct.unpack('<h',mu.mem_read(va+2,2))[0])

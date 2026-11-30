@@ -295,13 +295,18 @@ NO_PULL = dict(margin=-30000, bias=SORT_BIAS)
 # for the next frame uses it (one frame late); all F-22s share the word (last one drawn wins).
 EYE_UP = 0
 DYN = dict(margin=-30000, dyn_bias=SORT_BIAS)
+# F22_14/15 (Kuoyi on F22_12/13: the smoke should fan out sideways, wider with more G, like his photos): each puff
+# gets a sideways (and a little upward) velocity in the aircraft frame, rotated to the world: angle from the trail
+# axis = atan((G - 3.5) * 0.06), about 3 deg at 4.5 G, 10 deg at 6.5 G, 18 deg at 9 G (capped at 24 deg).
+SPREAD_G0, SPREAD_KMAX, SPREAD_DIV, SPREAD_UP = 896, 1900, 4267, 77
+SPREADING = dict(DYN, spread=True)
 # F22_9 (Kuoyi: the fainter clear smoke of a Sidewinder launch): AIM9M.JT PROJ smoke = type 10, life 2, r 5 -> 30
 SIDEWINDER = dict(ptype=10, r0=5, r1=(18, 30))
 # smoke-type demo (Kuoyi: show every FA smoke): types 7..11 side by side across the span, left to right
 DEMO = dict(demo=[(t, (x, 4, 0)) for t, x in zip((7, 8, 9, 10, 11), (-60, -30, 0, 30, 60))], r0=4, r1=(30, 30))
 
 
-def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_LIFE):
+def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, spread=False, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_LIFE):
     r1_lo, r1_hi = r1[0] or R1_LO, r1[1] or R1_HI
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
@@ -314,6 +319,56 @@ def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, pt
     T = root + 4 + struct.unpack_from('<h', c, root + 2)[0]
     assert c[T] == 0x6C and c[T + 1] == 0
     assert c[OLD_R:OLD_R + 3] == b'\xf0\x00\x68' and c[OLD_R + 12] == 0xC3
+
+    def spread_lat():
+        # edi = sideways puff speed = aircraft speed (obj+0x34, ft/s << 8 = world units/s << 8) x tan(angle),
+        # tan = clamp(G*256 - SPREAD_G0, 0, SPREAD_KMAX) / SPREAD_DIV
+        return f'''
+            mov eax, dword ptr [ebx + 0x19b]
+            sub eax, {SPREAD_G0}
+            jge sp0
+            xor eax, eax
+        sp0:
+            cmp eax, {SPREAD_KMAX}
+            jle sp1
+            mov eax, {SPREAD_KMAX}
+        sp1:
+            imul dword ptr [ebx + 0x34]
+            mov ecx, {SPREAD_DIV}
+            idiv ecx
+            mov edi, eax
+'''
+
+    def spread_rot(rx):
+        # velocity (out = sign(x) * edi, up = edi * SPREAD_UP / 256, fwd 0) rotated like the position; matrix at [esp]
+        sg = 'neg eax' if rx < 0 else ('xor eax, eax' if rx == 0 else '')
+        return f'''
+            mov eax, edi
+            {sg}
+            mov dword ptr [esp + 0x80], eax
+            mov eax, edi
+            imul eax, {SPREAD_UP}
+            sar eax, 8
+            mov dword ptr [esp + 0x84], eax
+            mov dword ptr [esp + 0x88], 0
+            lea eax, [esp]
+            push eax
+            lea eax, [esp + 0x84]
+            push eax
+            mov eax, 0x4d64d8
+            call eax
+'''
+
+    def spread_set():
+        # puff velocity dwords +0x22/+0x26/+0x2A (world units/s << 8; FA eases them to the wind target +0x2E..)
+        return '''
+            mov ecx, dword ptr [esp + 0x80]
+            mov dword ptr [eax + 0x22], ecx
+            mov ecx, dword ptr [esp + 0x84]
+            mov dword ptr [eax + 0x26], ecx
+            mov ecx, dword ptr [esp + 0x88]
+            mov dword ptr [eax + 0x2a], ecx
+'''
 
     def side(sx, n, pt=None, pos=None):
         # painter fix (F22_8, Kuoyi: the smoke over the spine was hidden by the spine): FA sorts objects by distance,
@@ -423,7 +478,7 @@ def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, pt
             add dword ptr [esp + 0x44], eax
             mov eax, dword ptr [ebx + 0x19]
             add dword ptr [esp + 0x48], eax
-            push 0
+{spread_rot(rx) if spread else ''}            push 0
             push dword ptr [esp + 0x74]
             push dword ptr [esp + 0x7c]
             push 1
@@ -438,7 +493,7 @@ def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, pt
             mov ecx, dword ptr [eax + 0x40]
             add ecx, {life}
             mov dword ptr [eax + 0x44], ecx
-        nopuff{n}:
+{spread_set() if spread else ''}        nopuff{n}:
         """
 
     def f0(at, tk):
@@ -462,9 +517,9 @@ def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, pt
             cmp eax, {G_LO}
             jl done
         go:
-            sub esp, 0x80
+{spread_lat() if spread else ''}            sub esp, 0xa0
             {''.join(side(0, i, t, q) for i, (t, q) in enumerate(demo)) if demo else side(ROOT[0], 0) + side(-ROOT[0], 1)}
-            add esp, 0x80
+            add esp, 0xa0
             {f'''movsx eax, word ptr [0x51cdac]
             xor ecx, ecx
             cmp eax, {EYE_UP}
