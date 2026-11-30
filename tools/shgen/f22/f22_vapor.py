@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""F-22 high-G vapour cloud over the wing roots (Kuoyi 2026-11-30, his photos of a Raptor in a hard turn).
+
+FA keeps every aircraft's load factor in dword obj+0x19B (G x 256; its own wingtip vapour ribbons show above 4 G),
+so the SH can show the cloud by itself, no FA.EXE change:
+  * hook: the main root's `12` call (f18_stores chain top T) now calls STUB (F0 trampoline in dead bytes) -> V:
+    06 node on the plane up = 1: eye above -> aircraft (F0 jump to T), then cloud; eye below -> cloud, then
+    aircraft (the wing hides it).
+  * cloud = F0 x86: drawn object's G (obj = [0x553848 + word[0x580BEC]*4], class 4 only) >= G_LO -> small cloud,
+    >= G_HI -> full cloud, else nothing.  push target; push do_start_interp; ret (absolute, relocated).
+  * each side: 4 crossed sheets (horizontal at up 4, lengthwise at x 23, two crosswise), both windings, stipple
+    textures (white 144..146 with transparent texels, like the animated AB flame) in 3 frames switched every frame
+    by op 40, so it shimmers.  Far side first (06 node on x = 0).
+Usage: imported by f22.py (add_vapor(d, pb) -> new file bytes; pb = PIC bytearray, painted in place)
+"""
+import math, os, random, struct, sys, zlib
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..')); sys.path.insert(0, HERE)
+from sh_subdivide import insert_blocks, main_lod
+from f14_gear import read_pic, put
+from f22_gear import Asm, NODE, free_areas, code_of, SIG
+from f22_ab import face_tex, facing, ks_asm
+from f22_camo import thunk
+
+OLD_R, STUB = 0x30AC, 0x30C0      # STUB: 13 bytes in the old part's dead bytes (0x30B9..0x3116)
+G_LO, G_HI = 0x480, 0x680          # 4.5 G small cloud, 6.5 G full cloud
+SLOT = 820                          # vertex slots 820.. (gear 594.., flame 480..)
+CEN = (24, 2, 10)                   # cloud centre (x, up, fwd), right side; small cloud = full scaled 0.6 about it
+# sheets (right side, world x, up, fwd): corners in texture order (u0v0, u1v0, u1v1, u0v1), texture size
+SHEETS = {
+    'H': ([(11, 5, 40), (39, 5, 40), (39, 5, -20), (11, 5, -20)], (28, 34)),    # top view: u = x out, v = aft
+    'L': ([(23, 14, 38), (23, 14, -18), (23, 0, -18), (23, 0, 38)], (34, 14)),  # side view: u = aft, v = down
+    'T1': ([(11, 14, 22), (39, 14, 22), (39, 0, 22), (11, 0, 22)], (28, 14)),   # front view at fwd 22
+    'T2': ([(11, 14, 2), (39, 14, 2), (39, 0, 2), (11, 0, 2)], (28, 14)),       # and at fwd 2
+}
+BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+
+def density(name, s, t, rnd):
+    """0..1 cloud density at texture coords s, t in 0..1 (s = u, t = v) for one sheet: a soft lumpy blob whose
+    edge is pushed in and out by random puffs, so the outline is ragged like the photo, not a rectangle."""
+    if name == 'H':            # top view: blob over the root and LEX, edge sweeping back like the wing LE
+        cs, ct, rs, rt = 0.36 - 0.12 * t, 0.42, 0.30, 0.44
+        r = math.hypot((s - cs) / rs, (t - ct) / rt)
+    elif name == 'L':          # side view: a pillow sitting on the wing, tallest a third of the way back
+        f, h = s, 1 - t
+        top = 0.30 + 0.65 * math.exp(-((f - 0.40) / 0.30) ** 2)
+        r = max(abs(f - 0.42) / 0.46, h / max(top, 0.05))
+    else:                      # front view: a mound over the root
+        x, h = s, 1 - t
+        top = 0.90 * math.exp(-((x - 0.42) / 0.30) ** 2)
+        r = max(abs(x - 0.42) / 0.40, h / max(top, 0.05))
+    puff = 0
+    for (pu, pv, pr, pa) in rnd:
+        puff += pa * math.exp(-((s - pu) ** 2 + (t - pv) ** 2) / pr ** 2)
+    return max(0.0, min(1.0, (1 - r) * 2.0 + (puff - 0.45) * 0.9))
+
+
+def frames(name, w, h, k):
+    rnd = random.Random(zlib.crc32(f'{name}{k}'.encode()))
+    puffs = [(rnd.random(), rnd.random(), 0.08 + 0.12 * rnd.random(), 0.25 + 0.35 * rnd.random()) for _ in range(14)]
+    jit = random.Random(k * 7919 + len(name))
+    img = []
+    for v in range(h):
+        row = []
+        for u in range(w):
+            d = density(name, (u + 0.5) / w, (v + 0.5) / h, puffs)
+            thr = (BAYER[(v + k) % 4][(u + 2 * k) % 4] + jit.random() * 4) / 20.0
+            if d > thr and d > 0.04:
+                row.append(144 if d > 0.6 else 145 if d > 0.3 else 146)
+            else:
+                row.append(255)
+        img.append(row)
+    return img
+
+
+def scaled(p, k):
+    return tuple(round(CEN[j] + (p[j] - CEN[j]) * k) for j in range(3))
+
+
+def add_vapor(d, pb, log=print):
+    d = bytearray(d)
+    pe, secs, code, c = code_of(d)
+    va = code['va']
+    # 1. textures
+    names = list(SHEETS)
+    sizes = [SHEETS[n][1] for n in names for _ in range(3)]
+    spots = free_areas(c, pb, sizes)
+    P = read_pic(pb); UV = {}
+    for i, n in enumerate(names):
+        w, h = SHEETS[n][1]
+        for k in range(3):
+            u0, v0 = spots[3 * i + k]; img = frames(n, w, h, k)
+            for v in range(h):
+                for u in range(w): put(pb, P, u0 + u, v0 + v, img[v][u])
+            UV[n, k] = [(u0, v0), (u0 + w - 1, v0), (u0 + w - 1, v0 + h - 1), (u0, v0 + h - 1)]
+    # 2. geometry: two clouds (small, full), each = 82 buffer + node x=0 + left/right sheets
+    tail = c.find(SIG)
+    o, n0, _, e = main_lod(c)[0]
+    root = e
+    while c[root] == 0xF6: root += 7
+    assert c[root] == 0x12 and c[root + 1] == 0 and c[root + 4] == 0x38, 'main root is not the f18_stores hook'
+    T = root + 4 + struct.unpack_from('<h', c, root + 2)[0]
+    assert c[T] == 0x6C and c[T + 1] == 0
+    # T's branches lie > 32 KB from the new block, so the root call goes through STUB, an F0 trampoline in the dead
+    # bytes of the old right main-gear billboard part (0x30AC: its own trampoline, then stock bytes up to 0x3117)
+    assert c[OLD_R:OLD_R + 3] == b'\xf0\x00\x68' and c[OLD_R + 12] == 0xC3
+    A = Asm(tail)
+
+    def cloud(tag, k):
+        V = []
+        sides = {}
+        for sgn, side in ((1, 'R'), (-1, 'L')):
+            S = []
+            for n in names:
+                pts = [scaled(p, k) for p in SHEETS[n][0]]
+                pts = [(sgn * p[0], p[1], p[2]) for p in pts]
+                b = len(V); V.extend(pts)
+                q = list(range(b, b + 4)); uvi = [0, 1, 2, 3]
+                nrm = [0, 0, 0]
+                ax = {'H': 1, 'L': 0}.get(n, 2); nrm[ax] = 1
+                fl = []
+                for out in (tuple(nrm), tuple(-x for x in nrm)):
+                    idx, ui = q[:], uvi[:]
+                    if not facing([V[i] for i in idx], out): idx.reverse(); ui.reverse()
+                    fl.append([face_tex([V[i] for i in idx], [SLOT + i for i in idx], [UV[n, f][j] for j in ui])
+                               for f in range(3)])
+                S.append(fl)
+            sides[side] = S
+        A.label(tag)
+        A.b(struct.pack('<BBHH', 0x82, 0, len(V), SLOT * 8) + b''.join(struct.pack('<hhh', x, f, u) for x, u, f in V))
+        NODE(A, tag + 'N', (16384, 0, 0), (0, 0, 0), tag + 'L', tag + 'R')    # eye x >= 0: left (far), then right
+        for side in 'LR':
+            A.label(tag + side)
+            for i, fl in enumerate(sides[side]):
+                for w, fb in enumerate(fl):
+                    t = f'{tag}{side}{i}{w}'
+                    A.label(t)
+                    A.f(10, lambda L, t=t: b'\x40\x00\x03\x00' + b''.join(
+                        struct.pack('<h', L[f'{t}F{f}'] - (L[t] + 4 + 2 * f)) for f in range(3)))
+                    for f in range(3):
+                        A.label(f'{t}F{f}'); A.b(fb[f])
+                        if f < 2:
+                            A.label(f'{t}J{f}')
+                            A.f(4, lambda L, t=t, f=f: b'\x48\x00' + struct.pack('<h', L[f'{t}E'] - (L[f'{t}J{f}'] + 4)))
+                    A.label(f'{t}E')
+            A.b(b'\x1e')
+        return V
+
+    # V (called by the root hook through STUB): eye above the wing plane -> aircraft (jump to the old chain top T),
+    # then cloud; eye below -> cloud, then aircraft
+    A.label('V'); A.f(18, lambda L: struct.pack('<BB6h', 0x06, 0, 0, 0, 16384, -1, 0, 0) +
+                      struct.pack('<hh', L['AIRC'] - (L['V'] + 16), L['VAPS'] - (L['V'] + 18)))
+    A.b(b'\x00\x00')
+    A.label('AIRC'); A.b(bytes(13))                    # F0 trampoline to T, written below
+    A.label('SKIP'); A.b(b'\x1e')
+    A.label('VAPS'); A.f(0, lambda L: b'')
+    cloud('LO', 0.6); cloud('HI', 1.0)
+    A.build()
+    tk_old = thunk(c)
+
+    def f0(L, tk):
+        src = f"""
+            pushfd
+            pushad
+            mov eax, dword ptr [0x51ce26]
+            test eax, eax
+            jle skip
+            movzx ecx, word ptr [0x580bec]
+            mov ebx, dword ptr [ecx*4 + 0x553848]
+            test ebx, ebx
+            je skip
+            cmp byte ptr [ebx], 4
+            jne skip
+            mov eax, dword ptr [ebx + 0x19b]
+            cmp eax, {G_HI}
+            jge hi
+            cmp eax, {G_LO}
+            jge lo
+        skip:
+            popad
+            popfd
+            push {va + L['SKIP']:#x}
+            push {tk:#x}
+            ret
+        lo:
+            popad
+            popfd
+            push {va + L['LO']:#x}
+            push {tk:#x}
+            ret
+        hi:
+            popad
+            popfd
+            push {va + L['HI']:#x}
+            push {tk:#x}
+            ret
+        """
+        return b'\xf0\x00' + ks_asm(src, va + L['VAPS'] + 2)
+    j = A.items.index(('L', 'VAPS')) + 1
+    k = 0
+    for _ in range(6):
+        A.items[j] = ('F', k, lambda L, k=k: f0(L, 0x7FFFFFF0)[:k] if k else b'')
+        A.build(); b = f0(A.lab, 0x7FFFFFF0)
+        if len(b) == k: break
+        k = len(b)
+    A.items[j] = ('B', bytes(k))
+    blk = bytearray(A.build())
+    L = len(blk); tk = tk_old + L
+    b = f0(A.lab, tk); assert len(b) == k
+    p0 = A.lab['VAPS'] - tail; blk[p0:p0 + k] = b
+    relocs = []
+    for v in (tk, va + A.lab['SKIP'], va + A.lab['LO'], va + A.lab['HI']):
+        q = 0
+        while True:
+            q = b.find(struct.pack('<I', v), q)
+            if q < 0: break
+            relocs.append(p0 + q); q += 4
+    assert len(relocs) == 6, relocs
+    def tramp(buf, pos, tgt):
+        buf[pos:pos + 13] = b'\xf0\x00\x68' + struct.pack('<I', va + tgt) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
+    p1 = A.lab['AIRC'] - tail; tramp(blk, p1, T); relocs += [p1 + 3, p1 + 8]
+    tramp(c, STUB, A.lab['V']); relocs += [STUB + 3 - tail, STUB + 8 - tail]
+    struct.pack_into('<h', c, root + 2, STUB - (root + 4))
+    log(f'vapor: {L} bytes, textures at {spots}')
+    return insert_blocks(d, pe, secs, code, c, tail, bytes(blk), extra_relocs=relocs)

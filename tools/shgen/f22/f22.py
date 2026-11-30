@@ -6,7 +6,7 @@ Usage: python3 f22.py ATF.SH _ATF.PIC out.SH out.PIC            (game F-22: + to
 import os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
-import f22_outline, f22_gear, f22_ab, f22_stores, f22_camo
+import f22_outline, f22_gear, f22_ab, f22_stores, f22_camo, f22_vapor
 from f18g_growler import grow_vas
 from sh_subdivide import pe_sections
 
@@ -23,6 +23,7 @@ def build(src, pb, camo=True):
     d = f22_gear.gear_order(d)
     if camo:                                           # ATF only; F22.SH keeps its stock black/white scheme
         d = f22_camo.camo(grow_vas(d, 0x1000), pb)    # camo block (~3.8 KB) needs more CODE VA room
+    d = f22_vapor.add_vapor(grow_vas(d, 0x2000), pb)  # high-G vapour cloud over the wing roots
     pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
