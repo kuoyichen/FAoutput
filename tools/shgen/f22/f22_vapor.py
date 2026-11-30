@@ -290,13 +290,18 @@ MARGIN, S_MIN = 30, 512             # puff at least 30 units nearer than the air
 # and no eye-ray pull.  Cost: an aircraft / missile less than ~SORT_BIAS units behind the F-22 is drawn over it.
 SORT_BIAS = 384
 NO_PULL = dict(margin=-30000, bias=SORT_BIAS)
+# F22_12/13 (Kuoyi on F22_10: from below the smoke shows through the belly): the F0 rewrites CODE+2 itself every
+# draw: SORT_BIAS while puffing and the eye is above the wing (eye up word 0x51CDAC >= EYE_UP), else 0.  The sort
+# for the next frame uses it (one frame late); all F-22s share the word (last one drawn wins).
+EYE_UP = 0
+DYN = dict(margin=-30000, dyn_bias=SORT_BIAS)
 # F22_9 (Kuoyi: the fainter clear smoke of a Sidewinder launch): AIM9M.JT PROJ smoke = type 10, life 2, r 5 -> 30
 SIDEWINDER = dict(ptype=10, r0=5, r1=(18, 30))
 # smoke-type demo (Kuoyi: show every FA smoke): types 7..11 side by side across the span, left to right
 DEMO = dict(demo=[(t, (x, 4, 0)) for t, x in zip((7, 8, 9, 10, 11), (-60, -30, 0, 30, 60))], r0=4, r1=(30, 30))
 
 
-def add_smoke(d, log=print, demo=None, margin=None, bias=None, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_LIFE):
+def add_smoke(d, log=print, demo=None, margin=None, bias=None, dyn_bias=None, ptype=PUFF_TYPE, r0=R0, r1=(None, None), life=PUFF_LIFE):
     r1_lo, r1_hi = r1[0] or R1_LO, r1[1] or R1_HI
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
@@ -460,7 +465,17 @@ def add_smoke(d, log=print, demo=None, margin=None, bias=None, ptype=PUFF_TYPE, 
             sub esp, 0x80
             {''.join(side(0, i, t, q) for i, (t, q) in enumerate(demo)) if demo else side(ROOT[0], 0) + side(-ROOT[0], 1)}
             add esp, 0x80
+            {f'''movsx eax, word ptr [0x51cdac]
+            xor ecx, ecx
+            cmp eax, {EYE_UP}
+            jl setb
+            mov ecx, {dyn_bias}
+        setb:
+            mov word ptr [{va + 2:#x}], cx
+            jmp out
         done:
+            mov word ptr [{va + 2:#x}], 0
+        out:''' if dyn_bias else 'done:'}
             popad
             popfd
             push {va + T:#x}
@@ -476,6 +491,11 @@ def add_smoke(d, log=print, demo=None, margin=None, bias=None, ptype=PUFF_TYPE, 
     for v in (va + T, tk):
         q = blk.find(struct.pack('<I', v)); assert q > 0 and blk.find(struct.pack('<I', v), q + 1) < 0
         relocs.append(q)
+    if dyn_bias:                             # the two `mov word ptr [CODE+2], ...` addresses
+        q = -1
+        for _ in range(2):
+            q = blk.find(struct.pack('<I', va + 2), q + 1); assert q > 0; relocs.append(q)
+        assert blk.find(struct.pack('<I', va + 2), q + 1) < 0
     c[STUB:STUB + 13] = b'\xf0\x00\x68' + struct.pack('<I', va + tail) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
     relocs += [STUB + 3 - tail, STUB + 8 - tail]
     struct.pack_into('<h', c, root + 2, STUB - (root + 4))

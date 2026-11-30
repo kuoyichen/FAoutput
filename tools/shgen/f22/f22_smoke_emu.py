@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unicorn check of the F22_7..9 smoke F0: python3 f22_smoke_emu.py F22_8.SH 0x700 [eye x,up,fwd] (G*256) -> FA calls it makes."""
+"""Unicorn check of the F22_7..13 smoke F0: python3 f22_smoke_emu.py F22_12.SH 0x700 [eye x,up,fwd] (G*256) -> FA calls it makes, CODE+2."""
 import sys, struct
 sys.path.insert(0,'/home/user/FAoutput/tools/shgen')
 from sh_subdivide import pe_sections
@@ -45,4 +45,4 @@ mu.mem_write(tk,b'\x90')
 for f in (0x4d5e58,0x4d64d8,0x443e80): mu.mem_write(f,b'\x90')
 mu.emu_start(tgt+2,0, count=20000)
 for x in calls: print(x)
-print('puff end', struct.unpack('<i',mu.mem_read(PUFF+0x44,4))[0])
+print('puff end', struct.unpack('<i',mu.mem_read(PUFF+0x44,4))[0], 'CODE+2 =', struct.unpack('<h',mu.mem_read(va+2,2))[0])
