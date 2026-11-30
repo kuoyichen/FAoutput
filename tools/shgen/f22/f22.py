@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """F-22 production build: outline (f22_outline) -> grow CODE -> 3D gear (f22_gear) -> AB flame (f22_ab) -> underwing stores (f22_stores).
-Usage: python3 f22.py ATF.SH _ATF.PIC out.SH out.PIC            (game F-22: + top camouflage)
-       python3 f22.py F22.SH _F22.PIC out.SH out.PIC --nocamo   (stock black/white F22.SH, same shape)
+Usage (sources = the factory files kept in tools/shgen/f22/stock/; SH/ and PIC/ now hold the release builds):
+       python3 f22.py stock/ATF.SH stock/_ATF.PIC ATF.SH _ATF.PIC --nobadge   (game F-22, camo; Release #19 ATF.SH)
+       python3 f22.py stock/F22.SH stock/_F22.PIC F22.SH _F22.PIC --nocamo    (black/white F22.SH; Release #19)
 """
 import os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
