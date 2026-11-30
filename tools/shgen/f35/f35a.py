@@ -424,6 +424,37 @@ def tex_uv(x, fwd):
     return (int(round(TEX_U0 + (x - TEX_X[0]) * TEX_S)), int(round(TEX_V0 + (TEX_F[1] - fwd) * TEX_S)))
 
 
+# F35A_28 (Kuoyi: "the nozzle needs the F-14/F-18 nozzle texture, not black"; "the intake front looks like an empty
+# frame, fill it in, more like the F-35 front"): the exit face (UV u 207..238, v 2..34) gets the F-14's glowing
+# nozzle disc, and the intake mouth texture (u 0..33, v 11..43, u 0 = outer edge, v 43 = top, shared by both
+# intakes) becomes the grey DSI bump with only a narrow dark slot along the outer lip
+NOZ_TEX = (207, 2, 239, 35)            # u0, v0, u1, v1 of the exit disc in _F35A.PIC
+F14_GLOW = (46, 27, 80, 61)            # the F-14 nozzle disc in _F14.PIC
+INTAKE_TEX = (0, 11, 34, 44)
+
+
+def nozzle_intake_texture(pb):
+    import numpy as np
+    T = pic_rows(pb)
+    G = pic_rows(bytearray(open(os.path.join(HERE, '..', '..', '..', 'PIC', '_F14.PIC'), 'rb').read()))
+    g = G[F14_GLOW[1]:F14_GLOW[3], F14_GLOW[0]:F14_GLOW[2]]
+    u0, v0, u1, v1 = NOZ_TEX; W, H = u1 - u0, v1 - v0
+    T[v0:v1, u0:u1] = g[(np.arange(H) * g.shape[0] // H)[:, None], (np.arange(W) * g.shape[1] // W)[None, :]]
+    u0, v0, u1, v1 = INTAKE_TEX; W, H = u1 - u0, v1 - v0
+    B = np.array([[0, 2], [3, 1]])
+    for v in range(H):
+        for u in range(W):
+            slot = 4 + v * 3 // H                  # dark slot 4 px wide at the bottom, 6 at the top
+            if u < slot: k = 159
+            elif u == slot: k = 158
+            elif u == slot + 1: k = 154            # lit lip
+            else:                                  # bump: darker outboard, lighter inboard, 2x2 dithered
+                t = (u - slot - 2) / max(1, W - slot - 3)
+                k = min(156, max(154, int(156.99 - 2 * t + (B[v % 2, u % 2] + 0.5) / 4 - 0.5)))
+            T[v0 + v, u0 + u] = k
+    write_pic(pb, T)
+
+
 def pic_rows(pb):
     import numpy as np
     w, h = struct.unpack_from('<II', pb, 2); rt = struct.unpack_from('<I', pb, 0x22)[0]
@@ -1038,7 +1069,7 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk))
 
     # 5. rounded dorsal hump replacing the flat top
-    if pic is not None: back_texture(pic)
+    if pic is not None: back_texture(pic); nozzle_intake_texture(pic)
     out = add_hump(out, orig, textured=pic is not None)
     if pic is not None: out = add_thick_flaps(out)
     if pic is not None:
