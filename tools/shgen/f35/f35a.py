@@ -10,7 +10,7 @@
 
 Usage: python3 f35a.py F35A.SH out.SH
 """
-import os, struct, sys
+import math, os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
 from sh_subdivide import pe_sections, parse_face, insert_blocks
@@ -290,7 +290,31 @@ WING_TOP = (0x350F, 0x3582, 0x35A9, 0x391A, 0x398D)      # inner wing top faces,
 CORE_R = {28: 6.5, 20: 6.5, 9: 6.5, -9: 6.0, -26: 5.5, -37: 5.0, -49: 4.0}
 
 
+# F35A_17 (Kuoyi on _16: "the back has an obvious flat plane; make the centre the top, one line, then go down
+# gently as a hill"): ridge line on the centreline at RIDGE[f], each side falls as (1-t)^2 (1 + 1.4 t) of the
+# ridge-to-edge drop (t = 0 at the ridge, 1 at the blend edge): a crease on top, convex flanks, tangent to the wing
+RIDGE = {28: 6, 20: 6, 9: 5, -9: 5, -26: 4, -37: 4, -49: 3}
+RIDGE_T = (0.24, 0.5, 0.76)
+RIDGE_X = 1                          # the centreline (canopy peak (1, 7, 44); the body runs x -13..14)
+
+
 def back_row(L, R, f):
+    L, R = HUMP12.get(L, L), HUMP12.get(R, R)
+    xc = RIDGE_X; H = RIDGE[f]
+    def half(E, sg):
+        w = abs(E[0] - xc); out = []
+        for t in RIDGE_T[::-1]:
+            g = (1 - t) ** 2 * (1 + 1.4 * t)
+            out.append((round(xc + sg * t * w), round(E[1] + (H - E[1]) * g), f))
+        return out
+    row = [L] + half(L, -1) + [(xc, H, f)] + half(R, 1)[::-1] + [R]
+    out = []
+    for p in row:
+        if not out or p != out[-1]: out.append(p)
+    return out
+
+
+def back_row_f35a11(L, R, f):
     cx = (L[0] + R[0]) / 2
     def half(E, sg):
         w = abs(E[0] - cx); r = min(CORE_R[f], 0.6 * w); b = CREST[f] - r
