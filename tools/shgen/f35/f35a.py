@@ -384,7 +384,7 @@ def face_hook(F):
     P = F['P']; xs = [p[0] for p in P]; fs = [p[1] for p in P]; us = [p[2] for p in P]; col = F['col'] & 0xFF
     if F['fl'] & 4 and col == 0 and min(abs(x) for x in xs) >= 29 and max(us) <= -4: return None
     if F['fl'] & 4 and col == 0 and len(P) == 4 and min(fs) >= 40 and max(fs) <= 56 and min(us) <= -9 and max(us) >= 0:
-        return dict(F, fl=F['fl'] & ~0x104, col=(F['col'] & ~0xFF) | INTAKE_PX, uv=None)   # F35A_21: dark inlet, no framed texture
+        return dict(F, fl=(F['fl'] & ~0x104) | 0x21, col=(F['col'] & ~0xFF) | INTAKE_PX, uv=None)   # F35A_21: dark inlet, no framed texture
     if col == 0 or not F['nrm']: return F
     nx, nu, nf = F['nrm']
     if max(fs) <= -40 and all(u == -6 for u in us) and min(abs(x) for x in xs) >= 12 and nu > 0.9 * 32767:
