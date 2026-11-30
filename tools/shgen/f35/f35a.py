@@ -878,7 +878,7 @@ def add_gear(d, pb):
     return out
 
 
-def build(src_bytes, grow=0x6000, pic=None):
+def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for the stores
     from f18g_growler import grow_vas
     from f35_imports import add_imports
     d = bytearray(src_bytes)
@@ -1027,6 +1027,9 @@ def build(src_bytes, grow=0x6000, pic=None):
         out = BA.add_ab(out, pic, free_areas(c, pic, [(41, 61)] * 3))
         # 8. 3D gear, spinning wheels, gear doors
         out = add_gear(out, pic)
+        # 8b. F35A_23: underwing pylons and stores (Kuoyi's ASTOVL.PT stations 6..8), sorted with the tree below
+        import f35_stores as ST
+        out, store_boxes = ST.add_stores(out)
         # 9. F35A_14: a fresh painter tree for the whole main LOD (the Yak tree no longer fits the shape)
         import f35_order as FO
         pe, secs, code, c = code_of(out)
@@ -1039,7 +1042,8 @@ def build(src_bytes, grow=0x6000, pic=None):
         for (s_, e_), o in zip(FO.FLAP_UNITS, (0x3D1D, 0x3CC8, 0x3DE0, 0x3D8B)):
             boxes[('unit', s_)] = FLAP_BOX[o]
         FO.FACE_HOOK = face_hook if pic is not None else None
-        out = FO.add_order(out, boxes, code_of)
+        boxes.update(store_boxes)
+        out = FO.add_order(out, boxes, code_of, extra=list(store_boxes))
     # F35A_19 (Kuoyi: "the wingtips must pull white lines"): the CE header's two vapour-trail points (int32 x, up,
     # fwd * 256 at CODE+0x22 / +0x2E; FA negates the first x) were the Yak's (+-54, 3, -36), now off the wing:
     # move them to this wing's trailing tips (55, -6, -25) / (-54, -6, -25) (F35A_20 tip)
