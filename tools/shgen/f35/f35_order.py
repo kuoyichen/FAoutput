@@ -134,7 +134,7 @@ class DeepOrder(Order):
                     else:
                         k = f.side(n, d)
                         if k == 'S': wrong += 1000; k = 'F' if np.dot((f.lo + f.hi) / 2, n) - d >= 0 else 'B'
-                        elif k == 'C': k = 'F'
+                        elif k == 'C': k = 'F' if np.dot((f.lo + f.hi) / 2, n) - d >= 0 else 'B'   # as the split below does
                     fr += k == 'F'; bk += k == 'B'
                     if v in cset:
                         if k in 'FC': ok[0] = True
@@ -233,8 +233,9 @@ def collect(c, model):
     return faces, f6, calls, vt
 
 
-def add_order(d, boxes, code_of, log=print):
-    """boxes: {('unit'|'call', address): (lo, hi)} in file order (x, fwd, up).  Returns the new file."""
+def add_order(d, boxes, code_of, log=print, extra=()):
+    """boxes: {('unit'|'call', address): (lo, hi)} in file order (x, fwd, up).  extra: more ('call', address)
+    objects that the old tree does not reach (the stores, f35_stores.py).  Returns the new file."""
     d = bytearray(d)
     pe, secs, code, c = code_of(d)
     VA = code['va']
@@ -244,6 +245,7 @@ def add_order(d, boxes, code_of, log=print):
     model = ab + 20
     assert c[ab] == 0x06 and c[model] == 0x6C, (hex(ab), hex(c[model]))
     faces, f6, calls, vt = collect(c, model)
+    calls += [k for k in extra if k not in calls]
     if FACE_HOOK is not None: faces = [G for G in map(FACE_HOOK, faces) if G is not None]
     log(f'order: {len(faces)} faces, {len(calls)} objects {[(k, hex(a)) for k, a in calls]}')
     # gear: each leg's `push <next leg>` -> the shared end (00 00 there), so every leg is a callable unit
