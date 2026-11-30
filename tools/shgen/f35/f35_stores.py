@@ -10,8 +10,9 @@ Stations: Kuoyi's ASTOVL.PT (x, up, fwd = weapon centre, mirrored pairs):
     hp4/hp5 are the internal bays (GBU-29, AIM-120D): not drawn.
 Wing: underside up -6 at all three stations; chord at x 25 fwd 13..-23 (flaps x 14..30 hinge at fwd -20),
 x 39 fwd 1..-29, x 51 fwd -8..-26.  The outer (AIM-9X) pylon is the short one (Kuoyi).
-Space (the file must leave room for the F-35B lift fan and the F-35C wing fold): five shapes only, no AIM-54 (Kuoyi:
-'no Phoenix'), no AIM-7 (drawn as AIM-120), no tank (F-35A has none), GBU-3x JDAM drawn as the GBU-12.
+Space (the file must leave room for the F-35B lift fan and the F-35C wing fold): four shapes only, no AIM-54 (Kuoyi:
+'no Phoenix'), no HARM (F35A_24, Kuoyi; AGM-x drawn as AIM-120), no AIM-7 (drawn as AIM-120), no tank (F-35A has
+none), GBU-3x JDAM drawn as the GBU-12.
 Usage: imported by f35a.py (add_stores(d) -> (new file, {('call', stub address): (lo, hi)} boxes in (x, fwd, up)));
 every pylon stub and every store stub is its own object in the tree (one box for both let the flap box overlap it).
 """
@@ -25,12 +26,12 @@ from sh_subdivide import pe_sections, insert_blocks
 
 NONE, TANK, AIM9, AAM, ARM, LGB, BOMB, AIM7, AIM54, JDAM = range(10)
 S.NATIVE = True
-KEEP = [AIM9, AAM, ARM, LGB, BOMB]                     # kinds with a shape in this file
-DRAW_AS = {TANK: NONE, AIM7: AAM, AIM54: NONE, JDAM: LGB}
+KEEP = [AIM9, AAM, LGB, BOMB]                          # kinds with a shape in this file
+DRAW_AS = {TANK: NONE, AIM7: AAM, AIM54: NONE, JDAM: LGB, ARM: AAM}   # F35A_24 (Kuoyi): no HARM shape, AGM-x as AIM-120
 BASE = 480                                             # vertex slots of the store parts (free in the F-35 tree)
 UNDER = -6                                             # wing underside
 PT = {6: (25, -14, -15), 7: (39, -12, -1), 8: (51, -10, -9)}
-DEF = {6: ARM, 7: LGB, 8: AIM9}
+DEF = {6: AAM, 7: LGB, 8: AIM9}                        # hp6 AGM-158: drawn as AIM-120 (no HARM shape)
 ATT = {st: (x, round(u + S.top_of(DEF[st])), f) for st, (x, u, f) in PT.items()}
 mx = lambda p: (-p[0],) + tuple(p[1:])
 SLOTS = {'R6': (6, 2, ATT[6]), 'L6': (6, 1, mx(ATT[6])), 'R7': (7, 2, ATT[7]), 'L7': (7, 1, mx(ATT[7])),

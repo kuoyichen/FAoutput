@@ -34,6 +34,7 @@ bsp.EPS = float(os.environ.get('F35_EPS', '1.5'))
 COPLANAR = 0.3
 DECAL_ON = {}
 FACE_HOOK = None      # F -> F (changed) or None (dropped), applied to the collected faces
+EXTRA_FACES = []      # F35A_24: hole fillers [(points (x, fwd, up), colour, flags, outward hint (x, fwd, up))]
 MINC = int(os.environ.get('F35_MINC', '0'))       # cycles smaller than this are not split
 NOCUT = os.environ.get('F35_NOCUT', '1') == '1'     # faces are never cut: a straddling face goes whole to its larger side
 SMAX = int(os.environ.get('F35_SMAX', '1000'))     # most faces a node may cut; above it the cycle is drawn in a best-effort order
@@ -247,6 +248,19 @@ def add_order(d, boxes, code_of, log=print, extra=()):
     faces, f6, calls, vt = collect(c, model)
     calls += [k for k in extra if k not in calls]
     if FACE_HOOK is not None: faces = [G for G in map(FACE_HOOK, faces) if G is not None]
+    if EXTRA_FACES:                     # new flat faces on existing points (their slots, so F6 shading is shared)
+        at_p = {}
+        for F in faces:
+            for i, q in zip(F['idx'], F['P']): at_p.setdefault(tuple(q), i)
+        for k, (pts, col, fl, hint) in enumerate(EXTRA_FACES):
+            P = [np.array(q, float) for q in pts]
+            n = np.zeros(3)
+            for j in range(len(P)): n += np.cross(P[j], P[(j + 1) % len(P)])
+            n /= np.linalg.norm(n)
+            if np.dot(n, hint) < 0: n = -n; pts = pts[::-1]
+            idx = [at_p.get(tuple(q), 5000 + 10 * k + j) for j, q in enumerate(pts)]
+            nrm = tuple(int(round(v * 32767)) for v in (n[0], n[2], n[1]))
+            faces.append(dict(o=-1 - k, fl=fl, col=col, idx=idx, uv=None, P=[tuple(q) for q in pts], nrm=nrm, ptb=b''))
     log(f'order: {len(faces)} faces, {len(calls)} objects {[(k, hex(a)) for k, a in calls]}')
     # gear: each leg's `push <next leg>` -> the shared end (00 00 there), so every leg is a callable unit
     for (s, e) in GEAR_LEGS[:2]:
