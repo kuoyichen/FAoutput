@@ -203,7 +203,10 @@ HUMP12.update({(14, -6, 47): (17, -6, 47), (-13, -6, 47): (-15, -6, 47)})     # 
 
 # F35A_24 (Kuoyi: "make the nozzle rounder"): the exit ring's four diagonal points 1 in, so the octagon is round
 # (centre x 0.5, up -3: top / bottom +-5, sides 4.5, diagonals 3.5 x 3)
-NOZ24 = {(4, -57, 1): (4, -57, 0), (-3, -57, 1): (-3, -57, 0), (4, -57, -7): (4, -57, -6), (-3, -57, -7): (-3, -57, -6)}
+# F35A_25 (Kuoyi: "the nozzle must taper, not be a can"): the exit ring shrinks to 7 x 8 (front ring 11 x 12), still
+# round: centre x 0.5, up -3
+NOZ24 = {(1, -57, 2): (1, -57, 1), (4, -57, 1): (3, -57, 0), (5, -57, -3): (4, -57, -3), (4, -57, -7): (3, -57, -6),
+         (1, -57, -8): (1, -57, -7), (-3, -57, -7): (-2, -57, -6), (-4, -57, -3): (-3, -57, -3), (-3, -57, 1): (-2, -57, 0)}
 # and the holes Kuoyi saw by the engine: the sliver between the back's last row and the nozzle's straight top
 # edge (fwd -49), and a triangle on the right side under the nozzle (x, fwd, up)
 HOLES24 = [([(-5, -49, 0), (-4, -49, 0), (-2, -49, 1), (0, -49, 2), (1, -49, 3)], 155, (0, -1, 0)),
@@ -392,6 +395,8 @@ def face_hook(F):
     # F35A_24 (Kuoyi: "the tail badge is garbage"): the Yak fin badge decals no longer sit on the reshaped fins
     if F['fl'] & 4 and col == 0 and min(fs) <= -36 and 10 <= min(abs(x) for x in xs) and max(abs(x) for x in xs) <= 20 \
             and min(us) >= -1: return None
+    # F35A_25 (Kuoyi: "the badge on the nose is garbage too"): the Yak's nose-side decal (left side, x -6)
+    if F['fl'] & 4 and col == 0 and len(set(xs)) == 1 and abs(xs[0]) >= 5 and min(fs) >= 60 and max(us) <= 0: return None
     if col == 0 or not F['nrm']: return F
     nx, nu, nf = F['nrm']
     if max(fs) <= -40 and all(u == -6 for u in us) and min(abs(x) for x in xs) >= 12 and nu > 0.9 * 32767:
@@ -1041,7 +1046,7 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         BA.FX0, BA.FX1, BA.FU0, BA.FU1, BA.FX, BA.FUP = -6, 7, -10, 4, 1, -3
         # F35A_24 (Kuoyi: "the flame is bigger than the nozzle, match it to the nozzle"): sheets 11 x 12 for the
         # round exit (x -4..5, up -8..2), the opaque core (~3/4) then fills the exit
-        BA.FX0, BA.FX1, BA.FU0, BA.FU1 = -5, 6, -9, 3
+        BA.FX0, BA.FX1, BA.FU0, BA.FU1 = -4, 5, -8, 2       # F35A_25: tapered exit 7 x 8
         out = BA.add_ab(out, pic, free_areas(c, pic, [(41, 61)] * 3))
         # 8. 3D gear, spinning wheels, gear doors
         out = add_gear(out, pic)
