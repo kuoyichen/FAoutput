@@ -1099,8 +1099,10 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         pe, secs, code, c = code_of(out)
         bay = next(p for p in range(0x3000, 0x3400) if c[p] == 0x12 and c[p + 1] == 0 and
                    c[p + 4 + struct.unpack_from('<h', c, p + 2)[0]] == 0xF0)
-        boxes = {('unit', 0x33D3): ((7, -21, -21.5), (16, -3, -14.5)),          # right main leg (x, fwd, up)
-                 ('unit', 0x3420): ((-16, -21, -21.5), (-7, -3, -14.5)),        # left main leg
+        # F35A_32 (Kuoyi: "the gear shows through the black intake"): unit 0x33D3 draws the C4 at 0x3403 (x -8) and
+        # 0x3420 the one at 0x3453 (x +8); the two boxes were swapped, so each leg was sorted as the other side's
+        boxes = {('unit', 0x33D3): ((-16, -21, -21.5), (-7, -3, -14.5)),        # left main leg (x, fwd, up)
+                 ('unit', 0x3420): ((7, -21, -21.5), (16, -3, -14.5)),          # right main leg
                  ('unit', 0x3470): ((-4, 57, -21.5), (4, 69, -12.5)),           # nose leg
                  ('call', bay + 4 + struct.unpack_from('<h', c, bay + 2)[0]): ((-6, 9, -22), (7, 51, -13.5))}
         for (s_, e_), o in zip(FO.FLAP_UNITS, (0x3D1D, 0x3CC8, 0x3DE0, 0x3D8B)):
