@@ -59,7 +59,8 @@ def outboard(V, f):
 
 AI_RATE = True                # F22_29 / ATF_17: other aircraft follow their roll rate
 RATE_ALL = False              # check build (B): the player's aircraft follows its roll rate too (sign / feel test)
-RATE_FULL = 80 * 256          # dword obj+0x1AB = PLANE word +0x50 (F22.PT: 80) x roll command % x 256 / 100, + = right
+RATE_FULL = 80 * 256 // 3    # F22_31: x3 gain (AI rolls gently; full rate already confirmed right with F22_30B)
+#RATE_FULL = 80 * 256         # dword obj+0x1AB = PLANE word +0x50 (F22.PT: 80) x roll command % x 256 / 100, + = right
                               # (0x47C5FA); 230 gave only ~9 deg on AI aircraft (Kuoyi 2026-12-01: "not moving")
 
 
