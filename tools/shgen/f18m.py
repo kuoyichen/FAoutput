@@ -31,7 +31,7 @@ TD = 6.0
 TANK_STRIPES = (0.45, 0.95)
 # black band lower edge in side view (fwd, up).  v2 (Kuoyi 2026-12-01): on the nose it runs almost level from the
 # windscreen base to the radome joint (grey below), aft of the cockpit it follows the fuselage chine
-CHINE = [(98, 5), (82, 7), (67, 6), (33, 6), (8, 5), (-40, 6)]
+CHINE = [(98, 5), (67, 6), (33, 6), (8, 5), (-40, 6)]   # v4: one straight line from the body stripe to the radome
 # dead CODE spans (remove_dead/tools/shcompact.py plan on F18E: unreachable, not touched by any x86 run) that hold
 # the called blocks of faces made textured
 HOLES = [(0x3B5B, 0x3C08), (0x3C94, 0x3D41), (0x427C, 0x436A), (0xC00A, 0xCA7A)]
@@ -303,7 +303,8 @@ def build(d, pt_text, pic, out_dir, suffix=''):
                 struct.pack_into('<HH', c, p+1, (f['fl'] & ~0x22) | 0x01, (f['col'] & 0xff00) | BLACK); stats['black_flat'] += 1
                 if ed is not None: below.append((P[ed[0]], P[ed[1]]))
             continue
-        assert f['uv'], ('untextured face crosses the edge', hex(p), P.tolist())
+        if not f['uv']:                         # untextured face across the edge: textured copy in a dead hole
+            to_textured(p, f, canvas_uv(f, 'cross'), f['col'] & 0xff, False); stats['cross'] += 1; continue
         put_uv(p, f, canvas_uv(f, 'cross')); struct.pack_into('<H', c, p+1, f['fl'] & ~0x20); stats['cross'] += 1
     for p, f in db.items():                     # dorsal speed brake (both sides)
         if speed_brake(f):
