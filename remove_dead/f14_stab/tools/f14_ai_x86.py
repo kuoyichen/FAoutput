@@ -141,7 +141,7 @@ def labels_fn(enc, at_va):
 STATE = {}
 
 
-def x86_right(ks, at_va, c4_va, tk, code_va, table_va):
+def x86_right(ks, at_va, c4_va, tk, code_va, table_va, with_smoke=True):
     smoke = SM.src(c4_va, 0x11111111, 0x22222222, code_va)
     # keep the smoke part from `xor ecx, ecx` after the C4 write (the stab compute is replaced)
     smoke = smoke[smoke.index('        xor ecx, ecx\n        test ebp, ebp'):]
@@ -150,6 +150,8 @@ def x86_right(ks, at_va, c4_va, tk, code_va, table_va):
         sm = smoke.replace(str(0x22222222 - 0x11111111), 'X')  # not used: rebuilt below
         sm = SM.src(c4_va, nx, data, code_va)
         sm = sm[sm.index('        xor ecx, ecx\n        test ebp, ebp'):]
+        if not with_smoke:                              # F14Wing: tails only, no smoke / sort-word code
+            sm = sm[sm.index('    out:'):]
         return f"""
         pushfd
         pushad
