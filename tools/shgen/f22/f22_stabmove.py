@@ -172,11 +172,11 @@ def stabmove(d, log=print):
     o = pent[0]['o']; c[o:pent[1]['end']] = b'\xf0\x00\x68' + struct.pack('<I', va + jumps['R']) + b'\x68' + struct.pack('<I', tk) + b'\xc3' + b'\x1e' * (pent[1]['end'] - o - 13)
     hook_abs = [o + 3, o + 8]
     skip(c, tri[0]['o'], tri[1]['end'])
-    o, ret = ljump[1]; skip(c, o, o + 13)
-    assert c[o + 3:o + 13] == b'\x1e' * 10
-    # the skipped jump's two dwords keep their .reloc entries: the load fix-up then changes 1E bytes that the
-    # 38 jump never reaches
-    struct.pack_into('<h', c, o + 1, ret - (o + 3))     # 38 straight to where that face's block returned
+    # the second left jump: only its first 3 bytes become `38 rel16` straight to where that face's block returned.
+    # Its two imm32 keep their .reloc entries, so they must stay real addresses (F22_23/24 wrote 1E there: FA's SH
+    # loader crashed on the reloc that no longer pointed into the image)
+    o, ret = ljump[1]
+    c[o] = 0x38; struct.pack_into('<h', c, o + 1, ret - (o + 3))
     L = len(blk)
     # thunk is after the signature: it moves by L with the insert
     for r in relocs:
