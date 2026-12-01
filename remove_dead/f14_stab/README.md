@@ -8,3 +8,20 @@
 - AI：依 G 值（obj+0x19B）。
 - 沒有副翼、沒有套扭面修正。
 - `emu_RS1.txt`：unicorn 跑兩段 x86 的結果；`tools/chk.py`：尾翼角度 0 時面集合和清理後的檔完全一樣；`F14_RS1_tail.png`：預覽。
+
+## 其他 F-14（2026-12-01，Kuoyi：所有 F-14 系列都加）
+
+同樣流程（`../tools/shcompact.py` → `tools/f14_stabmove.py`），每個都驗證 OK（`verify_compact_*.txt`、`emu_*_RS1.txt`、尾翼 0° 時面集合一樣）。
+
+| 檔案 | 來源 | 用到的 PT | 清理後 | 加尾翼後 |
+|---|---|---|---|---|
+| F14_RS1.SH | SH/F14.SH | F14.PT、F14D.PT | 64,000 | 64,512 |
+| F14B_RS1.SH | SH/F14B.SH | F14B.PT | 64,512 | 65,024 |
+| F14J_RS1.SH | SH/F14J.SH | F14J.PT | 64,512 | 65,024 |
+| F14S_RS1.SH | SH/F14S.SH | F14S.PT | 64,512 | 65,024 |
+| F14W_RS1.SH | SH/F14W.SH | F14W.PT | 64,000 | 65,024 |
+| FIR_RS1.SH | SH/FIR.SH | F14I.PT | 64,000 | 64,512 |
+| FBC_RS1.SH | SH/FBC.SH | F14X.PT | 64,000 | 64,512 |
+
+F14B 的尾翼面是有貼圖的版本，被 38 跳到別處畫，所以 f14_stabmove 現在在整個 CODE 裡找尾翼面。
+F14_A..D（殘骸）沒有改。
