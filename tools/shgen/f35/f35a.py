@@ -414,7 +414,9 @@ TEX_V0 = None                        # first new PIC row (set by grow_pic)
 
 def face_hook(F):
     G = face_hook0(F)
-    return split_twisted(level_wing(G)) if G is not None else None
+    if G is None: return None
+    G = split_twisted(level_wing(G))
+    return [match_spine(H) for H in G] if isinstance(G, list) else match_spine(G)
 
 
 def level_wing(F):
@@ -429,6 +431,19 @@ def level_wing(F):
     if min(abs(q[0]) for q in P) < 13 or not all(-7 <= q[2] <= -3 for q in P) or not all(-40 <= q[1] <= 20 for q in P):
         return F
     return dict(F, nrm=(0, 32767, 0))
+
+
+SPINE_TRI = {(4, 45, 6), (6, 47, 2), (5, 28, 4)}   # F35A_41: right spine-side sliver behind the canopy
+SPINE_TRI_NRM = (0.62, 0.78, 0.05)
+
+
+def match_spine(F):
+    """F35A_41 (Kuoyi: the darker grey triangle right of the spine behind the canopy should match its
+    neighbours): it is a thin sliver from the intake ear-clip that leans almost on its side (stored normal
+    (0.89, 0.45, 0)), so FA lights it darker than the panels next to it (0.62, 0.78) and lighten_slopes skipped
+    it.  It gets its neighbours' normal, so it shades and lightens like them (the left mirror leans only 0.72)."""
+    if not F.get('nrm') or {tuple(int(round(c)) for c in q) for q in F['P']} != SPINE_TRI: return F
+    return dict(F, nrm=tuple(int(round(v * 32767)) for v in SPINE_TRI_NRM))
 
 
 TWIST_DEV = 0.5
