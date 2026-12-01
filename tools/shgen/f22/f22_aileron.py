@@ -14,7 +14,8 @@ streamwise edge at x 44 (right) / -46 (left), and an outboard panel from there t
   * in each of the four buffers the outboard face pair becomes an F0 jump to a block: x86 (deflection) -> C4 ->
     F0 back to where the pair ended.  The two blocks of a side share one aileron part.
   * deflection: the player's roll stick, dword 0x5451E8 (-256 left .. +256 right, keyboard 0x41799C/0x4179A5),
-    pitch = -+stick x MAX / 256 (right roll: right aileron trailing edge up, left down); AI aircraft: 0.
+    pitch = -+stick x MAX / 256 (right roll: right aileron trailing edge up, left down); AI aircraft (F22_29): their roll
+    rate obj+0x1AB, full deflection at 230 deg/s (see x86).
 Run before f22_stabmove (it is independent of it).
 """
 import math, struct, sys, os
@@ -56,7 +57,37 @@ def outboard(V, f):
     return any(abs(V[i][0]) >= 60 for i in f['idx'])
 
 
+AI_RATE = True                # F22_29 / ATF_17: other aircraft follow their roll rate
+RATE_ALL = False              # check build (B): the player's aircraft follows its roll rate too (sign / feel test)
+RATE_FULL = 230 * 256         # dword obj+0x1AB = body roll rate, deg/s x 256, + = right (F22.PT roll max 230 deg/s)
+
+
 def x86(ks, at_va, c4_va, tk, sign):
+    """Player: roll stick dword 0x5451E8.  Others (AI_RATE): obj+0x1AB, the roll rate FA drives toward PLANE roll max
+    x command % (0x47C5FA, written to the working copy 0x50D02B and kept per object like the G at +0x19B):
+    pitch = sign x rate x MAX / RATE_FULL, so full deflection at the F-22's maximum roll rate."""
+    player = '' if RATE_ALL else """
+        cmp cx, word ptr [0x520a1c]
+        jne ai
+        mov eax, dword ptr [0x5451e8]
+        imul eax, eax, {SM}
+        sar eax, 8
+        jmp a0
+    ai:"""
+    rate = """
+        cmp cx, word ptr [0x553838]
+        ja wr
+        mov edx, dword ptr [ecx*4 + 0x553848]
+        test edx, edx
+        je wr
+        cmp byte ptr [edx], 4
+        jne wr
+        mov eax, dword ptr [edx + 0x1ab]
+        imul eax, eax, {SM}
+        cdq
+        mov ecx, {RF}
+        idiv ecx""" if AI_RATE or RATE_ALL else """
+        jmp wr"""
     src = f"""
         pushfd
         pushad
@@ -68,12 +99,8 @@ def x86(ks, at_va, c4_va, tk, sign):
         jle wr
         movzx ecx, word ptr [0x580bec]
         test ecx, ecx
-        je wr
-        cmp cx, word ptr [0x520a1c]
-        jne wr
-        mov eax, dword ptr [0x5451e8]
-        imul eax, eax, {sign * MAX}
-        sar eax, 8
+        je wr""" + player + rate + f"""
+    a0:
         cmp eax, {-MAX}
         jge a1
         mov eax, {-MAX}
@@ -89,6 +116,7 @@ def x86(ks, at_va, c4_va, tk, sign):
         push {tk:#x}
         ret
     """
+    src = src.replace('{SM}', str(sign * MAX)).replace('{RF}', str(RATE_FULL))
     nx = 0
     for _ in range(4):
         enc = bytes(ks.asm(src.replace('NXVA', str(at_va + 2 + nx)), at_va + 2)[0])
