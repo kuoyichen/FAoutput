@@ -191,76 +191,9 @@ GROUPS = None                      # GROUPS(leaves, ubox): an aircraft may merge
 MERGE_PYLONS = False               # True: a hidden-when-empty pylon is drawn in its slot's leaf (pylon, then store)
 PLACER = None                      # e.g. sh_order-based placement: PLACER(c, ROOT, unit geometry, unit boxes)
 SPIN = {}                          # unit -> (body part, body pos, prop part, prop pos): a fixed store (PYLON_UNITS
-                                   # entry) with a propeller on its nose that turns while the jet moves (F18G pods)
-UNIT_GROUPS = {}                   # unit -> (member units, tree): members are drawn by one hand-made sub-tree, placed as
-                                   # one unit.  tree = ('node', n, d, A, B) | ('seq', [('c4', part key, pos) | ('call', stub)])
-                                   # (stub = slot / pylon-stub / 'X'+spin unit name), eye plane n.(eye+d) >= 0 -> A then B
-SPIN_RATE = 197                    # prop roll units (65536 = 1 turn) per ms: 3 turns a second
-SPIN_STOP = 256                    # |speed| below this (ft/s x 256) = stopped: prop held at roll 0
-
-
-def spin_x86(disp):
-    """Roll word at [nx + disp] (nx = the label after `call`) = time * SPIN_RATE while the drawn jet moves, else 0."""
-    return f"""
-        pushfd
-        pushad
-        call nx
-    nx:
-        pop ebx
-        movzx ecx, word ptr [0x580bec]
-        mov esi, dword ptr [ecx*4 + 0x553848]
-        xor eax, eax
-        test esi, esi
-        jz put
-        mov edx, dword ptr [esi + 0x34]
-        add edx, {SPIN_STOP - 1}
-        cmp edx, {2 * SPIN_STOP - 2}
-        jbe put
-        call dword ptr [0x593758]
-        imul eax, eax, {SPIN_RATE}
-    put:
-        mov word ptr [ebx + {disp}], ax
-        popad
-        popfd
-    """
-
-
-def tree_size(tr):
-    if tr[0] == 'node': return 20 + tree_size(tr[3]) + tree_size(tr[4])
-    return sum(16 if it[0] == 'c4' else 4 for it in tr[1]) + 2
-
-
-def tree_bytes(tr, o, at):
-    if tr[0] == 'node':
-        _, n, d, A, B = tr
-        a = o + 20; b = a + tree_size(A)
-        out = struct.pack('<BB6h', 0x06, 0, n[0], d[0], n[1], d[1], n[2], d[2]) + struct.pack('<hh', a - (o+16), b - (o+18)) + b'\x00\x00'
-        return out + tree_bytes(A, a, at) + tree_bytes(B, b, at)
-    out = b''
-    for it in tr[1]:
-        q = o + len(out)
-        if it[0] == 'c4': out += struct.pack('<BB6h', 0xC4, 0, *it[2], 0, 0, 0) + struct.pack('<h', at[it[1]] - (q+16))
-        else: out += b'\x12\x00' + struct.pack('<h', at['S' + it[1]] - (q+4))
-    return out + b'\x00\x00'
-
-
-def spin_stub(o, va, thunk_va, body_at, body_ps, prop_at, prop_ps):
-    """F0 stub at CODE offset o: x86 sets the prop roll, then the interpreter runs the list after it: a plane node
-    at the prop disc (eye ahead -> body then prop, else prop then body), body C4, prop C4.  Returns bytes and the
-    offsets (from o) of its two absolute pushes."""
-    ln = len(asm(spin_x86(100)))
-    stub_len = 2 + ln + 11
-    L = o + stub_len                                   # list
-    A, B = L + 20, L + 38
-    nx = o + 2 + 7
-    x = asm(spin_x86(B + 12 - nx)); assert len(x) == ln
-    b = b'\xf0\x00' + x + b'\x68' + struct.pack('<I', va(L)) + b'\x68' + struct.pack('<I', thunk_va) + b'\xc3'
-    pf = prop_ps[2]
-    b += struct.pack('<BB6h', 0x06, 0, 0, 0, 0, 0, 16384, -pf) + struct.pack('<hh', A - (L+16), B - (L+18)) + b'\x00\x00'
-    b += struct.pack('<BB6h', 0xC4, 0, *body_ps, 0, 0, 0) + struct.pack('<h', body_at - (A+16)) + b'\x00\x00'
-    b += struct.pack('<BB6h', 0xC4, 0, *prop_ps, 0, 0, 0) + struct.pack('<h', prop_at - (B+16)) + b'\x00\x00'
-    assert len(b) == stub_len + 56
-    return b, [2 + ln + 1, 2 + ln + 6]
+                                   # entry) with a propeller on its nose that turns while the jet moves.  Only F18G uses
+                                   # it; the code that draws it lives in f18g_stores.py (imported only when set)
+UNIT_GROUPS = {}                   # unit -> (member units, tree): members drawn by one hand-made sub-tree (f18g_stores.py)
 
 
 # ---------------------------------------------------------------- x86
@@ -724,7 +657,8 @@ def build(d, static=False, debug=False):
     for g, (mem, tr) in UNIT_GROUPS.items():
         for m in mem: leaves.pop(m)
         leaves[g] = [('call', 'G' + g)]
-    SPIN_LEN = 2 + len(asm(spin_x86(100))) + 11 + 56
+    if SPIN or UNIT_GROUPS: import f18g_stores as GX        # F18G-only drawing code
+    SPIN_LEN = GX.spin_len() if SPIN else 0
 
     def box(V, ps, clip_up=None):
         P = [(ps[0] + x, ps[1] + u, ps[2] + f) for x, f, u in V]
@@ -780,7 +714,7 @@ def build(d, static=False, debug=False):
     for s in SPIN:
         at['SX' + s] = p; p += SPIN_LEN
     for g, (mem, tr) in UNIT_GROUPS.items():
-        at['SG' + g] = p; p += tree_size(tr)
+        at['SG' + g] = p; p += GX.tree_size(tr)
     fall = FALL_SLOTS if not static else {}
     for s in fall:
         at['SF' + s] = p; p += 2 + 5 + 5 + 8
@@ -868,11 +802,11 @@ def build(d, static=False, debug=False):
     spin_rel = []
     for s, (bp, bps, pp, pps) in SPIN.items():
         o = at['SX' + s]; assert len(blk) == o - tail
-        b, rl = spin_stub(o, lambda off: code['va'] + off, code['va'] + thunk_new, at[('P', bp)], bps, at[('P', pp)], pps)
+        b, rl = GX.spin_stub(o, lambda off: code['va'] + off, code['va'] + thunk_new, at[('P', bp)], bps, at[('P', pp)], pps)
         blk += b; spin_rel += [o - tail + r for r in rl]
     for g, (mem, tr) in UNIT_GROUPS.items():
         o = at['SG' + g]; assert len(blk) == o - tail
-        blk += tree_bytes(tr, o, at)
+        blk += GX.tree_bytes(tr, o, at)
     for s in fall:
         o = at['SF' + s]; assert len(blk) == o - tail
         st, rank, dflt, ps = SLOTS[s]
