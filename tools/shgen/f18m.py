@@ -38,7 +38,11 @@ HOLES = [(0x3B5B, 0x3C08), (0x3C94, 0x3D41), (0x427C, 0x436A), (0xC00A, 0xCA7A)]
 FUS_X = 6.5                       # fuselage half width (keeps the LEX tops grey)
 NUM = dict(face=0x23A5, fwd=(72.5, 78.5), up=(-0.6, 2.4))     # "00" on the nose side
 FIN_STRIPES = [(6.5, 8.0), (9.5, 11.0)]                       # ft behind the fin leading edge
-ROUNDEL = dict(t=0.46, off=3.2, r=3.0)                         # fin height fraction, ft behind LE, radius
+ROUNDEL = dict(t=0.46, r=3.0)        # fin height fraction, radius; centred on the chord there (v3, Kuoyi: middle of the fin)
+# nose (v3, Kuoyi top-view ref): seen from above the black ends in a round arc just behind the radome joint (fwd 98),
+# outlined by the pinstripe.  Black if fwd <= ARC_C + ARC_R * sqrt(1 - (|x|/ARC_W)^2).
+ARC_C, ARC_R, ARC_W = 92.0, 5.5, 3.3
+NOSE_CANVAS = {'mid': (58, 0, 64, 16), 'side': (93, 115, 50, 24)}   # free texel rects (u0, v0, w, h)
 
 
 # ------------------------------------------------------------------ SH walk (all faces, with C4 transforms)
@@ -307,6 +311,44 @@ def build(d, pt_text, pic, out_dir, suffix=''):
             else: struct.pack_into('<HH', c, p+1, (f['fl'] & ~0x22) | 0x01, (f['col'] & 0xff00) | BLACK)
     stats['stripe_below'] = paint_below(tex, db, below)
 
+    # ---- nose tip: 2D canvases (top projection: u ~ fwd, v ~ |x|) so the rounded front and the side line are both exact
+    nose = [p for p, f in db.items() if f['uv'] and fus_face(f) and f['P'][:, 2].min() >= 81.9 and f['P'][:, 2].max() <= 98.1
+            and (np.abs(f['P'][:, 0]) <= 4.5).all() and (f['P'][:, 1] - chine(f['P'][:, 2]) > 0.3).any()]
+    painted = set()
+    for p in sorted(nose):
+        f = db[p]; P = f['P']; mid = P[:, 0].min() < -.5 and P[:, 0].max() > .5
+        key = 'mid' if mid else 'side'
+        cu, cv, cw2, ch2 = NOSE_CANVAS[key]
+        xa = (lambda x: x + 2.0) if mid else (lambda x: np.abs(x) - 1.0)     # mid -2..2, side |x| 1..4
+        xr = 4.0 if mid else 3.0
+        su, sv = (cw2 - 1) / 16.0, (ch2 - 1) / xr
+        uv = [(int(round(cu + (q[2] - 82) * su)), int(round(cv + xa(q[0]) * sv))) for q in P]
+        put_uv(p, f, uv); struct.pack_into('<H', c, p+1, f['fl'] & ~0x20)
+        if key in painted: continue
+        painted.add(key)
+        # plane of this face: up = a*|x| + b*fwd + e  (mirror side faces share it through |x|)
+        A = np.c_[np.abs(P[:, 0]) if not mid else P[:, 0], P[:, 2], np.ones(len(P))]
+        coef, *_ = np.linalg.lstsq(A, P[:, 1], rcond=None)
+        Jm = np.array([[1, 0], [coef[0], coef[1]], [0, 1]]); Minv = np.linalg.inv(Jm.T @ Jm)
+        for v in range(cv, cv + ch2):
+            for u in range(cu, cu + cw2):
+                fwd = 82 + (u + .5 - cu) / su; xx = (v + .5 - cv) / sv
+                ax = abs(xx - 2.0) if mid else xx + 1.0
+                xs = xx - 2.0 if mid else ax
+                up = coef[0]*xs + coef[1]*fwd + coef[2]
+                eps = .01; Lp = (chine(fwd + eps) - chine(fwd - eps)) / (2*eps)
+                gr = np.array([coef[0], coef[1] - Lp])
+                ds = (up - chine(fwd)) / np.sqrt(gr @ Minv @ gr)         # in-plane distance above the side line
+                if ax >= ARC_W: da = -1
+                else:
+                    fa = ARC_C + ARC_R*np.sqrt(1 - (ax/ARC_W)**2)
+                    slope = ARC_R*(ax/ARC_W**2)/max(np.sqrt(1 - (ax/ARC_W)**2), 1e-3)
+                    da = (fa - fwd) / np.hypot(1, slope)
+                dd = min(ds, da)
+                tex[v, u] = 255 if dd < 0 else (LBLUE if dd < STRIPE / D else BLACK)
+        stats.setdefault('nose2d', []).append(key)
+    stats['nose_faces'] = [hex(p) for p in sorted(nose)]
+
     # ---- fuel tank (the tank480 part, shared by every tank station): black, two level light-blue stripes on each
     # side.  The faces that reach the stripe heights become textured (v = up above the tank axis), the rest flat black.
     tank = tank_faces(db)
@@ -327,9 +369,15 @@ def build(d, pt_text, pic, out_dir, suffix=''):
     fins = [p for p, f in db.items() if f['uv'] and f['uv'][0] in FIN_UV and len(f['uv']) == 4 and abs(f['nv'][0]) > .8]
     for p in fins: struct.pack_into('<H', c, p+1, db[p]['fl'] & ~0x20)
     paint_fin(tex, db[fins[0]])
-    for p, f in db.items():                     # the right fin's decal
-        if f['uv'] and f['col'] & 0xff == 0 and abs(f['nv'][0]) > .8 and f['m'][1] > 8 and f['m'][2] < -20:
-            c[p:p+3] = b'\x38' + struct.pack('<h', f['end'] - (p+3)); stats['decal'] = hex(p)   # skip the face
+    # squadron insignia on the fins (E0 slot 1 right fin, slot 0 left fin, a face drawn with FA's insignia texture):
+    # the face is skipped with 38 rel
+    stats['decal'] = []
+    for p in range(0x80, len(c) - 8):
+        if c[p] == 0xE0 and c[p+1] == 0 and c[p+2] in (0, 1) and c[p+3] == 0 and c[p+4] == 0xFC:
+            f = parse_face(c, p+4)
+            if f and f['uv'] and f['col'] & 0xff == 0:
+                c[p+4:p+7] = b'\x38' + struct.pack('<h', f['end'] - (p+7)); stats['decal'].append(hex(p+4))
+    assert len(stats['decal']) == 2, stats['decal']
     stats['fins'] = [hex(p) for p in fins]
 
     # ---- "00"
@@ -422,9 +470,11 @@ def paint_fin(tex, f):
             for a, b in FIN_STRIPES:
                 if a <= off <= b: col = LBLUE
             # roundel (in ft; vertical ft from t)
-            dy = (t - ROUNDEL['t']) * span; dx = off - ROUNDEL['off']
+            t0 = ROUNDEL['t']; chord0 = (rLE - rTE) + t0*((tLE - tTE) - (rLE - rTE))
+            dy = (t - t0) * span; dx = off - chord0/2
             rr = np.hypot(dx, dy)
             R = ROUNDEL['r']
+            if rr <= R + .45: col = BLACK                    # black ring keeps it apart from the stripes
             if rr <= R:
                 col = WHITE if rr > R*.82 else (BLUE if rr > R*.52 else (RED if rr > R*.18 else WHITE))
             tex[v, u] = col
