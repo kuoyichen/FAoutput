@@ -452,6 +452,35 @@ function parseModel(u8in) {
       // other `F0 00 68 <face copy> 68 <thunk> C3` far jumps (f18_wing_fold.py moves grown faces to its block): the face is drawn there
       if (lod >= 0 && N >= appendStart && N < stop - 2 && c[N] === 0xFC) { walk(N, map, 0, lod, 0, new Set()); o += 13; continue; }
     }
+    // Moving surfaces (tools/shgen/f22/f22_stabmove.py, f22_aileron.py, F-14 f14_stabmove.py): `F0 00 68 <block> 68 <thunk> C3`
+    // where <block> is x86 (`F0 00 9C 60 ..`) that writes a C4's angle and ends `push <C4> ; push <thunk> ; ret`; after the
+    // C4 a far jump goes back to where the old faces ended.  Draw the C4 part (at its stored angle, i.e. the rest position) and
+    // skip the dead bytes up to the back target.  A jump right after `38 rel16` + 1E filler that jumps over it is dead (a
+    // skipped face pair whose reloc'd jump had to stay), so it is not followed.
+    if (op === 0xF0 && c[o + 1] === 0 && c[o + 2] === 0x68 && c[o + 7] === 0x68 && c[o + 12] === 0xC3 && lod >= 0) {
+      let q = o - 1; while (q > start && c[q] === 0x1E) q--; q -= 2;
+      if (q >= start && q < o - 3 && c[q] === 0x38 && q + 3 + dv.getInt16(q + 1, true) > o) { M.faceJumps = (M.faceJumps || 0) + 1; o += 13; continue; }
+      const T = dv.getUint32(o + 3, true) - SH_VA, tk = dv.getUint32(o + 8, true);
+      if (T > o && T < stop - 16 && c[T] === 0xF0 && c[T + 1] === 0 && c[T + 2] === 0x9C && c[T + 3] === 0x60) {
+        let C = -1;
+        for (let k = T + 2; k < T + 600 && k < stop - 11; k++) if (c[k] === 0x68 && c[k + 5] === 0x68 && dv.getUint32(k + 6, true) === tk && c[k + 10] === 0xC3) { C = dv.getUint32(k + 1, true) - SH_VA; break; }
+        const B = C + 16;
+        if (C > T && C < stop - 32 && c[C] === 0xC4 && c[C + 1] === 0 && c[B] === 0xF0 && c[B + 1] === 0 && c[B + 2] === 0x68 && c[B + 7] === 0x68 && c[B + 12] === 0xC3) {
+          // the block sits before the generators' other appended code (appendStart), so place the C4 here, not via walk's C4 case
+          const pos = [0, 1, 2].map(k => dv.getInt16(C + 2 + 2 * k, true)), rot = [3, 4, 5].map(k => dv.getInt16(C + 2 + 2 * k, true));
+          const pt = C + 16 + dv.getInt16(C + 14, true);
+          if (pt > C && pt < stop - 6 && c[pt] === 0x82 && c[pt + 1] === 0) {
+            M.insts.push(compose(M.insts[0], c4Tf(pos, rot))); M.instMeta.push(null); const inst = M.insts.length - 1;
+            (M.instInfo = M.instInfo || [])[inst] = { parent: 0, pos };
+            (M.movingInsts = M.movingInsts || []).push({ inst, c4: C, block: T, pos, rot });
+            walk(pt, map.slice(), inst, lod, 1, new Set());
+          }
+          const Y = dv.getUint32(B + 3, true) - SH_VA;
+          M.faceJumps = (M.faceJumps || 0) + 1; M.moving = (M.moving || 0) + 1;
+          o = Y > o && Y < o + 0x400 ? Y : o + 13; continue;
+        }
+      }
+    }
     // F0 face jumps (f22_camo.py, f22_stab.py): a face that grew (UVs, an extra corner) became `F0 00 68 <block> 68 <thunk> C3`;
     // the block (F6 shades + FC faces, inside the linear range) jumps back the same way to the end of the old face. Draw the
     // faces here with this LOD's slot map, skip them in the linear pass, and go on where the block returns.
