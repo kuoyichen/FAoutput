@@ -398,6 +398,7 @@ function parseModel(u8in) {
 
   // linear pass
   let lod = -1, map = []; const tramp = new Set();
+  let byteStep = -1;   // o reached by a one-byte step of this scan (not by consuming a whole record)
   for (let o = start; o < appendStart - 1;) {
     while (si < sites.length && sites[si][0] <= o) { walk(sites[si][1], map.slice(), 0, Math.max(lod, 0), 0, siteSeen); si++; }
     if (hooks.has(o)) { walk(hooks.get(o), map.slice(), 0, Math.max(lod, 0), 0, new Set()); o += 7; continue; }
@@ -483,7 +484,18 @@ function parseModel(u8in) {
         if (lod >= 0) { const rec = addBuf(o, b, lod, false); load(map, rec, 0); o = b.e; continue; }
       }
     }
-    if (op === 0xF6 && lod >= 0) { const s = dv.getUint16(o + 1, true); if (map[s]) { addF6(o, map, lod); o += 7; continue; } }
+    // An F6 byte met by a one-byte step may sit inside a BSP node (06: 18 bytes, 0C/0E/10: 14 bytes), where it is plane data,
+    // not a vertex normal record: taking it as F6 made buildFile rewrite the node's branch offset (PAKFA.SH, 2026-12-01).
+    const inNode = () => {
+      for (let k = 1; k < 18; k++) {
+        const q = o - k; if (q < start) break; if (c[q + 1] !== 0 || c[q - 1] === 0xF6) continue;
+        const h = x => dv.getInt16(q + x, true), ok = t => t >= start && t < stop;
+        if (c[q] === 0x06) { const L = Math.hypot(h(2), h(6), h(10)); if (L > 15000 && L < 33500 && ok(q + 16 + h(14)) && ok(q + 18 + h(16))) return true; }
+        else if (k < 14 && (c[q] === 0x0C || c[q] === 0x0E || c[q] === 0x10)) { const L = Math.hypot(h(2), h(6)); if (L > 15000 && L < 33500 && ok(q + 12 + h(10)) && ok(q + 14 + h(12))) return true; }
+      }
+      return false;
+    };
+    if (op === 0xF6 && lod >= 0 && (o !== byteStep || !inNode())) { const s = dv.getUint16(o + 1, true); if (map[s]) { addF6(o, map, lod); o += 7; continue; } }
     // face trampolines (f14b.py, f14s.py / boltext.py): a face of the original code became `38 rel16` to a face moved into the nose
     // spare or into the raw slack after the signature, which ends with a `38` jump back. Draw those faces here, with the slot map
     // of the jump site (the stabilizer faces of F14B use the stabilizer part's vertices), and skip them in the linear pass.
@@ -500,7 +512,7 @@ function parseModel(u8in) {
     }
     if (op === 0xFC && lod >= 0 && tramp.has(o)) { const F = readFace(c, dv, o, c.length); if (F) { o = F.end; continue; } }
     if (op === 0xFC && lod >= 0) { const F = readFace(c, dv, o, appendStart); if (F && addFace(F, map, lod, false, true)) { o = F.end; continue; } }
-    o++;
+    o++; byteStep = o;
   }
   // F0 trampolines (sh_ab_flame.py): a `12 00 rel16` call in the main LOD lands on `F0 00 68 <block VA> 68 <ret> C3`, which jumps
   // to an appended block (too far for rel16). The block is the afterburner flame: its faces are tagged ab and drawn only with AB on
