@@ -362,7 +362,8 @@ def add_order(d, boxes, code_of, log=print, extra=()):
     keep = [(e, e + 2) for s, e in FLAP_UNITS] + [(GEAR_END, GEAR_END + 2), (model, model + 12)]
     holes = [(a, b) for a, b in dead_spans(c, model, GEAR_LEGS + FLAP_UNITS, keep) if b - a >= 8] if PACK else []
     calls += [k for k in extra if k not in calls]
-    if FACE_HOOK is not None: faces = [G for G in map(FACE_HOOK, faces) if G is not None]
+    if FACE_HOOK is not None:                   # a hook may also return a list (a face split in pieces)
+        faces = [H for G in map(FACE_HOOK, faces) if G is not None for H in (G if isinstance(G, list) else [G])]
     # F35A_35: FA draws its wingtip vapour trails (from the CE header points) at SH op `D0 00 side 00` (handler
     # 0x4D47B8 -> 0x49FD90; side 0 = left, 1 = right).  The Yak's two D0 ops sat in front of wing faces that the
     # rebuild dropped, so since F35A_14 no trail was ever drawn.  Like the stock F-14/F-18, put each one in front
