@@ -23,7 +23,9 @@ def run(block, me, player, stick, roll, g):
     c4 = st['c4'] - 0x1000
     pitch = struct.unpack('<h', mu.mem_read(st['c4'] + 10, 2))[0]
     return hex(c4), pitch, round(pitch * 360 / 65536, 1), sp - st['esp']
-for blk, side in ((0xef2d, 'R'), (0xf04b, 'L')):
+blks = [o for o in range(len(c) - 8) if c[o:o + 8] == bytes.fromhex('f0009c60e8000000')]
+blks = blks[-2:]                       # the two stab blocks are appended last, before the signature
+for blk, side in zip(blks, 'RL'):
     for name, args in (('player neutral', (5, 5, 0, 0, 256)), ('player full pull', (5, 5, 256, 0, 256)), ('player full push', (5, 5, -256, 0, 256)),
                        ('player roll right', (5, 5, 0, 256, 256)), ('player roll left', (5, 5, 0, -256, 256)), ('player pull+roll right', (5, 5, 256, 256, 256)),
                        ('AI 1G', (7, 5, 0, 0, 256)), ('AI 5G', (7, 5, 0, 0, 5 * 256)), ('AI -1G', (7, 5, 0, 0, -256))):

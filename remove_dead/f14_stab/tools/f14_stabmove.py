@@ -25,7 +25,7 @@ def stabmove(d, log=print):
     assert c[0x80] == 0x82 and struct.unpack_from('<H', c, 0x82)[0] == N
     V = {i: struct.unpack_from('<hhh', c, 0x86 + 6 * i) for i in range(N)}
     lo = 0x86 + 6 * N
-    hi = next(o for o in range(lo, len(c) - 6) if c[o] == 0x82 and c[o + 1] == 0 and struct.unpack_from('<H', c, o + 4)[0] == N * 8)
+    hi = P.tail                    # whole CODE: liveries (F14B) moved the stab faces out of the main LOD behind 38 detours
     to_local = lambda p: (p[0], p[1] - PIVOT_FWD, p[2] - PIVOT_UP)
     for side, S in (('R', R_SET), ('L', L_SET)):
         regs = f22_cs.regions(c, va, lo, hi, lambda f, S=S: set(f['idx']) == S)
