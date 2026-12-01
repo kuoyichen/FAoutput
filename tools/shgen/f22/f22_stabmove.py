@@ -33,7 +33,7 @@ import struct, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
 from sh_subdivide import pe_sections, parse_face, insert_blocks, FACE_OPS
-import f22_camo
+import f22_camo, f22_cs
 
 SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 PIVOT_UP, PIVOT_FWD = 1, -50
@@ -154,65 +154,29 @@ def x86(ks, at_va, c4_va, tk, side='R'):
 
 
 def stabmove(d, log=print):
-    import keystone
-    ks = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
-    d = bytearray(d)
-    pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
-    c = bytearray(d[code['ro']:code['ro'] + code['vs']]); va = code['va']
+    """Works on F22.SH and on ATF.SH, whose stabilator faces partly sit behind f22_camo / f22_stab jumps (f22_cs)."""
+    P = f22_cs.Patch(d); c, va = P.c, P.va
     assert c[0x80] == 0x82 and struct.unpack_from('<H', c, 0x82)[0] == 290
-    V = [struct.unpack_from('<hhh', c, 0x86 + 6 * i) for i in range(290)]
-    F = faces(c)
-    tri = sorted((f for f in F if set(f['idx']) in R_TRI), key=lambda f: f['o'])
-    pent = sorted((f for f in F if set(f['idx']) in R_PENT), key=lambda f: f['o'])
-    lp = sorted((f for f in F if set(f['idx']) == L_PENT), key=lambda f: f['o'])
-    assert len(tri) == 2 and len(pent) == 2 and len(lp) == 2, (len(tri), len(pent), len(lp))
-    assert tri[0]['end'] == tri[1]['o'] and pent[0]['end'] == pent[1]['o']
-    # the left faces sit in f22_stab's block; find the main-code F0 jumps that reach them and where they return
-    ljump = []
-    for f in lp:
-        js = [o for o in range(0x86, len(c) - 13) if is_jump(c, o) and struct.unpack_from('<I', c, o + 3)[0] - va == f['o']]
-        assert len(js) == 1, js
-        e = f['end']; assert is_jump(c, e)
-        ljump.append((js[0], struct.unpack_from('<I', c, e + 3)[0] - va))
-    tail = c.find(SIG); tk = f22_camo.thunk(c)
-    blk = bytearray(); relocs = []; jumps = {}
-    for side, fl_list, ret in (('R', pent + tri, pent[1]['end']), ('L', lp, ljump[0][1])):
-        at = tail + len(blk)
-        f0_len = 0
-        for _ in range(4):                                 # the C4 sits right after the F0: its length depends on the disp
-            n2 = len(x86(ks, va + at, va + at + f0_len, tk, side))
-            if n2 == f0_len: break
-            f0_len = n2
-        c4 = at + f0_len; back = c4 + 16; part = back + 13 + len(HEADER)
-        f0 = x86(ks, va + at, va + c4, tk, side); assert len(f0) == f0_len
-        pb, top = part_bytes(V, fl_list, part)
-        b = bytearray(f0)
-        b += struct.pack('<BB6h', 0xC4, 0, 0, PIVOT_UP, PIVOT_FWD, 0, 0, 0) + struct.pack('<h', part - (c4 + 16))
-        b += b'\xf0\x00\x68' + struct.pack('<I', va + ret) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
-        assert at + len(b) + len(HEADER) == part
-        b += pb
-        relocs += [at - tail + len(f0) - 10, at - tail + len(f0) - 5, back - tail + 3, back - tail + 8]
-        blk += b; jumps[side] = at
-        log(f'stabmove {side}: block {len(b)} bytes, slots {SLOT}..{top - 1}')
-    # hooks in the main code
-    o = pent[0]['o']; c[o:pent[1]['end']] = b'\xf0\x00\x68' + struct.pack('<I', va + jumps['R']) + b'\x68' + struct.pack('<I', tk) + b'\xc3' + b'\x1e' * (pent[1]['end'] - o - 13)
-    hook_abs = [o + 3, o + 8]
-    skip(c, tri[0]['o'], tri[1]['end'])
-    # the second left jump: only its first 3 bytes become `38 rel16` straight to where that face's block returned.
-    # Its two imm32 keep their .reloc entries, so they must stay real addresses (F22_23/24 wrote 1E there: FA's SH
-    # loader crashed on the reloc that no longer pointed into the image)
-    o, ret = ljump[1]
-    c[o] = 0x38; struct.pack_into('<h', c, o + 1, ret - (o + 3))
-    L = len(blk)
-    # thunk is after the signature: it moves by L with the insert
-    for r in relocs:
-        if struct.unpack_from('<I', blk, r)[0] == tk: struct.pack_into('<I', blk, r, tk + L)
-    struct.pack_into('<I', c, hook_abs[1], tk + L)
-    out = bytearray(insert_blocks(d, pe, secs, code, c, tail, bytes(blk), extra_relocs=relocs, extra_abs=hook_abs))
-    # the first left jump keeps its .reloc entry; written after the insert so it is not moved with the tail
-    pe, opt, secs = pe_sections(out); code = next(s for s in secs if s['name'] == 'CODE')
-    struct.pack_into('<I', out, code['ro'] + ljump[0][0] + 3, va + jumps['L'])
-    return bytes(out)
+    V = {i: struct.unpack_from('<hhh', c, 0x86 + 6 * i) for i in range(290)}
+    lo = 0x86 + 6 * 290
+    hi = next(o for o in range(lo, len(c) - 6) if c[o] == 0x82 and c[o + 1] == 0 and struct.unpack_from('<HH', c, o + 2) == (76, 0))
+    to_local = lambda p: (p[0], p[1] - PIVOT_FWD, p[2] - PIVOT_UP)
+    for side, want in (('R', lambda f: set(f['idx']) in R_TRI + R_PENT), ('L', lambda f: set(f['idx']) == L_PENT)):
+        regs = f22_cs.regions(c, va, lo, hi, want)
+        nf = sum(k == 'face' for r in regs for k, _ in r[1])
+        assert nf == (4 if side == 'R' else 2), (side, nf, [hex(r[0]) for r in regs])
+        if side == 'R':
+            main = next(r for r in regs if any(k == 'face' and set(x['idx']) in R_PENT for k, x in r[1]))
+        else:
+            main = regs[0]
+        items = main[1] + [it for r in regs if r is not main for it in r[1]]
+        part, top = f22_cs.part_bytes(c, V, items, SLOT, to_local, lambda n: n)
+        at, _ = P.block(lambda ks, a, c4, tk: x86(ks, a, c4, tk, side), (0, PIVOT_UP, PIVOT_FWD), (0, 0, 0), main[2], part=part)
+        P.hook(main, at)
+        for r in regs:
+            if r is not main: P.skip(r)
+        log(f'stabmove {side}: regions {[hex(r[0]) for r in regs]} (hook {hex(main[0])}), slots {SLOT}..{top - 1}')
+    return P.build()
 
 
 if __name__ == '__main__':

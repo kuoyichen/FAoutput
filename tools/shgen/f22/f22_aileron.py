@@ -21,7 +21,7 @@ import math, struct, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
 from sh_subdivide import pe_sections, parse_face, insert_blocks, FACE_OPS
-import f22_camo
+import f22_camo, f22_cs
 
 SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 MAX = 4551                    # 25 deg (chart: ailerons +-25 deg)
@@ -131,49 +131,37 @@ def aileron_part(V, F, side):
 
 
 def aileron(d, log=print):
-    import keystone
-    ks = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
-    d = bytearray(d)
-    pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
-    c = bytearray(d[code['ro']:code['ro'] + code['vs']]); va = code['va']
+    """Works on F22.SH and ATF.SH, whose up buffers draw some faces behind f22_camo jumps (f22_cs walks them)."""
+    P = f22_cs.Patch(d); c, va = P.c, P.va
     B = find_bufs(c)
-    tail = c.find(SIG); tk = f22_camo.thunk(c)
-    blk = bytearray(); relocs = []; hooks = []
     for side, (up_t, dn_t) in BUFS.items():
-        V, F = part_faces(c, B[up_t])
-        part, pos, hdg = aileron_part(V, [f for f in F if outboard(V, f)], side)
+        (x0, f0), (x1, f1) = HINGE[side]
+        h = math.atan2(-(f1 - f0), x1 - x0)
+        if side == 'L': h = math.atan2(f1 - f0, -(x1 - x0))   # axis pointing inboard: |h| < 90 deg
+        ch, sh = math.cos(h), math.sin(h)
+        pos = (x0, 1, f0); hdg = int(round(math.degrees(h) * 65536 / 360))
+        to_local = lambda p: ((p[0] - x0) * ch - (p[1] - f0) * sh, (p[0] - x0) * sh + (p[1] - f0) * ch, p[2] - pos[1])
+        nrm_local = lambda n: (n[0] * ch - n[2] * sh, n[1], n[0] * sh + n[2] * ch)
         part_at = None
         for t in (up_t, dn_t):
-            V2, F2 = part_faces(c, B[t])
-            ob = [f for f in F2 if outboard(V2, f)]
-            assert len(ob) == 2 and ob[0]['end'] == ob[1]['o'], (side, t, len(ob))
-            o, end = ob[0]['o'], ob[1]['end']
-            at = tail + len(blk)
-            n = 0
-            for _ in range(4):
-                n2 = len(x86(ks, va + at, va + at + n, tk, SIGN[side]))
-                if n2 == n: break
-                n = n2
-            c4 = at + n; back = c4 + 16
-            f0 = x86(ks, va + at, va + c4, tk, SIGN[side]); assert len(f0) == n
-            b = bytearray(f0)
-            if part_at is None: part_at = back + 13 + len(HEADER)
-            b += struct.pack('<BB6h', 0xC4, 0, pos[0], pos[1], pos[2], hdg, 0, 0) + struct.pack('<h', part_at - (c4 + 16))
-            b += b'\xf0\x00\x68' + struct.pack('<I', va + end) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
-            if t == up_t: b += part
-            relocs += [at - tail + n - 10, at - tail + n - 5, back - tail + 3, back - tail + 8]
-            blk += b
-            hooks.append((o, end, at))
+            o = B[t]; n, _ = struct.unpack_from('<HH', c, o + 2)
+            V = {t + i: struct.unpack_from('<hhh', c, o + 6 + 6 * i) for i in range(n)}
+            lo = o + 6 + 6 * n
+            _, end, _ = f22_cs.walk(c, va, lo, lambda f: all(i in V for i in f['idx']))
+            assert c[end] == 0x1E, hex(end)
+            want = lambda f: all(i in V for i in f['idx']) and outboard(V, f)
+            regs = f22_cs.regions(c, va, lo, end + 14, want)
+            nf = sum(k == 'face' for r in regs for k, _ in r[1])
+            assert len(regs) == 1 and nf == 2, (side, t, [hex(r[0]) for r in regs], nf)
+            r = regs[0]
+            part = None
+            if t == up_t: part, _ = f22_cs.part_bytes(c, V, r[1], SLOT, to_local, nrm_local)
+            at, part_at = P.block(lambda ks, a, c4, tk: x86(ks, a, c4, tk, SIGN[side]), pos, (hdg, 0, 0), r[2],
+                                  part=part, part_at=part_at)
+            P.hook(r, at)
+            log(f'aileron {side} buffer {t}: region {hex(r[0])} -> {hex(r[2])}')
         log(f'aileron {side}: hinge {HINGE[side]}, C4 pos {pos} hdg {hdg * 360 / 65536:.1f} deg')
-    L = len(blk)
-    for r in relocs:
-        if struct.unpack_from('<I', blk, r)[0] == tk: struct.pack_into('<I', blk, r, tk + L)
-    abs_ = []
-    for o, end, at in hooks:
-        c[o:end] = b'\xf0\x00\x68' + struct.pack('<I', va + at) + b'\x68' + struct.pack('<I', tk + L) + b'\xc3' + b'\x1e' * (end - o - 13)
-        abs_ += [o + 3, o + 8]
-    log(f'aileron: {L} bytes, {len(hooks)} hooks')
-    return bytes(insert_blocks(d, pe, secs, code, c, tail, bytes(blk), extra_relocs=relocs, extra_abs=abs_))
+    return P.build()
 
 
 if __name__ == '__main__':
