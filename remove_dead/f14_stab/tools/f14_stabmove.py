@@ -13,6 +13,7 @@ sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(os.path.dirname(os.pat
 import f22_cs
 f22_cs.HEADER = bytes.fromhex('e60047 00fb00'.replace(' ', ''))   # F14's C4 range header (stock gear parts)
 import f22_stabmove_x86 as X
+import f14_smoke_x86 as SX
 
 PIVOT_UP, PIVOT_FWD = -1, -48
 SLOT = 700
@@ -20,7 +21,7 @@ N = 371
 R_SET, L_SET = {317, 179, 318, 319, 320, 321}, {343, 344, 221, 345, 346, 347}
 
 
-def stabmove(d, log=print):
+def stabmove(d, log=print, smoke=False):
     P = f22_cs.Patch(d); c, va = P.c, P.va
     assert c[0x80] == 0x82 and struct.unpack_from('<H', c, 0x82)[0] == N
     V = {i: struct.unpack_from('<hhh', c, 0x86 + 6 * i) for i in range(N)}
@@ -34,7 +35,8 @@ def stabmove(d, log=print):
         main = regs[0]
         items = main[1] + [it for r in regs[1:] for it in r[1]]
         part, top = f22_cs.part_bytes(c, V, items, SLOT, to_local, lambda n: n)
-        at, _ = P.block(lambda ks, a, c4, tk: X.x86(ks, a, c4, tk, side), (0, PIVOT_UP, PIVOT_FWD), (0, 0, 0), main[2], part=part)
+        fn = (lambda ks, a, c4, tk: SX.x86(ks, a, c4, tk, va)) if smoke and side == 'R' else (lambda ks, a, c4, tk, side=side: X.x86(ks, a, c4, tk, side))
+        at, _ = P.block(fn, (0, PIVOT_UP, PIVOT_FWD), (0, 0, 0), main[2], part=part)
         P.hook(main, at)
         for r in regs[1:]: P.skip(r)
         log(f'stabmove {side}: regions {[hex(r[0]) for r in regs]} (hook {hex(main[0])}), slots {SLOT}..{top - 1}')
@@ -43,6 +45,6 @@ def stabmove(d, log=print):
 
 if __name__ == '__main__':
     src, dst = sys.argv[1:3]
-    out = stabmove(open(src, 'rb').read())
+    out = stabmove(open(src, 'rb').read(), smoke='--smoke' in sys.argv)
     assert len(out) < 65536, len(out)
     open(dst, 'wb').write(out); print('wrote', dst, len(out))
