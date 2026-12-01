@@ -66,6 +66,7 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script src="sh_editor_core.js"></script>
+<script src="sh_crashfix.js"></script>
 <script src="fashion_i18n.js"></script>
 <script src="fashion_editors.js" defer></script>
 </head>
@@ -115,6 +116,12 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
   <p style="font-size:12px" id="ghRes"></p>
   <div class="row" style="justify-content:flex-end"><button id="ghCancel">Cancel</button><button id="ghGo" class="prim">Commit</button></div>
 </dialog>
+<dialog id="cfDlg">
+  <h3 style="margin:0 0 8px" id="cfTitle"></h3>
+  <p style="font-size:12px;line-height:1.5" id="cfWhy"></p>
+  <p style="font-size:12px;line-height:1.5" id="cfWhat"></p>
+  <div class="row" style="justify-content:flex-end"><button id="cfNo"></button><button id="cfYes" class="prim"></button></div>
+</dialog>
 <div id="main">
   <div id="view"><canvas id="cv"></canvas><div id="box"></div><div id="hud"></div><div id="guideLbl"></div><canvas id="axes" width="128" height="128"></canvas><div id="drop">Drop .SH / .PIC / .PAL or a reference image</div></div>
   <div id="side">
@@ -138,7 +145,8 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
     </div>
     <div class="box"><h2>Save options</h2>
       <label class="ck" title="Faces whose vertices moved get a new FC normal and plane point when you save"><input type="checkbox" id="optNorm" checked>Recompute normals of edited faces</label><br>
-      <label class="ck" title="Moved vertices get a new F6 vertex normal (Gouraud shading in FA) from the faces around them"><input type="checkbox" id="optF6" checked>Recompute F6 vertex normals</label>
+      <label class="ck" title="Moved vertices get a new F6 vertex normal (Gouraud shading in FA) from the faces around them"><input type="checkbox" id="optF6" checked>Recompute F6 vertex normals</label><br>
+      <label class="ck" title="Off by default. When on, Save and Commit split long thin 4+ corner faces (can crash FA at some view angles) into triangles, after a reminder."><input type="checkbox" id="optCrash">Twisted-face fix on save</label>
       <div class="row" style="color:var(--muted);font-size:11px">Saving only rewrites bytes in place, so the file layout, jumps and relocations stay exactly as they were. New vertex groups (F-14N nose, EA-18G stores, loadout stores, grown CODE) load and save normally.</div>
     </div>
     <div class="box"><h2>Reference images</h2><div id="refs"></div>
@@ -530,7 +538,8 @@ function moveSelectionBy(dw){
 }
 function dirty(){
   $("undo").disabled = !undoS.length; $("redo").disabled = !redoS.length;
-  const n = undoS.length; $("stMod").innerHTML = n ? `<b style="color:var(--accent)">● ${L(`${n} edit${n > 1 ? "s" : ""} not saved`, `${n} 項修改未存檔`)}</b>` : "";
+  const n = undoS.length, fx = cur && cur.crashFixed;
+  $("stMod").innerHTML = n || fx ? `<b style="color:var(--accent)">● ${[n ? L(`${n} edit${n > 1 ? "s" : ""} not saved`, `${n} 項修改未存檔`) : "", fx ? L(`crash fix (${fx} faces) not saved`, `防當機修正（${fx} 面）未存檔`) : ""].filter(Boolean).join(L(", ", "，"))}</b>` : "";
 }
 
 // ---------- move / push-pull with axis guide and typed distance ----------
@@ -817,7 +826,7 @@ $("openDir").onclick = async () => {
 };
 $("dirList").onchange = async () => {
   const n = $("dirList").value; if (!n || !dirHandle) return;
-  if (undoS.length && !confirm(L("Discard unsaved edits?", "放棄還沒存檔的修改？"))){ $("dirList").value = cur?.name || ""; return; }
+  if (unsaved() && !confirm(L("Discard unsaved edits?", "放棄還沒存檔的修改？"))){ $("dirList").value = cur?.name || ""; return; }
   const h = await dirHandle.getFileHandle(n); await openModel(n, new Uint8Array(await (await h.getFile()).arrayBuffer()), { handle: h, fromDir: true });
 };
 async function openFileList(files){
@@ -826,7 +835,7 @@ async function openFileList(files){
     if (n.endsWith(".SH")) sh = f; else if (n.endsWith(".PIC")) pic = f; else if (n.endsWith(".PAL") || n.endsWith(".LIB")) pal = f; else if (/^image\//.test(f.type)) img = f; }
   if (img && !sh){ const r = REFS.find(x => !x.mesh) || REFS[0]; loadRef(r, img); return; }
   if (!sh){ if (pic && M){ cur.pic = S.parsePIC(new Uint8Array(await pic.arrayBuffer())); setPic(cur.pic); modelInfo(); rebuild(true); } if (pal){ await loadPal(new Uint8Array(await pal.arrayBuffer())); requestDraw(); } return; }
-  if (undoS.length && !confirm(L("Discard unsaved edits?", "放棄還沒存檔的修改？"))) return;
+  if (unsaved() && !confirm(L("Discard unsaved edits?", "放棄還沒存檔的修改？"))) return;
   dirHandle = null; $("dirList").style.display = "none";
   await openModel(sh.name, new Uint8Array(await sh.arrayBuffer()), { pic: pic ? new Uint8Array(await pic.arrayBuffer()) : null, pal: pal ? new Uint8Array(await pal.arrayBuffer()) : null });
 }
@@ -840,7 +849,7 @@ $("openPic").onchange = async e => {
 $("openFiles").onchange = e => { openFileList([...e.target.files]); e.target.value = ""; };
 async function loadRepo(name){
   name = name.trim().toUpperCase().replace(/\.SH$/, ""); if (!name) return;
-  if (undoS.length && !confirm(L("Discard unsaved edits?", "放棄還沒存檔的修改？"))) return;
+  if (unsaved() && !confirm(L("Discard unsaved edits?", "放棄還沒存檔的修改？"))) return;
   msg(L("Loading ", "載入 ") + name + "…");
   const u8 = await fetchAny([(name.includes("/") ? "" : "SH/") + name + ".SH"]);
   if (!u8){ msg(L(`${name}.SH is not in the repository`, `repo 裡沒有 ${name}.SH`), true); return; }
@@ -855,12 +864,49 @@ view.addEventListener("dragover", e => { e.preventDefault(); $("drop").style.dis
 view.addEventListener("dragleave", e => { if (e.target === $("drop")) $("drop").style.display = "none"; });
 view.addEventListener("drop", e => { e.preventDefault(); $("drop").style.display = "none"; openFileList([...e.dataTransfer.files]); });
 
+// ---------- crash check (tools/sh_crashfix.js, skill/SH_edit_note.MD "Crash check") ----------
+// FA.EXE's flat polygon filler leaks stack on a polygon that turns concave on screen and then jumps into its
+// vertex table. FA rounds vertices to a coarse grid, so a long thin face with 4+ corners can do that at some
+// view angles. The fix is a switch (Save options, "Twisted-face fix on save"), OFF by default: only when it is
+// on do Save / Commit look for such faces, and a reminder pops up before the fix is applied. Nothing runs on open.
+const unsaved = () => undoS.length || !!(cur && cur.crashFixed);
+let cfAnswer = null;
+$("cfYes").onclick = () => { $("cfDlg").close(); cfAnswer && cfAnswer(true); };
+$("cfNo").onclick = () => { $("cfDlg").close(); cfAnswer && cfAnswer(false); };
+$("cfDlg").addEventListener("cancel", () => cfAnswer && cfAnswer(false));
+function crashScan(bytes){
+  const C = window.SHCrashFix; if (!C) return null;
+  try {
+    const risky = C.check(S.parseModel(bytes)); if (!risky.length) return { risky: 0 };
+    const r = C.fixAll(bytes, S.parseModel);
+    return { risky: risky.length, fixed: risky.length - r.left, left: r.left, bytes: r.bytes, from: bytes.length, to: r.bytes.length };
+  } catch(e){ console.warn("crash check:", e); return null; }
+}
+function askCrashFix(r, when){
+  $("cfTitle").textContent = L("Twisted-face fix will be applied", "存檔時會做扭面修正");
+  $("cfWhy").textContent = L(`${r.risky} face${r.risky > 1 ? "s have" : " has"} 4 or more corners with one corner almost on the line through its neighbours (long thin strips). FA rounds points to a coarse grid, so at some view angles such a face turns concave on screen, FA's polygon filler loses track of its stack and the game crashes (c0000005, often with no clear address).`,
+    `有 ${r.risky} 個面有 4 個以上的角，其中一個角幾乎落在相鄰兩角的連線上（細長條）。FA 會把點捨入到粗的格子，某些視角下這種面在螢幕上會變成凹多邊形，FA 的填多邊形程式就會弄亂堆疊，遊戲當掉（c0000005，常常沒有明確位址）。`);
+  $("cfWhat").textContent = L(`Fix: split ${r.fixed} of them into triangles (looks the same, file ${r.from} → ${r.to} bytes${r.left ? `; ${r.left} cannot fit under FA's 65,024-byte SH limit and stay as they are` : ""}). ${when === "commit" ? "The fix is applied to the committed file." : "The fix is applied to the saved file."} (Turn off "Twisted-face fix on save" in Save options to skip it.)`,
+    `修正：把其中 ${r.fixed} 個面拆成三角形（外觀不變，檔案 ${r.from} → ${r.to} 位元組${r.left ? `；另外 ${r.left} 個因 FA 的 SH 上限 65,024 位元組放不下，維持原樣` : ""}）。${when === "commit" ? "提交的檔案會套用這個修正。" : "存檔的檔案會套用這個修正。"}（不想修正請在存檔選項關掉「存檔時做扭面修正」。）`);
+  $("cfYes").textContent = L("Fix and save", "修正並存檔"); $("cfNo").textContent = L("Save without fix", "不修正直接存");
+  return new Promise(res => { cfAnswer = v => { cfAnswer = null; res(v); }; $("cfDlg").showModal(); });
+}
+// Save / Commit (switch on only): check the bytes that are about to be written
+async function crashGuard(bytes, when = "save"){
+  if (!$("optCrash").checked) return { bytes, fixed: 0 };
+  const r = crashScan(bytes);
+  if (!r || !r.fixed || !await askCrashFix(r, when)) return { bytes, fixed: 0 };
+  return { bytes: r.bytes, fixed: r.fixed };
+}
+
 // ---------- saving ----------
 async function save(asNew){
   if (!M) return;
-  const { bytes, report } = S.buildFile(M, { renormal: $("optNorm").checked, f6: $("optF6").checked });
-  const sum = L(`${report.verts} points moved, ${report.faces} face normals and ${report.f6} F6 normals recomputed${report.deleted ? `, ${report.deleted} faces removed` : ""}${report.flipped ? `, ${report.flipped} flipped` : ""}${report.recoloured ? `, ${report.recoloured} recoloured` : ""}${report.skipped ? `, ${report.skipped} faces skipped (degenerate)` : ""}`,
+  let { bytes, report } = S.buildFile(M, { renormal: $("optNorm").checked, f6: $("optF6").checked });
+  const guard = await crashGuard(bytes); bytes = guard.bytes;
+  const sum0 = L(`${report.verts} points moved, ${report.faces} face normals and ${report.f6} F6 normals recomputed${report.deleted ? `, ${report.deleted} faces removed` : ""}${report.flipped ? `, ${report.flipped} flipped` : ""}${report.recoloured ? `, ${report.recoloured} recoloured` : ""}${report.skipped ? `, ${report.skipped} faces skipped (degenerate)` : ""}`,
     `移動 ${report.verts} 點，重算 ${report.faces} 個面法向量、${report.f6} 個 F6 法向量${report.deleted ? `，刪除 ${report.deleted} 面` : ""}${report.flipped ? `，翻面 ${report.flipped}` : ""}${report.recoloured ? `，改色 ${report.recoloured}` : ""}${report.skipped ? `，略過 ${report.skipped} 面（退化）` : ""}`);
+  const sum = sum0 + (guard.fixed ? L(`, ${guard.fixed} crash-risk faces split into triangles`, `，${guard.fixed} 個可能當機的面拆成三角形`) : "");
   const download = (why, name = cur.name) => {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     msg((why ? why + " " : "") + L(`Downloaded ${name}: ${sum}`, `已下載 ${name}：${sum}`), !!why);
@@ -974,7 +1020,7 @@ function pushKey(){
   let p0 = null; if (mouseE){ const h = pickFaceHit(mouseE); if (h && sel.has(h.id)) p0 = h.point; }
   startPush(mouseE, p0, true);
 }
-addEventListener("beforeunload", e => { if (undoS.length){ e.preventDefault(); e.returnValue = ""; } });
+addEventListener("beforeunload", e => { if (unsaved()){ e.preventDefault(); e.returnValue = ""; } });
 
 // for scripting and tests from the browser console
 window.shEditor = { set dirHandle(h){ dirHandle = h; }, pushKey, typedDistance, get drag(){ return drag; }, endDrag, get model(){ return M; }, screenOf, get selection(){ return [...sel]; }, get undoCount(){ return undoS.length; }, get display(){ return D; }, select(keys){ sel = new Set(keys); rebuild(true); }, moveBy: moveSelectionBy, setView, setMode, build: o => S.buildFile(M, o) };
@@ -994,6 +1040,7 @@ FAI18N.register({
   "Write the edited SH (Ctrl+S). Opened from a folder: overwrites that file. Otherwise: download.": "寫出編輯後的 SH（Ctrl+S）。從資料夾開的會直接覆寫，否則下載。",
   "Save under a new name / download a copy": "存成新檔名／下載一份",
   "☁ Commit to GitHub": "☁ 提交到 GitHub", "Write the edited SH to SH/ on GitHub (admin key required)": "把修改後的 SH 寫到 GitHub 的 SH/（需要管理金鑰）",
+  "Twisted-face fix on save": "存檔時做扭面修正", "Off by default. When on, Save and Commit split long thin 4+ corner faces (can crash FA at some view angles) into triangles, after a reminder.": "預設關閉。打開後，存檔與提交時會先跳提示，再把細長的 4 角以上面（某些視角會讓 FA 當機）拆成三角形。",
   "Commit to GitHub": "提交到 GitHub", "File name": "檔名", "Admin key": "管理金鑰", "Commit message": "提交說明", "Cancel": "取消", "Commit": "提交",
   "Name in SH/ on GitHub, e.g. F14.SH (the game loads F14.SH)": "GitHub 上 SH/ 裡的檔名，例如 F14.SH（遊戲讀的是 F14.SH）",
   "Level of detail": "細節層級", "Textured": "貼圖", "Flat": "單色", "Wireframe": "線框", "Edges": "邊線", "Points": "點", "All parts": "所有零件", "Gear down": "起落架放下",
@@ -1053,7 +1100,8 @@ $("ghGo").onclick = async () => {
   const name = ghName(); if (!/^[A-Z0-9_~\-]{1,12}\.SH$/.test(name)){ $("ghRes").textContent = L("File name: letters, digits, _ ~ - only, at most 12 before .SH.", "檔名只能用英數字和 _ ~ -，.SH 前最多 12 個字。"); return; }
   $("ghGo").disabled = true; $("ghRes").textContent = L("Committing…", "提交中…");
   try {
-    const { bytes } = S.buildFile(M, { renormal: $("optNorm").checked, f6: $("optF6").checked });
+    let { bytes } = S.buildFile(M, { renormal: $("optNorm").checked, f6: $("optF6").checked });
+    bytes = (await crashGuard(bytes, "commit")).bytes;
     let b64 = ""; for (let i = 0; i < bytes.length; i += 8192) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
     const r = await fetch(API + "/api/pt-commit", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ adminKey: key, name, content: btoa(b64), message: $("ghMsgIn").value.trim() }) });

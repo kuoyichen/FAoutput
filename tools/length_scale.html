@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aircraft Size Check</title>
+<meta name="description" content="FAshion release #17: how big every flyable aircraft in Fighters Anthology is compared with the real aircraft, measured from its SH shape with the F-14 as the yardstick. Table of 321 aircraft with the length error, and a 3D view of each shape at its FA size next to the size it should be.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:40px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:820px}
+.muted{color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 10px}
+.tools input[type=search]{flex:1 1 220px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:var(--card);color:var(--text);border:0;border-right:1px solid var(--line);padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#1a1a1a;font-weight:700}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px;background:var(--card);position:sticky;top:0;cursor:pointer;user-select:none}
+th.s::after{content:" ▾";color:var(--accent)} th.s.up::after{content:" ▴"}
+tbody tr:hover{background:#ffffff08}
+td.n{font-variant-numeric:tabular-nums;text-align:right}
+td.err{font-variant-numeric:tabular-nums;font-weight:700}
+.bar{position:relative;width:120px;height:10px;background:#0b0f13;border-radius:5px;display:inline-block;vertical-align:middle;margin-left:8px}
+.bar i{position:absolute;top:0;height:10px;border-radius:5px}
+.bar::before{content:"";position:absolute;left:50%;top:-2px;width:1px;height:14px;background:#55606c}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:4px;color:var(--muted)}
+.tag.s{color:var(--warn);border-color:#ffb34766}
+.b3d{background:var(--card2);color:var(--cyan);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+.b3d:hover{border-color:var(--cyan)}
+.small{font-size:13px}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+/* 3D popup */
+#pop{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000a;padding:16px}
+#pop.on{display:flex}
+#win{width:min(1000px,100%);height:min(680px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px #000c}
+#win .hd{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#win .hd h3{margin:0;font-size:18px}
+#win .hd .x{margin-left:auto;background:none;border:0;color:var(--text);font-size:26px;line-height:1;cursor:pointer}
+#pinfo{font-size:13px;color:var(--muted)}
+#cv3{flex:1;position:relative;min-height:0;background:#0b0f13}
+#cv3 canvas{display:block;width:100%;height:100%}
+#legend{position:absolute;left:12px;top:10px;font-size:13px;pointer-events:none;text-shadow:0 1px 2px #000}
+#legend div{margin:2px 0}
+#legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#msg3{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none}
+#win .ft{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);font-size:13px}
+#win .ft label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ #pop{padding:0} #win{height:100%;border-radius:0} .bar{width:70px} }
+</style>
+<script src="fashion_i18n.js"></script>
+<script src="sh_editor_core.js"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb">Aircraft Size Check</span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker">Release #17 · Nov 29, 2026</div>
+  <h1 data-lang="en">How big are FA's aircraft <b>really</b>?</h1>
+  <h1 data-lang="zh">FA 的飛機<b>到底</b>有多大？</h1>
+  <p class="lead" data-lang="en">Every flyable aircraft in Fighters Anthology, measured from its SH shape and compared with the real aircraft. The F-14 is the yardstick: its shape is 191 SH units long and the real Tomcat is 19.10 m, so 10 SH units are 1 m. Open any aircraft in 3D to see its shape at the size FA draws it, next to the size it should be.</p>
+  <p class="lead" data-lang="zh">Fighters Anthology 裡每一架可以飛的飛機，都從它的 SH 外形量出長度，再跟真實的飛機比較。以 F-14 當尺：它的外形長 191 個 SH 單位，真實的 Tomcat 是 19.10 m，所以 10 個 SH 單位 = 1 m。每一架都可以打開 3D，看它在 FA 裡畫出來的大小，旁邊放上它應該有的大小。</p>
+
+  <div class="stats" id="stats"></div>
+
+  <h2 data-lang="en">What we found</h2><h2 data-lang="zh">發現</h2>
+  <div class="flow">
+    <div data-lang="en"><b>Most jets are close.</b> Half of the 321 aircraft are within 4.7% of their real length, and 225 are within 10%. The F-14 scale holds: at the same scale the F-14's spread wing is 19.2 m against the real 19.54 m.</div>
+    <div data-lang="zh"><b>大部分噴射機都很接近。</b>321 架裡有一半跟真實長度差不到 4.7%，225 架在 10% 以內。F-14 的比例站得住：同一比例下 F-14 全展開的翼展是 19.2 m，真實是 19.54 m。</div>
+    <div data-lang="en"><b>The big errors are borrowed shapes.</b> 26 of the 34 aircraft that are more than 25% off share another aircraft's shape and only have their own texture: the Li-2 and AC-47 fly the Atlantic's body (+52%), the P-2H uses the B-26 (−41%), the F-89 the A-37 (−41%), the F-102 and F-106 the Mirage 2000 (about −26%), and the Tu-16 and H-6 share one body with the Tu-95 (+30%).</div>
+    <div data-lang="zh"><b>大誤差多半是借來的外形。</b>差超過 25% 的 34 架裡，有 26 架是共用別架飛機的外形、只換了貼圖：Li-2 和 AC-47 用 Atlantic 的機體（+52%），P-2H 用 B-26（−41%），F-89 用 A-37（−41%），F-102 和 F-106 用 Mirage 2000（約 −26%），Tu-16 和 H-6 跟 Tu-95 共用同一個機體（+30%）。</div>
+    <div data-lang="en"><b>Own shapes that are off.</b> Ka-27 +55%, MV-22 +46%, SH-3A and Marine One +31%, F-105 −28% to −34%, J-20 −30% and J-10 −24%.</div>
+    <div data-lang="zh"><b>自己的外形但比例不對。</b>Ka-27 +55%、MV-22 +46%、SH-3A 和 Marine One +31%、F-105 −28% 到 −34%、J-20 −30%、J-10 −24%。</div>
+    <div data-lang="en"><b>Drones are tiny.</b> The MQ-9, RQ-1, X-47B, Skat, nEUROn and Global Hawk are only 40–60% of their real size.</div>
+    <div data-lang="zh"><b>無人機特別小。</b>MQ-9、RQ-1、X-47B、Skat、nEUROn 和 Global Hawk 只有實機的 40% 到 60%。</div>
+  </div>
+
+  <h2 data-lang="en">Every aircraft</h2><h2 data-lang="zh">每一架飛機</h2>
+  <p class="muted small" data-lang="en">Error = (FA length − real length) ÷ real length. Red bars are too long, blue bars too short. Click a column to sort, and <b>3D</b> to compare the shapes.</p>
+  <p class="muted small" data-lang="zh">誤差 = (FA 長度 − 真實長度) ÷ 真實長度。紅色是太長，藍色是太短。點欄位標題排序，按 <b>3D</b> 比較外形。</p>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search aircraft, PT or SH">
+    <div class="seg" id="flt">
+      <button data-f="all" class="on">All</button><button data-f="big">Over ±25%</button><button data-f="ok">Within ±5%</button><button data-f="S">Borrowed shape</button><button data-f="H">Helicopters</button>
+    </div>
+    <span class="muted small" id="cnt"></span>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr>
+      <th data-k="i">#</th><th data-k="name">Aircraft</th><th data-k="pt">PT</th><th data-k="sh">SH</th><th data-k="fa">FA length</th><th data-k="typ">Real aircraft</th><th data-k="real">Real length</th><th data-k="err" class="s">Error</th><th data-k="note">Notes</th><th></th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+
+  <h2 data-lang="en">Fictional or no real model</h2><h2 data-lang="zh">虛構或沒有原型</h2>
+  <p class="muted small" data-lang="en">These have no real aircraft to compare with, so they are not counted.</p>
+  <p class="muted small" data-lang="zh">這幾架沒有真實飛機可以比，所以不計誤差。</p>
+  <div class="scroll"><table><thead><tr><th>Aircraft</th><th>PT</th><th>SH</th><th>FA length</th><th>Notes</th><th></th></tr></thead><tbody id="tbu"></tbody></table></div>
+
+  <h2 data-lang="en">How it was measured</h2><h2 data-lang="zh">量測方式</h2>
+  <div class="flow">
+    <div data-lang="en"><b>Length.</b> The nose-to-tail extent of every face in the main (closest) level of detail, with the shape's parts placed the way FA places them, multiplied by the scale in the SH header (shift 9 doubles a shape, shift 10 makes it four times bigger), so it is the size you see in the game.</div>
+    <div data-lang="zh"><b>長度。</b>主 LOD（最近距離那一層）所有面的機頭到機尾範圍，零件照 FA 的方式擺好，再乘上 SH 檔頭的縮放（shift 9 放大 2 倍、shift 10 放大 4 倍），所以就是你在遊戲裡看到的大小。</div>
+    <div data-lang="en"><b>Shapes.</b> The SH files in this site's repository, the same set as the JKP library, read with the SH Editor's parser. Each PT file points to its shape; a PT is counted once even when it shares a shape.</div>
+    <div data-lang="zh"><b>外形。</b>用本站 repository 裡的 SH 檔（跟 JKP 庫同一套），用 SH 編輯器的解析程式讀取。每個 PT 檔指向它的外形；就算共用外形，每個 PT 也各算一次。</div>
+    <div data-lang="en"><b>Real lengths.</b> Published lengths of the type named in the PT. Helicopters (tagged H) are compared with the overall length with the rotors turning, so they are rougher; for the coaxial Ka-25 and Ka-27 that is the rotor diameter. Lengths tagged ≈ are estimates.</div>
+    <div data-lang="zh"><b>真實長度。</b>PT 裡寫的機型的公開長度。直升機（標 H）是跟旋翼轉動時的全長比，所以比較粗略；同軸雙旋翼的 Ka-25、Ka-27 用旋翼直徑。標 ≈ 的是估計值。</div>
+    <div data-lang="en"><b>Borrowed shape.</b> Tagged when the same geometry is used by another aircraft whose real length differs by more than 10%. Ground vehicles, ships and missiles that also have PT files are left out.</div>
+    <div data-lang="zh"><b>借用外形。</b>同一份幾何也被另一架真實長度差超過 10% 的飛機使用時就會標記。有 PT 檔的地面車輛、船艦和飛彈不列入。</div>
+  </div>
+  <p class="muted small" data-lang="en">The full table is also available as <a href="length_scale.csv" download>CSV</a>.</p>
+  <p class="muted small" data-lang="zh">完整表格也有 <a href="length_scale.csv" download>CSV</a> 版本。</p>
+</main>
+
+<div id="pop" aria-hidden="true">
+  <div id="win" role="dialog" aria-modal="true">
+    <div class="hd"><div><h3 id="ptitle"></h3><div id="pinfo"></div></div><button class="x" id="px" aria-label="Close">×</button></div>
+    <div id="cv3"><div id="legend"></div><div id="msg3"></div></div>
+    <div class="ft">
+      <div class="seg" id="lay"><button data-v="side" class="on">Side by side</button><button data-v="over">Overlay</button></div>
+      <div class="seg" id="view"><button data-v="persp" class="on">3/4</button><button data-v="top">Top</button><button data-v="sidev">Side</button></div>
+      <label><input type="checkbox" id="ref"> <span>F-14 for scale</span></label>
+      <label><input type="checkbox" id="grid" checked> <span>1 m grid</span></label>
+      <span class="muted" style="margin-left:auto">Drag to rotate · wheel to zoom</span>
+    </div>
+  </div>
+</div>
+
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Real lengths are published figures; corrections welcome on the message board.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。真實長度取自公開資料，有錯歡迎到留言板指正。</footer>
+
+<script>
+const DATA = {"rows":[["DRNR2E","Global Hawk","DE2E",5.3,"RQ-4B",14.5,-63.4,"",[]],["DRNA4","MQ-9","DE1",4.2,"MQ-9",11.0,-61.8,"S",["DRNR1"]],["DRNA2","X-47B","DA2",5.0,"X-47B",11.63,-57.0,"S",["DRNA1","DRNA3"]],["KA27","KA-27PL","K27PL",24.7,"Ka-27PL",15.9,55.3,"H",[]],["B70","B-70A","B70",25.5,"XB-70A",56.39,-54.8,"S",["AURORA","F12"]],["LI2","Li-2T","LI2",29.8,"Li-2",19.65,51.7,"S",["AC47","ATL","NIMROD2"]],["AC47","AC-47D","A47",29.8,"AC-47D",19.66,51.6,"S",["ATL","LI2","NIMROD2"]],["DRNA1","Skat","DA2",5.0,"Skat",10.25,-51.2,"~S",["DRNA2","DRNA3"]],["DRNR1","RQ-1A","DE1",4.2,"RQ-1A",8.22,-48.9,"S",["DRNA4"]],["DRNA3","nEUROn","DA2",5.0,"nEUROn",9.5,-47.4,"S",["DRNA1","DRNA2"]],["V22","MV-22B","V22",25.5,"MV-22B",17.48,45.9,"",[]],["ALIZE","Br.1050","ALZ",8.0,"Br.1050 Alizé",13.86,-42.3,"S",["A1","F84E","F8F"]],["F89J","F-89J","F89",9.7,"F-89J",16.41,-40.9,"S",["A37","F2H2","ZEPH"]],["P2","P-2H","A26IN",16.6,"P-2H",27.94,-40.6,"S",["B26","IL28","S2","S3"]],["TSR2","TSR.2","TSR",17.1,"TSR.2",27.13,-37.0,"S",["CF105","J22","JAG","JAGS"]],["SU21","Su-15TM","SU15",14.1,"Su-15TM",22.03,-36.0,"S",["A50G","CKUO","CKUO2"]],["F105G","F-105G","F10G",14.1,"F-105G",21.2,-33.5,"~",["F105"]],["A1","A-1H","KIN",8.0,"A-1H Skyraider",11.84,-32.4,"S",["ALIZE","F84E","F8F"]],["F84E","F-84E","F84",8.0,"F-84E",11.73,-31.8,"S",["A1","ALIZE","F8F"]],["GNAT","Gnat","MFG",12.7,"Folland Gnat",9.68,31.2,"S",["AMX","FC1","M5","MF1"]],["MAR1","Marine One","MN1",29.0,"VH-3D",22.15,30.9,"H",["SH3A"]],["SH3A","SH-3A","SH3",29.0,"SH-3A",22.15,30.9,"H",["MAR1"]],["CH53E","CH-53E","SFRV",21.0,"CH-53E",30.19,-30.4,"HS",["MH53","SFRV"]],["J12","J-20","ASTV",14.2,"J-20",20.4,-30.4,"~",[]],["H6","H-6D","TU16",45.2,"H-6D",34.8,29.9,"S",["TU142","TU16","TU16C","TU95","TU95D"]],["TU16","Tu-16KSR-2","TU16",45.2,"Tu-16",34.8,29.9,"S",["H6","TU142","TU16C","TU95","TU95D"]],["TU16C","Tu-16K","TU16",45.2,"Tu-16K",34.8,29.9,"S",["H6","TU142","TU16","TU95","TU95D"]],["F105","F-105D","F105",14.1,"F-105D",19.63,-28.2,"",["F105G"]],["MIG392","MiG 1.42","E20",14.4,"MiG 1.42/1.44",20.0,-28.0,"~S",["E2000"]],["CF105","CF-105","TSR",17.1,"CF-105 Arrow",23.71,-27.9,"S",["J22","JAG","JAGS","TSR2"]],["F106","F-106A","MRG",15.6,"F-106A",21.55,-27.6,"S",["F102A","LCA","LCAN","M2000","M2000D","M2000E","MR3","MR3E"]],["S37","Su-47","S37",16.8,"Su-47",22.6,-25.7,"S",["F29"]],["S2","S-2E","S2TRK",16.6,"S-2E",13.26,25.2,"S",["B26","IL28","P2","S3"]],["F102A","F-102A","MRG",15.6,"F-102A",20.83,-25.1,"S",["F106","LCA","LCAN","M2000","M2000D","M2000E","MR3","MR3E"]],["MH53","MH-53J","SFRV",21.0,"MH-53J",28.0,-25.0,"HS",["CH53E","SFRV"]],["MIG29V","J-8F","J8F",16.3,"J-8F",21.59,-24.5,"",["F5EV"]],["IL10","Il-10","F51",8.4,"Il-10",11.12,-24.5,"S",["F260","F51","YAK9"]],["FSX","J-10A","F31",12.8,"J-10A",16.9,-24.3,"",["FSX2"]],["FSX2","J-10B","F31",12.8,"J-10B",16.9,-24.3,"~",["FSX"]],["DRND3","AQM-34L","DA1",6.9,"AQM-34L",9.1,-24.2,"~",[]],["F5EV","J-8 IIB","J8F",16.3,"J-8IIB",21.39,-23.8,"",["MIG29V"]],["NIMROD2","Nimrod","NRD",29.8,"Nimrod",38.63,-22.9,"S",["AC47","ATL","LI2"]],["RA5","RA-5C","RA5C",18.0,"RA-5C",23.32,-22.8,"S",["MTF1","SU37","YAK38"]],["J72","J-7 II","J7E",11.6,"J-7II",14.89,-22.1,"",[]],["CH53","CH-53D","SFR",21.0,"CH-53D",26.9,-21.9,"HS",["HH3","SFR"]],["F2H2","F2H-2","F2H",9.7,"F2H-2 Banshee",12.24,-20.8,"S",["A37","F89J","ZEPH"]],["CMCHE","OH-58D","UH1",15.5,"OH-58D",12.85,20.6,"HS",["GAZV","LYNX","UH1","UH1B"]],["GAZ","SA 342M","GAZ",9.6,"SA 342M",11.97,-19.8,"HS",["MD500","OH6"]],["GAZE","SA 341F","GAZE",9.6,"SA 341F",11.97,-19.8,"H",[]],["SU37","JH-7A","RA5C",18.0,"JH-7A",22.32,-19.4,"S",["MTF1","RA5","YAK38"]],["M25","MiG-25PD","MIG25",23.4,"MiG-25PD",19.75,18.5,"",["M25R"]],["F84F","F-84F","F86",10.8,"F-84F",13.23,-18.4,"S",["F86D","F86F","F86K","G91","J6","MIG15BIS","MIG17F","MIG19","MIG19P","MYST4"]],["F260","SF.260W","F26",8.4,"SF.260W",7.1,18.3,"S",["F51","IL10","YAK9"]],["LCA","Tejas","MRG",15.6,"Tejas",13.2,18.2,"S",["F102A","F106","LCAN","M2000","M2000D","M2000E","MR3","MR3E"]],["ENT","Etendard IVM","SPE",11.8,"Etendard IVM",14.4,-18.1,"S",["F9F6","HUNTER","SPE"]],["MI28","Mi-28N","HAV",17.4,"Mi-28N",21.2,-17.9,"HS",["AH64","AH64D"]],["CH47","CH-47D","CHIN",24.8,"CH-47D",30.14,-17.7,"H",["CH47A"]],["CH47A","ACH-47D","CHIN",24.8,"CH-47D",30.14,-17.7,"H",["CH47"]],["F12","F-12B","S71",25.5,"YF-12A",30.97,-17.7,"S",["AURORA","B70"]],["SPE","Super Etendard","SPE",11.8,"Super Étendard",14.31,-17.5,"S",["ENT","F9F6","HUNTER"]],["M5","Mirage F.1E","MFD",12.7,"Mirage F1",15.3,-17.0,"S",["AMX","FC1","GNAT","MF1"]],["MF1","Mirage F.1E","MFB",12.7,"Mirage F1",15.3,-17.0,"S",["AMX","FC1","GNAT","M5"]],["LIGHTN","Lightning","A7",14.0,"EE Lightning",16.84,-16.9,"S",["A7","A7D","A7V"]],["MYST4","Mystere IV","F86",10.8,"Mystère IV",12.85,-16.0,"S",["F84F","F86D","F86F","F86K","G91","J6","MIG15BIS","MIG17F","MIG19","MIG19P"]],["HUNTER","Hunter","DEM",11.8,"Hunter",13.98,-15.6,"",["ENT","F9F6","SPE"]],["GAZV","Z-9W","LYN",15.5,"Z-9W",13.46,15.2,"HS",["CMCHE","LYNX","UH1","UH1B"]],["FC1","JF-17","MFG",12.7,"JF-17",14.93,-14.9,"S",["AMX","GNAT","M5","MF1"]],["J22","J-22","JAG",17.1,"J-22 Orao",14.9,14.8,"S",["CF105","JAG","JAGS","TSR2"]],["F51","F-51D","F51",8.4,"P-51D",9.83,-14.5,"S",["F260","IL10","YAK9"]],["J6","J-6A","M19",10.8,"J-6A (MiG-19)",12.54,-13.9,"S",["F84F","F86D","F86F","F86K","G91","MIG15BIS","MIG17F","MIG19","MIG19P","MYST4"]],["MIG19","MiG-19SF","M19",10.8,"MiG-19S",12.54,-13.9,"S",["F84F","F86D","F86F","F86K","G91","J6","MIG15BIS","MIG17F","MIG19P","MYST4"]],["MIG19P","MiG-19PM","M19",10.8,"MiG-19PM",12.54,-13.9,"S",["F84F","F86D","F86F","F86K","G91","J6","MIG15BIS","MIG17F","MIG19","MYST4"]],["LCAN","Tejas Naval","MRG",15.6,"Tejas Naval",13.7,13.9,"S",["F102A","F106","LCA","M2000","M2000D","M2000E","MR3","MR3E"]],["SU9","Su-9","MIG2F",14.4,"Su-9",16.7,-13.8,"S",["F100D","F5EE","J7E","J7P","MIG21C"]],["F18T","F/A-18 BlueAng","F18T",19.4,"F/A-18 Blue Angels",17.07,13.6,"",[]],["F86K","F-86K","F86",10.8,"F-86K",12.47,-13.4,"S",["F84F","F86D","F86F","G91","J6","MIG15BIS","MIG17F","MIG19","MIG19P","MYST4"]],["F94","F-94B","BAST",10.6,"F-94B",12.2,-13.1,"S",["F80","F9F","STRK"]],["KA25","KA-25T","HORMNE",13.7,"Ka-25T",15.74,-13.0,"H",[]],["MI17","Mi-8T","HIP",22.0,"Mi-8T",25.24,-12.8,"H",[]],["TIGRE","Tiger","TIG",13.8,"Tiger",15.8,-12.7,"HS",["WZ10"]],["A37","A-37B","A37",9.7,"A-37B",8.62,12.5,"S",["F2H2","F89J","ZEPH"]],["LAVI","Lavi","F31E",12.8,"Lavi",14.57,-12.1,"",["F31"]],["F86D","F-86D","F86",10.8,"F-86D",12.27,-12.0,"S",["F84F","F86F","F86K","G91","J6","MIG15BIS","MIG17F","MIG19","MIG19P","MYST4"]],["RF101C","RF-101C","RF1",18.6,"RF-101C",21.1,-11.8,"",["BUC","F101B"]],["P8","P-8A","A310",44.0,"P-8A",39.47,11.5,"S",["A310"]],["C5","C-5B","C5",66.7,"C-5B",75.31,-11.4,"",["AN124"]],["SH60","SH-60F","SH60",17.5,"SH-60F",19.75,-11.4,"H",[]],["IL38MAYA","Il-38","P3C",35.1,"Il-38",39.6,-11.4,"S",["EC121","IL18","P3"]],["MIG27","MiG-27M","MI27M",15.2,"MiG-27M",17.07,-11.0,"",["MIG23","MIG23M"]],["UH60","UH-60","UH60",17.6,"UH-60",19.76,-10.9,"H",[]],["UH1","UH-1D","UH1",15.5,"UH-1D",17.4,-10.9,"HS",["CMCHE","GAZV","LYNX","UH1B"]],["F9F","F9F-5","F9F5",10.6,"F9F-5 Panther",11.84,-10.5,"S",["F80","F94","STRK"]],["A10","A-10A","A1G",14.6,"A-10A",16.26,-10.2,"",["A10C","A10E"]],["A10C","A-10C","A1G",14.6,"A-10C",16.26,-10.2,"",["A10","A10E"]],["A10E","A-10A","A10",14.6,"A-10A",16.26,-10.2,"",["A10","A10C"]],["IL96","Il-96","IL96",61.0,"Il-96-300",55.35,10.2,"S",["A340"]],["YAK38","Yak-38M","YA38",18.0,"Yak-38M",16.37,10.0,"S",["MTF1","RA5","SU37"]],["E2000","Typhoon","E20",14.4,"Eurofighter",15.96,-9.8,"S",["MIG392"]],["C17","C-17A","C1G",48.0,"C-17A",53.04,-9.5,"",[]],["F101B","F-101B","BUC",18.6,"F-101B",20.55,-9.5,"",["BUC","RF101C"]],["CMCHE2","RAH-66A","RAH",15.6,"RAH-66",14.28,9.2,"",[]],["MIG23","MiG-23ML","MIG23",15.2,"MiG-23ML",16.7,-9.0,"",["MIG23M","MIG27"]],["MIG23M","MiG-23BN","MIG23",15.2,"MiG-23BN",16.7,-9.0,"",["MIG23","MIG27"]],["SFR","SA 321G","SFR",21.0,"SA 321 Super Frelon",23.03,-8.8,"HS",["CH53","HH3"]],["SFRV","SA 321Ja","SFRV",21.0,"SA 321Ja",23.03,-8.8,"HS",["CH53E","MH53"]],["SU34","Su-34","SU34",21.3,"Su-34",23.34,-8.7,"",["SU34E"]],["SU34E","Su-34","SU34",21.3,"Su-34",23.34,-8.7,"",["SU34"]],["TU142","Tu-142M","TU95",45.2,"Tu-142M",49.5,-8.7,"~S",["H6","TU16","TU16C","TU95","TU95D"]],["M2000","M2000-5","M2C",15.6,"Mirage 2000-5",14.36,8.6,"S",["F102A","F106","LCA","LCAN","M2000D","M2000E","MR3","MR3E"]],["M2000E","M2000E","M2C",15.6,"Mirage 2000E",14.36,8.6,"S",["F102A","F106","LCA","LCAN","M2000","M2000D","MR3","MR3E"]],["MIG21C","MiG-21F","MIG2F",14.4,"MiG-21",15.76,-8.6,"",["F100D","F5EE","J7E","J7P","SU9"]],["M25R","MiG-25RB","MIG25",23.4,"MiG-25RB",21.55,8.6,"",["M25"]],["F23","F-23A","F22N",18.9,"YF-23A",20.6,-8.3,"",[]],["TU26","Tu-22M","TU26",39.0,"Tu-22M3",42.46,-8.1,"",[]],["SU7","Su-7BMK","SU7",18.1,"Su-7BMK",16.8,7.7,"S",["SU17","SU22F","SU22K"]],["B2","B-2A","B2",19.4,"B-2A",21.0,-7.6,"",["TR3"]],["REDA","Red Arrow","BARA",12.0,"Hawk T1 (Red Arrows)",11.17,7.4,"",["G4","HWK","L39"]],["SU24","Su-24M","SU2D",21.0,"Su-24M",22.67,-7.4,"",[]],["A50G","FA-50","AIDC",14.1,"FA-50",13.14,7.3,"S",["CKUO","CKUO2","SU21"]],["M2000D","M2000D","M2D",15.6,"Mirage 2000D",14.55,7.2,"S",["F102A","F106","LCA","LCAN","M2000","M2000E","MR3","MR3E"]],["F8F","F8F","ALZ",8.0,"F8F Bearcat",8.61,-7.1,"S",["A1","ALIZE","F84E"]],["F9F6","F9F-6","DEM",11.8,"F9F-6 Cougar",12.67,-6.9,"S",["ENT","HUNTER","SPE"]],["TORADV","Tornado F.Mk 3","ADV",17.4,"Tornado F.3",18.68,-6.9,"S",["TOR4"]],["MIG15BIS","MiG-15bis","M15",10.8,"MiG-15bis",10.11,6.8,"S",["F84F","F86D","F86F","F86K","G91","J6","MIG17F","MIG19","MIG19P","MYST4"]],["F5ED","F-5E","F5EE",13.5,"F-5E",14.45,-6.6,"",[]],["B1A","B-1A","B1",42.8,"B-1A",45.8,-6.6,"",["B1"]],["DRNR3","Darkstar","DARK",4.3,"RQ-3 DarkStar",4.6,-6.5,"",[]],["B26","B-26K","A26IN",16.6,"B-26K",15.62,6.3,"S",["IL28","P2","S2","S3"]],["ATL","Br.1150","ATL",29.8,"Br.1150 Atlantic",31.75,-6.1,"S",["AC47","LI2","NIMROD2"]],["F15","F-15C","F15",20.6,"F-15",19.43,6.0,"",["F15H","F15J","F15M"]],["F15H","F-15C","F15",20.6,"F-15",19.43,6.0,"",["F15","F15J","F15M"]],["F15J","F-15A","F15",20.6,"F-15",19.43,6.0,"",["F15","F15H","F15M"]],["F15M","F-15C","F15",20.6,"F-15",19.43,6.0,"",["F15","F15H","F15J"]],["F4M","F-4M","F4J",18.6,"F-4M (FGR.2)",17.55,6.0,"",["F4","F4B","F4E","F4EE","F4EV","F4F","F4J","F4X"]],["ASTOVLE","F/A-18E","F18E",19.4,"F/A-18E",18.31,6.0,"",["F18E"]],["F18E","F/A-18E","F18E",19.4,"F/A-18E",18.31,6.0,"",["ASTOVLE"]],["F18F","F/A-18F","F18F",19.4,"F/A-18F",18.31,6.0,"",[]],["F18G","EA-18G","F18G",19.4,"EA-18G",18.31,6.0,"",[]],["F18U","F/A-18F","F18U",19.4,"F/A-18F",18.31,6.0,"",[]],["IL28","Il-28","IL28B",16.6,"Il-28",17.65,-5.9,"S",["B26","P2","S2","S3"]],["F117","F-117A","F117",18.9,"F-117A",20.09,-5.9,"",[]],["EF111","EF-111A","E111",21.8,"EF-111A",23.16,-5.9,"",["F111","F111C"]],["AN12","An-12","AN12A",31.2,"An-12",33.1,-5.7,"S",["AC130","C130","KC130","MC130","MC130X"]],["A310","A310","A310",44.0,"Airbus A310",46.66,-5.7,"S",["P8"]],["KA50","Ka-52","HOKUT",15.1,"Ka-52",16.0,-5.6,"H",["KA50A"]],["KA50A","Ka-50","HOKUT",15.1,"Ka-50",16.0,-5.6,"H",["KA50"]],["HH3","HH-3E","SFR",21.0,"HH-3E",22.25,-5.6,"HS",["CH53","SFR"]],["F18F2","F/A-18F","F18",17.3,"F/A-18F",18.31,-5.5,"",["F18"]],["F100D","F-100D","MIG21",14.4,"F-100D",15.24,-5.5,"",["F5EE","J7E","J7P","MIG21C","SU9"]],["F86F","F-86F","F86",10.8,"F-86F",11.43,-5.5,"S",["F84F","F86D","F86K","G91","J6","MIG15BIS","MIG17F","MIG19","MIG19P","MYST4"]],["E2","E-2C","E2C",16.6,"E-2C",17.54,-5.4,"",[]],["TU221","Tu-22K","TU22",39.4,"Tu-22K",41.6,-5.3,"",[]],["F31V","F-2A","MTF2",14.7,"F-2A",15.52,-5.3,"",["F31F"]],["HAR3","Harrier GR.Mk 3","SEAJ",15.0,"Harrier GR.3",14.27,5.1,"",["SEAHAR","SEAHAR1"]],["ASTOVLF","F-35B","F35A",16.4,"F-35B",15.61,5.1,"",["ASTOVL","ASTOVLV","F22N"]],["G91","G91R","F86",10.8,"G.91R",10.3,4.9,"S",["F84F","F86D","F86F","F86K","J6","MIG15BIS","MIG17F","MIG19","MIG19P","MYST4"]],["SU22F","Su-22M2","S17",18.1,"Su-22M2",19.02,-4.8,"S",["SU17","SU22K","SU7"]],["SU22K","Su-22M4","S17",18.1,"Su-22M4",19.02,-4.8,"S",["SU17","SU22F","SU7"]],["AC130","AC-130H","AC130",31.2,"AC-130H",29.79,4.7,"S",["AN12","C130","KC130","MC130","MC130X"]],["C130","C-130","AN12A",31.2,"C-130H",29.79,4.7,"S",["AC130","AN12","KC130","MC130","MC130X"]],["KC130","KC-130","KC130",31.2,"KC-130",29.79,4.7,"S",["AC130","AN12","C130","MC130","MC130X"]],["F4B","F-4B","F4J",18.6,"F-4B",17.76,4.7,"",["F4","F4E","F4EE","F4EV","F4F","F4J","F4M","F4X"]],["F4J","F-4J","F4J",18.6,"F-4J",17.76,4.7,"",["F4","F4B","F4E","F4EE","F4EV","F4F","F4M","F4X"]],["F4X","F-4J","F4X",18.6,"F-4J",17.76,4.7,"",["F4","F4B","F4E","F4EE","F4EV","F4F","F4J","F4M"]],["ASTOVL","F-35A","F35A",16.4,"F-35A",15.67,4.7,"",["ASTOVLF","ASTOVLV","F22N"]],["ASTOVLV","F-35A","F35A",16.4,"F-35A",15.67,4.7,"",["ASTOVL","ASTOVLF","F22N"]],["AN74","An-72P","AN74",26.8,"An-72/74",28.07,-4.5,"",[]],["F22N","F-35C","F35A",16.4,"F-35C",15.7,4.5,"",["ASTOVL","ASTOVLF","ASTOVLV"]],["HAR7","Harrier GR.Mk 7","AV8",15.0,"Harrier GR.7",14.36,4.5,"",["AV8"]],["AH1S","AH-1S","AH1",16.9,"AH-1S",16.18,4.4,"H",["AH1"]],["AH1","AH-1W","COB",16.9,"AH-1W",17.68,-4.4,"H",["AH1S"]],["F16X","F-16A","FSX",14.4,"F-16A",15.06,-4.4,"",[]],["A340","A340","A340",61.0,"Airbus A340-300",63.69,-4.2,"S",["IL96"]],["SHUTTLE","Shuttle","SHUTTLE",38.8,"Space Shuttle orbiter",37.24,4.2,"",[]],["MIG21","MiG-21MF","M21J",15.1,"MiG-21",15.76,-4.2,"",["MIG2193","MIG21B","MIG21F","MIG21LA","MIG21LC"]],["MIG2193","MiG-21UPG","M21J",15.1,"MiG-21",15.76,-4.2,"",["MIG21","MIG21B","MIG21F","MIG21LA","MIG21LC"]],["MIG21B","MiG-21bis","M21F",15.1,"MiG-21",15.76,-4.2,"",["MIG21","MIG2193","MIG21F","MIG21LA","MIG21LC"]],["MIG21F","MiG-21PF","M21F",15.1,"MiG-21",15.76,-4.2,"",["MIG21","MIG2193","MIG21B","MIG21LA","MIG21LC"]],["MIG21LA","MiG-21LA","M21J",15.1,"MiG-21",15.76,-4.2,"",["MIG21","MIG2193","MIG21B","MIG21F","MIG21LC"]],["MIG21LC","MiG-21LC","M21F",15.1,"MiG-21",15.76,-4.2,"",["MIG21","MIG2193","MIG21B","MIG21F","MIG21LA"]],["MIG17F","MiG-17","M17",10.8,"MiG-17",11.26,-4.1,"S",["F84F","F86D","F86F","F86K","G91","J6","MIG15BIS","MIG19","MIG19P","MYST4"]],["TOR4","Tornado GR.4","ADV",17.4,"Tornado GR.4",16.72,4.1,"S",["TORADV"]],["AMX","A-1","MFG",12.7,"AMX (A-1)",13.23,-4.0,"S",["FC1","GNAT","M5","MF1"]],["SU35O","Su-27M","SU35B",21.3,"Su-27M (Su-35)",22.18,-4.0,"",["SU27X","SU30","SU33"]],["UH1B","UH-1B","UH1",15.5,"UH-1B",16.13,-3.9,"HS",["CMCHE","GAZV","LYNX","UH1"]],["OH6","OH-6A","GAZ",9.6,"OH-6A",9.24,3.9,"HS",["GAZ","MD500"]],["B1","B-1B","B1",42.8,"B-1B",44.5,-3.8,"",["B1A"]],["MR3","Mirage IIIE","MR4",15.6,"Mirage IIIE",15.03,3.8,"S",["F102A","F106","LCA","LCAN","M2000","M2000D","M2000E","MR3E"]],["BUC","Buccaneer","BUD",18.6,"Buccaneer S.2",19.33,-3.8,"",["F101B","RF101C"]],["AN124","An-124","C6",66.7,"An-124",69.1,-3.5,"",["C5"]],["SU17","Su-17M","S17",18.1,"Su-17M",18.75,-3.5,"S",["SU22F","SU22K","SU7"]],["SEAHAR","Sea Harrier","SEAI",15.0,"Sea Harrier",14.5,3.4,"",["HAR3","SEAHAR1"]],["SEAHAR1","Sea Harrier","SEAH",15.0,"Sea Harrier",14.5,3.4,"",["HAR3","SEAHAR"]],["SU25","Su-25","SU2G",15.0,"Su-25",15.53,-3.4,"",["SU39"]],["F5EE","F-7M","MIG2F",14.4,"F-7M",14.89,-3.3,"S",["F100D","J7E","J7P","MIG21C","SU9"]],["J7E","J-7E","J7FBD",14.4,"J-7E",14.89,-3.3,"S",["F100D","F5EE","J7P","MIG21C","SU9"]],["J7P","F-7MP","MIG2F",14.4,"F-7MP",14.89,-3.3,"S",["F100D","F5EE","J7E","MIG21C","SU9"]],["STRK","BAC.167","BAST",10.6,"BAC.167 Strikemaster",10.27,3.2,"S",["F80","F94","F9F"]],["F4","F-4G","F4G",18.6,"F-4G",19.2,-3.1,"",["F4B","F4E","F4EE","F4EV","F4F","F4J","F4M","F4X"]],["F4E","F-4E","F4G",18.6,"F-4E",19.2,-3.1,"",["F4","F4B","F4EE","F4EV","F4F","F4J","F4M","F4X"]],["F4EE","F-4E","F4D",18.6,"F-4E",19.2,-3.1,"",["F4","F4B","F4E","F4EV","F4F","F4J","F4M","F4X"]],["F4EV","F-4E","F4B",18.6,"F-4E",19.2,-3.1,"",["F4","F4B","F4E","F4EE","F4F","F4J","F4M","F4X"]],["F4F","F-4F","F4J",18.6,"F-4F",19.2,-3.1,"",["F4","F4B","F4E","F4EE","F4EV","F4J","F4M","F4X"]],["F31","X-31A","F31W",12.8,"X-31A",13.21,-3.1,"S",["LAVI"]],["AV8","AV-8B +","AV8",15.0,"AV-8B Harrier II Plus",14.55,3.1,"",["HAR7"]],["MIG29","MiG-29","MIG29",16.8,"MiG-29",17.32,-3.0,"",["MIG29K","MIG29M","MIG35"]],["MIG29M","MiG-29SMT","MIG29",16.8,"MiG-29SMT",17.32,-3.0,"",["MIG29","MIG29K","MIG35"]],["MIG35","MiG-35","MIG29",16.8,"MiG-35",17.32,-3.0,"",["MIG29","MIG29K","MIG29M"]],["IL76","A-50","IL76",45.2,"A-50",46.59,-3.0,"",[]],["A6","A-6E","A6",16.2,"A-6E",16.69,-2.9,"",["A6V"]],["A6V","A-6A","A8",16.2,"A-6A",16.69,-2.9,"",["A6"]],["SU27","Su-27","SU27F",21.3,"Su-27",21.94,-2.9,"",["SU35","SU35B"]],["SU27V","J-11","SU27G",21.3,"J-11",21.94,-2.9,"",["SU27W","SU30K"]],["SU27W","J-11B","SU27G",21.3,"J-11B",21.94,-2.9,"",["SU27V","SU30K"]],["SU27X","J-15","SU35C",21.3,"J-15",21.94,-2.9,"",["SU30","SU33","SU35O"]],["SU30","Su-30MKI","SU35G",21.3,"Su-30MKI",21.94,-2.9,"",["SU27X","SU33","SU35O"]],["SU30K","Su-30MKK","SU27G",21.3,"Su-30MKK",21.94,-2.9,"",["SU27V","SU27W"]],["SU35B","Su-27SM","SU27F",21.3,"Su-27SM",21.94,-2.9,"",["SU27","SU35"]],["MIG29K","MiG-29K","MIG29",16.8,"MiG-29K",17.3,-2.9,"",["MIG29","MIG29M","MIG35"]],["HWK","Hawk 100","BAHA",12.0,"Hawk 100",11.68,2.7,"",["G4","L39","REDA"]],["SU35","Su-35S","SU27F",21.3,"Su-35S",21.9,-2.7,"",["SU27","SU35B"]],["MC130","MC-130H","AN12A",31.2,"MC-130H",30.37,2.7,"",["AC130","AN12","C130","KC130","MC130X"]],["MC130X","YMC-130H","AN12A",31.2,"MC-130H",30.37,2.7,"",["AC130","AN12","C130","KC130","MC130"]],["F15E","F-15E","F15E",18.9,"F-15",19.43,-2.7,"",["F15E2","F15I","F15SE"]],["F15E2","F-15E","F15E",18.9,"F-15",19.43,-2.7,"",["F15E","F15I","F15SE"]],["F15I","F-15I","F15I",18.9,"F-15",19.43,-2.7,"",["F15E","F15E2","F15SE"]],["F15SE","F-15SE","F15E",18.9,"F-15",19.43,-2.7,"",["F15E","F15E2","F15I"]],["F111","F-111F","F111",21.8,"F-111F",22.4,-2.7,"",["EF111","F111C"]],["F111C","F-111C","F111",21.8,"F-111C",22.4,-2.7,"",["EF111","F111"]],["B52D","B-52D","B52",49.0,"B-52D",47.73,2.7,"",["B52","EB52"]],["E3","E-3C","AWACS",45.4,"E-3C",46.61,-2.6,"",[]],["WZ10","WZ-10","TIG",13.8,"WZ-10",14.15,-2.5,"HS",["TIGRE"]],["RAFALE","Rafale","RAFH",14.9,"Rafale",15.27,-2.4,"",["RAFALEE","RAFALEF"]],["RAFALEE","Rafale","RAFG",14.9,"Rafale",15.27,-2.4,"",["RAFALE","RAFALEF"]],["RAFALEF","Rafale","RAFH",14.9,"Rafale",15.27,-2.4,"",["RAFALE","RAFALEE"]],["F16","F-16A","F16",14.7,"F-16A",15.06,-2.4,"",["F16C","F16E","F16F"]],["F16C","F-16CJ","F16",14.7,"F-16CJ",15.06,-2.4,"",["F16","F16E","F16F"]],["F16E","F-16C","F16",14.7,"F-16C",15.06,-2.4,"",["F16","F16C","F16F"]],["F16F","F-16C","F16",14.7,"F-16C",15.06,-2.4,"",["F16","F16C","F16E"]],["F16G","F-16A","F16E",14.7,"F-16A",15.06,-2.4,"",["F16U","F31E"]],["F16U","F-16I","F16E",14.7,"F-16I",15.06,-2.4,"",["F16G","F31E"]],["F31E","F-16D","F16E",14.7,"F-16D",15.06,-2.4,"",["F16G","F16U"]],["F31F","F-16C","F16F",14.7,"F-16C",15.06,-2.4,"",["F31V"]],["A4M","A-4M","A4",12.0,"A-4M",12.29,-2.4,"",["A4E"]],["Q5","Q-5 II","Q5",15.3,"Q-5II",15.65,-2.2,"",[]],["MD500","500MG","GAZ",9.6,"MD 500",9.39,2.2,"HS",["GAZ","OH6"]],["IL18","IL-18V","I18",35.1,"Il-18V",35.9,-2.2,"S",["EC121","IL38MAYA","P3"]],["F29","X-29A","F29",16.8,"X-29A",16.44,2.2,"S",["S37"]],["M50","Mirage 50","KFIR",15.9,"Mirage 50",15.56,2.2,"",["CHEE","KFIR"]],["E8","E-8C","JSTRT",45.6,"E-8C",46.61,-2.2,"",[]],["TU95","Tu-95K-22","TU95",45.2,"Tu-95K-22",46.2,-2.2,"S",["H6","TU142","TU16","TU16C","TU95D"]],["TU95D","Tu-95RT","TU95",45.2,"Tu-95RT",46.2,-2.2,"S",["H6","TU142","TU16","TU16C","TU95"]],["MIG31","MiG-31BS","MIG32",22.2,"MiG-31",22.69,-2.2,"",["MIG31B","MIG31M"]],["MIG31B","MiG-31BM","MIG32",22.2,"MiG-31BM",22.69,-2.2,"",["MIG31","MIG31M"]],["MIG31M","MiG-31M","MIG32",22.2,"MiG-31M",22.69,-2.2,"",["MIG31","MIG31B"]],["SU39","Su-25T","SU2G",15.0,"Su-25T",15.33,-2.2,"",["SU25"]],["ALPH","Alpha Jet","ALPHB",12.0,"Alpha Jet",11.75,2.1,"",[]],["GRIPEN","JAS 39C","GRI",13.8,"JAS 39C",14.1,-2.1,"",[]],["S3","S-3B","S3VIK",16.6,"S-3B",16.26,2.1,"S",["B26","IL28","P2","S2"]],["F8EFN","F-8E(FN)","F8",16.2,"F-8E(FN)",16.53,-2.0,"",["F8J"]],["F8J","F-8E","F8",16.2,"F-8E",16.53,-2.0,"",["F8EFN"]],["YAK141","Yak-41M","Y141",18.0,"Yak-141",18.36,-2.0,"",[]],["AH64","AH-64A","APL",17.4,"AH-64A",17.73,-1.9,"HS",["AH64D","MI28"]],["AH64D","AH-64D","APA",17.4,"AH-64D",17.73,-1.9,"HS",["AH64","MI28"]],["A4E","A-4E","A4",12.0,"A-4E",12.22,-1.8,"",["A4M"]],["YAK9","Yak-9","F51",8.4,"Yak-9",8.55,-1.8,"S",["F260","F51","IL10"]],["LYNX","Lynx","LYN",15.5,"Lynx",15.24,1.7,"HS",["CMCHE","GAZV","UH1","UH1B"]],["TOR","Tornado IDS","TOR",17.0,"Tornado IDS",16.72,1.7,"",["TORECR"]],["TORECR","Tornado ECR","TOR",17.0,"Tornado ECR",16.72,1.7,"",["TOR"]],["MI24","Mi-24V","HINE",21.7,"Mi-24V",21.35,1.6,"H",[]],["JAG","Jaguar","JAG",17.1,"Jaguar",16.83,1.6,"S",["CF105","J22","JAGS","TSR2"]],["JAGS","Jaguar","JAG",17.1,"Jaguar",16.83,1.6,"S",["CF105","J22","JAG","TSR2"]],["CHEE","Cheetah C","KFIR",15.9,"Cheetah C",15.65,1.6,"~",["KFIR","M50"]],["KFIR","Kfir C7","KFIR",15.9,"Kfir C7",15.65,1.6,"",["CHEE","M50"]],["F5A","F-5A","F5EV",14.6,"F-5A",14.38,1.5,"",["F5E"]],["AF1","Air Force One","AFO",69.6,"VC-25A",70.66,-1.5,"",[]],["B747","B747","B747",69.6,"Boeing 747-400",70.66,-1.5,"",[]],["P3","P-3C","P3C",35.1,"P-3C",35.61,-1.4,"S",["EC121","IL18","IL38MAYA"]],["F18","F/A-18D","F18",17.3,"F/A-18D",17.07,1.3,"",["F18F2"]],["F18A","F/A-18A","F18C",17.3,"F/A-18A",17.07,1.3,"",["F18C"]],["F18C","F/A-18C","F18C",17.3,"F/A-18C",17.07,1.3,"",["F18A"]],["EA6","EA-6B","A6B",18.0,"EA-6B",18.24,-1.3,"",[]],["B707","B707","B707",46.0,"Boeing 707-320",46.61,-1.3,"",[]],["G4","G-4 Super Galeb","BAHA",12.0,"G-4 Super Galeb",11.86,1.2,"",["HWK","L39","REDA"]],["F104S","F-104S","F104",16.5,"F-104S",16.69,-1.1,"",["F104","F104G"]],["TU160","Tu-160","TU160",53.5,"Tu-160",54.1,-1.1,"",[]],["L39","L-39","BAHA",12.0,"L-39",12.13,-1.1,"",["G4","HWK","REDA"]],["F5E","F-5E","F5EV",14.6,"F-5E",14.45,1.0,"",["F5A"]],["B52","B-52H","B5G",49.0,"B-52H",48.5,1.0,"",["B52D","EB52"]],["EB52","EB-52I","B5G",49.0,"B-52H airframe",48.5,1.0,"~",["B52","B52D"]],["F104","F-104A","F10A",16.5,"F-104A",16.66,-1.0,"",["F104G","F104S"]],["F104G","F-104G","F10D",16.5,"F-104G",16.66,-1.0,"",["F104","F104S"]],["EC121","EC-121D","P3C",35.1,"EC-121D",35.41,-0.9,"S",["IL18","IL38MAYA","P3"]],["F80","F-80C","BAST",10.6,"F-80C",10.51,0.9,"S",["F94","F9F","STRK"]],["KC135","KC-135","KC135",41.2,"KC-135",41.53,-0.8,"",[]],["MTF1","F-1","MIF1",18.0,"Mitsubishi F-1",17.86,0.8,"S",["RA5","SU37","YAK38"]],["CKUO","F-CK-1B","AIDC",14.1,"F-CK-1",14.21,-0.8,"S",["A50G","CKUO2","SU21"]],["CKUO2","F-CK-1D","AIDC",14.1,"F-CK-1",14.21,-0.8,"S",["A50G","CKUO","SU21"]],["KC10","KC-10","KC10",55.0,"KC-10A",55.35,-0.6,"",[]],["VIG","JA 37","VIG",16.5,"JA 37 Viggen",16.4,0.6,"",["VIGAJ"]],["VIGAJ","AJ 37","VIG",16.5,"AJ 37 Viggen",16.4,0.6,"",["VIG"]],["U2","U-2R","U2DR",19.3,"U-2R",19.2,0.5,"",[]],["SU33","Su-33","SU35C",21.3,"Su-33",21.19,0.5,"",["SU27X","SU30","SU35O"]],["SR71","SR-71","SR71",32.6,"SR-71",32.74,-0.4,"",[]],["A7","A-7E","A7",14.0,"A-7E",14.06,-0.4,"S",["A7D","A7V","LIGHTN"]],["A7D","A-7D","A7",14.0,"A-7D",14.06,-0.4,"S",["A7","A7V","LIGHTN"]],["A7V","A-7A","A7",14.0,"A-7A",14.06,-0.4,"S",["A7","A7D","LIGHTN"]],["DRAK","J 35F Draken","DRAK",15.3,"J 35F Draken",15.35,-0.3,"",[]],["MR3E","Mirage 5","MR5",15.6,"Mirage 5",15.55,0.3,"S",["F102A","F106","LCA","LCAN","M2000","M2000D","M2000E","MR3"]],["F22","F-22A","ATF",18.9,"F-22A",18.92,-0.1,"",["F222"]],["F222","F-22A","ATF",18.9,"F-22A",18.92,-0.1,"",["F22"]],["F14","F-14A","F14",19.1,"F-14A",19.1,0.0,"",["F14B","F14D","F14I","F14W","F14X"]],["F14B","F-14B","F14B",19.1,"F-14B",19.1,0.0,"",["F14","F14D","F14I","F14W","F14X"]],["F14D","F-14D","F14",19.1,"F-14D",19.1,0.0,"",["F14","F14B","F14I","F14W","F14X"]],["F14I","F-14A","FIR",19.1,"F-14A",19.1,0.0,"",["F14","F14B","F14D","F14W","F14X"]],["F14J","F-14 JR","F14J",19.1,"F-14A",19.1,0.0,"",["F14S"]],["F14S","F-14 VF33","F14S",19.1,"F-14A",19.1,0.0,"",["F14J"]],["F14W","F-14A VF1","F14W",19.1,"F-14A",19.1,0.0,"",["F14","F14B","F14D","F14I","F14X"]],["F14X","F-14A","FBC",19.1,"F-14A",19.1,0.0,"",["F14","F14B","F14D","F14I","F14W"]],["T50","Su-50","PAKFA",20.1,"T-50 (Su-57)",20.1,0.0,"",["T50I"]],["T50I","Su-57","PAKFA",20.1,"Su-57",20.1,0.0,"",["T50"]]],"unk":[["AURORA","Aurora","AUR",25.5,"fictional"],["TR3","TR-3A","B2",19.4,"fictional"],["BLIMP","Blimp","BLI",39.0,"blimp"],["BLIMP2","Decoy Blimp","BLI",39.0,"blimp"],["DRND1","Decoy Drone","DD1",8.2,"decoy"],["DRND2","Decoy Drone","DD2",8.7,"decoy"],["DRNR2","Drone","DE2",5.3,"drone"],["ZEPH","Zephyr","F89",9.7,"unknown"]]};
+</script>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁", "Aircraft Size Check": "飛機大小檢查", "Release #17 · Nov 29, 2026": "發布 #17 · 2026 年 11 月 29 日",
+  "Search aircraft, PT or SH": "搜尋機名、PT 或 SH", "All": "全部", "Over ±25%": "超過 ±25%", "Within ±5%": "±5% 以內", "Borrowed shape": "借用外形", "Helicopters": "直升機",
+  "Aircraft": "飛機", "FA length": "FA 長度", "Real aircraft": "真實機型", "Real length": "真實長度", "Error": "誤差", "Notes": "備註",
+  "Side by side": "並排", "Overlay": "重疊", "Top": "上視", "Side": "側視", "F-14 for scale": "放 F-14 對照", "1 m grid": "1 m 格線", "Drag to rotate · wheel to zoom": "拖曳旋轉 · 滾輪縮放", "Close": "關閉" });
+const $ = id => document.getElementById(id), L = (e, z) => FAI18N.L(e, z);
+const ROWS = DATA.rows.map((r, i) => ({ pt: r[0], name: r[1], sh: r[2], fa: r[3], typ: r[4], real: r[5], err: r[6], fl: r[7], share: r[8] }));
+ROWS.forEach((r, i) => r.i = i + 1);
+const UNK = DATA.unk.map(r => ({ pt: r[0], name: r[1], sh: r[2], fa: r[3], why: r[4] }));
+const WHY = { fictional: ["Fictional aircraft", "虛構機"], blimp: ["Blimp, no specific type", "飛艇，沒有特定機型"], decoy: ["Decoy drone", "誘餌無人機"], drone: ["Generic drone", "通用無人機"], unknown: ["Unknown type", "機型不明"] };
+let sortK = "err", sortUp = false, filt = "all";
+
+function stats(){
+  const e = ROWS.map(r => Math.abs(r.err)).sort((a, b) => a - b), n = e.length;
+  const card = (v, en, zh) => `<div class="stat"><b>${v}</b><span>${L(en, zh)}</span></div>`;
+  $("stats").innerHTML = card(n, "aircraft compared", "架比對") + card(e[n >> 1].toFixed(1) + "%", "median error", "誤差中位數") +
+    card(e.filter(x => x <= 5).length, "within ±5%", "架在 ±5% 以內") + card(e.filter(x => x <= 10).length, "within ±10%", "架在 ±10% 以內") +
+    card(e.filter(x => x > 25).length, "over ±25%", "架超過 ±25%");
+}
+const errCol = e => Math.abs(e) <= 5 ? "var(--ok)" : Math.abs(e) <= 15 ? "var(--accent)" : e > 0 ? "var(--bad)" : "#6f9dff";
+function noteHTML(r){
+  let s = "";
+  if (r.fl.includes("S")) s += `<span class="tag s" title="${L("Shares its shape with: ", "跟這些共用外形：") + r.share.join(", ")}">${L("borrowed shape", "借用外形")}</span>`;
+  if (r.fl.includes("H")) s += `<span class="tag" title="${L("Compared with the overall length, rotors turning", "跟旋翼轉動時的全長比較")}">H</span>`;
+  if (r.fl.includes("~")) s += `<span class="tag" title="${L("Real length is an estimate", "真實長度是估計值")}">≈</span>`;
+  if (r.share.length && !r.fl.includes("S")) s += `<span class="tag" title="${r.share.join(", ")}">${L("same shape as ", "同外形：") + r.share.slice(0, 2).join(", ") + (r.share.length > 2 ? "…" : "")}</span>`;
+  return s;
+}
+function table(){
+  const q = $("q").value.trim().toLowerCase();
+  let rs = ROWS.filter(r => (!q || [r.name, r.pt, r.sh, r.typ].some(s => s.toLowerCase().includes(q))) &&
+    (filt === "all" || (filt === "big" ? Math.abs(r.err) > 25 : filt === "ok" ? Math.abs(r.err) <= 5 : r.fl.includes(filt))));
+  const key = r => sortK === "err" ? Math.abs(r.err) : sortK === "note" ? r.fl : r[sortK];
+  rs.sort((a, b) => { const x = key(a), y = key(b); const c = typeof x === "number" ? x - y : String(x).localeCompare(String(y)); return (sortUp ? c : -c) || a.i - b.i; });
+  $("tb").innerHTML = rs.map(r => {
+    const w = Math.min(50, Math.abs(r.err) / 2), left = r.err >= 0 ? 50 : 50 - w;
+    return `<tr><td class="n">${r.i}</td><td><b>${r.name}</b></td><td>${r.pt}</td><td>${r.sh}.SH</td><td class="n">${r.fa.toFixed(1)} m</td><td>${r.typ}</td><td class="n">${r.real} m</td>` +
+      `<td class="err" style="color:${errCol(r.err)}">${(r.err > 0 ? "+" : "") + r.err.toFixed(1)}%<span class="bar"><i style="left:${left}%;width:${w}%;background:${errCol(r.err)}"></i></span></td>` +
+      `<td>${noteHTML(r)}</td><td><button class="b3d" data-pt="${r.pt}">3D</button></td></tr>`;
+  }).join("");
+  $("cnt").textContent = L(`${rs.length} of ${ROWS.length}`, `${rs.length} / ${ROWS.length} 架`);
+  for (const th of document.querySelectorAll("thead th[data-k]")){ th.classList.toggle("s", th.dataset.k === sortK); th.classList.toggle("up", th.dataset.k === sortK && sortUp); }
+  $("tbu").innerHTML = UNK.map(u => `<tr><td><b>${u.name}</b></td><td>${u.pt}</td><td>${u.sh}.SH</td><td class="n">${u.fa.toFixed(1)} m</td><td>${L(...WHY[u.why])}</td><td><button class="b3d" data-u="${u.pt}">3D</button></td></tr>`).join("");
+}
+for (const th of document.querySelectorAll("thead th[data-k]")) th.onclick = () => { const k = th.dataset.k; if (sortK === k) sortUp = !sortUp; else { sortK = k; sortUp = !["err", "fa", "real"].includes(k); } table(); };
+$("q").oninput = table;
+for (const b of $("flt").children) b.onclick = () => { filt = b.dataset.f; for (const c of $("flt").children) c.classList.toggle("on", c === b); table(); };
+document.addEventListener("click", e => { const b = e.target.closest(".b3d"); if (!b) return;
+  const r = b.dataset.pt ? ROWS.find(x => x.pt === b.dataset.pt) : UNK.find(x => x.pt === b.dataset.u);
+  if (r && window.open3D) window.open3D(r); });
+$("langSlot").append(FAI18N.picker());
+FAI18N.onChange(() => { stats(); table(); if (window.relabel3D) window.relabel3D(); });
+stats(); table(); FAI18N.apply();
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const S = window.SHCore, $ = id => document.getElementById(id), L = (e, z) => FAI18N.L(e, z);
+const REMOTE = "https://raw.githubusercontent.com/kuoyichen/faoutput/main/";
+const UPM = 10;   // SH units (after the header scale) per metre: F14.SH is 191 long, the real F-14 19.10 m
+const cache = new Map();
+async function fetchAny(paths){
+  const urls = [];
+  if (/^https?:$/.test(location.protocol)) for (const p of paths) urls.push(new URL("../" + p, location.href).href);
+  for (const p of paths) urls.push(REMOTE + p);
+  for (const u of urls){ try { const r = await fetch(u); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch(e){} }
+  return null;
+}
+let pal = null;
+async function palette(){
+  if (pal) return pal;
+  const u8 = await fetchAny(["PIC/PALETTE.PAL"]);
+  pal = u8 ? S.palFromBytes(u8) : Uint8Array.from({ length: 768 }, (_, i) => (i / 3 | 0));
+  return pal;
+}
+// one shape -> { geo (metres, three axes), pic texture, size }
+async function loadShape(sh){
+  if (cache.has(sh)) return cache.get(sh);
+  const p = (async () => {
+    const u8 = await fetchAny(["SH/" + sh + ".SH", "SH/" + sh.toLowerCase() + ".SH"]);
+    if (!u8) throw new Error(L("could not download ", "無法下載 ") + sh + ".SH");
+    const M = S.parseModel(u8), P = S.polys(M, { scale: true, on: { _PLgearDown: 1 } }), pl = await palette();
+    let pic = null;
+    const pn = (M.texNames[0] || "_" + sh + ".PIC").toUpperCase();
+    const pu = await fetchAny(["PIC/" + pn, "PIC/" + pn.toLowerCase()]);
+    if (pu) try { pic = S.parsePIC(pu); } catch(e){}
+    const pos = [], uv = [], ci = [], nrm = [];
+    for (const f of P){
+      const q = f.pts.map(v => [-v[0] / UPM, v[2] / UPM, v[1] / UPM]);   // SH x right, y fwd, z up -> three X = -x, Y = up, Z = fwd
+      const a = new THREE.Vector3(...q[0]), b = new THREE.Vector3(...q[1]), c = new THREE.Vector3(...q[2]);
+      const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+      const tex = !!(f.uv && pic);
+      for (let k = 1; k < q.length - 1; k++) for (const j of [0, k, k + 1]){
+        pos.push(...q[j]); nrm.push(n.x, n.y, n.z);
+        uv.push(tex ? f.uv[j][0] : 0, tex ? f.uv[j][1] : 0); ci.push(f.col, tex ? 1 : 0);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
+    geo.setAttribute("puv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute("ci", new THREE.Float32BufferAttribute(ci, 2));
+    geo.computeBoundingBox();
+    const palTex = new THREE.DataTexture(Uint8Array.from({ length: 1024 }, (_, i) => i % 4 === 3 ? 255 : pl[(i >> 2) * 3 + i % 4]), 256, 1, THREE.RGBAFormat);
+    palTex.needsUpdate = true;
+    let picTex = null;
+    if (pic){ const d = new Uint8Array(pic.w * pic.h * 4); for (let i = 0; i < pic.px.length; i++) d[4 * i] = pic.px[i];
+      picTex = new THREE.DataTexture(d, pic.w, pic.h, THREE.RGBAFormat); picTex.needsUpdate = true; }
+    return { geo, palTex, picTex, pw: pic ? pic.w : 1, ph: pic ? pic.h : 1 };
+  })();
+  cache.set(sh, p); p.catch(() => cache.delete(sh));
+  return p;
+}
+const VS = `attribute vec2 puv; attribute vec2 ci; varying vec2 vUV; varying vec2 vC; varying vec3 vN;
+void main(){ vUV = puv; vC = ci; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const FS = `precision mediump float; varying vec2 vUV; varying vec2 vC; varying vec3 vN;
+uniform sampler2D uPic; uniform sampler2D uPal; uniform vec2 uSize; uniform float uHasPic; uniform vec3 uTint; uniform float uTintK;
+void main(){
+  float idx = vC.x;
+  if (vC.y > 0.5 && uHasPic > 0.5){
+    float t = floor(texture2D(uPic, (floor(vUV) + 0.5) / uSize).r * 255.0 + 0.5);
+    if (t > 254.5){ if (vC.x < 0.5) discard; } else idx = t;
+  }
+  vec3 c = texture2D(uPal, vec2((idx + 0.5) / 256.0, 0.5)).rgb;
+  float d = abs(dot(normalize(vN), normalize(vec3(0.35, 0.85, 0.4))));
+  c *= 0.5 + 0.6 * d;
+  gl_FragColor = vec4(mix(c, uTint, uTintK), 1.0);
+}`;
+function mat(s, tint, k){
+  return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide,
+    uniforms: { uPic: { value: s.picTex || s.palTex }, uPal: { value: s.palTex }, uSize: { value: new THREE.Vector2(s.pw, s.ph) }, uHasPic: { value: s.picTex ? 1 : 0 },
+      uTint: { value: new THREE.Color(tint || 0) }, uTintK: { value: k || 0 } } });
+}
+
+let R = null, scene, cam, ctl, cur = null, curR = null, layout = "side", view = "persp", disposeList = [];
+function init(){
+  if (R) return;
+  R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio));
+  $("cv3").prepend(R.domElement);
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0f13);
+  cam = new THREE.PerspectiveCamera(40, 1, 0.1, 5000);
+  ctl = new OrbitControls(cam, R.domElement); ctl.enableDamping = true;
+  new ResizeObserver(size).observe($("cv3"));
+  (function loop(){ requestAnimationFrame(loop); if ($("pop").classList.contains("on")){ ctl.update(); R.render(scene, cam); } })();
+}
+function size(){ const e = $("cv3"), w = e.clientWidth, h = e.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function label(text, color){
+  const c = document.createElement("canvas"), x = c.getContext("2d"), fs = 44; x.font = `700 ${fs}px system-ui, sans-serif`;
+  c.width = Math.ceil(x.measureText(text).width) + 30; c.height = fs + 22;
+  x.font = `700 ${fs}px system-ui, sans-serif`; x.fillStyle = "#000a"; x.beginPath(); x.roundRect(0, 0, c.width, c.height, 14); x.fill();
+  x.fillStyle = color; x.textBaseline = "middle"; x.fillText(text, 15, c.height / 2 + 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); sp.renderOrder = 10;
+  sp.userData.aspect = c.width / c.height; disposeList.push(t, sp.material); return sp;
+}
+function dimLine(z0, z1, x, y, color){   // nose-to-tail dimension line on the ground (three Z = forward)
+  const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, y, z0), new THREE.Vector3(x, y, z1),
+    new THREE.Vector3(x - 0.6, y, z0), new THREE.Vector3(x + 0.6, y, z0), new THREE.Vector3(x - 0.6, y, z1), new THREE.Vector3(x + 0.6, y, z1)]);
+  g.setIndex([0, 1, 2, 3, 4, 5]); const m = new THREE.LineBasicMaterial({ color }); disposeList.push(g, m);
+  return new THREE.LineSegments(g, m);
+}
+async function build(){
+  const r = curR, my = cur = {};
+  for (const o of [...scene.children]) scene.remove(o);
+  for (const d of disposeList) d.dispose(); disposeList = [];
+  $("msg3").textContent = L("Loading the shape…", "載入外形中…"); $("legend").innerHTML = "";
+  let s, f14 = null;
+  try { s = await loadShape(r.sh); if ($("ref").checked) f14 = await loadShape("F14"); }
+  catch(e){ if (cur === my) $("msg3").textContent = e.message; return; }
+  if (cur !== my) return;
+  $("msg3").textContent = "";
+  scene.add(new THREE.AmbientLight(0xffffff, 1));
+  const bb = s.geo.boundingBox, len = bb.max.z - bb.min.z, span = bb.max.x - bb.min.x;
+  const k = r.real ? r.real / r.fa : 1;     // real size / FA size
+  const items = [{ s, k: 1, col: "#ffd54a", txt: L(`FA now ${r.fa.toFixed(1)} m`, `FA 現在 ${r.fa.toFixed(1)} m`) }];
+  if (r.real) items.push({ s, k, col: "#6fd3ff", txt: L(`Real size ${r.real} m`, `真實大小 ${r.real} m`), ghost: true });
+  if (f14) items.push({ s: f14, k: 1, col: "#5fd38a", txt: L("F-14 19.1 m", "F-14 19.1 m") });
+  // place side by side along X (span-wise), noses aligned at Z = 0, wheels on the ground
+  let x = 0, maxLen = 0, maxH = 0; const gap = 3;
+  const placed = items.map((it, i) => {
+    const b = it.s.geo.boundingBox, w = (b.max.x - b.min.x) * it.k;
+    const over = layout === "over" && it.ghost;
+    const px = over ? 0 : (i === 0 ? 0 : x + gap + w / 2);
+    if (!over) x = (i === 0 ? w / 2 : px + w / 2);
+    maxLen = Math.max(maxLen, (b.max.z - b.min.z) * it.k); maxH = Math.max(maxH, (b.max.y - b.min.y) * it.k);
+    return { ...it, w, px, b };
+  });
+  // centre the row
+  const xs = placed.filter(p => !(layout === "over" && p.ghost)), minX = Math.min(...xs.map(p => p.px - p.w / 2)), maxX = Math.max(...xs.map(p => p.px + p.w / 2)), cx = (minX + maxX) / 2;
+  for (const p of placed){
+    const g = p.s.geo, b = p.b;
+    let obj;
+    if (layout === "over" && p.ghost){
+      const eg = new THREE.EdgesGeometry(g, 25), m = new THREE.LineBasicMaterial({ color: p.col, transparent: true, opacity: 0.9, depthTest: false }); disposeList.push(eg, m);
+      obj = new THREE.LineSegments(eg, m); obj.renderOrder = 5;
+    } else { const m = mat(p.s, p.ghost ? 0x6fd3ff : 0, p.ghost ? 0.18 : 0); disposeList.push(m); obj = new THREE.Mesh(g, m); }
+    obj.scale.setScalar(p.k);
+    obj.position.set(p.px - cx - (b.max.x + b.min.x) / 2 * p.k, -b.min.y * p.k, -b.max.z * p.k);
+    scene.add(obj);
+    const zTail = -(b.max.z - b.min.z) * p.k, lx = p.px - cx + (layout === "over" && p.ghost ? p.w / 2 + 1 : 0);
+    scene.add(dimLine(0, zTail, lx, 0.05 + (p.ghost ? 0.03 : 0), p.col));
+    const sp = label(p.txt, p.col), hgt = Math.max(1.2, maxLen * 0.045);
+    sp.scale.set(hgt * sp.userData.aspect, hgt, 1);
+    sp.position.set(lx, (b.max.y - b.min.y) * p.k + hgt * (layout === "over" && p.ghost ? 1.9 : 0.9), zTail / 2);
+    scene.add(sp);
+  }
+  if ($("grid").checked){ const n = Math.ceil(Math.max(maxLen, maxX - minX) * 1.4 / 2) * 2 + 10, gr = new THREE.GridHelper(n, n, 0x3a4652, 0x1c242c); gr.position.set(0, 0, -maxLen / 2); scene.add(gr); disposeList.push(gr.geometry, gr.material);
+    const g10 = new THREE.GridHelper(Math.ceil(n / 10) * 10, Math.ceil(n / 10), 0x55626f, 0x2f3a45); g10.position.set(0, 0.01, -maxLen / 2); scene.add(g10); disposeList.push(g10.geometry, g10.material); }
+  $("legend").innerHTML = placed.map(p => `<div><i style="background:${p.col}"></i>${p.txt}</div>`).join("") +
+    (r.real ? `<div style="color:#c4ccd5">${L("Real ÷ FA: ×", "真實 ÷ FA：×")}${k.toFixed(2)}</div>` : "");
+  frame(Math.max(maxLen, maxX - minX), maxH, -maxLen / 2);
+}
+function frame(sz, h, zc){
+  const d = (sz * 1.25 + 8) / Math.min(1, cam.aspect * 1.4); ctl.target.set(0, h / 3, zc);
+  if (view === "top") cam.position.set(0, d * 1.25, zc + 0.001);
+  else if (view === "sidev") cam.position.set(-d * 1.2, h / 2, zc);
+  else cam.position.set(-d * 0.75, d * 0.6, zc + d * 0.85);
+  cam.near = Math.max(0.05, d / 500); cam.far = d * 20; cam.updateProjectionMatrix(); ctl.update();
+}
+window.open3D = r => {
+  init(); curR = r; $("pop").classList.add("on"); $("pop").setAttribute("aria-hidden", "false"); size();
+  $("ptitle").textContent = `${r.name} · ${r.sh}.SH`;
+  window.relabel3D();
+};
+window.relabel3D = () => { const r = curR; if (!r) return;
+  $("pinfo").textContent = r.real ? L(`${r.typ}: FA ${r.fa.toFixed(1)} m, real ${r.real} m, ${r.err > 0 ? "+" : ""}${r.err.toFixed(1)}% (${Math.abs(r.err) < 0.5 ? "matches" : r.err > 0 ? "too long" : "too short"})`, `${r.typ}：FA ${r.fa.toFixed(1)} m，真實 ${r.real} m，${r.err > 0 ? "+" : ""}${r.err.toFixed(1)}%（${Math.abs(r.err) < 0.5 ? "相符" : r.err > 0 ? "太長" : "太短"}）`)
+    : L(`FA ${r.fa.toFixed(1)} m · no real aircraft to compare`, `FA ${r.fa.toFixed(1)} m · 沒有真實飛機可比`);
+  if ($("pop").classList.contains("on")) build(); };
+const close = () => { $("pop").classList.remove("on"); $("pop").setAttribute("aria-hidden", "true"); curR = null; };
+$("px").onclick = close; $("pop").onclick = e => { if (e.target === $("pop")) close(); };
+addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+for (const [id, set] of [["lay", v => layout = v], ["view", v => view = v]]) for (const b of $(id).children) b.onclick = () => { set(b.dataset.v); for (const c of $(id).children) c.classList.toggle("on", c === b); if (curR) build(); };
+$("ref").onchange = $("grid").onchange = () => { if (curR) build(); };
+</script>
+</body>
+</html>

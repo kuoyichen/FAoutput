@@ -187,10 +187,12 @@ KIND_POS = {}                      # (slot, kind) -> attach point when that kind
 FALL_SLOTS = {'C4': 0, 'R6': 1, 'L6': 2, 'R7': 3, 'L7': 4}   # slot -> fall index k: a jettisoned tank there falls away
 FALL_MS = 2000                     # for this long (wall clock, timeGetTime)
 FALL_NSTATE = 128                  # aircraft tracked (object index & 127; the object pointer guards collisions)
+GROUPS = None                      # GROUPS(leaves, ubox): an aircraft may merge leaves (e.g. into ('node', n, d, A, B) items)
+MERGE_PYLONS = False               # True: a hidden-when-empty pylon is drawn in its slot's leaf (pylon, then store)
 PLACER = None                      # e.g. sh_order-based placement: PLACER(c, ROOT, unit geometry, unit boxes)
 SPIN = {}                          # unit -> (body part, body pos, prop part, prop pos): a fixed store (PYLON_UNITS
                                    # entry) with a propeller on its nose that turns while the jet moves (F18G pods)
-GROUPS = {}                        # unit -> (member units, tree): members are drawn by one hand-made sub-tree, placed as
+UNIT_GROUPS = {}                   # unit -> (member units, tree): members are drawn by one hand-made sub-tree, placed as
                                    # one unit.  tree = ('node', n, d, A, B) | ('seq', [('c4', part key, pos) | ('call', stub)])
                                    # (stub = slot / pylon-stub / 'X'+spin unit name), eye plane n.(eye+d) >= 0 -> A then B
 SPIN_RATE = 197                    # prop roll units (65536 = 1 turn) per ms: 3 turns a second
@@ -679,8 +681,9 @@ def build(d, static=False, debug=False):
     HOOK = None
     if c[ROOT] == 0x12 and c[ROOT+1] == 0:            # root already hooked by an earlier edit (e.g. the F-14N nose):
         HOOK = ROOT; ROOT = ROOT + 4 + struct.unpack_from('<h', c, ROOT+2)[0]   # the real root node is its target
-    assert c[ROOT] in (0x06, 0x0C, 0x0E, 0x10) and c[ROOT+1] == 0, 'root is not a plane node'
-    NL = 18 if c[ROOT] == 0x06 else 14                # 06 = 3D plane (18 B); 0C/0E/10 = 2D planes (14 B, F18C/E/T)
+    assert c[ROOT] in (0x06, 0x0C, 0x0E, 0x10, 0x6C) and c[ROOT+1] == 0, 'root is not a plane node'
+    # 06 = 3D plane (18 B); 0C/0E/10 = 2D planes (14 B, F18C/E/T); 6C = eye-component test (10 B, F-22)
+    NL = {0x06: 18, 0x6C: 10}.get(c[ROOT], 14)
     tail = bytes(c).find(SIG)
     thunk_old = find_thunk(c, tail)
 
@@ -718,7 +721,7 @@ def build(d, static=False, debug=False):
             pstub[name] = (SLOTS[name[2:]][0], part, ps); leaves[name] = [('call', name)]
         else: leaves[name] = [('c4', ('P', part), ps)]
     for name in SPIN: leaves[name] = [('call', 'X' + name)]
-    for g, (mem, tr) in GROUPS.items():
+    for g, (mem, tr) in UNIT_GROUPS.items():
         for m in mem: leaves.pop(m)
         leaves[g] = [('call', 'G' + g)]
     SPIN_LEN = 2 + len(asm(spin_x86(100))) + 11 + 56
@@ -730,16 +733,24 @@ def build(d, static=False, debug=False):
         return lo, hi
     ubox = {k: box(shapes[v[2] or GENERIC][0], v[3]) for k, v in SLOTS.items()}   # no default store: a generic missile
     for name, part, ps, top in pyu: ubox[name] = box(PYLONS[part][0], ps, top)
-    for g, (mem, tr) in GROUPS.items():
+    for g, (mem, tr) in UNIT_GROUPS.items():
         bs = [ubox.pop(m) for m in mem]
         ubox[g] = ([min(b[0][j] for b in bs) for j in range(3)], [max(b[1][j] for b in bs) for j in range(3)])
+    if MERGE_PYLONS:
+        for name, part, ps, top in pyu:
+            s = name[2:]
+            if name in pstub and s in leaves:
+                leaves[s] = leaves.pop(name) + leaves[s]
+                a, b = ubox.pop(name), ubox[s]
+                ubox[s] = ([min(a[0][j], b[0][j]) for j in range(3)], [max(a[1][j], b[1][j]) for j in range(3)])
+    if GROUPS is not None: GROUPS(leaves, ubox)
     if PLACER is None: plan, rootrefs = place_units(c, ROOT, ubox)
     else:
         ugeo = {}
         def geo(V, F, ps): return [(bool(fl & 0x40), [(ps[0] + V[i][0], ps[1] + V[i][2], ps[2] + V[i][1]) for i in idx]) for fl, col, idx in F]
         for k, v in SLOTS.items(): ugeo[k] = geo(*shapes[v[2] or GENERIC], v[3])
         for name, part, ps, top in pyu: ugeo[name] = geo(*PYLONS[part], ps)
-        for g, (mem, tr) in GROUPS.items(): ugeo[g] = [f for m in mem for f in ugeo.pop(m)]
+        for g, (mem, tr) in UNIT_GROUPS.items(): ugeo[g] = [f for m in mem for f in ugeo.pop(m)]
         plan, rootrefs = PLACER(c, ROOT, ugeo, ubox)
     nodes = []                                        # (key, plane n, d, A target, B leaf)
     chain_top = {}
@@ -748,7 +759,9 @@ def build(d, static=False, debug=False):
         for i, (u, nn, dd) in enumerate(lst):
             k = ('N', T, i); nodes.append((k, nn, dd, prev, u)); prev = ('K', k)
         chain_top[T] = prev
-    isz = lambda it: 16 if it[0] == 'c4' else 4
+    def isz(it):                                      # ('node', n, d, A items, B items): 06 + 38 over A 1E B 1E
+        if it[0] == 'node': return 21 + sum(isz(x) for x in it[3]) + 1 + sum(isz(x) for x in it[4]) + 1
+        return 16 if it[0] == 'c4' else 4
     NK = len(SHAPES) + 1
     STUB = 2 + 5 + 5 + 2 * NK                       # F0 00, push imm32, call rel32, kind table
     order = ['BODY'] + [k for k, *_ in nodes] + list(leaves)
@@ -766,7 +779,7 @@ def build(d, static=False, debug=False):
         at[('L', s, 1)] = p; p += 18
     for s in SPIN:
         at['SX' + s] = p; p += SPIN_LEN
-    for g, (mem, tr) in GROUPS.items():
+    for g, (mem, tr) in UNIT_GROUPS.items():
         at['SG' + g] = p; p += tree_size(tr)
     fall = FALL_SLOTS if not static else {}
     for s in fall:
@@ -812,14 +825,22 @@ def build(d, static=False, debug=False):
     else:
         patch = b'\x12\x00' + struct.pack('<h', top - (ROOT+4)) + b'\x38' + struct.pack('<h', ROOT + NL - (ROOT+7))
         c[ROOT:ROOT+NL] = patch + b'\x1e' * (NL - len(patch))
-    for k, items in leaves.items():
-        o = at[k]
+    def emit(items, o):
+        out = bytearray()
         for it in items:
             if it[0] == 'c4':
-                blk += struct.pack('<BB6h', 0xC4, 0, *it[2], 0, 0, 0) + struct.pack('<h', at[it[1]] - (o+16)); o += 16
+                out += struct.pack('<BB6h', 0xC4, 0, *it[2], 0, 0, 0) + struct.pack('<h', at[it[1]] - (o+16)); o += 16
+            elif it[0] == 'node':
+                _, nn, dd, A, B = it
+                la = sum(isz(x) for x in A) + 1; lb = sum(isz(x) for x in B) + 1
+                out += struct.pack('<BB6h', 0x06, 0, nn[0], dd[0], nn[1], dd[1], nn[2], dd[2])
+                out += struct.pack('<hh', (o+21) - (o+16), (o+21+la) - (o+18)) + b'\x38' + struct.pack('<h', la + lb)
+                out += emit(A, o+21) + b'\x1e' + emit(B, o+21+la) + b'\x1e'; o += 21 + la + lb
             else:
-                blk += b'\x12\x00' + struct.pack('<h', at['S' + it[1]] - (o+4)); o += 4
-        blk += b'\x00\x00'
+                out += b'\x12\x00' + struct.pack('<h', at['S' + it[1]] - (o+4)); o += 4
+        return out
+    for k, items in leaves.items():
+        blk += emit(items, at[k]) + b'\x00\x00'
     for s, (st, rank, dflt, ps) in SLOTS.items():
         o = at['S' + s]; assert len(blk) == o - tail
         if static:
@@ -849,7 +870,7 @@ def build(d, static=False, debug=False):
         o = at['SX' + s]; assert len(blk) == o - tail
         b, rl = spin_stub(o, lambda off: code['va'] + off, code['va'] + thunk_new, at[('P', bp)], bps, at[('P', pp)], pps)
         blk += b; spin_rel += [o - tail + r for r in rl]
-    for g, (mem, tr) in GROUPS.items():
+    for g, (mem, tr) in UNIT_GROUPS.items():
         o = at['SG' + g]; assert len(blk) == o - tail
         blk += tree_bytes(tr, o, at)
     for s in fall:

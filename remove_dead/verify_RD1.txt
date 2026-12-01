@@ -1,0 +1,54 @@
+== AIRWOLF.SH 40448 -> AIRWOLF_RD1.SH 33280
+  x86 coverage: 94% of the static x86 instructions ran
+  x86: 9 F0 blocks x 60 states = 540 runs, mismatches 0
+  draw lists: 36 eyes x 16 states, 188696 faces, identical=True
+  structure: genuine op counts equal=True, unknown ops 0, dead left 4 B
+OK
+== F18C.SH 64000 -> F18C_RD1.SH 59904
+  x86 coverage: 86% of the static x86 instructions ran
+  x86: 65 F0 blocks x 60 states = 3900 runs, mismatches 0
+  draw lists: 36 eyes x 16 states, 62786 faces, identical=True
+  structure: genuine op counts equal=True, unknown ops 0, dead left 637 B
+OK
+== F18T.SH 64000 -> F18T_RD1.SH 59904
+  x86 coverage: 86% of the static x86 instructions ran
+  x86: 65 F0 blocks x 60 states = 3900 runs, mismatches 0
+  draw lists: 36 eyes x 16 states, 44863 faces, identical=True
+  structure: genuine op counts equal=True, unknown ops 0, dead left 641 B
+OK
+== F18E.SH 64512 -> F18E_RD1.SH 61440
+  x86 coverage: 87% of the static x86 instructions ran
+  x86: 69 F0 blocks x 60 states = 4140 runs, mismatches 0
+  draw lists: 36 eyes x 16 states, 68187 faces, identical=True
+  structure: genuine op counts equal=True, unknown ops 0, dead left 642 B
+OK
+== F18F.SH 64512 -> F18F_RD1.SH 61440
+  x86 coverage: 83% of the static x86 instructions ran
+  x86: 69 F0 blocks x 60 states = 4140 runs, mismatches 0
+  draw lists: 36 eyes x 16 states, 69760 faces, identical=True
+  structure: genuine op counts equal=True, unknown ops 0, dead left 646 B
+OK
+== F18M.SH 64512 -> F18M_RD1.SH 61440
+  x86 coverage: 87% of the static x86 instructions ran
+  x86: 69 F0 blocks x 60 states = 4140 runs, mismatches 0
+  draw lists: 36 eyes x 16 states, 68187 faces, identical=True
+  structure: genuine op counts equal=True, unknown ops 0, dead left 642 B
+OK
+== F18U.SH 61440 -> F18U_RD1.SH 58368
+  x86 coverage: 83% of the static x86 instructions ran
+  x86: 64 F0 blocks x 60 states = 3840 runs, mismatches 0
+  draw lists: 36 eyes x 16 states, 43968 faces, identical=True
+  structure: genuine op counts equal=True, unknown ops 0, dead left 645 B
+OK
+== F35A.SH 47616 -> F35A_RD1.SH 43008
+  x86 coverage: 93% of the static x86 instructions ran
+  x86: 36 F0 blocks x 60 states = 2160 runs, mismatches 0
+  draw lists: 36 eyes x 16 states, 56357 faces, identical=True
+  structure: genuine op counts equal=True, unknown ops 0, dead left 290 B
+OK
+== KC10.SH 45568 -> KC10_RD1.SH 41984
+  x86 coverage: 66% of the static x86 instructions ran
+  x86: 29 F0 blocks x 60 states = 1740 runs, mismatches 0
+  draw lists: 36 eyes x 16 states, 55755 faces, identical=True
+  structure: genuine op counts equal=True, unknown ops 0, dead left 17 B
+OK

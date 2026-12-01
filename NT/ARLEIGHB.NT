@@ -9,7 +9,7 @@
     word 546
     word 400
 	ptr ot_names
-    dword $131
+    dword $408131
     word $2000
 	ptr shape
     dword 0
@@ -57,7 +57,7 @@
     dword ^5
     dword ^0
     dword ^0
-	symbol _GVProc	; utilProc
+	symbol _CARRIERProc	; utilProc
 
 ;---------------- sound info ----------------
 
@@ -296,7 +296,7 @@
 	string "Arleigh Burke DDG"
 	string "ARLEIGHB.NT"
 :shape
-	string "aegis.SH"
+	string "arleigh.SH"
 :loopSound
 	string "&SHIP1.5K"
 :secondSound

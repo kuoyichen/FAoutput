@@ -1,0 +1,11 @@
+frame 0: bank    0.00 deg  R      0 (   0.0 deg)  L      0 (   0.0 deg)  R again 0
+frame 1: bank    1.41 deg  R   1136 (   6.2 deg)  L  -1152 (  -6.3 deg)  R again 1152
+frame 2: bank    2.81 deg  R   1712 (   9.4 deg)  L  -1728 (  -9.5 deg)  R again 1728
+frame 3: bank    4.22 deg  R   2000 (  11.0 deg)  L  -2016 ( -11.1 deg)  R again 2016
+frame 4: bank    5.62 deg  R   2144 (  11.8 deg)  L  -2144 ( -11.8 deg)  R again 2144
+frame 5: bank    7.03 deg  R   2208 (  12.1 deg)  L  -2208 ( -12.1 deg)  R again 2208
+frame 0: bank    0.00 deg  R      0 (   0.0 deg)  L      0 (   0.0 deg)  R again 0
+frame 1: bank   -2.81 deg  R  -1137 (  -6.2 deg)  L   1120 (   6.2 deg)  R again -1120
+frame 2: bank   -5.62 deg  R  -1697 (  -9.3 deg)  L   1696 (   9.3 deg)  R again -1696
+frame 3: bank   -8.44 deg  R  -1985 ( -10.9 deg)  L   1984 (  10.9 deg)  R again -1984
+frame 4: bank  -11.25 deg  R  -2129 ( -11.7 deg)  L   2112 (  11.6 deg)  R again -2112

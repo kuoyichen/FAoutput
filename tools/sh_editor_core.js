@@ -398,6 +398,7 @@ function parseModel(u8in) {
 
   // linear pass
   let lod = -1, map = []; const tramp = new Set();
+  let byteStep = -1;   // o reached by a one-byte step of this scan (not by consuming a whole record)
   for (let o = start; o < appendStart - 1;) {
     while (si < sites.length && sites[si][0] <= o) { walk(sites[si][1], map.slice(), 0, Math.max(lod, 0), 0, siteSeen); si++; }
     if (hooks.has(o)) { walk(hooks.get(o), map.slice(), 0, Math.max(lod, 0), 0, new Set()); o += 7; continue; }
@@ -434,6 +435,38 @@ function parseModel(u8in) {
       // other `F0 00 68 <face copy> 68 <thunk> C3` far jumps (f18_wing_fold.py moves grown faces to its block): the face is drawn there
       if (lod >= 0 && N >= appendStart && N < stop - 2 && c[N] === 0xFC) { walk(N, map, 0, lod, 0, new Set()); o += 13; continue; }
     }
+    // F0 face jumps (f22_camo.py, f22_stab.py): a face that grew (UVs, an extra corner) became `F0 00 68 <block> 68 <thunk> C3`;
+    // the block (F6 shades + FC faces, inside the linear range) jumps back the same way to the end of the old face. Draw the
+    // faces here with this LOD's slot map, skip them in the linear pass, and go on where the block returns.
+    if (op === 0xF0 && c[o + 1] === 0 && c[o + 2] === 0x68 && c[o + 7] === 0x68 && c[o + 12] === 0xC3 && lod >= 0) {
+      // a face in such a block may itself have grown again later (f22_stab after f22_camo): follow that jump too
+      const isJ = t => c[t] === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0x68 && c[t + 7] === 0x68 && c[t + 12] === 0xC3;
+      const far = (from, t, depth) => {
+        const R = { got: [], sh: [], jumps: [], X: -1 };
+        if (!(t >= start && t < stop - 8 && (c[t] === 0xFC || c[t] === 0xF6) && !tramp.has(t))) return null;
+        for (let g = 0; g < 64 && t < stop - 13; g++) {
+          if (c[t] === 0xF6) { R.sh.push(t); t += 7; }
+          else if (c[t] === 0xFC) { const F = readFace(c, dv, t, stop); if (!F) return null; R.got.push(F); t = F.end; }
+          else if (isJ(t)) {
+            const Y = dv.getUint32(t + 3, true) - SH_VA;
+            if (Y > from && Y < from + 0x400) { R.jumps.push(t); R.X = Y; return R.got.length ? R : null; }
+            const sub = depth < 4 ? far(t, Y, depth + 1) : null; if (!sub || !(sub.X > t && sub.X < t + 0x400)) return null;
+            R.got.push(...sub.got); R.sh.push(...sub.sh); R.jumps.push(t, ...sub.jumps); t = sub.X;
+          }
+          else return null;
+        }
+        return null;
+      };
+      const R = dv.getUint32(o + 3, true) - SH_VA > o + 13 ? far(o, dv.getUint32(o + 3, true) - SH_VA, 0) : null;
+      if (R) {
+        for (const s of R.sh) { addF6(s, map, lod); tramp.add(s); }
+        for (const F of R.got) if (addFace(F, map, lod, false, true)) tramp.add(F.o);
+        for (const j of R.jumps) tramp.add(j);
+        M.faceJumps = (M.faceJumps || 0) + 1; o = R.X; continue;
+      }
+    }
+    if (op === 0xF6 && lod >= 0 && tramp.has(o)) { o += 7; continue; }
+    if (op === 0xF0 && lod >= 0 && tramp.has(o)) { o += 13; continue; }
     // F-14 flap band hook (f14_flap.py): `F0 00 80 3D <flag> 00 68 <orig> 74 07 C7 04 24 <alt> 68 <thunk> C3` in place of a wing band face.
     // flag 0 (flap hidden) -> <orig>: the full strip, then a jump on to <alt>; flap shown -> <alt>: only the inboard and outboard pieces
     if (op === 0xF0 && c[o + 1] === 0 && c[o + 2] === 0x80 && c[o + 3] === 0x3D && c[o + 9] === 0x68 && c[o + 14] === 0x74 && c[o + 16] === 0xC7 && lod >= 0) {
@@ -451,7 +484,18 @@ function parseModel(u8in) {
         if (lod >= 0) { const rec = addBuf(o, b, lod, false); load(map, rec, 0); o = b.e; continue; }
       }
     }
-    if (op === 0xF6 && lod >= 0) { const s = dv.getUint16(o + 1, true); if (map[s]) { addF6(o, map, lod); o += 7; continue; } }
+    // An F6 byte met by a one-byte step may sit inside a BSP node (06: 18 bytes, 0C/0E/10: 14 bytes), where it is plane data,
+    // not a vertex normal record: taking it as F6 made buildFile rewrite the node's branch offset (PAKFA.SH, 2026-12-01).
+    const inNode = () => {
+      for (let k = 1; k < 18; k++) {
+        const q = o - k; if (q < start) break; if (c[q + 1] !== 0 || c[q - 1] === 0xF6) continue;
+        const h = x => dv.getInt16(q + x, true), ok = t => t >= start && t < stop;
+        if (c[q] === 0x06) { const L = Math.hypot(h(2), h(6), h(10)); if (L > 15000 && L < 33500 && ok(q + 16 + h(14)) && ok(q + 18 + h(16))) return true; }
+        else if (k < 14 && (c[q] === 0x0C || c[q] === 0x0E || c[q] === 0x10)) { const L = Math.hypot(h(2), h(6)); if (L > 15000 && L < 33500 && ok(q + 12 + h(10)) && ok(q + 14 + h(12))) return true; }
+      }
+      return false;
+    };
+    if (op === 0xF6 && lod >= 0 && (o !== byteStep || !inNode())) { const s = dv.getUint16(o + 1, true); if (map[s]) { addF6(o, map, lod); o += 7; continue; } }
     // face trampolines (f14b.py, f14s.py / boltext.py): a face of the original code became `38 rel16` to a face moved into the nose
     // spare or into the raw slack after the signature, which ends with a `38` jump back. Draw those faces here, with the slot map
     // of the jump site (the stabilizer faces of F14B use the stabilizer part's vertices), and skip them in the linear pass.
@@ -468,7 +512,7 @@ function parseModel(u8in) {
     }
     if (op === 0xFC && lod >= 0 && tramp.has(o)) { const F = readFace(c, dv, o, c.length); if (F) { o = F.end; continue; } }
     if (op === 0xFC && lod >= 0) { const F = readFace(c, dv, o, appendStart); if (F && addFace(F, map, lod, false, true)) { o = F.end; continue; } }
-    o++;
+    o++; byteStep = o;
   }
   // F0 trampolines (sh_ab_flame.py): a `12 00 rel16` call in the main LOD lands on `F0 00 68 <block VA> 68 <ret> C3`, which jumps
   // to an appended block (too far for rel16). The block is the afterburner flame: its faces are tagged ab and drawn only with AB on
@@ -664,7 +708,8 @@ function legacyModel(M, opts = {}) {
     ctl: { blocks: [], statics: [], vars: [], idxOf: new Map() }, core: M };
 }
 // true for shapes built by our generators (stores / appended blocks such as the F-14N nose): viewers should draw these with SHCore
-const needsCore = M => !!(M && M.faces.length && M.stations && M.stations.size);
+// loadout stores, or faces moved behind F0 jumps (f22_camo / f22_stab): the pages' own parseSH misses those
+const needsCore = M => !!(M && M.faces.length && (M.stations && M.stations.size || M.faceJumps));
 
 const API = { parseModel, polys, varsFor, needsCore, legacyModel, buildFile, placeParts, worldOf, linOf, apply, applyLin, invLin, faNormal, parsePIC, palFromBytes, readFace, peInfo, findSig };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.SHCore = API;

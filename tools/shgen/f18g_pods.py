@@ -134,7 +134,7 @@ def extra(d):
     # draw order (Kuoyi 2026-11-22 in game: seen from the side the outer AGM-88 was covered by the pod / tank behind
     # it): each wing's stores are ONE unit with its own sub-tree: inboard -> outboard chain split by x planes between
     # the stations (eye outboard: inner stores first), each store against its pylon by a plane at the store top
-    S.GROUPS = {}
+    S.UNIT_GROUPS = {}
     agm = next(k for k, v in S.SLOTS.items() if k[0] == 'R' and v[3][0] > 40)[1:]      # outer wing slot station
     agm_top = S.SLOTS['R' + agm][3][1]
     def item(store, pylon, top):
@@ -146,8 +146,8 @@ def extra(d):
         xp = lambda b: ((16384 * sg, 0, 0), (-b * sg, 0, 0))
         tr = ('node', *xp(28), tk, pd)
         tr = ('node', *xp(42), tr, hm)
-        S.GROUPS['W' + s] = (['fpT' + s, 'fsT' + s, 'fpA' + s, 'fsA' + s, s + agm, 'py' + s + agm], tr)
-    S.GROUPS['WC'] = (['fpC', 'fsC'], item(('call', 'XfsC'), ('c4', ('P', 'fpC'), (0, POD_C[1] + 3, 0)), POD_C[1] + 3))
+        S.UNIT_GROUPS['W' + s] = (['fpT' + s, 'fsT' + s, 'fpA' + s, 'fsA' + s, s + agm, 'py' + s + agm], tr)
+    S.UNIT_GROUPS['WC'] = (['fpC', 'fsC'], item(('call', 'XfsC'), ('c4', ('P', 'fpC'), (0, POD_C[1] + 3, 0)), POD_C[1] + 3))
     # the wing groups go where place_units puts them (the wing's branch).  Right: split from it by a plane at the wing
     # underside (eye below -> drawn after).  Left: that branch also draws the LEFT MAIN GEAR (part 0x351e; the right
     # gear is in the body branch, drawn before the right wing from the right), so it is split by an x plane just

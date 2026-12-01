@@ -86,6 +86,9 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <a href="#releases"><span class="ico">★</span>Releases</a>
   <a href="tools/board.html"><span class="ico">✉</span>Message Board</a>
   <h3>Releases</h3>
+  <a href="tools/f22.html"><span class="ico">✈</span>F-22 Raptor</a>
+  <a href="tools/su27_crashfix.html"><span class="ico">✔</span>Su-27 crash fix</a>
+  <a href="tools/length_scale.html"><span class="ico">⇔</span>Aircraft size check</a>
   <a href="tools/spy_planes.html"><span class="ico">✈</span>Spy planes (SR-71, U-2)</a>
   <a href="tools/mission_builder.html"><span class="ico">⚑</span>Mission Builder</a>
   <a href="tools/mission_gen.html"><span class="ico">✎</span>Mission Generator (AI)</a>
@@ -139,6 +142,33 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
 <main id="releases">
   <h2>Releases</h2>
   <p class="sub">New shapes and new features for FA, newest first.</p>
+  <a class="rel" href="tools/f22.html">
+    <div><time datetime="2026-12-01">Dec 1, 2026</time><span class="no">#19</span></div>
+    <div>
+      <h3>Two production F-22 Raptors</h3>
+      <p>Both of FA's F-22 shapes rebuilt as the production Raptor: wider wing with clipped tips, 5-sided stabilators, smaller tails, lower canopy, 3D gear with spinning wheels, animated afterburners and removable underwing pylons. Pull hard and clear vapour streams off the wing roots, fanning out as the G builds, made from FA's own Sidewinder smoke. Two aircraft: the black-and-white F-22A and the camouflaged Block 30.</p>
+      <div class="chips"><span>F22 + ATF SH, PIC, PT</span><span>3D gear</span><span>Afterburner flames</span><span>High-G vapour</span><span>No EXE patch</span></div>
+      <span class="go">See them and download →</span>
+    </div>
+  </a>
+  <a class="rel" href="tools/su27_crashfix.html">
+    <div><time datetime="2026-11-30">Nov 30, 2026</time><span class="no">#18</span></div>
+    <div>
+      <h3>The Su-27 crash, solved</h3>
+      <p>Fly or watch a Su-27 in FA, swing the camera around it, and sooner or later the game crashes with a different address every time. This crash has followed FA for years. A full crash dump finally caught it: a stack leak in FA.EXE's polygon filler, set off by long thin faces that FA's rounding folds on screen. The factory Su-27 family is fixed by splitting those faces into triangles, with no FA.EXE patch. See the faces flash red in 3D and download the fixed shapes.</p>
+      <div class="chips"><span>6 fixed SH + PIC</span><span>Crash dump</span><span>FA.EXE stack leak</span><span>Twisted faces in 3D</span><span>No EXE patch</span></div>
+      <span class="go">See why and download →</span>
+    </div>
+  </a>
+  <a class="rel" href="tools/length_scale.html">
+    <div><time datetime="2026-11-29">Nov 29, 2026</time><span class="no">#17</span></div>
+    <div>
+      <h3>How big are FA's aircraft really?</h3>
+      <p>Every flyable aircraft in FA measured from its SH shape and compared with the real aircraft, with the F-14 as the yardstick. Half of the 321 aircraft are within 4.7% of their real length; most of the big errors are aircraft that borrow another aircraft's shape. Open any of them in 3D to see the FA shape next to the size it should be.</p>
+      <div class="chips"><span>321 aircraft</span><span>F-14 yardstick</span><span>Length error table</span><span>Borrowed shapes</span><span>3D size compare</span></div>
+      <span class="go">See the table →</span>
+    </div>
+  </a>
   <a class="rel" href="tools/fa_flight_map.html">
     <div><time datetime="2026-11-29">Nov 29, 2026</time><span class="no">#16</span></div>
     <div>
@@ -291,7 +321,9 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
 <script>
 "use strict";
 FAI18N.register({
-  "FA Map Flight (theater maps)": "FA 地圖飛行（戰區地圖）", "FA Map Flight: fly the real FA theaters": "FA 地圖飛行：在真正的 FA 戰區飛行", "A new flight sim page that loads FA's own theater maps: the T2 terrain with its ground tiles and every airfield, city and unit from the MM file. Pick any aircraft that has a PT file, start at any airfield or on a carrier, and fly against enemy SAM sites, AAA and warships. Your home base is full of parked jets, with take-offs and landings going on around you.": "新的飛行模擬網頁，載入 FA 自己的戰區地圖：T2 地形和地面貼圖，以及 MM 檔裡的每座機場、城市和單位。任選有 PT 檔的飛機，從任一機場或航艦出發，對抗敵方防空飛彈、高射砲和軍艦。你的基地停滿了飛機，身邊不停有飛機起降。", "16 theaters": "16 個戰區", "342 PT aircraft": "342 架 PT 飛機", "Carrier group": "航艦戰鬥群", "SAM & AAA": "防空飛彈與高射砲", "Enemy warships": "敵方軍艦", "Airfield traffic": "機場起降", "Spy planes (SR-71, U-2)": "偵察機（SR-71、U-2）", "Spy planes: SR-71 Blackbird and U-2 Dragon Lady": "偵察機：SR-71 黑鳥和 U-2 龍女", "Two new reconnaissance jets built from scratch. The SR-71 has real chines, F-14-style afterburner flames, red markings and USAF lettering, and a Mach 3 flight model. The U-2 replaces the factory shape with a black 63 ft Dragon Lady on bicycle gear with spinning wheels, and its wing pogo wheels fall away at 140 kts on the take-off roll.": "兩架全新製作的偵察機。SR-71 有真正的邊條、F-14 風格的後燃器火焰、紅色標線和 USAF 字樣，以及三倍音速的飛行模型。U-2 取代原廠外形，是一架 63 呎長的黑色龍女，自行車式起落架上的輪子會轉，翼下的 pogo 支撐輪在起飛滑跑到 140 節時掉落。", "SR71.SH + PIC + PT": "SR71.SH + PIC + PT", "U2DR.SH + PIC": "U2DR.SH + PIC", "Afterburner flames": "後燃器火焰", "Spinning wheels": "會轉的輪子", "Dropping pogos": "會掉落的 pogo 輪", "See them and download →": "看看並下載 →", "Nov 29, 2026": "2026 年 11 月 29 日", "Mission Builder": "任務編輯器", "Mission Builder: FA's Mission Creator in your browser": "任務編輯器：瀏覽器裡的 FA Mission Creator",
+  "F-22 Raptor": "F-22 猛禽", "Two production F-22 Raptors": "兩架量產型 F-22 猛禽", "Both of FA's F-22 shapes rebuilt as the production Raptor: wider wing with clipped tips, 5-sided stabilators, smaller tails, lower canopy, 3D gear with spinning wheels, animated afterburners and removable underwing pylons. Pull hard and clear vapour streams off the wing roots, fanning out as the G builds, made from FA's own Sidewinder smoke. Two aircraft: the black-and-white F-22A and the camouflaged Block 30.": "FA 的兩個 F-22 外形都改成量產型猛禽：更寬且翼尖斜切的機翼、五邊形水平尾翼、更小的尾翼、更低的座艙罩、輪子會轉的 3D 起落架、會動的後燃器，以及可拆的翼下掛架。用力拉 G 時翼根會冒出淡淡的雲霧，G 越大散得越開，用的是 FA 內建的響尾蛇飛彈清煙。兩架飛機：黑白塗裝的 F-22A 和迷彩的 Block 30。", "F22 + ATF SH, PIC, PT": "F22 + ATF 的 SH、PIC、PT", "3D gear": "3D 起落架", "Afterburner flames": "後燃器火焰", "High-G vapour": "高 G 雲霧", "Dec 1, 2026": "2026 年 12 月 1 日",
+  "Su-27 crash fix": "Su-27 當機修正", "The Su-27 crash, solved": "Su-27 當機之謎，終於解開了", "Fly or watch a Su-27 in FA, swing the camera around it, and sooner or later the game crashes with a different address every time. This crash has followed FA for years. A full crash dump finally caught it: a stack leak in FA.EXE's polygon filler, set off by long thin faces that FA's rounding folds on screen. The factory Su-27 family is fixed by splitting those faces into triangles, with no FA.EXE patch. See the faces flash red in 3D and download the fixed shapes.": "在 FA 裡飛或看一架 Su-27，把視角繞著它轉，遲早遊戲就會當掉，而且每次位址都不一樣。這個當機困擾 FA 很多年了。一份完整的當機傾印檔終於抓到它：FA.EXE 填多邊形程式的堆疊漏洞，被 FA 捨入後在螢幕上摺起來的細長面觸發。原廠 Su-27 家族把這些面拆成三角形就修好了，完全不改 FA.EXE。在 3D 裡看那些閃著紅光的面，並下載修正好的模型。", "6 fixed SH + PIC": "6 個修正好的 SH + PIC", "Crash dump": "當機傾印檔", "FA.EXE stack leak": "FA.EXE 堆疊漏洞", "Twisted faces in 3D": "3D 看扭面", "See why and download →": "看原因並下載 →", "Nov 30, 2026": "2026 年 11 月 30 日",
+  "Aircraft size check": "飛機大小檢查", "How big are FA's aircraft really?": "FA 的飛機到底有多大？", "Every flyable aircraft in FA measured from its SH shape and compared with the real aircraft, with the F-14 as the yardstick. Half of the 321 aircraft are within 4.7% of their real length; most of the big errors are aircraft that borrow another aircraft's shape. Open any of them in 3D to see the FA shape next to the size it should be.": "FA 裡每一架可以飛的飛機，都從 SH 外形量出長度，以 F-14 當尺，跟真實飛機比較。321 架裡有一半跟真實長度差不到 4.7%；大誤差多半是借用別架飛機外形的機型。每一架都能打開 3D，看 FA 的外形和它應該有的大小並排。", "321 aircraft": "321 架飛機", "F-14 yardstick": "以 F-14 為尺", "Length error table": "長度誤差表", "Borrowed shapes": "借用外形", "3D size compare": "3D 大小比較", "See the table →": "看表格 →", "FA Map Flight (theater maps)": "FA 地圖飛行（戰區地圖）", "FA Map Flight: fly the real FA theaters": "FA 地圖飛行：在真正的 FA 戰區飛行", "A new flight sim page that loads FA's own theater maps: the T2 terrain with its ground tiles and every airfield, city and unit from the MM file. Pick any aircraft that has a PT file, start at any airfield or on a carrier, and fly against enemy SAM sites, AAA and warships. Your home base is full of parked jets, with take-offs and landings going on around you.": "新的飛行模擬網頁，載入 FA 自己的戰區地圖：T2 地形和地面貼圖，以及 MM 檔裡的每座機場、城市和單位。任選有 PT 檔的飛機，從任一機場或航艦出發，對抗敵方防空飛彈、高射砲和軍艦。你的基地停滿了飛機，身邊不停有飛機起降。", "16 theaters": "16 個戰區", "342 PT aircraft": "342 架 PT 飛機", "Carrier group": "航艦戰鬥群", "SAM & AAA": "防空飛彈與高射砲", "Enemy warships": "敵方軍艦", "Airfield traffic": "機場起降", "Spy planes (SR-71, U-2)": "偵察機（SR-71、U-2）", "Spy planes: SR-71 Blackbird and U-2 Dragon Lady": "偵察機：SR-71 黑鳥和 U-2 龍女", "Two new reconnaissance jets built from scratch. The SR-71 has real chines, F-14-style afterburner flames, red markings and USAF lettering, and a Mach 3 flight model. The U-2 replaces the factory shape with a black 63 ft Dragon Lady on bicycle gear with spinning wheels, and its wing pogo wheels fall away at 140 kts on the take-off roll.": "兩架全新製作的偵察機。SR-71 有真正的邊條、F-14 風格的後燃器火焰、紅色標線和 USAF 字樣，以及三倍音速的飛行模型。U-2 取代原廠外形，是一架 63 呎長的黑色龍女，自行車式起落架上的輪子會轉，翼下的 pogo 支撐輪在起飛滑跑到 140 節時掉落。", "SR71.SH + PIC + PT": "SR71.SH + PIC + PT", "U2DR.SH + PIC": "U2DR.SH + PIC", "Afterburner flames": "後燃器火焰", "Spinning wheels": "會轉的輪子", "Dropping pogos": "會掉落的 pogo 輪", "See them and download →": "看看並下載 →", "Nov 29, 2026": "2026 年 11 月 29 日", "Mission Builder": "任務編輯器", "Mission Builder: FA's Mission Creator in your browser": "任務編輯器：瀏覽器裡的 FA Mission Creator",
   "Build FA missions on the theater map, the way FA's own Mission Creator does: place aircraft, ships and ground units, draw up to ten waypoints, pick targets and escorts, set reactions, formation, mission success and loadouts by clicking the boxed words, then save the .M mission and .MT briefing. Open missions from the Mission Generator to fine-tune them.": "像 FA 內建的 Mission Creator 一樣在戰區地圖上製作任務：放置飛機、艦艇和地面單位，畫出最多十個航點，選擇攻擊目標或護航對象，點方框裡的字設定反應、編隊、任務成功條件和掛載，再存出 .M 任務檔和 .MT 簡報檔。也可以開啟任務產生器做出的任務來微調。",
   "Open and save .M + .MT": "開啟與儲存 .M + .MT", "16 theater maps": "16 張戰區地圖", "Waypoints and targets": "航點與目標", "Runs in the browser": "在瀏覽器執行", "Open the builder →": "開啟編輯器 →",
   "Mission Generator (AI)": "任務產生器（AI）", "Mission Generator: describe a mission, get the files": "任務產生器：說出任務，拿到檔案",
