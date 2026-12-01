@@ -701,12 +701,16 @@ function shTexName(u8){   // SH op E2 00 + 14-byte file name: select the texture
   return [...names];
 }
 // Aircraft configuration → FA control variables (_PLgearDown, _PLleftFlap, _PLhook…). Flaps down = 0xFF (-1).
+function onState(){ const g = $("gear").checked; return { _PLgearDown: g ? 1 : 0, _PLgearPos: g ? 0 : 32767, _PLleftFlap: $("flaps").checked ? -1 : 0, _PLrightFlap: $("flaps").checked ? -1 : 0,
+    _PLhook: $("hook").checked ? 1 : 0, _PLbrake: $("brake").checked ? 1 : 0, _PLafterBurner: $("ab").checked ? 1 : 0 }; }
 function ctlState(m){ const vars = {}, nm = Object.fromEntries(Object.entries(m.imp || {}).map(([n, a]) => [a, n]));
-  const g = $("gear").checked, on = { _PLgearDown: g ? 1 : 0, _PLgearPos: g ? 0 : 32767, _PLleftFlap: $("flaps").checked ? -1 : 0, _PLrightFlap: $("flaps").checked ? -1 : 0,
-    _PLhook: $("hook").checked ? 1 : 0, _PLbrake: $("brake").checked ? 1 : 0, _PLafterBurner: $("ab").checked ? 1 : 0 };
+  const on = onState();
   for (const x of m.ctl.vars) vars[x.v] = nm[x.v] ? (on[nm[x.v]] ?? 0) : x.vals.length ? x.vals[0] : 0;
   return vars; }
 function buildFaces(){
+  // shapes read with SHCore (stores, appended blocks) come baked in one state: bake them again in the state picked here
+  // (gear, flaps, hook, speed brake, afterburner with the full-length flame)
+  if (cur.m.core) cur.m = SHCore.legacyModel(cur.m.core, { on: onState(), abGrow: 1 });
   const m = cur.m, faces = [], add = (idx, tf, part) => faces.push({ pts: idx.map(i => tf(m.v[i])), uv: idx.uv, col: idx.col, fl: idx.fl, idx: [...idx], part });
   for (const idx of m.f) add(idx, v => [v[0], v[2], v[1]], "body");
   const drawn = new Set();
