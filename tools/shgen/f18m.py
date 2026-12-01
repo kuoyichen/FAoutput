@@ -340,7 +340,8 @@ def build(d, pt_text, pic, out_dir, suffix=''):
                 eps = .01; Lp = (chine(fwd + eps) - chine(fwd - eps)) / (2*eps)
                 gr = np.array([coef[0], coef[1] - Lp])
                 ds = (up - chine(fwd)) / np.sqrt(gr @ Minv @ gr)         # in-plane distance above the side line
-                if ax >= ARC_W: da = -1
+                if fwd <= ARC_C: da = 99.0                               # behind the arc: only the side line
+                elif ax >= ARC_W: da = -1
                 else:
                     fa = ARC_C + ARC_R*np.sqrt(1 - (ax/ARC_W)**2)
                     slope = ARC_R*(ax/ARC_W**2)/max(np.sqrt(1 - (ax/ARC_W)**2), 1e-3)
