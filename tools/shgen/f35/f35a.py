@@ -414,9 +414,7 @@ TEX_V0 = None                        # first new PIC row (set by grow_pic)
 
 def face_hook(F):
     G = face_hook0(F)
-    if G is None: return None
-    G = split_twisted(level_wing(G))
-    return [match_spine(H) for H in G] if isinstance(G, list) else match_spine(G)
+    return split_twisted(level_wing(G)) if G is not None else None
 
 
 def level_wing(F):
@@ -431,19 +429,6 @@ def level_wing(F):
     if min(abs(q[0]) for q in P) < 13 or not all(-7 <= q[2] <= -3 for q in P) or not all(-40 <= q[1] <= 20 for q in P):
         return F
     return dict(F, nrm=(0, 32767, 0))
-
-
-SPINE_TRI = {(4, 45, 6), (6, 47, 2), (5, 28, 4)}   # F35A_41: right spine-side sliver behind the canopy
-SPINE_TRI_NRM = (0.62, 0.78, 0.05)
-
-
-def match_spine(F):
-    """F35A_41 (Kuoyi: the darker grey triangle right of the spine behind the canopy should match its
-    neighbours): it is a thin sliver from the intake ear-clip that leans almost on its side (stored normal
-    (0.89, 0.45, 0)), so FA lights it darker than the panels next to it (0.62, 0.78) and lighten_slopes skipped
-    it.  It gets its neighbours' normal, so it shades and lightens like them (the left mirror leans only 0.72)."""
-    if not F.get('nrm') or {tuple(int(round(c)) for c in q) for q in F['P']} != SPINE_TRI: return F
-    return dict(F, nrm=tuple(int(round(v * 32767)) for v in SPINE_TRI_NRM))
 
 
 TWIST_DEV = 0.5
@@ -532,6 +517,7 @@ def nozzle_intake_texture(pb):
 
 
 SLOPE_NX = (0.45, 0.85)               # F35A_38: |nx| range (of the unit stored normal) of the dark back slopes
+SLOPE_XMAX = 18                        # F35A_42: |x| limit (was 16, missed the right strip face (6,47,2)(17,47,-6)(14,28,-3))
 SLOPE_STEP = 1                         # palette steps lighter (156 body -> 155, lines 157 -> 156, ...)
 
 
@@ -551,7 +537,7 @@ def lighten_slopes(pb, els):
         nx, nu, nf = (v / 32767 for v in F['nrm'])
         P = np.array(F['P'], float)                       # (x, fwd, up)
         if not (SLOPE_NX[0] <= abs(nx) <= SLOPE_NX[1] and nu > 0.4 and P[:, 1].min() >= -40 and P[:, 1].max() <= 50
-                and np.abs(P[:, 0]).max() <= 16): continue
+                and np.abs(P[:, 0]).max() <= SLOPE_XMAX): continue
         uv = list(F['uvmap'].values())
         if min(v for u, v in uv) < TEX_V0: continue        # not the back texture
         dr.polygon([tuple(q) for q in uv], fill=255); n += 1
