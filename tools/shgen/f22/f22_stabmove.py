@@ -13,6 +13,10 @@ word[0x520A1C]) uses the pitch stick instead, dword 0x5451EC (-256 push .. +256 
     pitch = clamp(-stick x MAX_UP / 256, -MAX_UP, +MAX_DOWN)     (full pull = 25 deg TE up)
 Other aircraft (AI) keep the G rule, since the stick global only holds the player's input.
 
+F22_28 (Kuoyi): differential tail on the player's aircraft: + roll stick dword 0x5451E8 (+ = right) x ROLL / 256,
+the side you roll to goes trailing edge up (right roll: right stab TE up, left TE down), added to the pitch value
+before the clamp.
+
 Positive C4 pitch lifts the part's forward edge (as the gallery's rotateDeg, and the stock nose gear F0 writes +0xA),
 so a pull (G > 1) gives a negative pitch = trailing edge up.
 
@@ -35,6 +39,7 @@ SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 PIVOT_UP, PIVOT_FWD = 1, -50
 K = 3                         # C4 units per G/256: 768 per G = 4.2 deg per G
 MAX_UP, MAX_DOWN = 4551, 2730  # 25 deg trailing edge up, 15 deg down
+ROLL = MAX_UP // 2           # F22_28 differential tail: full roll stick = 12.5 deg, half the pitch travel
 SLOT = 700                    # vertex slots 700.. (gear 594..684, vapour 820..)
 HEADER = bytes.fromhex('99004800f200')   # range header before a C4 target, as the stock gear parts
 R_TRI, R_PENT = ({158, 159, 160}, {158, 159, 161}), ({191, 158, 160, 192, 193}, {191, 158, 161, 192, 193})
@@ -82,7 +87,7 @@ def part_bytes(V, fl_list, at):
 STATIC = False                # bisect: F0 is a plain jump to the C4 (no G read, pitch stays 0)
 
 
-def x86(ks, at_va, c4_va, tk):
+def x86(ks, at_va, c4_va, tk, side='R'):
     if STATIC:
         return b'\xf0\x00\x68' + struct.pack('<I', c4_va) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
     src = f"""
@@ -108,6 +113,9 @@ def x86(ks, at_va, c4_va, tk):
         jne byg
         mov eax, dword ptr [0x5451ec]
         imul eax, eax, {-MAX_UP}
+        mov ecx, dword ptr [0x5451e8]
+        imul ecx, ecx, {(-1 if side == 'R' else 1) * ROLL}
+        add eax, ecx
         sar eax, 8
         jmp a0
     byg:
@@ -172,11 +180,11 @@ def stabmove(d, log=print):
         at = tail + len(blk)
         f0_len = 0
         for _ in range(4):                                 # the C4 sits right after the F0: its length depends on the disp
-            n2 = len(x86(ks, va + at, va + at + f0_len, tk))
+            n2 = len(x86(ks, va + at, va + at + f0_len, tk, side))
             if n2 == f0_len: break
             f0_len = n2
         c4 = at + f0_len; back = c4 + 16; part = back + 13 + len(HEADER)
-        f0 = x86(ks, va + at, va + c4, tk); assert len(f0) == f0_len
+        f0 = x86(ks, va + at, va + c4, tk, side); assert len(f0) == f0_len
         pb, top = part_bytes(V, fl_list, part)
         b = bytearray(f0)
         b += struct.pack('<BB6h', 0xC4, 0, 0, PIVOT_UP, PIVOT_FWD, 0, 0, 0) + struct.pack('<h', part - (c4 + 16))
