@@ -15,7 +15,7 @@ streamwise edge at x 44 (right) / -46 (left), and an outboard panel from there t
     F0 back to where the pair ended.  The two blocks of a side share one aileron part.
   * deflection: the player's roll stick, dword 0x5451E8 (-256 left .. +256 right, keyboard 0x41799C/0x4179A5),
     pitch = -+stick x MAX / 256 (right roll: right aileron trailing edge up, left down); AI aircraft (F22_29): their roll
-    rate obj+0x1AB, full deflection at 230 deg/s (see x86).
+    rate obj+0x1AB, full deflection at full roll command (see x86).
 Run before f22_stabmove (it is independent of it).
 """
 import math, struct, sys, os
@@ -59,13 +59,14 @@ def outboard(V, f):
 
 AI_RATE = True                # F22_29 / ATF_17: other aircraft follow their roll rate
 RATE_ALL = False              # check build (B): the player's aircraft follows its roll rate too (sign / feel test)
-RATE_FULL = 230 * 256         # dword obj+0x1AB = body roll rate, deg/s x 256, + = right (F22.PT roll max 230 deg/s)
+RATE_FULL = 80 * 256          # dword obj+0x1AB = PLANE word +0x50 (F22.PT: 80) x roll command % x 256 / 100, + = right
+                              # (0x47C5FA); 230 gave only ~9 deg on AI aircraft (Kuoyi 2026-12-01: "not moving")
 
 
 def x86(ks, at_va, c4_va, tk, sign):
     """Player: roll stick dword 0x5451E8.  Others (AI_RATE): obj+0x1AB, the roll rate FA drives toward PLANE roll max
     x command % (0x47C5FA, written to the working copy 0x50D02B and kept per object like the G at +0x19B):
-    pitch = sign x rate x MAX / RATE_FULL, so full deflection at the F-22's maximum roll rate."""
+    pitch = sign x rate x MAX / RATE_FULL, so full deflection at full roll command."""
     player = '' if RATE_ALL else """
         cmp cx, word ptr [0x520a1c]
         jne ai
