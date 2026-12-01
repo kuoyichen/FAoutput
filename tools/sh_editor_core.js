@@ -721,7 +721,7 @@ function polysAt(M, opts) {
 // opts.on as in polys, default gear down), so a page can swap parsers without touching its renderer. Moving parts are baked in.
 function legacyModel(M, opts = {}) {
   const on = opts.on || { _PLgearDown: 1 }, v = [], key = new Map(), f = [];
-  for (const p of polys(M, { on, storeShown: opts.storeShown })) {
+  for (const p of polys(M, { on, storeShown: opts.storeShown, abGrow: opts.abGrow })) {
     const idx = p.pts.map(q => { const k = q.map(x => Math.round(x * 64)).join(); let i = key.get(k); if (i === undefined) { i = v.length; key.set(k, i); v.push(q); } return i; });
     if (new Set(idx).size < 3) continue;
     if (p.uv) idx.uv = p.uv; idx.col = p.col; f.push(idx);
