@@ -18,15 +18,23 @@ Method (as the F-14 liveries, see skill notes):
 import sys, os, struct
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sh_subdivide import pe_sections, parse_face, insert_blocks
+from sh_subdivide import pe_sections, parse_face
 
 BLACK, BLUE, LBLUE, RED, WHITE = 160, 170, 168, 161, 47
-CANVAS = (170, 0, 6, 34)          # u0, v0, width, height: free texels (no face uses them, all 255) in rows < 256
-D = 5.0                           # canvas texels per ft across the band
+CANVAS = (187, 0, 3, 80)          # u0, v0, width, height: free texels (no face uses them, all 255) in rows < 256
+EDGE_ROW = 40                     # canvas row of the black edge: rows above it (smaller v) transparent = face grey,
+D = 5.0                           # then STRIPE rows light blue, then black.  D canvas texels per ft across the band
 STRIPE = 3                        # pinstripe rows (0.6 ft)
-CLEAR = (180, 0)                  # a transparent texel for the fin decal
-# chine line in side view (fwd, up): the black band's lower edge
-CHINE = [(98, 1), (82, 3), (67, 6), (33, 6), (8, 5), (-40, 6)]
+FULL_ROW = 70                     # an all-black canvas row
+TANK_CANVAS = (207, 0, 3, 40)     # tank: v = centre + TD * (up - axis); light-blue rows at |up - axis| in TANK_STRIPES
+TD = 6.0
+TANK_STRIPES = (0.45, 0.95)
+# black band lower edge in side view (fwd, up).  v2 (Kuoyi 2026-12-01): on the nose it runs almost level from the
+# windscreen base to the radome joint (grey below), aft of the cockpit it follows the fuselage chine
+CHINE = [(98, 5), (82, 7), (67, 6), (33, 6), (8, 5), (-40, 6)]
+# dead CODE spans (remove_dead/tools/shcompact.py plan on F18E: unreachable, not touched by any x86 run) that hold
+# the called blocks of faces made textured
+HOLES = [(0x3B5B, 0x3C08), (0x3C94, 0x3D41), (0x427C, 0x436A), (0xC00A, 0xCA7A)]
 FUS_X = 6.5                       # fuselage half width (keeps the LEX tops grey)
 NUM = dict(face=0x23A5, fwd=(72.5, 78.5), up=(-0.6, 2.4))     # "00" on the nose side
 FIN_STRIPES = [(6.5, 8.0), (9.5, 11.0)]                       # ft behind the fin leading edge
@@ -164,13 +172,35 @@ def chine(fwd):
     return np.interp(fwd, xs, ys)
 
 
-def is_black(f):
+def fus_face(f):
+    """fuselage face that the black band rule looks at"""
     P = f['P']
     if f['col'] & 0xff == 0 or f['col'] & 0xff == 159: return False          # canopy glass / anti-glare
     if (np.abs(P[:, 0]) > FUS_X).any(): return False
-    if abs(f['nv'][1]) > .5 and f['m'][2] < -25 and P[:, 1].max() > 12: return True   # dorsal speed brake (both sides)
-    if P[:, 2].max() > 98.5 or P[:, 2].min() < -46.5: return False
-    return bool((P[:, 1] >= chine(P[:, 2]) - 0.3).all())
+    if speed_brake(f): return False
+    return not (P[:, 2].max() > 98.5 or P[:, 2].min() < -46.5)
+
+
+def speed_brake(f):
+    P = f['P']
+    return (np.abs(P[:, 0]) <= FUS_X).all() and abs(f['nv'][1]) > .5 and f['m'][2] < -25 and P[:, 1].max() > 12
+
+
+def is_black(f):
+    if speed_brake(f): return True
+    if not fus_face(f): return False
+    P = f['P']
+    return bool((P[:, 1] >= chine(P[:, 2]) - 0.3).all() and not (P[:, 1] <= chine(P[:, 2]) + 0.3).all())
+
+
+def above_untextured(db, f, ed):
+    """no textured black face stands on edge ed of grey face f (then nobody else draws the stripe there)"""
+    a, b = f['P'][ed[0]], f['P'][ed[1]]
+    for g in db.values():
+        if g is f or not g['uv'] or not is_black(g): continue
+        if any(np.linalg.norm(q - a) < .01 for q in g['P']) and any(np.linalg.norm(q - b) < .01 for q in g['P']):
+            return False
+    return True
 
 
 def chine_edge(f):
@@ -197,17 +227,35 @@ def build(d, pt_text, pic, out_dir, suffix=''):
     used = np.zeros(tex.shape, bool)
     for f in db.values():
         if f['uv']: used |= owners_mask(f, tex.shape)
-    assert not used[v0:v0+chh, u0:u0+cw].any() and (tex[v0:v0+chh, u0:u0+cw] == 255).all(), 'canvas not free'
-    assert not used[CLEAR[1], CLEAR[0]] and tex[CLEAR[1], CLEAR[0]] == 255
-    tex[v0:v0+STRIPE, u0:u0+cw] = LBLUE; tex[v0+STRIPE:v0+chh, u0:u0+cw] = BLACK
+    for (cu, cv, cww, chh2) in (CANVAS, TANK_CANVAS):
+        assert not used[cv:cv+chh2, cu:cu+cww].any() and (tex[cv:cv+chh2, cu:cu+cww] == 255).all(), 'canvas not free'
+    G = v0 + EDGE_ROW
+    tex[G:G+STRIPE, u0:u0+cw] = LBLUE; tex[G+STRIPE:v0+chh, u0:u0+cw] = BLACK
     um = u0 + cw//2
 
-    def canvas_uv(f, edge, tank=False):
-        if edge is None: return [(um, v0+chh-4)] * f['n']
-        a, b = f['P'][edge[0]], f['P'][edge[1]]
-        dd = dist_to_line(f['P'], a, b)
-        dens = D * (0.75 if tank else 1)          # tank: integer vertices, keep the stripe a little wider
-        return [(um, int(min(v0+chh-1, round(v0+dens*x)))) for x in dd]
+    def hgrad(f):
+        """h = up - edge(fwd) on the face: values at the vertices and the size of its in-plane gradient"""
+        P = f['P']; fw = P[:, 2]
+        xs = [q[0] for q in CHINE]
+        seg = [i for i in range(len(xs)-1) if xs[i+1] - .01 <= fw.min() and fw.max() <= xs[i] + .01]
+        assert seg, ('face spans an edge corner', f['o'])
+        (fa, ua), (fb, ub) = CHINE[seg[0]], CHINE[seg[0]+1]
+        b = (ua - ub) / (fa - fb)
+        h = P[:, 1] - (ub + b*(fw - fb))
+        gv = np.array([0, 1, -b]); n = f['nv']; gp = gv - (gv @ n) * n
+        return h, np.linalg.norm(gp)
+
+    def canvas_uv(f, mode, edge=None):
+        if mode == 'full': return [(um, v0+FULL_ROW)] * f['n']
+        if mode == 'edge':                            # black face standing on the edge: stripe along that edge
+            dd = dist_to_line(f['P'], f['P'][edge[0]], f['P'][edge[1]])
+            v = [G + D*x for x in dd]
+            if max(v) >= v0+chh: return canvas_uv(f, 'full')     # a long face (nose tip front): no stripe
+        else:                                         # 'cross': the edge runs through the face; 'top': grey face
+            h, g = hgrad(f)                           # under the edge, stripe on its top STRIPE rows
+            v = [G + D*x/g + (STRIPE if mode == 'top' else 0) for x in h]
+        assert all(v0 <= round(x) < v0+chh for x in v), (hex(f['o']), v)
+        return [(um, int(round(x))) for x in v]
 
     def put_uv(p, f, uv):
         q = f['end'] - f['n']*(2 if f['fl'] & 0x100 else 4)
@@ -215,33 +263,64 @@ def build(d, pt_text, pic, out_dir, suffix=''):
             if f['fl'] & 0x100: c[q+2*i], c[q+2*i+1] = u, v
             else: struct.pack_into('<HH', c, q+4*i, u, v)
 
-    blocks = bytearray(); patches = []
-    def to_textured(p, f, uv, col=BLACK):
-        nonlocal blocks
-        nfl = (f['fl'] | 0x18C) & ~0x21 & ~0x400 if max(f['idx']) < 256 else (f['fl'] | 0x18C) & ~0x21
+    holes = [list(hh) for hh in HOLES]
+    def to_textured(p, f, uv, col, lit):
+        """untextured face -> textured copy in a dead hole, called with 12 00 rel + 38 over the old face"""
+        nfl = (f['fl'] | 0x18C) & ~0x01
+        if not lit: nfl &= ~0x20
+        if max(f['idx']) < 256: nfl &= ~0x400
         face = bytearray(b'\xFC') + struct.pack('<HH', nfl, (f['col'] & 0xff00) | col) + f['head'][4:]
         face += bytes([f['n']]) + (bytes(f['idx']) if not nfl & 0x400 else b''.join(struct.pack('<H', i) for i in f['idx']))
         face += b''.join(bytes(t) for t in uv) + b'\x00\x00'
-        patches.append((p, f['end'], len(blocks))); blocks += face
+        for hh in holes:
+            at = hh[0]
+            if hh[1] - at >= len(face) and abs(at - (p+4)) < 32000:
+                c[at:at+len(face)] = face; hh[0] += len(face)
+                c[p:p+7] = b'\x12\x00' + struct.pack('<h', at - (p+4)) + b'\x38' + struct.pack('<h', f['end'] - (p+7))
+                return
+        raise SystemExit('no dead hole in reach of %#x' % p)
 
-    stats = dict(black_tex=0, black_flat=0, stripe=0, stripe_below=0)
-    below = []                                  # chine edges of untextured black faces: stripe goes on the face below
+    stats = dict(black_tex=0, black_flat=0, edge=0, cross=0, top=0, stripe_below=0)
+    below = []                                  # edges of untextured black faces: stripe goes on the face below
     for p, f in sorted(db.items()):
-        if not is_black(f): continue
-        ed = chine_edge(f)
-        if f['uv']:
-            put_uv(p, f, canvas_uv(f, ed)); struct.pack_into('<H', c, p+1, f['fl'] & ~0x20)
-            stats['black_tex'] += 1; stats['stripe'] += ed is not None
-        else:
-            struct.pack_into('<HH', c, p+1, (f['fl'] & ~0x22) | 0x01, (f['col'] & 0xff00) | BLACK); stats['black_flat'] += 1
-            if ed is not None: below.append((f['P'][ed[0]], f['P'][ed[1]]))
+        if not fus_face(f): continue
+        P = f['P']; h = P[:, 1] - chine(P[:, 2])
+        if (h <= 0.3).all():                    # grey: under an untextured black edge it carries the stripe
+            ed = chine_edge(f)
+            if ed is not None and not f['uv'] and P[:, 2].min() >= 60 and above_untextured(db, f, ed):
+                to_textured(p, f, canvas_uv(f, 'top'), f['col'] & 0xff, True); stats['top'] += 1
+            continue
+        if (h >= -0.3).all():
+            ed = chine_edge(f)
+            if f['uv']:
+                put_uv(p, f, canvas_uv(f, 'edge' if ed else 'full', ed)); struct.pack_into('<H', c, p+1, f['fl'] & ~0x20)
+                stats['black_tex'] += 1; stats['edge'] += ed is not None
+            else:
+                struct.pack_into('<HH', c, p+1, (f['fl'] & ~0x22) | 0x01, (f['col'] & 0xff00) | BLACK); stats['black_flat'] += 1
+                if ed is not None: below.append((P[ed[0]], P[ed[1]]))
+            continue
+        assert f['uv'], ('untextured face crosses the edge', hex(p), P.tolist())
+        put_uv(p, f, canvas_uv(f, 'cross')); struct.pack_into('<H', c, p+1, f['fl'] & ~0x20); stats['cross'] += 1
+    for p, f in db.items():                     # dorsal speed brake (both sides)
+        if speed_brake(f):
+            if f['uv']: put_uv(p, f, canvas_uv(f, 'full')); struct.pack_into('<H', c, p+1, f['fl'] & ~0x20)
+            else: struct.pack_into('<HH', c, p+1, (f['fl'] & ~0x22) | 0x01, (f['col'] & 0xff00) | BLACK)
     stats['stripe_below'] = paint_below(tex, db, below)
 
-    # ---- fuel tank (the tank480 part, shared by every tank station): flat black.  It is only ~5 units across with
-    # integer vertices, too coarse for a clean pinstripe, so it stays plain black.
+    # ---- fuel tank (the tank480 part, shared by every tank station): black, two level light-blue stripes on each
+    # side.  The faces that reach the stripe heights become textured (v = up above the tank axis), the rest flat black.
     tank = tank_faces(db)
+    tu, tv, tw, th = TANK_CANVAS; tc = tv + th//2
+    for v in range(tv, tv+th):
+        dz = abs(v + .5 - tc) / TD
+        tex[v, tu:tu+tw] = LBLUE if TANK_STRIPES[0] <= dz <= TANK_STRIPES[1] else BLACK
     for p in tank:
-        f = db[p]; struct.pack_into('<HH', c, p+1, (f['fl'] & ~0x22) | 0x01, (f['col'] & 0xff00) | BLACK)
+        f = db[p]; dz = f['P'][:, 1] - TANK_AXIS[1]
+        if dz.max() >= -TANK_STRIPES[1] and dz.min() <= TANK_STRIPES[1] and (dz.max() > -TANK_STRIPES[0] or dz.min() < TANK_STRIPES[0]) \
+                and (dz.max() - dz.min()) > .2 and len(set(map(tuple, f['P']))) >= 3:
+            to_textured(p, f, [(tu+1, int(round(tc + TD*z))) for z in dz], BLACK, False); stats['tank_tex'] = stats.get('tank_tex', 0) + 1
+        else:
+            struct.pack_into('<HH', c, p+1, (f['fl'] & ~0x22) | 0x01, (f['col'] & 0xff00) | BLACK)
     stats['tank'] = len(tank)
 
     # ---- fins
@@ -250,7 +329,7 @@ def build(d, pt_text, pic, out_dir, suffix=''):
     paint_fin(tex, db[fins[0]])
     for p, f in db.items():                     # the right fin's decal
         if f['uv'] and f['col'] & 0xff == 0 and abs(f['nv'][0]) > .8 and f['m'][1] > 8 and f['m'][2] < -20:
-            put_uv(p, f, [CLEAR]*f['n']); stats['decal'] = hex(p)
+            c[p:p+3] = b'\x38' + struct.pack('<h', f['end'] - (p+3)); stats['decal'] = hex(p)   # skip the face
     stats['fins'] = [hex(p) for p in fins]
 
     # ---- "00"
@@ -261,15 +340,8 @@ def build(d, pt_text, pic, out_dir, suffix=''):
         c[:] = bytes(c).replace(old, new)
     assert b'18e.pic' not in bytes(c).lower()
 
-    # ---- patches + blocks
-    for p, end, off in patches:
-        start = tail + off
-        patch = b'\x12\x00' + struct.pack('<h', start - (p+4)) + b'\x38' + struct.pack('<h', end - (p+7))
-        c[p:p+7] = patch
-    d2 = bytearray(d); d2[code['ro']:code['ro']+code['vs']] = c
-    out = insert_blocks(d2, pe, secs, code, bytearray(c), tail, bytes(blocks)) if blocks else d2
-    assert len(out) < 65536, len(out)
-    stats['size'] = len(out); stats['blocks'] = len(blocks)
+    out = bytearray(d); out[code['ro']:code['ro']+code['vs']] = c
+    stats['size'] = len(out); stats['holes_left'] = [(hex(a), b-a) for a, b in holes]
 
     name = 'F18M' + suffix
     open(os.path.join(out_dir, name + '.SH'), 'wb').write(out)
