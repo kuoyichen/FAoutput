@@ -46,5 +46,5 @@ def stabmove(d, log=print, smoke=False):
 if __name__ == '__main__':
     src, dst = sys.argv[1:3]
     out = stabmove(open(src, 'rb').read(), smoke='--smoke' in sys.argv)
-    assert len(out) < 65536, len(out)
+    assert len(out) < 65536 or '--big' in sys.argv, len(out)   # --big: an oversize intermediate, compacted again afterwards
     open(dst, 'wb').write(out); print('wrote', dst, len(out))

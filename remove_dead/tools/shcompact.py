@@ -33,7 +33,8 @@ def plan(path, trials=40):
     for a, b in full.spans():
         if b - a < MIN: continue
         if any(a <= t < b for t in touched): continue
-        if full.live[a - 1] == 3 or (b < full.sig and full.live[b] == 3): continue
+        tramp = c[a - 13:a - 11] == b'\xf0\x00' and c[a - 11] == 0x68 and c[a - 6] == 0x68 and c[a - 1] == 0xC3
+        if (full.live[a - 1] == 3 and not tramp) or (b < full.sig and full.live[b] == 3): continue   # after `push; push; ret` nothing falls through
         holes.append((a, b))
     return dict(d=d, secs=secs, code=code, c=c, full=full, g=g, rel=rel, holes=holes, succ=succ, f0s=f0s, touched=touched)
 
