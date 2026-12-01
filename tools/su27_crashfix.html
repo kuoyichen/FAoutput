@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Su-27 crash, solved</title>
-<meta name="description" content="Why FA's Su-27 family shapes crash Fighters Anthology at some view angles, found from a full crash dump, and the fixed SU35B / SU35C / SU35G / SU27F / SU27G / SU35 shapes.">
+<meta name="description" content="Why FA's Su-27 family shapes crash Fighters Anthology at some view angles, found from a full crash dump, and the fixed SU35B / SU35C / SU35G / SU27F / SU27G / SU35 shapes. Dec 2 update: aligned afterburner flames, a fully fixed PAKFA (Su-57) and two SH Editor bugs found along the way.">
 <style>
 :root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff5050; --warn:#ffb347; }
 *{box-sizing:border-box}
@@ -109,7 +109,8 @@ footer{max-width:1060px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <div class="joy" data-lang="en">🎉 After all these years the Su-27 family can be flown and watched from every angle again. In-game tests of the fixed shapes: no more crashes, near or far, afterburner on or off.</div>
   <div class="joy" data-lang="zh">🎉 這麼多年之後，Su-27 家族終於可以從任何角度飛、任何角度看了。修正後的模型在遊戲裡測試：遠看近看、開不開後燃器，都不再當機。真的非常開心！</div>
   <div class="dl">
-    <a class="btn" href="../release/su27_crashfix/SU27_crashfix.zip" download><span data-lang="en">⬇ Download the fixed Su-27 family (ZIP)</span><span data-lang="zh">⬇ 下載修正好的 Su-27 家族（ZIP）</span></a>
+    <a class="btn" href="../release/su27_crashfix/SU27_crashfix_v2.zip" download><span data-lang="en">⬇ Download v2: Su-27 family + PAKFA (ZIP)</span><span data-lang="zh">⬇ 下載 v2：Su-27 家族 + PAKFA（ZIP）</span></a>
+    <a class="btn ghost" href="#update2"><span data-lang="en">What's new in v2</span><span data-lang="zh">v2 更新內容</span></a>
     <a class="btn ghost" href="#viewer"><span data-lang="en">See the 3D shapes</span><span data-lang="zh">看 3D 模型</span></a>
     <a class="btn ghost" href="#cause"><span data-lang="en">Why it crashed</span><span data-lang="zh">為什麼會當</span></a>
     <a class="btn ghost" href="#dumps"><span data-lang="en">Crash dump tool</span><span data-lang="zh">當機傾印工具</span></a>
@@ -138,12 +139,12 @@ footer{max-width:1060px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
 
   <h2 id="viewer" data-lang="en">See the faces that crash the game</h2>
   <h2 data-lang="zh">看看讓遊戲當掉的面</h2>
-  <p data-lang="en">The factory SU35B and SU27F, exactly as FA ships them. Every face that FA's rounding can twist is marked in red. Drag to turn, scroll to zoom, right-drag to pan. Click a face in the list to fly to it. Switch to <b>Fixed</b> to see the same faces split into triangles. <b>Check your own shapes too:</b> open or drop any FA .SH and its risky faces light up with their data; <b>Fix now</b> splits them and gives you the fixed SH to download.</p>
-  <p data-lang="zh">原廠的 SU35B 和 SU27F，和 FA 附的檔案一模一樣。所有會被 FA 的捨入扭曲的面都用紅色標出來。拖曳旋轉、滾輪縮放、右鍵拖曳平移。點清單裡的面可以飛過去看。切到「<b>修正後</b>」可以看到同樣的面被拆成三角形。<b>也可以檢查你自己的模型：</b>開啟或拖入任何 FA 的 .SH，危險的面和它們的數據會馬上標出來；按「<b>立即修復</b>」會把它們拆開，並提供修好的 SH 下載。</p>
+  <p data-lang="en">The factory SU35B and SU27F, exactly as FA ships them. Every face that FA's rounding can twist is marked in red. Drag to turn, scroll to zoom, right-drag to pan. Click a face in the list to fly to it. Switch to <b>Fixed</b> to see the same faces split into triangles. <b>Check your own shapes too:</b> open or drop any FA .SH and its risky faces light up with their data; <b>Fix now</b> splits them and gives you the fixed SH to download. <b>PAKFA</b> (Su-57) is new in v2: its "Factory" is hawke's original PAKFA edit (made from SU35B), and "Fixed" is the v2 shape with every fix below.</p>
+  <p data-lang="zh">原廠的 SU35B 和 SU27F，和 FA 附的檔案一模一樣。所有會被 FA 的捨入扭曲的面都用紅色標出來。拖曳旋轉、滾輪縮放、右鍵拖曳平移。點清單裡的面可以飛過去看。切到「<b>修正後</b>」可以看到同樣的面被拆成三角形。<b>也可以檢查你自己的模型：</b>開啟或拖入任何 FA 的 .SH，危險的面和它們的數據會馬上標出來；按「<b>立即修復</b>」會把它們拆開，並提供修好的 SH 下載。<b>PAKFA</b>（Su-57）是 v2 新加入的：它的「原廠」是 hawke 從 SU35B 改出來的原始 PAKFA，「修正後」是包含下面所有修正的 v2 版本。</p>
   <div class="viewer">
     <div id="view"><canvas id="cv"></canvas><div id="drop"><span data-lang="en">Drop your .SH (and .PIC) here</span><span data-lang="zh">把 .SH（和 .PIC）放到這裡</span></div><div id="vload">Loading…</div><div id="vinfo"></div></div>
     <div class="side">
-      <div><h4>Shape</h4><div class="seg" id="mdl"><button data-v="SU35B" class="on">SU35B</button><button data-v="SU27F">SU27F</button><button data-v="USER" id="userTab" style="display:none"></button></div></div>
+      <div><h4>Shape</h4><div class="seg" id="mdl"><button data-v="SU35B" class="on">SU35B</button><button data-v="SU27F">SU27F</button><button data-v="PAKFA">PAKFA</button><button data-v="USER" id="userTab" style="display:none"></button></div></div>
       <div id="userBox">
         <div class="row"><label class="btn ghost" style="cursor:pointer"><input type="file" id="userFile" accept=".SH,.sh,.PIC,.pic" multiple hidden><span data-lang="en">Open your SH…</span><span data-lang="zh">開啟你的 SH…</span></label></div>
         <div class="muted" style="margin-top:6px" data-lang="en">Or drop an .SH (and its .PIC) on the 3D view. It stays in your browser; nothing is uploaded.</div>
@@ -259,15 +260,57 @@ footer{max-width:1060px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
     <tr><td>SU27F.SH</td><td>_su27f.PIC</td><td class="n">185</td><td>SU27, SU35, SU35B</td></tr>
     <tr><td>SU27G.SH</td><td>_SU27G.PIC</td><td class="n">185</td><td>SU27V, SU27W, SU30K</td></tr>
     <tr><td>SU35.SH</td><td>_SU35.PIC</td><td class="n">168</td><td>—</td></tr>
+    <tr><td>PAKFA.SH <span class="muted">(v2)</span></td><td>_PAKFA.PIC</td><td class="n">183</td><td>T50, T50I</td></tr>
   </table></div>
+
+  <h2 id="update2" data-lang="en">Update v2 (Dec 2, 2026): flames, PAKFA and two editor bugs</h2>
+  <h2 data-lang="zh">v2 更新（2026 年 12 月 2 日）：火焰、PAKFA 和兩個編輯器 bug</h2>
+  <p data-lang="en">After the first release we kept looking at the family in game and found three more problems. All are fixed in v2, still without touching FA.EXE.</p>
+  <p data-lang="zh">第一版發布後，我們繼續在遊戲裡檢查這個家族，又找到三個問題。v2 全部修好了，一樣完全沒有改 FA.EXE。</p>
+  <h3 data-lang="en">1. The afterburner flames were off by one unit</h3>
+  <h3 data-lang="zh">1. 後燃器火焰偏了 1 個單位</h3>
+  <ul data-lang="en">
+    <li>On every shape the flames sat 1 unit too high in the nozzles.</li>
+    <li>On SU27F and SU27G the left flame was also 1 unit too far out; on SU35 both flames were 1 unit too wide apart.</li>
+    <li>v2 moves every flame to the centre of its nozzle. Nothing else in these shapes changes.</li>
+  </ul>
+  <ul data-lang="zh">
+    <li>所有模型的火焰在噴嘴裡都高了 1 個單位。</li>
+    <li>SU27F 和 SU27G 的左邊火焰還往外偏了 1 個單位；SU35 的兩道火焰間距寬了 1 個單位。</li>
+    <li>v2 把每道火焰都移到噴嘴正中央，模型其他部分完全不變。</li>
+  </ul>
+  <h3 data-lang="en">2. PAKFA (Su-57): a full repair</h3>
+  <h3 data-lang="zh">2. PAKFA（Su-57）：全面修復</h3>
+  <p data-lang="en">PAKFA.SH (used by the T50 and T50I PTs) is hawke's own edit of SU35B, so it carried the same crash, plus problems from the reshaping:</p>
+  <p data-lang="zh">PAKFA.SH（T50 和 T50I 這兩個 PT 使用）是 hawke 自己從 SU35B 改出來的，所以除了同樣的當機問題，還有改形狀時留下的問題：</p>
+  <ul data-lang="en">
+    <li><b>Lighting:</b> 96 faces had wrong normals (dark or flickering), 194 points were off their face planes, and 8 faces had collapsed to a line.</li>
+    <li><b>Draw order:</b> FA draws faces back to front using BSP split planes. 25 planes no longer matched the new shape, and 4 axis-aligned splits were replaced by slanted planes that follow the wings and fins. Over 80 test views, pixels drawn in the wrong order fell from 14,316 to 11,104, a little better than the factory SU35B (11,192). Parts no longer show through each other.</li>
+    <li><b>Fin badges</b> floated off the fins; they are back on the fin surface.</li>
+    <li><b>Crash fix:</b> 183 twisted faces split into triangles, as for the rest of the family.</li>
+    <li><b>Flaps:</b> the real Su-57 has only a small flap in the middle of the trailing edge, like the latest F-22. The flap is now that smaller panel, droops about 37° when lowered, and the wing around it is one solid surface with no cracks.</li>
+  </ul>
+  <ul data-lang="zh">
+    <li><b>光影：</b>96 個面的法向量錯誤（變暗或閃爍），194 個點不在自己的面上，8 個面塌成一條線。</li>
+    <li><b>繪製順序：</b>FA 用 BSP 分割平面決定由後往前畫的順序。有 25 個平面已經對不上新的形狀，另外 4 個沿座標軸的分割改成順著機翼和垂尾的斜面。在 80 個測試視角中，順序畫錯的像素從 14,316 降到 11,104，比原廠 SU35B（11,192）還好一點。零件不會再互相穿透。</li>
+    <li><b>垂尾徽章</b>原本浮在垂尾外面，現在貼回垂尾表面。</li>
+    <li><b>防當機：</b>和其他家族成員一樣，183 個扭面拆成三角形。</li>
+    <li><b>襟翼：</b>真正的 Su-57 只有後緣中段一小塊襟翼（像最新的 F-22）。現在襟翼改成那塊較小的面板，放下時下垂約 37°，周圍的機翼是完整的一整面，沒有裂縫。</li>
+  </ul>
+  <h3 data-lang="en">3. Two SH Editor bugs that crashed PAKFA</h3>
+  <h3 data-lang="zh">3. 讓 PAKFA 當機的兩個 SH Editor bug</h3>
+  <p data-lang="en">The first fixed PAKFA crashed as soon as the outside view opened. A full crash dump showed FA jumping into a broken piece of x86 code inside the shape. The shape had not been broken by hand: the <a href="sh_editor.html">SH Editor</a>'s save code scans the file for face records (op <code>F6</code>), and an <code>F6</code> byte that happened to sit inside a BSP node or inside the shape's built-in x86 code (a jump address) was taken for a face. Saving moved vertices then rewrote those bytes. Both cases are fixed in the editor core (PRs #278 and #279): an <code>F6</code> found that way now counts only if it is a real face and not inside a node or x86 block. If you saved a shape with moved vertices in the SH Editor before Dec 1, 2026 and it crashes, save it again from the original.</p>
+  <p data-lang="zh">第一版修好的 PAKFA 一進外部視角就當機。完整的當機傾印檔顯示 FA 跳進了模型裡一段壞掉的 x86 程式碼。模型不是手動改壞的：<a href="sh_editor.html">SH Editor</a> 存檔時會掃描檔案找面的紀錄（op <code>F6</code>），而剛好出現在 BSP 節點或模型內建 x86 程式碼（跳躍位址）裡的 <code>F6</code> 位元組，被誤認成面。存檔移動頂點時就把那些位元組改寫了。兩種情況都已在編輯器核心修好（PR #278 和 #279）：用這種方式找到的 <code>F6</code>，必須確定是真正的面、而且不在節點或 x86 區塊裡才算數。如果你在 2026 年 12 月 1 日之前用 SH Editor 存過移動頂點的模型而且會當機，請從原始檔重新存一次。</p>
 
   <h2 data-lang="en">Download</h2>
   <h2 data-lang="zh">下載</h2>
-  <p data-lang="en">The ZIP has the six fixed SH files, their factory PIC files and a short readme. Copy them into your FA folder (or build them into your LIB), replacing the old files.</p>
-  <p data-lang="zh">ZIP 裡有修正好的 6 個 SH、它們的原廠 PIC 和簡短說明。複製到 FA 資料夾（或編進你的 LIB），取代舊檔即可。</p>
-  <div class="note" data-lang="en">This download is the <b>factory shapes with only the crash fix</b>. The Su-27 shapes in the repository's <code>SH/</code> folder will keep getting upgrades (new afterburner flames, wheels, weapons). This ZIP stays as it is.</div>
-  <div class="note" data-lang="zh">這個下載是<b>原廠模型、只加上防當機修正</b>的版本。repo <code>SH/</code> 資料夾裡的 Su-27 模型之後還會繼續升級（新的後燃器火焰、輪子、武器），這個 ZIP 會保持原樣。</div>
-  <div class="dl"><a class="btn" href="../release/su27_crashfix/SU27_crashfix.zip" download><span data-lang="en">⬇ SU27_crashfix.zip (6 SH + 6 PIC)</span><span data-lang="zh">⬇ SU27_crashfix.zip（6 個 SH + 6 個 PIC）</span></a></div>
+  <p data-lang="en">Each ZIP has the fixed SH files, their PIC files and a short readme. Copy them into your FA folder (or build them into your LIB), replacing the old files.</p>
+  <p data-lang="zh">每個 ZIP 裡都有修正好的 SH、它們的 PIC 和簡短說明。複製到 FA 資料夾（或編進你的 LIB），取代舊檔即可。</p>
+  <div class="note" data-lang="en">The v1 download is the <b>factory shapes with only the crash fix</b>; v2 adds only the flame alignment (and PAKFA). The Su-27 shapes in the repository's <code>SH/</code> folder will keep getting upgrades (new afterburner flames, wheels, weapons). These ZIPs stay as they are.</div>
+  <div class="note" data-lang="zh">v1 下載是<b>原廠模型、只加上防當機修正</b>的版本；v2 只多了火焰對齊（和 PAKFA）。repo <code>SH/</code> 資料夾裡的 Su-27 模型之後還會繼續升級（新的後燃器火焰、輪子、武器），這些 ZIP 會保持原樣。</div>
+  <p data-lang="en"><b>v2</b> adds PAKFA and the centred flames: 7 SH + 7 PIC and a readme. v1 (factory shapes with only the crash fix) stays available.</p>
+  <p data-lang="zh"><b>v2</b> 加入 PAKFA 和置中的火焰：7 個 SH + 7 個 PIC 和說明。v1（原廠模型只加防當機修正）也繼續提供。</p>
+  <div class="dl"><a class="btn" href="../release/su27_crashfix/SU27_crashfix_v2.zip" download><span data-lang="en">⬇ SU27_crashfix_v2.zip (7 SH + 7 PIC)</span><span data-lang="zh">⬇ SU27_crashfix_v2.zip（7 個 SH + 7 個 PIC）</span></a><a class="btn ghost" href="../release/su27_crashfix/SU27_crashfix.zip" download><span data-lang="en">⬇ v1: SU27_crashfix.zip (6 SH + 6 PIC)</span><span data-lang="zh">⬇ v1：SU27_crashfix.zip（6 個 SH + 6 個 PIC）</span></a></div>
 
   <h2 data-lang="en">For shape makers: check every SH</h2>
   <h2 data-lang="zh">給做模型的人：每個 SH 都要檢查</h2>
@@ -287,7 +330,7 @@ footer{max-width:1060px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <div class="row"><button class="btn ghost" id="fxClose"></button><button class="btn" id="fxView"></button><button class="btn" id="fxDl"></button></div>
 </dialog>
 </main>
-<footer><span data-lang="en">FAshion · hawke (kuoyichen) · Release #18, Nov 30, 2026</span><span data-lang="zh">FAshion · hawke（kuoyichen）· Release #18，2026 年 11 月 30 日</span></footer>
+<footer><span data-lang="en">FAshion · hawke (kuoyichen) · Release #18, Nov 30, 2026 · v2 Dec 2, 2026</span><span data-lang="zh">FAshion · hawke（kuoyichen）· Release #18，2026 年 11 月 30 日 · v2 2026 年 12 月 2 日</span></footer>
 
 <script>
 FAI18N.register({
@@ -303,7 +346,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 const S = window.SHCore, C = window.SHCrashFix, $ = id => document.getElementById(id), L = (en, zh) => FAI18N.L(en, zh);
 const BASE = "../release/su27_crashfix/";
-const PICS = { SU35B: "_SU35B.PIC", SU27F: "_su27f.PIC" };
+const PICS = { SU35B: "_SU35B.PIC", SU27F: "_su27f.PIC", PAKFA: "_PAKFA.PIC" };
 const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + " " + r.status); return new Uint8Array(await r.arrayBuffer()); };
 
 // ---------- crash demo (2D) ----------
