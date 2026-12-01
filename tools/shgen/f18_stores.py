@@ -190,6 +190,10 @@ FALL_NSTATE = 128                  # aircraft tracked (object index & 127; the o
 GROUPS = None                      # GROUPS(leaves, ubox): an aircraft may merge leaves (e.g. into ('node', n, d, A, B) items)
 MERGE_PYLONS = False               # True: a hidden-when-empty pylon is drawn in its slot's leaf (pylon, then store)
 PLACER = None                      # e.g. sh_order-based placement: PLACER(c, ROOT, unit geometry, unit boxes)
+SPIN = {}                          # unit -> (body part, body pos, prop part, prop pos): a fixed store (PYLON_UNITS
+                                   # entry) with a propeller on its nose that turns while the jet moves.  Only F18G uses
+                                   # it; the code that draws it lives in f18g_stores.py (imported only when set)
+UNIT_GROUPS = {}                   # unit -> (member units, tree): members drawn by one hand-made sub-tree (f18g_stores.py)
 
 
 # ---------------------------------------------------------------- x86
@@ -649,6 +653,12 @@ def build(d, static=False, debug=False):
         if HIDE_EMPTY_PYLONS and name[2:] in SLOTS:
             pstub[name] = (SLOTS[name[2:]][0], part, ps); leaves[name] = [('call', name)]
         else: leaves[name] = [('c4', ('P', part), ps)]
+    for name in SPIN: leaves[name] = [('call', 'X' + name)]
+    for g, (mem, tr) in UNIT_GROUPS.items():
+        for m in mem: leaves.pop(m)
+        leaves[g] = [('call', 'G' + g)]
+    if SPIN or UNIT_GROUPS: import f18g_stores as GX        # F18G-only drawing code
+    SPIN_LEN = GX.spin_len() if SPIN else 0
 
     def box(V, ps, clip_up=None):
         P = [(ps[0] + x, ps[1] + u, ps[2] + f) for x, f, u in V]
@@ -657,6 +667,9 @@ def build(d, static=False, debug=False):
         return lo, hi
     ubox = {k: box(shapes[v[2] or GENERIC][0], v[3]) for k, v in SLOTS.items()}   # no default store: a generic missile
     for name, part, ps, top in pyu: ubox[name] = box(PYLONS[part][0], ps, top)
+    for g, (mem, tr) in UNIT_GROUPS.items():
+        bs = [ubox.pop(m) for m in mem]
+        ubox[g] = ([min(b[0][j] for b in bs) for j in range(3)], [max(b[1][j] for b in bs) for j in range(3)])
     if MERGE_PYLONS:
         for name, part, ps, top in pyu:
             s = name[2:]
@@ -671,6 +684,7 @@ def build(d, static=False, debug=False):
         def geo(V, F, ps): return [(bool(fl & 0x40), [(ps[0] + V[i][0], ps[1] + V[i][2], ps[2] + V[i][1]) for i in idx]) for fl, col, idx in F]
         for k, v in SLOTS.items(): ugeo[k] = geo(*shapes[v[2] or GENERIC], v[3])
         for name, part, ps, top in pyu: ugeo[name] = geo(*PYLONS[part], ps)
+        for g, (mem, tr) in UNIT_GROUPS.items(): ugeo[g] = [f for m in mem for f in ugeo.pop(m)]
         plan, rootrefs = PLACER(c, ROOT, ugeo, ubox)
     nodes = []                                        # (key, plane n, d, A target, B leaf)
     chain_top = {}
@@ -697,6 +711,10 @@ def build(d, static=False, debug=False):
     for s in pstub:
         at['S' + s] = p; p += (2 + 5 + 5 + 4 if not static else 6)
         at[('L', s, 1)] = p; p += 18
+    for s in SPIN:
+        at['SX' + s] = p; p += SPIN_LEN
+    for g, (mem, tr) in UNIT_GROUPS.items():
+        at['SG' + g] = p; p += GX.tree_size(tr)
     fall = FALL_SLOTS if not static else {}
     for s in fall:
         at['SF' + s] = p; p += 2 + 5 + 5 + 8
@@ -781,6 +799,14 @@ def build(d, static=False, debug=False):
             blk += struct.pack('<hh', at['EMPTY'] - (o + 12), at[('L', s, 1)] - (o + 12))
         q = at[('L', s, 1)]
         blk += struct.pack('<BB6h', 0xC4, 0, *ps, 0, 0, 0) + struct.pack('<h', at[('P', part)] - (q+16)) + b'\x00\x00'
+    spin_rel = []
+    for s, (bp, bps, pp, pps) in SPIN.items():
+        o = at['SX' + s]; assert len(blk) == o - tail
+        b, rl = GX.spin_stub(o, lambda off: code['va'] + off, code['va'] + thunk_new, at[('P', bp)], bps, at[('P', pp)], pps)
+        blk += b; spin_rel += [o - tail + r for r in rl]
+    for g, (mem, tr) in UNIT_GROUPS.items():
+        o = at['SG' + g]; assert len(blk) == o - tail
+        blk += GX.tree_bytes(tr, o, at)
     for s in fall:
         o = at['SF' + s]; assert len(blk) == o - tail
         st, rank, dflt, ps = SLOTS[s]
@@ -800,6 +826,7 @@ def build(d, static=False, debug=False):
             fb, st_len = fall_bytes(at['FALL'], at['SUB'])
             assert len(blk) == at['FALL'] - tail
             blk += fb + b'\x00' * st_len
+    relocs += spin_rel
     blk += b'\x00' * pad
     for k in parts:
         if first[parts[k]] == k: blk += parts[k]
