@@ -1119,7 +1119,9 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
     for off, x in ((0x14 + 0xE, -54), (0x14 + 0x1A, 55)):
         # F35A_33 (Kuoyi: "bring the white wingtip lines back"): on the tip corner itself the trails no longer showed;
         # the Yak's points sat 15 aft of its tip trailing edge (-21 -> -36) at wing level, so do the same: -25 -> -40
-        struct.pack_into('<3i', out, code['ro'] + off, x * 256, -6 * 256, -40 * 256)
+        # F35A_36 (Kuoyi on _35: "the lines show but are not on the wingtips"): the 15-ft offset was a guess made
+        # while the D0 ops were missing; start them on the tip trailing-edge corner (x -54/55, up -6, fwd -25)
+        struct.pack_into('<3i', out, code['ro'] + off, x * 256, -6 * 256, -25 * 256)
     out = bytes(out)
     pe, secs, code, c2 = code_of(out)
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
