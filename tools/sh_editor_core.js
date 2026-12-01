@@ -495,7 +495,12 @@ function parseModel(u8in) {
       }
       return false;
     };
-    if (op === 0xF6 && lod >= 0 && (o !== byteStep || !inNode())) { const s = dv.getUint16(o + 1, true); if (map[s]) { addF6(o, map, lod); o += 7; continue; } }
+    // ... or inside x86 code or a C4 part header. So a byte-stepped F6 must start a run of records (another F6 7 bytes on)
+    // and lie in neither of those. Records reached by consuming the previous record are always taken.
+    // x86 case: inside the x86 of an F0 escape (`F0 00 66 83 3D <addr> ..` / `F0 00 68 <addr> 68 <addr> C3`): the F6 byte of a
+    // thunk address there was taken as a record and buildFile wrote "normals" over `01 75 11` (cmp/jne), so FA jumped into data.
+    const inX86 = () => { for (let k = 1; k <= 26; k++) { const q = o - k; if (q < start) break; if (c[q] === 0xF0 && c[q + 1] === 0 && (c[q + 2] === 0x66 || c[q + 2] === 0x68 || c[q + 2] === 0xA1)) return true; } return false; };
+    if (op === 0xF6 && lod >= 0 && (o !== byteStep || (c[o + 7] === 0xF6 && !inNode() && !inX86()))) { const s = dv.getUint16(o + 1, true); if (map[s]) { addF6(o, map, lod); o += 7; continue; } }
     // face trampolines (f14b.py, f14s.py / boltext.py): a face of the original code became `38 rel16` to a face moved into the nose
     // spare or into the raw slack after the signature, which ends with a `38` jump back. Draw those faces here, with the slot map
     // of the jump site (the stabilizer faces of F14B use the stabilizer part's vertices), and skip them in the linear pass.
