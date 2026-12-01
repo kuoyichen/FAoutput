@@ -438,6 +438,10 @@ function parseModel(u8in) {
   }
   M.faceCalls = faceCalls.size;
 
+  // LOD starts named by the header's C8 distance switches (`C8 00 dist rel16`, target = op + 8 + rel): after shcompact the byte
+  // before a lower LOD's first 82 can be the C3 of a trampoline instead of 00/1E filler (F14Wing medium LOD at 0x4479)
+  const lodTargets = new Set();
+  for (let o = 0; o < Math.min(start, 0x100) - 7; o++) if (c[o] === 0xC8 && c[o + 1] === 0) { const t = o + 8 + dv.getInt16(o + 6, true); if (t > o && t < stop - 6 && c[t] === 0x82 && c[t + 1] === 0) lodTargets.add(t); }
   // linear pass
   let lod = -1, map = [];
   let byteStep = -1;   // o reached by a one-byte step of this scan (not by consuming a whole record)
@@ -535,7 +539,7 @@ function parseModel(u8in) {
     if (op === 0x82 && c[o + 1] === 0) {
       const b = goodBuf(o, appendStart);
       if (b) {
-        if (b.slot === 0 && (lod < 0 || c[o - 1] === 0 || c[o - 1] === 0x1E)) { lod++; map = []; M.lods.push({ id: lod, o }); }
+        if (b.slot === 0 && (lod < 0 || c[o - 1] === 0 || c[o - 1] === 0x1E || lodTargets.has(o))) { lod++; map = []; M.lods.push({ id: lod, o }); }
         if (lod >= 0) { const rec = addBuf(o, b, lod, false); load(map, rec, 0); o = b.e; continue; }
       }
     }
