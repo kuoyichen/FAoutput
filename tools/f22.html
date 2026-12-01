@@ -63,10 +63,11 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <div class="kicker">Release #19 · Dec 1, 2026</div>
   <h1 data-lang="en">Two production <b>F-22 Raptors</b></h1>
   <h1 data-lang="zh">兩架量產型 <b>F-22 猛禽</b></h1>
-  <p class="lead" data-lang="en">FA's F-22 was really the YF-22 prototype: a flat paper-thin gear picture, a static flame, a speed brake on the spine and the prototype's wing, tails and stabilators. Both of FA's F-22 shapes are now rebuilt as the production Raptor, with 3D gear, animated afterburners, removable underwing pylons, and white vapour streaming off the wing roots when you pull hard.</p>
-  <p class="lead" data-lang="zh">FA 原本的 F-22 其實是 YF-22 原型機：起落架是一張平面圖片、火焰不會動、機背有減速板，機翼、尾翼和水平尾翼也是原型機的樣子。現在 FA 的兩個 F-22 外形都改成了量產型猛禽：3D 起落架、會動的後燃器、可拆的翼下掛架，用力拉 G 時翼根還會拉出白色的雲霧。</p>
+  <p class="lead" data-lang="en">FA's F-22 was really the YF-22 prototype: a flat paper-thin gear picture, a static flame, a speed brake on the spine and the prototype's wing, tails and stabilators. Both of FA's F-22 shapes are now rebuilt as the production Raptor, with 3D gear, animated afterburners, removable underwing pylons, and white vapour streaming off the wing roots when you pull hard. They are also <b>the first FA aircraft with moving control surfaces besides flaps</b>: all-moving stabilators and ailerons that follow your stick.</p>
+  <p class="lead" data-lang="zh">FA 原本的 F-22 其實是 YF-22 原型機：起落架是一張平面圖片、火焰不會動、機背有減速板，機翼、尾翼和水平尾翼也是原型機的樣子。現在 FA 的兩個 F-22 外形都改成了量產型猛禽：3D 起落架、會動的後燃器、可拆的翼下掛架，用力拉 G 時翼根還會拉出白色的雲霧。它們也是<b>FA 裡第一架除了襟翼之外還有可動翼面的飛機</b>：全動式水平尾翼和副翼都會跟著你的搖桿動作。</p>
   <div class="dl">
     <a class="btn ghost" href="#two"><span data-lang="en">The two F-22s</span><span data-lang="zh">兩架 F-22</span></a>
+    <a class="btn ghost" href="#surfaces"><span data-lang="en">Moving control surfaces</span><span data-lang="zh">可動翼面</span></a>
     <a class="btn ghost" href="#changes"><span data-lang="en">What changed</span><span data-lang="zh">改了什麼</span></a>
     <a class="btn ghost" href="#vapor"><span data-lang="en">High-G vapour</span><span data-lang="zh">高 G 雲霧</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">Download and install</span><span data-lang="zh">下載與安裝</span></a>
@@ -90,12 +91,36 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
     <figure><img src="img/f22/f08.jpg" alt="Just airborne over the hangars, gear still down." loading="lazy"><figcaption data-lang="en">Just airborne over the hangars, gear still down.</figcaption><figcaption data-lang="zh">剛離地飛過機庫，起落架還沒收。</figcaption></figure>
   </div>
 
+  <h2 id="surfaces" data-lang="en">Moving stabilators and ailerons</h2><h2 data-lang="zh">可動水平尾翼和副翼</h2>
+  <p data-lang="en">Until now every FA aircraft flew with frozen control surfaces: the only ones that ever moved were flaps, slats, swing wings and the like, driven by the few switches FA hands a shape. There is no elevator or aileron input for a shape to read. These F-22s are the first in FA whose tail and wings answer the stick. Small x86 code inside the shape reads the controls every frame and turns the surfaces, so you can watch them work from the outside view.</p>
+  <p data-lang="zh">到目前為止，FA 所有飛機的操縱面都是固定不動的：會動的只有襟翼、前緣縫翼、可變後掠翼這類，靠的是 FA 給外形的少數幾個開關，並沒有升降舵或副翼的輸入可以讀。這兩架 F-22 是 FA 裡第一架尾翼和機翼會跟著搖桿動作的飛機。外形裡的一小段 x86 程式每一格讀取操縱輸入、轉動翼面，所以在外部視角就能看到它們在動。</p>
+  <div class="flow">
+    <div data-lang="en"><b>All-moving stabilators.</b> Both horizontal tails pivot as one piece with the pitch stick: full pull puts the trailing edges 25° up, full push 15° down.</div>
+    <div data-lang="zh"><b>全動式水平尾翼。</b>兩片水平尾翼整片跟著俯仰搖桿轉動：拉桿到底後緣上揚 25°，推桿到底下壓 15°。</div>
+    <div data-lang="en"><b>Differential tail.</b> Rolling adds up to half the travel (12.5°) in opposite directions: roll right and the right stabilator's trailing edge goes up, the left one down, mixed with whatever the pitch stick asks for.</div>
+    <div data-lang="zh"><b>差動尾翼。</b>滾轉時兩片尾翼再反向偏轉，最多半個行程（12.5°）：往右滾時右尾翼後緣上揚、左尾翼下壓，並和俯仰搖桿的偏轉疊加。</div>
+    <div data-lang="en"><b>Shorter flaperons.</b> Like the real F-22, the flap is now only the inboard panel, with both side edges parallel to the airflow. It still lowers with the flaps.</div>
+    <div data-lang="zh"><b>縮短的襟副翼。</b>照真的 F-22，襟翼只剩內側那一段，兩側邊緣都順著氣流方向、互相平行，放襟翼時照樣會放下。</div>
+    <div data-lang="en"><b>Ailerons.</b> The outboard panel is now an aileron that swings ±25° about its swept hinge line with the roll stick: roll right and the right aileron goes up, the left one down.</div>
+    <div data-lang="zh"><b>副翼。</b>外側那一段變成副翼，沿著後掠的鉸鏈線跟著滾轉搖桿偏轉 ±25°：往右滾時右副翼上揚、左副翼下壓。</div>
+    <div data-lang="en"><b>Computer-flown F-22s too.</b> Wingmen and enemies have no stick, so their stabilators follow their G load and their ailerons follow how fast their bank angle is changing (full deflection at 45° per second), remembered per aircraft inside the shape.</div>
+    <div data-lang="zh"><b>電腦飛的 F-22 也會動。</b>僚機和敵機沒有搖桿，所以它們的水平尾翼跟著自己的 G 力動，副翼跟著坡度角變化的快慢動（每秒變 45° 時偏到底），每架飛機的狀態都記在外形裡。</div>
+  </div>
+  <div class="two">
+    <figure><img src="img/f22/f16.jpg" alt="Rolling away: the ailerons deflect in opposite directions." loading="lazy"><figcaption data-lang="en">Rolling away: the ailerons deflect in opposite directions.</figcaption><figcaption data-lang="zh">滾轉離開：左右副翼反向偏轉。</figcaption></figure>
+    <figure><img src="img/f22/f20.jpg" alt="Pulling up hard: both stabilators trailing edge up." loading="lazy"><figcaption data-lang="en">Pulling up hard: both stabilators trailing edge up.</figcaption><figcaption data-lang="zh">用力拉起：兩片水平尾翼後緣上揚。</figcaption></figure>
+    <figure><img src="img/f22/f18.jpg" alt="Rolling in a pull (camouflaged Blk 30): aileron and differential tail working together." loading="lazy"><figcaption data-lang="en">Rolling in a pull (camouflaged Blk 30): aileron and differential tail working together.</figcaption><figcaption data-lang="zh">邊拉邊滾（迷彩 Blk 30）：副翼和差動尾翼一起動作。</figcaption></figure>
+    <figure><img src="img/f22/f19.jpg" alt="Turning: the stabilators follow the stick." loading="lazy"><figcaption data-lang="en">Turning: the stabilators follow the stick.</figcaption><figcaption data-lang="zh">轉彎：水平尾翼跟著搖桿動作。</figcaption></figure>
+  </div>
+  <figure><img src="img/f22/f17.jpg" alt="A hard roll in a vapour turn: stabilators, ailerons and wing-root vapour at once." loading="lazy"><figcaption data-lang="en">A hard roll in a vapour turn: stabilators, ailerons and wing-root vapour at once.</figcaption><figcaption data-lang="zh">帶著雲霧急滾轉彎：水平尾翼、副翼和翼根雲霧同時出現。</figcaption></figure>
+
   <h2 id="changes" data-lang="en">What changed, and how it differs from the original</h2><h2 data-lang="zh">改了什麼，跟原版有什麼不同</h2>
   <div class="scroll"><table>
     <thead><tr><th data-lang="en">Part</th><th data-lang="zh">部分</th><th data-lang="en">Original FA F-22</th><th data-lang="zh">原版 FA F-22</th><th data-lang="en">New F-22</th><th data-lang="zh">新 F-22</th></tr></thead>
     <tbody>
       <tr><td data-lang="en">Wing</td><td data-lang="zh">機翼</td><td data-lang="en">YF-22 wing, 12.6 m span, 45° leading edge, square wingtips</td><td data-lang="zh">YF-22 機翼，翼展 12.6 公尺，前緣後掠 45°，方形翼尖</td><td data-lang="en">Production wing: 13.6 m span, 42° leading edge, flaperon trailing edge swept forward like the real one, and the aft wingtip corner cut off at an angle; wingtip contrails follow the new tips</td><td data-lang="zh">量產型機翼：翼展 13.6 公尺，前緣 42°，襟副翼後緣照真機前掠，翼尖後角斜切；翼尖凝結尾跟著新翼尖</td></tr>
-      <tr><td data-lang="en">Horizontal tails</td><td data-lang="zh">水平尾翼</td><td data-lang="en">4-sided YF-22 stabilators (and not even the same on both sides)</td><td data-lang="zh">四邊形的 YF-22 水平尾翼（左右還不一樣）</td><td data-lang="en">5-sided production stabilators: swept leading edge, short streamwise tip, and the notched trailing edge, the same on both sides</td><td data-lang="zh">五邊形的量產型水平尾翼：後掠前緣、順氣流的短翼尖，以及有缺口的後緣，左右一致</td></tr>
+      <tr><td data-lang="en">Horizontal tails</td><td data-lang="zh">水平尾翼</td><td data-lang="en">4-sided YF-22 stabilators (and not even the same on both sides)</td><td data-lang="zh">四邊形的 YF-22 水平尾翼（左右還不一樣）</td><td data-lang="en">5-sided production stabilators: swept leading edge, short streamwise tip, and the notched trailing edge, the same on both sides; all-moving, they pitch with the stick and roll differentially</td><td data-lang="zh">五邊形的量產型水平尾翼：後掠前緣、順氣流的短翼尖，以及有缺口的後緣，左右一致；全動式，跟著搖桿俯仰並差動滾轉</td></tr>
+      <tr><td data-lang="en">Flaperons and ailerons</td><td data-lang="zh">襟副翼和副翼</td><td data-lang="en">One long flap per wing; nothing moves when you roll</td><td data-lang="zh">每邊一整片長襟翼；滾轉時什麼都不動</td><td data-lang="en">Flap only on the inboard panel with parallel side edges; the outboard panel is a ±25° aileron that follows the roll stick</td><td data-lang="zh">襟翼只剩內側一段、兩側邊緣平行；外側一段變成 ±25° 的副翼，跟著滾轉搖桿動作</td></tr>
       <tr><td data-lang="en">Vertical tails</td><td data-lang="zh">垂直尾翼</td><td data-lang="en">Tall YF-22 tails</td><td data-lang="zh">YF-22 的高尾翼</td><td data-lang="en">20% smaller and re-swept to the Lockheed three-view</td><td data-lang="zh">縮小 20%，後掠角照 Lockheed 三視圖重新調整</td></tr>
       <tr><td data-lang="en">Canopy and spine</td><td data-lang="zh">座艙罩和機背</td><td data-lang="en">High bubble canopy, spine speed brake that opens</td><td data-lang="zh">高聳的座艙罩，機背減速板會打開</td><td data-lang="en">Lower, smaller canopy and lower spine like the real side profile; the YF-22 speed brake is gone</td><td data-lang="zh">較低較小的座艙罩、較低的機背，照真機側面；YF-22 的減速板拿掉</td></tr>
       <tr><td data-lang="en">Nose</td><td data-lang="zh">機頭</td><td data-lang="en">Thin cracks along the nose seams</td><td data-lang="zh">機頭接縫有細裂縫</td><td data-lang="en">Seams closed; on F22.SH the nose badge is smaller and flat on the nose</td><td data-lang="zh">接縫補好；F22.SH 的機頭隊徽縮小並平貼在機頭上</td></tr>
@@ -146,6 +171,8 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
     <div data-lang="zh"><b>起落架、火焰和外掛。</b>做法跟新 F-14、F/A-18、F-35 一樣：從舊零件小跳躍到新零件，輪子轉動和火焰變長用小段 x86，外掛放進外形的繪製順序樹。</div>
     <div data-lang="en"><b>Smoke.</b> The shape calls FA's own smoke-puff routine, sets each puff's sideways speed from the G load, and changes its own sort offset as described above.</div>
     <div data-lang="zh"><b>煙。</b>外形呼叫 FA 內建的放煙程式，依 G 力設定每團煙的側向速度，並像上面說的那樣改自己的排序偏移值。</div>
+    <div data-lang="en"><b>Control surfaces.</b> Each stabilator and aileron became a separate rotating part. Where its faces used to be drawn there is now a jump to a small x86 block that reads the pitch stick, the roll stick or the aircraft's G and bank, writes the angle into the part's rotation, draws the part and jumps back. The aileron part is rotated about its swept hinge line.</div>
+    <div data-lang="zh"><b>操縱面。</b>每片水平尾翼和副翼都變成一個會轉動的獨立零件。原本畫這些面的地方改成跳到一小段 x86：讀俯仰搖桿、滾轉搖桿或飛機的 G 力和坡度，把角度寫進零件的旋轉值，畫出零件後再跳回來。副翼零件是沿著後掠的鉸鏈線轉動。</div>
   </div>
   <p class="muted" data-lang="en">The build script is <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/f22">tools/shgen/f22</a> (<code>f22.py</code>); the factory files it starts from are kept in <code>tools/shgen/f22/stock</code>.</p>
   <p class="muted" data-lang="zh">產生程式在 <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/f22">tools/shgen/f22</a>（<code>f22.py</code>），它用的原廠檔放在 <code>tools/shgen/f22/stock</code>。</p>
@@ -162,24 +189,24 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/F22.SH" download>⬇ F22.SH</a>
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_F22.PIC" download>⬇ _F22.PIC</a>
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/F22.PT" download>⬇ F22.PT</a>
-    <span class="muted" style="font-size:13px">F22.SH 52,224 B · _F22.PIC 133,184 B · F22.PT 14,852 B</span>
+    <span class="muted" style="font-size:13px">F22.SH 55,296 B · _F22.PIC 133,184 B · F22.PT 14,852 B</span>
   </div>
   <h3>F-22A Raptor Blk 30 (F222.PT)</h3>
   <div class="dl">
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/ATF.SH" download>⬇ ATF.SH</a>
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_ATF.PIC" download>⬇ _ATF.PIC</a>
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/F222.PT" download>⬇ F222.PT</a>
-    <span class="muted" style="font-size:13px">ATF.SH 55,808 B · _ATF.PIC 133,952 B · F222.PT 15,077 B · FA 1.02f · <span data-lang="en">no FA.EXE patch</span><span data-lang="zh">不改 FA.EXE</span></span>
+    <span class="muted" style="font-size:13px">ATF.SH 59,392 B · _ATF.PIC 133,952 B · F222.PT 15,077 B · FA 1.02f · <span data-lang="en">no FA.EXE patch</span><span data-lang="zh">不改 FA.EXE</span></span>
   </div>
   <ol class="steps" data-lang="en">
     <li>Copy <code>F22.SH</code>, <code>_F22.PIC</code>, <code>ATF.SH</code> and <code>_ATF.PIC</code> to where your FA install loads add-on SH and PIC files, and <code>F22.PT</code> and <code>F222.PT</code> to where it loads PT files. Keep a backup of the originals.</li>
     <li>Pick "F-22A Raptor" or "F-22A Raptor Blk 30" as your aircraft. The Blk 30 PT uses <code>MK12.JT</code> (AIM-120D) and <code>AEMP1.JT</code>, which come with JKP 600.</li>
-    <li>Pull more than about 4.5 G to see the vapour; light the afterburner for the flames.</li>
+    <li>Pull more than about 4.5 G to see the vapour; light the afterburner for the flames. In the outside view, move the stick to watch the stabilators and ailerons follow it.</li>
   </ol>
   <ol class="steps" data-lang="zh">
     <li>把 <code>F22.SH</code>、<code>_F22.PIC</code>、<code>ATF.SH</code> 和 <code>_ATF.PIC</code> 放到 FA 讀取外加 SH、PIC 檔的地方，<code>F22.PT</code> 和 <code>F222.PT</code> 放到讀取 PT 檔的地方。原本的檔案請先備份。</li>
     <li>選「F-22A Raptor」或「F-22A Raptor Blk 30」當座機。Blk 30 的 PT 用到 <code>MK12.JT</code>（AIM-120D）和 <code>AEMP1.JT</code>，JKP 600 裡都有。</li>
-    <li>拉超過約 4.5 G 就會看到雲霧；開後燃器就有火焰。</li>
+    <li>拉超過約 4.5 G 就會看到雲霧；開後燃器就有火焰。在外部視角動一動搖桿，就能看到水平尾翼和副翼跟著動。</li>
   </ol>
 </main>
 <footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
