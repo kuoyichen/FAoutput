@@ -409,6 +409,51 @@ TEX_V0 = None                        # first new PIC row (set by grow_pic)
 
 
 def face_hook(F):
+    G = face_hook0(F)
+    return split_twisted(G) if G is not None else None
+
+
+TWIST_DEV = 0.5
+
+
+def split_twisted(F):
+    """F35A_37 (Kuoyi: "holes on both sides of the intakes, two on the right, one on the left"): FA fills a face
+    from its projected corners as one convex polygon.  The Yak's outer intake side panels are 5-corner faces bent
+    up to 3 ft out of plane (warp + fatten moved their corners), and the right cheek in front of the intake is a
+    flat but concave 6-corner face; from the front quarter they fold over themselves and part is not filled, so
+    the ground shows through.  Such faces (more than TWIST_DEV out of plane, or concave in their plane) become flat
+    triangles by ear clipping (same corners, UVs and colour; each its own normal, facing the same way)."""
+    import numpy as np
+    P = np.array(F['P'], float)
+    if len(P) < 4 or not F['nrm']: return F
+    m = P.mean(0); _, _, vt = np.linalg.svd(P - m)
+    q = [((v - m) @ vt[0], (v - m) @ vt[1]) for v in P]
+    cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+    turns = {cr(q[i], q[(i + 1) % len(q)], q[(i + 2) % len(q)]) > 0 for i in range(len(q))
+             if abs(cr(q[i], q[(i + 1) % len(q)], q[(i + 2) % len(q)])) > 1e-6}
+    if np.abs((P - m) @ vt[2]).max() <= TWIST_DEV and len(turns) <= 1: return F
+    area = sum(cr((0, 0), q[i], q[(i + 1) % len(q)]) for i in range(len(q)))
+    left = list(range(len(q))); tris = []
+    while len(left) > 3:
+        for j in range(len(left)):
+            a, b, c = left[j - 1], left[j], left[(j + 1) % len(left)]
+            if cr(q[a], q[b], q[c]) * area <= 0: continue                     # reflex corner
+            if any(k not in (a, b, c) and cr(q[a], q[b], q[k]) * area > 0 and cr(q[b], q[c], q[k]) * area > 0
+                   and cr(q[c], q[a], q[k]) * area > 0 for k in left): continue
+            tris.append([a, b, c]); left.pop(j); break
+        else: raise RuntimeError('ear clipping failed')
+    tris.append(left)
+    old = F['nrm']; out = []
+    for ix in tris:
+        tri = [F['P'][i] for i in ix]
+        nrm, _ = normal_point(tri, F['fl'])
+        if sum(a * b for a, b in zip(nrm, old)) < 0: nrm = [-v for v in nrm]
+        out.append(dict(F, idx=[F['idx'][i] for i in ix], P=tri, uv=[F['uv'][i] for i in ix] if F['uv'] else F['uv'],
+                        nrm=tuple(nrm), ptb=b''))
+    return out
+
+
+def face_hook0(F):
     """F35A_19 texture pass over the main-LOD faces (file frame x, fwd, up): drop the wing roundel decals (Kuoyi:
     "the strange texture on the left wing"), give the tailplane tops the plan-view texture and the fins the
     side-view one (edge lines)"""
@@ -1119,7 +1164,9 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
     for off, x in ((0x14 + 0xE, -54), (0x14 + 0x1A, 55)):
         # F35A_33 (Kuoyi: "bring the white wingtip lines back"): on the tip corner itself the trails no longer showed;
         # the Yak's points sat 15 aft of its tip trailing edge (-21 -> -36) at wing level, so do the same: -25 -> -40
-        struct.pack_into('<3i', out, code['ro'] + off, x * 256, -6 * 256, -40 * 256)
+        # F35A_36 (Kuoyi on _35: "the lines show but are not on the wingtips"): the 15-ft offset was a guess made
+        # while the D0 ops were missing; start them on the tip trailing-edge corner (x -54/55, up -6, fwd -25)
+        struct.pack_into('<3i', out, code['ro'] + off, x * 256, -6 * 256, -25 * 256)
     out = bytes(out)
     pe, secs, code, c2 = code_of(out)
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
