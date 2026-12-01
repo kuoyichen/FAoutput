@@ -69,7 +69,8 @@ KD = round(256 * MAX * 360 / (FULL_DPS * 65536))   # d = dbank x KD / dt
 
 
 def x86(ks, at_va, c4_va, tk, sign, table_va):
-    """Player: roll stick dword 0x5451E8 (+ = right).  Others: bank rate (see above), + = bank angle increasing,
+    """Player: roll stick dword 0x5451E8 (+ = right).  Others: bank rate (see above); bank angle increasing = LEFT roll
+    (Kuoyi, F22_32B reversed), so the side sign is negated;
     smoothed (old + new) / 2; reset when the object was not drawn for 1/4 s."""
     player = '' if RATE_ALL else """
         cmp cx, word ptr [0x520a1c]
@@ -154,7 +155,7 @@ def x86(ks, at_va, c4_va, tk, sign, table_va):
         push {tk:#x}
         ret
     """
-    src = (src.replace('{SM}', str(sign * MAX)).replace('{SG}', str(sign)).replace('{KD}', str(KD))
+    src = (src.replace('{SM}', str(sign * MAX)).replace('{SG}', str(-sign)).replace('{KD}', str(KD))
            .replace('{TB}', f'{table_va} - NXVA').replace('{-MAX}', str(-MAX)).replace('{MAX}', str(MAX)))
     nx = 0
     for _ in range(4):
