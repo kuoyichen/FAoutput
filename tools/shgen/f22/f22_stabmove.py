@@ -73,7 +73,12 @@ def part_bytes(V, fl_list, at):
     return bytes(b), SLOT + len(used)
 
 
+STATIC = False                # bisect: F0 is a plain jump to the C4 (no G read, pitch stays 0)
+
+
 def x86(ks, at_va, c4_va, tk):
+    if STATIC:
+        return b'\xf0\x00\x68' + struct.pack('<I', c4_va) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
     src = f"""
         pushfd
         pushad
@@ -81,7 +86,13 @@ def x86(ks, at_va, c4_va, tk):
     nx:
         pop ebx
         xor eax, eax
+        cmp dword ptr [0x51ce26], 0
+        jle wr
         movzx ecx, word ptr [0x580bec]
+        test ecx, ecx
+        je wr
+        cmp cx, word ptr [0x553838]
+        ja wr
         mov edx, dword ptr [ecx*4 + 0x553848]
         test edx, edx
         je wr
