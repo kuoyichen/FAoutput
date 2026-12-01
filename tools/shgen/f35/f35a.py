@@ -498,6 +498,37 @@ def nozzle_intake_texture(pb):
     write_pic(pb, T)
 
 
+SLOPE_NX = (0.45, 0.85)               # F35A_38: |nx| range (of the unit stored normal) of the dark back slopes
+SLOPE_STEP = 1                         # palette steps lighter (156 body -> 155, lines 157 -> 156, ...)
+
+
+def lighten_slopes(pb, els):
+    """F35A_38 (Kuoyi: seen from above, the two strips each side of the spine, between the spine and the intake
+    tops, are darker grey than the rest of the back; make them the same light grey).  It is FA's lighting: those
+    faces slope about 40 deg outward, so with flag 0x20 they come out darker than the level spine.  Their stored
+    normals also do the back-face culling and the painter order, so instead the back texture is made lighter
+    under exactly those faces: every textured back face (plan-view UV) whose normal leans SLOPE_NX sideways and
+    up gets its texels SLOPE_STEP palette steps lighter (grey ramp 155..159; the near-black edges 159 stay)."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    T = pic_rows(pb); M = Image.new('L', (T.shape[1], T.shape[0]), 0); dr = ImageDraw.Draw(M); n = 0
+    for f in els:
+        F = f.col
+        if not (F['fl'] & 4 and F.get('uvmap') and F.get('nrm')): continue
+        nx, nu, nf = (v / 32767 for v in F['nrm'])
+        P = np.array(F['P'], float)                       # (x, fwd, up)
+        if not (SLOPE_NX[0] <= abs(nx) <= SLOPE_NX[1] and nu > 0.4 and P[:, 1].min() >= -40 and P[:, 1].max() <= 50
+                and np.abs(P[:, 0]).max() <= 16): continue
+        uv = list(F['uvmap'].values())
+        if min(v for u, v in uv) < TEX_V0: continue        # not the back texture
+        dr.polygon([tuple(q) for q in uv], fill=255); n += 1
+    m = np.array(M) > 0
+    for k in (156, 157, 158):
+        T[m & (T == k)] = k - SLOPE_STEP if k - SLOPE_STEP >= 155 else 155
+    write_pic(pb, T)
+    print(f'slopes: {n} faces, {int(m.sum())} texels lighter')
+
+
 def pic_rows(pb):
     import numpy as np
     w, h = struct.unpack_from('<II', pb, 2); rt = struct.unpack_from('<I', pb, 0x22)[0]
@@ -1156,6 +1187,7 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         FO.EXTRA_FACES = [(pts, col, 0x661, hint) for pts, col, hint in HOLES24]
         boxes.update(store_boxes)
         out = FO.add_order(out, boxes, code_of, extra=list(store_boxes))
+        lighten_slopes(pic, FO.DEBUG['els'])
     # F35A_19 (Kuoyi: "the wingtips must pull white lines"): the CE header's two vapour-trail points (int32 x, up,
     # fwd * 256 at CODE+0x22 / +0x2E; FA negates the first x) were the Yak's (+-54, 3, -36), now off the wing:
     # move them to this wing's trailing tips (55, -6, -25) / (-54, -6, -25) (F35A_20 tip)
