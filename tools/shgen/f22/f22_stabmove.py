@@ -7,6 +7,12 @@ raises G, pushing lowers it, so it follows the pilot's (or the AI's) pitch input
 
     pitch = clamp(-(G - 1 G) x K, -MAX_UP, +MAX_DOWN)        (C4 pitch units, 65536 = 360 deg)
 
+F22_26 (Kuoyi: at low speed a full pull hardly raises the G): the player's own aircraft (word[0x580BEC] ==
+word[0x520A1C]) uses the pitch stick instead, dword 0x5451EC (-256 push .. +256 pull; the keyboard handler
+0x417921 sets it to +-0x100, the joystick code 0x410E8D..0x410F3E writes it too):
+    pitch = clamp(-stick x MAX_UP / 256, -MAX_UP, +MAX_DOWN)     (full pull = 25 deg TE up)
+Other aircraft (AI) keep the G rule, since the stick global only holds the player's input.
+
 Positive C4 pitch lifts the part's forward edge (as the gallery's rotateDeg, and the stock nose gear F0 writes +0xA),
 so a pull (G > 1) gives a negative pitch = trailing edge up.
 
@@ -98,9 +104,17 @@ def x86(ks, at_va, c4_va, tk):
         je wr
         cmp byte ptr [edx], 4
         jne wr
+        cmp cx, word ptr [0x520a1c]
+        jne byg
+        mov eax, dword ptr [0x5451ec]
+        imul eax, eax, {-MAX_UP}
+        sar eax, 8
+        jmp a0
+    byg:
         mov eax, dword ptr [edx + 0x19b]
         sub eax, 256
         imul eax, eax, {-K}
+    a0:
         cmp eax, {-MAX_UP}
         jge a1
         mov eax, {-MAX_UP}
@@ -156,7 +170,11 @@ def stabmove(d, log=print):
     blk = bytearray(); relocs = []; jumps = {}
     for side, fl_list, ret in (('R', pent + tri, pent[1]['end']), ('L', lp, ljump[0][1])):
         at = tail + len(blk)
-        f0_len = len(x86(ks, va + at, va + at, tk))        # same length whatever the addresses
+        f0_len = 0
+        for _ in range(4):                                 # the C4 sits right after the F0: its length depends on the disp
+            n2 = len(x86(ks, va + at, va + at + f0_len, tk))
+            if n2 == f0_len: break
+            f0_len = n2
         c4 = at + f0_len; back = c4 + 16; part = back + 13 + len(HEADER)
         f0 = x86(ks, va + at, va + c4, tk); assert len(f0) == f0_len
         pb, top = part_bytes(V, fl_list, part)
