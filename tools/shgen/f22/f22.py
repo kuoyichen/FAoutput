@@ -3,18 +3,19 @@
 Usage (sources = the factory files kept in tools/shgen/f22/stock/; SH/ and PIC/ now hold the release builds):
        python3 f22.py stock/ATF.SH stock/_ATF.PIC ATF.SH _ATF.PIC --nobadge   (game F-22, camo; Release #19 ATF.SH)
        python3 f22.py stock/F22.SH stock/_F22.PIC F22.SH _F22.PIC --nocamo    (black/white F22.SH; Release #19)
+       add --aileron for moving ailerons (f22_aileron, F22_27 test), --movestab for stabilators that pitch with the G (f22_stabmove, F22_23 test)
 """
 import os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
-import f22_outline, f22_gear, f22_ab, f22_stores, f22_camo, f22_vapor, f22_badge, f22_stab, f22_wingtip
+import f22_outline, f22_gear, f22_ab, f22_stores, f22_camo, f22_vapor, f22_badge, f22_stab, f22_wingtip, f22_stabmove, f22_aileron
 from f18g_growler import grow_vas
 from sh_subdivide import pe_sections
 
 GROW = 0x3000
 
 
-def build(src, pb, camo=True, vapor='cloud', badge=True):
+def build(src, pb, camo=True, vapor='cloud', badge=True, movestab=False, aileron=False):
     tmp = tempfile.mktemp(suffix='.SH')
     f22_outline.main(src, tmp); d = open(tmp, 'rb').read(); os.remove(tmp)
     d = f22_wingtip.wingtip(d)                         # clipped aft wingtip + flaperon TE on the cut (F22_20 / ATF_14)
@@ -40,6 +41,8 @@ def build(src, pb, camo=True, vapor='cloud', badge=True):
         elif vapor == 'demo': d = f22_vapor.add_smoke(grow_vas(d, 0x1000), **f22_vapor.DEMO)       # F22_T
         else: d = f22_vapor.add_vapor(grow_vas(d, 0x2000), pb, style=vapor)
     if badge: d = f22_badge.badge(d)                  # F22_18: smaller nose badge, flat on the nose side
+    if aileron: d = f22_aileron.aileron(d)            # F22_27 test: inboard flaperons only, outboard ailerons roll with the stick
+    if movestab: d = f22_stabmove.stabmove(d)         # F22_23 test: stabilators pitch with the G (pilot's pitch input)
     pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     assert code['va'] + code['vs'] <= nxt, 'CODE overlaps .idata'
@@ -49,9 +52,11 @@ def build(src, pb, camo=True, vapor='cloud', badge=True):
 
 if __name__ == '__main__':
     src, psrc, dst, pdst = sys.argv[1:5]
+    f22_aileron.RATE_ALL = '--rateall' in sys.argv   # check build: player ailerons follow the roll rate too
     pb = bytearray(open(psrc, 'rb').read())
     vap = next((a.split('=')[1] for a in sys.argv if a.startswith('--vapor=')), 'clear5')
     out = build(src, pb, camo='--nocamo' not in sys.argv, vapor=None if vap == 'none' else vap,
-                badge='--nobadge' not in sys.argv)
+                badge='--nobadge' not in sys.argv, movestab='--movestab' in sys.argv,
+                aileron='--aileron' in sys.argv)
     open(dst, 'wb').write(out); open(pdst, 'wb').write(pb)
     print('wrote', dst, len(out))
