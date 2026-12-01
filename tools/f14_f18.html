@@ -44,8 +44,8 @@ label.ck{display:inline-flex;gap:5px;align-items:center;cursor:pointer;font-size
 #overlay .stat{margin-left:auto;font-size:12px;color:var(--muted);background:#0e1216b0;border-radius:8px;padding:3px 8px}
 #cfg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 #cfg .t{font-weight:700;color:var(--accent);font-size:14px}
-#sweepBox{display:inline-flex;align-items:center;gap:8px;font-size:14px}
-#sweepBox input{accent-color:var(--accent);width:120px}
+#sweepBox,#stabBox{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+#sweepBox input,#stabBox input{accent-color:var(--accent);width:120px}
 #cfg .presets{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:auto}
 #side{display:flex;flex-direction:column;gap:12px;min-width:0}
 #side h3{display:flex;align-items:center;gap:8px}
@@ -129,6 +129,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
         <label class="ck"><input type="checkbox" id="brake"> Speed brake open</label>
         <label class="ck"><input type="checkbox" id="ab"> Afterburner</label>
         <span id="sweepBox"><span>Wing sweep</span> <input type="range" id="sweep" min="20" max="68" step="1" value="20"> <output id="sweepOut">20°</output></span>
+        <span id="stabBox"><span>Horizontal tail</span> <input type="range" id="stab" min="-15" max="25" step="1" value="0"> <output id="stabOut">0°</output> <span class="d" style="font-size:12px;color:var(--muted)">(+ = trailing edge up)</span></span>
         <span class="presets"><button data-p="clean">Clean</button><button data-p="trap">Carrier landing</button><button data-p="fight">Combat</button></span>
       </div>
     </div>
@@ -319,7 +320,7 @@ FAI18N.register({
   "FAshion home": "FAshion 首頁", "Release #4 · New F-14 Tomcat": "發布 #4 · 全新 F-14 雄貓", "Release #4 · Nov 16, 2026 · updated Dec 1": "發布 #4 · 2026 年 11 月 16 日 · 12 月 1 日更新",
   "Below": "下方", "Side": "側視", "Top": "上視", "Front": "前視", "Auto-rotate": "自動旋轉", "Wireframe": "線框", "Loading…": "載入中…",
   "Configuration": "狀態", "Landing gear down": "起落架放下", "Flaps down": "襟翼放下", "Tailhook down": "尾鉤放下", "Speed brake open": "減速板打開", "Afterburner": "後燃器",
-  "Wing sweep": "後掠角", "Clean": "乾淨外形", "Carrier landing": "航艦降落", "Combat": "空戰",
+  "Wing sweep": "後掠角", "Horizontal tail": "水平尾翼", "(+ = trailing edge up)": "（正值 = 後緣上揚）", "Clean": "乾淨外形", "Carrier landing": "航艦降落", "Combat": "空戰",
   "Loadout": "掛載", "Default": "預設", "All fired": "全部射完", "Empty": "全空", "Download": "下載", "⬇ All files (.zip)": "⬇ 全部檔案一起下載（.zip）",
   "What changed from the factory SH": "跟原廠 SH 相比改了什麼", "How to install": "安裝方式"
 });
@@ -425,6 +426,11 @@ function build(){
   const flapShown = $("flaps").checked && AC[curName].flaps && !(AC[curName].sweep && +$("sweep").value > 20);
   // growing flame (F0 x86 in the SH): FA moves the tail points from 15 % to full length over 3 s after the burner lights
   if (gr) for (const G of gr) for (const id of G.vids) M.verts[id].p[1] = Math.round(G.noz - (G.noz - G.tail) * (0.15 + 0.85 * g));
+  // all-moving horizontal tails: the SH sets each stabilator part's pitch from the stick in x86, which the parser cannot run;
+  // turn those parts here about their spanwise pivot (the part origin) by the slider angle, + = trailing edge up
+  const movers = new Set((M.movingInsts || []).map(q => q.inst)), sa = (+$("stab").value || 0) * Math.PI / 180, sc = Math.cos(sa), ss = Math.sin(sa);
+  const stabPt = (w, inst) => { if (!sa || !inst || !movers.has(inst)) return w; const t = M.insts[inst].t, df = w[1] - t[1], du = w[2] - t[2];
+    return [w[0], t[1] + df * sc + du * ss, t[2] - df * ss + du * sc]; };
   try {
     for (const f of M.faces){
       if (f.lod !== 0 || f.del || (f.store && (f.store.type === "fall" || !storeShown(C.loadout, f.store))) || (!ab && isFlame(f, C))) continue;
@@ -432,7 +438,7 @@ function build(){
       if (f.grp && !f.grp.placed) continue;
       if (f.flap && (f.flap === "down") !== flapShown) continue;   // F-14: lowered flap only with flaps down and the wings fully spread, else the full band strip
       if (!f.refs.every(r => r[1] || M.bufs[M.verts[r[0]].buf].placed)) continue;
-      faces.push({ pts: f.refs.map(r => { const w = SHCore.worldOf(M, r[0], r[1]); return [w[0], w[2], w[1]]; }), uv: f.uv, col: f.col });
+      faces.push({ pts: f.refs.map(r => { const w = stabPt(SHCore.worldOf(M, r[0], r[1]), r[1]); return [w[0], w[2], w[1]]; }), uv: f.uv, col: f.col });
     }
   } finally { if (gr) for (const G of gr) for (const id of G.vids) M.verts[id].p[1] = G.tail; }
   const data = [], ed = [];
@@ -520,17 +526,18 @@ $("ldEmpty").onclick = () => { preset("empty"); loadUI(); build(); };
 for (const id of ["gear", "flaps", "hook", "brake"]) $(id).onchange = () => cur && build();
 $("ab").onchange = () => { AB.t0 = performance.now(); AB.grow = 0; cur && build(); };
 $("sweep").oninput = () => { $("sweepOut").textContent = $("sweep").value + "°"; cur && build(); };
+$("stab").oninput = () => { $("stabOut").textContent = $("stab").value + "°"; cur && build(); };
 $("edges").onchange = () => draw();
-const PRESETS = { clean: [0,0,0,0,0,20], trap: [1,1,1,0,0,20], fight: [0,0,0,1,1,68] };
+const PRESETS = { clean: [0,0,0,0,0,20,0], trap: [1,1,1,0,0,20,0], fight: [0,0,0,1,1,68,20] };
 document.querySelectorAll("#cfg .presets button").forEach(b => b.onclick = () => { const p = PRESETS[b.dataset.p];
-  ["gear","flaps","hook","brake","ab"].forEach((id, k) => $(id).checked = !!p[k]); $("sweep").value = p[5]; $("sweepOut").textContent = p[5] + "°"; cur && build(); });
+  ["gear","flaps","hook","brake","ab"].forEach((id, k) => $(id).checked = !!p[k]); $("sweep").value = p[5]; $("sweepOut").textContent = p[5] + "°"; $("stab").value = p[6]; $("stabOut").textContent = p[6] + "°"; cur && build(); });
 
 // ===== Loading =====
 let palReady = null;
 async function loadPal(){ const u8 = await fetchAny("PIC/PALETTE.PAL"); const p = u8 ? palFromBytes(u8) : null; if (p){ gamePal = p; const rgb = new Uint8Array(768); rgb.set(p); setTex(palTex, 256, 1, gl.RGB, rgb); } }
 async function show(name){
   curName = name; document.querySelectorAll("#ac button").forEach(b => b.classList.toggle("on", b.dataset.n === name));
-  $("flapsBox").style.display = AC[name].flaps ? "" : "none"; $("sweepBox").style.display = AC[name].sweep ? "" : "none";
+  $("flapsBox").style.display = AC[name].flaps ? "" : "none"; $("sweepBox").style.display = AC[name].sweep ? "" : "none"; $("stabBox").style.display = AC[name].sweep ? "" : "none";
   if (!cache[name]){
     $("stat").textContent = L("Loading ", "載入 ") + name + ".SH…";
     const [u8, p8] = await Promise.all([fetchAny("SH/" + name + ".SH"), fetchAny("PIC/_" + name + ".PIC")]);

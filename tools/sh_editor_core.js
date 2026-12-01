@@ -316,6 +316,30 @@ function parseModel(u8in) {
   }
   if (subTargets.size) for (const tg of allTargets) if (!subTargets.has(tg)) fallTargets.add(tg);
 
+  // Moving surfaces (f22_stabmove.py, f22_aileron.py, f14_stabmove.py): `F0 00 68 <block> 68 <thunk> C3` at o where <block> is
+  // x86 (`F0 00 9C 60 ..`) that writes a C4's angle and ends `push <C4> ; push <thunk> ; ret`, followed by a far jump back.
+  // Places the C4 part at its stored angle (listed in M.movingInsts) and returns the back target, or -1 if o is not such a jump.
+  // Used by the linear pass and by walk (F-14B: its stabilator faces sit behind 38 detours, reached only by walk).
+  const moving = (o, map, lod) => {
+    const T = dv.getUint32(o + 3, true) - SH_VA, tk = dv.getUint32(o + 8, true);
+    if (!(T > start && T < stop - 16 && c[T] === 0xF0 && c[T + 1] === 0 && c[T + 2] === 0x9C && c[T + 3] === 0x60)) return -1;
+    let C = -1;
+    for (let k = T + 2; k < T + 600 && k < stop - 11; k++) if (c[k] === 0x68 && c[k + 5] === 0x68 && dv.getUint32(k + 6, true) === tk && c[k + 10] === 0xC3) { C = dv.getUint32(k + 1, true) - SH_VA; break; }
+    const B = C + 16;
+    if (!(C > T && C < stop - 32 && c[C] === 0xC4 && c[C + 1] === 0 && c[B] === 0xF0 && c[B + 1] === 0 && c[B + 2] === 0x68 && c[B + 7] === 0x68 && c[B + 12] === 0xC3)) return -1;
+    // the block sits before the generators' other appended code (appendStart), so place the C4 here, not via walk's C4 case
+    const pos = [0, 1, 2].map(k => dv.getInt16(C + 2 + 2 * k, true)), rot = [3, 4, 5].map(k => dv.getInt16(C + 2 + 2 * k, true));
+    const pt = C + 16 + dv.getInt16(C + 14, true);
+    if (pt > C && pt < stop - 6 && c[pt] === 0x82 && c[pt + 1] === 0) {
+      M.insts.push(compose(M.insts[0], c4Tf(pos, rot))); M.instMeta.push(null); const inst = M.insts.length - 1;
+      (M.instInfo = M.instInfo || [])[inst] = { parent: 0, pos };
+      (M.movingInsts = M.movingInsts || []).push({ inst, c4: C, block: T, pos, rot });
+      walk(pt, map.slice(), inst, lod, 1, new Set());
+    }
+    M.faceJumps = (M.faceJumps || 0) + 1; M.moving = (M.moving || 0) + 1;
+    return dv.getUint32(B + 3, true) - SH_VA;
+  };
+
   // structured walk of an appended block
   const walk = (t, map, inst, lod, depth, seen, meta = null) => {
     for (let g = 0; g < 4000 && t >= start && t < stop - 1; g++) {
@@ -370,6 +394,8 @@ function parseModel(u8in) {
         return;
       }
       else if (op === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0x68 && c[t + 7] === 0x68 && c[t + 12] === 0xC3) {
+        // moving surface reached by walk (F-14B stabilators behind 38 detours): place the part, go on at the back target
+        if (inst === 0) { const Y = moving(t, map, lod); if (Y >= 0) { if (Y < start || Y >= stop - 1) return; if (Y < appendStart) M.jumpIns.add(Y); t = Y; continue; } }
         // F0 tail jump (`68 <dest> 68 <thunk> C3`, f18_wing_fold.py: a folding panel goes on into its wingtip store stub)
         const g2 = dv.getUint32(t + 3, true) - SH_VA; if (g2 < appendStart || g2 >= stop - 1 || g2 === walkStop) return; t = g2;
       }
@@ -460,26 +486,9 @@ function parseModel(u8in) {
     if (op === 0xF0 && c[o + 1] === 0 && c[o + 2] === 0x68 && c[o + 7] === 0x68 && c[o + 12] === 0xC3 && lod >= 0) {
       let q = o - 1; while (q > start && c[q] === 0x1E) q--; q -= 2;
       if (q >= start && q < o - 3 && c[q] === 0x38 && q + 3 + dv.getInt16(q + 1, true) > o) { M.faceJumps = (M.faceJumps || 0) + 1; o += 13; continue; }
-      const T = dv.getUint32(o + 3, true) - SH_VA, tk = dv.getUint32(o + 8, true);
-      if (T > o && T < stop - 16 && c[T] === 0xF0 && c[T + 1] === 0 && c[T + 2] === 0x9C && c[T + 3] === 0x60) {
-        let C = -1;
-        for (let k = T + 2; k < T + 600 && k < stop - 11; k++) if (c[k] === 0x68 && c[k + 5] === 0x68 && dv.getUint32(k + 6, true) === tk && c[k + 10] === 0xC3) { C = dv.getUint32(k + 1, true) - SH_VA; break; }
-        const B = C + 16;
-        if (C > T && C < stop - 32 && c[C] === 0xC4 && c[C + 1] === 0 && c[B] === 0xF0 && c[B + 1] === 0 && c[B + 2] === 0x68 && c[B + 7] === 0x68 && c[B + 12] === 0xC3) {
-          // the block sits before the generators' other appended code (appendStart), so place the C4 here, not via walk's C4 case
-          const pos = [0, 1, 2].map(k => dv.getInt16(C + 2 + 2 * k, true)), rot = [3, 4, 5].map(k => dv.getInt16(C + 2 + 2 * k, true));
-          const pt = C + 16 + dv.getInt16(C + 14, true);
-          if (pt > C && pt < stop - 6 && c[pt] === 0x82 && c[pt + 1] === 0) {
-            M.insts.push(compose(M.insts[0], c4Tf(pos, rot))); M.instMeta.push(null); const inst = M.insts.length - 1;
-            (M.instInfo = M.instInfo || [])[inst] = { parent: 0, pos };
-            (M.movingInsts = M.movingInsts || []).push({ inst, c4: C, block: T, pos, rot });
-            walk(pt, map.slice(), inst, lod, 1, new Set());
-          }
-          const Y = dv.getUint32(B + 3, true) - SH_VA;
-          M.faceJumps = (M.faceJumps || 0) + 1; M.moving = (M.moving || 0) + 1;
-          o = Y > o && Y < o + 0x400 ? Y : o + 13; continue;
-        }
-      }
+      if (tramp.has(o)) { o += 13; continue; }   // a moving-surface jump already placed from its 38 detour (F-14B)
+      const Y = moving(o, map, lod);
+      if (Y >= 0) { o = Y > o && Y < o + 0x400 ? Y : o + 13; continue; }
     }
     // F0 face jumps (f22_camo.py, f22_stab.py): a face that grew (UVs, an extra corner) became `F0 00 68 <block> 68 <thunk> C3`;
     // the block (F6 shades + FC faces, inside the linear range) jumps back the same way to the end of the old face. Draw the
@@ -552,10 +561,13 @@ function parseModel(u8in) {
     // of the jump site (the stabilizer faces of F14B use the stabilizer part's vertices), and skip them in the linear pass.
     if (op === 0x38 && lod >= 0 && c[o + 3] !== 0x38) {
       let t = o + 3 + dv.getInt16(o + 1, true); const got = [];
-      if (Math.abs(t - o) > 0x400 && t > start && t < c.length - 12 && (c[t] === 0xFC || c[t] === 0x38) && !tramp.has(t)) {
+      if (Math.abs(t - o) > 0x400 && t > start && t < c.length - 12 && (c[t] === 0xFC || c[t] === 0x38 || c[t] === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0x68) && !tramp.has(t)) {
         for (let g = 0; g < 16 && t > start && t < c.length - 12; g++) {
           if (c[t] === 0xFC) { const F = readFace(c, dv, t, c.length); if (!F || F.end > c.length) break; got.push(F); t = F.end; }
           else if (c[t] === 0x38) { const t2 = t + 3 + dv.getInt16(t + 1, true); if (Math.abs(t2 - o) < 0x400) break; t = t2; }
+          // F-14B stabilator: the detour goes on with a moving-surface jump (f14_stabmove.py); place the part, follow its back jump
+          else if (c[t] === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0x68 && c[t + 7] === 0x68 && c[t + 12] === 0xC3 && !tramp.has(t)) {
+            const Y = moving(t, map, lod); if (Y < 0) break; tramp.add(t); if (Math.abs(Y - o) < 0x400) break; t = Y; }
           else break;
         }
         for (const F of got) if (addFace(F, map, lod, false, true)) tramp.add(F.o);
