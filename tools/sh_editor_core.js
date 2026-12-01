@@ -15,7 +15,7 @@
 (function (root) {
 "use strict";
 const SIG = [1, 2, 3, 2, 1, 2, 3, 2, 1];
-const FACE_OPS = new Set([0x41,0x44,0x49,0x4C,0x51,0x54,0x59,0x5C,0x61,0x63,0x64,0x69,0x6B,0x6C,0x71,0x73,0x7C,0xCD,0xDD,0xED,0xEE,0xFE,0xFD,0x74]);
+const FACE_OPS = new Set([0x41,0x44,0x49,0x4C,0x51,0x54,0x59,0x5C,0x61,0x63,0x64,0x69,0x6B,0x6C,0x71,0x73,0x7C,0xCD,0xDD,0xED,0xEE,0xFE,0xFD,0x74,0xCC,0xCE,0xEC]);
 const MAX_SLOT = 1200;
 
 function peInfo(u8) {
@@ -342,6 +342,7 @@ function parseModel(u8in) {
         for (const [r, e] of [[t + 6, t + 8], [t + 8, t + 10]]) { const g2 = e + dv.getInt16(r, true); if (g2 >= appendStart && depth < 40) walk(g2, map.slice(), inst, lod, depth + 1, seen, meta); }
         t += 10;
       }
+      else if (op === 0x12 && c[t + 1] === 0 && faceCalls.has(t)) { const FC = faceCalls.get(t); for (const F of FC.got) addFace(F, map, lod, true, false); t = FC.R; }
       else if (op === 0x12 && c[t + 1] === 0) { const g2 = t + 4 + dv.getInt16(t + 2, true); if (g2 >= appendStart && depth < 40) walk(g2, map, inst, lod, depth + 1, seen, meta); t += 4; }
       // a jump may also land in the original area: f14_jolly.py (F14J nose) moved grown faces into dead 1E filler runs
       // there (each after a 38 jump of the original code) and chains them with 38 jumps
@@ -396,12 +397,28 @@ function parseModel(u8in) {
   M.sites = sites;
   const siteSeen = new Set(); let si = 0;
 
+  // face calls (tools/shgen/f18m.py): a face of the original code became `12 00 rel16 38 rel16`; the call runs a textured copy of
+  // the face placed in a dead hole of the original area (one face, then the 00 00 return) and the 38 jumps over the rest of the
+  // old face. Draw the copy at the call site with that site's slot map, and skip it where the linear pass meets the hole.
+  const faceCalls = new Map(), tramp = new Set();
+  for (let o = start; o < stop - 7; o++) {
+    if (c[o] !== 0x12 || c[o + 1] !== 0 || c[o + 4] !== 0x38 || hooks.has(o)) continue;
+    const T = o + 4 + dv.getInt16(o + 2, true), R = o + 7 + dv.getInt16(o + 5, true);
+    if (T < start || T >= stop - 8 || c[T] !== 0xFC || !(R > o + 7 && R < o + 0x200) || Math.abs(T - o) < 0x20) continue;
+    const got = []; let t = T;
+    for (let g = 0; g < 8 && c[t] === 0xFC; g++) { const F = readFace(c, dv, t, stop); if (!F || !flagsOk(F.fl)) break; got.push(F); t = F.end; }
+    if (!got.length || !(c[t] === 0 && c[t + 1] === 0 || c[t] === 0x1E)) continue;
+    faceCalls.set(o, { got, R }); for (const F of got) tramp.add(F.o);
+  }
+  M.faceCalls = faceCalls.size;
+
   // linear pass
-  let lod = -1, map = []; const tramp = new Set();
+  let lod = -1, map = [];
   let byteStep = -1;   // o reached by a one-byte step of this scan (not by consuming a whole record)
   for (let o = start; o < appendStart - 1;) {
     while (si < sites.length && sites[si][0] <= o) { walk(sites[si][1], map.slice(), 0, Math.max(lod, 0), 0, siteSeen); si++; }
     if (hooks.has(o)) { walk(hooks.get(o), map.slice(), 0, Math.max(lod, 0), 0, new Set()); o += 7; continue; }
+    if (faceCalls.has(o) && lod >= 0) { const FC = faceCalls.get(o); for (const F of FC.got) addFace(F, map, lod, false, false); o = FC.R; continue; }
     const op = c[o];
     // F/A-18 parked wing fold (tools/shgen/f18_wing_fold.py): the root hook became `F0 00 68 <block> 68 <thunk> C3`; the block is
     // `F0 00 68 <cont> <x86 that writes the panel C4 rolls> 68 <thunk> C3` and FA goes on at <cont>: the hinge 82 (vertices the
