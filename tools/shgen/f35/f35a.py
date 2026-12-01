@@ -198,6 +198,10 @@ KUOYI20 = {(30, 11, -6): (30, 7, -6), (52, -5, -6): (52, -9, -6), (55, -7, -6): 
            (-32, -59, -6): (-37, -62, -6),
            (18, -58, 19): (19, -62, 23), (18, -68, 19): (19, -70, 23), (-16, -58, 19): (-17, -62, 23),
            (-16, -68, 19): (-17, -70, 23)}
+# F35A_40 (Kuoyi: "lower the fin tips by 6 units"): fin tips straight down, up 23 -> 17
+FIN_TOP = 17
+for _k, _v in list(KUOYI20.items()):
+    if _v[2] == 23: KUOYI20[_k] = (_v[0], _v[1], FIN_TOP)
 HUMP12.update({(14, -6, 47): (17, -6, 47), (-13, -6, 47): (-15, -6, 47)})     # F35A_18 root front = moved lip corner
 
 
@@ -623,11 +627,11 @@ def back_texture(pb):
     ln([(-6, -37), (6, -37)]); ln([(-5, -46), (5, -46)])
     # fins: side view (fwd, up) beside the plan view, shared by both fins
     def FP(f, u): return (FIN_U0 - TEX_U0 + (f - FIN_F[0]) * FIN_S, (FIN_UP[1] - u) * FIN_S)
-    fin = [(-38, -2), (-62, 23), (-70, 23), (-58, -2)]
+    t = FIN_TOP; fin = [(-38, -2), (-62, t), (-70, t), (-58, -2)]
     dr.polygon([FP(*q) for q in fin], fill=BODY_PX)
     def fl(pts, k, wd=1): dr.line([FP(*q) for q in pts], fill=k, width=wd)
-    fl([(-39.2, -1), (-62.4, 21.8)], EDGE_PX, 2); fl([(-62.2, 21.8), (-69, 21.8)], EDGE_PX, 2)
-    fl([(-69.2, 22), (-58.8, -1)], EDGE_PX, 2); fl([(-42, -1), (-62.5, 19.3)], LINE_PX)
+    fl([(-39.2, -1), (-62.4, t - 1.2)], EDGE_PX, 2); fl([(-62.2, t - 1.2), (-69, t - 1.2)], EDGE_PX, 2)
+    fl([(-69.2, t - 1), (-58.8, -1)], EDGE_PX, 2); fl([(-42, -1), (-62.5, t - 3.7)], LINE_PX)
     A = np.full((H, w), 255, np.uint8); A[:, TEX_U0:TEX_U0 + W] = np.array(im)
     write_pic(pb, np.vstack([T, A]))
     print(f'back texture: {W}x{H} px at u {TEX_U0}, v {TEX_V0}; PIC {w}x{h + H}')
