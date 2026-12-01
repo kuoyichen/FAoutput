@@ -410,7 +410,21 @@ TEX_V0 = None                        # first new PIC row (set by grow_pic)
 
 def face_hook(F):
     G = face_hook0(F)
-    return split_twisted(G) if G is not None else None
+    return split_twisted(level_wing(G)) if G is not None else None
+
+
+def level_wing(F):
+    """F35A_39 (Kuoyi: two darker patches on the left wing top, it should be one colour like the right wing): the
+    main wing top panels lean 3-5 deg outboard (anhedral), so FA's lighting makes the panels on the side away from
+    the sun darker than their neighbours.  Wing top faces (|x| >= 13, up -7..-3, within 8 deg of level) get a
+    level stored normal, so every panel of both wings shades the same."""
+    if not F['nrm'] or not F['fl'] & 0x20: return F
+    nx, nu, nf = F['nrm']
+    P = F['P']
+    if nu < 0.99 * 32767 or (nx, nu, nf) == (0, 32767, 0): return F
+    if min(abs(q[0]) for q in P) < 13 or not all(-7 <= q[2] <= -3 for q in P) or not all(-40 <= q[1] <= 20 for q in P):
+        return F
+    return dict(F, nrm=(0, 32767, 0))
 
 
 TWIST_DEV = 0.5
