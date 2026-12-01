@@ -621,7 +621,8 @@ function parseModel(u8in) {
   try {
     M.imp = shImports(u8, c); M.ctl = parseCtl(c, dv, subs);
   } catch (e) { M.ctl = null; M.warnings.push("control code: " + e.message); }
-  M.place = state => placeParts(M, state);
+  // state.park 0..1: F-14 parked oversweep progress (f14_park_sweep.py), as polys opts.park
+  M.place = state => { PARK.v = Math.max(0, Math.min(1, (state && state.park) || 0)); try { return placeParts(M, state); } finally { PARK.v = 0; } };
   M.place({ gear: true });
   return M;
 }

@@ -46,6 +46,13 @@ label.ck{display:inline-flex;gap:5px;align-items:center;cursor:pointer;font-size
 #cfg .t{font-weight:700;color:var(--accent);font-size:14px}
 #sweepBox,#stabBox{display:inline-flex;align-items:center;gap:8px;font-size:14px}
 #sweepBox input,#stabBox input{accent-color:var(--accent);width:120px}
+/* wing sweep: 20..68 deg, then a red detent at the right end = parked oversweep (75 deg) */
+#sweepBox input#sweep{width:150px;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(to right,var(--line) 0 92%,#d33 92% 100%);outline:none}
+#sweep::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
+#sweep::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
+#sweep.park::-webkit-slider-thumb{background:#e33}
+#sweep.park::-moz-range-thumb{background:#e33}
+#sweepOut.park{color:#f55;font-weight:700}
 #cfg .presets{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:auto}
 #side{display:flex;flex-direction:column;gap:12px;min-width:0}
 #side h3{display:flex;align-items:center;gap:8px}
@@ -128,7 +135,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
         <label class="ck"><input type="checkbox" id="hook"> Tailhook down</label>
         <label class="ck"><input type="checkbox" id="brake"> Speed brake open</label>
         <label class="ck"><input type="checkbox" id="ab"> Afterburner</label>
-        <span id="sweepBox"><span>Wing sweep</span> <input type="range" id="sweep" min="20" max="68" step="1" value="20"> <output id="sweepOut">20°</output></span>
+        <span id="sweepBox"><span>Wing sweep</span> <input type="range" id="sweep" min="20" max="72" step="1" value="20" title="Red end: parked (75°)"> <output id="sweepOut">20°</output></span>
         <span id="stabBox"><span>Horizontal tail</span> <input type="range" id="stab" min="-15" max="25" step="1" value="0"> <output id="stabOut">0°</output> <span class="d" style="font-size:12px;color:var(--muted)">(+ = trailing edge up)</span></span>
         <span class="presets"><button data-p="clean">Clean</button><button data-p="trap">Carrier landing</button><button data-p="fight">Combat</button></span>
       </div>
@@ -389,7 +396,7 @@ const view = { yaw: 2.4, pitch: -0.45, zoom: 1 };
 
 // aircraft configuration -> FA control variables (_PLgearDown, _PLleftFlap, _PLswingWing…)
 function ctlState(m){ const vars = {}, nm = Object.fromEntries(Object.entries(m.imp || {}).map(([n, a]) => [a, n]));
-  const g = $("gear").checked, sw = Math.min(32767, Math.round((+$("sweep").value - 20) * 65536 / 360 / 0.2656));
+  const g = $("gear").checked, sw = Math.min(32767, Math.round((Math.min(68, +$("sweep").value) - 20) * 65536 / 360 / 0.2656));
   const on = { _PLgearDown: g ? 1 : 0, _PLgearPos: g ? 0 : 32767, _PLleftFlap: $("flaps").checked ? -1 : 0, _PLrightFlap: $("flaps").checked ? -1 : 0,
     _PLhook: $("hook").checked ? 1 : 0, _PLbrake: $("brake").checked ? 1 : 0, _PLafterBurner: $("ab").checked ? 1 : 0, _PLswingWing: sw, _PLbayOpen: 0 };
   for (const x of m.ctl ? m.ctl.vars : []) vars[x.v] = nm[x.v] ? (on[nm[x.v]] ?? 0) : x.vals.length ? x.vals[0] : 0;
@@ -421,7 +428,7 @@ function abTick(t){
 requestAnimationFrame(abTick);
 function build(){
   const C = cache[curName], M = C.M, ab = $("ab").checked;
-  M.place({ vars: ctlState(M) });
+  M.place({ vars: ctlState(M), park: AC[curName].sweep && +$("sweep").value === 72 ? 1 : 0 });
   const faces = [], gr = ab && M.abGrow ? M.abGrow : null, g = Math.min(1, AB.grow);
   const flapShown = $("flaps").checked && AC[curName].flaps && !(AC[curName].sweep && +$("sweep").value > 20);
   // growing flame (F0 x86 in the SH): FA moves the tail points from 15 % to full length over 3 s after the burner lights
@@ -525,12 +532,15 @@ $("ldEmpty").onclick = () => { preset("empty"); loadUI(); build(); };
 // ===== Configuration =====
 for (const id of ["gear", "flaps", "hook", "brake"]) $(id).onchange = () => cur && build();
 $("ab").onchange = () => { AB.t0 = performance.now(); AB.grow = 0; cur && build(); };
-$("sweep").oninput = () => { $("sweepOut").textContent = $("sweep").value + "°"; cur && build(); };
+// the last stretch of the slider is one detent: the parked oversweep (75 deg, what the SH does stopped on deck with the gear down)
+function sweepUI(){ const e = $("sweep"); if (+e.value > 68) e.value = 72; const park = +e.value === 72;
+  e.classList.toggle("park", park); $("sweepOut").classList.toggle("park", park); $("sweepOut").textContent = park ? L("75° parked", "75° 停機") : e.value + "°"; }
+$("sweep").oninput = () => { sweepUI(); cur && build(); };
 $("stab").oninput = () => { $("stabOut").textContent = $("stab").value + "°"; cur && build(); };
 $("edges").onchange = () => draw();
 const PRESETS = { clean: [0,0,0,0,0,20,0], trap: [1,1,1,0,0,20,0], fight: [0,0,0,1,1,68,20] };
 document.querySelectorAll("#cfg .presets button").forEach(b => b.onclick = () => { const p = PRESETS[b.dataset.p];
-  ["gear","flaps","hook","brake","ab"].forEach((id, k) => $(id).checked = !!p[k]); $("sweep").value = p[5]; $("sweepOut").textContent = p[5] + "°"; $("stab").value = p[6]; $("stabOut").textContent = p[6] + "°"; cur && build(); });
+  ["gear","flaps","hook","brake","ab"].forEach((id, k) => $(id).checked = !!p[k]); $("sweep").value = p[5]; sweepUI(); $("stab").value = p[6]; $("stabOut").textContent = p[6] + "°"; cur && build(); });
 
 // ===== Loading =====
 let palReady = null;
