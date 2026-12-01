@@ -57,17 +57,20 @@ def outboard(V, f):
     return any(abs(V[i][0]) >= 60 for i in f['idx'])
 
 
-AI_RATE = True                # F22_29 / ATF_17: other aircraft follow their roll rate
-RATE_ALL = False              # check build (B): the player's aircraft follows its roll rate too (sign / feel test)
-RATE_FULL = 80 * 256 // 3    # F22_31: x3 gain (AI rolls gently; full rate already confirmed right with F22_30B)
-#RATE_FULL = 80 * 256         # dword obj+0x1AB = PLANE word +0x50 (F22.PT: 80) x roll command % x 256 / 100, + = right
-                              # (0x47C5FA); 230 gave only ~9 deg on AI aircraft (Kuoyi 2026-12-01: "not moving")
+AI_RATE = True                # other aircraft move their ailerons too (F22_29..)
+RATE_ALL = False              # check build (B): the player's aircraft uses the AI rule too (sign / feel test)
+# F22_29..31 used obj+0x1AB (PLANE +0x50 x roll command %): right for the player (F22_30B) but AI aircraft hardly
+# showed it even at x3 gain (Kuoyi 2026-12-01).  F22_32: the AI rule is the bank angle's own rate of change, word
+# obj+0x21 (65536 = 360 deg) between frames of the 1/256 s clock dword 0x552928, kept per object in a zero table
+# (TABLE entries x 8 B: +0 last bank, +2 deflection, +4 last clock); a second draw in the same tick reuses it.
+TABLE = 128                   # index & 0x7F
+FULL_DPS = 45                 # deg/s of bank change for full deflection
+KD = round(256 * MAX * 360 / (FULL_DPS * 65536))   # d = dbank x KD / dt
 
 
-def x86(ks, at_va, c4_va, tk, sign):
-    """Player: roll stick dword 0x5451E8.  Others (AI_RATE): obj+0x1AB, the roll rate FA drives toward PLANE roll max
-    x command % (0x47C5FA, written to the working copy 0x50D02B and kept per object like the G at +0x19B):
-    pitch = sign x rate x MAX / RATE_FULL, so full deflection at full roll command."""
+def x86(ks, at_va, c4_va, tk, sign, table_va):
+    """Player: roll stick dword 0x5451E8 (+ = right).  Others: bank rate (see above), + = bank angle increasing,
+    smoothed (old + new) / 2; reset when the object was not drawn for 1/4 s."""
     player = '' if RATE_ALL else """
         cmp cx, word ptr [0x520a1c]
         jne ai
@@ -84,11 +87,44 @@ def x86(ks, at_va, c4_va, tk, sign):
         je wr
         cmp byte ptr [edx], 4
         jne wr
-        mov eax, dword ptr [edx + 0x1ab]
-        imul eax, eax, {SM}
+        and ecx, 0x7f
+        lea esi, [ebx + ecx*8 + {TB}]
+        mov eax, dword ptr [0x552928]
+        mov edi, eax
+        sub edi, dword ptr [esi + 4]
+        je reuse
+        mov dword ptr [esi + 4], eax
+        movsx eax, word ptr [edx + 0x21]
+        movsx ecx, word ptr [esi]
+        mov word ptr [esi], ax
+        sub eax, ecx
+        cwde
+        cmp edi, 64
+        ja reset
+        imul eax, eax, {KD}
         cdq
-        mov ecx, {RF}
-        idiv ecx""" if AI_RATE or RATE_ALL else """
+        idiv edi
+        cmp eax, {-MAX}
+        jge b1
+        mov eax, {-MAX}
+    b1:
+        cmp eax, {MAX}
+        jle b2
+        mov eax, {MAX}
+    b2:
+        movsx ecx, word ptr [esi + 2]
+        add eax, ecx
+        sar eax, 1
+        mov word ptr [esi + 2], ax
+        jmp side
+    reset:
+        xor eax, eax
+        mov word ptr [esi + 2], ax
+        jmp side
+    reuse:
+        movsx eax, word ptr [esi + 2]
+    side:
+        imul eax, eax, {SG}""" if AI_RATE or RATE_ALL else """
         jmp wr"""
     src = f"""
         pushfd
@@ -118,7 +154,8 @@ def x86(ks, at_va, c4_va, tk, sign):
         push {tk:#x}
         ret
     """
-    src = src.replace('{SM}', str(sign * MAX)).replace('{RF}', str(RATE_FULL))
+    src = (src.replace('{SM}', str(sign * MAX)).replace('{SG}', str(sign)).replace('{KD}', str(KD))
+           .replace('{TB}', f'{table_va} - NXVA').replace('{-MAX}', str(-MAX)).replace('{MAX}', str(MAX)))
     nx = 0
     for _ in range(4):
         enc = bytes(ks.asm(src.replace('NXVA', str(at_va + 2 + nx)), at_va + 2)[0])
@@ -126,6 +163,7 @@ def x86(ks, at_va, c4_va, tk, sign):
         if k == nx: break
         nx = k
     assert enc.find(b'\xe8\x00\x00\x00\x00') + 5 == nx
+    assert enc[-11:] == b'\x68' + c4_va.to_bytes(4, 'little') + b'\x68' + tk.to_bytes(4, 'little') + b'\xc3'  # keystone push imm8 bug
     return b'\xf0\x00' + enc
 
 
@@ -164,6 +202,7 @@ def aileron(d, log=print):
     """Works on F22.SH and ATF.SH, whose up buffers draw some faces behind f22_camo jumps (f22_cs walks them)."""
     P = f22_cs.Patch(d); c, va = P.c, P.va
     B = find_bufs(c)
+    tbl = va + P.data(TABLE * 8)                         # per-object bank state, zero at load
     for side, (up_t, dn_t) in BUFS.items():
         (x0, f0), (x1, f1) = HINGE[side]
         h = math.atan2(-(f1 - f0), x1 - x0)
@@ -186,7 +225,7 @@ def aileron(d, log=print):
             r = regs[0]
             part = None
             if t == up_t: part, _ = f22_cs.part_bytes(c, V, r[1], SLOT, to_local, nrm_local)
-            at, part_at = P.block(lambda ks, a, c4, tk: x86(ks, a, c4, tk, SIGN[side]), pos, (hdg, 0, 0), r[2],
+            at, part_at = P.block(lambda ks, a, c4, tk: x86(ks, a, c4, tk, SIGN[side], tbl), pos, (hdg, 0, 0), r[2],
                                   part=part, part_at=part_at)
             P.hook(r, at)
             log(f'aileron {side} buffer {t}: region {hex(r[0])} -> {hex(r[2])}')
