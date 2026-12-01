@@ -150,6 +150,10 @@ class Patch:
         s.blk += b
         return at, part_at
 
+    def data(s, n):
+        """n zero bytes in the block area (runtime state); returns their CODE offset."""
+        at = s.tail + len(s.blk); s.blk += bytes(n); return at
+
     def hook(s, region, at):
         o, items, cont, inplace_end = region
         s.hooks.append(('hook', o, at, inplace_end))
