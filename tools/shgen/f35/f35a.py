@@ -1201,7 +1201,9 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         gb = -21.5 - FG.DROP                                                    # F35A_43: longer legs
         boxes = {('unit', 0x33D3): ((-16, -21, gb), (-7, -3, -14.5)),          # left main leg (x, fwd, up)
                  ('unit', 0x3420): ((7, -21, gb), (16, -3, -14.5)),            # right main leg
-                 ('unit', 0x3470): ((-4, FG.NOSE_FWD - 7, gb), (4, FG.NOSE_FWD + 7, -11.5)),  # nose leg (F35A_44: was 57..69)
+                 ('unit', 0x3470): ((-4, FG.NOSE_FWD - 7, gb), (4, FG.NOSE_FWD + 14, -11.5)),  # nose leg; F35A_45: the box
+                 # reaches 14 forward (real gear +3): with +7 the tree drew the intake insides after the far fuselage
+                 # side and they showed through (Kuoyi on F35A_44); +14 gives 7 px of that in the checker
                  ('call', bay + 4 + struct.unpack_from('<h', c, bay + 2)[0]): ((-6, 9, -22), (7, 51, -13.5))}
         for (s_, e_), o in zip(FO.FLAP_UNITS, (0x3D1D, 0x3CC8, 0x3DE0, 0x3D8B)):
             boxes[('unit', s_)] = FLAP_BOX[o]
