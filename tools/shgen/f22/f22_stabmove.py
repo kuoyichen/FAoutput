@@ -92,12 +92,16 @@ STATIC = False                # bisect: F0 is a plain jump to the C4 (no G read,
 # target +A).  The flight step 0x47BD15 drives the TV angle obj+0x2AF (working copy 0x50D12F, +-0x4B00) toward the
 # target, A = 0..111 from the speed, 0 on the ground; with the flag off it decays to 0.  The draw sets
 # _PLcanardPos = -(obj+0x2AF), and the stock nozzle / AB flame F0s write it into their C4 pitch, so mode 4 turns the
-# nozzles trailing edge up = nose up.  Here: pitch stick dword 0x5451EC >= TV_THR -> flag 1, mode TV_MODE, every
-# draw; stick below it -> if we switched it on, flag 0 and mode 0 (the angle decays).  A state byte (block data)
-# remembers that we switched it on, so manual TV keys keep working while the stick is not pulled.
+# nozzles trailing edge up = nose up.  F22_34 only set the flag/mode, but FA's per-frame keyboard poll (0x417A10 msg 3
+# -> 0x417BC0) calls 0x47AF70(-1,-1) whenever Ctrl+arrow is not held, so the mode was -1 (hold) before every flight
+# step and nothing moved.  F22_35: while the stick is pulled (0x5451EC >= TV_THR) set flag 1 + mode -1 (FA then holds
+# and applies the angle without driving it) and drive obj+0x2AF ourselves toward FA's own target
+#     TV_SIGN x 0x4B00 x A/256 x stick/256,  A = clamp((spd*4-140)*25/60, 0, 100) x 111/100, spd = obj+0x1EE >> 8
+# (1/4 of the way per draw).  The object is copied into 0x50CE80 for the flight step and back (0x4628F7 / 0x462980),
+# so the write reaches the physics.  Stick released: if we switched it on, flag 0 + mode 0 -> FA decays the angle.
 AUTO_TV = False
-TV_THR = 128                  # half pull
-TV_MODE = 4
+TV_THR = 64                   # quarter pull; angle = speed factor x stick, as FA's own max at full pull
+TV_SIGN = 1                   # +: same sign as FA's mode 4 (down arrow) target
 
 
 def x86(ks, at_va, c4_va, tk, side='R', tv_va=None):
@@ -156,11 +160,44 @@ TVCODE
     if tv_va is not None:
         tv = f"""
         lea edi, [ebx + {tv_va} - nx_va]
-        cmp dword ptr [0x5451ec], {TV_THR}
+        mov esi, dword ptr [0x5451ec]
+        cmp esi, {TV_THR}
         jl tvoff
+        push eax
+        push edx
         mov byte ptr [edi], 1
         mov byte ptr [0x54b6f8], 1
-        mov word ptr [0x54b6ac], {TV_MODE}
+        mov word ptr [0x54b6ac], -1
+        mov eax, dword ptr [edx + 0x1ee]
+        sar eax, 8
+        lea eax, [eax*4 - 140]
+        imul eax, eax, 25
+        cdq
+        mov ecx, 60
+        idiv ecx
+        test eax, eax
+        jge tv1
+        xor eax, eax
+    tv1:
+        cmp eax, 100
+        jle tv2
+        mov eax, 100
+    tv2:
+        imul eax, eax, {0x4b00 * 111 // 100}
+        cmp esi, 256
+        jle tv3
+        mov esi, 256
+    tv3:
+        imul eax, esi
+        sar eax, 16
+        imul eax, eax, {TV_SIGN}
+        pop edx
+        mov ecx, dword ptr [edx + 0x2af]
+        sub eax, ecx
+        sar eax, 2
+        add eax, ecx
+        mov dword ptr [edx + 0x2af], eax
+        pop eax
         jmp tvdone
     tvoff:
         cmp byte ptr [edi], 0
