@@ -25,13 +25,20 @@ def run(mu, block, bank=None, clock=None):
     pitch = struct.unpack('<h', mu.mem_read(st['c4'] + 10, 2))[0]
     assert c[st['c4'] - 0x1000] == 0xC4, hex(st['c4'])
     return hex(st['c4'] - 0x1000), round(pitch * 360 / 65536, 1), sp - st['esp']
-blks = [o for o in range(sig) if c[o:o + 8] == bytes.fromhex('f0009c60e8000000')][-4:]
-names = ['aileron L', 'aileron R', 'stab R', 'stab L']
+blks = [o for o in range(sig) if c[o:o + 4] == bytes.fromhex('f0009c60') and c[o + 4] in (0xE8, 0xBF)]
+blks = blks[-8:]                                   # ailerons L, R (F22_33 x86), then 6 stabilator blocks (shared routine)
+full = blks
+names = ['aileron L', 'aileron R'] + [f'stab {s}{k}' for s in 'RL' for k in (1, 2, 3)]
+prim = {}
 for blk, nm in zip(blks, names):
+    is_full = blk in full
+    if is_full: prim[nm[:6]] = blk
     for lab, args in (('player neutral', (5, 5, 0, 0, 256)), ('player full pull', (5, 5, 256, 0, 256)), ('player full push', (5, 5, -256, 0, 256)),
                       ('player roll right', (5, 5, 0, 256, 256)), ('player roll left', (5, 5, 0, -256, 256)),
                       ('AI 1G', (7, 5, 0, 0, 256)), ('AI 5G', (7, 5, 0, 0, 5 * 256))):
-        print(nm, lab, run(mk(*args), blk, bank=0, clock=1000))
+        mu = mk(*args)
+        if not is_full: run(mu, prim[nm[:6]], bank=0, clock=1000)            # the copy block follows its primary
+        print(nm, '' if is_full else '(copy)', lab, run(mu, blk, bank=0, clock=1000))
     if nm.startswith('aileron'):   # AI bank rate: bank +45 deg/s (= left roll) over frames of 16/256 s
         mu = mk(7, 5, 0, 0, 256); seq = []
         for k in range(6): seq.append(run(mu, blk, bank=int(k * 45 * 65536 / 360 * 16 / 256), clock=1000 + 16 * k)[1])
