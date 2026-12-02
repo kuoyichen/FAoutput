@@ -1196,9 +1196,10 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
                    c[p + 4 + struct.unpack_from('<h', c, p + 2)[0]] == 0xF0)
         # F35A_32 (Kuoyi: "the gear shows through the black intake"): unit 0x33D3 draws the C4 at 0x3403 (x -8) and
         # 0x3420 the one at 0x3453 (x +8); the two boxes were swapped, so each leg was sorted as the other side's
-        boxes = {('unit', 0x33D3): ((-16, -21, -21.5), (-7, -3, -14.5)),        # left main leg (x, fwd, up)
-                 ('unit', 0x3420): ((7, -21, -21.5), (16, -3, -14.5)),          # right main leg
-                 ('unit', 0x3470): ((-4, 57, -21.5), (4, 69, -12.5)),           # nose leg
+        gb = -21.5 - FG.DROP                                                    # F35A_43: longer legs
+        boxes = {('unit', 0x33D3): ((-16, -21, gb), (-7, -3, -14.5)),          # left main leg (x, fwd, up)
+                 ('unit', 0x3420): ((7, -21, gb), (16, -3, -14.5)),            # right main leg
+                 ('unit', 0x3470): ((-4, 57, gb), (4, 69, -12.5)),             # nose leg
                  ('call', bay + 4 + struct.unpack_from('<h', c, bay + 2)[0]): ((-6, 9, -22), (7, 51, -13.5))}
         for (s_, e_), o in zip(FO.FLAP_UNITS, (0x3D1D, 0x3CC8, 0x3DE0, 0x3D8B)):
             boxes[('unit', s_)] = FLAP_BOX[o]
@@ -1212,6 +1213,12 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
     # move them to this wing's trailing tips (55, -6, -25) / (-54, -6, -25) (F35A_20 tip)
     out = bytearray(out); pe, secs, code, c2 = code_of(out)
     assert c2[0x12:0x14] == b'\xce\x00'
+    if pic is not None:
+        # F35A_43: F2 bbox ymin (table +8) = ground = bottom of the longer wheels, so FA parks the jet higher
+        import f35_gear as FG
+        f2 = 0x10 + struct.unpack_from('<h', c2, 0x10)[0] + 2
+        assert struct.unpack_from('<h', c2, f2 + 8)[0] == -21
+        struct.pack_into('<h', out, code['ro'] + f2 + 8, -21 - FG.DROP)
     for off, x in ((0x14 + 0xE, -54), (0x14 + 0x1A, 55)):
         # F35A_33 (Kuoyi: "bring the white wingtip lines back"): on the tip corner itself the trails no longer showed;
         # the Yak's points sat 15 aft of its tip trailing edge (-21 -> -36) at wing level, so do the same: -25 -> -40
