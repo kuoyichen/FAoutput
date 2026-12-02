@@ -98,7 +98,8 @@ STATIC = False                # bisect: F0 is a plain jump to the C4 (no G read,
 # and applies the angle without driving it) and drive obj+0x2AF ourselves toward FA's own target
 #     TV_SIGN x 0x4B00 x A/256 x stick/256,  A = clamp((spd*4-140)*25/60, 0, 100) x 111/100, spd = obj+0x1EE >> 8
 # (1/4 of the way per draw).  The object is copied into 0x50CE80 for the flight step and back (0x4628F7 / 0x462980),
-# so the write reaches the physics.  Stick released: if we switched it on, flag 0 + mode 0 -> FA decays the angle.
+# so the write reaches the physics.  F22_36 (Kuoyi: F22_35 correct, do the push too): |stick| >= TV_THR, signed.
+#  Stick released: if we switched it on, flag 0 + mode 0 -> FA decays the angle.
 AUTO_TV = False
 TV_THR = 64                   # quarter pull; angle = speed factor x stick, as FA's own max at full pull
 TV_SIGN = 1                   # +: same sign as FA's mode 4 (down arrow) target
@@ -162,7 +163,10 @@ TVCODE
         lea edi, [ebx + {tv_va} - nx_va]
         mov esi, dword ptr [0x5451ec]
         cmp esi, {TV_THR}
-        jl tvoff
+        jge tvon
+        cmp esi, {-TV_THR}
+        jg tvoff
+    tvon:
         push eax
         push edx
         mov byte ptr [edi], 1
@@ -188,6 +192,10 @@ TVCODE
         jle tv3
         mov esi, 256
     tv3:
+        cmp esi, -256
+        jge tv4
+        mov esi, -256
+    tv4:
         imul eax, esi
         sar eax, 16
         imul eax, eax, {TV_SIGN}
