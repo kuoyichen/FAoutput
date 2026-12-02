@@ -25,6 +25,9 @@ BASE, DBASE, WBASE = 594, 650, 668
 # F35A_43 (Kuoyi: "the gear is a bit short, make it longer like the real jet"): every leg is DROP longer below
 # the belly (strut, axle, brace foot, wheel); F2 ymin (ground) goes from -21 to -21 - DROP
 DROP = 4
+# F35A_44 (Kuoyi: "move the nose gear back a bit, behind the cockpit"): nose C4 fwd 63 -> NOSE_FWD (canopy
+# top ends at fwd 54); its doors are 3 shorter at the front so they stay clear of the weapon bay (ends fwd 51)
+NOSE_FWD = 52
 
 OLD_C4 = {'R': 0x3453, 'L': 0x3403, 'N': 0x34AF}
 OLD = {'R': 0x3B8B, 'L': 0x3BF6, 'N': 0x3C62}
@@ -85,7 +88,8 @@ def door_part(side, x=None):
         # F35A_9: door top at the belly (world up -14 = -11 below the hinge), it used to stick up into the body
         panel([(0, -11, -6), (0, -11, 10), (0, -17, 8), (0, -17, -4)], (-s, 0, 0))   # inboard door of the main well
     else:
-        panel([(x, -1, -8), (x, -1, 3), (x, -5, 2), (x, -5, -7)], (1 if x > 0 else -1, 0, 0))
+        # F35A_44: the belly is lower at fwd 51..59 (world up -13..-12), so door and strut tops start 3 lower
+        panel([(x, -4, -5), (x, -4, 3), (x, -8, 2), (x, -8, -4)], (1 if x > 0 else -1, 0, 0))
     return p, F
 
 
@@ -102,7 +106,7 @@ def build_leg(side):
         wp = wheel_part(WBASE, 4, HUB_MAIN, -1, 1)
         return st, dict(strut=g_s), [(wc, tr)], wp
     g = {}
-    g['strut'] = prism(st, X((0, 1, 0)), X((0, -5 - DROP, 0)), 1.0, 4, STRUT, rot=math.pi / 4, caps=(True, True))
+    g['strut'] = prism(st, X((0, -3, 0)), X((0, -5 - DROP, 0)), 1.0, 4, STRUT, rot=math.pi / 4, caps=(True, True))
     g['strut'] += box(st, (-2, 2), (-1, 1), (-6 - DROP, -4 - DROP), STRUT)                     # fork crown (x, fwd, up)
     for x, k in ((-2, 'legL'), (2, 'legR')):
         g[k] = prism(st, X((x, -5 - DROP, 0)), X((x, -8 - DROP, 0)), 0.5, 4, BRACE, rot=math.pi / 4, caps=(False, True))
