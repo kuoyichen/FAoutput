@@ -1,0 +1,6 @@
+  x86 coverage: 81% of the static x86 instructions ran
+  x86: 65 F0 blocks x 60 states = 3900 runs, mismatches 0
+  draw lists: 36 eyes x 16 states, 66114 faces, identical=True
+  structure: genuine op counts equal=True, unknown ops 0, dead left 26 B
+OK
+exit 0

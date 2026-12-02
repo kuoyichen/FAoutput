@@ -26,9 +26,12 @@ def run(mu, block, bank=None, clock=None):
     assert c[st['c4'] - 0x1000] == 0xC4, hex(st['c4'])
     return hex(st['c4'] - 0x1000), round(pitch * 360 / 65536, 1), sp - st['esp']
 blks = [o for o in range(sig) if c[o:o + 4] == bytes.fromhex('f0009c60') and c[o + 4] in (0xE8, 0xBF)]
-blks = blks[-8:]                                   # ailerons L, R (F22_33 x86), then 6 stabilator blocks (shared routine)
+ail = [o for o in blks if c[o + 4] == 0xE8][-2:]   # ailerons L, R (F22_33 x86)
+stb = [o for o in blks if c[o + 4] == 0xBF]         # stabilator blocks (shared routine), right regions first
+nr = int(sys.argv[2]) if len(sys.argv) > 2 else 3  # number of right-side regions
+blks = ail + stb
 full = blks
-names = ['aileron L', 'aileron R'] + [f'stab {s}{k}' for s in 'RL' for k in (1, 2, 3)]
+names = ['aileron L', 'aileron R'] + [f'stab R{k + 1}' for k in range(nr)] + [f'stab L{k + 1}' for k in range(len(stb) - nr)]
 prim = {}
 for blk, nm in zip(blks, names):
     is_full = blk in full
