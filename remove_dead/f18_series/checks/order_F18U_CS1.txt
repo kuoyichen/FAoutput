@@ -1,0 +1,1 @@
+F18U_CS1.SH box [((10, -1, -78), (35, 0, -37)), ((-35, -1, -79), (-10, 0, -37))] eyes 90 stab face count differs 0 pairs 83536 flipped 0

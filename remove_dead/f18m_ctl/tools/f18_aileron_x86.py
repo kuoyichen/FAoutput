@@ -96,9 +96,6 @@ def x86(ks, at_va, c4_va, tk, sign, table_va):
         mov word ptr [ebx + {c4_va + 10} - NXVA], ax
         popad
         popfd
-        push {c4_va:#x}
-        push {tk:#x}
-        ret
     """
     src = (src.replace('{SM}', str(sign * MAX)).replace('{SG}', str(-sign)).replace('{KD}', str(KD))
            .replace('{TB}', f'{table_va} - NXVA').replace('{-MAX}', str(-MAX)).replace('{MAX}', str(MAX)))
@@ -109,7 +106,8 @@ def x86(ks, at_va, c4_va, tk, sign, table_va):
         if k == nx: break
         nx = k
     assert enc.find(b'\xe8\x00\x00\x00\x00') + 5 == nx
-    assert enc[-11:] == b'\x68' + c4_va.to_bytes(4, 'little') + b'\x68' + tk.to_bytes(4, 'little') + b'\xc3'  # keystone push imm8 bug
+    # the closing pushes are written by hand: keystone turns push 0xffe8 into 66 6a e8 (push imm16)
+    enc += b'\x68' + c4_va.to_bytes(4, 'little') + b'\x68' + tk.to_bytes(4, 'little') + b'\xc3'
     return b'\xf0\x00' + enc
 
 

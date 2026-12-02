@@ -33,6 +33,7 @@ STAB_SLOT = 760
 R_SET, L_SET = {279, 280, 281, 282, 292, 293}, {313, 314, 315, 316, 317, 318}
 # ---- ailerons
 HF, HU = -20, 0                                     # hinge line in the panel frame: fwd -20, up 0 (along x)
+AUTO_HF = False                                     # other F18s: from the panel's root chord (panel_rebuild)
 PANEL_SLOT, AIL_SLOT = 700, 730
 SIGN = {'R': -1, 'L': 1}                            # right roll (stick +) -> right TE up (pitch -)
 
@@ -109,7 +110,7 @@ def stabs(P, log):
     for side, S in (('R', R_SET), ('L', L_SET)):
         regs = f22_cs.regions(c, va, o + 6 + 6 * n, P.tail, lambda f, S=S: set(f['idx']) <= S)
         nf = sum(k == 'face' for r in regs for k, _ in r[1])
-        assert nf == 4 and 2 <= len(regs) <= 4, (side, nf, [hex(r[0]) for r in regs])
+        assert nf >= 2 and 1 <= len(regs) <= 4, (side, nf, [hex(r[0]) for r in regs])
         for r in regs:
             part, top = f22_cs.part_bytes(c, V, r[1], STAB_SLOT, to_local, lambda q: q)
             at, _ = P.block(lambda ks, a, c4, tk, side=side: stab_block(a, c4, tk, r_va, side), (0, PIVOT_UP, PIVOT_FWD), (0, 0, 0),
@@ -125,7 +126,7 @@ def panels(c):
         if c[q] == 0xC4 and c[q + 1] == 0:
             t = q + 16 + struct.unpack_from('<h', c, q + 14)[0]
             x, up, fw = struct.unpack_from('<3h', c, q + 2)
-            if 0 <= t < len(c) - 6 and c[t] == 0x82 and abs(x) == 52 and up == 1 and fw == 0:
+            if 0 <= t < len(c) - 6 and c[t] == 0x82 and abs(x) in (44, 49, 50, 52) and up == 1 and fw == 0:
                 n, s = struct.unpack_from('<HH', c, t + 2)
                 if s == PANEL_SLOT * 8: out['R' if x > 0 else 'L'] = (q, t)
     assert set(out) == {'R', 'L'}, out
@@ -148,14 +149,21 @@ def clip(poly, keep):
 
 
 def panel_rebuild(c, t):
+    global HF
     """Parse the panel part at its 82; cut faces; returns (fore faces, aft faces, tail jump bytes, verts)."""
     n, s = struct.unpack_from('<HH', c, t + 2); s //= 8
     V = {s + i: struct.unpack_from('<hhh', c, t + 6 + 6 * i) for i in range(n)}
+    if AUTO_HF:   # hinge at 25 % of the panel's root chord from the trailing edge (F18M: TE -26, LE -2 -> -20)
+        ax = min(abs(v[0]) for v in V.values()); root = [v[1] for v in V.values() if abs(v[0]) <= ax + 1]
+        HF = int(round(min(root) + 0.25 * (max(root) - min(root))))
     p = t + 6 + 6 * n; F = []
     while c[p] == 0xFC:
         f = parse_face(c, p); F.append(f); p = f['end']
-    assert f22_cs.is_jump(c, p), hex(p)
-    tailj = bytes(c[p:p + 13])
+    if f22_cs.is_jump(c, p):
+        tailj = bytes(c[p:p + 13])
+    else:   # EA-18G: the panel ends with a C4 (wing-tip pod) and 00 00
+        assert c[p] == 0xC4 and c[p + 16:p + 18] == b'\x00\x00', (hex(p), c[p:p + 18].hex())
+        tailj = bytes(c[p:p + 18])
     fore, aft = [], []
     for f in F:
         assert f['fl'] & 0x60 and f['fl'] & 0x200 and f['fl'] & 4, hex(f['fl'])
@@ -202,10 +210,15 @@ def ailerons(P, log):
         body += enc_faces(fore, fslot, lambda k: k)
         base = P.tail + len(P.blk)                     # CODE offset of this part (header first)
         hook_at = base + len(body); cont = hook_at + 13
-        ail_at = cont + 13                             # the aileron block goes right after
+        ail_at = cont + len(tailj)                     # the aileron block goes right after
         body += b'\xf0\x00\x68' + struct.pack('<I', va + ail_at) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
-        body += tailj
-        P.brel += [hook_at - P.tail + 3, hook_at - P.tail + 8, cont - P.tail + 3, cont - P.tail + 8]
+        if len(tailj) == 13:
+            body += tailj
+            P.brel += [hook_at - P.tail + 3, hook_at - P.tail + 8, cont - P.tail + 3, cont - P.tail + 8]
+        else:      # C4 tail: re-aim its rel16 from the new place
+            tgt = pend + 16 + struct.unpack_from('<h', tailj, 14)[0]
+            tj = bytearray(tailj); struct.pack_into('<h', tj, 14, tgt - (cont + 16)); body += tj
+            P.brel += [hook_at - P.tail + 3, hook_at - P.tail + 8]
         P.blk += body
         # aileron part, frame = panel frame moved to the hinge (pure translation: the hinge runs along x)
         loc = lambda k: (k[0], k[1] - HF, k[2] - HU)
@@ -217,8 +230,24 @@ def ailerons(P, log):
         assert at == ail_at, (hex(at), hex(ail_at))
         # the fold panel C4 now draws the new part
         struct.pack_into('<h', c, q4 + 14, (base + len(f22_cs.HEADER)) - (q4 + 16))
-        log(f'aileron {side}: panel C4 {hex(q4)} -> new part {hex(base + len(f22_cs.HEADER))} (old {hex(t)}..{hex(pend + 13)}),'
+        log(f'aileron {side}: hinge fwd {HF}, panel C4 {hex(q4)} -> new part {hex(base + len(f22_cs.HEADER))} (old {hex(t)}..{hex(pend + 13)}),'
             f' {len(fore)} panel / {len(aft)} aileron faces, verts {len(fk)} / {len(ak)}')
+
+
+def configure(stab_r, stab_l, d):
+    """Other F/A-18s (2026-12-02): stabilator vertex sets from the caller; pivot at 58 % of the root chord (F18M -54),
+    hinge line of each panel from its root chord."""
+    global R_SET, L_SET, PIVOT_FWD, PIVOT_UP, AUTO_HF, NSTAB
+    R_SET, L_SET, AUTO_HF = set(stab_r), set(stab_l), True
+    P = f22_cs.Patch(d); c = P.c; o = main_buf(c)
+    V = {i: struct.unpack_from('<hhh', c, o + 6 + 6 * i) for i in R_SET | L_SET}
+    for S in (R_SET,):
+        ax = min(abs(V[i][0]) for i in S); root = [V[i][1] for i in S if abs(V[i][0]) <= ax + 1]
+        PIVOT_FWD = int(round(max(root) + 0.58 * (min(root) - max(root))))
+    PIVOT_UP = int(round(sum(V[i][2] for i in R_SET | L_SET) / len(R_SET | L_SET)))
+
+
+NSTAB = 4
 
 
 def build(d, log=print):
@@ -230,6 +259,11 @@ def build(d, log=print):
 
 if __name__ == '__main__':
     src, dst = sys.argv[1:3]
-    out = build(open(src, 'rb').read())
+    d = open(src, 'rb').read()
+    for a in sys.argv[3:]:
+        if a.startswith('--stab='):          # --stab=R1,R2,..:L1,L2,..
+            r, l = a[7:].split(':'); configure([int(x) for x in r.split(',')], [int(x) for x in l.split(',')], d)
+            print('pivot fwd', PIVOT_FWD, 'up', PIVOT_UP)
+    out = build(d)
     assert len(out) < 65536 or '--big' in sys.argv, len(out)
     open(dst, 'wb').write(out); print('wrote', dst, len(out))

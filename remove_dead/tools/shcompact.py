@@ -19,6 +19,14 @@ def plan(path, trials=40):
     d, secs, code, c = S.load(path)
     full, rel, stray, _, _ = S.analyse(path)            # conservative liveness (pointer walks on)
     full.protect()
+    # RD_FORCE="a-b,a-b" (hex CODE offsets): spans the caller knows are dead (e.g. f18_ctlsurf --reuse-tail old panel
+    # faces) that protect() kept only because they sit next to an x86 state table
+    forced = []
+    for r in filter(None, os.environ.get('RD_FORCE', '').split(',')):
+        a, b = (int(x, 16) for x in r.split('-')); forced.append((a, b))
+        assert not any(a <= p < b for p in full.ptrs), r     # nothing points inside
+        assert all(full.live[i] in (0, 4) for i in range(a, b)), r
+        for i in range(a, b): full.live[i] = 0
     f0s = sorted(p for p, n in full.ops.items() if n == 'F0')
     touched, succ, errs = D.run_blocks(full.c, full.sig, f0s, trials=trials)
     # genuine walk: no speculative pointer walks; x86 returns seen in the emulator are roots too
@@ -32,7 +40,7 @@ def plan(path, trials=40):
     holes = []
     for a, b in full.spans():
         if b - a < MIN: continue
-        if any(a <= t < b for t in touched): continue
+        if any(a <= t < b for t in touched) and not any(fa <= a and b <= fb for fa, fb in forced): continue   # forced: random-pointer reads only
         # x86 ending in `push imm32; push imm32; ret` never falls through into the hole (zero runs excluded: state)
         tramp = c[a - 11] == 0x68 and c[a - 6] == 0x68 and c[a - 1] == 0xC3 and any(c[a:b])
         if (full.live[a - 1] == 3 and not tramp) or (b < full.sig and full.live[b] == 3): continue   # after `push; push; ret` nothing falls through
