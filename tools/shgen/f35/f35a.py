@@ -999,6 +999,8 @@ def add_gear(d, pb):
     for side, o in FG.OLD.items():
         assert c[o] == 0x82 and bytes(c[o - 6:o]) == header, side
         C = FG.OLD_C4[side]; assert c[C] == 0xC4 and C + 16 + struct.unpack_from('<h', c, C + 14)[0] == o
+    assert struct.unpack_from('<3h', c, FG.OLD_C4['N'] + 2) == (0, -10, 63)
+    struct.pack_into('<h', c, FG.OLD_C4['N'] + 6, FG.NOSE_FWD)      # F35A_44: nose gear further aft
     f0 = 0x3413                                   # existing F0: push ret; push do_start_interp; ret
     assert c[f0:f0 + 3] == b'\xf0\x00\x68' and c[f0 + 7] == 0x68 and c[f0 + 12] == 0xC3
     thunk = struct.unpack_from('<I', c, f0 + 8)[0]
@@ -1199,7 +1201,7 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         gb = -21.5 - FG.DROP                                                    # F35A_43: longer legs
         boxes = {('unit', 0x33D3): ((-16, -21, gb), (-7, -3, -14.5)),          # left main leg (x, fwd, up)
                  ('unit', 0x3420): ((7, -21, gb), (16, -3, -14.5)),            # right main leg
-                 ('unit', 0x3470): ((-4, 57, gb), (4, 69, -12.5)),             # nose leg
+                 ('unit', 0x3470): ((-4, FG.NOSE_FWD - 7, gb), (4, FG.NOSE_FWD + 7, -11.5)),  # nose leg (F35A_44: was 57..69)
                  ('call', bay + 4 + struct.unpack_from('<h', c, bay + 2)[0]): ((-6, 9, -22), (7, 51, -13.5))}
         for (s_, e_), o in zip(FO.FLAP_UNITS, (0x3D1D, 0x3CC8, 0x3DE0, 0x3D8B)):
             boxes[('unit', s_)] = FLAP_BOX[o]
