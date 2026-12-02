@@ -44,6 +44,11 @@ a.dl:hover{filter:brightness(1.1)}
 #spec td:last-child{text-align:right;color:var(--accent)}
 #spec p{color:var(--muted);font-size:12px;margin:6px 0 0}
 @media (max-width:760px){ #main{grid-template-columns:1fr;padding:8px} header{padding:8px} }
+/* ?embed=1 (tools/f18m.html, links shared on Discord): only the 3D view and the configuration switches */
+body.embed #main{grid-template-columns:1fr;max-width:1100px;margin:0 auto}
+body.embed #side,body.embed #notes,body.embed footer,body.embed a.dl,body.embed #variants,body.embed #hint{display:none}
+body.embed header h1{font-size:15px}
+body.embed #cv{aspect-ratio:auto;height:min(calc(100vh - 170px), 78vw);min-height:260px}
 a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
 /* release notes below the viewer */
 #notes{max-width:1180px;margin:0 auto;padding:18px 16px 40px;font-size:15px;line-height:1.6}
@@ -918,7 +923,12 @@ const VIEWS = { iso: [0.8, -0.45], top: [Math.PI, 1.55], side: [Math.PI/2, 0], f
 document.querySelectorAll(".views button").forEach(b => b.onclick = () => { const [y, p] = VIEWS[b.dataset.v]; view.yaw = y; view.pitch = p; $("spin").checked = false; draw(); });
 { let last = 0; const tick = t => { if ($("spin").checked && cur && last) { view.yaw += (t - last) * 0.0004; draw(); } last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 cv.addEventListener("pointerdown", () => { $("spin").checked = false; });
-(async () => { await loadGamePal(); showSpec(VAR[0]); view.yaw = 0.8; view.pitch = -0.45; await load("F18C"); })();
+// ?v=F18M opens that jet; &embed=1 keeps only the 3D view and the switches (title names the jet, "Full page" links back)
+(async () => { const q = new URLSearchParams(location.search), v0 = VAR.find(v => v.sh === (q.get("v") || "").toUpperCase()) || VAR[0];
+  if (q.get("embed") === "1") { document.body.classList.add("embed"); const h = document.querySelector("header h1");
+    const setH = () => { h.innerHTML = `${v0.name} <span style="color:var(--muted);font-weight:normal">· ${L(v0.sub, v0.subZh)} · <a href="f18_showcase.html?v=${v0.sh}" target="_top" style="color:var(--accent)">${L("Full page", "完整頁面")}</a></span>`; };
+    setH(); FAI18N.onChange && FAI18N.onChange(setH); }
+  await loadGamePal(); showSpec(v0); view.yaw = 0.8; view.pitch = document.body.classList.contains("embed") ? 0.45 : -0.45; await load(v0.sh); })();
 </script>
 </body>
 </html>
