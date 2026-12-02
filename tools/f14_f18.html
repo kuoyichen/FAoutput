@@ -108,7 +108,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <span id="langSlot"></span>
 </header>
 <main>
-  <div class="kicker">Release #4 · Nov 16, 2026 · updated Dec 1</div>
+  <div class="kicker">Release #4 · Nov 16, 2026 · updated Dec 2</div>
   <h1 data-lang="en">The new <b>F-14 Tomcat</b>, with its weapons</h1>
   <h1 data-lang="zh">全新的 <b>F-14 雄貓</b>，會畫出自己掛的武器</h1>
   <p class="lead" data-lang="en">A replacement <code>F14.SH</code> for Fighters Anthology, plus six more Tomcats built from it. It has a rebuilt nose, draws the missiles, bombs and fuel tanks the jet really carries, lowers 3D landing gear with spinning wheels, sweeps its wings back to 75° when parked, drops its flaps with a notch in the wing, moves its all-moving horizontal tails with your stick, and lights an afterburner flame that grows. Try any loadout below, then download the files.</p>
@@ -221,7 +221,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
         <li><b>Spinning wheels:</b> still at 0 kt, faster with speed, and stopped again above 180 kt.</li>
         <li><b>Parked wing oversweep:</b> stopped on the ground or a carrier deck with the gear down, the wings sweep back to 75° over 4 seconds, as the real F-14 parks. They spread again in 3 seconds when you move off, or at full afterburner on the catapult even though the jet is not moving yet. The ground shadow (F14_S.SH) sweeps with them.</li>
         <li><b>Flaps with a wing notch:</b> with the flaps down and the wings fully spread, the trailing-edge strip of each wing drops about 33° and leaves a notch in the wing, as on the real jet. With the wings swept, the flaps still work but are not drawn.</li>
-        <li><b>All-moving horizontal tails:</b> each stabilator turns as one piece about its pivot, as on the real F-14. Pull or push the stick and both tails move together (up to 25° nose-up, 15° nose-down); roll and they move in opposite directions (up to 12.5°), because the Tomcat rolls mostly with its tails. AI Tomcats move them too, from their G and their bank rate. All three detail levels move.</li>
+        <li><b>All-moving horizontal tails:</b> each stabilator turns as one piece about its pivot, as on the real F-14. Pull or push the stick and both tails move together (up to 25° nose-up, 15° nose-down); roll and they move in opposite directions (up to 12.5°), because the Tomcat rolls mostly with its tails. AI Tomcats move them too, from their G and their bank rate. All three detail levels move. Tested in game on all seven Tomcats (Dec 2, 2026).</li>
         <li><b>No spine smoke.</b> This release has the moving tails only; the high-G vapour smoke over the spine from the test builds is not included.</li>
       </ul>
       <ul data-lang="zh">
@@ -229,7 +229,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
         <li><b>輪子會轉：</b>0 節不轉、愈快轉愈快、超過 180 節又停下。</li>
         <li><b>停機時主翼後掠：</b>在地面或航艦甲板上停住、起落架放下時，主翼在 4 秒內後掠到 75 度，跟真的 F-14 停機一樣。開始移動時 3 秒內展開；在彈射器上推到全後燃器時，即使還沒動也會展開。地上的影子（F14_S.SH）也會跟著後掠。</li>
         <li><b>帶主翼缺口的襟翼：</b>襟翼放下而且主翼全展時，每邊主翼後緣那一條會往下轉約 33 度，主翼留下缺口，跟真機一樣。主翼後掠時襟翼照常作用，但不畫出來。</li>
-        <li><b>全動式水平尾翼：</b>每片水平尾翼繞著轉軸整片轉動，跟真的 F-14 一樣。拉桿或推桿時左右一起動（抬頭最多 25 度、低頭最多 15 度）；壓桿滾轉時左右反向轉動（最多 12.5 度），因為雄貓主要靠尾翼滾轉。AI 駕駛的雄貓也會依 G 值和滾轉速率動尾翼。三個細節等級都會動。</li>
+        <li><b>全動式水平尾翼：</b>每片水平尾翼繞著轉軸整片轉動，跟真的 F-14 一樣。拉桿或推桿時左右一起動（抬頭最多 25 度、低頭最多 15 度）；壓桿滾轉時左右反向轉動（最多 12.5 度），因為雄貓主要靠尾翼滾轉。AI 駕駛的雄貓也會依 G 值和滾轉速率動尾翼。三個細節等級都會動。七架雄貓都已在遊戲中測試，運作正常（2026 年 12 月 2 日）。</li>
         <li><b>沒有機背煙霧。</b>這一版只加了可動尾翼，測試版本裡高 G 時機背冒出的凝結煙霧沒有放進來。</li>
       </ul>
     </div>
@@ -324,7 +324,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
 // appended (F-14N nose, loadout stores), tags every store face with its station / kind / round, and places the moving parts.
 const { parsePIC, palFromBytes } = SHCore; let gamePal = null;
 FAI18N.register({
-  "FAshion home": "FAshion 首頁", "Release #4 · New F-14 Tomcat": "發布 #4 · 全新 F-14 雄貓", "Release #4 · Nov 16, 2026 · updated Dec 1": "發布 #4 · 2026 年 11 月 16 日 · 12 月 1 日更新",
+  "FAshion home": "FAshion 首頁", "Release #4 · New F-14 Tomcat": "發布 #4 · 全新 F-14 雄貓", "Release #4 · Nov 16, 2026 · updated Dec 2": "發布 #4 · 2026 年 11 月 16 日 · 12 月 2 日更新",
   "Below": "下方", "Side": "側視", "Top": "上視", "Front": "前視", "Auto-rotate": "自動旋轉", "Wireframe": "線框", "Loading…": "載入中…",
   "Configuration": "狀態", "Landing gear down": "起落架放下", "Flaps down": "襟翼放下", "Tailhook down": "尾鉤放下", "Speed brake open": "減速板打開", "Afterburner": "後燃器",
   "Wing sweep": "後掠角", "Horizontal tail": "水平尾翼", "(+ = trailing edge up)": "（正值 = 後緣上揚）", "Clean": "乾淨外形", "Carrier landing": "航艦降落", "Combat": "空戰",
