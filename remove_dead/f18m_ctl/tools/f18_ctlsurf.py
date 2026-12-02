@@ -43,8 +43,66 @@ def main_buf(c):
     raise SystemExit('no main 82')
 
 
+STAB_ROUTINE = """
+        mov ebx, dword ptr [esp]
+        xor eax, eax
+        cmp dword ptr [0x51ce26], 0
+        jle wr
+        movzx ecx, word ptr [0x580bec]
+        test ecx, ecx
+        je wr
+        cmp cx, word ptr [0x553838]
+        ja wr
+        mov edx, dword ptr [ecx*4 + 0x553848]
+        test edx, edx
+        je wr
+        cmp byte ptr [edx], 4
+        jne wr
+        cmp cx, word ptr [0x520a1c]
+        jne byg
+        mov eax, dword ptr [0x5451ec]
+        imul eax, eax, {-MAX_UP}
+        mov ecx, dword ptr [0x5451e8]
+        imul ecx, edi
+        add eax, ecx
+        sar eax, 8
+        jmp a0
+    byg:
+        mov eax, dword ptr [edx + 0x19b]
+        sub eax, 256
+        imul eax, eax, {-K}
+    a0:
+        cmp eax, {-MAX_UP}
+        jge a1
+        mov eax, {-MAX_UP}
+    a1:
+        cmp eax, {MAX_DOWN}
+        jle wr
+        mov eax, {MAX_DOWN}
+    wr:
+        mov word ptr [ebx + 23], ax
+        ret
+"""
+
+
+def stab_block(at_va, c4_va, tk, routine_va, side):
+    """`F0 00 pushfd pushad mov edi, roll call routine popad popfd push C4 push thunk ret` (27 bytes): the routine (the F-22
+    stabilator x86, f22_stabmove_x86, side's roll sign in edi) writes the pitch of the C4 that follows the block (ret + 23)."""
+    roll = (-1 if side == 'R' else 1) * SX.ROLL
+    b = b'\xf0\x00\x9c\x60\xbf' + struct.pack('<i', roll) + b'\xe8' + struct.pack('<i', routine_va - (at_va + 14))
+    b += b'\x61\x9d\x68' + struct.pack('<I', c4_va) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
+    assert len(b) == 27
+    return b
+
+
 def stabs(P, log):
+    """F18M_7: every stabilator region keeps its own place in the BSP (F18M_6 drew all four faces at the first region,
+    so the right wing's trailing edge was painted over the stabilator).  Each region gets its own small block and C4;
+    all blocks call one shared routine, so every region computes the angle itself (any draw order, any aircraft)."""
     c, va = P.c, P.va
+    src = STAB_ROUTINE.replace('{-MAX_UP}', str(-SX.MAX_UP)).replace('{MAX_DOWN}', str(SX.MAX_DOWN)).replace('{-K}', str(-SX.K))
+    r_at = P.tail + len(P.blk); r_va = va + r_at
+    P.blk += bytes(P.ks.asm(src, r_va)[0])
     o = main_buf(c); n = struct.unpack_from('<H', c, o + 2)[0]
     V = {i: struct.unpack_from('<hhh', c, o + 6 + 6 * i) for i in range(n)}
     to_local = lambda p: (p[0], p[1] - PIVOT_FWD, p[2] - PIVOT_UP)
@@ -52,13 +110,12 @@ def stabs(P, log):
         regs = f22_cs.regions(c, va, o + 6 + 6 * n, P.tail, lambda f, S=S: set(f['idx']) <= S)
         nf = sum(k == 'face' for r in regs for k, _ in r[1])
         assert nf == 4 and 2 <= len(regs) <= 4, (side, nf, [hex(r[0]) for r in regs])
-        items = [it for r in regs for it in r[1]]
-        part, top = f22_cs.part_bytes(c, V, items, STAB_SLOT, to_local, lambda q: q)
-        fn = lambda ks, a, c4, tk, side=side: SX.x86(ks, a, c4, tk, side)
-        at, _ = P.block(fn, (0, PIVOT_UP, PIVOT_FWD), (0, 0, 0), regs[0][2], part=part)
-        P.hook(regs[0], at)
-        for r in regs[1:]: P.skip(r)
-        log(f'stab {side}: regions {[hex(r[0]) for r in regs]}, slots {STAB_SLOT}..{top - 1}')
+        for r in regs:
+            part, top = f22_cs.part_bytes(c, V, r[1], STAB_SLOT, to_local, lambda q: q)
+            at, _ = P.block(lambda ks, a, c4, tk, side=side: stab_block(a, c4, tk, r_va, side), (0, PIVOT_UP, PIVOT_FWD), (0, 0, 0),
+                            r[2], part=part)
+            P.hook(r, at)
+        log(f'stab {side}: regions {[hex(r[0]) for r in regs]} each hooked (routine {hex(r_at)}), slots {STAB_SLOT}..')
 
 
 def panels(c):
