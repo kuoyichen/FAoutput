@@ -100,8 +100,13 @@ STATIC = False                # bisect: F0 is a plain jump to the C4 (no G read,
 # (1/4 of the way per draw).  The object is copied into 0x50CE80 for the flight step and back (0x4628F7 / 0x462980),
 # so the write reaches the physics.  F22_36 (Kuoyi: F22_35 correct, do the push too): |stick| >= TV_THR, signed.
 #  Stick released: if we switched it on, flag 0 + mode 0 -> FA decays the angle.
+# F22_37 (Kuoyi: 0 -> full in 0.5 s, full up -> full down in 1 s, growing gently, not suddenly): a position p moves
+# toward the stick (0 below TV_THR) at TV_RATE x 256 units/s (2 -> 512/s), clocked by dword 0x552928 (dt capped
+# at 1/8 s); angle = A x smoothstep(|p|/256) with p's sign, so it eases in and out.  We keep control until p is
+# back at 0, then hand back (flag 0, mode 0).
 AUTO_TV = False
 TV_THR = 64                   # quarter pull; angle = speed factor x stick, as FA's own max at full pull
+TV_RATE = 2                   # p units per 1/256 s: 0 -> 256 in 0.5 s
 TV_SIGN = 1                   # +: same sign as FA's mode 4 (down arrow) target
 
 
@@ -159,26 +164,87 @@ TVCODE
     """
     tv = ''
     if tv_va is not None:
+        # state: +0 byte active, +2 word p (-256..256, eased position), +4 dword last clock (1/256 s)
         tv = f"""
-        lea edi, [ebx + {tv_va} - nx_va]
-        mov esi, dword ptr [0x5451ec]
-        cmp esi, {TV_THR}
-        jge tvon
-        cmp esi, {-TV_THR}
-        jg tvoff
-    tvon:
         push eax
         push edx
+        lea edi, [ebx + {tv_va} - nx_va]
+        mov ecx, dword ptr [0x552928]
+        mov eax, ecx
+        sub eax, dword ptr [edi + 4]
+        mov dword ptr [edi + 4], ecx
+        test eax, eax
+        jge tvd1
+        xor eax, eax
+    tvd1:
+        cmp eax, 32
+        jle tvd2
+        mov eax, 32
+    tvd2:
+        imul eax, eax, {TV_RATE}
+        mov esi, dword ptr [0x5451ec]
+        cmp esi, {TV_THR}
+        jge tvt1
+        cmp esi, {-TV_THR}
+        jle tvt1
+        xor esi, esi
+    tvt1:
+        cmp esi, 256
+        jle tvt2
+        mov esi, 256
+    tvt2:
+        cmp esi, -256
+        jge tvt3
+        mov esi, -256
+    tvt3:
+        movsx ecx, word ptr [edi + 2]
+        cmp byte ptr [edi], 0
+        jne tvmv
+        test esi, esi
+        je tvx
+        xor ecx, ecx
+    tvmv:
+        cmp ecx, esi
+        jge tvdn
+        add ecx, eax
+        cmp ecx, esi
+        jle tvst
+        mov ecx, esi
+        jmp tvst
+    tvdn:
+        sub ecx, eax
+        cmp ecx, esi
+        jge tvst
+        mov ecx, esi
+    tvst:
+        mov word ptr [edi + 2], cx
         mov byte ptr [edi], 1
         mov byte ptr [0x54b6f8], 1
         mov word ptr [0x54b6ac], -1
+        mov esi, ecx
+        mov eax, ecx
+        cdq
+        xor eax, edx
+        sub eax, edx
+        mov ecx, eax
+        imul ecx, eax
+        lea edx, [ecx + ecx*2]
+        shl edx, 8
+        imul ecx, eax
+        add ecx, ecx
+        sub edx, ecx
+        sar edx, 16
+        mov ecx, edx
+        mov edx, dword ptr [esp]
         mov eax, dword ptr [edx + 0x1ee]
         sar eax, 8
         lea eax, [eax*4 - 140]
         imul eax, eax, 25
         cdq
+        push ecx
         mov ecx, 60
         idiv ecx
+        pop ecx
         test eax, eax
         jge tv1
         xor eax, eax
@@ -188,32 +254,23 @@ TVCODE
         mov eax, 100
     tv2:
         imul eax, eax, {0x4b00 * 111 // 100}
-        cmp esi, 256
-        jle tv3
-        mov esi, 256
-    tv3:
-        cmp esi, -256
-        jge tv4
-        mov esi, -256
-    tv4:
-        imul eax, esi
+        imul eax, ecx
         sar eax, 16
+        test esi, esi
+        jge tv3
+        neg eax
+    tv3:
         imul eax, eax, {TV_SIGN}
-        pop edx
-        mov ecx, dword ptr [edx + 0x2af]
-        sub eax, ecx
-        sar eax, 2
-        add eax, ecx
+        mov edx, dword ptr [esp]
         mov dword ptr [edx + 0x2af], eax
-        pop eax
-        jmp tvdone
-    tvoff:
-        cmp byte ptr [edi], 0
-        je tvdone
+        test esi, esi
+        jne tvx
         mov byte ptr [edi], 0
         mov byte ptr [0x54b6f8], 0
         mov word ptr [0x54b6ac], 0
-    tvdone:"""
+    tvx:
+        pop edx
+        pop eax"""
     src = src.replace('TVCODE', tv)
     # keystone has no "label - const" across symbols: assemble twice to learn nx's address
     nx_off = None
@@ -248,7 +305,7 @@ def stabmove(d, log=print):
             main = regs[0]
         items = main[1] + [it for r in regs if r is not main for it in r[1]]
         part, top = f22_cs.part_bytes(c, V, items, SLOT, to_local, lambda n: n)
-        tv_va = va + P.data(4) if (AUTO_TV and side == 'R') else None
+        tv_va = va + P.data(8) if (AUTO_TV and side == 'R') else None
         at, _ = P.block(lambda ks, a, c4, tk: x86(ks, a, c4, tk, side, tv_va), (0, PIVOT_UP, PIVOT_FWD), (0, 0, 0), main[2], part=part)
         P.hook(main, at)
         for r in regs:
