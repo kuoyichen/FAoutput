@@ -320,7 +320,7 @@ function parseModel(u8in) {
   // x86 (`F0 00 9C 60 ..`) that writes a C4's angle and ends `push <C4> ; push <thunk> ; ret`, followed by a far jump back.
   // Places the C4 part at its stored angle (listed in M.movingInsts) and returns the back target, or -1 if o is not such a jump.
   // Used by the linear pass and by walk (F-14B: its stabilator faces sit behind 38 detours, reached only by walk).
-  const moving = (o, map, lod) => {
+  const moving = (o, map, lod, parent = 0) => {
     const T = dv.getUint32(o + 3, true) - SH_VA, tk = dv.getUint32(o + 8, true);
     if (!(T > start && T < stop - 16 && c[T] === 0xF0 && c[T + 1] === 0 && c[T + 2] === 0x9C && c[T + 3] === 0x60)) return -1;
     let C = -1;
@@ -331,8 +331,8 @@ function parseModel(u8in) {
     const pos = [0, 1, 2].map(k => dv.getInt16(C + 2 + 2 * k, true)), rot = [3, 4, 5].map(k => dv.getInt16(C + 2 + 2 * k, true));
     const pt = C + 16 + dv.getInt16(C + 14, true);
     if (pt > C && pt < stop - 6 && c[pt] === 0x82 && c[pt + 1] === 0) {
-      M.insts.push(compose(M.insts[0], c4Tf(pos, rot))); M.instMeta.push(null); const inst = M.insts.length - 1;
-      (M.instInfo = M.instInfo || [])[inst] = { parent: 0, pos };
+      M.insts.push(compose(M.insts[parent], c4Tf(pos, rot))); M.instMeta.push(null); const inst = M.insts.length - 1;
+      (M.instInfo = M.instInfo || [])[inst] = { parent, pos };
       (M.movingInsts = M.movingInsts || []).push({ inst, c4: C, block: T, pos, rot });
       walk(pt, map.slice(), inst, lod, 1, new Set());
     }
@@ -395,7 +395,8 @@ function parseModel(u8in) {
       }
       else if (op === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0x68 && c[t + 7] === 0x68 && c[t + 12] === 0xC3) {
         // moving surface reached by walk (F-14B stabilators behind 38 detours): place the part, go on at the back target
-        if (inst === 0) { const Y = moving(t, map, lod); if (Y >= 0) { if (Y < start || Y >= stop - 1) return; if (Y < appendStart) M.jumpIns.add(Y); t = Y; continue; } }
+        // (F18M: also inside a part, the ailerons nested in the folding outer-wing panels)
+        { const Y = moving(t, map, lod, inst); if (Y >= 0) { if (Y < start || Y >= stop - 1) return; if (Y < appendStart) M.jumpIns.add(Y); t = Y; continue; } }
         // F0 tail jump (`68 <dest> 68 <thunk> C3`, f18_wing_fold.py: a folding panel goes on into its wingtip store stub)
         const g2 = dv.getUint32(t + 3, true) - SH_VA; if (g2 < appendStart || g2 >= stop - 1 || g2 === walkStop) return; t = g2;
       }
@@ -430,7 +431,7 @@ function parseModel(u8in) {
   for (let o = start; o < stop - 7; o++) {
     if (c[o] !== 0x12 || c[o + 1] !== 0 || c[o + 4] !== 0x38 || hooks.has(o)) continue;
     const T = o + 4 + dv.getInt16(o + 2, true), R = o + 7 + dv.getInt16(o + 5, true);
-    if (T < start || T >= stop - 8 || c[T] !== 0xFC || !(R > o + 7 && R < o + 0x200) || Math.abs(T - o) < 0x20) continue;
+    if (T < start || T >= stop - 8 || c[T] !== 0xFC || !(R >= o + 7 && R < o + 0x200) || Math.abs(T - o) < 0x20) continue;
     const got = []; let t = T;
     for (let g = 0; g < 8 && c[t] === 0xFC; g++) { const F = readFace(c, dv, t, stop); if (!F || !flagsOk(F.fl)) break; got.push(F); t = F.end; }
     if (!got.length || !(c[t] === 0 && c[t + 1] === 0 || c[t] === 0x1E)) continue;
