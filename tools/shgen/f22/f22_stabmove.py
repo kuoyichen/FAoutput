@@ -86,8 +86,21 @@ def part_bytes(V, fl_list, at):
 
 STATIC = False                # bisect: F0 is a plain jump to the C4 (no G read, pitch stays 0)
 
+# F22_34 automatic pitch thrust vectoring (Kuoyi 2026-12-02), player only, right stabilator block:
+# FA's own pitch TV (PLANE flag 0x80, F22.PT $91) is keyboard driven: key handler 0x413C94 calls 0x47AF70(mode, -1),
+# which sets byte 0x54B6F8 (pitch TV on) and word 0x54B6AC (mode 3 = up arrow, target -A; mode 4 = down arrow,
+# target +A).  The flight step 0x47BD15 drives the TV angle obj+0x2AF (working copy 0x50D12F, +-0x4B00) toward the
+# target, A = 0..111 from the speed, 0 on the ground; with the flag off it decays to 0.  The draw sets
+# _PLcanardPos = -(obj+0x2AF), and the stock nozzle / AB flame F0s write it into their C4 pitch, so mode 4 turns the
+# nozzles trailing edge up = nose up.  Here: pitch stick dword 0x5451EC >= TV_THR -> flag 1, mode TV_MODE, every
+# draw; stick below it -> if we switched it on, flag 0 and mode 0 (the angle decays).  A state byte (block data)
+# remembers that we switched it on, so manual TV keys keep working while the stick is not pulled.
+AUTO_TV = False
+TV_THR = 128                  # half pull
+TV_MODE = 4
 
-def x86(ks, at_va, c4_va, tk, side='R'):
+
+def x86(ks, at_va, c4_va, tk, side='R', tv_va=None):
     if STATIC:
         return b'\xf0\x00\x68' + struct.pack('<I', c4_va) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
     src = f"""
@@ -117,6 +130,7 @@ def x86(ks, at_va, c4_va, tk, side='R'):
         imul ecx, ecx, {(-1 if side == 'R' else 1) * ROLL}
         add eax, ecx
         sar eax, 8
+TVCODE
         jmp a0
     byg:
         mov eax, dword ptr [edx + 0x19b]
@@ -138,6 +152,24 @@ def x86(ks, at_va, c4_va, tk, side='R'):
         push {tk:#x}
         ret
     """
+    tv = ''
+    if tv_va is not None:
+        tv = f"""
+        lea edi, [ebx + {tv_va} - nx_va]
+        cmp dword ptr [0x5451ec], {TV_THR}
+        jl tvoff
+        mov byte ptr [edi], 1
+        mov byte ptr [0x54b6f8], 1
+        mov word ptr [0x54b6ac], {TV_MODE}
+        jmp tvdone
+    tvoff:
+        cmp byte ptr [edi], 0
+        je tvdone
+        mov byte ptr [edi], 0
+        mov byte ptr [0x54b6f8], 0
+        mov word ptr [0x54b6ac], 0
+    tvdone:"""
+    src = src.replace('TVCODE', tv)
     # keystone has no "label - const" across symbols: assemble twice to learn nx's address
     nx_off = None
     for _ in range(3):
@@ -171,7 +203,8 @@ def stabmove(d, log=print):
             main = regs[0]
         items = main[1] + [it for r in regs if r is not main for it in r[1]]
         part, top = f22_cs.part_bytes(c, V, items, SLOT, to_local, lambda n: n)
-        at, _ = P.block(lambda ks, a, c4, tk: x86(ks, a, c4, tk, side), (0, PIVOT_UP, PIVOT_FWD), (0, 0, 0), main[2], part=part)
+        tv_va = va + P.data(4) if (AUTO_TV and side == 'R') else None
+        at, _ = P.block(lambda ks, a, c4, tk: x86(ks, a, c4, tk, side, tv_va), (0, PIVOT_UP, PIVOT_FWD), (0, 0, 0), main[2], part=part)
         P.hook(main, at)
         for r in regs:
             if r is not main: P.skip(r)
