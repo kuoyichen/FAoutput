@@ -17,6 +17,13 @@
     "+": "add", "-": "sub", "*": "mul", "/": "div", "%": "mod" };
 
   class AIError extends Error { constructor(msg, line) { super(msg); this.line = line; } }
+  // FA.EXE (0x4670e0) has only 5 AI variables, %a..%e; any other one stops the game
+  // with "Chuck-Talk error: Expecting var left of '='".
+  function varIndex(v) {
+    const n = v.toLowerCase().charCodeAt(1) - 97;
+    if (n < 0 || n > 4) throw new AIError(v + ": FA only has variables %a..%e");
+    return n;
+  }
 
   // latin1 <-> string, so byte offsets equal string offsets
   const bytesToStr = b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return s; };
@@ -83,7 +90,7 @@
       if (x.k === "id" && UNARY[lv]) { t.shift(); return ["u", UNARY[lv], this.unary(t)]; }
       t.shift();
       if (x.k === "num") return ["n", parseInt(x.v, 10)];
-      if (x.k === "var") return ["v", x.v.toLowerCase().charCodeAt(1) - 97];
+      if (x.k === "var") return ["v", varIndex(x.v)];
       if (x.k === "str") return ["s", x.v.slice(1, -1)];
       if (x.k === "id") return lv === "any" ? ["n", ANY] : ["e", lv];
       throw new AIError("unexpected " + JSON.stringify(x.v));
@@ -129,7 +136,7 @@
         this.op("switch"); this.b(labs.length); for (const l of labs) this.ref(l);
       } else if (x.k === "var") {
         t.shift(); if (!t.length || t[0].v !== "=") throw new AIError("= expected");
-        t.shift(); this.gen(this.expr(t)); this.op("store"); this.b(x.v.toLowerCase().charCodeAt(1) - 97);
+        t.shift(); this.gen(this.expr(t)); this.op("store"); this.b(varIndex(x.v));
       } else if (x.k === "id") {
         t.shift(); const args = []; while (t.length) args.push(this.expr(t));
         for (let i = args.length - 1; i >= 0; i--) this.gen(args[i]);

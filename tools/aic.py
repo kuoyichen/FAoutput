@@ -32,6 +32,16 @@ BINOP = {'||': 'lor', '&&': 'land', '==': 'eq', '!=': 'ne', '<': 'lt', '>': 'gt'
 PREC = {o: i for i, lv in enumerate(LEVELS) for o in lv}
 
 
+
+def var_index(v):
+    """FA.EXE (0x4670e0) has only 5 AI variables, %a..%e; any other index
+    stops the game with "Chuck-Talk error: Expecting var left of '='"."""
+    n = ord(v[1].lower()) - 97
+    if not 0 <= n <= 4:
+        raise AIError('%s: FA only has variables %%a..%%e' % v)
+    return n
+
+
 class AIError(Exception):
     pass
 
@@ -159,7 +169,7 @@ class Compiler:
         if k == 'num':
             return ('n', int(v))
         if k == 'var':
-            return ('v', ord(v[1].lower()) - 97)
+            return ('v', var_index(v))
         if k == 'str':
             return ('s', v[1:-1])
         if k == 'id':
@@ -236,7 +246,7 @@ class Compiler:
                 raise AIError('= expected')
             t.pop(0)
             self.gen(self.parse_expr(t))
-            self.op('store'); self.emit(ord(v[1].lower()) - 97)
+            self.op('store'); self.emit(var_index(v))
         elif k == 'id':
             t.pop(0)
             args = []
