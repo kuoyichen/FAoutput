@@ -254,6 +254,7 @@ def warp_buf(c, o):
         r = warp_v(*v)
         nx, nu = r[0], r[1]; nf = r[2] if len(r) > 2 else v[1]
         if o == MAIN: nx, nf, nu = main_override(nx, nf, nu)
+        if WMAP is not None: nx, nf = WMAP(nx, nf)
         if (nx, nu, nf) != (v[0], v[2], v[1]): v[0], v[2], v[1] = nx, nu, nf; moved.add(i)
     put_vbuf(c, o, V)
     return moved
@@ -337,6 +338,13 @@ EDGE_UP = {28: -2, 20: -2, 9: -2, -9: -2, -26: -3}
 COLS = [0, 0.14, 0.36, 0.64, 0.86, 1]
 ROOT_UP = -2            # F35A_8: wing top at the hill edge (thick root); the wing bottom stays at -6
 WING_PROFILE = [(18, -2), (30, -5), (41, -5), (52, -6)]    # F35A_12: x 30 at -5    # F35A_9: wing top height by |x| (right-side x)
+WMAP = None             # F35C: plan-view wing map (x, fwd) -> (x, fwd), set by f35c.py (identity for |x| <= 18)
+
+
+def wmap3(p):
+    """(x, up, fwd) point through WMAP (unchanged when there is none)"""
+    if WMAP is None: return p
+    x, f = WMAP(p[0], p[2]); return (x, p[1], f)
 WING_REDRAW = {}
 WING_TOP = (0x350F, 0x3582, 0x35A9, 0x391A, 0x398D)      # inner wing top faces, rebuilt around the blend
 
@@ -608,10 +616,12 @@ def back_texture(pb):
         # wing: black band just inside the leading and trailing edges, a thin panel line further in
         le = [(16, 38), (18, 28), (30, 7), (41, -1), (52, -9), (55, -11)]
         te = [(55, -25), (41, -29), (30, -32)]
+        tip = [(55, -13), (55, -23)]
+        if WMAP is not None: le, te, tip = ([WMAP(*q) for q in L] for L in (le, te, tip))
         for edge, sg in ((le, 1), (te, 1)):
             e = m(edge); s_ = sg * sx
             ln(inset(e, s_ * 1.0), EDGE_PX, 2); ln(inset(e, s_ * 3.5), LINE_PX)
-        ln(m([(55, -13), (55, -23)]), EDGE_PX, 2)                                   # tip
+        ln(m(tip), EDGE_PX, 2)                                                       # tip
         # tailplanes (plan view)
         tl = [(13, -41), (38, -50)]; tt = [(38, -62), (13.5, -67.5)]
         ln(inset(m(tl), sx * 1.0), EDGE_PX, 2); ln(inset(m(tt), sx * 1.0), EDGE_PX, 2)
@@ -660,7 +670,7 @@ def add_hump(d, orig, textured=False):
     def W(p):
         r = warp_v(p[0], p[2], p[1]); f = r[2] if len(r) > 2 else p[2]
         x, f, u = main_override(r[0], f, r[1])
-        return (x, u, f)
+        return wmap3((x, u, f))
     share = {}                                     # final point -> existing vertex index
     def old(p0):
         q = W(p0); share[q] = pos0[p0]; return q
@@ -733,6 +743,9 @@ def add_hump(d, orig, textured=False):
                  ([H_, G_, lo(G_), lo(H_)], (X(36), -5, -26)),
                  ([H_, Q_, lo(Q_), lo(H_)], (X(22), -5, -10)),
                  ([Q_, (X(14), -6, -37), lo(Q_)], (X(8), -5, -30))]
+        if WMAP is not None:                                                  # F35C: the bigger wing
+            tops = [[wmap3(q) for q in P] for P in tops]
+            sides = [([wmap3(q) for q in P], wmap3(ins)) for P, ins in sides]
         for P, ins in sides:
             n = poly_dir(P); cen = [sum(q[k] for q in P) / len(P) for k in range(3)]
             dv = (cen[0] - ins[0], cen[2] - ins[2], cen[1] - ins[1])          # FA frame (x, fwd, up)
@@ -745,6 +758,7 @@ def add_hump(d, orig, textured=False):
         bot = [[(X(14), -6, 47), (X(18), -6, 28), (X(14), -6, 28)],
                [(X(18), -6, 28), (X(18), -6, 20), (17 * s if s > 0 else -15, -6, 25)],
                [(X(18), -6, 28), (17 * s if s > 0 else -15, -6, 25), (X(14), -6, 28)]]
+        if WMAP is not None: bot = [[wmap3(q) for q in P] for P in bot]
         for P in bot:
             if poly_dir(P)[2] < 0: P.reverse()
             wing.append((P, 153))
@@ -1035,6 +1049,8 @@ def add_gear(d, pb):
 
 
 CTL = True      # F35A_46: moving stabilators + ailerons (f35_ctl.py)
+HOOK = False    # F35C: tailhook (f35_hook.py)
+TEXNAME = None  # F35C: texture file name in the E2 op (b'_f35c.PIC'), None = keep _f35a.PIC
 
 
 def tree_faces(d):
@@ -1050,7 +1066,7 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
     from f18g_growler import grow_vas
     from f35_imports import add_imports
     d = bytearray(src_bytes)
-    if pic is not None: d = bytearray(add_imports(d, ['_PLafterBurner', '_PLbayOpen', '_PLbayDoorPos'])[0])
+    if pic is not None: d = bytearray(add_imports(d, ['_PLafterBurner', '_PLbayOpen', '_PLbayDoorPos'] + (['_PLhook'] if HOOK else []))[0])
     d = bytearray(grow_vas(d, grow)) if grow else d
     pe, secs, code, c = code_of(d)
     faces = main_faces(c)
@@ -1083,7 +1099,9 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
     moved = {o: warp_buf(c, o) for o in (MAIN, MID, LOW)}
     for o in FLAPS:
         V = vbuf(c, o)
-        for v in V.values(): v[2] -= DROP
+        for v in V.values():
+            v[2] -= DROP
+            if WMAP is not None: v[0], v[1] = WMAP(v[0], v[1])
         put_vbuf(c, o, V)
     after = bytearray(d[:code['ro']]) + c + d[code['ro'] + code['vs']:]
     open('/tmp/_f35_a', 'wb').write(before); open('/tmp/_f35_b', 'wb').write(after)
@@ -1210,6 +1228,10 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         # 8b. F35A_23: underwing pylons and stores (Kuoyi's ASTOVL.PT stations 6..8), sorted with the tree below
         import f35_stores as ST
         out, store_boxes = ST.add_stores(out)
+        if HOOK:                                    # 8c. F35C: tailhook (f35_hook.py), shown while _PLhook == 1
+            import f35_hook as HK
+            out, hook_boxes = HK.add_hook(out, pic)
+            store_boxes.update(hook_boxes)
         # 9. F35A_14: a fresh painter tree for the whole main LOD (the Yak tree no longer fits the shape)
         import f35_order as FO
         pe, secs, code, c = code_of(out)
@@ -1247,12 +1269,19 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         f2 = 0x10 + struct.unpack_from('<h', c2, 0x10)[0] + 2
         assert struct.unpack_from('<h', c2, f2 + 8)[0] == -21
         struct.pack_into('<h', out, code['ro'] + f2 + 8, -21 - FG.DROP)
+        if WMAP is not None:                                     # F35C: bbox x = the bigger wing's tips (-54/55 before)
+            assert struct.unpack_from('<2h', c2, f2 + 4) == (-54, 55)
+            struct.pack_into('<2h', out, code['ro'] + f2 + 4, WMAP(-54, -25)[0], WMAP(55, -25)[0])
     for off, x in ((0x14 + 0xE, -54), (0x14 + 0x1A, 55)):
         # F35A_33 (Kuoyi: "bring the white wingtip lines back"): on the tip corner itself the trails no longer showed;
         # the Yak's points sat 15 aft of its tip trailing edge (-21 -> -36) at wing level, so do the same: -25 -> -40
         # F35A_36 (Kuoyi on _35: "the lines show but are not on the wingtips"): the 15-ft offset was a guess made
         # while the D0 ops were missing; start them on the tip trailing-edge corner (x -54/55, up -6, fwd -25)
-        struct.pack_into('<3i', out, code['ro'] + off, x * 256, -6 * 256, -25 * 256)
+        xf, ff = WMAP(x, -25) if WMAP is not None else (x, -25)                      # F35C: the bigger wing's tips
+        struct.pack_into('<3i', out, code['ro'] + off, xf * 256, -6 * 256, ff * 256)
+    if TEXNAME is not None:                         # F35C: its own PIC
+        i = out.find(b'\xe2\x00_f35a.PIC\x00'); assert i > 0 and out.find(b'_f35a.PIC', i + 4) < 0
+        assert len(TEXNAME) == 9; out[i + 2:i + 11] = TEXNAME
     out = bytes(out)
     pe, secs, code, c2 = code_of(out)
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])

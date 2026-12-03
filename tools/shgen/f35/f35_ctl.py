@@ -29,6 +29,7 @@ STAB_FWD, STAB_UP = -52, -6            # pivot: ~40 % of the root chord (-41..-6
 # aileron hinge (x, fwd) inboard -> outboard, ~4.5 ahead of the trailing edge (30,-32) -> (55,-25); span x 32..53
 HINGE = {'R': ((32, -27), (53, -21)), 'L': ((-31, -27), (-52, -21))}   # the left wing is 1 inboard (-29..-54)
 AIL_UP = -5
+WING_XMIN, WING_FMAX = 28.5, 10        # outer wing faces (F35C: set by f35c.py for its bigger wing)
 STAB_BOX_IN = float(os.environ.get('F35_SBI', 13))
 STAB_BOX_R = float(os.environ.get('F35_SBR', 0.7))
 SIGN = {'R': -1, 'L': 1}
@@ -43,7 +44,7 @@ def _is_stab(F):
 
 def _is_wing_out(F):
     P = F['P']
-    return (all(abs(q[0]) >= 28.5 for q in P) and all(-7 <= q[2] <= -4 for q in P) and all(q[1] <= 10 for q in P)
+    return (all(abs(q[0]) >= WING_XMIN for q in P) and all(-7 <= q[2] <= -4 for q in P) and all(q[1] <= WING_FMAX for q in P)
             and all(q[1] >= -35 for q in P) and len({q[0] > 0 for q in P}) == 1)
 
 
