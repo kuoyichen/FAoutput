@@ -206,7 +206,7 @@ def add_ctl(d, surf, log=print):
             # sizes settle in two passes (the x86 encodes the C4 address)
             n = 0
             for _ in range(4):
-                f0 = _x86(ks, nm, va + a, va + a + n, tk_guess, va + tbl)
+                f0 = _x86(ks, nm, va + a, va + a + n, va + tk_guess, va + tbl)
                 if len(f0) == n: break
                 n = len(f0)
             c4 = a + n
