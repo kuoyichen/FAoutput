@@ -33,13 +33,13 @@ FA's loader (0x41E990) copies CODE only up to the signature. Calls go through th
 |---|---|---|
 | 01 / 02 / 03 | i32 / i16 / i8 | push a constant (the compiler picks the smallest size that fits) |
 | 04 | | pop (discard a command's result) |
-| 05 / 06 | u8 var | store / load `%a`..`%z` (index 0..25) |
+| 05 / 06 | u8 var | store / load `%a`..`%e` (index 0..4; FA.EXE has only 5 variables) |
 | 07 | zero-terminated string | push a string (`maneuver "EN;DE;FR"`) |
 | 08 09 0a 0b 0c | | `*` `/` `%` `+` `-` |
 | 12 13 14 15 16 17 | | `>` `>=` `<=` `<` `==` `!=` (17 is a guess: it is never used) |
 | 18 19 | | `&&` `||` |
 | 1a 1b 1c | | `abs` `neg` `not` |
-| 1d 1e 1f | | `random N` (0..N-1), `percent N` (true N% of the time), `chance N` |
+| 1d 1e 1f | | `random N` (0..N-1), `percent N` (true N% of the time), `chance AABBCCDD` (AA/BB/CC/DD = % chance for skill 0/1/2/3) |
 | 20 | u16 | jmp (CODE offset) |
 | 23 | u16 | jump if zero |
 | 24 | u8 n, n×u16 | switch: jump to target[value] |
@@ -58,6 +58,8 @@ Operands are evaluated right to left. A binary `L op R` compiles to `R, L, op`, 
 - `#DEBUG …` lines compile to a line marker only.
 - `any` = 0x7fffffff. `-90` written with no space is a negative constant.
 - Precedence, from loosest to tightest: `||`, `&&`, comparisons, `+ -`, `* / %`, then the prefix words `not neg abs random percent chance`. A chain of n terms at one level is grouped as (first k) op (rest), where k is the largest power of two below n: `A||B||C||D||E` gives `((A||B)||(C||D))||E`. The result is the same as left-to-right, except for `-` and `/` chains. Use extra `%` variables if you need a particular order.
+- **Variables: only `%a`..`%e` exist.** FA.EXE 0x4670e0 checks the index is 0..4; any other (e.g. `%z`) stops the game with `FA Fatal Error: Chuck-Talk error: Expecting var left of '=', line 1` (the line number is always 1). The compilers refuse them. The 5 variables live in a 128-byte interpreter state that FA saves and restores per aircraft (0x466920 / 0x4668f0, pointer 0x50cf90), so each plane has its own copy and values survive `restart`.
+- `chance AABBCCDD` (FA.EXE 0x466e00): takes `value / 100^(3-skill) % 100` with skill byte 0x50cf62, so the 4 two-digit groups are the % for skill 0, 1, 2, 3. `percent N` (0x466ddd) is `random(100) < N`.
 
 ## Vocabulary used by the stock files
 

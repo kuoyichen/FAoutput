@@ -135,7 +135,7 @@ const KW = {
   abs: T("abs X — absolute value.", "abs X — 絕對值。"),
   random: T("random N — random whole number 0 … N-1.", "random N — 0 到 N-1 的亂數。"),
   percent: T("percent N — true N % of the time, whatever the pilot's skill.", "percent N — 有 N% 機率成立，與技術等級無關。"),
-  chance: T("chance AABBCCDD — true with a probability that depends on the pilot's skill: AA % for skill 0 (rookie), BB % skill 1, CC % skill 2, DD % skill 3 (ace). (Reading of the 8 digits is a guess that fits every stock use.)", "chance AABBCCDD — 機率依技術等級：新手(0) AA%、skill 1 BB%、skill 2 CC%、王牌(3) DD%。（8 位數的解讀是推測，原版所有用法都吻合。）"),
+  chance: T("chance AABBCCDD — true with a probability that depends on the pilot's skill: AA % for skill 0 (rookie), BB % skill 1, CC % skill 2, DD % skill 3 (ace). (Confirmed in FA.EXE 0x466e00.)", "chance AABBCCDD — 機率依技術等級：新手(0) AA%、skill 1 BB%、skill 2 CC%、王牌(3) DD%。（已在 FA.EXE 0x466e00 確認。）"),
   any: T("any — the value 0x7fffffff, used as “don't care” (e.g. the roll argument of move).", "any — 數值 0x7fffffff，表示「不管」（例如 move 的滾轉參數）。"),
 };
 // commands (_CTDo_) : [args, explanation, guess?]
@@ -411,7 +411,7 @@ function tokHtml(r) {
     if (lv === "chance") { const n = r.toks[r.toks.indexOf(t) + 1]; if (n && n.k === "num") h += chanceTable(n.v); }
     return h;
   }
-  if (k === "var") return head(t.v, L("variable", "變數")) + "<p>" + esc(L(`Variable ${t.v} (slot ${t.v.toLowerCase().charCodeAt(1) - 97}). %a … %z are whole-number scratch variables; they keep their value between rounds.`, `變數 ${t.v}（第 ${t.v.toLowerCase().charCodeAt(1) - 97} 格）。%a … %z 是整數暫存變數，下一輪仍保留數值。`)) + "</p>";
+  if (k === "var") return head(t.v, L("variable", "變數")) + "<p>" + esc(L(`Variable ${t.v} (slot ${t.v.toLowerCase().charCodeAt(1) - 97}). FA has only 5 whole-number variables, %a … %e; each aircraft keeps its own copy between rounds. Any other variable crashes FA ("Chuck-Talk error: Expecting var left of '='").`, `變數 ${t.v}（第 ${t.v.toLowerCase().charCodeAt(1) - 97} 格）。FA 只有 %a … %e 五個整數變數，每架飛機各一份，下一輪仍保留數值。用其他變數 FA 會當掉（Chuck-Talk error: Expecting var left of '='）。`)) + "</p>";
   if (k === "str") { const p = t.v.slice(1, -1).split(";"); return head(L("string", "字串"), "") + "<p>" + esc(L("Manoeuvre name shown in the target window.", "目標視窗顯示的機動名稱。")) + "</p><table><tr><td>EN</td><td>" + esc(p[0] || "") + "</td></tr><tr><td>DE</td><td>" + esc(p[1] || "") + "</td></tr><tr><td>FR</td><td>" + esc(p[2] || "") + "</td></tr></table>"; }
   if (k === "num") {
     const v = parseInt(t.v, 10), pv = r.x.info.prev ? r.x.info.prev.v.toLowerCase() : "";

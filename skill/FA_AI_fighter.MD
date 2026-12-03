@@ -14,7 +14,7 @@
 ## 2. 技術等級與 `chance`
 
 - `skill` 是 0..3（0 = 新手，3 = 王牌）。**確定**（`homeOnTarget` 依 0/1/2/3 設值）。
-- `chance AABBCCDD` 是 8 位數，每兩位一組，依序是 skill 0/1/2/3 的成功機率 %。**推測**，但非常吻合：
+- `chance AABBCCDD` 是 8 位數，每兩位一組，依序是 skill 0/1/2/3 的成功機率 %。**確定**（FA.EXE 0x466e00：數值 / 100^(3-skill) % 100）：
   - `chance 11207484 goto bestAttack`：新手 11%，王牌 84% 會做「最佳攻擊」
   - `chance 50341406 goto random`：新手 50%，王牌 6% 會亂飛
   - `chance 52240000 goto straight`：新手 52% 直線飛（好打），skill 2、3 是 0%
@@ -84,7 +84,11 @@
 
 `switch random 15` 只列了 9 個標籤，`switch random 8` 只列了 2 個。**推測**：亂數超出標籤數時不跳，往下一行跑（下一行剛好都是 `goto homeOnTarget`），所以這是故意設的機率。
 
-## 4. 機動指令參數（推測）
+## 4. 變數只有 5 個
+
+FA.EXE 只有 `%a`..`%e` 五個變數（0x4670e0 檢查 0..4）。用 `%f` 以後的變數，遊戲執行到那行就會當掉，訊息是「Chuck-Talk error: Expecting var left of '=', line 1」（行號永遠是 1）。F-6 用了 `%z` 就是這樣當掉的。每架飛機各有自己一份變數，`restart` 後值還在。
+
+## 5. 機動指令參數（推測）
 
 | 指令 | 參數 | 依據 |
 |---|---|---|
@@ -101,14 +105,14 @@
 
 值：`h`/`p`/`b` = 自己的航向/俯仰/滾轉；`hToTgt` = 指向目標的航向；`hdiff`/`pdiff`/`altDiff`/`speedDiff` = 與目標的差；`tgtAhead`/`tgtFacing` = 目標在我前方／目標朝向我；`tgtOffBeam` = 目標偏離我機頭的角度；`betterSpeed`/`betterTwr` = 我速度／推重比較好；`canClimb`；`engageP` = 交戰俯仰；`wingApproach`/`wingCombat` = 僚機狀態（wingApproach 是距離）。
 
-## 5. 可以動手改的地方
+## 6. 可以動手改的地方
 
 - 讓 AI 更難：調高 `chance` 的 skill 3 欄位，刪掉「新手 40% 直線飛」那行，把 home on target 的偏移量調小。
 - 讓 AI 更會躲飛彈：IR launch 現在只有垂直爬升，可以加釋放熱焰彈後俯衝的動作（要先找出投放熱焰彈的指令；目前 9 個 AI 檔都沒用到）。
 - 被打中（HIT）完全沒反應，可以加脫離或迴避。
 - 改完用 `python3 tools/aic.py F.AI` 編譯，把 F.BI 放進遊戲（或打進 LIB）測試。
 
-## 6. AI 放干擾絲／熱焰彈（不在 .AI 裡，寫死在 FA.EXE）
+## 7. AI 放干擾絲／熱焰彈（不在 .AI 裡，寫死在 FA.EXE）
 
 靜態讀碼（2026-11-26），還沒在遊戲裡驗證：
 
