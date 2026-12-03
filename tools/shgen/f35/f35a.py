@@ -1034,6 +1034,18 @@ def add_gear(d, pb):
     return out
 
 
+CTL = True      # F35A_46: moving stabilators + ailerons (f35_ctl.py)
+
+
+def tree_faces(d):
+    """The faces the painter tree will get (old tree walk + face_hook), as f35_order.add_order collects them."""
+    import f35_order as FO
+    pe, secs, code, c = code_of(d)
+    root = 0xCDB; ab = root + 4 + struct.unpack_from('<h', c, root + 2)[0]
+    faces = FO.collect(c, ab + 20)[0]
+    return [H for G in map(face_hook, faces) if G is not None for H in (G if isinstance(G, list) else [G])]
+
+
 def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for the stores
     from f18g_growler import grow_vas
     from f35_imports import add_imports
@@ -1188,6 +1200,13 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         out = BA.add_ab(out, pic, free_areas(c, pic, [(41, 61)] * 3))
         # 8. 3D gear, spinning wheels, gear doors
         out = add_gear(out, pic)
+        # 8a. F35A_46 (Kuoyi: "moving tails and ailerons like the F-18"): the surfaces leave the tree as boxed objects;
+        # their blocks go before the stores so the tree's trampolines reach them (rel16)
+        if CTL:
+            import f35_ctl as CT
+            repl, surf = CT.plan(tree_faces(out))
+            out, ctl_boxes = CT.add_ctl(out, surf)
+            ctl_h = CT.hook(repl)
         # 8b. F35A_23: underwing pylons and stores (Kuoyi's ASTOVL.PT stations 6..8), sorted with the tree below
         import f35_stores as ST
         out, store_boxes = ST.add_stores(out)
@@ -1210,7 +1229,12 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         FO.FACE_HOOK = face_hook if pic is not None else None
         FO.EXTRA_FACES = [(pts, col, 0x661, hint) for pts, col, hint in HOLES24]
         boxes.update(store_boxes)
-        out = FO.add_order(out, boxes, code_of, extra=list(store_boxes))
+        extra = list(store_boxes)
+        if CTL:
+            FO.FACE_HOOK = lambda F: (lambda G: [H for g in (G if isinstance(G, list) else [G]) if g is not None
+                                                for H in (lambda r: r if isinstance(r, list) else [r])(ctl_h(g))])(face_hook(F))
+            boxes.update(ctl_boxes); extra += list(ctl_boxes)
+        out = FO.add_order(out, boxes, code_of, extra=extra)
         lighten_slopes(pic, FO.DEBUG['els'])
     # F35A_19 (Kuoyi: "the wingtips must pull white lines"): the CE header's two vapour-trail points (int32 x, up,
     # fwd * 256 at CODE+0x22 / +0x2E; FA negates the first x) were the Yak's (+-54, 3, -36), now off the wing:

@@ -285,7 +285,7 @@ def dead_spans(c, model, units, keep=()):
         else: i += 1
     return spans
 
-def pack_holes(out, tail, holes, log=print):
+def pack_holes(out, tail, holes, log=print, targets=None):
     """F35A_34: lay the linear tree block `out` (built for address `tail`: header, `38` skip, trampolines, tree)
     into the dead holes of the old tree instead of appending it.  The block is cut into ops; each rel16 is kept as a
     reference to an op (or, for a trampoline, to its absolute target) and refilled at the new addresses.  A `38`
@@ -299,8 +299,8 @@ def pack_holes(out, tail, holes, log=print):
         items.append([p, n, [], True]); p += n
     assert out[p] == 0x38; tr0 = p + 3; tr1 = tr0 + h(p + 1)
     hdr_end = p; tramps = []
-    for q in range(tr0, tr1, 3):
-        tramps.append([q, 3, [(1, 3, ('abs', tail + q + 3 + h(q + 1)))], False])
+    for k, q in enumerate(range(tr0, tr1, 3)):     # F35A_46: absolute targets given (they may be > 32K from the tail)
+        tramps.append([q, 3, [(1, 3, ('abs', targets[k] if targets else tail + q + 3 + h(q + 1)))], False])
     p = tr1
     while p < len(out):
         op = out[p]
@@ -530,7 +530,8 @@ def add_order(d, boxes, code_of, log=print, extra=()):
     tramp0 = len(hdr) + 3
     out = bytearray(hdr) + b'\x38' + struct.pack('<h', 3 * len(targets))
     for k, a in enumerate(targets):
-        at = len(out); out += b'\x38' + struct.pack('<h', a - (tail + at + 3))
+        at = len(out); r = a - (tail + at + 3)
+        out += b'\x38' + struct.pack('<h', r if -32768 <= r <= 32767 or not holes else 0)   # packed: refilled
     emit(tree); out += b'\x00\x00'
     for o, a in fix:
         struct.pack_into('<h', out, o + 2, (tramp0 + 3 * targets.index(a)) - (o + 4))
@@ -539,7 +540,7 @@ def add_order(d, boxes, code_of, log=print, extra=()):
     entry = tail
     if holes:                                   # F35A_34: the old tree's dead bytes take the new tree
         for a, b in holes: c[a:b] = b'\x1e' * (b - a)
-        patches, entry, out = pack_holes(out, tail, holes, log)
+        patches, entry, out = pack_holes(out, tail, holes, log, targets)
         for a, b in patches: c[a:a + len(b)] = b
     c[model:model + 12] = struct.pack('<BBh', 0x12, 0, entry - (model + 4)) + b'\x00\x00' + b'\x1e' * 6
     return insert_blocks(d, pe, secs, code, c, tail, bytes(out))
