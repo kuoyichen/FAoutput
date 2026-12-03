@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Editor</title>
+<style>
+:root{ --bg:#14181d; --card:#1d232b; --card2:#232a33; --line:#2e3742; --text:#dde3ea; --muted:#8b96a5; --accent:#ffd54a; --bad:#ff6a50; --ok:#7bd88f;
+  --c-com:#6f7d8c; --c-kw:#ff8f70; --c-cmd:#5fb4ff; --c-ev:#7bd88f; --c-var:#e5a8ff; --c-num:#ffcf8a; --c-str:#f0d27a; --c-lab:#ffd54a; --c-op:#c4ccd6; --c-unk:#ff6a50; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0 8px 0 0;font-weight:600}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+button,select,input,label.btn{background:#262e38;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit}
+button,label.btn{cursor:pointer;white-space:nowrap}
+button:hover,label.btn:hover{border-color:var(--muted)}
+button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+label.chk{display:inline-flex;gap:5px;align-items:center;cursor:pointer;color:var(--muted)}
+input[type=checkbox]{accent-color:var(--accent)}
+.sep{display:inline-block;width:1px;height:22px;background:var(--line);margin:0 4px}
+#msg{color:var(--accent)} #msg.err{color:var(--bad)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:12px;padding:10px 16px 30px;height:calc(100vh - 54px);min-height:520px}
+@media (max-width:1000px){ main{grid-template-columns:1fr;height:auto} #edBox{height:65vh} }
+#edBox{position:relative;border:1px solid var(--line);border-radius:8px;background:#0f1317;overflow:hidden;display:flex}
+#edBox.drag{outline:2px dashed var(--accent);outline-offset:-4px}
+#gut{flex:none;width:48px;overflow:hidden;background:#12161b;border-right:1px solid var(--line);color:#4e5967;text-align:right}
+#gut div{padding-right:8px}
+#gut .er{color:var(--bad);font-weight:700}
+#wrap{position:relative;flex:1;min-width:0}
+#gut,#hl,#ed{font:13px/19px ui-monospace,Consolas,"Cascadia Mono",monospace;tab-size:8;-moz-tab-size:8}
+#hl,#ed{position:absolute;inset:0;margin:0;padding:6px 10px;white-space:pre;overflow:auto;border:0}
+#gut{padding:6px 0}
+#hl{pointer-events:none;color:var(--text)}
+#hl .ln{display:block;min-height:19px}
+#ed{background:transparent;color:transparent;caret-color:#fff;resize:none;outline:none;width:100%;height:100%}
+#ed::selection{background:rgba(95,180,255,.35)}
+.t-com{color:var(--c-com);font-style:italic}.t-kw{color:var(--c-kw);font-weight:600}.t-cmd{color:var(--c-cmd)}.t-ev{color:var(--c-ev)}
+.t-var{color:var(--c-var)}.t-num{color:var(--c-num)}.t-str{color:var(--c-str)}.t-lab{color:var(--c-lab);font-weight:700}.t-op{color:var(--c-op)}
+.t-unk{color:var(--c-unk);text-decoration:underline wavy var(--c-unk)}.t-dbg{color:#8b96a5;text-decoration:line-through}
+.hov{background:rgba(255,213,74,.22);border-radius:2px;outline:1px solid rgba(255,213,74,.5)}
+.blk{background:rgba(95,180,255,.07)}
+.errln{background:rgba(255,106,80,.18)}
+#drop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:15px;pointer-events:none;text-align:center;padding:30px}
+aside{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.card h3{margin:0 0 6px;font-size:13px;color:#ff8f70}
+#exp .tok{font:600 14px ui-monospace,Consolas,monospace;color:var(--accent)}
+#exp .kind{color:var(--muted);font-size:12px;margin-left:6px}
+#exp p{margin:5px 0}
+#exp .guess{color:#ffb86b;font-size:12px}
+#exp table{border-collapse:collapse;margin:4px 0;font-size:12px}
+#exp td{border-top:1px solid var(--line);padding:2px 8px 2px 0}
+#blk .name{font:600 13px ui-monospace,Consolas,monospace;color:var(--c-lab)}
+#blk .cm{white-space:pre-wrap;color:#a9b4c0;font:12px/1.4 ui-monospace,Consolas,monospace;background:#12161b;border-radius:6px;padding:5px 7px;margin:5px 0 0}
+pre.bc{margin:4px 0 0;font:12px/1.45 ui-monospace,Consolas,monospace;color:#b9c6d4;background:#12161b;border-radius:6px;padding:5px 7px;overflow:auto;max-height:200px}
+pre.bc .hx{color:#5a6673}
+#out .ok{color:var(--ok)} #out .bad{color:var(--bad)}
+#out .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+#out input{width:92px}
+#imps{font:11.5px/1.5 ui-monospace,Consolas,monospace;color:#9aa6b3;max-height:110px;overflow:auto;margin-top:4px}
+details summary{cursor:pointer;color:var(--muted)}
+#disasm{max-height:340px}
+.muted{color:var(--muted)}
+code{color:#ffcf8a;font-family:ui-monospace,Consolas,monospace}
+</style>
+<script src="fashion_i18n.js"></script>
+<script src="fashion_editors.js" defer></script>
+<script src="ai_core.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <h1>AI Editor</h1>
+  <label class="btn" title="Open an AI source (.AI) or a compiled AI (.BI). You can also drop files on the editor.">📂 Open<input type="file" id="fileIn" accept=".ai,.bi" multiple hidden></label>
+  <select id="stock" title="Load one of the game's own AI programs">
+    <option value="">Stock AI…</option>
+    <option value="F">F (fighter)</option><option value="F117">F117</option><option value="MOTH">MOTH</option>
+    <option value="B">B (bomber)</option><option value="AC130">AC130</option><option value="H">H (helicopter)</option>
+    <option value="HYDRO">HYDRO (hydrofoil)</option><option value="LARGE">LARGE (transport)</option><option value="LINER">LINER (airliner)</option>
+  </select>
+  <span class="sep"></span>
+  <input id="name" type="text" maxlength="8" size="9" spellcheck="false" title="File name, up to 8 characters (DOS 8.3)" placeholder="NAME" value="NEW">
+  <button id="biBtn" class="prim" disabled title="Download the compiled AI (.BI)">⬇ .BI</button>
+  <button id="aiBtn" title="Download the source (.AI, CRLF line endings)">⬇ .AI</button>
+  <label class="chk" title="When you drop or open an .AI file, download its .BI right away"><input type="checkbox" id="autoDl" checked> Auto-download .BI</label>
+  <span id="langSlot"></span>
+  <span id="msg"></span>
+</header>
+<main>
+  <div id="edBox">
+    <div id="gut"></div>
+    <div id="wrap">
+      <pre id="hl" aria-hidden="true"></pre>
+      <textarea id="ed" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off"></textarea>
+      <div id="drop"></div>
+    </div>
+  </div>
+  <aside>
+    <div class="card" id="out"><h3>Compile</h3><div id="status" class="muted">—</div>
+      <div class="row"><span class="muted" id="sizeInfo"></span></div>
+      <div id="cmpInfo"></div>
+      <details><summary id="impSum">Imports</summary><div id="imps"></div></details>
+    </div>
+    <div class="card" id="exp"><h3>Explain</h3><div id="expBody" class="muted"></div></div>
+    <div class="card" id="blk"><h3>Block</h3><div id="blkBody" class="muted"></div></div>
+    <div class="card"><h3>Bytecode of this line</h3><pre class="bc" id="lineBc"></pre></div>
+    <div class="card"><details><summary>Full disassembly</summary><pre class="bc" id="disasm"></pre></details></div>
+    <div class="card muted" style="font-size:12px">
+      <div data-lang="en">Point at any word for an explanation; the block (label section) it belongs to is shown below with the source's own comments. Drop an <code>.AI</code> to compile it, or a <code>.BI</code> to disassemble it and check whether the current source builds the same bytes. Command arguments marked “guess” are not confirmed in the game yet. Notes: <code>skill/FA_AI_BI.MD</code>, <code>skill/FA_AI_fighter.MD</code>.</div>
+      <div data-lang="zh">滑鼠指到任何字就會顯示說明，下面會列出它所在的區塊（標籤段落）和原始檔裡的註解。拖入 <code>.AI</code> 會自動編譯，拖入 <code>.BI</code> 會反組譯並比對目前的原始碼編出來是否完全相同。標「推測」的指令參數還沒在遊戲中確認。說明文件：<code>skill/FA_AI_BI.MD</code>、<code>skill/FA_AI_fighter.MD</code>。</div>
+    </div>
+  </aside>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), L = (en, zh) => FAI18N.L(en, zh);
+const A = window.FAAI;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const T = (en, zh) => ({ en, zh }), tx = o => o ? (FAI18N.lang === "zh" ? o.zh : o.en) : "";
+
+// ---------------------------------------------------------------- vocabulary
+const KW = {
+  if: T("if CONDITION STATEMENT — run the statement only when the condition is true (non-zero). Compiles to: condition, jz (jump if zero) past the statement.", "if 條件 敘述 — 條件成立（非 0）才執行後面的敘述。編譯成：條件、jz（為 0 就跳過）、敘述。"),
+  goto: T("goto LABEL — jump to a label.", "goto 標籤 — 跳到該標籤。"),
+  switch: T("switch VALUE L0 L1 … — jump to the label picked by VALUE (0 = first). If VALUE is past the last label nothing happens and the next line runs (the stock files use this on purpose, e.g. switch random 8 with 2 labels).", "switch 值 L0 L1 … — 依值跳到第幾個標籤（0 = 第一個）。值超過標籤數就不跳，往下一行（原版故意這樣用，例如 switch random 8 只列 2 個標籤）。"),
+  exit: T("exit — stop: do nothing this round and hand control back to the game.", "exit — 結束，這一輪什麼都不做，交還給遊戲。"),
+  restart: T("restart — this round is done; next round starts again from the top (mode checks).", "restart — 這一輪結束，下一輪從頭（狀態判斷）再跑。"),
+  ".if": T(".if CONDITION … .else … .endif — block if. Expanded before compiling into: if COND goto T / goto F / T: … (9-character labels).", ".if 條件 … .else … .endif — 區塊 if。編譯前先展開成：if 條件 goto T / goto F / T: …（9 個字元的標籤）。"),
+  ".else": T(".else — start of the part run when the .if condition is false.", ".else — .if 條件不成立時執行的部分。"),
+  ".endif": T(".endif — end of the .if block.", ".endif — .if 區塊結束。"),
+  not: T("not X — 1 if X is 0, else 0. Binds tighter than any operator.", "not X — X 為 0 時得 1，否則 0。比任何運算子都先算。"),
+  neg: T("neg X — minus X.", "neg X — 取負值。"),
+  abs: T("abs X — absolute value.", "abs X — 絕對值。"),
+  random: T("random N — random whole number 0 … N-1.", "random N — 0 到 N-1 的亂數。"),
+  percent: T("percent N — true N % of the time, whatever the pilot's skill.", "percent N — 有 N% 機率成立，與技術等級無關。"),
+  chance: T("chance AABBCCDD — true with a probability that depends on the pilot's skill: AA % for skill 0 (rookie), BB % skill 1, CC % skill 2, DD % skill 3 (ace). (Reading of the 8 digits is a guess that fits every stock use.)", "chance AABBCCDD — 機率依技術等級：新手(0) AA%、skill 1 BB%、skill 2 CC%、王牌(3) DD%。（8 位數的解讀是推測，原版所有用法都吻合。）"),
+  any: T("any — the value 0x7fffffff, used as “don't care” (e.g. the roll argument of move).", "any — 數值 0x7fffffff，表示「不管」（例如 move 的滾轉參數）。"),
+};
+// commands (_CTDo_) : [args, explanation, guess?]
+const CMD = {
+  move: ["heading pitch roll speed time", T("Fly to an attitude: heading (deg), pitch (deg, + up), roll (deg, any = don't care), speed, then time (0 = until reached). Example: move %a 0 180 corner 1 = fly inverted (\"roll over on my back\").", "飛到指定姿態：航向（度）、俯仰（度，正 = 抬頭）、滾轉（度，any = 不管）、速度、時間（0 = 到達就停）。例：move %a 0 180 corner 1 = 背飛。"), 1],
+  movetoalt: ["heading altitude speed time", T("Hold a heading and climb/descend to an altitude (ft).", "保持航向，爬升／下降到指定高度（ft）。"), 1],
+  homepos: ["x height z speed time", T("Fly to a point relative to the target: side offset, height above the target (ft), fore/aft offset, speed, time. homePos 0 0 0 = straight at the target; homePos 0 5000 0 = 5000 ft above it. A negative speed (-750) probably means “match the target's speed + 750”.", "飛向相對目標的點：側向偏移、目標上方高度（ft）、前後偏移、速度、時間。homePos 0 0 0 = 直接飛向目標；homePos 0 5000 0 = 目標上方 5000 ft。速度為負（-750）可能是「比目標快 750」。"), 1],
+  homeangle: ["heading pitch ? ? time", T("Fly at an angle relative to the target (heading offset, pitch). homeAngle 0 25 0 corner 4 = 25° climb for 4 s. The stock files write the 3rd/4th arguments in two orders, so they are not understood yet.", "以相對目標的角度飛行（航向偏移、俯仰）。homeAngle 0 25 0 corner 4 = 25° 爬升 4 秒。原版第 3、4 個參數有兩種寫法，還沒弄清楚。"), 1],
+  jink: ["heading pitch h-amp v-amp ? count speed time", T("Weave to spoil the enemy's aim around a heading/pitch: horizontal and vertical amplitude (deg), then repetitions, speed, time.", "以某航向／俯仰為中心蛇行閃避：水平、垂直幅度（度），之後是次數、速度、時間。"), 1],
+  circle: ["? radius alt ? ? time", T("Orbit (AC-130 pylon turn).", "繞圈（AC-130 定點盤旋）。"), 1],
+  yoyo: ["angle speed time", T("High yo-yo: climb out of plane to bleed speed and stay behind the target.", "高 yo-yo：拉出水平面減速，避免衝過目標。"), 1],
+  immelman: ["speed", T("Immelmann: half loop up and roll out — reverses direction while gaining height.", "殷麥曼翻轉：半筋斗後改平，反向並爬高。")],
+  invert: ["", T("Roll inverted (part of a loop / split-S sequence).", "翻成背飛（loop、split-S 的一步）。")],
+  btoh: ["", T("Bank to horizon: roll wings level.", "改平機翼（bank to horizon）。")],
+  maneuver: ['"EN;DE;FR"', T("Set the manoeuvre name shown in the target window (English;German;French). Does not change the flying.", "設定目標視窗顯示的機動名稱（英;德;法）。不影響飛行。")],
+  wm_break: ["heading pitch", T("Order the wingman to break by this heading/pitch.", "命令僚機以此航向／俯仰脫離。"), 1],
+  wm_approach: ["heading pitch speed", T("Order the wingman's approach offset (bracket / high-low split).", "命令僚機的接近方向（左右包夾／高低分開）。"), 1],
+  wm_hspacing: ["feet", T("Order the wingman's horizontal spacing (ft).", "命令僚機的水平間距（ft）。")],
+  exit: ["", KW.exit], restart: ["", KW.restart],
+};
+// values (_CTEval_)
+const EV = {
+  do_nothing: T("Mode: nothing to do (cruise / formation).", "狀態：無事（巡航、編隊）。"),
+  do_ir_launch: T("Mode: an IR (heat-seeking) missile has been launched at me.", "狀態：有紅外線飛彈射向我。"),
+  do_radar_launch: T("Mode: a radar missile has been launched at me.", "狀態：有雷達飛彈射向我。"),
+  do_hit: T("Mode: I have just been hit.", "狀態：剛被擊中。"),
+  do_evade: T("Mode: evade the current threat.", "狀態：要閃避威脅。"),
+  do_attack: T("Mode: attack my target.", "狀態：要攻擊目標。"),
+  alt: T("My altitude (ft).", "我的高度（ft）。"), altdiff: T("Altitude difference to the target (ft).", "與目標的高度差（ft）。"),
+  h: T("My heading (deg).", "我的航向（度）。"), p: T("My pitch (deg).", "我的俯仰（度）。"), b: T("My bank / roll (deg).", "我的滾轉角（度）。"),
+  hdiff: T("Heading difference to the target (deg).", "與目標的航向差（度）。"), pdiff: T("Pitch difference to the target (deg).", "與目標的俯仰差（度）。"),
+  htotgt: T("Heading that points at the target (deg).", "指向目標的航向（度）。"),
+  speed: T("My speed.", "我的速度。"), speeddiff: T("Speed difference to the target.", "與目標的速度差。"),
+  maxspeed: T("My maximum speed (use as a speed argument).", "我的最大速度（可當速度參數）。"), minspeed: T("My minimum speed.", "我的最小速度。"),
+  corner: T("Corner speed: the speed for the tightest turn (use as a speed argument).", "角速度最佳速度（corner speed）：轉彎最快的速度（可當速度參數）。"),
+  cornerspeed: T("Corner speed value.", "corner speed 數值。"),
+  betterspeed: T("True if I am faster than the target.", "我比目標快時為真。"), bettertwr: T("True if my thrust-to-weight (climb) is better than the target's.", "我的推重比（爬升）比目標好時為真。"),
+  turnradius: T("My turn radius (ft).", "我的轉彎半徑（ft）。"), canclimb: T("True if I have the energy to climb.", "有能量爬升時為真。"),
+  disttotgt: T("Distance to the target (ft).", "到目標的距離（ft）。"), hrzdisttotgt: T("Horizontal (ground) distance to the target (ft).", "到目標的水平距離（ft）。"),
+  engagep: T("Pitch to use for engaging (toward the target).", "交戰用的俯仰（朝向目標）。"),
+  skill: T("Pilot skill 0 (rookie) … 3 (ace).", "飛行員等級 0（新手）… 3（王牌）。"),
+  tgt: T("True while I still have a target.", "還有目標時為真。"), tgtahead: T("True if the target is in front of me.", "目標在我前方時為真。"),
+  tgtfacing: T("True if the target is pointing at me.", "目標朝向我時為真。"), tgtoffbeam: T("Angle of the target off my nose (deg).", "目標偏離我機頭的角度（度）。"),
+  tgthumancontrol: T("True if the target is flown by a human (the player).", "目標是玩家操控時為真。"),
+  tgtisfighter: T("True if the target is a fighter.", "目標是戰鬥機時為真。"), tgtisplane: T("True if the target is an aircraft (not ground/sea).", "目標是飛機（不是地面或海上目標）時為真。"),
+  tgtisship: T("True if the target is a ship.", "目標是船艦時為真。"),
+  wingapproach: T("Wingman approach state (a distance in ft; 0 = none).", "僚機接近狀態（距離 ft；0 = 無）。"), wingcombat: T("True if my wingman is in combat.", "僚機在交戰中時為真。"),
+  wm_hspacing_is: T("Current horizontal spacing to my wingman (ft).", "目前與僚機的水平間距（ft）。"),
+};
+const OPS = { "+": "add", "-": "subtract", "*": "multiply", "/": "divide (whole numbers)", "%": "remainder", "==": "equal", "!=": "not equal", "<": "less than", ">": "greater than", "<=": "at most", ">=": "at least", "&&": "and", "||": "or", "=": "assign" };
+const OPZ = { "+": "加", "-": "減", "*": "乘", "/": "除（整數）", "%": "餘數", "==": "等於", "!=": "不等於", "<": "小於", ">": "大於", "<=": "小於等於", ">=": "大於等於", "&&": "且", "||": "或", "=": "指定" };
+// known labels in the stock programs
+const LAB = {
+  nothing: T("Mode NOTHING. The stock fighter just exits (an old “check six” turn is commented out).", "「無事」狀態。原版戰鬥機直接 exit（舊的「檢查六點鐘」轉圈被註解掉）。"),
+  ir_launch: T("IR missile inbound: climb straight up (pitch 90) at full speed, toward the sun; half the time the wingman breaks too.", "紅外線飛彈來襲：全速垂直爬升（俯仰 90），朝太陽甩開；一半機率僚機也脫離。"),
+  radar_launch: T("Radar missile inbound: if the shooter is within 90° of my nose turn at it, else turn 90° (beam / notch the missile).", "雷達飛彈來襲：發射者在機頭 90° 內就轉向它，否則轉 90°（讓飛彈從側面來）。"),
+  hit: T("Hit: the stock programs do nothing special.", "被擊中：原版沒有特別反應。"),
+  evade: T("EVADE mode starts here.", "「閃避」狀態從這裡開始。"), bestevade: T("Best evasive manoeuvre.", "最佳閃避機動。"),
+  last_ditch: T("Last-ditch: enemy right behind within 5000 ft → random split-S / scissors / reverse / overshoot / loop / jink.", "最後手段：敵機在正後方 5000 ft 內 → 隨機 split-S、剪刀、反向、overshoot、loop、jink。"),
+  attack: T("ATTACK mode starts here: ground targets first, aircraft at label plane.", "「攻擊」狀態從這裡開始：先處理地面目標，空中目標在 plane。"),
+  groundattack: T("Attacking a ground target: 75 % standard run, 25 % an “interesting” one (pop-up, fast-high, dive-bomb).", "攻擊地面目標：75% 一般攻擊，25% 「有趣的」攻擊（pop-up、高速高空、俯衝轟炸）。"),
+  boring1: T("Standard ground attack run. Bomb release itself is decided by FA.EXE.", "一般對地攻擊。投彈時機由 FA.EXE 決定。"),
+  interesting: T("Pick an interesting ground attack.", "挑選有趣的對地攻擊方式。"),
+  popup: T("Pop-up attack: approach low, climb steeply ~10000 ft out, then dive on the target.", "Pop-up 攻擊：低空接近，約 10000 ft 時急爬升，再俯衝攻擊。"),
+  fasthigh: T("Fast, high pass 5000 ft over the target (for air-to-ground missiles).", "在目標上方 5000 ft 高速通過（給空對地飛彈用）。"),
+  divebomb: T("Dive bombing: level approach, roll inverted, dive straight down, pull out and reverse.", "俯衝轟炸：平飛接近、背飛、垂直俯衝、拉起反向。"),
+  exitrun: T("Exit run after a ground attack: jink away until far enough (30000 ft or 2 turn radii), then turn back.", "對地攻擊後的脫離：邊 jink 邊離開，夠遠（30000 ft 或 2 倍轉彎半徑）後轉回。"),
+  plane: T("Attacking an aircraft: wingman tactics, offset passes against the player, then the 4-case decision (target ahead/behind × facing/away).", "攻擊空中目標：僚機戰術、對玩家的偏置通過，然後依「前／後 × 面向／背向」四種情況決策。"),
+  random: T("Random manoeuvre (rookies often just fly straight here).", "隨機機動（新手常在這裡直線飛）。"),
+  bestattack: T("Best attack: chase bombers; if a fighter is close behind me, last-ditch evasion; else home on target.", "最佳攻擊：轟炸機就追；戰鬥機緊咬在後就最後手段閃避；否則追擊。"),
+  hometarget: T("", ""),
+  homeontarget: T("Home on target. Aim offset shrinks with skill (rookie 0–99, ace 0–9).", "追擊目標。瞄準偏移隨等級變小（新手 0–99，王牌 0–9）。"),
+  straight: T("Fly straight (an easy target).", "直線飛（容易被打）。"), straightclimb: T("Climb at 45°.", "45° 爬升。"), straightdive: T("Dive at 45°.", "45° 俯衝。"),
+  turnaround: T("Turn 170° left or right.", "左或右轉 170°。"), breakleft: T("Hard left break.", "左急轉脫離。"), breakright: T("Hard right break.", "右急轉脫離。"),
+  vertscissors: T("Vertical scissors.", "垂直剪刀。"), split_s: T("Split-S: roll inverted and pull down through a half loop.", "Split-S：背飛後向下半筋斗。"),
+  highyoyo: T("High yo-yo.", "高 yo-yo。"), immelman: T("Immelmann turn.", "殷麥曼翻轉。"), h_scissors: T("Horizontal scissors (make the target overshoot).", "水平剪刀（讓目標衝過頭）。"),
+  h_jink: T("Horizontal jink.", "水平 jink。"), v_jink: T("Vertical jink.", "垂直 jink。"), loop: T("Loop.", "筋斗。"),
+  offsetpass: T("Offset head-on pass, 8000 ft to the side.", "側面 8000 ft 的偏置迎頭通過。"), overheadpass: T("Head-on pass 4000 ft overhead.", "上方 4000 ft 迎頭通過。"),
+  homeontgtrear: T("Pursuit to 1000 ft behind the target.", "追到目標後方 1000 ft。"), homeonoffset: T("Separate from the target while jinking, then come back.", "邊 jink 邊拉開距離，之後再回來。"),
+  homeabovebelow: T("Pursuit 300 ft above or below the target.", "在目標上方或下方 300 ft 追擊。"), overshoot: T("Slow down to make the target overshoot.", "減速讓目標衝過頭。"),
+  reverse: T("Horizontal reverse against my current bank.", "反方向的水平反轉。"),
+};
+
+const isLabelLine = toks => toks.length >= 2 && toks[0].k === "id" && toks[1].k === "op" && toks[1].v === ":";
+
+// ---------------------------------------------------------------- state
+const ed = $("ed"), hl = $("hl"), gut = $("gut");
+let comp = null, compErr = null, dis = null, loadedBI = null, lines = [], blocks = [], hov = null, curBlock = -1;
+
+function classify(toks, li) {
+  // returns [{s,e,cls,info}] for a source line
+  const res = []; let i = 0;
+  while (isLabelLine(toks.slice(i))) { res.push({ t: toks[i], cls: "t-lab", info: { k: "label" } }); res.push({ t: toks[i + 1], cls: "t-op", info: { k: "labelcolon" } }); i += 2; }
+  let first = true, prev = null;
+  for (; i < toks.length; i++) {
+    const t = toks[i], lv = t.v.toLowerCase(); let cls = "t-op", info = { k: "op" };
+    if (t.k === "str") { cls = "t-str"; info = { k: "str" }; }
+    else if (t.k === "var") { cls = "t-var"; info = { k: "var" }; }
+    else if (t.k === "num") { cls = "t-num"; info = { k: "num", prev }; }
+    else if (t.k === "id") {
+      const p = prev ? prev.v.toLowerCase() : "";
+      if (lv === "if" || lv === "goto" || lv === "switch" || lv in { not: 1, neg: 1, abs: 1, random: 1, percent: 1, chance: 1, any: 1 }) { cls = "t-kw"; info = { k: "kw" }; }
+      else if (p === "goto" || isSwitchLabel(toks, i)) { cls = "t-lab"; info = { k: "labelref" }; }
+      else {
+        const stmtStart = first || isStmtStart(toks, i);
+        if (stmtStart) { cls = CMD[lv] ? "t-cmd" : "t-unk"; info = { k: "cmd" }; }
+        else { cls = EV[lv] ? "t-ev" : "t-unk"; info = { k: "ev" }; }
+      }
+    }
+    if (t.k !== "op" || t.v !== ",") first = false;
+    res.push({ t, cls, info }); prev = t;
+  }
+  return res;
+}
+// a statement starts after "if <expr>" ends: find it by parsing like the compiler
+function isStmtStart(toks, i) {
+  // walk from the start: skip labels, then "if" expressions
+  let j = 0; while (isLabelLine(toks.slice(j))) j += 2;
+  while (j < toks.length) {
+    if (j === i) return true;
+    if (toks[j].k === "id" && toks[j].v.toLowerCase() === "if") {
+      const t = toks.slice(j + 1), n0 = t.length;
+      try { new Parser().expr(t); } catch (e) { return false; }
+      j = j + 1 + (n0 - t.length); continue;
+    }
+    return false;
+  }
+  return false;
+}
+// labels after "switch EXPR"
+function isSwitchLabel(toks, i) {
+  const si = toks.findIndex(z => z.k === "id" && z.v.toLowerCase() === "switch");
+  if (si < 0 || i <= si) return false;
+  const t = toks.slice(si + 1).filter(z => z.k !== "comma"), n0 = t.length;
+  try { new Parser().expr(t); } catch (e) { return false; }
+  const firstLab = t[0]; return !!firstLab && toks.indexOf(firstLab) <= i;
+}
+// minimal parser (same rules as ai_core) used only to find where expressions end
+class Parser {
+  unary(t) { if (!t.length) throw 0; const x = t.shift(), lv = x.v.toLowerCase(); if (x.k === "id" && /^(not|neg|abs|random|percent|chance)$/.test(lv)) return this.unary(t); if (x.k === "op") throw 0; }
+  expr(t, lvl = 0) {
+    const LV = [["||"], ["&&"], ["==", "!=", "<", ">", "<=", ">="], ["+", "-"], ["*", "/", "%"]];
+    if (lvl === LV.length) return this.unary(t);
+    this.expr(t, lvl + 1); while (t.length && t[0].k === "op" && LV[lvl].includes(t[0].v)) { t.shift(); this.expr(t, lvl + 1); }
+  }
+}
+
+function analyse() {
+  const text = ed.value; lines = text.split("\n");
+  blocks = []; let cur = { name: null, start: 0 };
+  lines.forEach((raw, li) => {
+    let toks = []; try { toks = A.tokenize(raw.replace(/\r$/, ""), true); } catch (e) { toks = []; }
+    if (isLabelLine(toks)) { cur.end = li - 1; blocks.push(cur); cur = { name: toks[0].v, start: li }; }
+  });
+  cur.end = lines.length - 1; blocks.push(cur);
+  for (const b of blocks) {           // comments right above the label line belong to its block
+    if (b.name == null) continue;
+    let s = b.start, cm = [];
+    for (let k = b.start - 1; k >= 0; k--) {
+      const t = lines[k].replace(/\r$/, "").trim();
+      if (t.startsWith(";")) { cm.unshift(t.replace(/^;+\s?/, "")); s = k; } else if (t === "" && cm.length === 0) continue; else break;
+    }
+    const bi = blocks.indexOf(b); if (bi > 0 && s < b.start) blocks[bi - 1].end = Math.max(blocks[bi - 1].start, s - 1);
+    b.cstart = s;
+    b.comment = cm.map(x => x.replace(/^[-*]{3,}\s*/, "").replace(/\s*[-*]{3,}$/, "")).filter(x => x.trim()).join("\n");
+  }
+}
+
+function render() {
+  const errLine = compErr && compErr.line ? compErr.line - 1 : -1;
+  const blk = curBlock >= 0 ? blocks[curBlock] : null;
+  let html = "", g = "";
+  lines.forEach((raw0, li) => {
+    const raw = raw0.replace(/\r$/, "");
+    const c = A.commentStart(raw), body = c < 0 ? raw : raw.slice(0, c), com = c < 0 ? "" : raw.slice(c);
+    let h = "";
+    if (/^\s*#/.test(raw)) h = '<span class="t-dbg">' + esc(raw) + "</span>";
+    else {
+      let toks = null; try { toks = A.tokenize(body, true); } catch (e) { toks = null; }
+      if (!toks) h = esc(body);
+      else {
+        let pos = 0; const cl = classify(toks, li);
+        for (const x of cl) {
+          h += esc(body.slice(pos, x.t.s));
+          const isH = hov && hov.line === li && hov.s === x.t.s;
+          h += '<span class="' + x.cls + (isH ? " hov" : "") + '">' + esc(body.slice(x.t.s, x.t.e)) + "</span>"; pos = x.t.e;
+        }
+        h += esc(body.slice(pos));
+      }
+      if (com) h += '<span class="t-com">' + esc(com) + "</span>";
+    }
+    const cls = "ln" + (li === errLine ? " errln" : blk && li >= (blk.cstart ?? blk.start) && li <= blk.end && blk.name != null ? " blk" : "");
+    html += '<span class="' + cls + '">' + (h || " ") + "</span>";
+    g += '<div' + (li === errLine ? ' class="er"' : "") + ">" + (li + 1) + "</div>";
+  });
+  hl.innerHTML = html + "<span class='ln'> </span>"; gut.innerHTML = g;
+  syncScroll();
+}
+function syncScroll() { hl.scrollTop = ed.scrollTop; hl.scrollLeft = ed.scrollLeft; gut.scrollTop = ed.scrollTop; }
+
+// ---------------------------------------------------------------- compile
+function doCompile() {
+  const text = ed.value.replace(/\r/g, "");
+  try { comp = A.compile(text); compErr = null; dis = A.disassemble(comp.bi); }
+  catch (e) { comp = null; dis = null; compErr = e; if (!(e instanceof A.AIError)) console.error(e); }
+  showCompile();
+}
+function showCompile() {
+  const st = $("status");
+  if (compErr) {
+    st.innerHTML = '<span class="bad">✖ ' + esc(compErr.message) + "</span>"; $("biBtn").disabled = true; $("sizeInfo").textContent = ""; $("imps").textContent = ""; $("disasm").textContent = "";
+  } else {
+    const nOps = dis.ops.length, codeLen = comp.code.length;
+    st.innerHTML = '<span class="ok">✔ ' + esc(L("Compiled", "編譯成功")) + "</span>";
+    $("sizeInfo").textContent = L(`${comp.bi.length} bytes · bytecode ${codeLen} bytes · ${nOps} ops · ${comp.names.length} imports`, `${comp.bi.length} bytes · bytecode ${codeLen} bytes · ${nOps} 個指令 · ${comp.names.length} 個匯入`);
+    $("biBtn").disabled = false;
+    const unk = comp.names.filter(n => { const m = n.match(/^_CT(Do|Eval)_(.*)$/); return !m || !(m[1] === "Do" ? CMD[m[2]] : EV[m[2]]); });
+    $("impSum").textContent = L("Imports", "匯入") + " (" + comp.names.length + ")" + (unk.length ? " ⚠ " + unk.length : "");
+    $("imps").innerHTML = comp.names.map(n => unk.includes(n) ? '<span class="bad" title="' + esc(L("Not used by any stock AI: FA may not know this name", "原版 AI 沒用過：FA 可能不認得這個名稱")) + '">' + esc(n) + " ⚠</span>" : esc(n)).join("<br>");
+    $("disasm").innerHTML = fmtDis(dis.ops, comp);
+  }
+  compareBI(); render(); explainLine();
+}
+function fmtDis(ops, c) {
+  const srcOf = {}; if (c) for (const m of c.map) srcOf[m.a] = m.src;
+  return ops.map(r => {
+    const hx = Array.from(r.bytes.slice(0, 8), b => b.toString(16).padStart(2, "0")).join(" ") + (r.size > 8 ? " …" : "");
+    const s = srcOf[r.o] != null ? "   ; " + (lines[srcOf[r.o]] || "").replace(/\r$/, "").trim().slice(0, 60) : "";
+    return r.o.toString(16).padStart(4, "0") + '  <span class="hx">' + hx.padEnd(24) + "</span> " + esc(A.fmtOp(r)) + '<span class="hx">' + esc(s) + "</span>";
+  }).join("\n");
+}
+function compareBI() {
+  const el = $("cmpInfo");
+  if (!loadedBI) { el.innerHTML = ""; return; }
+  if (!comp) { el.innerHTML = '<span class="muted">' + esc(L(`Loaded ${loadedBI.name}: fix the source to compare.`, `已載入 ${loadedBI.name}：原始碼修好後才能比對。`)) + "</span>"; return; }
+  const a = comp.bi, b = loadedBI.bytes; let diff = 0;
+  const n = Math.max(a.length, b.length); for (let i = 0; i < n; i++) if ((i < 0x88 || i > 0x8b) && a[i] !== b[i]) diff++;
+  el.innerHTML = diff === 0
+    ? '<span class="ok">' + esc(L(`= ${loadedBI.name}: identical (except the timestamp)`, `= ${loadedBI.name}：完全相同（時間戳記除外）`)) + "</span>"
+    : '<span class="bad">' + esc(L(`≠ ${loadedBI.name}: ${diff} bytes differ`, `≠ ${loadedBI.name}：有 ${diff} bytes 不同`)) + "</span>";
+}
+
+// ---------------------------------------------------------------- explain
+function tokenAt(li, col) {
+  const raw = (lines[li] || "").replace(/\r$/, ""), c = A.commentStart(raw);
+  if (c >= 0 && col >= c) return { kind: "comment", text: raw.slice(c) };
+  if (/^\s*#/.test(raw)) return { kind: "debug" };
+  let toks; try { toks = A.tokenize(c < 0 ? raw : raw.slice(0, c), true); } catch (e) { return null; }
+  const cl = classify(toks, li);
+  for (const x of cl) if (col >= x.t.s && col < x.t.e) return { kind: "tok", x, toks, cl };
+  return null;
+}
+function explain(li, col) {
+  const r = tokenAt(li, col); const box = $("expBody");
+  const old = hov; hov = r && r.kind === "tok" ? { line: li, s: r.x.t.s } : null;
+  const nb = blocks.findIndex(b => li >= (b.cstart ?? b.start) && li <= b.end);
+  const changed = nb !== curBlock || JSON.stringify(old) !== JSON.stringify(hov);
+  curBlock = nb;
+  if (!r) box.innerHTML = '<span class="muted">' + esc(L("Point at a word in the program.", "把滑鼠指到程式裡的字。")) + "</span>";
+  else if (r.kind === "comment") box.innerHTML = "<p>" + esc(L("Comment: ignored by the compiler.", "註解：編譯時忽略。")) + "</p>";
+  else if (r.kind === "debug") box.innerHTML = "<p>" + esc(L("#DEBUG line: left out of release builds (only a line marker is compiled).", "#DEBUG 行：正式版不編進去（只留行號標記）。")) + "</p>";
+  else box.innerHTML = tokHtml(r);
+  explainBlock(); explainLine(li);
+  if (changed) render();
+}
+function head(tok, kind) { return '<span class="tok">' + esc(tok) + '</span><span class="kind">' + esc(kind) + "</span>"; }
+function tokHtml(r) {
+  const t = r.x.t, lv = t.v.toLowerCase(), k = r.x.info.k;
+  if (k === "label") return head(t.v + ":", L("label", "標籤")) + "<p>" + esc(L("Jump target. goto / switch / if … goto can jump here.", "跳躍目標，goto / switch / if … goto 可以跳到這裡。")) + "</p>" + (LAB[lv] && LAB[lv].en ? "<p>" + esc(tx(LAB[lv])) + "</p>" : "");
+  if (k === "labelref") { const def = blocks.find(b => b.name && b.name.toLowerCase() === lv); return head(t.v, L("label reference", "標籤參照")) + "<p>" + esc(def ? L(`Defined on line ${def.start + 1}.`, `定義在第 ${def.start + 1} 行。`) : L("Not defined: compiling fails.", "沒有定義：編譯會失敗。")) + "</p>" + (LAB[lv] && LAB[lv].en ? "<p>" + esc(tx(LAB[lv])) + "</p>" : ""); }
+  if (k === "kw") {
+    let h = head(t.v, L("keyword", "關鍵字")) + "<p>" + esc(tx(KW[lv])) + "</p>";
+    if (lv === "chance") { const n = r.toks[r.toks.indexOf(t) + 1]; if (n && n.k === "num") h += chanceTable(n.v); }
+    return h;
+  }
+  if (k === "var") return head(t.v, L("variable", "變數")) + "<p>" + esc(L(`Variable ${t.v} (slot ${t.v.toLowerCase().charCodeAt(1) - 97}). %a … %z are whole-number scratch variables; they keep their value between rounds.`, `變數 ${t.v}（第 ${t.v.toLowerCase().charCodeAt(1) - 97} 格）。%a … %z 是整數暫存變數，下一輪仍保留數值。`)) + "</p>";
+  if (k === "str") { const p = t.v.slice(1, -1).split(";"); return head(L("string", "字串"), "") + "<p>" + esc(L("Manoeuvre name shown in the target window.", "目標視窗顯示的機動名稱。")) + "</p><table><tr><td>EN</td><td>" + esc(p[0] || "") + "</td></tr><tr><td>DE</td><td>" + esc(p[1] || "") + "</td></tr><tr><td>FR</td><td>" + esc(p[2] || "") + "</td></tr></table>"; }
+  if (k === "num") {
+    const v = parseInt(t.v, 10), pv = r.x.info.prev ? r.x.info.prev.v.toLowerCase() : "";
+    let h = head(t.v, L("number", "數字")) + "<p>" + esc(L(`Pushed as a ${v >= -128 && v <= 127 ? "1" : v >= -32768 && v <= 32767 ? "2" : "4"}-byte constant.`, `以 ${v >= -128 && v <= 127 ? "1" : v >= -32768 && v <= 32767 ? "2" : "4"} byte 常數放進堆疊。`)) + "</p>";
+    if (pv === "chance") h += chanceTable(t.v);
+    if (pv === "percent") h += "<p>" + esc(L(`${v} % of the time.`, `${v}% 機率。`)) + "</p>";
+    if (pv === "random") h += "<p>" + esc(L(`A random number 0 … ${v - 1}.`, `0 到 ${v - 1} 的亂數。`)) + "</p>";
+    h += argHint(r);
+    return h;
+  }
+  if (k === "cmd") {
+    const c = CMD[lv];
+    if (!c) return head(t.v, L("command?", "指令？")) + '<p class="bad">' + esc(L(`Unknown command: compiles to _CTDo_${lv}, which no stock AI uses, so FA probably will not run it.`, `未知指令：會編成 _CTDo_${lv}，原版 AI 沒用過，FA 很可能不認得。`)) + "</p>";
+    return head(t.v, L("command", "指令") + " · _CTDo_" + lv) + (c[0] ? "<p><code>" + esc(t.v + " " + c[0]) + "</code></p>" : "") + "<p>" + esc(tx(c[1])) + "</p>" + (c[2] ? '<p class="guess">' + esc(L("Argument meanings are a guess from the stock files.", "參數意義是從原版檔案推測的。")) + "</p>" : "");
+  }
+  if (k === "ev") {
+    const e = EV[lv];
+    if (!e) return head(t.v, L("value?", "值？")) + '<p class="bad">' + esc(L(`Unknown value: compiles to _CTEval_${lv}, which no stock AI uses.`, `未知的值：會編成 _CTEval_${lv}，原版 AI 沒用過。`)) + "</p>";
+    return head(t.v, L("value", "值") + " · _CTEval_" + lv) + "<p>" + esc(tx(e)) + "</p>" + argHint(r);
+  }
+  if (k === "labelcolon") return head(":", "") + "<p>" + esc(L("Ends a label name.", "標籤名稱結尾。")) + "</p>";
+  if (t.v === ",") return head(",", "") + "<p>" + esc(L("Comma: ignored.", "逗號：忽略。")) + "</p>";
+  return head(t.v, L("operator", "運算子")) + "<p>" + esc(L(OPS[t.v] || "", OPZ[t.v] || "")) + "</p><p class='muted'>" + esc(L("Precedence (loosest first): ||, &&, comparisons, + -, * / %. Chains group as (first 2ᵏ) op (rest).", "優先順序（最鬆到最緊）：||、&&、比較、+ -、* / %。同級連鎖分組為（前 2ᵏ 個）op（其餘）。")) + "</p>";
+}
+function chanceTable(v) {
+  const s = String(v).padStart(8, "0"); if (s.length !== 8) return "";
+  const p = [0, 2, 4, 6].map(i => +s.substr(i, 2));
+  return "<table><tr><td>" + esc(L("Rookie (0)", "新手 (0)")) + "</td><td>" + p[0] + "%</td></tr><tr><td>skill 1</td><td>" + p[1] + "%</td></tr><tr><td>skill 2</td><td>" + p[2] + "%</td></tr><tr><td>" + esc(L("Ace (3)", "王牌 (3)")) + "</td><td>" + p[3] + "%</td></tr></table>";
+}
+// which argument of the command this token belongs to
+function argHint(r) {
+  const toks = r.toks; let i = 0; while (isLabelLine(toks.slice(i))) i += 2;
+  let j = i;
+  while (j < toks.length && toks[j].k === "id" && toks[j].v.toLowerCase() === "if") { const t = toks.slice(j + 1), n0 = t.length; try { new Parser().expr(t); } catch (e) { return ""; } j += 1 + n0 - t.length; }
+  const cmd = toks[j]; if (!cmd || cmd.k !== "id") return "";
+  const c = CMD[cmd.v.toLowerCase()]; if (!c || !c[0]) return "";
+  const t = toks.slice(j + 1).filter(z => !(z.k === "comma")), idx = toks.indexOf(r.x.t); let a = 0;
+  while (t.length) {
+    const before = t[0]; const n0 = t.length; try { new Parser().expr(t); } catch (e) { return ""; }
+    const used = toks.slice(toks.indexOf(before), toks.indexOf(before) + (n0 - t.length));
+    if (used.includes(r.x.t)) { const nm = c[0].split(" ")[a] || "?"; return "<p>" + esc(L(`Argument ${a + 1} of ${cmd.v}: `, `${cmd.v} 的第 ${a + 1} 個參數：`)) + "<code>" + esc(nm) + "</code>" + (c[2] ? ' <span class="guess">(' + esc(L("guess", "推測")) + ")</span>" : "") + "</p>"; }
+    a++;
+  }
+  return "";
+}
+function explainBlock() {
+  const b = blocks[curBlock], el = $("blkBody");
+  if (!b) { el.innerHTML = ""; return; }
+  if (b.name == null) { el.innerHTML = '<span class="name">' + esc(L("(start of program)", "（程式開頭）")) + "</span><p>" + esc(L("Runs first each round: the mode checks (do_attack, do_evade …) jump to the matching section.", "每輪最先執行：依狀態（do_attack、do_evade…）跳到對應段落。")) + "</p>"; return; }
+  const lv = b.name.toLowerCase();
+  el.innerHTML = '<span class="name">' + esc(b.name) + ":</span> <span class='muted'>" + esc(L(`lines ${(b.cstart ?? b.start) + 1}–${b.end + 1}`, `第 ${(b.cstart ?? b.start) + 1}–${b.end + 1} 行`)) + "</span>" +
+    (LAB[lv] && LAB[lv].en ? "<p>" + esc(tx(LAB[lv])) + "</p>" : "") + (b.comment ? '<div class="cm">' + esc(b.comment) + "</div>" : "");
+}
+function explainLine(li) {
+  if (li == null) li = hov ? hov.line : lastLine; lastLine = li;
+  const el = $("lineBc");
+  if (!comp || li == null) { el.textContent = comp ? "" : (compErr ? compErr.message : ""); return; }
+  const ms = comp.map.filter(m => m.src === li);
+  if (!ms.length) { el.innerHTML = '<span class="hx">' + esc(L("(no code: comment, label or blank line)", "（沒有程式碼：註解、標籤或空行）")) + "</span>"; return; }
+  el.innerHTML = fmtDis(dis.ops.filter(r => ms.some(m => r.o >= m.a && r.o < m.b)), null);
+}
+let lastLine = null;
+
+// mouse → line/column (monospace, tabs of 8)
+let cw = 7.8; const LH = 19, PAD_T = 6, PAD_L = 10;
+function measure() { const s = document.createElement("span"); s.style.cssText = "position:absolute;visibility:hidden;white-space:pre;font:13px/19px ui-monospace,Consolas,'Cascadia Mono',monospace"; s.textContent = "M".repeat(100); document.body.appendChild(s); cw = s.getBoundingClientRect().width / 100; s.remove(); }
+function colFromX(line, vx) { let v = 0; for (let i = 0; i < line.length; i++) { const w = line[i] === "\t" ? 8 - v % 8 : 1; if (vx < v + w) return i; v += w; } return line.length; }
+let mmT = 0;
+ed.addEventListener("mousemove", e => {
+  if (Date.now() - mmT < 30) return; mmT = Date.now();
+  const r = ed.getBoundingClientRect(), y = e.clientY - r.top + ed.scrollTop - PAD_T, x = e.clientX - r.left + ed.scrollLeft - PAD_L;
+  const li = Math.floor(y / LH); if (li < 0 || li >= lines.length) return;
+  explain(li, colFromX(lines[li].replace(/\r$/, ""), x / cw));
+});
+function caretExplain() { const p = ed.selectionStart, before = ed.value.slice(0, p), li = before.split("\n").length - 1, col = p - before.lastIndexOf("\n") - 1; explain(li, col); }
+ed.addEventListener("click", caretExplain);
+ed.addEventListener("keyup", e => { if (/Arrow|Home|End|Page/.test(e.key)) caretExplain(); });
+ed.addEventListener("scroll", syncScroll);
+let tmr = 0;
+ed.addEventListener("input", () => { analyse(); render(); clearTimeout(tmr); tmr = setTimeout(doCompile, 250); });
+ed.addEventListener("keydown", e => { if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "\t"); } });
+
+// ---------------------------------------------------------------- files
+function setMsg(t, err) { const m = $("msg"); m.textContent = t; m.className = err ? "err" : ""; }
+function download(bytes, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+const baseName = () => ($("name").value.trim() || "NEW").toUpperCase().replace(/[^A-Z0-9_\-]/g, "").slice(0, 8) || "NEW";
+function setSource(text, name) {
+  ed.value = text.replace(/\r\n/g, "\n"); ed.scrollTop = 0; $("name").value = name.slice(0, 8);
+  hov = null; curBlock = -1; lastLine = null; analyse(); doCompile();
+}
+async function openFiles(files, auto) {
+  const ais = [], bis = [];
+  for (const f of files) (/\.bi$/i.test(f.name) ? bis : ais).push(f);
+  for (const f of bis) { const b = new Uint8Array(await f.arrayBuffer()); loadedBI = { name: f.name, bytes: b }; }
+  if (ais.length) {
+    const f = ais[0], text = A.bytesToStr(new Uint8Array(await f.arrayBuffer()));
+    setSource(text, f.name.replace(/\.[^.]*$/, ""));
+    if (comp && auto && $("autoDl").checked) { download(comp.bi, baseName() + ".BI"); setMsg(L(`Compiled ${f.name} → ${baseName()}.BI (downloaded)`, `已編譯 ${f.name} → ${baseName()}.BI（已下載）`)); }
+    else setMsg(comp ? L(`Compiled ${f.name}`, `已編譯 ${f.name}`) : L(`${f.name}: compile error`, `${f.name}：編譯錯誤`), !comp);
+  } else if (bis.length) {
+    const b = loadedBI;
+    try {
+      const d = A.disassemble(b.bytes);
+      if (!ed.value.trim()) $("disasm").innerHTML = fmtDis(d.ops, null);
+      $("disasm").parentNode.open = true;
+      setMsg(L(`Loaded ${b.name}: ${d.ops.length} ops, ${d.names.length} imports`, `已載入 ${b.name}：${d.ops.length} 個指令、${d.names.length} 個匯入`));
+      if (!ed.value.trim()) { $("disasm").innerHTML = fmtDis(d.ops, null); }
+    } catch (e) { setMsg(b.name + ": " + e.message, true); }
+    compareBI();
+    if (!ed.value.trim() || !comp) { const d = A.disassemble(b.bytes); $("disasm").innerHTML = fmtDis(d.ops, null); }
+  }
+}
+$("fileIn").onchange = e => { openFiles([...e.target.files], true); e.target.value = ""; };
+const box = $("edBox");
+["dragenter", "dragover"].forEach(ev => box.addEventListener(ev, e => { e.preventDefault(); box.classList.add("drag"); }));
+["dragleave", "drop"].forEach(ev => box.addEventListener(ev, e => { e.preventDefault(); box.classList.remove("drag"); }));
+box.addEventListener("drop", e => { if (e.dataTransfer.files.length) openFiles([...e.dataTransfer.files], true); });
+$("biBtn").onclick = () => { if (comp) download(comp.bi, baseName() + ".BI"); };
+$("aiBtn").onclick = () => download(A.strToBytes(ed.value.replace(/\r/g, "").replace(/\n/g, "\r\n")), baseName() + ".AI");
+$("stock").onchange = async e => {
+  const n = e.target.value; if (!n) return; e.target.value = "";
+  const urls = ["../BI/" + n + ".AI", "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/BI/" + n + ".AI"];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u); if (!r.ok) continue;
+      setSource(A.bytesToStr(new Uint8Array(await r.arrayBuffer())), n);
+      try { const rb = await fetch(u.replace(/\.AI$/, ".BI")); if (rb.ok) { loadedBI = { name: n + ".BI", bytes: new Uint8Array(await rb.arrayBuffer()) }; compareBI(); } } catch (e2) {}
+      setMsg(L(`Loaded stock ${n}.AI`, `已載入原版 ${n}.AI`)); return;
+    } catch (err) {}
+  }
+  setMsg(L("Could not load " + n + ".AI", "無法載入 " + n + ".AI"), true);
+};
+
+// ---------------------------------------------------------------- i18n + start
+FAI18N.register({
+  "AI Editor": "AI 編輯器", "📂 Open": "📂 開啟", "Stock AI…": "原版 AI…", "Auto-download .BI": "自動下載 .BI",
+  "Compile": "編譯", "Explain": "說明", "Block": "區塊", "Bytecode of this line": "這一行的 bytecode", "Full disassembly": "完整反組譯", "Imports": "匯入",
+  "F (fighter)": "F（戰鬥機）", "B (bomber)": "B（轟炸機）", "H (helicopter)": "H（直升機）", "HYDRO (hydrofoil)": "HYDRO（水翼船）", "LARGE (transport)": "LARGE（運輸機）", "LINER (airliner)": "LINER（客機）",
+  "Download the compiled AI (.BI)": "下載編譯好的 AI（.BI）", "Download the source (.AI, CRLF line endings)": "下載原始碼（.AI，CRLF 換行）",
+  "Open an AI source (.AI) or a compiled AI (.BI). You can also drop files on the editor.": "開啟 AI 原始碼（.AI）或編譯好的 AI（.BI）。也可以直接拖到編輯區。",
+  "Load one of the game's own AI programs": "載入遊戲原版的 AI 程式", "File name, up to 8 characters (DOS 8.3)": "檔名，最多 8 個字元（DOS 8.3）",
+  "When you drop or open an .AI file, download its .BI right away": "拖入或開啟 .AI 檔時，立刻下載編好的 .BI",
+});
+$("langSlot").append(FAI18N.picker()); FAI18N.apply();
+FAI18N.onChange(() => { $("drop").textContent = ed.value ? "" : L("Drop an .AI file here (or a .BI to disassemble), or pick a stock AI above", "把 .AI 檔拖到這裡（或拖 .BI 反組譯），或從上方選原版 AI"); showCompile(); if (hov) explain(hov.line, hov.s); });
+measure();
+ed.addEventListener("input", () => $("drop").textContent = "");
+$("drop").textContent = L("Drop an .AI file here (or a .BI to disassemble), or pick a stock AI above", "把 .AI 檔拖到這裡（或拖 .BI 反組譯），或從上方選原版 AI");
+setSource("; new AI program\nif do_attack goto attack\nexit\n\nattack:\nmove hToTgt engageP any corner 0\nrestart\n", "NEW");
+$("drop").textContent = "";
+explain(0, 0);
+</script>
+</body>
+</html>
