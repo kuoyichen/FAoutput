@@ -21,8 +21,9 @@ label.chk{display:inline-flex;gap:5px;align-items:center;cursor:pointer;color:va
 input[type=checkbox]{accent-color:var(--accent)}
 .sep{display:inline-block;width:1px;height:22px;background:var(--line);margin:0 4px}
 #msg{color:var(--accent)} #msg.err{color:var(--bad)}
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:12px;padding:10px 16px 30px;height:calc(100vh - 54px);min-height:520px}
-@media (max-width:1000px){ main{grid-template-columns:1fr;height:auto} #edBox{height:65vh} }
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"map side" "map ed";gap:12px;padding:10px 16px 16px;height:calc(100vh - 54px);min-height:620px}
+#mmSec{grid-area:map} aside{grid-area:side} #edBox{grid-area:ed}
+@media (max-width:1000px){ main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"map" "side" "ed";height:auto} #mmSec{height:70vh} aside{max-height:none} #edBox{height:65vh} }
 #edBox{position:relative;border:1px solid var(--line);border-radius:8px;background:#0f1317;overflow:hidden;display:flex}
 #edBox.drag{outline:2px dashed var(--accent);outline-offset:-4px}
 #gut{flex:none;width:48px;overflow:hidden;background:#12161b;border-right:1px solid var(--line);color:#4e5967;text-align:right}
@@ -63,13 +64,11 @@ pre.bc .hx{color:#5a6673}
 details summary{cursor:pointer;color:var(--muted)}
 #disasm{max-height:340px}
 .muted{color:var(--muted)}
-#mmSec{margin:10px 16px 0;background:var(--card);border:1px solid var(--line);border-radius:8px}
-#mmSec>summary{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 11px;cursor:pointer}
-#mmSec>summary::-webkit-details-marker{display:none}
-#mmSec>summary h2{font-size:13px;margin:0;color:#ff8f70}
-#mmSec>summary h2::before{content:"▸ ";color:var(--muted)} #mmSec[open]>summary h2::before{content:"▾ "}
+#mmSec{display:flex;flex-direction:column;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:8px}
+#mmHead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 11px}
+#mmHead h2{font-size:13px;margin:0;color:#ff8f70}
 #mmSec .mmBtns{display:flex;gap:6px;flex-wrap:wrap} #mmSec .mmBtns button{padding:2px 8px}
-#mmWrap{height:52vh;min-height:220px;resize:vertical;overflow:auto;border-top:1px solid var(--line);background:#11161b;border-radius:0 0 8px 8px}
+#mmWrap{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--line);background:#11161b;border-radius:0 0 8px 8px}
 #mmSize{position:relative}
 #mmCanvas{position:absolute;left:0;top:0;transform-origin:0 0}
 .mm-svg{position:absolute;left:0;top:0;pointer-events:none;fill:none;stroke-width:1.6}
@@ -116,14 +115,14 @@ code{color:#ffcf8a;font-family:ui-monospace,Consolas,monospace}
   <span id="langSlot"></span>
   <span id="msg"></span>
 </header>
-<details id="mmSec" open>
-  <summary><h2>Flight logic map</h2>
+<main>
+<section id="mmSec">
+  <div id="mmHead"><h2>Flight logic map</h2>
     <span class="mmBtns"><button onclick="event.preventDefault();MM.setAll(true)">Expand all</button><button onclick="event.preventDefault();MM.setAll(false)">Collapse</button><button onclick="event.preventDefault();MM.zoom(0.8)" title="Zoom out">−</button><button onclick="event.preventDefault();MM.zoom(0)" title="100%">100%</button><button onclick="event.preventDefault();MM.zoom(1.25)" title="Zoom in">+</button></span>
     <span id="mmHelp" class="muted"><span data-lang="en">Each box is a label section of the program and says what it does. The number on a line is how likely that path is from the start of the box (a/b/c/d% = rookie / skill 1 / skill 2 / ace); text on a line is the condition. Click a box to jump to its code; › opens its branches; ↪ = already shown elsewhere.</span><span data-lang="zh">每個方塊是程式裡的一個標籤段落，寫著它會做什麼。線上的數字是從方塊開頭走到這條路的機率（a/b/c/d% = 新手 / skill 1 / skill 2 / 王牌）；線上的文字是條件。點方塊跳到程式碼；按 › 展開分支；↪ 表示這個方塊在別處已經畫出。</span></span>
-  </summary>
+  </div>
   <div id="mmWrap"><div id="mmSize"><div id="mmCanvas"></div></div></div>
-</details>
-<main>
+</section>
   <div id="edBox">
     <div id="gut"></div>
     <div id="wrap">
