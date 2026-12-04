@@ -91,23 +91,38 @@ def regions(c, va, lo, hi, want):
     return sorted(out)
 
 
+def main_f6(c, i):
+    """The F6 shade record of main vertex i in the list after the main 82 buffer (one per vertex)."""
+    o = 0x86 + 6 * 290
+    while c[o] == 0xF6:
+        if struct.unpack_from('<H', c, o + 1)[0] == i: return o
+        o += 7
+    raise ValueError(f'no F6 for vertex {i}')
+
+
 def part_bytes(c, V, items, slot0, to_local, nrm_local):
     """Range header + 82 + F6s + faces in the part frame (+1E).  V: slot -> world (x, fwd, up)."""
     faces = [x for k, x in items if k == 'face']
     used = sorted({i for f in faces for i in f['idx']})
     slot = {i: slot0 + k for k, i in enumerate(used)}
     L = {i: tuple(int(round(t)) for t in to_local(V[i])) for i in used}
-    b = bytearray(HEADER)
+    b = bytearray(HEADER); shaded = set()
     b += struct.pack('<BBHH', 0x82, 0, len(used), slot0 * 8) + b''.join(struct.pack('<hhh', *L[i]) for i in used)
     for k, x in items:
         if k == 'f6':
             i, col = struct.unpack_from('<HB', c, x + 1); n = struct.unpack_from('<bbb', c, x + 4)
             if i not in slot: continue
             nl = [max(-127, min(127, int(round(t)))) for t in nrm_local(n)]
-            b += b'\xF6' + struct.pack('<HB', slot[i], col) + struct.pack('<bbb', *nl)
+            b += b'\xF6' + struct.pack('<HB', slot[i], col) + struct.pack('<bbb', *nl); shaded.add(i)
             continue
         f = x; fl = f['fl'] | 0x400
         assert fl & 0x60 and fl & 0x200, hex(fl)
+        if fl & 2:                                       # Gouraud underlay: every vertex needs its F6 shade in this part,
+            for i in f['idx']:                           # else the slot keeps another part's shade (ATF left stab, 2026-12-04)
+                if i in shaded: continue
+                o6 = main_f6(c, i)
+                col = c[o6 + 3]; nl = [max(-127, min(127, int(round(t)))) for t in nrm_local(struct.unpack_from('<bbb', c, o6 + 4))]
+                b += b'\xF6' + struct.pack('<HB', slot[i], col) + struct.pack('<bbb', *nl); shaded.add(i)
         n = struct.unpack_from('<hhh', f['head'], 4)
         nl = [max(-32767, min(32767, int(round(t)))) for t in nrm_local(n)]
         px, pf, pu = L[f['idx'][0]]
