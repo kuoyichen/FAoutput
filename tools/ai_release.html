@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading FA's AI pilots</title>
+<meta name="description" content="The AI Editor: compile Fighters Anthology .AI programs into .BI, explain every word, and see the whole flight logic as a mind map with the chance of every branch.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff5050; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+html[lang=en] [data-lang=zh], html[lang=zh-Hant] [data-lang=en]{display:none!important}
+main{max-width:1060px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:clamp(28px,5.5vw,46px);line-height:1.12;margin:10px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:800px}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px;border:0;cursor:pointer;font-size:15px}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:#ffcf8a}
+pre{font:13px/1.55 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;margin:10px 0}
+pre .c{color:var(--muted);font-style:italic} pre .k{color:#ff8f70;font-weight:600} pre .l{color:var(--accent);font-weight:700} pre .m{color:#5fb4ff} pre .v{color:#7bd88f}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.fact b{display:block;font-size:26px;color:var(--accent);font-variant-numeric:tabular-nums}
+.fact span{font-size:13px;color:var(--muted)}
+figure{margin:16px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figcaption{padding:10px 14px;font-size:13.5px;color:#c4ccd5}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.two figure{margin:0}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td:first-child{white-space:nowrap}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;font-weight:700;color:var(--accent)}
+footer{max-width:1060px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb" data-lang="en">Reading FA's AI pilots</span><span class="crumb" data-lang="zh">讀懂 FA 的 AI 飛行員</span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <h1 data-lang="en">Reading FA's <b>AI pilots</b></h1>
+  <h1 data-lang="zh">讀懂 FA 的 <b>AI 飛行員</b></h1>
+  <p class="lead" data-lang="en">Every computer-flown aircraft in Fighters Anthology follows a small program: when to break, when to climb, how a rookie differs from an ace, how a bomber runs in on a target. The programs ship only as compiled <code>.BI</code> files. The new <b>AI Editor</b> turns the <code>.AI</code> source into a working <code>.BI</code>, explains every word as you point at it, and draws the whole flight logic as a mind map with the chance of every branch written on the lines.</p>
+  <p class="lead" data-lang="zh">Fighters Anthology 裡每一架電腦操控的飛機都在跑一個小程式：什麼時候脫離、什麼時候爬升、新手和王牌差在哪裡、轟炸機怎麼進場攻擊。遊戲只附編譯好的 <code>.BI</code> 檔。新的 <b>AI 編輯器</b>可以把 <code>.AI</code> 原始碼編成能用的 <code>.BI</code>，滑鼠指到哪個字就解釋哪個字，還會把整個飛行邏輯畫成心智圖，每條分支的機率直接寫在線上。</p>
+  <div class="dl">
+    <a class="btn" href="ai_editor.html"><span data-lang="en">✈ Open the AI Editor</span><span data-lang="zh">✈ 開啟 AI 編輯器</span></a>
+    <a class="btn ghost" href="#map"><span data-lang="en">How to read the map</span><span data-lang="zh">怎麼看心智圖</span></a>
+    <a class="btn ghost" href="#source"><span data-lang="en">How to read the source</span><span data-lang="zh">怎麼看原始碼</span></a>
+    <a class="btn ghost" href="https://github.com/kuoyichen/FAoutput/tree/main/BI"><span data-lang="en">The 9 stock AI programs</span><span data-lang="zh">9 個原版 AI 程式</span></a>
+  </div>
+  <div class="facts">
+    <div class="fact"><b>9 / 9</b><span data-lang="en">stock AI programs rebuilt byte for byte (only the timestamp differs)</span><span data-lang="zh">原版 AI 程式逐位元組重建相同（只有時間戳記不同）</span></div>
+    <div class="fact"><b>4</b><span data-lang="en">skill levels in every <code>chance</code>: rookie, 1, 2, ace</span><span data-lang="zh">每個 <code>chance</code> 都分 4 個等級：新手、1、2、王牌</span></div>
+    <div class="fact"><b>5</b><span data-lang="en">variables an AI program can use, <code>%a</code> to <code>%e</code></span><span data-lang="zh">AI 程式能用的變數只有 5 個，<code>%a</code> 到 <code>%e</code></span></div>
+    <div class="fact"><b>0</b><span data-lang="en">bytes of FA.EXE changed</span><span data-lang="zh">FA.EXE 改動的位元組</span></div>
+  </div>
+
+  <h2 data-lang="en">What .AI and .BI are</h2>
+  <h2 data-lang="zh">.AI 和 .BI 是什麼</h2>
+  <ul data-lang="en">
+    <li>Each aircraft's <code>.PT</code> file names its AI in the <code>ctName</code> field, for example <code>F18A.PT</code> → <code>F.BI</code>. Wingmen flying the same aircraft run the same program.</li>
+    <li>The game has 9 programs: <b>F</b> (fighters), <b>F117</b>, <b>MOTH</b>, <b>B</b> (bombers), <b>AC130</b>, <b>H</b> (helicopters), <b>HYDRO</b> (hydrofoil), <b>LARGE</b> (transports, AWACS) and <b>LINER</b> (airliners).</li>
+    <li><code>.AI</code> is readable text in the game's own little language. FA calls it “Chuck-Talk” in its error messages. <code>.BI</code> is the compiled form: stack bytecode inside the same module container as the <code>.SH</code> shapes, calling into the game for every manoeuvre and every value.</li>
+    <li>No compiler ever shipped with the game. We worked out the format and wrote one; it rebuilds all 9 stock <code>.BI</code> files exactly, so a program you change compiles the way the original tools would have.</li>
+  </ul>
+  <ul data-lang="zh">
+    <li>每架飛機的 <code>.PT</code> 檔在 <code>ctName</code> 欄位指定它的 AI，例如 <code>F18A.PT</code> → <code>F.BI</code>。開同一種飛機的僚機也跑同一個程式。</li>
+    <li>遊戲裡有 9 個程式：<b>F</b>（戰鬥機）、<b>F117</b>、<b>MOTH</b>、<b>B</b>（轟炸機）、<b>AC130</b>、<b>H</b>（直升機）、<b>HYDRO</b>（水翼船）、<b>LARGE</b>（運輸機、預警機）和 <b>LINER</b>（客機）。</li>
+    <li><code>.AI</code> 是用遊戲自己的小語言寫的文字檔，FA 的錯誤訊息叫它「Chuck-Talk」。<code>.BI</code> 是編譯後的版本：堆疊式 bytecode，放在和 <code>.SH</code> 模型同一種模組格式裡，每個機動、每個數值都是呼叫遊戲本體去做。</li>
+    <li>遊戲從來沒有附編譯器。我們解出了格式，自己寫了一個；9 個原版 <code>.BI</code> 都能一模一樣地重建，所以你改過的程式會跟當年原廠工具編出來的一樣。</li>
+  </ul>
+
+  <h2 data-lang="en">The AI Editor</h2>
+  <h2 data-lang="zh">AI 編輯器</h2>
+  <figure>
+    <img data-lang="en" src="img/ai/editor_en.jpg" alt="AI Editor with the fighter program loaded" loading="lazy">
+    <img data-lang="zh" src="img/ai/editor_zh.jpg" alt="載入戰鬥機程式的 AI 編輯器" loading="lazy">
+    <figcaption data-lang="en">The fighter program <code>F.AI</code>. Left: the flight logic map, opened at the attack branch. Top right: compile result and the explanation of the box just clicked. Bottom right: the source, already scrolled to that section.</figcaption>
+    <figcaption data-lang="zh">戰鬥機程式 <code>F.AI</code>。左邊是飛行邏輯心智圖，展開到攻擊分支；右上是編譯結果和剛點的方塊的說明；右下是原始碼，已經跳到那一段。</figcaption>
+  </figure>
+  <ul data-lang="en">
+    <li><b>Drop an <code>.AI</code></b> on the source and it compiles at once; the <code>.BI</code> downloads by itself (you can turn that off). Errors are marked on their line.</li>
+    <li><b>Point at any word</b> for an explanation: commands, values, operators, labels, the meaning of each argument, and for <code>chance</code> a table of the four skill levels.</li>
+    <li><b>Block</b> shows the label section around the cursor with the original programmer's comments. <b>Bytecode of this line</b> shows exactly what that line compiles to.</li>
+    <li><b>Drop a <code>.BI</code></b> to disassemble it and check whether the current source builds the same bytes.</li>
+    <li><b>Stock AI…</b> loads any of the 9 original programs to read or start from.</li>
+    <li>The compiler refuses things that would crash FA, such as a variable beyond <code>%e</code>.</li>
+  </ul>
+  <ul data-lang="zh">
+    <li>把 <b><code>.AI</code> 拖到原始碼區</b>就會立刻編譯，<code>.BI</code> 自動下載（可以關掉）。有錯會標在那一行。</li>
+    <li><b>滑鼠指到任何字</b>就有說明：指令、數值、運算子、標籤、每個參數代表什麼，指到 <code>chance</code> 還會列出四個等級的機率表。</li>
+    <li><b>區塊</b>顯示游標所在的標籤段落和原作者的註解；<b>這一行的 bytecode</b> 顯示這行到底編成什麼。</li>
+    <li><b>拖入 <code>.BI</code></b> 會反組譯，並比對目前的原始碼編出來是否完全相同。</li>
+    <li><b>原版 AI…</b> 可以載入 9 個原版程式來讀，或當作修改的起點。</li>
+    <li>會讓 FA 當掉的寫法編譯器直接拒絕，例如超過 <code>%e</code> 的變數。</li>
+  </ul>
+
+  <h2 id="map" data-lang="en">How to read the mind map</h2>
+  <h2 id="map" data-lang="zh">怎麼看心智圖</h2>
+  <ol class="steps" data-lang="en">
+    <li><b>Start at the left box.</b> It is where every round begins: the game tells the program which mode it is in (nothing to do, IR missile inbound, radar missile inbound, hit, evade, attack) and the lines lead to the section for that mode.</li>
+    <li><b>Each box is one label section</b> of the program. Its title is the label; a coloured tag is the manoeuvre name the game shows in the target window. Below that is what the section does in plain words: “turn 90° right, level, corner speed”, “wingman: break”, and how it ends (<b>↻ restart</b> = start again from the top next round, <b>⏹ exit</b> = hand back to the game).</li>
+    <li><b>The yellow number on a line is the chance</b> of going that way, counted from the top of the box. Four numbers like <span class="pill">11/20/74/84%</span> are per skill level: rookie / skill 1 / skill 2 / ace.</li>
+    <li><b>Grey text on a line is a condition</b> (“target ahead”, “alt &gt; turn radius * 2”). A line with both, such as <span class="pill">15%</span> plus a condition, means the program rolls 15% and then also needs the condition. <i>otherwise</i> is where it goes when no earlier line was taken.</li>
+    <li><b>Press ›</b> on a box to open its branches (the number says how many). <b>Click the box</b> to jump to its code. A dashed <b>↪ box</b> is already drawn somewhere else; click it to go there. Code that nothing jumps to is collected under <b>Not reached</b>.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li><b>從最左邊的方塊開始看。</b>每一輪都從這裡開始：遊戲告訴程式現在是什麼狀態（無事、紅外線飛彈來襲、雷達飛彈來襲、被擊中、要閃避、要攻擊），線會連到處理那個狀態的段落。</li>
+    <li><b>每個方塊是程式裡的一個標籤段落。</b>標題是標籤名稱，彩色小標籤是遊戲在目標視窗顯示的機動名稱。下面用白話寫這段會做什麼：「右轉 90°，平飛，最佳轉彎速度」、「命令僚機脫離」，以及最後怎麼結束（<b>↻ restart</b> = 下一輪從頭判斷，<b>⏹ exit</b> = 交還給遊戲）。</li>
+    <li><b>線上的黃色數字是走這條路的機率</b>，從方塊開頭算起。像 <span class="pill">11/20/74/84%</span> 這樣四個數字，是依等級分開：新手 / skill 1 / skill 2 / 王牌。</li>
+    <li><b>線上的灰字是條件</b>（「目標在前方」、「高度 &gt; 轉彎半徑 * 2」）。像 <span class="pill">15%</span> 加條件，表示程式先擲 15%，還要條件成立才會走。<i>否則</i>是前面的線都沒走時的去向。</li>
+    <li><b>按方塊右邊的 ›</b> 展開分支（數字是分支數）。<b>點方塊本身</b>會跳到它的程式碼。虛線的 <b>↪ 方塊</b>表示它在別處已經畫過，點它就會帶你過去。沒有任何跳轉會到的程式，放在<b>不會執行到</b>底下。</li>
+  </ol>
+  <div class="two">
+    <figure>
+      <img data-lang="en" src="img/ai/cascade_en.png" alt="Last-ditch evasion branches with their chances" loading="lazy">
+      <img data-lang="zh" src="img/ai/cascade_zh.png" alt="最後手段閃避的分支和機率" loading="lazy">
+      <figcaption data-lang="en"><b>Last-ditch evasion</b> (enemy right behind within 5000 ft). The program draws <code>%a = random 100</code> once and then tests <code>%a &lt; 15</code>, <code>&lt; 35</code>, <code>&lt; 50</code> … The map turns that into what you actually want to know: split-S 15%, scissors 20%, reverse 15%, overshoot 15%, loop 10%, horizontal jink 10%, vertical jink 15%. When a choice's condition fails (too low for a split-S) it goes back to <code>jj0</code> and draws again.</figcaption>
+      <figcaption data-lang="zh"><b>最後手段閃避</b>（敵機在正後方 5000 ft 內）。程式先做一次 <code>%a = random 100</code>，再依序判斷 <code>%a &lt; 15</code>、<code>&lt; 35</code>、<code>&lt; 50</code>…。心智圖直接換算成你真正想知道的：split-S 15%、剪刀 20%、反轉 15%、overshoot 15%、筋斗 10%、水平 jink 10%、垂直 jink 15%。選中的動作條件不合（例如高度不夠做 split-S）就回到 <code>jj0</code> 重抽。</figcaption>
+    </figure>
+    <figure>
+      <img data-lang="en" src="img/ai/random_en.png" alt="Random manoeuvre branch by skill level" loading="lazy">
+      <img data-lang="zh" src="img/ai/random_zh.png" alt="依等級分開的隨機機動" loading="lazy">
+      <figcaption data-lang="en"><b>Skill at work.</b> When the fighter decides to fly a random manoeuvre, a rookie just flies <code>straight</code> 55% of the time; an ace only 6.3%, spreading the rest over the other manoeuvres. That is how FA makes rookies easy: not slower aircraft, just worse choices.</figcaption>
+      <figcaption data-lang="zh"><b>等級的差別。</b>戰鬥機決定做隨機機動時，新手有 55% 只會直直飛（<code>straight</code>），王牌只有 6.3%，其餘分給其他各種機動。FA 讓新手好打的方法就是這樣：飛機性能一樣，只是選錯動作的機會比較大。</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="source" data-lang="en">How to read the source</h2>
+  <h2 id="source" data-lang="zh">怎麼看原始碼</h2>
+  <p data-lang="en">A program is a list of lines run from the top. Movement commands keep flying until they finish (heading reached or time up) before the next line runs, so a run of <code>move</code> lines is one continuous manoeuvre.</p>
+  <p data-lang="zh">程式從第一行往下執行。機動指令會一直飛到完成（到達航向或時間到）才換下一行，所以連續幾行 <code>move</code> 就是一段連續機動。</p>
+<pre><span class="k">if</span> <span class="v">do_attack</span> <span class="k">goto</span> <span class="l">attack</span>       <span class="c">; the mode check at the top</span>
+<span class="l">attack:</span>
+<span class="k">if</span> <span class="v">tgtIsPlane</span> <span class="k">goto</span> <span class="l">plane</span>
+<span class="l">groundAttack:</span>
+<span class="k">if percent</span> 25 <span class="k">goto</span> <span class="l">interesting</span>   <span class="c">; 25% of runs pick a fancier attack</span>
+<span class="l">boring1:</span>
+	<span class="m">maneuver</span> "GND ATTACK;BODENANGRIFF;ATTAQUE AU SOL"
+	<span class="m">homePos</span> 0 0 0 <span class="v">corner</span> 1    <span class="c">; fly at the target at corner speed</span>
+	<span class="k">if</span> <span class="v">tgt</span> &amp;&amp; <span class="v">hrzDistToTgt</span> &gt; 2000 <span class="k">goto</span> <span class="l">boring1</span>
+<span class="k">goto</span> <span class="l">exitRun</span></pre>
+  <div class="scroll"><table>
+    <tr><th data-lang="en">Word</th><th data-lang="zh">寫法</th><th data-lang="en">Meaning</th><th data-lang="zh">意思</th></tr>
+    <tr><td><code>name:</code></td><td data-lang="en">A label: a place to jump to. Each label is one box on the map.</td><td data-lang="zh">標籤：可以跳過來的位置。每個標籤就是心智圖上的一個方塊。</td></tr>
+    <tr><td><code>if X goto L</code></td><td data-lang="en">Jump when X is true. <code>if X</code> can also guard any other statement.</td><td data-lang="zh">X 成立就跳。<code>if X</code> 也可以放在任何其他敘述前面。</td></tr>
+    <tr><td><code>.if … .else … .endif</code></td><td data-lang="en">Block form of if.</td><td data-lang="zh">區塊式的 if。</td></tr>
+    <tr><td><code>percent N</code></td><td data-lang="en">True N% of the time, whatever the skill.</td><td data-lang="zh">N% 機率成立，跟等級無關。</td></tr>
+    <tr><td><code>chance AABBCCDD</code></td><td data-lang="en">True AA% for a rookie, BB% skill 1, CC% skill 2, DD% for an ace (confirmed in FA.EXE).</td><td data-lang="zh">新手 AA%、skill 1 BB%、skill 2 CC%、王牌 DD%（已在 FA.EXE 確認）。</td></tr>
+    <tr><td><code>switch random N A B C</code></td><td data-lang="en">Pick one of N: 0 → A, 1 → B … A number past the last label goes on to the next line, so fewer labels than N leaves a chance of doing nothing special.</td><td data-lang="zh">N 選一：0 → A、1 → B…。超過標籤數就往下一行，所以標籤比 N 少，就留了「不做特別動作」的機率。</td></tr>
+    <tr><td><code>move</code>, <code>homePos</code>, <code>jink</code> …</td><td data-lang="en">Manoeuvres: fly to a heading / pitch, fly to a point near the target, weave. Point at one in the editor to see each argument.</td><td data-lang="zh">機動：飛到某航向／俯仰、飛到目標附近某點、蛇行閃避。在編輯器指到它就會說明每個參數。</td></tr>
+    <tr><td><code>wm_break</code>, <code>wm_approach</code></td><td data-lang="en">Orders to the wingman.</td><td data-lang="zh">給僚機的命令。</td></tr>
+    <tr><td><code>%a</code> … <code>%e</code></td><td data-lang="en">The only 5 variables. Each aircraft keeps its own copy, and they keep their value across restarts.</td><td data-lang="zh">僅有的 5 個變數。每架飛機各一份，restart 之後值還在。</td></tr>
+    <tr><td><code>restart</code> / <code>exit</code></td><td data-lang="en">End of this round: start again from the top next time / let the game fly.</td><td data-lang="zh">這一輪結束：下次從頭再判斷／交給遊戲飛。</td></tr>
+  </table></div>
+  <div class="note" data-lang="en">What each manoeuvre argument means (speed, time, offsets) is read from the stock programs and their comments; the editor marks those as guesses until tested in the game.</div>
+  <div class="note" data-lang="zh">機動指令每個參數的意思（速度、時間、偏移）是從原版程式和註解推出來的；在遊戲裡驗證之前，編輯器都會標「推測」。</div>
+
+  <h2 data-lang="en">What we have changed with it so far</h2>
+  <h2 data-lang="zh">目前用它改了什麼</h2>
+  <p data-lang="en">The first real use: fighters on a ground attack dived very low to drop iron or guided bombs and left low, straight into the anti-aircraft fire. Step by step, each version flown in the game:</p>
+  <p data-lang="zh">第一個實際用途：戰鬥機對地攻擊時會俯衝到很低才投彈（鐵炸彈或導引炸彈），然後低空脫離，正好飛進防空火力。每一版都在遊戲裡飛過：</p>
+  <ul data-lang="en">
+    <li>Approach 7000 ft above the target and end the dive about 5000 ft out, then climb away at 45° right after the run.</li>
+    <li>The fighter used to dive again while its first bomb was still falling, because the program restarts every round and forgot it had already attacked. A variable now remembers “egressing” until the fighter is far away, then it turns back for another run (this latest version is still being tested).</li>
+    <li>That first version used <code>%z</code> and crashed FA with “Chuck-Talk error: Expecting var left of '='”. FA.EXE only has <code>%a</code> to <code>%e</code>. The editor now refuses anything else.</li>
+  </ul>
+  <ul data-lang="zh">
+    <li>在目標上方 7000 ft 接近，俯衝在約 5000 ft 外結束，投完立刻 45° 爬升脫離。</li>
+    <li>原本第一枚炸彈還在空中，飛機就又開始俯衝，因為程式每輪都從頭跑，忘了自己剛攻擊過。現在用一個變數記住「正在脫離」，飛夠遠才轉回來再攻擊一次（這一版還在測試中）。</li>
+    <li>第一版用了 <code>%z</code>，讓 FA 出現「Chuck-Talk error: Expecting var left of '='」當掉。FA.EXE 只有 <code>%a</code> 到 <code>%e</code>，現在編輯器會直接拒絕其他變數。</li>
+  </ul>
+  <p data-lang="en">Not everything is in the AI program. When to release the bomb, and dropping chaff and flares when a missile is fired at the aircraft (35/50/75/90% by skill, one burst of 2 to 3), are decided inside FA.EXE itself (read from its code).</p>
+  <p data-lang="zh">不是所有行為都在 AI 程式裡。什麼時候投彈，以及被飛彈鎖定時放干擾絲和熱焰彈（依等級 35/50/75/90%，一次放 2～3 個），都是 FA.EXE 自己決定的（從它的程式碼讀出來的）。</p>
+
+  <h2 data-lang="en">Try your own change</h2>
+  <h2 data-lang="zh">自己改改看</h2>
+  <ol class="steps" data-lang="en">
+    <li>Open the <a href="ai_editor.html">AI Editor</a> and pick <b>Stock AI… → F</b> (or drop your own <code>.AI</code>).</li>
+    <li>Find the behaviour on the map, click its box, and change the numbers in the source. Raise the ace column of a <code>chance</code>, or delete the line that makes rookies fly straight.</li>
+    <li>Check the map again: the chances on the lines update as you type.</li>
+    <li>Press <b>⬇ .BI</b>, keep a copy of the original, and put the new file where FA loads its files (loose, or packed into a LIB with the <a href="lib_tool.html">LIB Tool</a>). Every aircraft whose PT names that <code>.BI</code> flies your version.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>開啟 <a href="ai_editor.html">AI 編輯器</a>，選<b>原版 AI… → F</b>（或拖入你自己的 <code>.AI</code>）。</li>
+    <li>在心智圖上找到想改的行為，點那個方塊，在原始碼改數字。例如調高 <code>chance</code> 的王牌欄，或刪掉讓新手直線飛的那一行。</li>
+    <li>回頭看心智圖：一邊打字，線上的機率就會跟著更新。</li>
+    <li>按 <b>⬇ .BI</b>，先備份原檔，再把新檔放到 FA 讀檔的地方（直接放，或用 <a href="lib_tool.html">LIB Tool</a> 打包進 LIB）。所有 PT 指向這個 <code>.BI</code> 的飛機都會照你的版本飛。</li>
+  </ol>
+  <p class="muted" data-lang="en">Technical notes on GitHub: <a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_AI_BI.MD">FA_AI_BI.MD</a> (file format and bytecode), <a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_AI_fighter.MD">FA_AI_fighter.MD</a> (the fighter program, section by section, in Chinese), command-line compiler <code>tools/aic.py</code>.</p>
+  <p class="muted" data-lang="zh">GitHub 上的技術文件：<a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_AI_BI.MD">FA_AI_BI.MD</a>（檔案格式和 bytecode）、<a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_AI_fighter.MD">FA_AI_fighter.MD</a>（戰鬥機程式逐段解讀），命令列編譯器 <code>tools/aic.py</code>。</p>
+</main>
+<footer><span data-lang="en">FAshion · hawke (kuoyichen) · Release #20, Dec 4, 2026</span><span data-lang="zh">FAshion · hawke（kuoyichen）· Release #20，2026 年 12 月 4 日</span></footer>
+<script>
+FAI18N.register({ "FAshion home": "FAshion 首頁" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
