@@ -63,11 +63,39 @@ pre.bc .hx{color:#5a6673}
 details summary{cursor:pointer;color:var(--muted)}
 #disasm{max-height:340px}
 .muted{color:var(--muted)}
+#mmSec{margin:10px 16px 0;background:var(--card);border:1px solid var(--line);border-radius:8px}
+#mmSec>summary{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 11px;cursor:pointer}
+#mmSec>summary::-webkit-details-marker{display:none}
+#mmSec>summary h2{font-size:13px;margin:0;color:#ff8f70}
+#mmSec>summary h2::before{content:"▸ ";color:var(--muted)} #mmSec[open]>summary h2::before{content:"▾ "}
+#mmSec .mmBtns{display:flex;gap:6px;flex-wrap:wrap} #mmSec .mmBtns button{padding:2px 8px}
+#mmWrap{height:52vh;min-height:220px;resize:vertical;overflow:auto;border-top:1px solid var(--line);background:#11161b;border-radius:0 0 8px 8px}
+#mmSize{position:relative}
+#mmCanvas{position:absolute;left:0;top:0;transform-origin:0 0}
+.mm-svg{position:absolute;left:0;top:0;pointer-events:none;fill:none;stroke-width:1.6}
+.mm-n{position:absolute;width:236px;padding:7px 10px 8px;border-radius:12px;background:hsl(var(--h) 28% 18%);border:1px solid hsl(var(--h) 45% 38%);cursor:pointer;font-size:12px;line-height:1.4;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.mm-n:hover{border-color:hsl(var(--h) 70% 62%)}
+.mm-flash{outline:3px solid var(--accent);outline-offset:2px}
+.mm-root{background:hsl(var(--h) 35% 24%);border-width:2px}
+.mm-ref{width:auto;max-width:236px;padding:4px 10px;background:transparent;border-style:dashed;color:hsl(var(--h) 60% 75%)}
+.mm-grp{background:#20262d;border-color:#4a5360;border-style:dashed}
+.mm-t{font-weight:700;color:#f1f4f7;font-family:ui-monospace,Consolas,monospace;word-break:break-word}
+.mm-t.bad{color:var(--bad)}
+.mm-man{font:600 10.5px system-ui,sans-serif;color:hsl(var(--h) 80% 78%);background:hsl(var(--h) 40% 28%);border-radius:8px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.mm-d{color:#b6c0cb;margin-top:3px}
+.mm-a{margin:4px 0 0;padding-left:15px;color:#dbe2e9}
+.mm-a li{margin:1px 0} .mm-a i{color:#ffcf8a;font-style:normal} .mm-more{color:var(--muted);list-style:none}
+.mm-end{margin-top:4px;color:#9fb0c2;font-size:11px}
+.mm-tg{position:absolute;right:-13px;top:calc(50% - 11px);height:22px;min-width:22px;padding:0 5px;border-radius:11px;font:700 11px/20px system-ui,sans-serif;background:hsl(var(--h) 40% 30%);border:1px solid hsl(var(--h) 55% 50%);color:#fff}
+.mm-l{position:absolute;transform:translate(-50%,-50%);max-width:128px;padding:1px 6px;border-radius:9px;background:#11161b;font-size:10.5px;line-height:1.3;color:#9fb0c2;text-align:center;pointer-events:none}
+.mm-l b{color:var(--accent);font-size:11.5px} .mm-l .mm-other{color:#7d8a98;font-style:italic}
+#mmHelp{font-size:11.5px}
 code{color:#ffcf8a;font-family:ui-monospace,Consolas,monospace}
 </style>
 <script src="fashion_i18n.js"></script>
 <script src="fashion_editors.js" defer></script>
 <script src="ai_core.js"></script>
+<script src="ai_mindmap.js"></script>
 </head>
 <body>
 <header>
@@ -88,6 +116,13 @@ code{color:#ffcf8a;font-family:ui-monospace,Consolas,monospace}
   <span id="langSlot"></span>
   <span id="msg"></span>
 </header>
+<details id="mmSec" open>
+  <summary><h2>Flight logic map</h2>
+    <span class="mmBtns"><button onclick="event.preventDefault();MM.setAll(true)">Expand all</button><button onclick="event.preventDefault();MM.setAll(false)">Collapse</button><button onclick="event.preventDefault();MM.zoom(0.8)" title="Zoom out">−</button><button onclick="event.preventDefault();MM.zoom(0)" title="100%">100%</button><button onclick="event.preventDefault();MM.zoom(1.25)" title="Zoom in">+</button></span>
+    <span id="mmHelp" class="muted"><span data-lang="en">Each box is a label section of the program and says what it does. The number on a line is how likely that path is from the start of the box (a/b/c/d% = rookie / skill 1 / skill 2 / ace); text on a line is the condition. Click a box to jump to its code; › opens its branches; ↪ = already shown elsewhere.</span><span data-lang="zh">每個方塊是程式裡的一個標籤段落，寫著它會做什麼。線上的數字是從方塊開頭走到這條路的機率（a/b/c/d% = 新手 / skill 1 / skill 2 / 王牌）；線上的文字是條件。點方塊跳到程式碼；按 › 展開分支；↪ 表示這個方塊在別處已經畫出。</span></span>
+  </summary>
+  <div id="mmWrap"><div id="mmSize"><div id="mmCanvas"></div></div></div>
+</details>
 <main>
   <div id="edBox">
     <div id="gut"></div>
@@ -358,6 +393,7 @@ function showCompile() {
     $("disasm").innerHTML = fmtDis(dis.ops, comp);
   }
   compareBI(); render(); explainLine();
+  MM.update();
 }
 function fmtDis(ops, c) {
   const srcOf = {}; if (c) for (const m of c.map) srcOf[m.a] = m.src;
@@ -500,7 +536,7 @@ function download(bytes, name) { const a = document.createElement("a"); a.href =
 const baseName = () => ($("name").value.trim() || "NEW").toUpperCase().replace(/[^A-Z0-9_\-]/g, "").slice(0, 8) || "NEW";
 function setSource(text, name) {
   ed.value = text.replace(/\r\n/g, "\n"); ed.scrollTop = 0; $("name").value = name.slice(0, 8);
-  hov = null; curBlock = -1; lastLine = null; analyse(); doCompile();
+  hov = null; curBlock = -1; lastLine = null; MM.reset(); analyse(); doCompile();
 }
 async function openFiles(files, auto) {
   const ais = [], bis = [];
@@ -554,6 +590,7 @@ FAI18N.register({
   "Open an AI source (.AI) or a compiled AI (.BI). You can also drop files on the editor.": "開啟 AI 原始碼（.AI）或編譯好的 AI（.BI）。也可以直接拖到編輯區。",
   "Load one of the game's own AI programs": "載入遊戲原版的 AI 程式", "File name, up to 8 characters (DOS 8.3)": "檔名，最多 8 個字元（DOS 8.3）",
   "When you drop or open an .AI file, download its .BI right away": "拖入或開啟 .AI 檔時，立刻下載編好的 .BI",
+  "Flight logic map": "飛行邏輯心智圖", "Expand all": "全部展開", "Collapse": "收合", "Zoom out": "縮小", "Zoom in": "放大",
 });
 $("langSlot").append(FAI18N.picker()); FAI18N.apply();
 FAI18N.onChange(() => { $("drop").textContent = ed.value ? "" : L("Drop an .AI file here (or a .BI to disassemble), or pick a stock AI above", "把 .AI 檔拖到這裡（或拖 .BI 反組譯），或從上方選原版 AI"); showCompile(); if (hov) explain(hov.line, hov.s); });
