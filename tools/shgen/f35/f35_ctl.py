@@ -34,6 +34,8 @@ STAB_BOX_IN = float(os.environ.get('F35_SBI', 13))
 STAB_BOX_R = float(os.environ.get('F35_SBR', 0.7))
 SIGN = {'R': -1, 'L': 1}
 TABLE = 32
+NESTED = {}      # F35C fold: {name: (x, up, fwd) of the parent frame}: that surface is called from the wing-fold panel
+AT = {}          # block address of each surface (set by add_ctl)
 
 
 def _is_stab(F):
@@ -196,6 +198,7 @@ def add_ctl(d, surf, log=print):
     parts = {}
     for nm in names:
         pos, hdg, loc, nl = _frame(nm)
+        if nm in NESTED: pos = tuple(a - b for a, b in zip(pos, NESTED[nm]))
         parts[nm] = (pos, hdg, part_bytes(HDR, surf[nm], loc, nl))
 
     def layout(tk_guess):
@@ -221,7 +224,8 @@ def add_ctl(d, surf, log=print):
     blk, rel, at = layout(thunk_old + L)
     assert len(blk) == L
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk), rel)
-    boxes = {('call', at[nm]): box(nm, surf[nm]) for nm in names}
+    AT.clear(); AT.update(at)
+    boxes = {('call', at[nm]): box(nm, surf[nm]) for nm in names if nm not in NESTED}
     log(f'ctl: {L} bytes, faces ' + ', '.join(f'{nm} {len(surf[nm])}' for nm in names))
     return out, boxes
 

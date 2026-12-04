@@ -21,9 +21,13 @@ from f35_imports import thunks
 from f18g_growler import SIG
 
 HOOK_SLOT = 480                       # 4 vertex slots in the boxed objects' scratch range (stores, ctl parts)
-PIVOT = (-41, -9)                     # (fwd, up): the belly just ahead of the nozzle (body bottom -9 at fwd -41)
-# quad (fwd, up) like F18.SH's: 1 wide at the pivot, 2 wide at the hook point, 13 down to 3 above the ground (-25)
-QUAD = [(0, 0), (-1, 0), (-13, -13), (-11, -13)]
+# F35C_3 (Kuoyi on F35C_2's solid bar: "the hook is bad, use the F18 texture form; the start position is wrong too",
+# with two photos: the F-35C hook hangs from the belly just behind the main gear, about 55 deg down, its tip a little
+# above the wheels' bottom).  Measured on the side photo with the nose (fwd 95) and the main legs (fwd ~-3): pivot
+# fwd -21 on the belly (up -14), tip 7 aft and 9 down (up -23; wheels touch at -25.5)
+PIVOT = (-21, -14)                    # (fwd, up)
+# quad (fwd, up) like F18.SH's: 1 wide at the pivot, 2 wide at the hook point
+QUAD = [(0, 0), (-1, 0), (-7, -9), (-5, -9)]
 HOOK_X = 0
 F18_TEX = (40, 32, 96, 48)            # _F18.PIC area copied (u0, v0, u1, v1)
 F18_UV = [(42, 33), (46, 45), (94, 45), (94, 33)]   # F18's corner UVs (same corner order as QUAD)
