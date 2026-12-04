@@ -29,6 +29,8 @@ PIVOT = (-21, -14)                    # (fwd, up)
 # quad (fwd, up) like F18.SH's: 1 wide at the pivot, 2 wide at the hook point
 QUAD = [(0, 0), (-1, 0), (-7, -9), (-5, -9)]
 HOOK_X = 0
+CROSS_W = 1                           # crossing quad: x -1 .. 1
+CROSS_TIP = (-6, -9)                  # its centre line pivot -> hook point (fwd, up)
 F18_TEX = (40, 32, 96, 48)            # _F18.PIC area copied (u0, v0, u1, v1)
 F18_UV = [(42, 33), (46, 45), (94, 45), (94, 33)]   # F18's corner UVs (same corner order as QUAD)
 
@@ -63,8 +65,17 @@ def add_hook(d, pb):
     # geometry (x, fwd, up)
     P = [(HOOK_X, PIVOT[0] + df, PIVOT[1] + du) for df, du in QUAD]
     idx = [HOOK_SLOT + k for k in range(4)]
-    part = struct.pack('<BBHH', 0x82, 0, 4, HOOK_SLOT * 8) + b''.join(struct.pack('<hhh', *p) for p in P)
+    # F35C_4 (Kuoyi on F35C_3: "the hook does not show"): the x = 0 quad is edge-on from the chase view behind,
+    # so a second textured quad crosses it (width along x, CROSS_W), the same bar seen from behind / above
+    (f0, u0_), (f1, u1_) = PIVOT, (PIVOT[0] + CROSS_TIP[0], PIVOT[1] + CROSS_TIP[1])
+    w = CROSS_W
+    Q = [(w, f0, u0_), (-w, f0, u0_), (-w, f1, u1_), (w, f1, u1_)]
+    dl = (f1 - f0, u1_ - u0_); ln = (dl[0] ** 2 + dl[1] ** 2) ** .5
+    nq = (0, int(round(32767 * -dl[0] / ln)), int(round(32767 * dl[1] / ln)))   # (x, up, fwd), perpendicular to the bar
+    idq = [HOOK_SLOT + 4 + k for k in range(4)]
+    part = struct.pack('<BBHH', 0x82, 0, 8, HOOK_SLOT * 8) + b''.join(struct.pack('<hhh', *p) for p in P + Q)
     part += _face(P, idx, uv, (32767, 0, 0)) + _face(P[::-1], idx[::-1], uv[::-1], (-32767, 0, 0))
+    part += _face(Q, idq, uv, nq) + _face(Q[::-1], idq[::-1], uv[::-1], tuple(-v for v in nq))
     part += b'\x00\x00'
     # x86 (addresses filled below)
     x86 = lambda part_va, end_va: (b'\x66\x83\x3d' + struct.pack('<I', va + hook_t) + b'\x01' + b'\x75\x0b'
@@ -85,7 +96,7 @@ def add_hook(d, pb):
         v = struct.unpack_from('<I', blk, r)[0]
         assert va <= v < va + len(c) + L, hex(v)
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk), rel)
-    lo = (HOOK_X - 1, min(p[1] for p in P) - 0.5, min(p[2] for p in P) - 0.5)
-    hi = (HOOK_X + 1, max(p[1] for p in P) + 0.5, max(p[2] for p in P) + 0.5)
+    lo = (HOOK_X - CROSS_W - 0.5, min(p[1] for p in P + Q) - 0.5, min(p[2] for p in P + Q) - 0.5)
+    hi = (HOOK_X + CROSS_W + 0.5, max(p[1] for p in P + Q) + 0.5, max(p[2] for p in P + Q) + 0.5)
     print(f'hook: {L} bytes at {tail:#x}, texture at u {fu} v {fv}')
     return out, {('call', tail): (lo, hi)}
