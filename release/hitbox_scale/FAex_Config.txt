@@ -1,0 +1,20 @@
+# Show HUD graphic regardless of resolution
+hudPatch = true
+# Center the 600px HUD vertically instead of bottom-aligned
+# (requires hudPatch and forceResolution)
+hudCenter = true
+# Fill the space under the centered HUD:
+# largerHUDpic: the HUD art (~F14S.PIC) is the oversized 2201x913 picture
+# with the painted dashboard; the launcher re-centers it automatically.
+largerHUDpic = true
+# Force specific resolution
+# Note that in sim options you must select 1024x768 to use this
+forceResolution = true
+resolutionWidth = 1280
+resolutionHeight = 1024
+# Projectile hit box size for this session (1.0 = unchanged, 0.8 = smaller,
+# 1.2 = bigger). hitboxScale = every other aircraft (what you shoot at),
+# playerHitboxScale = your own aircraft (what the enemy shoots at).
+# Missing = 1.0
+hitboxScale = 0.2
+playerHitboxScale = 1.5
