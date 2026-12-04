@@ -23,7 +23,19 @@ input[type=checkbox]{accent-color:var(--accent)}
 #msg{color:var(--accent)} #msg.err{color:var(--bad)}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"map side" "map ed";gap:12px;padding:10px 16px 16px;height:calc(100vh - 54px);min-height:620px}
 #mmSec{grid-area:map} aside{grid-area:side} #edBox{grid-area:ed}
-@media (max-width:1000px){ main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"map" "side" "ed";height:auto} #mmSec{height:70vh} aside{max-height:none} #edBox{height:65vh} }
+@media (max-width:1000px){ main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:none;height:auto} #mmSec,aside,#edBox{grid-area:auto} #mmSec{height:70vh} aside{max-height:none} #edBox{height:65vh} }
+main.free{display:block;position:relative;padding:0;min-height:0}
+main.free>#mmSec,main.free>aside,main.free>#edBox{position:absolute}
+.pgut{position:absolute;z-index:5;border-radius:4px;touch-action:none}
+.pgut.v{width:6px;cursor:col-resize} .pgut.h{height:6px;cursor:row-resize}
+.pgut:hover,.pgut.act{background:rgba(255,213,74,.45)}
+#panelBar{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px}
+#panelBar .pbl{color:var(--muted)}
+.pchip{display:inline-flex;align-items:center;gap:3px;padding:3px 8px 3px 5px;border:1px solid var(--line);border-radius:14px;background:#262e38;cursor:grab;user-select:none;touch-action:none;color:var(--muted)}
+.pchip.on{color:var(--text);border-color:#4a5868}
+.pchip.drag{cursor:grabbing;outline:2px solid var(--accent);opacity:.85}
+.pchip .grip{color:#5c6776;font-size:11px}
+@media (max-width:1000px){ #panelBar select{display:none} }
 #edBox{position:relative;border:1px solid var(--line);border-radius:8px;background:#0f1317;overflow:hidden;display:flex}
 #edBox.drag{outline:2px dashed var(--accent);outline-offset:-4px}
 #gut{flex:none;width:48px;overflow:hidden;background:#12161b;border-right:1px solid var(--line);color:#4e5967;text-align:right}
@@ -600,5 +612,6 @@ setSource("; new AI program\nif do_attack goto attack\nexit\n\nattack:\nmove hTo
 $("drop").textContent = "";
 explain(0, 0);
 </script>
+<script src="ai_panels.js"></script>
 </body>
 </html>
