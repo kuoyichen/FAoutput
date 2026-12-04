@@ -8,7 +8,8 @@ its texture is a grey bar with the hook at the end (_F18.PIC u 42..94, v 33..45)
 
 Here the block is a boxed object for f35_order: `F0 x86` (cmp word [_PLhook], 1; jne skip; push part; push
 do_start_interp; ret; skip: push end; push do_start_interp; ret), the part = `82` vertices + 2 faces + `00 00`,
-end = `00 00`.  The texture is copied from _F18.PIC into a free area of the PIC.
+end = `00 00`.  F35C_6: no texture (FA never showed the textured quads here): two crossed solid red quads (x = 0
+plane and a cross-quad x -1..1) so it shows from the side and from behind.
 
 Usage: imported by f35a.py (add_hook(d, pic) -> (new file, {('call', block address): box (x, fwd, up)})).
 """
@@ -28,20 +29,22 @@ HOOK_SLOT = 480                       # 4 vertex slots in the boxed objects' scr
 PIVOT = (-21, -14)                    # (fwd, up)
 # quad (fwd, up) like F18.SH's: 1 wide at the pivot, 2 wide at the hook point
 QUAD = [(0, 0), (-1, 0), (-7, -9), (-5, -9)]
+# F35C_6 (Kuoyi 2026-12-04): the F18-textured quads never showed in FA (F35C_4/_5: invisible, a 3x test only
+# flickered), while the plain red test quads of F35C_4D1 did: "I like the red hook, make it that way, no texture".
+# So the two crossed quads are solid colour HOOK_COL, lit, no texture.
+HOOK_COL = 161                        # red (palette 161 = 61, 3, 3)
 HOOK_X = 0
 CROSS_W = 1                           # crossing quad: x -1 .. 1
 CROSS_TIP = (-6, -9)                  # its centre line pivot -> hook point (fwd, up)
-F18_TEX = (40, 32, 96, 48)            # _F18.PIC area copied (u0, v0, u1, v1)
-F18_UV = [(42, 33), (46, 45), (94, 45), (94, 33)]   # F18's corner UVs (same corner order as QUAD)
 
 
 def _face(P, idx, uv, nrm):
-    """colour-0 textured face: flags 0x64C = u16 index (0x400), byte plane point (0x200), normal (0x40), uv (0x04)"""
-    fl = 0x64C
-    b = b'\xFC' + struct.pack('<HH', fl, 0) + struct.pack('<hhh', *nrm)
+    """solid face: flags 0x661 = u16 index (0x400), byte plane point (0x200), normal (0x40), lit (0x20)"""
+    fl, col = 0x661, HOOK_COL                             # u16 index, byte plane point, normal, lit
+    b = b'\xFC' + struct.pack('<HH', fl, col) + struct.pack('<hhh', *nrm)
     x, f, u = P[0]
     b += struct.pack('<bbb', x, u, f) + bytes([len(P)]) + b''.join(struct.pack('<H', i) for i in idx)
-    return b + b''.join(struct.pack('<HH', *t) for t in uv)
+    return b
 
 
 def add_hook(d, pb):
@@ -54,28 +57,22 @@ def add_hook(d, pb):
     tail = bytes(c).find(SIG)
     T = thunks(bytes(d))
     hook_t, interp_t = T['_PLhook'], T['do_start_interp']
-    # texture: the F18 hook bar into a free area of this PIC
-    u0, v0, u1, v1 = F18_TEX
-    (fu, fv), = f35a.free_areas(c, pb, [(u1 - u0, v1 - v0)])
-    G = f35a.pic_rows(bytearray(open(os.path.join(HERE, '..', '..', '..', 'PIC', '_F18.PIC'), 'rb').read()))
-    Tm = f35a.pic_rows(pb)
-    Tm[fv:fv + v1 - v0, fu:fu + u1 - u0] = G[v0:v1, u0:u1]
-    f35a.write_pic(pb, Tm)
-    uv = [(u - u0 + fu, v - v0 + fv) for u, v in F18_UV]
+    uv = None
     # geometry (x, fwd, up)
-    P = [(HOOK_X, PIVOT[0] + df, PIVOT[1] + du) for df, du in QUAD]
+    K = int(os.environ.get('F35_HOOK_SCALE', '1'))          # debug: a bigger hook
+    P = [(HOOK_X, PIVOT[0] + K * df, PIVOT[1] + K * du) for df, du in QUAD]
     idx = [HOOK_SLOT + k for k in range(4)]
     # F35C_4 (Kuoyi on F35C_3: "the hook does not show"): the x = 0 quad is edge-on from the chase view behind,
-    # so a second textured quad crosses it (width along x, CROSS_W), the same bar seen from behind / above
-    (f0, u0_), (f1, u1_) = PIVOT, (PIVOT[0] + CROSS_TIP[0], PIVOT[1] + CROSS_TIP[1])
-    w = CROSS_W
+    # so a second quad crosses it (width along x, CROSS_W), the same bar seen from behind / above
+    (f0, u0_) = PIVOT; (f1, u1_) = (f0 + K * CROSS_TIP[0], u0_ + K * CROSS_TIP[1])
+    w = CROSS_W * K
     Q = [(w, f0, u0_), (-w, f0, u0_), (-w, f1, u1_), (w, f1, u1_)]
     dl = (f1 - f0, u1_ - u0_); ln = (dl[0] ** 2 + dl[1] ** 2) ** .5
     nq = (0, int(round(32767 * -dl[0] / ln)), int(round(32767 * dl[1] / ln)))   # (x, up, fwd), perpendicular to the bar
     idq = [HOOK_SLOT + 4 + k for k in range(4)]
     part = struct.pack('<BBHH', 0x82, 0, 8, HOOK_SLOT * 8) + b''.join(struct.pack('<hhh', *p) for p in P + Q)
-    part += _face(P, idx, uv, (32767, 0, 0)) + _face(P[::-1], idx[::-1], uv[::-1], (-32767, 0, 0))
-    part += _face(Q, idq, uv, nq) + _face(Q[::-1], idq[::-1], uv[::-1], tuple(-v for v in nq))
+    part += _face(P, idx, uv, (32767, 0, 0)) + _face(P[::-1], idx[::-1], uv, (-32767, 0, 0))
+    part += _face(Q, idq, uv, nq) + _face(Q[::-1], idq[::-1], uv, tuple(-v for v in nq))
     part += b'\x00\x00'
     # x86 (addresses filled below)
     x86 = lambda part_va, end_va: (b'\x66\x83\x3d' + struct.pack('<I', va + hook_t) + b'\x01' + b'\x75\x0b'
@@ -88,7 +85,7 @@ def add_hook(d, pb):
     L = part_at + len(part)
     L += L % 2
     hook_t += L; interp_t += L
-    blk = b'\xf0\x00' + x86(va + tail + part_at, va + tail + end) + b'\x00\x00' + part
+    blk = b'\xf0\x00' + (lambda b: b.replace(b'\x01\x75\x0b', b'\x01\x90\x90', 1) if os.environ.get('F35_HOOK_ALWAYS') else b)(x86(va + tail + part_at, va + tail + end)) + b'\x00\x00' + part
     blk += b'\x00' * (L - len(blk))
     # relocs: the five dwords (cmp operand, part, interp, end, interp)
     rel = [5, 13, 18, 24, 29]
@@ -98,5 +95,5 @@ def add_hook(d, pb):
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk), rel)
     lo = (HOOK_X - CROSS_W - 0.5, min(p[1] for p in P + Q) - 0.5, min(p[2] for p in P + Q) - 0.5)
     hi = (HOOK_X + CROSS_W + 0.5, max(p[1] for p in P + Q) + 0.5, max(p[2] for p in P + Q) + 0.5)
-    print(f'hook: {L} bytes at {tail:#x}, texture at u {fu} v {fv}')
+    print(f'hook: {L} bytes at {tail:#x}')
     return out, {('call', tail): (lo, hi)}
