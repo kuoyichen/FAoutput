@@ -200,6 +200,10 @@ KUOYI20 = {(30, 11, -6): (30, 7, -6), (52, -5, -6): (52, -9, -6), (55, -7, -6): 
            (-16, -68, 19): (-17, -70, 23)}
 # F35A_40 (Kuoyi: "lower the fin tips by 6 units"): fin tips straight down, up 23 -> 17
 FIN_TOP = 17
+FIN_POLY = None       # F35C: fin texture outline (fwd, up), set by f35c.py with FIN_F
+STAB_TIP = None       # F35C: tailplane tip ((x, fwd LE), (x, fwd TE)) for the plan-view texture lines
+ORDER_EPS = 0.5       # F35A_49 painter-tree occlusion tolerance (F35C_2: 0.8)
+C_MAP = {}            # F35C: final main-LOD point (x, fwd, up) -> new, after everything else (fins, tailplanes)
 for _k, _v in list(KUOYI20.items()):
     if _v[2] == 23: KUOYI20[_k] = (_v[0], _v[1], FIN_TOP)
 HUMP12.update({(14, -6, 47): (17, -6, 47), (-13, -6, 47): (-15, -6, 47)})     # F35A_18 root front = moved lip corner
@@ -242,10 +246,72 @@ CHEEK += [([(-15, 47, -6), (-16, 47, -6), (-16, 47, -12), (-9, 48, -12)], 155, (
 # F35A_30 (Kuoyi): cheek cancelled, back to the original outer wall; CHEEK kept here, not used
 
 
+# F35A_48 (Kuoyi: "compare with the F-35A top view: the intake position, and the body side curve in front of the
+# intakes is missing"; overlay of F35A_47 on his plan view): the forebody side (|x| 5..6) stays straight from fwd 75
+# back to the intakes, the reference widens it to ~8 by fwd 55; the intake lips sit 2 further forward and out
+# (reference lip apex fwd 55.5, x 14.5).  (x, fwd) offsets on the final main-LOD points
+FORE_W = {66: 1, 64: 1, 63: 1, 58: 2, 56: 2, 55: 2}        # fwd -> outward offset of the side points
+# F35A_49 (Kuoyi: the F-35A 3-view is the reference; "align the intake inner edge too, mind see-through"): lip apex
+# (15, 48.5) in the 3-view (F35A_48 had it at 56 after the other plan view), the inner edge runs from the lip back
+# to the body side at (10.5, 44): the intake's top-inner corners move out and back onto that edge
+LIP48 = {(12, 54, -3): (15, 49, -3), (-11, 54, -3): (-14, 49, -3),
+         (6, 50, 1): (9, 48, 1), (6, 47, 2): (10, 45, 2), (-5, 50, 2): (-8, 48, 2), (-5, 47, 3): (-9, 45, 3)}
+A48 = True
+# F35A_49: the right side's widened bottom point (8, 58, -12) stands out of the belly face (6, 50, -13) .. (7, 66, -11):
+# close that sliver (see-through from below-front right)
+HOLES48 = [([(6, 50, -13), (8, 58, -12), (7, 66, -11)], 155, (1, 0, -1))]
+
+
+# F35A_49 fins after the 3-view (side: root LE fwd -22, TE -47 at the body, tip chord -42..-56.5; front: tip x ~21):
+# Kuoyi's fin height (tip up 17, F35A_40) kept, the tip chord is the 3-view's at that height (-39..-55), tip x 21 (front view ~22: 28 deg cant).
+# A canted fin can only sit on a straight crease with the faces on each side wholly inboard / outboard of its plane
+# (else the painter's tree has no order for them): the root runs at x 11 / -10, up -2, fwd -20 .. -46 on the back's
+# shoulder crease (raised from -4 / -5 to -2 at fwd -26 / -37, CREASE49) and the boom ridge behind it.
+# Old final points -> new (x, fwd, up); the left side 1 inboard as the rest of the body
+FIN49 = {(12, -38, -2): (11, -20, -2), (12, -58, -2): (11, -46, -2), (19, -62, 17): (21, -39, 17), (19, -70, 17): (21, -55, 17),
+         (-10, -38, -2): (-10, -20, -2), (-10, -58, -2): (-10, -46, -2), (-17, -62, 17): (-20, -39, 17),
+         (-17, -70, 17): (-20, -55, 17)}
+CREASE49 = {(11, -4, -26): (11, -2, -26), (11, -5, -37): (11, -2, -37),       # back rows, (x, up, fwd)
+            (-10, -4, -26): (-10, -2, -26), (-10, -5, -37): (-10, -2, -37)}
+# the left boom fairing's apex was 1 higher than the right's (11, -2, -38): level with the left fin root
+APEX49 = {(-10, -38, -1): (-10, -38, -2)}
+# F35A_49 nozzle: the 3-view's exit is at fwd ~-50 (top view -50.5, side -49): the exit ring (|x| <= 5 at fwd -57)
+# moves up to -50, the front ring (deck end -49, belly end -41) stays
+NOZ49 = -50
+
+
+def fore48(x, fwd, up):
+    if not A48: return x, fwd, up
+    p = _fore48(x, fwd, up); p = SH49.get(p, p)
+    return C_MAP.get(p, p)
+
+
+# F35A_50 (Kuoyi on _49: "top and side are great, but the front outline is wrong, the canopy does not stand up and is
+# not in the right place"): in the 3-view front the canopy is a narrow bubble (up 7 at the centre, 5.6 at 3.5 out,
+# 2.5 at 6 out) on low shoulders (1.3 at 8 out, 0.3 at 10 out); the model's forebody fell in one straight slope from
+# the canopy rail (+-3.5, up 6) to the intake tops / forebody sides (+-8..10, up 2..3).  Those outer points go down 2.
+SH49 = {(8, 55, 3): (8, 55, 1), (8, 55, 2): (8, 55, 0), (9, 48, 1): (9, 48, -1), (10, 45, 2): (10, 45, 0),
+        (-7, 55, 3): (-7, 55, 1), (-8, 48, 2): (-8, 48, 0), (-9, 45, 3): (-9, 45, 1)}
+# and the canopy rail (+-3.5, up 6, fwd 45 / 54) and the glass's lower corners (fwd 62, up 5) become a sill at
+# +-5.5, up 3 (the 3-view's glass reaches +-4.6 down to ~up 1): the bubble's sides run steeply from its top
+# (up 7, x -2..3) to the sill, then the shoulders fall gently to the sides
+SH49.update({(4, 45, 6): (6, 45, 3), (4, 54, 6): (6, 54, 3), (-2, 45, 6): (-5, 45, 3), (-3, 54, 6): (-5, 54, 3),
+             (4, 62, 5): (5, 62, 3), (-3, 62, 5): (-4, 62, 3)})
+
+
+def _fore48(x, fwd, up):
+    if (x, fwd, up) in LIP48: return LIP48[(x, fwd, up)]
+    if (x, fwd, up) in FIN49: return FIN49[(x, fwd, up)]
+    if (x, fwd, up) in APEX49: return APEX49[(x, fwd, up)]
+    if fwd == -57 and abs(x) <= 5: return x, NOZ49, up
+    if 5 <= abs(x) <= 6 and fwd in FORE_W: x += FORE_W[fwd] * (1 if x > 0 else -1)
+    return x, fwd, up
+
+
 def main_override(x, fwd, up):
     for D in (KUOYI10, KUOYI12, KUOYI18, KUOYI20, NOZ24):
         if (x, fwd, up) in D: x, fwd, up = D[(x, fwd, up)]
-    return x, fwd, up
+    return fore48(x, fwd, up)
 
 
 def warp_buf(c, o):
@@ -254,7 +320,7 @@ def warp_buf(c, o):
         r = warp_v(*v)
         nx, nu = r[0], r[1]; nf = r[2] if len(r) > 2 else v[1]
         if o == MAIN: nx, nf, nu = main_override(nx, nf, nu)
-        if WMAP is not None: nx, nf = WMAP(nx, nf)
+        if WMAP is not None and nu <= 2: nx, nf = WMAP(nx, nf)     # F35C: not the fins
         if (nx, nu, nf) != (v[0], v[2], v[1]): v[0], v[2], v[1] = nx, nu, nf; moved.add(i)
     put_vbuf(c, o, V)
     return moved
@@ -413,7 +479,7 @@ def poly_dir(P):
 TEX_S = 1.5                          # pixels per SH unit
 TEX_X, TEX_F = (-57, 57), (-70, 50)  # x and fwd range covered (F35A_9: the whole wing; F35A_19: + tailplanes)
 TEX_CX = 0.5                         # body centre of the plan pattern
-FIN_U0, FIN_F, FIN_UP, FIN_S = 176, (-71, -36), (-3, 24), 2.0   # fin side-view texture (u, fwd range, up range, px/unit)
+FIN_U0, FIN_F, FIN_UP, FIN_S = 176, (-56, -18), (-3, 24), 2.0   # F35A_49: fins moved forward (was (-71, -36), (-3, 24))
 EDGE_PX = 159                        # near-black edge lines
 TEX_U0 = 0
 BODY_PX, LINE_PX, DARK_PX = 156, 157, 158
@@ -494,7 +560,7 @@ def face_hook0(F):
     nx, nu, nf = F['nrm']
     if max(fs) <= -40 and all(u == -6 for u in us) and min(abs(x) for x in xs) >= 12 and nu > 0.9 * 32767:
         return dict(F, fl=(F['fl'] | 4) & ~0x100, uv=[tex_uv(x, f) for x, f, u in P])
-    if max(fs) <= -36 and max(us) >= 15 and abs(nx) > 0.8 * 32767:
+    if max(fs) <= -15 and max(us) >= 15 and abs(nx) > 0.8 * 32767:
         return dict(F, fl=(F['fl'] | 4) & ~0x100, uv=[fin_uv(f, u) for x, f, u in P])
     return F
 
@@ -623,9 +689,10 @@ def back_texture(pb):
             ln(inset(e, s_ * 1.0), EDGE_PX, 2); ln(inset(e, s_ * 3.5), LINE_PX)
         ln(m(tip), EDGE_PX, 2)                                                       # tip
         # tailplanes (plan view)
-        tl = [(13, -41), (38, -50)]; tt = [(38, -62), (13.5, -67.5)]
+        (sxl, sfl), (sxt, sft) = STAB_TIP or ((38, -50), (38, -62))                # F35C: bigger tailplanes
+        tl = [(13, -41), (sxl, sfl)]; tt = [(sxt, sft), (13.5, -67.5)]
         ln(inset(m(tl), sx * 1.0), EDGE_PX, 2); ln(inset(m(tt), sx * 1.0), EDGE_PX, 2)
-        ln(inset(m(tl), sx * 3.0), LINE_PX); ln(m([(38, -50), (38, -62)]), EDGE_PX, 2)
+        ln(inset(m(tl), sx * 3.0), LINE_PX); ln(m([(sxl, sfl), (sxt, sft)]), EDGE_PX, 2)
         # hexagon access panels: two columns of four on the aft deck, a pentagon on each LERX, one on each root
         for fc in (-8, -14.5, -21, -27.5): hexa(sx * 7.5, fc, 3.6, 3.0)
         ln(m([(16, 35), (18, 33), (18, 30.5), (14, 30.5), (14, 33), (16, 35)]))
@@ -638,11 +705,25 @@ def back_texture(pb):
     ln([(-6, -37), (6, -37)]); ln([(-5, -46), (5, -46)])
     # fins: side view (fwd, up) beside the plan view, shared by both fins
     def FP(f, u): return (FIN_U0 - TEX_U0 + (f - FIN_F[0]) * FIN_S, (FIN_UP[1] - u) * FIN_S)
-    t = FIN_TOP; fin = [(-38, -2), (-62, t), (-70, t), (-58, -2)]
-    dr.polygon([FP(*q) for q in fin], fill=BODY_PX)
+    t = FIN_TOP
     def fl(pts, k, wd=1): dr.line([FP(*q) for q in pts], fill=k, width=wd)
-    fl([(-39.2, -1), (-62.4, t - 1.2)], EDGE_PX, 2); fl([(-62.2, t - 1.2), (-69, t - 1.2)], EDGE_PX, 2)
-    fl([(-69.2, t - 1), (-58.8, -1)], EDGE_PX, 2); fl([(-42, -1), (-62.5, t - 3.7)], LINE_PX)
+    if FIN_POLY:    # F35C: fin outline (fwd, up) root LE, tip LE, tip TE, root TE; edge band 1.2 inside, a panel line
+        fin = FIN_POLY; cf = sum(q[0] for q in fin) / 4; cu = sum(q[1] for q in fin) / 4
+        dr.polygon([FP(*q) for q in fin], fill=BODY_PX)
+        def ins(q, d): L = ((q[0] - cf) ** 2 + (q[1] - cu) ** 2) ** 0.5; return (q[0] - (q[0] - cf) * d / L, q[1] - (q[1] - cu) * d / L)
+        e = [ins(q, 1.6) for q in fin]
+        fl(e[:3] + [e[3]], EDGE_PX, 2)
+        fl([ins(fin[0], 4.5), ins(fin[1], 4.5)], LINE_PX)
+    elif A48:     # F35A_49 fin (root -19 / -46 at up -6 / -4, tip -39 .. -55 at t): edge band inside LE / tip / TE
+        fin = [(-20, -2), (-39, t), (-55, t), (-46, -2)]
+        dr.polygon([FP(*q) for q in fin], fill=BODY_PX)
+        fl([(-21.2, -1), (-39.6, t - 1.2)], EDGE_PX, 2); fl([(-39.4, t - 1.2), (-54, t - 1.2)], EDGE_PX, 2)
+        fl([(-54.2, t - 1), (-45.6, -1)], EDGE_PX, 2); fl([(-24, -1), (-40.5, t - 3.7)], LINE_PX)
+    else:
+        fin = [(-38, -2), (-62, t), (-70, t), (-58, -2)]
+        dr.polygon([FP(*q) for q in fin], fill=BODY_PX)
+        fl([(-39.2, -1), (-62.4, t - 1.2)], EDGE_PX, 2); fl([(-62.2, t - 1.2), (-69, t - 1.2)], EDGE_PX, 2)
+        fl([(-69.2, t - 1), (-58.8, -1)], EDGE_PX, 2); fl([(-42, -1), (-62.5, t - 3.7)], LINE_PX)
     A = np.full((H, w), 255, np.uint8); A[:, TEX_U0:TEX_U0 + W] = np.array(im)
     write_pic(pb, np.vstack([T, A]))
     print(f'back texture: {W}x{H} px at u {TEX_U0}, v {TEX_V0}; PIC {w}x{h + H}')
@@ -687,6 +768,7 @@ def add_hump(d, orig, textured=False):
         for p in (L, R):
             if p in posN and p not in share: share[p] = posN[p]
         G.append(back_row(L, R, f))
+        if A48: G[-1] = [CREASE49.get(q, q) for q in G[-1]]
     polys = []
     def stitch(A, B):
         """triangles between two rows of different length (by x)"""
@@ -1050,6 +1132,7 @@ def add_gear(d, pb):
 
 CTL = True      # F35A_46: moving stabilators + ailerons (f35_ctl.py)
 HOOK = False    # F35C: tailhook (f35_hook.py)
+FOLD = False    # F35C: parked wing fold (f35_fold.py; the ailerons and the hp8 stores ride the outer panels)
 TEXNAME = None  # F35C: texture file name in the E2 op (b'_f35c.PIC'), None = keep _f35a.PIC
 
 
@@ -1133,12 +1216,13 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
 
     # 3d2. the sliver above it (x = 6, fwd 47..55, a 4-index face with a doubled corner) becomes the quad that also
     #      covers the small open triangle (6,47,2) (6,50,1) (6,55,2); flat grey in place, 38 jump over the rest
-    want = {(6, 55, 3), (6, 55, 2), (6, 47, 2)}
+    F48 = lambda p: fore48(*p)                                          # F35A_48 forebody offsets
+    want = {F48(p) for p in ((6, 55, 3), (6, 55, 2), (6, 47, 2))}
     f = next(f for f in faces if c[f['o']] == 0xFC and {tuple(MV[i]) for i in f['idx']} == want and len(f['idx']) == 4)
     F = parse_face(c, f['o']); o = f['o']
     at = {tuple(MV[i]): i for i in F['idx']}
-    at[(6, 50, 1)] = next(i for i, v in MV.items() if tuple(v) == (6, 50, 1))
-    ring = [(6, 47, 2), (6, 50, 1), (6, 55, 2), (6, 55, 3)]
+    at[F48((6, 50, 1))] = next(i for i, v in MV.items() if tuple(v) == F48((6, 50, 1)))
+    ring = [F48(p) for p in ((6, 47, 2), (6, 50, 1), (6, 55, 2), (6, 55, 3))]
     if normal_point(ring, 0x200)[0][0] < 0: ring = ring[::-1]          # faces +x (outboard)
     b = face_rec([(p[0], p[2], p[1]) for p in ring], [at[p] for p in ring], GREY)
     b += b'\x38' + struct.pack('<h', F['end'] - (o + len(b) + 3))
@@ -1159,7 +1243,8 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
     #     quad and FA drew it as colour noise, so F35A_7 keeps the original face and adds a plain grey triangle next
     #     to it (called block at the face, same place in the drawing order).
     out = bytearray(d[:code['ro']]) + c + d[code['ro'] + len(c):]     # keep the in-place edits above
-    for want, tri in (({(6, 50, -13), (6, 56, 0), (6, 58, -12)}, [(6, 50, -13), (6, 50, 1), (6, 56, 0)]),):
+    for want, tri in (({F48(p) for p in ((6, 50, -13), (6, 56, 0), (6, 58, -12))},
+                       [F48(p) for p in ((6, 50, -13), (6, 50, 1), (6, 56, 0))]),):
         pe, secs, code, c = code_of(out); MV = vbuf(c, MAIN)
         f = next(f for f in main_faces(c) if c[f['o']] == 0xFC and {tuple(MV[i]) for i in f['idx']} == want)
         at = {p: next(i for i, v in MV.items() if tuple(v) == p) for p in tri}
@@ -1207,6 +1292,7 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         pe, secs, code, c = code_of(out)
         # F35A_7: flame starts at the new nozzle exit (fwd -57, radius ~4), same 52 ft length
         BA.NOZ, BA.TAIL = NOZ_EXIT, NOZ_EXIT - 52
+        if A48: BA.NOZ, BA.TAIL = NOZ49, NOZ49 - 52
         # F35A_19 (Kuoyi: "the flame must be as big as the engine now"): exit ring x -4..5, up -8..2, and the flame
         # texture is opaque over ~3/4 of its width at the nozzle end, so the sheets are 13-14 wide
         BA.FX0, BA.FX1, BA.FU0, BA.FU1, BA.FX, BA.FUP = -6, 7, -10, 4, 1, -3
@@ -1223,6 +1309,9 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         if CTL:
             import f35_ctl as CT
             repl, surf = CT.plan(tree_faces(out))
+            if FOLD:
+                import f35_fold as FD, f35_stores as ST_
+                CT.NESTED, ST_.NESTED = FD.nested()
             out, ctl_boxes = CT.add_ctl(out, surf)
             ctl_h = CT.hook(repl)
         # 8b. F35A_23: underwing pylons and stores (Kuoyi's ASTOVL.PT stations 6..8), sorted with the tree below
@@ -1232,6 +1321,15 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
             import f35_hook as HK
             out, hook_boxes = HK.add_hook(out, pic)
             store_boxes.update(hook_boxes)
+        if FOLD:                                    # 8d. F35C: outer wing panels (f35_fold.py), after the blocks they call
+            def _flat(h, G):
+                return [r for g in (G if isinstance(G, list) else [G]) if g is not None
+                        for r in (lambda q: q if isinstance(q, list) else [q])(h(g))]
+            ff = _flat(ctl_h, tree_faces(out))
+            frepl, panel = FD.plan(ff)
+            out, fold_at = FD.add_fold(out, panel, {sd: CT.AT['A' + sd] for sd in 'RL'},
+                                       {sd: ST.AT[sd + '8'] for sd in 'RL'})
+            fold_h = FD.hook(frepl)
         # 9. F35A_14: a fresh painter tree for the whole main LOD (the Yak tree no longer fits the shape)
         import f35_order as FO
         pe, secs, code, c = code_of(out)
@@ -1249,13 +1347,20 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         for (s_, e_), o in zip(FO.FLAP_UNITS, (0x3D1D, 0x3CC8, 0x3DE0, 0x3D8B)):
             boxes[('unit', s_)] = FLAP_BOX[o]
         FO.FACE_HOOK = face_hook if pic is not None else None
-        FO.EXTRA_FACES = [(pts, col, 0x661, hint) for pts, col, hint in HOLES24]
+        # F35A_49: the moved intake corners put the left mouth in a 400-face cycle; with the occlusion tolerance at
+        # 0.5 (was 1.5) the tree no longer draws it over the right forebody (checker view 25: 207 -> 0 px)
+        if A48 and 'F35_EPS' not in os.environ: FO.bsp.EPS = ORDER_EPS
+        FO.EXTRA_FACES = [(pts, col, 0x661, hint) for pts, col, hint in [([APEX49.get(q, q) if A48 else q for q in P_], c_, h_) for P_, c_, h_ in HOLES24] + (HOLES48 if A48 else [])]
         boxes.update(store_boxes)
         extra = list(store_boxes)
         if CTL:
             FO.FACE_HOOK = lambda F: (lambda G: [H for g in (G if isinstance(G, list) else [G]) if g is not None
                                                 for H in (lambda r: r if isinstance(r, list) else [r])(ctl_h(g))])(face_hook(F))
             boxes.update(ctl_boxes); extra += list(ctl_boxes)
+        if FOLD:
+            _h1 = FO.FACE_HOOK
+            FO.FACE_HOOK = lambda F: _flat(fold_h, _h1(F))
+            FO.WRAP = FD.wrap(fold_at)
         out = FO.add_order(out, boxes, code_of, extra=extra)
         lighten_slopes(pic, FO.DEBUG['els'])
     # F35A_19 (Kuoyi: "the wingtips must pull white lines"): the CE header's two vapour-trail points (int32 x, up,

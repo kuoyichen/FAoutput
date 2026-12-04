@@ -34,6 +34,8 @@ PT = {6: (25, -14, -15), 7: (39, -12, -1), 8: (51, -10, -9)}
 DEF = {6: AAM, 7: LGB, 8: AIM9}                        # hp6 AGM-158: drawn as AIM-120 (no HARM shape)
 ATT = {st: (x, round(u + S.top_of(DEF[st])), f) for st, (x, u, f) in PT.items()}
 ATT[6] = (25, ATT[7][1], -15)   # F35A_26 (Kuoyi: "inner pylon too long, too near the ground"): as short as the middle one
+NESTED = {}        # F35C fold: {slot: (x, up, fwd) of the parent frame}: that slot is called from the wing-fold panel
+AT = {}            # {slot: (pylon stub, store stub)} (set by add_stores)
 TANK_FWD = 10                      # F35A_26 (Kuoyi: "hang the tank further forward"): tank 10 ahead of the slot point
 mx = lambda p: (-p[0],) + tuple(p[1:])
 SLOTS = {'R6': (6, 2, ATT[6]), 'L6': (6, 1, mx(ATT[6])), 'R7': (7, 2, ATT[7]), 'L7': (7, 1, mx(ATT[7])),
@@ -92,6 +94,7 @@ def add_stores(d, log=print):
     L = p - tail
     blk = bytearray()
     for s, (st, rank, ps) in SLOTS.items():
+        if s in NESTED: ps = tuple(a - b for a, b in zip(ps, NESTED[s]))
         o = at['S' + s]; assert len(blk) == o - tail
         blk += b'\xf0\x00\x68' + struct.pack('<I', st | rank << 8 | DEF[st] << 16) + b'\xe8' + struct.pack('<i', at['SUB'] - (o + 12))
         for kd in range(NK):
@@ -116,8 +119,10 @@ def add_stores(d, log=print):
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk), [at['SUB'] - tail + rel])
     # boxes (x, fwd, up): a store = every kind that can hang there; a pylon = its slab
     boxes = {}
+    AT.clear(); AT.update({s: (at['P' + s], at['S' + s]) for s in NESTED})
     bx = lambda P: (tuple(min(q[j] for q in P) for j in range(3)), tuple(max(q[j] for q in P) for j in range(3)))
     for s, (st, rank, ps) in SLOTS.items():
+        if s in NESTED: continue
         boxes[('call', at['S' + s])] = bx([(ps[0] + x, ps[2] + f + (TANK_FWD if k == TANK else 0), ps[1] + u)
                                            for k, (V, F) in SH.items() for x, f, u in V])
         boxes[('call', at['P' + s])] = bx([(ps[0] + x, f, ps[1] + u) for x, f, u in PYLONS[st][0]])

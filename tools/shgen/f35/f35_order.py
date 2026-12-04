@@ -35,6 +35,8 @@ bsp.EPS = float(os.environ.get('F35_EPS', '1.5'))
 COPLANAR = 0.3
 DECAL_ON = {}
 FACE_HOOK = None      # F -> F (changed) or None (dropped), applied to the collected faces
+WRAP = []             # F35C wing fold: [(normal (x, fwd, up), point (x, fwd, up), ('call', block))]: the tree is wrapped
+                      # in a plane node per entry (eye on the normal's side: tree, then the object; else the other way)
 EXTRA_FACES = []      # F35A_24: hole fillers [(points (x, fwd, up), colour, flags, outward hint (x, fwd, up))]
 MINC = int(os.environ.get('F35_MINC', '0'))       # cycles smaller than this are not split
 NOCUT = os.environ.get('F35_NOCUT', '1') == '1'     # faces are never cut: a straddling face goes whole to its larger side
@@ -362,6 +364,8 @@ def add_order(d, boxes, code_of, log=print, extra=()):
     keep = [(e, e + 2) for s, e in FLAP_UNITS] + [(GEAR_END, GEAR_END + 2), (model, model + 12)]
     holes = [(a, b) for a, b in dead_spans(c, model, GEAR_LEGS + FLAP_UNITS, keep) if b - a >= 8] if PACK else []
     calls += [k for k in extra if k not in calls]
+    wrapped = [w[2] for w in WRAP]
+    calls += [k for k in wrapped if k not in calls]
     if FACE_HOOK is not None:                   # a hook may also return a list (a face split in pieces)
         faces = [H for G in map(FACE_HOOK, faces) if G is not None for H in (G if isinstance(G, list) else [G])]
     # F35A_35: FA draws its wingtip vapour trails (from the CE header points) at SH op `D0 00 side 00` (handler
@@ -429,6 +433,7 @@ def add_order(d, boxes, code_of, log=print, extra=()):
         els.append(f)
     objs = []
     for kind, a in calls:
+        if (kind, a) in wrapped: continue
         lo, hi = boxes[(kind, a)]
         objs.append(Obj((kind, a), lo, hi, None))
     DECAL_ON.clear()
@@ -443,6 +448,9 @@ def add_order(d, boxes, code_of, log=print, extra=()):
     log(f'order: {len(DECAL_ON)} decals on {sum(len(v) for v in DECAL_ON.values())} faces')
     B = DeepOrder(V, add_vertex)
     tree = B.build(els, objs)
+    for n, p, key in WRAP:
+        n = np.array(n, float); n /= np.linalg.norm(n)
+        tree = ('node', n, None, tree, ('list', [Obj(key, (0, 0, 0), (0, 0, 0), None)]), [], [], np.array(p, float))
     global DEBUG
     DEBUG = dict(els=els, objs=objs, tree=tree, V=V)
     log(f'order: {B.splits} splits, {len(newv)} new vertex slots (last {max(newv) if newv else None})')
@@ -486,9 +494,9 @@ def add_order(d, boxes, code_of, log=print, extra=()):
             for e in t[1]: emit_el(e)
             return
         if t[0] == 'leaf': return
-        _, n, d, At, Bt, coF, coB = t
+        _, n, d, At, Bt, coF, coB = t[:7]
         # a point on the plane: a vertex of a face lying on it, else n*d rounded
-        pp = None
+        pp = t[7] if len(t) > 7 else None
         for f in coF + coB:
             pp = V[f.ids[0]]; break
         if pp is None: pp = np.array(n) * d
