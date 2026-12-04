@@ -1030,6 +1030,10 @@ function curMesh(noAB){ return getMesh(P.s, { lo: P.mode === "fly" ? loKey() : "
 const parkTarget = () => P.mode === "fly" && P.onGround && P.gear && Math.abs(P.speed) < 1 && !(P.thr > 0.9) ? 1 : 0;
 function stepPark(dt){ const t = parkTarget(), p = P.park || 0; P.park = t > p ? Math.min(t, p + dt / 4) : Math.max(t, p - dt / 3); }
 function gearH(){ return Math.max(0, -getMesh(P.s, { gear: P.gear, flaps: P.gear }).lo[2]); }
+// forgiving landings: touchdown limits (ft/s sink, radians) and wheel friction after touchdown (ft/s² of braking)
+const LAND = { sink: 50, roll: 0.6, pitchLo: -0.25, pitchHi: 0.7, slope: 30, roll0: 7, idle: 0.3, brake: 32 };
+// extra wheel friction on the ground: rolling resistance when the throttle is near idle (so a landed jet slows by itself) plus a strong wheel brake
+const wheelFric = speed => (P.thr < LAND.idle ? LAND.roll0 * (1 - P.thr / LAND.idle) + 2 * Math.min(1, speed / 150) : 0) + (P.brake ? LAND.brake : 0);
 function crash(why){ P.crashed = true; P.speed = 0; P.boom = performance.now(); boom(P.pos, Math.max(150, (P.s ? curMesh(true).radius : 50) * 2.5)); $("msg").textContent = why + "\n" + L("Restarting in 5 s…", "5 秒後自動重來…"); }
 
 function stepFly(dt){
@@ -1039,7 +1043,7 @@ function stepFly(dt){
   const drag = AC.drag + (P.gear ? 3.5e-5 : 0) + (P.brake ? 2.2e-5 : 0);
   if (P.onGround){
     const g = groundAt(P.pos[0], P.pos[1]);
-    let acc = thrust - drag * P.speed * P.speed - 1.2 - (P.brake ? 18 : 0) * Math.sign(P.speed);
+    let acc = thrust - drag * P.speed * P.speed - 1.2 - wheelFric(P.speed) * Math.sign(P.speed);
     if (g.kind === "deck" && P.thr > 0.95 && P.speed < 260 && P.cat < 3){ acc += 70; P.cat += dt; }
     P.speed = Math.max(0, P.speed + acc * dt);
     const steer = clamp(input.yaw + input.roll * 0.6, -1, 1);
@@ -1100,12 +1104,12 @@ function stepFly(dt){
   const g = groundAt(P.pos[0], P.pos[1]), hh = P.gear ? gearH() : Math.max(0, -getMesh(P.s, {}).lo[2]);
   if (P.pos[2] - hh <= g.h){
     const f = qRot(P.q, [0,1,0]), r = qRot(P.q, [1,0,0]), pitch = Math.asin(clamp(f[2], -1, 1)), roll = Math.asin(clamp(-r[2], -1, 1));
-    const flatOk = g.kind === "runway" || g.kind === "deck" || g.kind === "terrain" && Math.abs(terrainH(P.pos[0] + 60, P.pos[1]) - terrainH(P.pos[0] - 60, P.pos[1])) < 15 && Math.abs(terrainH(P.pos[0], P.pos[1] + 60) - terrainH(P.pos[0], P.pos[1] - 60)) < 15;
+    const flatOk = g.kind === "runway" || g.kind === "deck" || g.kind === "terrain" && Math.abs(terrainH(P.pos[0] + 60, P.pos[1]) - terrainH(P.pos[0] - 60, P.pos[1])) < LAND.slope && Math.abs(terrainH(P.pos[0], P.pos[1] + 60) - terrainH(P.pos[0], P.pos[1] - 60)) < LAND.slope;
     const deep = g.h - (P.pos[2] - hh);
     if (g.kind === "water") crash(L("Splash! You hit the sea.", "撲通！掉進海裡了。"));
     else if (!P.gear) crash(MS.on ? L("Crashed into the rocks!", "撞上岩壁了！") : L("Crashed: the gear was up.", "墜毀：起落架沒放下。"));
     else if (deep > 40) crash(L("Crashed into the side!", "撞上側面了！"));
-    else if (vel[2] < -32 || Math.abs(roll) > 0.4 || pitch < -0.12 || pitch > 0.55 || !flatOk) crash(vel[2] < -32 ? L("Crashed: touched down too hard.", "墜毀：落地太重。") : L("Crashed!", "墜毀！"));
+    else if (vel[2] < -LAND.sink || Math.abs(roll) > LAND.roll || pitch < LAND.pitchLo || pitch > LAND.pitchHi || !flatOk) crash(vel[2] < -LAND.sink ? L("Crashed: touched down too hard.", "墜毀：落地太重。") : L("Crashed!", "墜毀！"));
     else { P.onGround = true; P.hdg = Math.atan2(-f[0], f[1]); P.pitch = Math.max(0, pitch); P.speed = Math.hypot(vel[0], vel[1]); P.pos[2] = g.h + hh; P.vel = null;
       sub(L(`Touchdown at ${Math.round(-vel[2] * 60)} ft/min. Brake to stop.`, `落地，下降率 ${Math.round(-vel[2] * 60)} 呎/分。按煞車停下。`)); }
   }
@@ -1266,6 +1270,7 @@ function stepFlyFA(dt){
   FAFM.step(fm, s, inp, dt, P.pos[2]);
   if (P.onGround){
     if (g0.kind === "deck" && P.thr > 0.95 && s.V < 260 && P.cat < 3){ s.V += 70 * dt; P.cat += dt; }   // catapult
+    if (P.gear) s.V = Math.max(0, s.V - wheelFric(s.V) * dt);
     s.V = Math.max(0, s.V);
   }
   let v = FAFM.velocity(s);
@@ -1287,12 +1292,12 @@ function stepFlyFA(dt){
   P.pos = vadd(P.pos, vmul(v, dt));
   const g = groundAt(P.pos[0], P.pos[1]), hh = P.gear ? gearH() : Math.max(0, -getMesh(P.s, {}).lo[2]);
   if (P.pos[2] - hh <= g.h){
-    const flatOk = g.kind === "runway" || g.kind === "deck" || g.kind === "terrain" && Math.abs(terrainH(P.pos[0] + 60, P.pos[1]) - terrainH(P.pos[0] - 60, P.pos[1])) < 15 && Math.abs(terrainH(P.pos[0], P.pos[1] + 60) - terrainH(P.pos[0], P.pos[1] - 60)) < 15;
+    const flatOk = g.kind === "runway" || g.kind === "deck" || g.kind === "terrain" && Math.abs(terrainH(P.pos[0] + 60, P.pos[1]) - terrainH(P.pos[0] - 60, P.pos[1])) < LAND.slope && Math.abs(terrainH(P.pos[0], P.pos[1] + 60) - terrainH(P.pos[0], P.pos[1] - 60)) < LAND.slope;
     const deep = g.h - (P.pos[2] - hh), roll = s.phi * D2R, pitch = s.theta * D2R;
     if (g.kind === "water") crash(L("Splash! You hit the sea.", "撲通！掉進海裡了。"));
     else if (!P.gear) crash(MS.on ? L("Crashed into the rocks!", "撞上岩壁了！") : L("Crashed: the gear was up.", "墜毀：起落架沒放下。"));
     else if (deep > 40) crash(L("Crashed into the side!", "撞上側面了！"));
-    else if (v[2] < -32 || Math.abs(roll) > 0.4 || pitch < -0.12 || pitch > 0.55 || !flatOk) crash(v[2] < -32 ? L("Crashed: touched down too hard.", "墜毀：落地太重。") : L("Crashed!", "墜毀！"));
+    else if (v[2] < -LAND.sink || Math.abs(roll) > LAND.roll || pitch < LAND.pitchLo || pitch > LAND.pitchHi || !flatOk) crash(v[2] < -LAND.sink ? L("Crashed: touched down too hard.", "墜毀：落地太重。") : L("Crashed!", "墜毀！"));
     else { P.onGround = true; s.onGround = true; s.theta = Math.max(0, s.theta); s.phi = 0; s.p = 0; s.vz = 0; s.vy = 0; s.n = 1; P.pos[2] = g.h + hh; s.V = Math.hypot(v[0], v[1]);
       sub(L(`Touchdown at ${Math.round(-v[2] * 60)} ft/min. Brake to stop.`, `落地，下降率 ${Math.round(-v[2] * 60)} 呎/分。按煞車停下。`)); }
   }
