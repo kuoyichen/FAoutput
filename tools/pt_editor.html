@@ -49,6 +49,16 @@ legend{color:#ff8f70;font-weight:700;padding:0 6px}
 #drop{position:absolute;left:0;right:0;top:0;height:min(70vh,640px);display:none;place-items:center;background:#0b0f13d9;border:2px dashed var(--accent);border-radius:8px;color:var(--accent);font-weight:700;font-size:18px;z-index:5;text-align:center;padding:20px;pointer-events:none}
 #localBar{display:none;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px;padding:5px 8px;border:1px dashed var(--accent);border-radius:8px;font-size:12px}
 #localBar b{color:var(--accent)}
+#hbPanel{display:none;flex-wrap:wrap;gap:10px 18px;align-items:flex-start;margin-top:6px;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:8px;font-size:12px}
+#hbPanel.on{display:flex}
+#hbPanel .hcol{display:grid;gap:3px;min-width:190px}
+#hbPanel .sl label{display:flex;justify-content:space-between;gap:6px}
+#hbPanel .sl output{font:700 13px ui-monospace,Consolas,monospace}
+#hbPanel input[type=range]{width:100%;accent-color:var(--accent)}
+#hbPanel .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+#hbDims{font:11px/1.5 ui-monospace,Consolas,monospace}
+#hbDims div{display:flex;justify-content:space-between;gap:10px}
+#hbCfg{margin:0;font:11px/1.5 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:5px 8px;white-space:pre}
 #hpTable{width:100%;border-collapse:collapse;font-size:12px}
 #hpTable th{color:#ff8f70;text-align:left;font-weight:600;padding:2px 4px}
 #hpTable td{padding:2px 3px;border-top:1px solid var(--line)}
@@ -114,7 +124,23 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
           <label class="chk small"><input type="checkbox" id="showBaked"> Model's own stores</label>
           <label class="chk small"><input type="checkbox" id="gearDown" checked> Gear down</label>
           <label class="chk small"><input type="checkbox" id="wire"> Wireframe</label>
+          <label class="chk small" title="Show FA's bullet hit boxes (stock, realistic FA.EXE, FAex hitboxScale / playerHitboxScale)"><input type="checkbox" id="showHit"> Hit boxes</label>
           <span class="grp small">Attach <select id="attach"><option value="c">store centre</option><option value="t">store top</option></select></span>
+        </div>
+        <div id="hbPanel">
+          <div class="hcol">
+            <div class="sl"><label for="hbE"><span><span class="sw" style="background:#ffd54a"></span>hitboxScale</span><output id="hbEo">1.00</output></label><input type="range" id="hbE" min="0.1" max="3" step="0.05" value="1"></div>
+            <div class="sl"><label for="hbP"><span><span class="sw" style="background:#6fd3ff"></span>playerHitboxScale</span><output id="hbPo">1.00</output></label><input type="range" id="hbP" min="0.1" max="3" step="0.05" value="1"></div>
+          </div>
+          <div class="hcol">
+            <label class="chk small"><input type="checkbox" id="hbStock" checked><span class="sw" style="background:#ff5a5a"></span><span data-lang="en">Stock FA.EXE (+70)</span><span data-lang="zh">原版 FA.EXE（+70）</span></label>
+            <label class="chk small"><input type="checkbox" id="hbReal" checked><span class="sw" style="background:#5fd38a"></span><span data-lang="en">Realistic FA.EXE (+2)</span><span data-lang="zh">真實擊中框 FA.EXE（+2）</span></label>
+            <label class="chk small"><input type="checkbox" id="hbEnemy" checked><span class="sw" style="background:#ffd54a"></span><span data-lang="en">Other aircraft (hitboxScale)</span><span data-lang="zh">其他飛機（hitboxScale）</span></label>
+            <label class="chk small"><input type="checkbox" id="hbPlayer" checked><span class="sw" style="background:#6fd3ff"></span><span data-lang="en">Your aircraft (playerHitboxScale)</span><span data-lang="zh">你的飛機（playerHitboxScale）</span></label>
+            <label class="chk small"><input type="checkbox" id="hbFill" checked><span data-lang="en">Shade the boxes</span><span data-lang="zh">框加半透明</span></label>
+          </div>
+          <div class="hcol"><b class="small"><span data-lang="en">Box size (width × height × length)</span><span data-lang="zh">框的大小（寬 × 高 × 長）</span></b><div id="hbDims"></div></div>
+          <div class="hcol"><b class="small">FAex_Config.txt</b><pre id="hbCfg"></pre><a class="small" href="hitbox_scale.html" target="_blank"><span data-lang="en">About these boxes →</span><span data-lang="zh">關於這些框 →</span></a></div>
         </div>
         <div id="localBar"><span id="localTxt"></span><span style="flex:1"></span><button id="localClr" title="Forget the local files and show the GitHub copies again">✕ Use repo files</button></div>
         <div id="vhint">Drag empty space to orbit · scroll to zoom · click a store to select it, drag it to move (Shift = rotate) · arrow keys / PgUp PgDn nudge the selected store by 1 (Shift ×5)</div>
@@ -671,8 +697,9 @@ const VS = `attribute vec3 aP; attribute vec2 aUV; attribute vec3 aN; attribute 
 uniform mat4 uM; uniform float uZB; varying vec2 vUV; varying vec3 vN; varying vec2 vC;
 void main(){ vUV = aUV; vN = aN; vC = aC; gl_Position = uM * vec4(aP, 1.0); gl_Position.z -= uZB * gl_Position.w; }`;
 const FS = `precision mediump float; varying vec2 vUV; varying vec3 vN; varying vec2 vC;
-uniform sampler2D uPic; uniform sampler2D uPal; uniform vec2 uSize; uniform float uTex; uniform float uSel; uniform float uFlat;
+uniform sampler2D uPic; uniform sampler2D uPal; uniform vec2 uSize; uniform float uTex; uniform float uSel; uniform float uFlat; uniform vec4 uCol;
 void main(){
+  if (uCol.a > 0.0){ gl_FragColor = uCol; return; }   // hit-box lines / fills: plain colour
   float idx; bool own = true;
   float d = abs(dot(normalize(vN), normalize(vec3(0.35, 0.85, 0.4))));
   if (vC.y > 0.5 && uTex > 0.5){
@@ -691,7 +718,7 @@ function mkProg(){
   const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); return p;
 }
 const prog = gl ? mkProg() : null, U = n => gl.getUniformLocation(prog, n), A = n => gl.getAttribLocation(prog, n);
-const vbo = gl?.createBuffer(), selVbo = gl?.createBuffer(), edgeVbo = gl?.createBuffer(), picTex = gl?.createTexture(), palTex = gl?.createTexture();
+const hbVbo = gl?.createBuffer(), vbo = gl?.createBuffer(), selVbo = gl?.createBuffer(), edgeVbo = gl?.createBuffer(), picTex = gl?.createTexture(), palTex = gl?.createTexture();
 function setTex(t, w, h, fmt, data){ gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, data);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
@@ -718,7 +745,7 @@ async function loadAircraft(shape){
   const shLocal = localFiles.has("SH/" + name + ".SH");
   let pic = null, pu8 = localFiles.get("PIC/" + picName) || (shLocal && localPic ? localFiles.get(localPic) : null) || await fetchAny(["PIC/" + picName]);
   try { if (pu8) pic = parsePIC(pu8); } catch(e){ msg(L("Cannot read the PIC: ", "無法讀取 PIC：") + e.message, true); }
-  ac = { name, m, pic, u8 }; acScale = m.scale;
+  ac = { name, m, pic, u8, hb: hitBoxOf(u8) }; acScale = m.scale;
   if (pic && gl) setTex(picTex, pic.w, pic.h, gl.LUMINANCE, pic.px);
   // body + parts for the chosen configuration (gear down / up), as in the showcase
   const faces = [], add = (idx, tf) => faces.push({ pts: idx.map(i => tf(m.v[i])), uv: idx.uv, col: idx.col, fl: idx.fl, hp: -1 });
@@ -729,7 +756,7 @@ async function loadAircraft(shape){
   const drawn = new Set();
   for (const e of evalCtl(m, vars)){ if (drawn.has(e.part)) continue; drawn.add(e.part); const tf = partTf(e); for (const idx of m.subs[e.part].f) add(idx, tf); }
   ac.faces = faces;
-  await buildScene(true); renderLocal();
+  await buildScene(true); renderLocal(); if ($("showHit").checked) hitPanel();
 }
 function rot(p, hdg, pitch){   // heading about up (+ = nose right), pitch about x (+ = nose up); degrees
   const h = hdg * Math.PI / 180, q = pitch * Math.PI / 180;
@@ -803,13 +830,58 @@ function draw(){
   gl.uniformMatrix4fv(U("uM"), false, camera().M); gl.uniform1f(U("uZB"), 0);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, picTex); gl.uniform1i(U("uPic"), 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, palTex); gl.uniform1i(U("uPal"), 1);
-  gl.uniform2f(U("uSize"), ac?.pic ? ac.pic.w : 1, ac?.pic ? ac.pic.h : 1); gl.uniform1f(U("uTex"), ac?.pic ? 1 : 0); gl.uniform1f(U("uFlat"), 0); gl.uniform1f(U("uSel"), 0);
+  gl.uniform2f(U("uSize"), ac?.pic ? ac.pic.w : 1, ac?.pic ? ac.pic.h : 1); gl.uniform1f(U("uTex"), ac?.pic ? 1 : 0); gl.uniform1f(U("uFlat"), 0); gl.uniform1f(U("uSel"), 0); gl.uniform4f(U("uCol"), 0, 0, 0, 0);
   gl.enable(gl.POLYGON_OFFSET_FILL); bindAttrs(vbo);
   // FA paints faces in order and decals share planes with the body: later faces are pulled slightly forward
   scene.faces.forEach((f, i) => { if (!f.cnt) return; gl.polygonOffset(f.hp >= 0 ? 0 : -i * 0.004, f.hp >= 0 ? 0 : -i * 0.5); gl.drawArrays(gl.TRIANGLES, f.first, f.cnt); });
   if (scene.selN){ gl.polygonOffset(-2, -400); bindAttrs(selVbo); gl.uniform1f(U("uSel"), 1); gl.uniform1f(U("uTex"), 0); gl.drawArrays(gl.TRIANGLES, 0, scene.selN); }
   gl.disable(gl.POLYGON_OFFSET_FILL);
   if ($("wire").checked && scene.en){ bindAttrs(edgeVbo); gl.uniform1f(U("uFlat"), 1); gl.uniform1f(U("uSel"), 0); gl.uniform1f(U("uZB"), 0.0008); gl.drawArrays(gl.LINES, 0, scene.en); gl.uniform1f(U("uZB"), 0); }
+  drawHitBoxes();
+}
+// ---------- FA bullet hit boxes (see hitbox_scale.html) ----------
+// The SH F2 table holds the box FA.EXE tests projectiles against: CODE+0x0E = F2 00, rel16 at +0x10 -> table at 0x12+rel:
+// i32 radius, i16 x0 x1 up0 up1 fwd0 fwd1 in world units (vertex units × 2^(shift-8)).
+// Stock FA.EXE grows it by 70 per side; the realistic FA.EXE by 2; the FAex launcher first scales it by hitboxScale (other aircraft)
+// or playerHitboxScale (yours) about the origin.
+function hitBoxOf(u8){
+  try {
+    const M = SHCore.parseModel(u8), c = M.c, dv = new DataView(c.buffer, c.byteOffset, c.byteLength), k = Math.pow(2, (M.shift ?? 8) - 8);
+    if (c.length > 0x14 && c[0x0E] === 0xF2 && c[0x0F] === 0){ const t = 0x12 + dv.getUint16(0x10, true);
+      if (t + 16 <= c.length) return { bb: [0, 1, 2, 3, 4, 5].map(i => dv.getInt16(t + 4 + 2 * i, true)), k }; }
+  } catch(e){ console.warn(e); }
+  return null;
+}
+const HB_GROW = (b, m) => b.map((x, i) => i % 2 ? x + m : x - m), HB_FMT = b => `${Math.round(b[1] - b[0])} × ${Math.round(b[3] - b[2])} × ${Math.round(b[5] - b[4])}`;
+function hitBoxes(){
+  const hb = ac?.hb; if (!hb) return null; const e = +$("hbE").value, p = +$("hbP").value;
+  return [
+    { on: $("hbStock").checked, col: [1, 0.35, 0.35], b: HB_GROW(hb.bb, 70), fill: false, en: "Stock", zh: "原版" },
+    { on: $("hbReal").checked, col: [0.37, 0.83, 0.54], b: HB_GROW(hb.bb, 2), fill: true, en: "Realistic", zh: "真實" },
+    { on: $("hbEnemy").checked, col: [1, 0.84, 0.29], b: HB_GROW(hb.bb.map(x => x * e), 2), fill: true, en: "Others ×" + e.toFixed(2), zh: "其他 ×" + e.toFixed(2) },
+    { on: $("hbPlayer").checked, col: [0.44, 0.83, 1], b: HB_GROW(hb.bb.map(x => x * p), 2), fill: true, en: "You ×" + p.toFixed(2), zh: "你 ×" + p.toFixed(2) }];
+}
+function drawHitBoxes(){
+  if (!$("showHit").checked || !ac?.hb) return; const k = ac.hb.k, fill = $("hbFill").checked;
+  const V = b => { const [x0, x1, u0, u1, f0, f1] = b.map(v => v / k); const c = []; for (const z of [f0, f1]) for (const y of [u0, u1]) for (const x of [x0, x1]) c.push([x, y, z]); return c; };
+  const pt = q => [...q, 0, 0, 0, 1, 0, 0, 0];
+  const E = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]], Q = [[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
+  bindAttrs(hbVbo);
+  for (const x of hitBoxes()){ if (!x.on) continue; const c = V(x.b);
+    if (fill && x.fill){ const d = []; for (const q of Q) for (const j of [0, 1, 2, 0, 2, 3]) d.push(...pt(c[q[j]]));
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.DYNAMIC_DRAW); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      gl.uniform4f(U("uCol"), ...x.col, 0.08); gl.drawArrays(gl.TRIANGLES, 0, 36); gl.depthMask(true); gl.disable(gl.BLEND); }
+    const d = []; for (const [a, b] of E) d.push(...pt(c[a]), ...pt(c[b]));
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.DYNAMIC_DRAW); gl.uniform4f(U("uCol"), ...x.col, 1); gl.drawArrays(gl.LINES, 0, 24); }
+  gl.uniform4f(U("uCol"), 0, 0, 0, 0);
+}
+function hitPanel(){
+  $("hbPanel").classList.toggle("on", $("showHit").checked);
+  const e = +$("hbE").value, p = +$("hbP").value; $("hbEo").textContent = e.toFixed(2); $("hbPo").textContent = p.toFixed(2);
+  $("hbCfg").textContent = `hitboxScale = ${+e.toFixed(2)}\nplayerHitboxScale = ${+p.toFixed(2)}`;
+  const B = hitBoxes(), css = c => `rgb(${c.map(v => Math.round(v * 255)).join(",")})`;
+  $("hbDims").innerHTML = !B ? L("This SH has no F2 table.", "這個 SH 沒有 F2 表。") : `<div><span>${L("Shape (F2)", "外形（F2）")}</span><span>${HB_FMT(ac.hb.bb)}</span></div>` + B.map(x => `<div><span style="color:${css(x.col)}">${L(x.en, x.zh)}</span><span>${HB_FMT(x.b)}</span></div>`).join("");
+  draw();
 }
 function project(M, q, w, h){ const x = M[0]*q[0]+M[4]*q[1]+M[8]*q[2]+M[12], y = M[1]*q[0]+M[5]*q[1]+M[9]*q[2]+M[13], z = M[2]*q[0]+M[6]*q[1]+M[10]*q[2]+M[14], ww = M[3]*q[0]+M[7]*q[1]+M[11]*q[2]+M[15];
   return [(x/ww*0.5+0.5)*w, (0.5-y/ww*0.5)*h, z/ww]; }
@@ -872,6 +944,7 @@ document.querySelectorAll("#vbar [data-ax]").forEach(b => b.onclick = () => { ax
 for (const id of ["showSens", "attach"]) $(id).onchange = () => buildScene(false);
 for (const id of ["showBaked", "gearDown"]) $(id).onchange = () => ac && loadAircraft(ac.name);
 $("wire").onchange = draw;
+for (const id of ["showHit", "hbE", "hbP", "hbStock", "hbReal", "hbEnemy", "hbPlayer", "hbFill"]) $(id).addEventListener("input", hitPanel);
 
 // ======================================================================================================
 // Hardpoint list and editor
@@ -1203,7 +1276,7 @@ FAI18N.register({
   "Top": "上視", "Bottom": "下視", "Side": "側視", "Front": "前視", "Rear": "後視", "Drag:": "拖曳：", "✥ Move": "✥ 移動", "⟳ Rotate": "⟳ 旋轉", "Axis:": "軸：", "Free": "自由",
   "Drag a store to move it": "拖曳外掛來移動", "Drag a store to slew it (heading / pitch)": "拖曳外掛來旋轉（航向／俯仰）", "Move in the screen plane": "在螢幕平面移動",
   "Right / left only": "只動左右", "Up / down only": "只動上下", "Front / back only": "只動前後",
-  "Sensors / ECM": "感測器／電戰", "Model's own stores": "模型內建外掛", "Gear down": "起落架放下", "Wireframe": "線框", "Attach": "掛點位置", "store centre": "外掛中心", "store top": "外掛頂部",
+  "Sensors / ECM": "感測器／電戰", "Model's own stores": "模型內建外掛", "Gear down": "起落架放下", "Wireframe": "線框", "Hit boxes": "擊中框", "Show FA's bullet hit boxes (stock, realistic FA.EXE, FAex hitboxScale / playerHitboxScale)": "顯示 FA 的子彈擊中框（原版、真實擊中框 FA.EXE、FAex 的 hitboxScale / playerHitboxScale）", "Attach": "掛點位置", "store centre": "外掛中心", "store top": "外掛頂部",
   "Drag empty space to orbit · scroll to zoom · click a store to select it, drag it to move (Shift = rotate) · arrow keys / PgUp PgDn nudge the selected store by 1 (Shift ×5)":
     "拖曳空白處旋轉視角 · 滾輪縮放 · 點外掛選取，拖曳移動（按住 Shift = 旋轉）· 方向鍵／PgUp PgDn 每次移動 1（Shift ×5）",
   "Hardpoints": "掛點", "＋ Add": "＋ 新增", "⧉ Copy": "⧉ 複製", "✕ Delete": "✕ 刪除", "Add a hardpoint at the end": "在最後新增一個掛點", "Copy the selected hardpoint": "複製選取的掛點", "Delete the selected hardpoint": "刪除選取的掛點",
