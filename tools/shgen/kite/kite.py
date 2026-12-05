@@ -20,7 +20,7 @@ from mesh import Mesh
 U = 10.04
 S0 = 7.6                         # origin (CG) 7.6 m aft of the nose tip
 PIC_NAME = '_KITE.PIC'
-DONOR = 'T50.SH'                 # KITE_2: has _PLbayDoorPos ('o' key) + AB + gear imports (F104.SH has no bay vars)
+DONOR = 'F104.SH'                # KITE_3: wings on the hook key (_PLhook); F104.SH imports hook + AB + gear (KITE_2 used T50 for the bay doors)
 OPEN_SHIFT = 3                   # C4 roll = _PLgearPos >> 3: 0 .. 4095 (22.5 deg)
 OPEN_DEG = 22.5
 GZ = -1.75                       # ground (wheel bottoms), m
@@ -386,7 +386,9 @@ def make_parts():
         tip_up = up > 0
         neg = (hx > 0) != tip_up
         G = core.Gear(name, Mw, P(HINGE_S, hx, hz), field=0x0C, neg=neg, shift=OPEN_SHIFT, var='ALWAYS')
-        G.posvar = 'BAYPOS'                      # KITE_2: wings follow the weapons-bay doors ('o'), 0 closed .. 32767 open
+        # KITE_3 (Kuoyi): wings follow the hook key. _PLhook is 0/1: ax = -hook & 4095 -> 0 closed / 22.5 deg open
+        G.posvar = 'HOOK'
+        G.ops = b'\x66\xF7\xD8' + b'\x66\x25' + struct.pack('<H', 4095) + (b'\x66\xF7\xD8' if neg else b'')
         sgn = 1 if tip_up else -1
         G.box = swept_box(Mw, sgn if hx > 0 else -sgn)
         g.append(G)

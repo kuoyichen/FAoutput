@@ -297,6 +297,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     R0, R1 = H['r0'], H['trailer']
     VARS = {'GEARDOWN': th['_PLgearDown'], 'GEARPOS': th['_PLgearPos'], 'RESUME': th['do_start_interp']}
     if '_PLbayDoorPos' in th: VARS['BAYPOS'] = th['_PLbayDoorPos']
+    if '_PLhook' in th: VARS['HOOK'] = th['_PLhook']
     if '_PLafterBurner' in th: VARS['AB'] = th['_PLafterBurner']
 
     # disc vertices in the main buffer
@@ -347,7 +348,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     for G in gears:
         pdat = part_data[G.name]; px, py, pz = G.pos
         def e(a, G=G):
-            ops = SAR(G.shift) + (NEG if G.neg else b'')
+            ops = getattr(G, 'ops', None) or (SAR(G.shift) + (NEG if G.neg else b''))
             if G.var == 'POGO':
                 pogo_cond(a, lambda: a.c4((G.pos[0], G.pos[2], G.pos[1]), (0, 0, 0), 'part_' + G.name))
                 return
