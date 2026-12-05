@@ -16,7 +16,7 @@ def rotm(hdg, pitch, roll):
     r, p, h = math.radians(roll), math.radians(-pitch), math.radians(hdg)
     R = np.array([[math.cos(r), -math.sin(r), 0], [math.sin(r), math.cos(r), 0], [0, 0, 1]])
     P = np.array([[1, 0, 0], [0, math.cos(p), -math.sin(p)], [0, math.sin(p), math.cos(p)]])
-    Hm = np.array([[math.cos(h), 0, -math.sin(h)], [0, 1, 0], [math.sin(h), 0, math.cos(h)]])   # FA: +hdg turns fwd -> -x (F6F_4 in game)
+    Hm = np.array([[math.cos(h), 0, math.sin(h)], [0, 1, 0], [-math.sin(h), 0, math.cos(h)]])   # F6F_4 fold direction confirmed in game
     return Hm @ P @ R
 
 
