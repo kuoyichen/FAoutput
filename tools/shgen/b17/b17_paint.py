@@ -26,6 +26,30 @@ DARK = set(range(0x30, 0x43)) | set(range(0x90, 0x9F))      # A47 dark-grey blot
 # olive texels keep black (0x00: windows, panel lines); grey (under) texels are repainted completely
 
 
+OLIVE_L, GREY_L = 0x6B, 0x99            # panel lines (darker olive / darker grey)
+LE_N = lambda X: 14.7 + (X - 11.4) * (-20.5 / 142)
+TE_N = lambda X: -42 + (X - 11.4) * (12.4 / 142)
+
+
+def crosses(g, gu, gv, step, off=0.0):
+    k = np.floor((g - off) / step)
+    return (k != np.floor((gu - off) / step)) | (k != np.floor((gv - off) / step))
+
+
+def panel_lines(W, Wu, Wv, P):
+    """1-texel skin panel lines where a world grid line passes between a texel and its +u / +v neighbour:
+    fuselage frames + 2 stringers, wing ribs + 2 spars, tail ribs"""
+    cx = np.abs(P[:, 0]).mean(); cf = P[:, 1].mean()
+    A = lambda fn, step, off=0.0: crosses(fn(W), fn(Wu), fn(Wv), step, off)
+    fx = lambda w: np.abs(w[:, 0]); ff = lambda w: w[:, 1]; fu = lambda w: w[:, 2]
+    if cx < 3: return A(fu, 9, 3) | A(ff, 12)                                    # fin / rudder
+    if cf < -95 and np.ptp(P[:, 2]) < 4: return A(fx, 10, 3) | A(ff, 14, 2)        # stabs / elevators
+    if cx < 14: return A(ff, 9) | A(fu, 100, 4) | A(fu, 100, -6)                   # fuselage
+    def chord(w):
+        X = np.abs(w[:, 0]); return (LE_N(X) - w[:, 1]) / np.maximum(LE_N(X) - TE_N(X), 1)
+    return A(fx, 14, 5) | A(chord, 10, 0.18) | A(chord, 10, 0.66)                  # wing
+
+
 def is_grey(pos, nup):
     x, f, u = pos
     if nup < -0.3: return True
@@ -42,7 +66,7 @@ def main():
     rec = walk(bytes(c), [0x80, 0x2fb3, 0x3bee])
     pb, offs, tex = pic_load(pic)
     Hh, Ww = tex.shape
-    vote = np.zeros((Hh, Ww, 2), int); nacm = np.zeros((Hh, Ww), bool)
+    vote = np.zeros((Hh, Ww, 2), int); lines = np.zeros((Hh, Ww), bool); nacm = np.zeros((Hh, Ww), bool)
     nflat = [0, 0]
     for p, r in rec.items():
         if r[0] != 'FC' or r[1] is not None or None in r[2]: continue
@@ -63,6 +87,10 @@ def main():
             A = np.c_[UV, np.ones(len(UV))]; Mx, *_ = np.linalg.lstsq(A, P, rcond=None)
             W = np.c_[uu + .5, vv + .5, np.ones(len(uu))] @ Mx
             if col != 108 or abs(nup) > 0.5 or abs(P[:, 0].mean()) < 3: nacm[vv, uu] = True   # black stays only on fuselage sides (windows)
+            Wu = np.c_[uu + 1.5, vv + .5, np.ones(len(uu))] @ Mx
+            Wv = np.c_[uu + .5, vv + 1.5, np.ones(len(uu))] @ Mx
+            lm = panel_lines(W, Wu, Wv, P)
+            lines[vv[lm], uu[lm]] = True
             for (x_, f_, u_), a, b in zip(W, vv, uu):
                 vote[a, b, 1 if is_grey((x_, f_, u_), nup) else 0] += 1
     used = vote.sum(2) > 0
@@ -73,6 +101,9 @@ def main():
     new = tex.copy()
     new[ch & ~grey] = np.where(sprinkle, OLIVE2, OLIVE)[ch & ~grey]
     new[ch & grey] = np.where(sprinkle, GREY2, GREY)[ch & grey]
+    ln = ch & lines
+    new[ln & ~grey] = OLIVE_L; new[ln & grey] = GREY_L
+    print('panel-line texels', int(ln.sum()))
     print('texels olive', int((ch & ~grey).sum()), 'grey', int((ch & grey).sum()), 'flat faces olive/grey', nflat)
     pic_save(pb, offs, new, opic)
     d[ro:ro + len(c)] = c
