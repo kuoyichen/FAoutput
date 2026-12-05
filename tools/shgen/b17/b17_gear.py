@@ -42,6 +42,8 @@ FL_TEX = 0x5ED
 SELECTORS = {0xf12: 'T', 0x1650: 'MA', 0x2a10: 'MB'}     # stock gear F0 -> gear (MA = C4 0x1680, MB = C4 0x2a40)
 HUBART = {'M': (147, 18, 15), 'T': (147, 47, 10)}         # (cx, cy, radius px) in the PIC: old main-gear billboard art
 MED_GEAR = 0x3a6e
+ROOT = 0x9bc                   # main LOD BSP root (6C eye x) followed by 38
+WRAP_U = -9                    # eye up >= this: gear drawn before the aircraft
 
 
 def tail_axle_u():
@@ -192,6 +194,8 @@ def main():
     # ---- block layout
     P = []
     for g in gears: P.append(('lab', g + '_SEL')); P.append(('x86', g))      # first: in reach of the trampolines
+    for g in gears: P.append(('lab', g + '_C4C')); P.append(('c4', g))       # private C4 copies (+ 1E)
+    P.append(('lab', 'EMPTY')); P.append(('bc', b'\x1e'))
     for g, G in gears.items():
         pc = G['pieces']
         P.append(('bc', G['hdr'])); P.append(('lab', g + '_PART')); P.append(('bc', G['load']))
@@ -222,6 +226,10 @@ def main():
                 p0 = len(out)
                 out += b'\x06\x00' + struct.pack('<6h', 32767, 0, 0, 0, 0, 0)
                 out += struct.pack('<h', L.get(a, 0) - (p0 + 16)) + struct.pack('<h', L.get(b, 0) - (p0 + 18))
+            elif pc[0] == 'c4':
+                g = pc[1]; p0 = len(out)
+                out += struct.pack('<BB6h', 0xC4, 0, *[int(round(t)) for t in gears[g]['piv']], 0, 0, 0)
+                out += struct.pack('<h', L.get(g + '_PART', 0) - (p0 + 16)) + b'\x1e'
             elif pc[0] == 'jmpl':
                 p0 = len(out); out += b'\x38' + struct.pack('<h', L.get(pc[1], 0) - (p0 + 3))
             elif pc[0] == 'x86':
@@ -256,7 +264,7 @@ def main():
                     mov ax, word ptr [{s['gpos']:#x}]
                     sar ax, 1
                     {'neg ax' if s['neg'] else ''}
-                    mov word ptr [{0x1000 + G['c4'] + 10:#x}], ax
+                    mov word ptr [{g_(g + '_C4C') + 10:#x}], ax
                     pop eax
                 """
                 enc2 = ks_asm(src2, down)
@@ -264,14 +272,14 @@ def main():
                 for v, kind in ((j_va + 1, ''), (s['gdown'], 'imp')):
                     k = b.find(struct.pack('<I', v)); assert k > 0 or not L, hex(v)
                     if k > 0: relocs.append((len(out) + k, kind))
-                b += b'\x68'; relocs.append((len(out) + len(b), '')); b += struct.pack('<I', s['else_va'])
+                b += b'\x68'; relocs.append((len(out) + len(b), '')); b += struct.pack('<I', g_('EMPTY'))
                 b += b'\x68'; relocs.append((len(out) + len(b), 'T')); b += b'TTTT' + b'\xc3'
                 assert base_va + len(out) + len(b) == down or not L
                 k0 = len(b); b += enc2
-                for v, kind in ((s['gpos'], 'imp'), (0x1000 + G['c4'] + 10, '')):
-                    k = b.find(struct.pack('<I', v), k0); assert k > 0, hex(v)
+                for v, kind in ((s['gpos'], 'imp'), (g_(g + '_C4C') + 10, '')):
+                    k = b.find(struct.pack('<I', v), k0); assert k > 0 or not L, hex(v)
                     relocs.append((len(out) + k, kind))
-                b += b'\x68'; relocs.append((len(out) + len(b), '')); b += struct.pack('<I', 0x1000 + G['c4'])
+                b += b'\x68'; relocs.append((len(out) + len(b), '')); b += struct.pack('<I', g_(g + '_C4C'))
                 b += b'\x68'; relocs.append((len(out) + len(b), 'T')); b += b'TTTT' + b'\xc3'
                 out += b
             elif pc[0] == 'roll':
@@ -297,6 +305,7 @@ def main():
     # ---- patch stock: C4 pos + target, selectors -> new F0
     # the new block is out of rel16 reach from the low stock code: the old (now unused) gear parts become
     # trampolines.  C4 target stays (its range header too); at the old part: `38 -> new part`, then `38 -> new F0`
+    s_else = lambda g: sel[g]['else_va'] - 0x1000
     for at, g in SELECTORS.items():
         G = gears[g]; c4 = G['c4']
         struct.pack_into('<3h', c, c4 + 2, *[int(round(t)) for t in G['piv']])
@@ -304,9 +313,29 @@ def main():
         assert c[old_t] == 0x82 and not any(old_t - 3 <= r < old_t + 6 for r in RL), hex(old_t)
         def jmp(p, to):
             dist = to - (p + 3); assert -32768 <= dist <= 32767, (hex(p), hex(to)); c[p] = 0x38; struct.pack_into('<h', c, p + 1, dist)
-        jmp(old_t, tail + L[g + '_PART'])
-        jmp(old_t + 3, tail + L[g + '_SEL'])
-        jmp(at, old_t + 3)
+        assert not any(old_t <= r < old_t + 0xB0 for r in RL)
+        jmp(at, s_else(g))                    # in the BSP the gear is skipped (stock gear-up path) ...
+    # ... and drawn around the whole main LOD instead (B17_7 in game: wheels showed through the wing from above).
+    # Root 6C at ROOT -> `12 -> W` + `38 -> ROOT+10`; W lives in the dead old nose-gear part (rel16 reach):
+    # W = 6C(eye up >= WRAP_U: A = gear, B = root copy) - from above the gear is drawn first, from below last;
+    # gear = 6C(eye x >= 0: A = [tail, left main], B = [right main]) so the far main goes first.
+    R0 = ROOT; assert c[R0] == 0x6C and c[R0 + 10] == 0x38
+    rA = R0 + 8 + struct.unpack_from('<h', c, R0 + 6)[0]; rB = R0 + 10 + struct.unpack_from('<h', c, R0 + 8)[0]
+    w0 = gears['T']['c4'] + 16 + struct.unpack_from('<h', c, gears['T']['c4'] + 14)[0]
+    W, RC, GR, GA, GB = w0, w0 + 11, w0 + 22, w0 + 33, w0 + 45
+    def n6c(at, var, val, a, b): return struct.pack('<BBHh', 0x6C, 0, var & 0xFFFF, val) + struct.pack('<hh', a - (at + 8), b - (at + 10))
+    def call(at, to):
+        dist = to - (at + 4); assert -32768 <= dist <= 32767; return b'\x12\x00' + struct.pack('<h', dist)
+    wb = n6c(W, 8, WRAP_U, GR, RC) + b'\x1e'                                   # W .. W+10
+    rc = bytearray(c[R0:R0 + 10]); struct.pack_into('<hh', rc, 6, rA - (RC + 8), rB - (RC + 10))
+    wb += bytes(rc) + b'\x1e'                                                  # RC .. RC+10
+    wb += n6c(GR, 6, 0, GA, GB) + b'\x1e'                                     # GR .. GR+10
+    wb += call(GA, tail + L['T_SEL']) + call(GA + 4, tail + L['MA_SEL']) + b'\x1e' + b'\x1e' * 3   # GA .. GA+11
+    assert w0 + len(wb) == GB
+    wb += call(GB, tail + L['MB_SEL']) + b'\x1e'
+    assert len(wb) <= 0xB0
+    c[w0:w0 + len(wb)] = wb
+    c[R0:R0 + 4] = call(R0, W); jmp(R0 + 4, R0 + 10)
     # ---- medium LOD gear buffer (flat polygons): mains to the nacelles, nose -> tail wheel
     assert c[MED_GEAR] == 0x82 and struct.unpack_from('<H', c, MED_GEAR + 2)[0] == 23
     MV = [list(struct.unpack_from('<3h', c, MED_GEAR + 6 + 6 * i)) for i in range(23)]
