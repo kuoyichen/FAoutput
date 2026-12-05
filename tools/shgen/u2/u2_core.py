@@ -348,6 +348,8 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     WBASE = nslots
     WV = {k: wheel_verts(*v) for k, v in WHEELS.items()}
     if WV: nslots += max(len(v) for v in WV.values())
+    BBASE = nslots                                     # BF109F4_8: cambered tread bands (static, in the camber part)
+    if CAMBER_BAND and WV: nslots += max(len(v) for v in WV.values())
     print(f'main: {nn} plane nodes, {nf} faces, {B.splits} splits, {len(V)} vertices; slots {nslots}')
     if nslots > 880: sys.exit('too many vertex slots')
 
@@ -387,6 +389,11 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         for nm, kind in sorted(CAMBER.items()):
             a.emit(part_hdr)
             a.label(nm)
+            if CAMBER_BAND:                                  # tread band axis-aligned in the cambered frame
+                wv = WV[kind]
+                a.emit(struct.pack('<BBHH', 0x82, 0, len(wv), BBASE * 8))
+                for v in wv: a.emit(struct.pack('<hhh', *v))
+                a.emit(band_faces(wv, BBASE, CAMBER_BAND))
             emit_spin_c4(a, (0, 0, 0), 'wheel_' + kind)
             a.ret()
         for k, wv in WV.items():
@@ -441,6 +448,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
 # ------------------------------------------------------------------ spinning wheels (F-14 method)
 import keystone
 KS = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
+CAMBER_BAND = 0             # tyre colour: draw the tread band of a cambered wheel inside its camber part (0 = no)
 CAMBER = {}                 # nested camber part name -> wheel kind (filled while the tree is emitted)
 WHEELS = {}                 # kind -> (radius, half width) in SH units; set by the aircraft script
 HUB_UV = (0, 0, 32)         # (u0, v0, size) or {kind: (u0, v0, size)} of the round hub texture in the PIC (0xFF outside the circle)
@@ -459,6 +467,21 @@ def wheel_verts(r, hw):
             t = 2 * np.pi * (k + 0.5) / NG
             out.append((int(round(x)), int(round(R * np.cos(t))), int(round(R * np.sin(t)))))
     return out
+
+
+def band_faces(wv, base, col):
+    """tread band of the octagon prism from wheel_verts: NG flat quads, outward normals, FA winding."""
+    blk = bytearray(); V = {base + i: v for i, v in enumerate(wv)}
+    for k in range(NG):
+        k1 = (k + 1) % NG
+        q = [base + k, base + k1, base + NG + k1, base + NG + k]
+        P = np.array([V[i] for i in q], float)
+        t = 2 * np.pi * (k + 1) / NG
+        n = np.array([0.0, np.cos(t), np.sin(t)])
+        nw = sum(np.cross(P[j], P[(j + 1) % 4]) for j in range(4))
+        if np.dot(nw, n) > 0: q = q[::-1]
+        blk += fbytes(q, V, col, n, True)
+    return bytes(blk)
 
 
 def wheel_faces(wv, base, hub=None):

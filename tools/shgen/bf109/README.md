@@ -29,3 +29,10 @@ from SHCore polygon dumps (`polys()` of `tools/sh_editor_core.js`, gear down).
 - Main gear from a front photo: hinge at x 1.75 ft under the wing root, legs splay 22 deg, wheels cambered 11 deg
   (tops inward): the tread band is tilted in the leg mesh, the spinning hub sits in a nested static C4 roll
   (`u2_core` wheels accept a 5th camber value).
+
+## BF109F4_8 (Kuoyi 2026-12-06: tyre octagon not wrapped, two wing-tip holes)
+- Tread band moved into the nested camber C4 (`u2_core.CAMBER_BAND`): axis-aligned octagon there, same corners as the
+  spinning hub. Tilted in the leg mesh its rounded corners missed the hub, and the `CAM_SIGN -1` of _7 put the hub
+  11 deg the wrong way; now `CAM_SIGN = 1` (tops inward, emulator-checked from behind).
+- Wing tips: Kuoyi's `(44,5,1) -> (44,5,-1)` sank the upper skin under the lower one on the 6-point ring (triangle
+  hole at the tip LE): now `-> (44,5,0)`, and edited points are no longer deduped onto the other skin.
