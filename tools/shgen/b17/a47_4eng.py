@@ -320,7 +320,7 @@ def main():
     nac = [parse_face(c, o) for o in NAC_FACES]
     prop, _ = parse_seq(c, PROP_SUB)
     slot = SLOT0
-    for mir, wsub, (pos, base), tag in ((False, W_R, REDIR_R, 'R'), (True, W_L, REDIR_L, 'L')):
+    for mir, wsub, (pos, base), tag in (() if NO_OUTER else ((False, W_R, REDIR_R, 'R'), (True, W_L, REDIR_L, 'L'))):
         sd = side_data(V, F6, nac, prop, mir); sd['tag'] = 'O' + tag
         lab = a.new(); a.label(lab); ext['W' + tag] = wsub - tail
         n = emit_engine(a, sd, slot, prop, 'W' + tag, blades=True)
@@ -341,33 +341,36 @@ def main():
         for lD, fn in PROPS.later: a.label(lD); fn()
         PROPS.emit_tail(a, slot)
         total['main'] = slot + PROPS.nv
-    # --- medium LOD (0x2fb3): halves at the 6C x node 0x33a9 (A = left half 0x3733, B = right half 0x33b6)
-    MED, MNODE = 0x2fb3, 0x33a9
-    V, F6 = read_lod(c, MED)
-    right, _ = parse_seq(c, 0x33b6)
-    caps = [parse_face(c, o) for o in (0x35bd, 0x36e8, 0x36fa, 0x370c, 0x371e)]     # front cap + spinner
-    mprop = [('face', f) for f in caps]
-    allf = faces_in(right)
-    nac = [f for f in allf if all(36 <= V[i][0] <= 60 for i in f['idx']) and not any(
-        f['idx'] == q['idx'] for q in caps)]
-    slot = 121                    # 98..120 = medium-LOD gear part buffer (0x3a6e)
-    for mir, wsub, (pos, base), tag in ((False, 0x33b6, (MNODE + 8, MNODE + 10), 'MR'), (True, 0x3733, (MNODE + 6, MNODE + 8), 'ML')):
-        sd = side_data(V, F6, nac, mprop, mir)
-        lab = a.new(); a.label(lab); ext['W' + tag] = wsub - tail
-        n = emit_engine(a, sd, slot, mprop, 'W' + tag, prop_f=58 + DF)
-        redirects.append((pos, base, lab)); print('med', tag, 'slots', slot, slot + n - 1, 'nac faces', len(nac)); slot += n
-    total['med'] = slot
-    # --- low LOD (0x3bee): body = A branch of the 6C node 0x3e2c; right block wraps the left block wraps the body
-    LOW, LNODE = 0x3bee, 0x3e2c
-    V, F6 = read_lod(c, LOW)
-    body, _ = parse_seq(c, 0x3eb0)
-    nac = [f for f in faces_in(body) if all(36 <= V[i][0] <= 60 for i in f['idx'])]
-    sdr = side_data(V, F6, nac, [], False); sdl = side_data(V, F6, nac, [], True)
-    lab = a.new(); labl = a.new(); a.label(lab); ext['WLOW'] = 0x3eb0 - tail
-    n = emit_engine(a, sdr, 55, [], labl)
-    a.label(labl); n2 = emit_engine(a, sdl, 55 + n, [], 'WLOW')
-    redirects.append((LNODE + 6, LNODE + 8, lab)); print('low slots', 55, 55 + n + n2 - 1, 'nac faces', len(nac))
-    total['low'] = 55 + n + n2
+    if NO_OUTER: MED_LOW = False
+    else: MED_LOW = True
+    if MED_LOW:
+        # --- medium LOD (0x2fb3): halves at the 6C x node 0x33a9 (A = left half 0x3733, B = right half 0x33b6)
+        MED, MNODE = 0x2fb3, 0x33a9
+        V, F6 = read_lod(c, MED)
+        right, _ = parse_seq(c, 0x33b6)
+        caps = [parse_face(c, o) for o in (0x35bd, 0x36e8, 0x36fa, 0x370c, 0x371e)]     # front cap + spinner
+        mprop = [('face', f) for f in caps]
+        allf = faces_in(right)
+        nac = [f for f in allf if all(36 <= V[i][0] <= 60 for i in f['idx']) and not any(
+            f['idx'] == q['idx'] for q in caps)]
+        slot = 121                    # 98..120 = medium-LOD gear part buffer (0x3a6e)
+        for mir, wsub, (pos, base), tag in ((False, 0x33b6, (MNODE + 8, MNODE + 10), 'MR'), (True, 0x3733, (MNODE + 6, MNODE + 8), 'ML')):
+            sd = side_data(V, F6, nac, mprop, mir)
+            lab = a.new(); a.label(lab); ext['W' + tag] = wsub - tail
+            n = emit_engine(a, sd, slot, mprop, 'W' + tag, prop_f=58 + DF)
+            redirects.append((pos, base, lab)); print('med', tag, 'slots', slot, slot + n - 1, 'nac faces', len(nac)); slot += n
+        total['med'] = slot
+        # --- low LOD (0x3bee): body = A branch of the 6C node 0x3e2c; right block wraps the left block wraps the body
+        LOW, LNODE = 0x3bee, 0x3e2c
+        V, F6 = read_lod(c, LOW)
+        body, _ = parse_seq(c, 0x3eb0)
+        nac = [f for f in faces_in(body) if all(36 <= V[i][0] <= 60 for i in f['idx'])]
+        sdr = side_data(V, F6, nac, [], False); sdl = side_data(V, F6, nac, [], True)
+        lab = a.new(); labl = a.new(); a.label(lab); ext['WLOW'] = 0x3eb0 - tail
+        n = emit_engine(a, sdr, 55, [], labl)
+        a.label(labl); n2 = emit_engine(a, sdl, 55 + n, [], 'WLOW')
+        redirects.append((LNODE + 6, LNODE + 8, lab)); print('low slots', 55, 55 + n + n2 - 1, 'nac faces', len(nac))
+        total['low'] = 55 + n + n2
     assert max(total.values()) <= 900, total
     blk = bytearray(a.link(ext))
     relocs = []
@@ -401,7 +404,10 @@ def main():
 
 
 PROPS = None
+NO_OUTER = False
 if __name__ == '__main__':
+    if '--no-outer' in sys.argv:          # stock twin (AC-47 / A47): propellers only
+        sys.argv.remove('--no-outer'); NO_OUTER = True
     if '--props' in sys.argv:
         sys.argv.remove('--props')
         from b17_props import Props
