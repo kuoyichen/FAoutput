@@ -16,7 +16,7 @@ No C4 parts, no x86, no FA.EXE change.  New vertices use slots after the main LO
 
 Usage: python3 a47_4eng.py SH/A47.SH out.SH [PIC name inside the SH, default _B17.PIC]
 """
-import math, os, struct, sys
+import json, math, os, struct, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from sh_subdivide import pe_sections, insert_blocks
 from f18g_growler import grow_vas
@@ -32,6 +32,9 @@ REDIR_L = (0x1b0f + 16, 0x1b0f + 18)  # 06 node: B rel16 (pos, base) -> W_L
 # wing surface planes u = a x + b f + c (least squares on the stock wing vertices)
 U_PL = (0.02352596, 0.04880192, -3.5879827)
 L_PL = (0.05664129, -0.03788915, -10.93959545)
+# stock inner nacelle: centre x, mid fwd of the nacelle (mid-plane point), hub (x, up, fwd), medium-LOD prop
+# plane, x range of the nacelle faces in the lower LODs.  --geom geom.json (b17_morph.py) replaces them.
+NAC_X, NAC_FMID, HUB, MED_PF, NAC_XR = 45, 10, (45, -3, 59), 58, (36, 60)
 
 h = lambda c, p: struct.unpack_from('<h', c, p)[0]
 
@@ -238,9 +241,10 @@ def side_data(V, F6, nac, prop, mir):
     return dict(verts=verts, f6=f6, groups=groups, vmap=vmap, mir=mir, sx=sx, mkface=mkface)
 
 
-def emit_engine(a, sd, slot, prop, wlabel, prop_f=59 + DF, blades=False):
+def emit_engine(a, sd, slot, prop, wlabel, prop_f=None, blades=False):
     """82 load + F6 + draw order around the wing sub-tree `wlabel` (called with 12 00)."""
     sx, mir = sd['sx'], sd['mir']
+    if prop_f is None: prop_f = HUB[2] + DF
     fb = lambda fd: face_bytes(dict(fd, idx=[slot + i for i in fd['idx']]))
 
     class XP:
@@ -255,7 +259,7 @@ def emit_engine(a, sd, slot, prop, wlabel, prop_f=59 + DF, blades=False):
     am, bm, cm = [(U_PL[k] + L_PL[k]) / 2 for k in range(3)]
     L = math.sqrt(am * am + 1 + bm * bm); s_ = 32767 / L
     nm = (int(round(-am * s_ * sx)), int(round(s_)), int(round(-bm * s_)))
-    pt = (sx * (45 + DX), am * (45 + DX) + bm * 10 + cm, 10)
+    pt = (sx * (NAC_X + DX), am * (NAC_X + DX) + bm * NAC_FMID + cm, NAC_FMID)
     dm = tuple(int(round(-v)) for v in pt)
 
     def node06(A, B, E):
@@ -293,7 +297,7 @@ def emit_engine(a, sd, slot, prop, wlabel, prop_f=59 + DF, blades=False):
             caps = [f for f in faces_in(prop) if f['col'] == 0xA0]
             spin = [f for f in faces_in(prop) if f['col'] == 0x9D]
             PROPS.spec[sd['tag']] = dict(cap=b''.join(pface(f) for f in caps), spin=b''.join(pface(f) for f in spin),
-                                        hub=(sx * (45 + DX), -3 + DZ, 59 + DF))
+                                        hub=(sx * (HUB[0] + DX), HUB[1] + DZ, HUB[2] + DF))
         else:
             emit_seq(a, prop, pface, XP())
         a.label(lE)
@@ -304,7 +308,7 @@ def emit_engine(a, sd, slot, prop, wlabel, prop_f=59 + DF, blades=False):
 def nacelle_auto(c, V, items, exclude=()):
     """faces of the right inner nacelle in a lower LOD: every vertex at 36 <= x <= 60"""
     ex = {id(f) for f in exclude}
-    return [f for f in faces_in(items) if id(f) not in ex and all(36 <= V[i][0] <= 60 for i in f['idx'])]
+    return [f for f in faces_in(items) if id(f) not in ex and all(NAC_XR[0] <= V[i][0] <= NAC_XR[1] for i in f['idx'])]
 
 
 def main():
@@ -329,7 +333,7 @@ def main():
     total['main'] = slot
     if PROPS is not None:
         # stock inner propellers: 6C fwd nodes whose B branch is the cap + spinner + disc group
-        for tag, node, grp, hub in (('IR', 0x1172, 0x16c7, (45, -3, 59)), ('IL', 0x21c9, 0x26db, (-45, -3, 59))):
+        for tag, node, grp, hub in (('IR', 0x1172, 0x16c7, HUB), ('IL', 0x21c9, 0x26db, (-HUB[0],) + tuple(HUB[1:]))):
             assert node + 10 + h(c, node + 8) == grp
             items, _ = parse_seq(c, grp); fs = faces_in(items)
             raw = lambda f: face_bytes(dict(f, pt=f['pt']) if not (f['fl'] & 0x200) else dict(f))
@@ -351,20 +355,20 @@ def main():
         caps = [parse_face(c, o) for o in (0x35bd, 0x36e8, 0x36fa, 0x370c, 0x371e)]     # front cap + spinner
         mprop = [('face', f) for f in caps]
         allf = faces_in(right)
-        nac = [f for f in allf if all(36 <= V[i][0] <= 60 for i in f['idx']) and not any(
+        nac = [f for f in allf if all(NAC_XR[0] <= V[i][0] <= NAC_XR[1] for i in f['idx']) and not any(
             f['idx'] == q['idx'] for q in caps)]
         slot = 121                    # 98..120 = medium-LOD gear part buffer (0x3a6e)
         for mir, wsub, (pos, base), tag in ((False, 0x33b6, (MNODE + 8, MNODE + 10), 'MR'), (True, 0x3733, (MNODE + 6, MNODE + 8), 'ML')):
             sd = side_data(V, F6, nac, mprop, mir)
             lab = a.new(); a.label(lab); ext['W' + tag] = wsub - tail
-            n = emit_engine(a, sd, slot, mprop, 'W' + tag, prop_f=58 + DF)
+            n = emit_engine(a, sd, slot, mprop, 'W' + tag, prop_f=MED_PF + DF)
             redirects.append((pos, base, lab)); print('med', tag, 'slots', slot, slot + n - 1, 'nac faces', len(nac)); slot += n
         total['med'] = slot
         # --- low LOD (0x3bee): body = A branch of the 6C node 0x3e2c; right block wraps the left block wraps the body
         LOW, LNODE = 0x3bee, 0x3e2c
         V, F6 = read_lod(c, LOW)
         body, _ = parse_seq(c, 0x3eb0)
-        nac = [f for f in faces_in(body) if all(36 <= V[i][0] <= 60 for i in f['idx'])]
+        nac = [f for f in faces_in(body) if all(NAC_XR[0] <= V[i][0] <= NAC_XR[1] for i in f['idx'])]
         sdr = side_data(V, F6, nac, [], False); sdl = side_data(V, F6, nac, [], True)
         lab = a.new(); labl = a.new(); a.label(lab); ext['WLOW'] = 0x3eb0 - tail
         n = emit_engine(a, sdr, 55, [], labl)
@@ -406,10 +410,15 @@ def main():
 PROPS = None
 NO_OUTER = False
 if __name__ == '__main__':
+    if '--geom' in sys.argv:              # morphed base (b17_morph.py): engine geometry from its JSON
+        k = sys.argv.index('--geom'); g = json.load(open(sys.argv[k + 1])); del sys.argv[k:k + 2]
+        DX, DF, DZ, U_PL, L_PL = g['DX'], g['DF'], g['DZ'], tuple(g['U_PL']), tuple(g['L_PL'])
+        NAC_X, NAC_FMID, HUB, MED_PF, NAC_XR = g['NAC_X'], g['NAC_FMID'], tuple(g['HUB']), g['MED_PF'], tuple(g['NAC_XR'])
+        PROP_S = g.get('PROP_S', 1)
     if '--no-outer' in sys.argv:          # stock twin (AC-47 / A47): propellers only
         sys.argv.remove('--no-outer'); NO_OUTER = True
     if '--props' in sys.argv:
         sys.argv.remove('--props')
         from b17_props import Props
-        PROPS = Props()
+        PROPS = Props(globals().get('PROP_S', 1))
     main()
