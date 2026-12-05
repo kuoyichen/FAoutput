@@ -5,6 +5,7 @@ Elements: faces (int vertex coords) and objects (axis boxes drawn by callbacks).
 Node 06: value = n.(eye - p) >= 0 (eye in front) -> A (back side) then B (front side)."""
 import numpy as np
 EPS = 0.35
+CO_NORMAL = 0.0     # > 0 (e.g. 0.95): 'C' only for faces whose normal is within that cosine of the plane's
 
 
 class Face:
@@ -22,6 +23,10 @@ class Face:
     def side(s, n, d):
         v = s.P @ n - d
         f, b = (v > EPS).any(), (v < -EPS).any()
+        if not (f or b) and CO_NORMAL and abs(float(np.dot(s.n, n))) < CO_NORMAL:
+            # a thin face (strut side) inside the tolerance band but not parallel to the plane: not coplanar,
+            # put it on the side of its centre so the occlusion graph orders it with its neighbours
+            return 'F' if v.mean() >= 0 else 'B'
         return 'S' if f and b else 'F' if f else 'B' if b else 'C'
 
 
