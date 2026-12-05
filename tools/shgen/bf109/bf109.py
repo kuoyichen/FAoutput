@@ -39,9 +39,9 @@ FUS = [(0.30, 0.38, 0.38, -0.38, 2.0, 2.0),      # spinner
        (5.40, 1.57, 1.56, -2.00, 2.4, 1.9),      # chin oil cooler
        (7.50, 1.62, 1.58, -1.88, 2.4, 2.2),
        (9.45, 1.64, 1.60, -1.88, 2.4, 2.4),      # windshield base
-       (10.15, 1.62, 1.45, -1.88, 2.4, 2.4),     # cockpit deck (BF109F4_2: F51's own glass + pilot sit on it)
-       (12.2, 1.55, 1.42, -1.84, 2.4, 2.4),
-       (13.9, 1.45, 1.45, -1.78, 2.4, 2.4),      # rear of the hood
+       (10.15, 1.62, 1.45, -1.88, 5.0, 2.4),     # cockpit deck (BF109F4_2: F51's own glass + pilot sit on it)
+       (12.2, 1.55, 1.42, -1.84, 5.0, 2.4),
+       (13.9, 1.45, 1.45, -1.78, 5.0, 2.4),      # rear of the hood
        (14.6, 1.38, 2.39, -1.72, 2.0, 2.4),
        (16.5, 1.27, 2.36, -1.58, 2.2, 2.4),
        (18.6, 1.12, 2.28, -1.30, 2.2, 2.4),
@@ -87,15 +87,29 @@ def wings(M):
     surface(M, secs, smooth=False, tipcap=True)
 
 
+# BF109F4_3 (Kuoyi: "tail too thick, follow ALZ.SH"): fin and tailplane are zero-thickness two-sided plates (ALZ.SH
+# does the same), outlines with more points for smooth curves; each side is a fan of triangles from an inner point.
+FIN_OUT = [(23.35, 1.70), (24.10, 2.15), (24.75, 2.75), (25.25, 3.35), (25.65, 3.85), (26.00, 4.25), (26.40, 4.55),
+           (26.85, 4.70), (27.30, 4.70), (27.75, 4.55), (28.15, 4.25), (28.50, 3.85), (28.80, 3.30), (29.02, 2.70),
+           (29.17, 2.05), (29.24, 1.45), (29.22, 0.95), (28.60, 1.10)]          # (s, z) ft, LE up, rudder TE down
+FIN_C = (27.0, 2.6)
+TP_OUT = [(25.05, 0.25), (25.15, 1.40), (25.28, 2.40), (25.45, 3.20), (25.70, 3.80), (26.00, 4.20), (26.35, 4.42),
+          (26.75, 4.45), (27.10, 4.30), (27.42, 3.95), (27.68, 3.40), (27.85, 2.60), (27.93, 1.60), (27.95, 0.25)]   # (s, |x|)
+TP_C, TP_Z = (26.5, 2.0), 2.25
+
+
+def fan_plate(M, pts3, c3, nrm):
+    """two-sided fan: triangles (centre, p_k, p_k+1) on both faces."""
+    ids = [M.add(p) for p in pts3]; c = M.add(c3); n = np.array(nrm, float)
+    for k in range(len(ids) - 1):
+        t = [c, ids[k], ids[k + 1]]
+        M.F.append((t, 'BODY', False, tuple(n))); M.F.append((t[::-1], 'BODY', False, tuple(-n)))
+
+
 def tail(M):
-    TP = [(0.3, 25.10, 27.90, 0.36), (2.6, 25.30, 27.85, 0.30), (3.6, 25.55, 27.55, 0.24), (4.2, 25.95, 27.15, 0.18),
-          (4.4, 26.35, 26.80, 0.15)]
-    zt = 2.25
-    surface(M, [dict(s=x * U, le=(S0 - le) * U, chord=(te - le) * U, h=zt * U, t=t * U) for x, le, te, t in TP], smooth=False)
-    FIN = [(1.55, 23.6, 29.25, 0.42), (2.9, 24.85, 29.15, 0.36), (4.0, 25.60, 28.65, 0.28), (4.45, 26.05, 27.95, 0.2),
-           (4.70, 26.55, 27.40, 0.14)]
-    surface(M, [dict(s=z * U, le=(S0 - le) * U, chord=(te - le) * U, h=0.0, t=t * U) for z, le, te, t in FIN],
-            mirror=False, vertical=True)
+    fan_plate(M, [P(s_, 0.0, z) for s_, z in FIN_OUT], P(FIN_C[0], 0.0, FIN_C[1]), (1, 0, 0))
+    for sx in (1, -1):
+        fan_plate(M, [P(s_, sx * x, TP_Z) for s_, x in TP_OUT], P(TP_C[0], sx * TP_C[1], TP_Z), (0, 0, 1))
 
 
 def box_loft(M, sec, cap_front=True, cap_back=True):
@@ -195,22 +209,44 @@ def ck_uv(u, v):
     raise ValueError(('F51 uv outside the copied rows', u, v))
 
 
+PILOT_KEEP, PILOT_DROP = (0x1650, 0x17B4), (0x18A9, 0x18CA)   # F51 draws its pilot twice (x -3 and +2): keep one, on x 0
+SNAP_K = 0.9                                               # glass bottom edge -> 0.9 of the fuselage half width
+
+
+def fus_surface(s, frac):
+    """height (ft) of the fuselage ring's upper surface at x = frac * half width (superellipse as geo.ring_pts)."""
+    S = [f[0] for f in FUS]
+    w, zt, zb, nu = (float(np.interp(s, S, [f[k] for f in FUS])) for k in (1, 2, 3, 4))
+    zc = min(1.0, (zt + zb) / 2)
+    return zc + (zt - zc) * max(0.0, 1 - frac ** nu) ** (1 / nu), w
+
+
 def cockpit_faces(M):
     """add the F51 cockpit vertices to M (main buffer); return face records for the cockpit object."""
     import json
     F = json.load(open(os.path.join(HERE, 'f51_cockpit.json')))
     key, recs = {}, []
     for f in F:
+        if f['o'] in PILOT_DROP: continue
+        pilot = f['o'] in PILOT_KEEP
+        glass = f['col'] == 0 and not pilot
         ids = []
         for p in f['pts']:
-            q = tuple(int(round(c)) for c in ck_map(p))
-            if q not in key: key[q] = M.add(q)
-            ids.append(key[q])
+            q = ck_map(p)
+            if pilot: q = (0.0, q[1], q[2])
+            if glass and p[2] <= 1:                         # bottom edge of the glass: down onto the fuselage, no gap
+                s_ = S0 - q[1] / U
+                z, w = fus_surface(s_, SNAP_K)
+                q = (np.sign(p[0]) * SNAP_K * w * U if p[0] else 0.0, q[1], z * U - 0.3)
+            q = tuple(int(round(c)) for c in q)
+            k = (glass,) + q
+            if k not in key: key[k] = M.add(q)
+            ids.append(key[k])
         uv = [ck_uv(u, v) for u, v in f['uv']]
         keep = [k for k in range(len(ids)) if ids[k] != ids[k - 1]]
         ids, uv = [ids[k] for k in keep], [uv[k] for k in keep]
         if len(set(ids)) < 3: continue
-        recs.append(dict(ids=ids, uv=uv, fl=f['fl'], col=f['col'], glass=f['col'] == 0 and f['uv'][0][1] >= 57))
+        recs.append(dict(ids=ids, uv=uv, fl=f['fl'], col=f['col'], glass=glass, pilot=pilot))
     return recs
 
 
@@ -234,7 +270,7 @@ def cockpit_bytes(recs, V):
     for r in recs:
         b, out = enc(r)
         if r['glass']: groups[3 if out else 0].append(b)
-        elif r['col'] == 0: groups[2].append(b)              # pilot side profile
+        elif r['pilot']: groups[2].append(b)                 # pilot side profile
         else: groups[1].append(b)                          # cockpit pictures, panel
     return b''.join(b for g in groups for b in g)
 
