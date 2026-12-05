@@ -44,3 +44,13 @@ from SHCore polygon dumps (`polys()` of `tools/sh_editor_core.js`, gear down).
 - Tail wheel drawn outside the painter tree (`u2_core` `Gear.first_if_up`: 6C on eye height, before the model when
   the eye is above the tail belly): in the tree the slanted belly faces made a cycle and it showed through the
   fuselage from above.
+
+## BF109F4_10 (Kuoyi 2026-12-06: notch on the rudder top, tail looks ragged; one even thickness)
+- Fin, tailplanes, rudder and elevators are slabs of one thickness (`slab`, +-1 unit: flat fans top/bottom + flat
+  side walls); tailplane roots sit on the fin's side faces.
+- Rudder top: M33_6 rule (fixed cap 2 units deep along the fin top over the rudder, rudder top 1 unit inside it)
+  because FA draws C4 parts +-1 unit off the body.
+- Painter order: the main tree is forced to split first at the elevator hinge plane, then (aft side) at the rudder
+  hinge plane (`u2_core.FORCE`); rudder + cap are one object (`GROUPS`), elevator order boxes are clipped aft of their
+  hinge (`oclip`).  Fuselage rings were added at both hinge stations so the planes split nothing there.
+- CODE grew to ~49 KB (grow 0x8000).

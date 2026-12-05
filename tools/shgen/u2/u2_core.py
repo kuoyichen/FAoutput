@@ -77,6 +77,9 @@ class DeepOrder(Order):
 
     def build(s, faces, objs, depth=0):
         faces = [f for f in faces if f is not None]
+        if depth == 0 and getattr(s, 'force', None):
+            planes, s.force = s.force, None
+            return s._forced(faces, objs, planes)
         els = faces + objs
         if not els: return ('leaf', [], [])
         E = bsp.occl_graph(els)
@@ -113,6 +116,17 @@ class DeepOrder(Order):
             if best is None or score < best[0]: best = (score, n, d)
         if best is None: return ('list', [els[v] for c in comps for v in (sorted(c, key=lambda v: els[v].d if isinstance(els[v], Face) else -1e9) if len(c) > 1 else c)])
         _, n, d = best
+        B, OB, F, OF, coF, coB = s.partition(faces, objs, n, d)
+        return ('node', n, d, s.build(B, OB, depth+1), s.build(F, OF, depth+1), coF, coB)
+
+    def _forced(s, faces, objs, planes):
+        """BF109F4_10: forced root planes, each applied to the back side of the one before (hinge planes)."""
+        if not planes: return s.build(faces, objs, 1)
+        n, d = np.array(planes[0][0], float), float(planes[0][1])
+        B, OB, F, OF, coF, coB = s.partition(faces, objs, n, d)
+        return ('node', n, d, s._forced(B, OB, planes[1:]), s.build(F, OF, 1), coF, coB)
+
+    def partition(s, faces, objs, n, d):
         F, B, coF, coB = [], [], [], []
         for f in faces:
             k = f.side(n, d)
@@ -129,7 +143,10 @@ class DeepOrder(Order):
             if k == 'F': OF.append(o)
             elif k == 'B': OB.append(o)
             else: (OF if np.dot((o.lo + o.hi) / 2, n) - d >= 0 else OB).append(o)
-        return ('node', n, d, s.build(B, OB, depth+1), s.build(F, OF, depth+1), coF, coB)
+        return B, OB, F, OF, coF, coB
+
+
+PlainOrder = DeepOrder        # unpatched class: callers may replace u2_core.DeepOrder for the main tree
 
 
 class Tree:
@@ -305,7 +322,10 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     for G in gears:
         pdat = part_data[G.name]; px, py, pz = G.pos
         if getattr(G, 'emit_fn', None):                    # M.33: the caller draws the part itself (e.g. prop stop)
-            objs.append(Obj('part_' + G.name, pdat['lo'] + G.pos, pdat['hi'] + G.pos, G.emit_fn)); continue
+            lo, hi = pdat['lo'] + G.pos, pdat['hi'] + G.pos
+            if getattr(G, 'oclip', None) is not None:   # BF109F4_10: clip the ordering box (axis, lo, hi)
+                ax, a0, a1 = G.oclip; lo, hi = lo.copy(), hi.copy(); lo[ax] = max(lo[ax], a0); hi[ax] = min(hi[ax], a1)
+            objs.append(Obj('part_' + G.name, lo, hi, G.emit_fn)); continue
         def e(a, G=G):
             ops = SAR(G.shift) + (NEG if G.neg else b'')
             if G.var == 'POGO':
@@ -343,7 +363,30 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         lo = Pc.min(0) - 0.4; hi = Pc.max(0) + 0.4
         objs.append(Obj(D.name, lo, hi, e))
 
-    B = DeepOrder(V, add_vertex)
+    # BF109F4_10: hinge groups: a fixed surface (faces whose vertices all lie in vpos) and its moving C4 part are
+    # one object, ordered by the hinge plane (fixed side = front of (n, d)).  Left in the tree, the part's box made
+    # cycles with the fixed surface's edge walls and the rudder was drawn over the fin from the front.
+    for gname, vpos, pname, gn, gd, *cap in GROUPS:
+        gf = [f for f in faces if vpos and all(V[i] in vpos for i in f.ids)]
+        gi = set(map(id, gf)); faces = [f for f in faces if id(f) not in gi]
+        # cap: fixed faces on the part's side drawn right after the part (M33_6 fin cap over the rudder top)
+        cf = [f for f in faces if cap and all(V[i] in cap[0] for i in f.ids)]
+        ci = set(map(id, cf)); faces = [f for f in faces if id(f) not in ci]
+        po = [o for o in objs if o.name == 'part_' + pname]; objs = [o for o in objs if o.name != 'part_' + pname]
+        if gf:
+            sub = PlainOrder(V, add_vertex).build(gf, [])      # not a subclass hook (bf109 CockpitOrder)
+            node = ('node', np.array(gn, float), float(gd), ('list', po + cf), sub, [], [])
+        else: node = ('list', po + cf)                     # part + its cap only, ordered by the forced planes
+        Pg = np.array([V[i] for f in gf + cf for i in f.ids], float)
+        lo = np.minimum(Pg.min(0), po[0].lo); hi = np.maximum(Pg.max(0), po[0].hi)
+        if not gf:                                           # the part side of the hinge plane only
+            g = np.array(gn, float); ax = int(np.argmax(np.abs(g)))
+            if g[ax] > 0: hi[ax] = min(hi[ax], gd - 0.05)
+            else: lo[ax] = max(lo[ax], -gd + 0.05)
+        if GROUP_ZMIN.get(gname) is not None: lo[2] = max(lo[2], GROUP_ZMIN[gname])   # ordering box above the body
+        objs.append(Obj('grp_' + gname, lo, hi, lambda a, node=node: Tree(V).emit(a, node)))
+        print('group', gname, len(gf), 'faces +', pname)
+    B = DeepOrder(V, add_vertex); B.force = list(FORCE)
     tree = B.build(faces, objs)
     nn, nf = count(tree)
     base = len(V)
@@ -463,6 +506,9 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
 # ------------------------------------------------------------------ spinning wheels (F-14 method)
 import keystone
 KS = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
+FORCE = []                  # forced root planes of the main tree ((n, d), each on the back side of the previous)
+GROUP_ZMIN = {}             # group name -> lowest z of its ordering box (part of the fin sits inside the fuselage)
+GROUPS = []                 # (name, set of rounded vertex positions, part name, plane normal, plane d): see build
 CAMBER_BAND = 0             # tyre colour: draw the tread band of a cambered wheel inside its camber part (0 = no)
 CAMBER = {}                 # nested camber part name -> wheel kind (filled while the tree is emitted)
 WHEELS = {}                 # kind -> (radius, half width) in SH units; set by the aircraft script
