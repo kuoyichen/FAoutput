@@ -27,13 +27,13 @@ from f18m import pic_load, pic_save
 from b17_ctl import ks_asm
 
 SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
-PITCH = 9                      # parked pitch (deg), PLANE[65]
-GROUND_U = -32                 # main wheel bottom (stock A47 gear, bbox)
+PITCH = 6                      # parked pitch (deg), PLANE[65] (B17_10: 9 -> 6 with the shorter mains)
+GROUND_U = -26                 # main wheel bottom (B17_10: strut 2/3 of the stock A47 length, wheel bottom -32 -> -26)
 MAIN = dict(x=31, f=4, r=7.0, w=2, strut_dx=3.5, pivot_u=-8, nside=12, a0=0)
 TAIL = dict(x=0, f=-100, r=3.0, w=1, strut_dx=2.5, pivot_u=-8, nside=8, a0=22.5)
 NFR = 8                        # frames over 72 deg (5 holes)
 VIS_FPS = 30                   # hub turning capped at 30 ft/s of roll (~18 kt): smooth at ~1 frame per draw
-REST_AGL = 32
+REST_AGL = -GROUND_U
 SLOT = 253                     # part vertex slots 253.. (stock gear parts used 253..276; 295.. = aileron buffers)
 TYRE, STRUT = 0x9E, 0x96
 HOLE, HUB, RIM, CAP = 0x9C, 0x95, 0x9B, 0x99
@@ -336,6 +336,9 @@ def main():
     assert len(wb) <= 0xB0
     c[w0:w0 + len(wb)] = wb
     c[R0:R0 + 4] = call(R0, W); jmp(R0 + 4, R0 + 10)
+    # ---- F2 bounding box: ymin = wheel bottom (FA rests the model at ground - ymin)
+    f2 = 0x12 + struct.unpack_from('<h', c, 0x10)[0]
+    print('F2 ymin', struct.unpack_from('<h', c, f2 + 8)[0], '->', GROUND_U); struct.pack_into('<h', c, f2 + 8, GROUND_U)
     # ---- medium LOD gear buffer (flat polygons): mains to the nacelles, nose -> tail wheel
     assert c[MED_GEAR] == 0x82 and struct.unpack_from('<H', c, MED_GEAR + 2)[0] == 23
     MV = [list(struct.unpack_from('<3h', c, MED_GEAR + 6 + 6 * i)) for i in range(23)]
