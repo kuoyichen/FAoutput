@@ -13,8 +13,10 @@ red racing livery (not the film's design or markings) with a generic pilot.
   Single-step V-bottom hull, cantilever shoulder wing with 2 deg dihedral, Curtiss D-12 nacelle on two inverted-V strut
   pairs with a chin radiator, 2-blade 2.1 m tractor propeller, wing floats on struts, zero-thickness fin and
   braced tailplane (ALZ / Bf 109 style).
-- Open cockpit (no canopy): F51.SH's own pilot side picture, instrument panel shroud and floor / seat pictures
-  (faces + texture rows copied into `_M33.PIC`); the F51 glass faces are dropped.
+- Open cockpit (no canopy): F51.SH's own pilot side picture and floor / seat pictures (faces + texture rows copied
+  into `_M33.PIC`); the F51 glass faces and the black panel shroud in front of the pilot are dropped. In their place a
+  small 3-pane racing windscreen (front + 2 side panes, double-sided, flags 0x34c) with a red painted frame and a
+  transparent (0xFF) interior, texture block at PIC (192,320) 64x64.
 - Propeller (rotor_stop rules, Kuoyi 2026-12-05): one F0 per frame keeps a per-object state (32 x 16 bytes after
   `SPIN_TBL`): power = thrust obj+0x1EE >= 3 % and HP > 0, or airborne; spin up 8 s, down 15 s. Below 2.5 rev/s
   the real blades (C4 part `BLADES`, roll = angle) are drawn, above it the 3-frame blur disc (op 40).
@@ -22,3 +24,11 @@ red racing livery (not the film's design or markings) with a generic pilot.
 - Painter tree: bsp EPS 1.0 (0.6 left split slivers that collapsed into cracks on the wing root at 1-unit rounding,
   2.5 drew the wing over the nacelle); split pieces get T-junction vertices inserted.
 - Check with the F6F emulator (`../f6f/emu.py`, start at the E2 op): blades on the ground, disc in flight.
+- Moving control surfaces (M33_2): ailerons (outer TE 2.95..4.45 m, 25 % chord), split elevators (hinge 7.70 m)
+  and rudder (hinge 8.20 m) are C4 parts, +-20 deg. Each has an F0 that writes the C4 angle: pitch/roll from the
+  player stick (0x5451EC / 0x5451E8) or, for AI, G and bank rate (b17_ctl rules, roll rate table after the prop
+  table); rudder from `_PLrudder` (-1/0/1). Directions checked in the emulator: stick back = elevators TE up, stick
+  right = right aileron up / left down, right rudder = rudder TE right.
+- Water: FA.EXE turns every touchdown on a water terrain tile (tile kind 1) into result 7 (destroyed), even with the
+  gear down and a gentle sink rate (0x4774f0 / 0x4774b9); landable object boxes (F2 box id 0x10, as on carriers)
+  count as dry ground. So a sea landing needs a landable object on the water, not a change to the SH.
