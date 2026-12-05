@@ -43,8 +43,8 @@ HINGE = (25, int(os.environ.get("F6F_HF", 16)), int(os.environ.get("F6F_HU", -2)
 OVERLAP = 1                  # outer panel starts this far inboard (FA places C4 parts to whole units)
 FOLD_HDG = float(os.environ.get("F6F_HDG", 98.0))              # folded: span swung back 82 deg ...
 FOLD_PITCH = float(os.environ.get("F6F_PITCH", -60.0))           # ... and the chord turned 75 deg leading edge down (upper surface outboard)
-AIL = (38, 58)               # aileron span |x|
-AIL_HINGE = ((38, 1.1), (58, 3.5))   # (|x|, fwd) hinge line ends
+AIL = (int(os.environ.get("F6F_A0", 15)), int(os.environ.get("F6F_A1", 22)))               # aileron span |x| (F6F_9: inner fixed section only, Kuoyi; was 38..58 on the folding panel)
+AIL_HINGE = ((AIL[0], -3.6 + (AIL[0] - 13) * 0.11), (AIL[1], -3.6 + (AIL[1] - 13) * 0.11))  # (|x|, fwd) hinge line ends (was (38,1.1)-(58,3.5))
 AIL_MAX = 20.0               # deg
 ELEV_HINGE = -52             # fwd of the elevator hinge line
 ELEV_X0 = 3                  # elevators start at |x| = 3 (rudder between)
@@ -164,8 +164,14 @@ def partition(static):
     for sx in (1, -1):
         keep = []
         n, d = ail_plane(sx)
-        for f in wing[sx]:
+        for f in body:
+            if f.P()[:, 2].max() > 4 or f.P()[:, 2].min() < -8 or f.P()[:, 1].max() > 12 or f.P()[:, 1].min() < -20:
+                keep.append(f); continue
+            cd = getattr(f.rec, 'cond', None)
+            if cd and cd[0] in ('rflap', 'lflap') and cd[1] != 0:
+                keep.append(f); continue                       # lowered flap stays whole (aileron = the raised flap faces)
             P = f.P()
+            if (P @ n >= d - 1e-6).all(): keep.append(f); continue   # wholly ahead of the hinge: leave uncut (no T-junction cracks)
             # only the trailing part of the panel between AIL[0] and AIL[1]
             a, rest = clip(f, np.array([sx, 0, 0.0]), AIL[0])
             pieces = [rest] if rest else []
@@ -177,7 +183,7 @@ def partition(static):
                     if front: pieces.append(front)
                     if back: ail[sx].append(back)
             keep += [q for q in pieces if q]
-        wing[sx] = keep
+        body = keep
     elev, body2 = [], []
     for f in body:
         P = f.P()
@@ -592,6 +598,30 @@ def emit_buffer(a, sp, base, tree_faces):
         a.emit(struct.pack('<BHBbbb', 0xF6, base + i, sp.C[i] & 0xFF, int(round(n[0] * 127)), int(round(n[2] * 127)), int(round(n[1] * 127))))
 
 
+def tjfix(sp, faces, tol=0.8):
+    """insert the (rounded) vertices that lie on a face edge into that face: tree splits of non-planar faces
+    leave T-junctions that open as slits once FA rounds the vertices (F6F_9 inner wing)"""
+    IP = {i: np.array(ifloor(sp.V[i]), float) for f in faces for i in f.ids}
+    allv = list(IP); n = 0
+    for f in faces:
+        ids = f.ids; new = []
+        for k in range(len(ids)):
+            a_, b_ = ids[k], ids[(k + 1) % len(ids)]; new.append(a_)
+            A, B = IP[a_], IP[b_]; e = B - A; L2 = float(e @ e)
+            if L2 < 1: continue
+            ins = []
+            for c in allv:
+                if c in ids: continue
+                C = IP[c]; t = float((C - A) @ e) / L2
+                if t <= 0.01 or t >= 0.99: continue
+                if np.linalg.norm(A + t * e - C) < tol and not any((IP[c] == IP[x]).all() for _, x in ins):
+                    if (C == A).all() or (C == B).all(): continue
+                    ins.append((t, c))
+            for t, c in sorted(ins): new.append(c); n += 1
+        f.ids = new
+    return n
+
+
 def tree_faces(t):
     out = []
     def w(t):
@@ -994,8 +1024,8 @@ def build(src, pic_src, outdir, name):
         (x0, f0), (x1, f1) = AIL_HINGE
         zs = [np.array(f.sp.V[i])[2] for f in ail[sx] for i in f.ids]
         ap = np.array([sx * (x0 + x1) / 2, (f0 + f1) / 2, (min(zs) + max(zs)) / 2])
-        APOS[sx] = np.round(ap - HP[sx])                        # aileron hinge in the wing frame (whole units)
-        AS[sx], AF[sx] = compact('ail%d' % sx, ail[sx], HP[sx] + APOS[sx])
+        APOS[sx] = np.round(ap)                                 # aileron hinge in the main frame (whole units)
+        AS[sx], AF[sx] = compact('ail%d' % sx, ail[sx], APOS[sx])
     EPOS = np.array([0, ELEV_HINGE, 3.0])
     # two halves (own C4 each, same hinge): one box across the fin straddled it and the painter drew the
     # near stab behind the fin
@@ -1060,7 +1090,7 @@ def build(src, pic_src, outdir, name):
             a.label('SKEND%d' % i)
         return Obj('store' + si['nm'], lo, hi, e)
 
-    trees = {}
+    trees = {}; AOBJ = {}
     # wing panels
     for sx in (1, -1):
         tag = 'R' if sx > 0 else 'L'
@@ -1072,7 +1102,8 @@ def build(src, pic_src, outdir, name):
         alo, ahi = bbox(pts)
         def ail_e(a, sx=sx, tag=tag):
             a.label('A%sC4' % tag); a.c4(xuf(APOS[sx]), (0, 0, 0), 'part_a' + tag)
-        objs = [Obj('ail' + tag, alo - 0.3, ahi + 0.3, ail_e)]
+        AOBJ[sx] = Obj('ail' + tag, alo - 0.3, ahi + 0.3, ail_e)
+        objs = []
         for si in slot_info:
             if si['wing'] == sx: objs.append(store_obj(si, WS[sx]))
         trees['w' + tag] = (WS[sx], order(WS[sx], WF[sx], objs))
@@ -1151,6 +1182,7 @@ def build(src, pic_src, outdir, name):
         def el_e(a, lab=lab, part=part):
             a.label(lab); a.c4(xuf(EPOS), (0, 0, 0), part)
         mobj.append(Obj('elev' + lab, elo - 0.3, ehi + 0.3, el_e))
+    mobj += [AOBJ[1], AOBJ[-1]]
     for si in slot_info:
         if si['wing'] == 0: mobj.append(store_obj(si, main)); si['tree'] = None
     main_tree = order(main, body, mobj)
@@ -1172,8 +1204,8 @@ def assemble_all(L, src, out, pic_name, grow=0x5000):
     VARS = {'GEARDOWN': th['_PLgearDown'], 'GEARPOS': th['_PLgearPos'], 'RESUME': th['do_start_interp'],
             'HOOK': th['_PLhook'], 'LFLAP': th['_PLleftFlap'], 'RFLAP': th['_PLrightFlap'], 'RUDDER': th['_PLrudder']}
     main = L['main']; trees = L['trees']; N0 = len(main.V)
-    L1 = ['wR', 'wL', 'elev', 'elevL', 'blades', 'gR', 'gT']
-    L2 = ['aR', 'aL', 'k1', 'k2', 'k3', 'k4']
+    L1 = ['wR', 'wL', 'elev', 'elevL', 'blades', 'gR', 'gT', 'aR', 'aL']
+    L2 = ['k1', 'k2', 'k3', 'k4']
     PB = N0; QB = PB + max(len(trees[k][0].V) for k in L1)
     WBASE = QB + max(len(trees[k][0].V) for k in L2 + ['gR', 'gL', 'gT'] if k in L2)
     base = {k: PB for k in L1}; base.update({k: QB for k in L2})
@@ -1199,6 +1231,7 @@ def assemble_all(L, src, out, pic_name, grow=0x5000):
     EXT = (int(ext[0] * 2.3) + 4, int(ext[2] * 2.3) + 4, int(ext[1] * 2.3) + 4)
     part_hdr = core.PART_HDR_PREFIX + struct.pack('<3H', *EXT)
 
+    if os.environ.get('F6F_TJ', '1') == '1': print('tjfix main', tjfix(main, tree_faces(L['main_tree'])))
     def assemble(delta):
         a = Asm(R0)
         for k, v in VARS.items(): a.ext[k] = v + delta
