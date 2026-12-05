@@ -246,10 +246,21 @@ def tp_poly(sx):
 
 
 def fin_fixed(): return clip(FIN_OUT, 0, RUDDER_HINGE, True)
+CAP_S = 8.565                 # fixed fin cap over the rudder top: hinge .. here
+CAP_H = 0.20                  # cap depth (2 units); the rudder top sits 1 unit into it
+
+
 def fin_rudder():
-    """rudder outline; its top sits 0.1 m (1 unit) under the fin top: FA draws C4 parts with up to 1 unit of jitter
-    against the body, and a flush top showed the rudder sticking up a step at some view angles (M33_4 in game)."""
-    return [(s_, z - 0.10 if z > 2.0 else z) for s_, z in clip(FIN_OUT, 0, RUDDER_HINGE, False)]
+    """rudder outline; its top (hinge .. CAP_S) sits 0.1 m (1 unit) under the fin top, inside the fixed cap: FA draws
+    C4 parts with +-1 unit of jitter against the body (M33_4 showed the rudder a step high, M33_5 a step low), the cap
+    keeps the silhouette and hides the joint either way."""
+    return [(s_, z - 0.10 if s_ <= CAP_S and z > 1.9 else z) for s_, z in clip(FIN_OUT, 0, RUDDER_HINGE, False)]
+
+
+def fin_cap():
+    """thin fixed plate along the fin top over the rudder (hinge .. CAP_S), CAP_H deep."""
+    top = sorted(set((s_, z) for s_, z in clip(FIN_OUT, 0, RUDDER_HINGE, False) if s_ <= CAP_S and z > 1.9))
+    return top, [(s_, z - CAP_H) for s_, z in top]
 
 
 def fan_plate(M, pts3, c3, nrm):
@@ -265,6 +276,11 @@ def centroid(poly): return tuple(np.mean(np.array(poly), 0))
 def tail(M):
     fx = fin_fixed(); c = centroid(fx)
     fan_plate(M, [P(s_, 0.0, z) for s_, z in fx], P(c[0], 0.0, c[1]), (1, 0, 0))
+    top, bot = fin_cap()                                     # strip of quads (the band curves down aft)
+    for k in range(len(top) - 1):
+        q = [M.add(P(top[k][0], 0.0, top[k][1])), M.add(P(top[k + 1][0], 0.0, top[k + 1][1])),
+             M.add(P(bot[k + 1][0], 0.0, bot[k + 1][1])), M.add(P(bot[k][0], 0.0, bot[k][1]))]
+        M.F.append((q, 'BODY', False, (1, 0, 0))); M.F.append((q[::-1], 'BODY', False, (-1, 0, 0)))
     for sx in (1, -1):
         tp = clip(tp_poly(sx), 0, ELEV_HINGE, True); c = centroid(tp)
         fan_plate(M, [P(s_, sx * x, TP_Z) for s_, x in tp], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
