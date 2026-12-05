@@ -13,3 +13,10 @@ Usage: `python3 f6f_build.py F6F_3.SH _F6F.PIC OUTDIR F6F_4` (needs keystone, un
 Painter tree: MyOrder (DeepOrder with a real-progress split test, balance weight F6F_BAL=3) + an occlusion graph
 without unbreakable object cycles. `zcmp.py` compares the emulated painter order with a z-buffer render.
 The emulator (emu.py) runs the SH bytecode and its x86 (Unicorn) for a given state; view.py draws it.
+
+## F6F_5 (2026-12-06)
+- Prop stops when parked: powered = airborne, throttle >= 20 % or rolling (idle thrust alone counted as power in F6F_4).
+- C4 heading sign as seen in game: +hdg turns fwd -> -x (F6F_4 folded the tips forward, underside out). rot() and emu.rotm follow it; FOLD_HDG = -82.
+- Stores from Kuoyi's new F6F.PT (PT_HP): hp3 x +-9 centre section MK-82 (body container), hp4 x +-29 outer wing MK-83 (hidden while folded); bombs are FA's own MK82.SH / MK83.SH (fa_weapons.load). Store node draws store OR rack per side (F6F_4 drew both twice).
+- Fin + rudder texels repainted navy (fin_navy).
+- Draw order: folded wings outside the tree (far wing, body, near wing; planes x = +-19), prop outside the tree (plane fwd 39), object-separating split planes preferred (no unresolved cycles).
