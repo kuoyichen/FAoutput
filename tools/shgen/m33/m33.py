@@ -21,6 +21,7 @@ for p in (os.path.join(HERE, '..', 'shuttle'), os.path.join(HERE, '..', 'u2'), o
 import numpy as np
 import u2_core as core, geo, bsp
 bsp.EPS = float(os.environ.get('EPS', '1.0'))      # 0.6 left thin split slivers on the wing root (1-unit rounding); 2.5 drew the wing over the nacelle
+bsp.CO_NORMAL = 0.95                                 # thin strut faces near a plane are not coplanar with it (M33_4)
 from mesh import Mesh
 from bsp import Face
 
@@ -43,7 +44,7 @@ HULL = [(0.12, 0.16, 0.80, 0.74, 0.66, 0.60),
         (3.74, 0.55, 1.05, 0.95, 0.22, 0.00),     # step: keel jumps up 0.1 m
         (3.76, 0.54, 1.04, 0.93, 0.28, 0.11),
         (4.00, 0.53, 1.00, 0.97, 0.29, 0.13),     # open cockpit: flat deck (pilot + cockpit pictures sit on it)
-        (5.25, 0.48, 0.99, 0.96, 0.36, 0.26),
+        (5.25, 0.42, 0.99, 0.96, 0.36, 0.26),     # M33_3 (Kuoyi): narrower behind the cockpit
         (5.55, 0.45, 1.00, 0.86, 0.39, 0.31),
         (6.40, 0.34, 0.97, 0.82, 0.50, 0.46),
         (7.30, 0.23, 0.95, 0.83, 0.62, 0.60),
@@ -64,6 +65,14 @@ def hull_ring(s, w, zt, zg, zc, zk):
     return [P(s, x, z) for x, z in pts]
 
 
+def hull_top(s, x):
+    """z of the hull's upper surface at station s, half-width x (m), along the ring polyline."""
+    h = [hull_par(s, k) for k in range(1, 6)]
+    w, zt, zg = h[0], h[1], h[2]
+    xs = [0.0, 0.45 * w, 0.80 * w, w]; zs = [zt, zt - 0.22 * (zt - zg), zt - 0.62 * (zt - zg), zg]
+    return float(np.interp(x, xs, zs))
+
+
 def hull(M):
     rings = [hull_ring(*h) for h in HULL]
     geo.loft(M, rings, 'BODY', False, P(HULL_NOSE[0], 0, HULL_NOSE[1]), P(HULL_TAIL[0], 0, HULL_TAIL[1]))
@@ -73,7 +82,8 @@ def hull(M):
 #   x     LE s   TE s    t (m)
 WING = [(0.00, 2.00, 3.90, 0.27), (2.00, 2.08, 3.74, 0.22), (3.50, 2.17, 3.60, 0.17), (4.30, 2.24, 3.50, 0.14),
         (4.68, 2.36, 3.38, 0.11), (4.87, 2.62, 3.14, 0.07)]
-WROOT_H, DIHEDRAL = 1.13, np.radians(2.0)
+RAISE = 0.40                   # M33_4 (Kuoyi): wing + nacelle + struts + prop raised, cabane struts below the wing
+WROOT_H, DIHEDRAL = 1.13 + RAISE, np.radians(2.0)
 
 
 def wing_h(x): return WROOT_H + abs(x) * np.tan(DIHEDRAL)
@@ -154,7 +164,7 @@ def wing_lower(x, s):
 
 
 # ------------------------------------------------------------------ engine nacelle on struts (Curtiss D-12)
-NZ = 2.15                      # thrust line height above the keel
+NZ = 2.15 + RAISE              # thrust line height above the keel
 #       s     w     zt     zb
 NAC = [(0.92, 0.10, 0.10, -0.10), (1.02, 0.20, 0.20, -0.20), (1.14, 0.27, 0.27, -0.27),      # spinner
        (1.20, 0.33, 0.38, -0.40), (1.55, 0.37, 0.46, -0.47), (2.30, 0.38, 0.47, -0.46),
@@ -173,14 +183,17 @@ def nacelle(M):
 
 
 STRUT = 157
+CABANE_S = (2.35, 3.25)
 def struts(M):
     """two inverted-V pairs each side from the wing / hull top to the nacelle bottom, plus float struts."""
     zn = NZ - 0.40
     for sx in (1, -1):
-        for s_top, s_bot in ((1.62, 2.18), (2.75, 3.30)):
+        for s_top, s_bot in ((2.07, 2.63), (2.75, 3.30)):     # M33_4: front pair aft, foot just behind the wing LE
             xb = sx * 0.62
             geo.strut(M, P(s_top, sx * 0.20, zn), P(s_bot, xb, wing_h(0.62) + 0.17), 0.45, STRUT)
             geo.strut(M, P(s_top, sx * 0.20, zn), P(s_top + 0.05, xb, wing_h(0.62) + 0.18), 0.40, STRUT)
+        for s_ in CABANE_S:                                  # cabane: hull top -> wing underside (about half the nacelle struts)
+            geo.strut(M, P(s_, sx * 0.25, hull_top(s_, 0.25)), P(s_ + 0.04, sx * 0.40, wing_lower(0.40, s_ + 0.04) + 0.04), 0.40, STRUT)
 
 
 # ------------------------------------------------------------------ wing floats
@@ -202,8 +215,9 @@ def floats(M):
 
 
 # ------------------------------------------------------------------ tail: zero-thickness two-sided plates (ALZ / Bf 109 style)
-FIN_OUT = [(6.85, 0.95), (7.20, 1.22), (7.50, 1.55), (7.72, 1.85), (7.92, 2.08), (8.12, 2.22), (8.32, 2.27),
-           (8.47, 2.20), (8.55, 2.00), (8.57, 1.60), (8.55, 1.15), (8.45, 0.88), (8.20, 0.89)]      # (s, z), rudder TE aft
+FIN_OUT = [(6.85, 0.95), (7.10, 1.30), (7.30, 1.60), (7.35, 1.80), (7.70, 2.10), (8.00, 2.20),   # LE as Kuoyi rounded it (M33_3)
+           (8.20, 2.25), (8.35, 2.24), (8.48, 2.16), (8.56, 1.98), (8.58, 1.60), (8.55, 1.15), (8.45, 0.88),
+           (8.20, 0.89)]      # (s, z); the top runs on smoothly over the hinge (8.20), rudder TE aft
 FIN_C = (7.95, 1.40)
 TP_Z = 1.02
 TP_OUT = [(6.95, 0.0), (7.00, 0.45), (7.08, 0.90), (7.20, 1.20), (7.36, 1.38), (7.56, 1.45), (7.76, 1.42),
@@ -434,7 +448,7 @@ def classify(M):
         x, s, z = Pm[0] / U, S0 - Pm[1] / U, Pm[2] / U + Z0
         n = np.array(n, float); n /= (np.linalg.norm(n) or 1)
         nx, nz = n[0], n[2]
-        wingish = abs(x) > hull_w(s) + 0.05 and abs(nx) < 0.9 and 0.9 < z < 1.5
+        wingish = abs(nx) < 0.9 and 0.9 + RAISE < z < 1.5 + RAISE
         if wingish: k = 'T' if nz >= 0 else 'B'
         elif nz > 0.80: k = 'T'
         elif nz < -0.80: k = 'B'
@@ -775,7 +789,8 @@ def part_from_world(name, Mw, pivot, hdg=0.0):
 def ctl_x86(kind, coef, disp):
     from b17_ctl import calc_src
     if kind == 'rudder':
-        get = f"movsx eax, word ptr [{PH2:#x}]\n        imul eax, eax, 256"
+        get = (f"movsx eax, word ptr [{PH2:#x}]\n        cmp eax, 1\n        jle r1\n        mov eax, 1\n    r1:\n"
+               "        cmp eax, -1\n        jge r2\n        mov eax, -1\n    r2:\n        imul eax, eax, 256")     # clamp to -1..1
         calc = ''
     else:
         get = 'call calc'
@@ -879,12 +894,25 @@ def triangulate_nonplanar(M, tol=0.25):
     print('non-planar faces triangulated:', n)
 
 
+DZU = RAISE * U
+EDITS = {(20, 8, 2): (20, 9, 2), (35, 7, 3): (35, 8, 2), (44, 6, 3): (45, 6, 3)}   # Kuoyi's M33_3 wing LE fixes (unraised)
+
+
+def apply_edits(M):
+    for (x, y, z), (nx, ny, nz) in EDITS.items():
+        for sx in (1, -1):
+            key = np.array([sx * x, y, z + DZU]); d = [np.abs(np.array(v) - key).max() for v in M.V]
+            i = int(np.argmin(d)); assert d[i] <= 0.5 + 1e-6, (key, d[i])
+            M.V[i] = (sx * nx, ny, nz + DZU)
+
+
 def body_mesh():
     M = Mesh()
     hull(M); wings(M); nacelle(M); floats(M); tail(M)
     classify(M)
     struts(M)                                     # struts keep their flat colour
     dedupe(M)
+    apply_edits(M)
     triangulate_nonplanar(M)
     CockpitOrder.pending = cockpit_faces(M)
     return M

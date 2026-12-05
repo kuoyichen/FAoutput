@@ -32,3 +32,9 @@ red racing livery (not the film's design or markings) with a generic pilot.
 - Water: FA.EXE turns every touchdown on a water terrain tile (tile kind 1) into result 7 (destroyed), even with the
   gear down and a gentle sink rate (0x4774f0 / 0x4774b9); landable object boxes (F2 box id 0x10, as on carriers)
   count as dry ground. So a sea landing needs a landable object on the water, not a change to the SH.
+- M33_4 (from Kuoyi's hand-edited M33_3.SH): his rounder fin leading edge (FIN_OUT), narrower hull at s 5.25 and
+  wing leading-edge points (`EDITS`, matched after dedupe) are built into the generator. Fin + rudder top run on
+  smoothly over the hinge; `_PLrudder` clamped to -1..1. Wing, nacelle, struts and prop raised `RAISE` = 0.4 m,
+  front nacelle struts moved aft so their feet sit just behind the wing LE, 4 cabane struts hull -> wing.
+  Painter: `bsp.CO_NORMAL = 0.95` (thin strut faces inside the EPS band are not treated as coplanar with a
+  non-parallel split plane; that put float struts behind the hull side). Emulator painter vs z-buffer diff 2703 -> 1163 px.
