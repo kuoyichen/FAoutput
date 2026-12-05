@@ -53,8 +53,13 @@ PROP = set(range(95, 113)) | set(range(231, 252))
 STAB = {88: (8, -107.4), 89: (6, -146.8), 87: (64, -120), 90: (64, -136),
         168: (-8, -107.4), 167: (-6, -146.8), 165: (-64, -120), 166: (-64, -136)}
 STAB_U = 9.5
-FIN = {124: (-40, 14.7), 120: (-106, 28), 121: (-106, 12.3), 117: (-126, 49), 118: (-139, 48.5),
-       123: (-145.5, 45.5), 119: (-141, 13), 122: (-155, 12), 125: (-157, 9)}
+FIN = {124: (-40, 14.7), 120: (-106, 19), 121: (-106, 12.3), 117: (-127, 47.5), 118: (-138, 46),
+       123: (-145.5, 44), 119: (-141, 13), 122: (-155, 12), 125: (-157, 9)}     # 120 per Kuoyi B17_4
+FIX = {159: (0, 22, 18)}           # Kuoyi B17_4: cockpit roof up
+# wing tip pods (A47 ECM pods) -> small rounded wing tip
+TIP = {115: (155.5, -4.5), 113: (159.5, -8), 114: (159.5, -27), 116: (155.5, -31)}
+OLDTIP = {115: (173, 15), 113: (184, 15), 114: (184, -17), 116: (173, -17)}
+JUNC = set()                       # nacelle-box vertices that wing faces use: follow the wing, not the nacelle
 
 
 def env(tab, f):
@@ -67,11 +72,15 @@ def fmap(f): return float(np.interp(f, F_OLD, F_NEW, left=F_NEW[0] + (f - F_OLD[
 
 def main_rule(i, v):
     x, f, u = v; ax = abs(x); sx = -1 if x < 0 else 1
+    if i in FIX: return FIX[i]
+    if ax > 172 and abs(u) < 1 and (f > 8 or f < -13):          # tip pod corners (both sides)
+        k = min(TIP, key=lambda t: abs(OLDTIP[t][0] - ax) + abs(OLDTIP[t][1] - f))
+        return (sx * TIP[k][0], TIP[k][1], u - 2 + DIHED * (TIP[k][0] - 11.4))
     if i in FIN:
         F, U = FIN[i]; return (0, F, U)
     if i in STAB:
         X, F = STAB[i]; return (X, F, STAB_U)
-    nac = (35 <= ax <= 60 and -18 <= f <= 70 and u > -13)
+    nac = (35 <= ax <= 60 and -18 <= f <= 70 and u > -13) and i not in JUNC
     if i in PROP:
         F = NAC_F0 + (f - 58) * NAC_FS
         return (sx * (NAC_X + (ax - 45) * PROP_S), F, NAC_U(-3) + (u + 3) * PROP_S)
@@ -181,7 +190,52 @@ def main():
         for k in range(r[2]): V[(p, k)] = np.array(struct.unpack_from('<3h', c, p + 6 + 6 * k), float)
     # ---- main LOD explicit targets
     MAIN = 0x80
-    old = np.array([V[(MAIN, k)] for k in range(253)]); new = np.array([main_rule(k, old[k]) for k in range(253)])
+    old = np.array([V[(MAIN, k)] for k in range(253)])
+    from sh_subdivide import parse_face as _pf
+    for p, r in rec.items():
+        if r[0] == 'FC' and r[1] is None and all(k and k[0] == MAIN for k in r[2]) and c0[p + 3] == 108:
+            for k in r[2]:
+                x_, f_, u_ = old[k[1]]
+                if 35 <= abs(x_) <= 60 and k[1] not in PROP: JUNC.add(k[1])
+    print('junction vertices (wing rule)', sorted(JUNC))
+    new = np.array([main_rule(k, old[k]) for k in range(253)])
+    # T-junctions: a vertex that lay on another face's edge in the stock model stays on that edge
+    edges = set()
+    for p, r in rec.items():
+        if r[0] == 'FC' and r[1] is None and all(k and k[0] == MAIN for k in r[2]):
+            ks = [k[1] for k in r[2]]
+            for j in range(len(ks)): edges.add(tuple(sorted((ks[j], ks[(j + 1) % len(ks)]))))
+    tj = []
+    for i in range(253):
+        if i in FIX or i in FIN or i in PROP or i in STAB or i in WROOT: continue
+        x_, f_, u_ = old[i]
+        if not (i in JUNC or (abs(x_) > 14 and not (35 <= abs(x_) <= 60 and -18 <= f_ <= 70 and u_ > -13))): continue
+        for e0, e1 in edges:
+            if i in (e0, e1): continue
+            A, B = old[e0], old[e1]; d_ = B - A; L2 = d_ @ d_
+            if L2 < 1: continue
+            t = (old[i] - A) @ d_ / L2
+            if not 0.02 < t < 0.98: continue
+            if np.linalg.norm(A + t * d_ - old[i]) < 0.75: tj.append((i, e0, e1, t))
+    for _ in range(4):
+        for i, e0, e1, t in tj: new[i] = new[e0] + t * (new[e1] - new[e0])
+    print('T-junction vertices kept on their edge', sorted({t[0] for t in tj}))
+    # flat quads: a moved root / T-junction vertex goes onto the plane of the other three corners (up only)
+    movable = WROOT | {t[0] for t in tj}
+    quads = [[k[1] for k in r[2]] for p, r in rec.items()
+             if r[0] == 'FC' and r[1] is None and len(r[2]) == 4 and all(k and k[0] == MAIN for k in r[2])]
+    for _ in range(3):
+        for q in quads:
+            mv = [i for i in q if i in movable]
+            if not mv: continue
+            P = new[q]; nrm = np.cross(P[1] - P[0], P[2] - P[0]) + np.cross(P[2] - P[0], P[3] - P[0])
+            dev = np.abs((P - P.mean(0)) @ (nrm / np.linalg.norm(nrm))).max()
+            if dev < 0.6: continue
+            i = mv[0]; o3 = [new[j] for j in q if j != i]
+            n3 = np.cross(o3[1] - o3[0], o3[2] - o3[0])
+            if abs(n3[2]) < 1e-6: continue
+            new[i][2] = o3[0][2] - (n3[0] * (new[i][0] - o3[0][0]) + n3[1] * (new[i][1] - o3[0][1])) / n3[2]
+            print('flattened quad', q, 'moved', i, 'dev was %.1f' % dev)
     # RBF on unique pairs, symmetric
     P = np.r_[old, old * [-1, 1, 1]]; Q = np.r_[new - old, (new - old) * [-1, 1, 1]]
     _, ui = np.unique(np.round(P, 3), axis=0, return_index=True)
@@ -212,7 +266,17 @@ def main():
             elif p == MEDGEAR:
                 g = min(gear_c4, key=lambda g: np.linalg.norm((gpts[g] - v)[:2]))
                 dv = newc4[g] - gpts[g]; nv = v + [dv[0], dv[1], 0]
-            else: nv = M(v)
+            else:
+                dd = np.linalg.norm(old - v, axis=1); j = int(dd.argmin())
+                if dd[j] < 0.6: nv = new[j].copy()                 # same point as a main-LOD vertex
+                else:
+                    nv = None
+                    for e0, e1 in edges:                            # on a main-LOD edge: stay on it
+                        A, B = old[e0], old[e1]; d_ = B - A; L2 = d_ @ d_
+                        if L2 < 1: continue
+                        t = (v - A) @ d_ / L2
+                        if 0 < t < 1 and np.linalg.norm(A + t * d_ - v) < 0.6: nv = new[e0] + t * (new[e1] - new[e0]); break
+                    if nv is None: nv = M(v)
             NV[(p, k)] = nv
             struct.pack_into('<3h', c, p + 6 + 6 * k, *[pw(t) for t in nv])
     NVi = {key: np.array(struct.unpack_from('<3h', c, key[0] + 6 + 6 * key[1]), float) for key in NV}
@@ -238,7 +302,7 @@ def main():
         if L < 1e-6:
             continue
         nn /= L
-        if np.dot(nn, nold) < 0: nn = -nn; nfix += 1
+        if np.dot(nn, nold) < 0: nn = -nn; nfix += 1; print("flipped face", hex(p), [k[1] for k in keys])
         nI = [int(round(t * 32767)) for t in nn]
         struct.pack_into('<3h', c, p + 5, *nI)
         q = p + 11
