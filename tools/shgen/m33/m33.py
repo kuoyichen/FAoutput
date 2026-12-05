@@ -216,7 +216,7 @@ def floats(M):
 
 # ------------------------------------------------------------------ tail: zero-thickness two-sided plates (ALZ / Bf 109 style)
 FIN_OUT = [(6.85, 0.95), (7.10, 1.30), (7.30, 1.60), (7.35, 1.80), (7.70, 2.10), (8.00, 2.20),   # LE as Kuoyi rounded it (M33_3)
-           (8.20, 2.25), (8.35, 2.24), (8.48, 2.16), (8.56, 1.98), (8.58, 1.60), (8.55, 1.15), (8.45, 0.88),
+           (8.20, 2.22), (8.35, 2.24), (8.48, 2.16), (8.56, 1.98), (8.58, 1.60), (8.55, 1.15), (8.45, 0.88),
            (8.20, 0.89)]      # (s, z); the top runs on smoothly over the hinge (8.20), rudder TE aft
 FIN_C = (7.95, 1.40)
 TP_Z = 1.02
@@ -246,7 +246,10 @@ def tp_poly(sx):
 
 
 def fin_fixed(): return clip(FIN_OUT, 0, RUDDER_HINGE, True)
-def fin_rudder(): return clip(FIN_OUT, 0, RUDDER_HINGE, False)
+def fin_rudder():
+    """rudder outline; its top sits 0.1 m (1 unit) under the fin top: FA draws C4 parts with up to 1 unit of jitter
+    against the body, and a flush top showed the rudder sticking up a step at some view angles (M33_4 in game)."""
+    return [(s_, z - 0.10 if z > 2.0 else z) for s_, z in clip(FIN_OUT, 0, RUDDER_HINGE, False)]
 
 
 def fan_plate(M, pts3, c3, nrm):
