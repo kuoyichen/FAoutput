@@ -26,7 +26,7 @@ TS = [0.3, 0.55, 0.75, 0.9]
 PW = 2.2
 SLOT = 600
 OLIVE, GREY, GLASS = 0x69, 0x97, 0x8A
-GLASS_T = 0.5                    # bands starting at t >= this are glazed (not the two bottom-most panels = chin)
+GLASS_T = 2.0                    # no glazing (Kuoyi 2026-12-06: body colours); 0.5 = glazed front bands except the chin
 FL = 0x461
 
 
