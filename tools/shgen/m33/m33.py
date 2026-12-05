@@ -1,0 +1,704 @@
+#!/usr/bin/env python3
+"""Macchi M.33 (1925 Schneider Trophy racing flying boat) built procedurally (thread "Build Macchi M.33 flying boat",
+2026-12-05).  Kuoyi asked for "the Porco Rosso plane"; its real-world prototype is the Macchi M.33, so this is the
+real historical aircraft (not the film's design) in our own red racing livery with a generic pilot.
+
+Real size at 10 SH units per metre (FA scale): length 8.55 m, span 9.74 m, height 2.68 m, wing area 15 m^2
+(Wikipedia "Macchi M.33" specifications).  Single-step wooden hull, cantilever shoulder wing, Curtiss D-12 in a
+streamlined nacelle on struts above the wing driving a 2-blade tractor propeller, stabilising floats under the wing.
+
+Container: SH/F51.SH (like the Bf 109 generator, ../bf109): PE wrapper, header ops and imports; whole shape new.
+  * open cockpit (no canopy, Kuoyi): F51.SH's own pilot picture + cockpit pictures (faces + texture) reused, glass dropped
+  * real 2-blade propeller that stops when unpowered (rotor_stop.py rules: power = thrust obj+0x1EE >= 3 % and HP > 0,
+    or airborne; spin up 8 s, down 15 s): blades = C4 part with the roll set by x86 below 2.5 rev/s, blur disc above
+  * flying boat: no landing gear; it rests on the keel (ground = keel)
+Metres: s = aft from the hull bow, x right, z up from the keel at the step.
+Usage: m33.py OUTDIR [NAME]  ->  OUTDIR/NAME.SH (default M33), OUTDIR/_M33.PIC, OUTDIR/pic_preview.png"""
+import os, sys, struct, json
+HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..', '..')
+for p in (os.path.join(HERE, '..', 'shuttle'), os.path.join(HERE, '..', 'u2'), os.path.join(HERE, '..', 'bf109'), HERE):
+    sys.path.insert(0, p)
+import numpy as np
+import u2_core as core, geo, bsp
+bsp.EPS = float(os.environ.get('EPS', '1.0'))      # 0.6 left thin split slivers on the wing root (1-unit rounding); 2.5 drew the wing over the nacelle
+from mesh import Mesh
+from bsp import Face
+
+U = 10.0                       # SH units per metre (1 unit = 1 FA ft at F51's shift 8)
+S0, Z0 = 2.9, 1.0              # model origin: wing quarter chord, 1 m above the keel
+PIC_NAME = '_M33.PIC'
+
+
+def P(s, x=0.0, z=0.0): return (x * U, (S0 - s) * U, (z - Z0) * U)
+
+
+# ------------------------------------------------------------------ hull (single step V-bottom)
+#      s     w     zt    zg    zc    zk        w half beam, zt deck crown, zg gunwale, zc chine, zk keel
+HULL = [(0.12, 0.16, 0.80, 0.74, 0.66, 0.60),
+        (0.45, 0.36, 0.95, 0.80, 0.46, 0.32),
+        (1.00, 0.48, 1.02, 0.84, 0.32, 0.15),
+        (1.70, 0.54, 1.05, 0.90, 0.25, 0.05),
+        (2.10, 0.56, 1.06, 0.96, 0.22, 0.01),
+        (3.00, 0.56, 1.06, 0.97, 0.22, 0.00),
+        (3.74, 0.55, 1.05, 0.95, 0.22, 0.00),     # step: keel jumps up 0.1 m
+        (3.76, 0.54, 1.04, 0.93, 0.28, 0.11),
+        (4.00, 0.53, 1.00, 0.97, 0.29, 0.13),     # open cockpit: flat deck (pilot + cockpit pictures sit on it)
+        (5.25, 0.48, 0.99, 0.96, 0.36, 0.26),
+        (5.55, 0.45, 1.00, 0.86, 0.39, 0.31),
+        (6.40, 0.34, 0.97, 0.82, 0.50, 0.46),
+        (7.30, 0.23, 0.95, 0.83, 0.62, 0.60),
+        (8.05, 0.11, 0.93, 0.86, 0.74, 0.73)]
+HULL_NOSE, HULL_TAIL = (0.0, 0.70), (8.30, 0.86)
+CK_S = (4.0, 5.25)
+
+
+def hull_par(s, k): return float(np.interp(s, [h[0] for h in HULL], [h[k] for h in HULL]))
+def hull_w(s): return hull_par(s, 1) if HULL[0][0] <= s <= HULL[-1][0] else 0.0
+
+
+def hull_ring(s, w, zt, zg, zc, zk):
+    """top, deck x 2, gunwale, side, chine, bottom, keel, then the left side back up (14 points)."""
+    R = [(0.45 * w, zt - 0.22 * (zt - zg)), (0.80 * w, zt - 0.62 * (zt - zg)), (w, zg), (w, 0.5 * (zg + zc)),
+         (0.97 * w, zc), (0.5 * w, zk + 0.55 * (zc - zk))]
+    pts = [(0.0, zt)] + R + [(0.0, zk)] + [(-x, z) for x, z in R[::-1]]
+    return [P(s, x, z) for x, z in pts]
+
+
+def hull(M):
+    rings = [hull_ring(*h) for h in HULL]
+    geo.loft(M, rings, 'BODY', False, P(HULL_NOSE[0], 0, HULL_NOSE[1]), P(HULL_TAIL[0], 0, HULL_TAIL[1]))
+
+
+# ------------------------------------------------------------------ wing (cantilever shoulder wing), 2 deg dihedral
+#   x     LE s   TE s    t (m)
+WING = [(0.00, 2.00, 3.90, 0.27), (2.00, 2.08, 3.74, 0.22), (3.50, 2.17, 3.60, 0.17), (4.30, 2.24, 3.50, 0.14),
+        (4.68, 2.36, 3.38, 0.11), (4.87, 2.62, 3.14, 0.07)]
+WROOT_H, DIHEDRAL = 1.13, np.radians(2.0)
+
+
+def wing_h(x): return WROOT_H + abs(x) * np.tan(DIHEDRAL)
+
+
+def wings(M):
+    secs = [dict(s=x * U, le=(S0 - le) * U, chord=(te - le) * U, h=(wing_h(x) - Z0) * U, t=t * U) for x, le, te, t in WING]
+    geo.surface(M, secs, 'BODY', smooth=False, tipcap=True)
+
+
+def wing_lower(x, s):
+    """z of the wing's lower surface (m) at span x, chord station s (approx.)."""
+    le = np.interp(abs(x), [w[0] for w in WING], [w[1] for w in WING]); te = np.interp(abs(x), [w[0] for w in WING], [w[2] for w in WING])
+    t = np.interp(abs(x), [w[0] for w in WING], [w[3] for w in WING])
+    f = (s - le) / (te - le)
+    lo = np.interp(f, [a[0] for a in geo.AF], [a[2] for a in geo.AF])
+    return wing_h(x) + lo * t / 2 * 1.6
+
+
+# ------------------------------------------------------------------ engine nacelle on struts (Curtiss D-12)
+NZ = 2.15                      # thrust line height above the keel
+#       s     w     zt     zb
+NAC = [(0.92, 0.10, 0.10, -0.10), (1.02, 0.20, 0.20, -0.20), (1.14, 0.27, 0.27, -0.27),      # spinner
+       (1.20, 0.33, 0.38, -0.40), (1.55, 0.37, 0.46, -0.47), (2.30, 0.38, 0.47, -0.46),
+       (2.95, 0.34, 0.42, -0.40), (3.45, 0.24, 0.29, -0.27), (3.80, 0.12, 0.14, -0.13)]
+NAC_NOSE, NAC_TAIL = 0.86, 4.02
+PROP_S, PROP_R = 0.98, 1.05     # propeller plane, radius (2.1 m)
+
+
+def nacelle(M):
+    rings = [geo.ring_pts((S0 - s) * U, w * U, (NZ + zt - Z0) * U, (NZ + zb - Z0) * U, (NZ - Z0) * U, 12, 2.3) for s, w, zt, zb in NAC]
+    geo.loft(M, rings, 'BODY', False, P(NAC_NOSE, 0, NZ), P(NAC_TAIL, 0, NZ))
+    # radiator under the engine
+    z1 = NZ - 0.44
+    box_loft(M, [(1.50, -0.22, 0.22, z1 - 0.02, z1 + 0.05), (1.75, -0.24, 0.24, z1 - 0.16, z1 + 0.05),
+                 (2.35, -0.24, 0.24, z1 - 0.16, z1 + 0.05), (2.55, -0.20, 0.20, z1 - 0.03, z1 + 0.05)])
+
+
+STRUT = 157
+def struts(M):
+    """two inverted-V pairs each side from the wing / hull top to the nacelle bottom, plus float struts."""
+    zn = NZ - 0.40
+    for sx in (1, -1):
+        for s_top, s_bot in ((1.62, 2.18), (2.75, 3.30)):
+            xb = sx * 0.62
+            geo.strut(M, P(s_top, sx * 0.20, zn), P(s_bot, xb, wing_h(0.62) + 0.17), 0.45, STRUT)
+            geo.strut(M, P(s_top, sx * 0.20, zn), P(s_top + 0.05, xb, wing_h(0.62) + 0.18), 0.40, STRUT)
+
+
+# ------------------------------------------------------------------ wing floats
+FL_X, FL_Z = 3.35, 0.52
+#        s     r_top  r_bot
+FLOAT = [(2.08, 0.06, 0.05), (2.25, 0.14, 0.12), (2.55, 0.18, 0.15), (3.10, 0.17, 0.12), (3.55, 0.10, 0.05)]
+
+
+def floats(M):
+    for sx in (1, -1):
+        rings = [geo.ring_pts((S0 - s) * U, rt * U * 0.95, (FL_Z + rt - Z0) * U, (FL_Z - rb - Z0) * U, (FL_Z - Z0) * U, 10, 2.2, 1.6)
+                 for s, rt, rb in FLOAT]
+        rings = [[(sx * U * FL_X + p[0], p[1], p[2]) for p in r] for r in rings]
+        geo.loft(M, rings, 'BODY', False, P(1.98, sx * FL_X, FL_Z), P(3.72, sx * FL_X, FL_Z + 0.04))
+        for s_ in (2.45, 3.15):
+            zt = wing_lower(FL_X, s_) + 0.02
+            geo.strut(M, P(s_, sx * FL_X, FL_Z + 0.15), P(s_ - 0.06, sx * FL_X, zt), 0.45, STRUT)
+            geo.strut(M, P(s_, sx * (FL_X - 0.05), FL_Z + 0.15), P(s_, sx * (FL_X - 0.75), wing_lower(FL_X - 0.75, s_) + 0.02), 0.35, STRUT)
+
+
+# ------------------------------------------------------------------ tail: zero-thickness two-sided plates (ALZ / Bf 109 style)
+FIN_OUT = [(6.85, 0.95), (7.20, 1.22), (7.50, 1.55), (7.72, 1.85), (7.92, 2.08), (8.12, 2.22), (8.32, 2.27),
+           (8.47, 2.20), (8.55, 2.00), (8.57, 1.60), (8.55, 1.15), (8.45, 0.88), (8.20, 0.89)]      # (s, z), rudder TE aft
+FIN_C = (7.95, 1.40)
+TP_Z = 1.02
+TP_OUT = [(6.95, 0.0), (7.00, 0.45), (7.08, 0.90), (7.20, 1.20), (7.36, 1.38), (7.56, 1.45), (7.76, 1.42),
+          (7.92, 1.28), (8.02, 1.00), (8.07, 0.55), (8.08, 0.0)]                                 # (s, |x|)
+TP_C = (7.55, 0.70)
+RUDDER_HINGE = 8.18
+
+
+def fan_plate(M, pts3, c3, nrm):
+    ids = [M.add(p) for p in pts3]; c = M.add(c3); n = np.array(nrm, float)
+    for k in range(len(ids)):
+        t = [c, ids[k], ids[(k + 1) % len(ids)]]
+        M.F.append((t, 'BODY', False, tuple(n))); M.F.append((t[::-1], 'BODY', False, tuple(-n)))
+
+
+def tail(M):
+    fan_plate(M, [P(s_, 0.0, z) for s_, z in FIN_OUT], P(FIN_C[0], 0.0, FIN_C[1]), (1, 0, 0))
+    for sx in (1, -1):
+        fan_plate(M, [P(s_, sx * x, TP_Z) for s_, x in TP_OUT], P(TP_C[0], sx * TP_C[1], TP_Z), (0, 0, 1))
+        geo.strut(M, P(7.45, sx * 0.95, TP_Z - 0.01), P(7.25, sx * 0.20, 0.72), 0.3, STRUT)       # tailplane brace
+
+
+def box_loft(M, sec):
+    """sec: [(s, x0, x1, z0, z1)] rectangles going aft -> closed loft (m)."""
+    rings = [[P(s, x0, z1), P(s, x1, z1), P(s, x1, z0), P(s, x0, z0)] for s, x0, x1, z0, z1 in sec]
+    ids = [[M.add(p) for p in r] for r in rings]
+    for a, b in zip(ids, ids[1:]):
+        for k in range(4):
+            f = [a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]]
+            M.F.append((f, 'BODY', False, [(0, 0, 1), (1, 0, 0), (0, 0, -1), (-1, 0, 0)][k]))
+    M.F.append((ids[0][::-1], 'BODY', False, (0, 1, 0))); M.F.append((ids[-1], 'BODY', False, (0, -1, 0)))
+
+
+# ------------------------------------------------------------------ open cockpit from F51.SH (pilot + cockpit pictures, no glass)
+# f51_cockpit.json (../bf109) = F51.SH's cockpit faces (F51 units: x, fwd, up).  Kept: the pilot side picture (one copy,
+# on x 0), the instrument panel shroud and the floor / seat pictures; dropped: every glass face (Kuoyi: no canopy).
+CK_KX, CK_KY, CK_KZ = 0.075, 0.075, 0.105       # m per F51 unit
+CK_FWD0, CK_S0, CK_UP0 = 12.0, 4.05, 1.0        # F51 fwd 12 -> s 4.05 m ; F51 up 1 -> the cockpit deck
+F51_ROWS = [(16, 81, 384), (150, 226, 450)]
+PILOT_KEEP, PILOT_DROP = (0x1650, 0x17B4), (0x18A9, 0x18CA)
+
+
+def ck_uv(u, v):
+    for a, b, d in F51_ROWS:
+        if a <= v <= b: return (u, v - a + d)
+    raise ValueError(('F51 uv outside the copied rows', u, v))
+
+
+def cockpit_faces(M):
+    F = json.load(open(os.path.join(HERE, '..', 'bf109', 'f51_cockpit.json')))
+    key, recs = {}, []
+    for f in F:
+        if f['o'] in PILOT_DROP: continue
+        pilot = f['o'] in PILOT_KEEP
+        if f['col'] == 0 and not pilot: continue                 # glass
+        ids = []
+        for p in f['pts']:
+            s = CK_S0 + (CK_FWD0 - p[1]) * CK_KY
+            zd = hull_par(s, 3) + 0.012                          # the flat cockpit deck (gunwale height)
+            q = P(s, 0.0 if pilot else p[0] * CK_KX, zd + (p[2] - CK_UP0) * CK_KZ)
+            q = tuple(int(round(c)) for c in q)
+            if q not in key: key[q] = M.add(q)
+            ids.append(key[q])
+        uv = [ck_uv(u, v) for u, v in f['uv']]
+        keep = [k for k in range(len(ids)) if ids[k] != ids[k - 1]]
+        ids, uv = [ids[k] for k in keep], [uv[k] for k in keep]
+        if len(set(ids)) < 3: continue
+        recs.append(dict(ids=ids, uv=uv, fl=f['fl'], col=f['col'], pilot=pilot))
+    return recs
+
+
+def cockpit_bytes(recs, V):
+    """FC bytes in F51's own flags / colour (u16 indices 0x400, u16 UVs, i16 plane point); floor and panel first,
+    then the pilot."""
+    out = [[], []]
+    for r in recs:
+        Pp = np.array([V[i] for i in r['ids']], float)
+        n = Face(r['ids'], Pp, 0).n
+        fl = (r['fl'] | 0x400) & ~0x300
+        c = Pp.mean(0); pt = [int(round(c[0])), int(round(c[2])), int(round(c[1]))]
+        nn = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
+        b = struct.pack('<BHH', 0xFC, fl, r['col']) + struct.pack('<3h', *nn) + struct.pack('<3h', *pt)
+        b += bytes([len(r['ids'])]) + b''.join(struct.pack('<H', i) for i in r['ids'])
+        b += b''.join(struct.pack('<HH', u, v) for u, v in r['uv'])
+        out[1 if r['pilot'] else 0].append(b)
+    return b''.join(out[0] + out[1])
+
+
+class CockpitOrder(core.DeepOrder):
+    """adds the cockpit object to the main painter tree, and closes the T-junction cracks of the BSP splits:
+    a split puts a new (integer-rounded) vertex on an edge; the face on the other side of that edge, if it was not
+    split by the same plane, gets the vertex inserted too (else FA shows a thin crack along the edge)."""
+    pending = None
+
+    def __init__(s, V, add_vertex):
+        s.spl = {}
+        def addv(p, i, j, t):
+            k = add_vertex(p, i, j, t)
+            a, b = (i, j) if i < j else (j, i)
+            s.spl.setdefault((a, b), []).append((t if i < j else 1 - t, k))
+            return k
+        super().__init__(V, addv)
+
+    def on_edge(s, a, b, depth=0):
+        """vertices strictly between a and b (from a to b) created by splits of this edge or of its pieces."""
+        lo, hi = (a, b) if a < b else (b, a)
+        L = sorted(s.spl.get((lo, hi), []))
+        if not L or depth > 8: return []
+        if a > b: L = [(1 - t, k) for t, k in L][::-1]
+        out, prev = [], a
+        for t, k in L:
+            out += s.on_edge(prev, k, depth + 1) + [k]; prev = k
+        return out + s.on_edge(prev, b, depth + 1)
+
+    def tjfix(s, tree):
+        seen, n = set(), 0; s.flipped = 0
+        def fx(f):
+            nonlocal n
+            if id(f) in seen: return
+            seen.add(id(f)); ids = []
+            for k in range(len(f.ids)):
+                a, b = f.ids[k], f.ids[(k + 1) % len(f.ids)]
+                ids.append(a)
+                for m in s.on_edge(a, b):
+                    if tuple(s.V[m]) not in (tuple(s.V[ids[-1]]), tuple(s.V[b])) and m not in ids: ids.append(m); n += 1
+            # a split piece whose rounded vertices turned its winding over is culled from the side it faces
+            g = Face(ids, [s.V[i] for i in ids], 0)
+            if np.isfinite(g.n).all() and np.dot(g.n, f.n) < 0: ids = ids[::-1]; s.flipped += 1
+            f.ids = ids
+        def walk(t):
+            if t[0] == 'list':
+                for e in t[1]:
+                    if isinstance(e, Face): fx(e)
+                return
+            if t[0] == 'leaf': return
+            for f in t[5] + t[6]: fx(f)
+            walk(t[3]); walk(t[4])
+        walk(tree)
+        print('T-junction vertices inserted:', n, 'split pieces turned back:', s.flipped)
+
+    def build(s, faces, objs, depth=0):
+        if depth == 0 and CockpitOrder.pending is not None and len(s.V) > 300:
+            recs = CockpitOrder.pending; CockpitOrder.pending = None
+            Pp = np.array([s.V[i] for r in recs for i in r['ids']], float); V = s.V
+            objs = list(objs) + [bsp.Obj('cockpit', Pp.min(0) - 0.3, Pp.max(0) + 0.3, lambda a: a.emit(cockpit_bytes(recs, V)))]
+        t = super().build(faces, objs, depth)
+        if depth == 0: s.tjfix(t)
+        return t
+
+
+core.DeepOrder = CockpitOrder
+
+
+# ------------------------------------------------------------------ texture: planar projections
+PIC_W, PIC_H = 256, 527
+KS = 29.5                      # px per metre along s
+KSV, ZTOP = 28.0, 2.80         # side regions: v = v0 + (ZTOP - z) * KSV
+KX = 16.0                      # top / bottom: px per metre across (mirrored)
+REG = {'R0': 0, 'L0': 80, 'T': 160, 'B': 240}
+ROWS = 80
+PROP_V = 320
+
+RED, RED2, MAROON, CREAM, WHITE, BLACK, METAL, DGREY = 179, 178, 177, 70, 144, 159, 150, 157
+DARKER = {179: 178, 178: 177, 177: 176, 70: 71, 144: 146, 159: 159, 150: 152, 157: 158, 161: 179}
+
+
+def uv_of(kind, v):
+    x, s, z = v[0] / U, S0 - v[1] / U, v[2] / U + Z0
+    u = s * KS
+    vv = REG[kind] + ((ZTOP - z) * KSV if kind[0] in 'RL' else abs(x) * KX)
+    return (int(round(min(max(u, 0), PIC_W - 1))), int(round(min(max(vv, REG[kind]), REG[kind] + ROWS - 1))))
+
+
+def classify(M):
+    out = []
+    for ids, col, sm, n in M.F:
+        if col != 'BODY': out.append((ids, col, sm, n)); continue
+        Pm = np.array([M.V[i] for i in ids]).mean(0)
+        x, s, z = Pm[0] / U, S0 - Pm[1] / U, Pm[2] / U + Z0
+        n = np.array(n, float); n /= (np.linalg.norm(n) or 1)
+        nx, nz = n[0], n[2]
+        wingish = abs(x) > hull_w(s) + 0.05 and abs(nx) < 0.9 and 0.9 < z < 1.5
+        if wingish: k = 'T' if nz >= 0 else 'B'
+        elif nz > 0.80: k = 'T'
+        elif nz < -0.80: k = 'B'
+        else: k = 'R0' if (nx > 0.03 or (abs(nx) <= 0.03 and x >= 0)) else 'L0'
+        out.append((ids, ('proj', k), False, tuple(n)))
+    M.F = out
+
+
+class TexTree(core.Tree):
+    def face(s, a, f):
+        col, flat = f.col
+        if isinstance(col, tuple) and col[0] == 'proj':
+            a.emit(core.tex_face(f.ids, s.V, f.n, [uv_of(col[1], s.V[i]) for i in f.ids]))
+        else: super().face(a, f)
+
+
+core.Tree = TexTree
+_tex_face = core.tex_face
+
+
+def tex_face_t(ids, V, nrm, uv):
+    b = _tex_face(ids, V, nrm, uv)
+    if all(PROP_V <= v < PROP_V + 64 and u < 192 for u, v in uv):          # propeller blur: 0xFF = transparent
+        b = bytearray(b); struct.pack_into('<H', b, 1, struct.unpack_from('<H', b, 1)[0] | 0x10); b = bytes(b)
+    return b
+
+
+core.tex_face = tex_face_t
+
+
+# ------------------------------------------------------------------ paint (own racing livery)
+def glyph_mask(ch, h_px):
+    from PIL import Image, ImageDraw, ImageFont
+    f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', int(h_px * 1.35))
+    im = Image.new('L', (int(h_px * 1.6) + 4, int(h_px * 1.8) + 4), 0)
+    ImageDraw.Draw(im).text((0, 0), ch, fill=255, font=f)
+    a = np.array(im) > 127; ys, xs = np.nonzero(a)
+    return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+NUM = {}
+
+
+def number(ds, dz, H, ch='7'):
+    """1 inside the digit (H m tall, centred at ds = dz = 0)."""
+    if ch not in NUM: NUM[ch] = glyph_mask(ch, 200)
+    g = NUM[ch]; h, w = g.shape; k = h / H
+    i, j = int((H / 2 - dz) * k), int((ds + w / k / 2) * k)
+    return 0 <= i < h and 0 <= j < w and g[i, j]
+
+
+def chine_z(s): return hull_par(s, 4) if s <= HULL[-1][0] else 0.75
+
+
+def side_col(s, z, left):
+    if z > 1.45 and s < 4.1:                                         # nacelle
+        if s < 1.16: return METAL                                    # spinner
+        if abs(z - (NZ + 0.13)) < 0.045 and 1.45 < s < 2.75:         # 6 exhaust stubs
+            k = (s - 1.45) / (1.3 / 6) % 1.0
+            return BLACK if 0.2 < k < 0.75 else RED
+        if abs(z - (NZ + 0.36)) < 0.012 and 1.2 < s < 3.4: return RED2           # cowling panel line
+        if any(abs(s - p) < 0.012 for p in (1.30, 2.85)): return RED2
+        if z < NZ - 0.40: return DGREY                                # radiator
+        return RED
+    if s > 6.7 and z > 1.05:                                          # fin / rudder
+        if abs(s - (RUDDER_HINGE + 0.03 * (z - 1.0))) < 0.015: return RED2
+        if s > RUDDER_HINGE + 0.03 * (z - 1.0) and z > 1.5:          # cream rudder band (own design)
+            return CREAM if 1.62 < z < 1.80 else RED
+        return RED
+    if z < chine_z(s) + 0.01: return MAROON                           # planing bottom
+    zg = hull_par(s, 3) if s < 8.1 else 0.86
+    if abs(z - (zg - 0.07)) < 0.022 and 0.3 < s < 8.0: return CREAM   # gunwale cheat line
+    if abs(z - (chine_z(s) + 0.05)) < 0.015 and 0.3 < s < 8.0: return CREAM   # boot top
+    # racing number "7": cream disc with a dark red digit, aft of the cockpit
+    dsn, dzn = s - 6.05, z - 0.66
+    if np.hypot(dsn, dzn * 1.0) < 0.27:
+        return MAROON if number(dsn if left else -dsn, dzn, 0.34) else CREAM      # right side: u runs aft = image right-to-left
+    if any(abs(s - p) < 0.012 for p in (1.05, 2.0, 3.0, 5.4, 6.8)) and z > chine_z(s) + 0.1: return RED2
+    return RED
+
+
+def top_col(s, ax, bottom=False):
+    on_hull = ax < hull_w(s) + 0.02 and s < 8.4 and not (2.0 < s < 3.9)
+    if on_hull:
+        if bottom: return MAROON
+        if CK_S[0] - 0.05 < s < CK_S[1] + 0.05 and ax < 0.42: return BLACK      # cockpit opening
+        return RED
+    if 2.0 <= s <= 4.0 and ax > 0.4:                                  # wing
+        if ax > 4.55: return CREAM                                    # cream wing tips (own design)
+        if not bottom and any(abs(ax - p) < 0.02 for p in (1.6, 3.0)): return RED2
+        if not bottom and abs(s - 3.25 - 0.0 * ax) < 0.012 and ax < 4.3: return RED2   # aileron / flap line
+    return RED2 if bottom else RED
+
+
+def paint(path, png=None):
+    from PIL import Image
+    img = np.full((PIC_H, PIC_W), 0xFF, np.uint8)
+    for kind, v0 in REG.items():
+        for r in range(ROWS):
+            for u in range(PIC_W):
+                s = (u + 0.5) / KS
+                if kind[0] in 'RL': c = side_col(s, ZTOP - (r + 0.5) / KSV, kind[0] == 'L')
+                else: c = top_col(s, (r + 0.5) / KX, kind == 'B')
+                img[v0 + r, u] = c
+    # propeller blur frames (3 x 64): faint 2-blade discs, transparent elsewhere
+    for k in range(3):
+        u0 = 64 * k; c = 31.5
+        for y in range(64):
+            for x in range(64):
+                dx, dy = x - c, y - c; rr = np.hypot(dx, dy)
+                if rr > 31.5: continue
+                ph = (np.degrees(np.arctan2(dy, dx)) + k * 60) % 180
+                if ph < 12 and rr > 4: img[PROP_V + y, u0 + x] = 152 if (x + y) % 2 == 0 or ph < 6 else 0xFF
+                elif (x * 7 + y * 3 + k) % 6 == 0 and rr > 6: img[PROP_V + y, u0 + x] = 155
+    f51 = readpic(os.path.join(REPO, 'PIC', '_F51.PIC'))
+    for a, b, d in F51_ROWS: img[d:d + b - a + 1, :] = f51[a:b + 1, :256]
+    write_pic(path, img)
+    if png:
+        b = open(os.path.join(REPO, 'PIC', 'PALETTE.PAL'), 'rb').read()[:768]
+        if max(b) < 64: b = bytes(min(255, x * 4) for x in b)
+        im = Image.fromarray(img, 'P'); im.putpalette(list(b)); im.convert('RGB').resize((PIC_W * 3, PIC_H * 3), 0).save(png)
+
+
+def readpic(path):
+    d = open(path, 'rb').read(); w, h, po = struct.unpack_from('<III', d, 2)
+    return np.frombuffer(d, np.uint8, w * h, po).reshape(h, w)[::-1]
+
+
+def write_pic(path, img):
+    H, W = img.shape
+    ref = open(os.path.join(REPO, 'PIC', '_F86.PIC'), 'rb').read()
+    px = img.tobytes()
+    po = 0x40; ps = W * H; rt = po + ps; pal = rt + 4 * H
+    hdr_ = bytearray(ref[:0x40])
+    struct.pack_into('<HIIIIII', hdr_, 0, 0, W, H, po, ps, pal, 768)
+    struct.pack_into('<II', hdr_, 0x22, rt, 4 * H)
+    body = b''.join(px[(H - 1 - r) * W:(H - r) * W] for r in range(H))
+    table = b''.join(struct.pack('<I', po + r * W) for r in range(H))
+    palb = ref[struct.unpack_from('<I', ref, 18)[0]:][:768]
+    open(path, 'wb').write(bytes(hdr_) + body + table + palb)
+
+
+# ------------------------------------------------------------------ propeller: real blades that stop (rotor_stop rules)
+import keystone
+KSA = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
+REV = lambda r: int(round(r * 65536))
+WMAX = REV(10.0); ACC = round(WMAX / (8 * 256)); DEC = round(WMAX / (15 * 256)); SHOW = REV(2.5)
+TBL_N = 32                     # per-object state: 32 x 16 bytes (id, clock, angle, rate), then the mode byte
+MODE_OFF = TBL_N * 16
+PH = 0x12345678
+
+
+def blades_mesh():
+    """2 blades in the hub frame (x right, y fwd, z up), frame 0 = vertical; polished metal, slight twist."""
+    M = Mesh()
+    st = [(1.6, 1.3), (3.0, 2.0), (7.5, 1.8), (10.0, 1.2), (PROP_R * U, 0.6)]          # (radius, chord) units
+    for sgn in (1, -1):
+        for (r0, c0), (r1, c1) in zip(st, st[1:]):
+            tw0, tw1 = 0.5 - 0.25 * r0 / 10.5, 0.5 - 0.25 * r1 / 10.5                      # chord tilt (fwd per x)
+            q = [(-c0 / 2, -c0 / 2 * tw0 * sgn, sgn * r0), (c0 / 2, c0 / 2 * tw0 * sgn, sgn * r0),
+                 (c1 / 2, c1 / 2 * tw1 * sgn, sgn * r1), (-c1 / 2, -c1 / 2 * tw1 * sgn, sgn * r1)]
+            geo.plate(M, q, (0, 1, 0), 149, 151)
+    geo.prism(M, geo.ngon(1.7, 6, 0, 0), 1, -0.8, 0.8, 152)                                # hub
+    return M
+
+
+def prop_x86(c4_disp, agl):
+    return bytes(KSA.asm(f"""
+        pushfd
+        pushad
+        call nxt
+    nxt:
+        pop ebx
+        mov edi, {PH}
+        mov byte ptr [edi + {MODE_OFF}], 0
+        movzx ecx, word ptr [0x580bec]
+        test ecx, ecx
+        jz fin
+        cmp cx, word ptr [0x553838]
+        jae fin
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz fin
+        xor edx, edx
+        mov eax, dword ptr [esi + 0x15]
+        sub eax, dword ptr [esi + 0x2f]
+        cmp eax, {agl}
+        jg prun
+        cmp word ptr [esi + 0xe], 0
+        je pstop
+        cmp dword ptr [esi + 0x1ee], {3 << 8}
+        jl pstop
+    prun:
+        inc edx
+    pstop:
+        mov eax, ecx
+        and eax, {TBL_N - 1}
+        shl eax, 4
+        add edi, eax
+        mov eax, dword ptr [0x552928]
+        cmp word ptr [edi], cx
+        jne pinit
+        mov ebp, eax
+        sub ebp, dword ptr [edi + 4]
+        cmp ebp, 256
+        ja pinit
+        mov dword ptr [edi + 4], eax
+        mov eax, dword ptr [edi + 12]
+        test edx, edx
+        jz pslow
+        mov esi, ebp
+        imul esi, esi, {ACC}
+        add eax, esi
+        cmp eax, {WMAX}
+        jle pstw
+        mov eax, {WMAX}
+        jmp pstw
+    pslow:
+        mov esi, ebp
+        imul esi, esi, {DEC}
+        sub eax, esi
+        jns pstw
+        xor eax, eax
+    pstw:
+        mov dword ptr [edi + 12], eax
+        imul eax, ebp
+        sar eax, 8
+        add dword ptr [edi + 8], eax
+        jmp pout
+    pinit:
+        mov word ptr [edi], cx
+        mov dword ptr [edi + 4], eax
+        mov dword ptr [edi + 8], 0
+        neg edx
+        and edx, {WMAX}
+        mov dword ptr [edi + 12], edx
+    pout:
+        mov eax, dword ptr [edi + 8]
+        mov word ptr [ebx + {c4_disp}], ax
+        cmp dword ptr [edi + 12], {SHOW}
+        jge fin
+        mov edi, {PH}
+        mov byte ptr [edi + {MODE_OFF}], 1
+    fin:
+        popad
+        popfd
+    """, 0)[0])
+
+
+def make_prop_emit(hub, disc_ids, V_of, agl):
+    """F0: update this object's propeller state; blades (C4, roll = angle) if slow, else the blur disc frames."""
+    frames = [(0, PROP_V, 64), (64, PROP_V, 64), (128, PROP_V, 64)]
+    TAIL = 7 + 2 + 11 + 11
+    def emit(a):
+        V = V_of()
+        P0 = a.here(); nb = 0
+        for _ in range(6):
+            nxt_at = P0 + 2 + 7
+            c4_at = P0 + 2 + nb + TAIL
+            body = prop_x86(c4_at + 0x0C - nxt_at, agl)
+            if len(body) == nb: break
+            nb = len(body)
+        else: raise SystemExit('prop x86 size did not settle')
+        ph = struct.pack('<I', PH); assert body.count(ph) == 2
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        k = -1
+        for _ in range(2):
+            k = body.find(ph, k + 1); a.abs.append((st + k, 'SPIN_TBL', 0))
+        L_bl, L_disc, L_end = a.new('PB'), a.new('PD'), a.new('PE')
+        a.emit(b'\xF6\x05'); a.abs32('SPIN_TBL', MODE_OFF); a.emit(b'\x01')      # test byte [mode], 1
+        a.emit(b'\x74\x0B')                                                      # jz -> resume at the disc
+        a.f0_resume(L_bl, 'RESUME'); a.f0_resume(L_disc, 'RESUME')
+        a.label(L_bl); assert a.here() == c4_at
+        a.c4((hub[0], hub[2], hub[1]), (0, 0, 0), 'part_BLADES'); a.jmp(L_end)
+        a.label(L_disc)
+        for sgn in (1, -1):
+            n = np.array([0, 1.0, 0]) * sgn
+            q = list(disc_ids); flip = np.dot(Face(q, [V[i] for i in q], 0).n, n) < 0
+            if flip: q = q[::-1]
+            labs = [a.new('F') for _ in frames]
+            a.emit(struct.pack('<BBH', 0x40, 0, len(frames)))
+            for L in labs: a.rel16(L, -2)
+            L_next = a.new('N')
+            for L, (u0, v0, sz) in zip(labs, frames):
+                a.label(L)
+                uv = [(u0 + sz - 1, v0), (u0, v0), (u0, v0 + sz - 1), (u0 + sz - 1, v0 + sz - 1)]
+                if flip: uv = uv[::-1]
+                a.emit(core.tex_face(q, V, n, uv))
+                a.emit(b'\x48\x00'); a.rel16(L_next)
+            a.label(L_next)
+        a.label(L_end)
+    return emit
+
+
+# ------------------------------------------------------------------ build
+def dedupe(M):
+    key, remap, V = {}, [], []
+    for v in M.V:
+        k = tuple(int(round(x)) for x in v)
+        if k not in key: key[k] = len(V); V.append(v)
+        remap.append(key[k])
+    F = []
+    for ids, col, sm, n in M.F:
+        q = [remap[i] for i in ids]
+        q = [q[k] for k in range(len(q)) if q[k] != q[k - 1]]
+        if len(set(q)) >= 3: F.append((q, col, sm, n))
+    M.V, M.F = V, F
+    return M
+
+
+def triangulate_nonplanar(M, tol=0.25):
+    """split quads / polygons that are not flat (twisted wing strips): FA culls a whole face by one normal, so a
+    twisted face vanishes from some angles (seen as a wedge-shaped hole on the wing top)."""
+    out, n = [], 0
+    for ids, col, sm, nh in M.F:
+        if len(ids) > 3:
+            Pp = np.array([M.V[i] for i in ids], float); c = Pp.mean(0)
+            nn = np.zeros(3)
+            for k in range(len(ids)): nn += np.cross(Pp[k] - c, Pp[(k + 1) % len(ids)] - c)
+            nn /= (np.linalg.norm(nn) or 1)
+            if np.abs((Pp - c) @ nn).max() > tol:
+                for k in range(1, len(ids) - 1): out.append(([ids[0], ids[k], ids[k + 1]], col, sm, nh))
+                n += 1; continue
+        out.append((ids, col, sm, nh))
+    M.F = out
+    print('non-planar faces triangulated:', n)
+
+
+def body_mesh():
+    M = Mesh()
+    hull(M); wings(M); nacelle(M); floats(M); tail(M)
+    classify(M)
+    struts(M)                                     # struts keep their flat colour
+    dedupe(M)
+    triangulate_nonplanar(M)
+    CockpitOrder.pending = cockpit_faces(M)
+    return M
+
+
+def build(outdir, name='M33'):
+    os.makedirs(outdir, exist_ok=True)
+    core.WHEELS.clear(); core.SPIN_TBL_SIZE = MODE_OFF + 16
+    M = body_mesh()
+    hub = tuple(int(round(c)) for c in P(PROP_S, 0, NZ))
+    R = PROP_R * U
+    disc_ids = [M.add((hub[0] + dx, hub[1], hub[2] + dz)) for dx, dz in ((-R, R), (R, R), (R, -R), (-R, -R))]
+    print('verts', len(M.V), 'faces', len(M.F))
+    G = core.Gear('BLADES', blades_mesh(), hub, anim=False)
+    Vr = [tuple(int(round(x)) for x in p) for p in M.V]
+    agl = int(round((Z0 * U + 8))) << 8
+    G.emit_fn = make_prop_emit(hub, disc_ids, lambda: Vr, agl)
+    out = os.path.join(outdir, name + '.SH')
+    paint(os.path.join(outdir, PIC_NAME), os.path.join(outdir, 'pic_preview.png'))
+    core.build(os.path.join(REPO, 'SH', 'F51.SH'), out, M, [G], [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
+               smooth_ok=lambda c: False, grow=0x5000, ground=int(round(-Z0 * U)) + 1)
+    fix_header(out)
+    return out
+
+
+def fix_header(path):
+    from sh_subdivide import pe_sections
+    d = bytearray(open(path, 'rb').read())
+    pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
+    c0 = code['ro']
+    R = struct.unpack_from('<H', d, c0 + 4)[0]
+    p78 = d.find(b'\x78\x00', c0 + 0x40, c0 + 0x60)
+    if p78 >= 0: struct.pack_into('<3h', d, p78 + 4, R, R, R)
+    T = 0x12 + struct.unpack_from('<h', d, c0 + 0x10)[0]
+    assert d[c0 + T - 3] == 0x38, 'F2 must point at the trailer copy'
+    struct.pack_into('<i', d, c0 + T, R << 8)
+    open(path, 'wb').write(d)
+    print('header: radius', R)
+
+
+if __name__ == '__main__':
+    build(*sys.argv[1:])

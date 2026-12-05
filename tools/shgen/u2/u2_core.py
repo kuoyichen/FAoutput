@@ -297,6 +297,8 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     objs = []
     for G in gears:
         pdat = part_data[G.name]; px, py, pz = G.pos
+        if getattr(G, 'emit_fn', None):                    # M.33: the caller draws the part itself (e.g. prop stop)
+            objs.append(Obj('part_' + G.name, pdat['lo'] + G.pos, pdat['hi'] + G.pos, G.emit_fn)); continue
         def e(a, G=G):
             ops = SAR(G.shift) + (NEG if G.neg else b'')
             if G.var == 'POGO':
@@ -383,7 +385,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             a.emit(wheel_faces(wv, WBASE, HUB_UV[k] if isinstance(HUB_UV, dict) else HUB_UV))
             a.ret()
         while a.here() % 4: a.emit(b'\x00')
-        a.label('SPIN_TBL'); a.emit(bytes(32 * 8))
+        a.label('SPIN_TBL'); a.emit(bytes(SPIN_TBL_SIZE))
         out_b, rel = a.link(); labels.update(a.labels)
         return out_b, rel
 
@@ -432,6 +434,7 @@ HUB_UV = (0, 0, 32)         # (u0, v0, size) or {kind: (u0, v0, size)} of the ro
 REV_PER_S, VMAX = 2, 304    # f14_gear.py: 2 rev/s at 180 kts (304 ft/s), no spin above
 POGO_FT_S = 236             # pogo wheels drawn below 140 kts (Kuoyi, U2DR_7; was 100 ft/s ~60 kts)
 NG = 8                      # hub disc = octagon
+SPIN_TBL_SIZE = 32 * 8      # wheel table; M.33 uses a bigger one for its propeller state
 
 
 def wheel_verts(r, hw):
