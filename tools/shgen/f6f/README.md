@@ -24,3 +24,9 @@ The emulator (emu.py) runs the SH bytecode and its x86 (Unicorn) for a given sta
 ## F6F_6 (2026-12-06)
 - Kuoyi: F6F_4's fold direction was right; F6F_5's light panel was the FAR wing drawn over the fuselage (draw order), not a wrong rotation. Heading sign reverted (+hdg: fwd -> +x, FOLD_HDG 82); the fold wrapper draw order is kept.
 - Lowered hook = stowed hook turned HOOK_DEG 20 down about (fwd -50, up -4.5), cut 0.5 above the parked ground line so the tail wheel stays on the deck.
+
+## F6F_7
+Kuoyi on F6F_6: fold direction right, but the folded panels splayed outward and stood almost vertical.
+Fold is now heading 98 (span swung back and 8 deg in toward the fuselage, mirror of the old 8 deg out)
+and pitch -60 (chord 30 deg off vertical, top edge leaning in toward the fuselage), like the Sto-Wing photo.
+Override with env F6F_HDG / F6F_PITCH. PT = his F6F.PT (hp3/hp4 attribute bytes 30/32).
