@@ -17,3 +17,15 @@ from SHCore polygon dumps (`polys()` of `tools/sh_editor_core.js`, gear down).
   hubs (F-14 method), retractable tail wheel; 3-frame propeller blur disc (op 40).
 - Needs numpy, Pillow, keystone-engine, capstone and the modules in `tools/shgen`, `tools/shgen/glb2sh`,
   `tools/shgen/shuttle`, `tools/shgen/u2`.
+
+## BF109F4_7 (moving parts, Kuoyi 2026-12-06)
+- Built on Kuoyi's hand-edited BF109F4_5: his wing-tip / wing-root / windshield / rear-glass moves are in `EDITS` /
+  `CK_EDITS` (matched by rounded position); non-planar faces are triangulated; the deck faces under the canopy are
+  drawn inside the cockpit object, before the glass.
+- Propeller: 3 real blades (C4 `BLADES`, roll = angle) below 2.5 rev/s, blur disc above; powered = airborne, or alive
+  and (thrust >= 20 % or rolling) (F6F_5 rule). State table after the wheel-spin table in `SPIN_TBL`.
+- Ailerons (x 8.6..14.2 ft, aft 25 %), split elevators (hinge s 27.0) and rudder (hinge s 27.6) are C4 parts, +-20 deg
+  (M.33 method, b17_ctl rules). Directions checked in `../f6f/emu.py`.
+- Main gear from a front photo: hinge at x 1.75 ft under the wing root, legs splay 22 deg, wheels cambered 11 deg
+  (tops inward): the tread band is tilted in the leg mesh, the spinning hub sits in a nested static C4 roll
+  (`u2_core` wheels accept a 5th camber value).

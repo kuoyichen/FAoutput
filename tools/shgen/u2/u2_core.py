@@ -287,10 +287,15 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             PV.append(tuple(int(round(x)) for x in p)); pvn.append((1 - t) * pvn[i] + t * pvn[j]); pcol[len(PV) - 1] = pcol.get(i, 150)
             return len(PV) - 1
         wobjs = []
-        for (wx, wy, wz, kind) in getattr(G, 'wheels', ()):
+        for wk, wh in enumerate(getattr(G, 'wheels', ())):
+            (wx, wy, wz, kind), cam = wh[:4], (wh[4] if len(wh) > 4 else 0)
             r, hw = WHEELS[kind]; c_ = np.array([wx, wy, wz], float)
-            def we(a, c_=c_, kind=kind):
-                emit_spin_c4(a, (int(round(c_[0])), int(round(c_[2])), int(round(c_[1]))), 'wheel_' + kind)
+            def we(a, c_=c_, kind=kind, cam=cam, nm='cam_%s_%d' % (G.name, wk)):
+                pos = (int(round(c_[0])), int(round(c_[2])), int(round(c_[1])))
+                if cam:                            # BF109F4_7: cambered wheel = static C4 roll, spin C4 nested inside
+                    CAMBER[nm] = kind
+                    a.c4(pos, (0, 0, cam), nm)
+                else: emit_spin_c4(a, pos, 'wheel_' + kind)
             wobjs.append(Obj('wheel', c_ - [hw + 0.3, r + 0.3, r + 0.3], c_ + [hw + 0.3, r + 0.3, r + 0.3], we))
         pt = DeepOrder(PV, addv).build(pf, wobjs)
         P = np.array(PV, float)
@@ -379,6 +384,11 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             GV = {i + base: v for i, v in enumerate(pd['PV'])}
             Tree(GV).emit(a, pd['pt'])
             a.ret()
+        for nm, kind in sorted(CAMBER.items()):
+            a.emit(part_hdr)
+            a.label(nm)
+            emit_spin_c4(a, (0, 0, 0), 'wheel_' + kind)
+            a.ret()
         for k, wv in WV.items():
             a.emit(part_hdr)
             a.label('wheel_' + k)
@@ -431,6 +441,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
 # ------------------------------------------------------------------ spinning wheels (F-14 method)
 import keystone
 KS = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
+CAMBER = {}                 # nested camber part name -> wheel kind (filled while the tree is emitted)
 WHEELS = {}                 # kind -> (radius, half width) in SH units; set by the aircraft script
 HUB_UV = (0, 0, 32)         # (u0, v0, size) or {kind: (u0, v0, size)} of the round hub texture in the PIC (0xFF outside the circle)
 REV_PER_S, VMAX = 2, 304    # f14_gear.py: 2 rev/s at 180 kts (304 ft/s), no spin above
