@@ -41,7 +41,7 @@ bsp.EPS = 0.35
 HX = 25                      # wing fold hinge |x|
 HINGE = (25, 4, 0)           # (x, fwd, up) of the right hinge (left mirrored)
 OVERLAP = 1                  # outer panel starts this far inboard (FA places C4 parts to whole units)
-FOLD_HDG = 82.0              # folded: span swung back 82 deg ...
+FOLD_HDG = -82.0             # folded: span swung back 82 deg ...
 FOLD_PITCH = -75.0           # ... and the chord turned 75 deg leading edge down (upper surface outboard)
 AIL = (38, 58)               # aileron span |x|
 AIL_HINGE = ((38, 1.1), (58, 3.5))   # (|x|, fwd) hinge line ends
@@ -300,15 +300,12 @@ def store_shape(kind):
         prof = [(17, 0), (13, 3.0), (6, 3.6), (-6, 3.4), (-17, 0)]
         out += lathe(sp, prof, 8, GREY)
     elif kind in ('B500', 'B1000'):
-        k = 1.0 if kind == 'B500' else 1.3
-        if kind == 'B500':
-            prof = [(11, 0), (8, 1.42), (-9, 1.42)]
-            out += lathe(sp, prof, 4, OLIVE)
-            out += fins(sp, -11, -7, 0.5, 1.6, OLIVE)
-        else:
-            prof = [(15, 0), (11, 2.83), (-8, 2.83), (-12, 1.42)]
-            out += lathe(sp, prof, 4, OLIVE)
-            out += fins(sp, -15, -10, 0.6, 2.0, OLIVE)
+        # FA's own bomb shapes (Kuoyi: draw them like the real SH), at FA's size so they match the released bomb
+        import fa_weapons
+        V, FF = fa_weapons.load('MK82.SH' if kind == 'B500' else 'MK83.SH')
+        for fl, col, q in FF:
+            ids = [sp.add(np.array(V[i], float), key=tuple(V[i])) for i in q]
+            out.append(F(sp, ids, frec(col)))
     else:                   # 5 in HVAR rocket
         out += lathe(sp, [(9, 0), (7, 1.0), (-8, 1.0)], 4, GREY)
         out += fins(sp, -8, -6, 0.6, 1.3, DGREY)
@@ -440,6 +437,8 @@ class MyOrder(core.DeepOrder):
                 k = f.side(n, d); sp += k == 'S'; fr += k == 'F'; bk += k == 'B'
             ost = sum(o.side(n, d) == 'S' for o in objs)
             score = sp * 10 + ost * 30 + abs(fr - bk) * 0.05 - min(fr_, bk_) * BAL
+            ks = [o.side(n, d) for o in co]
+            if 'F' in ks and 'B' in ks: score -= 1000      # separate the boxes first: faces alone never split objects
             if best is None or score < best[0]: best = (score, n, d)
         if best is None:
             STATS['cycles'] = STATS.get('cycles', 0) + sum(len(c) for c in big)
@@ -595,6 +594,7 @@ def x86_blob(src, S):
 TANK, B500, B1000, ROCKET = 1, 2, 3, 4
 KINDS = {TANK: 'TANK', B500: 'B500', B1000: 'B1000', ROCKET: 'ROCKET'}
 # store slots: (name, station, rank, default kind, side)
+PT_HP = {2: (1, -13, 9), 3: (9, -8, 9), 4: (29, -7, 12)}      # Kuoyi's F6F.PT 2026-12-06 (x, up, fwd)
 SLOTS = [('C', 2, 1, TANK, 0), ('3R', 3, 2, B500, 1), ('3L', 3, 1, B500, -1), ('4R', 4, 2, B1000, 1), ('4L', 4, 1, B1000, -1)]
 U = lambda rev: int(round(rev * 65536))
 WMAX = U(10.0); ACC = round(WMAX / (8 * 256)); DEC = round(WMAX / (15 * 256)); SHOW = U(2.5)
@@ -639,6 +639,8 @@ def update_src(S):
         mov byte ptr [{S('KIND')} + {i}], al""")
     dflt = '\n'.join(f"        mov byte ptr [{S('KIND')} + {i}], {dk}" for i, (nm, stn, rank, dk, side) in enumerate(SLOTS))
     hd, pd = deg(FOLD_HDG), deg(FOLD_PITCH)
+    fz = '\n'.join(f"        mov byte ptr [{S('KIND')} + {i}], 0" for i, (nm, stn, rank, dk, side) in enumerate(SLOTS)
+                   if side and abs(PT_HP[stn][0]) >= HX) or '        nop'
     return f"""
         pushfd
         pushad
@@ -664,7 +666,7 @@ def update_src(S):
 {''.join(st)}
         cmp word ptr [{S('FOLDP')}], 0
         je fin
-        mov dword ptr [{S('KIND')} + 1], 0
+{fz}
         jmp fin
     noobj:
         mov byte ptr [{S('P_MODE')}], 1
@@ -691,8 +693,12 @@ def update_src(S):
         jg prun
         cmp word ptr [esi + 0xe], 0
         je pstop
-        cmp dword ptr [esi + 0x1ee], {3 << 8}
-        jl pstop
+        cmp dword ptr [esi + 0x1ee], {FOLD_THR << 8}
+        jge prun
+        mov eax, dword ptr [esi + 0x34]
+        add eax, 0xff
+        cmp eax, 0x1fe
+        jbe pstop
     prun:
         inc edx
     pstop:
@@ -922,7 +928,8 @@ def rot(v, hdg, pitch):
     """FA C4 (SHCore rotateDeg, roll 0) on mesh coords (x, fwd, up)"""
     x, y, z = v; p = math.radians(-pitch); h = math.radians(hdg)
     up, fw = z * math.cos(p) - y * math.sin(p), z * math.sin(p) + y * math.cos(p)
-    return np.array([x * math.cos(h) + fw * math.sin(h), -x * math.sin(h) + fw * math.cos(h), up])
+    # heading sign as seen in game (F6F_4: +82 swung the right wing tip FORWARD): fwd -> -x for +hdg
+    return np.array([x * math.cos(h) - fw * math.sin(h), x * math.sin(h) + fw * math.cos(h), up])
 
 
 def xuf(p): return (int(round(p[0])), int(round(p[2])), int(round(p[1])))     # mesh -> C4 (x, up, fwd)
@@ -975,17 +982,18 @@ def build(src, pic_src, outdir, name):
     for k, nm in KINDS.items(): KS_[k], KF[k] = store_shape(nm)
     kind_ext = {k: bbox(KF[k]) for k in KINDS}
     # ---- store slot positions (container frame) and racks
-    pt_hp = {2: (1, -13, 8), 3: (40, -6, 13), 4: (28, -8, 11)}    # PT (x, up, fwd)
+    pt_hp = PT_HP
     slot_info = []
     for i, (nm, stn, rank, dk, side) in enumerate(SLOTS):
         x, u, fw = pt_hp[stn]; x = x * (side or 1)
         pos = np.array([x, fw, u], float)
-        if side == 0:
+        wing = side if abs(x) >= HX else 0                      # outer (folding) wing or body / centre section
+        if wing == 0:
             cont, off, surf_faces = main, np.zeros(3), body
         else:
             cont, off, surf_faces = WS[side], HP[side], [move(f, Space('t'), (0, 0, 0), {}) for f in WF[side]]
         # surface above the store (container frame)
-        ups = surface_ups([F(f.sp, f.ids, f.rec) for f in (body if side == 0 else WF[side])], *(pos - off)[:2]) if side else surface_ups(body, x, fw)
+        ups = surface_ups([F(f.sp, f.ids, f.rec) for f in WF[wing]], *(pos - off)[:2]) if wing else surface_ups(body, x, fw)
         ups = [z for z in ups if z > (pos - off)[2]]
         top_surf = min(ups) if ups else (pos - off)[2] + 4
         p0 = pos - off
@@ -994,7 +1002,7 @@ def build(src, pic_src, outdir, name):
         rf = box(cont, (p0[0] - 0.5, p0[1] - L / 2, rb - 0.3), (p0[0] + 0.5, p0[1] + L / 2, top_surf + 0.5), DGREY)
         cen = {k: np.array([p0[0], p0[1], rb - kind_ext[k][1][2]]) for k in KINDS}
         racks = dict(faces=rf, bottom=rb, cen=cen)
-        slot_info.append(dict(nm=nm, i=i, side=side, pos=pos - off, racks=racks, top=top_surf))
+        slot_info.append(dict(nm=nm, i=i, side=side, wing=wing, pos=pos - off, racks=racks, top=top_surf))
         print('slot', nm, 'store centre', (pos - off).round(1), 'surface', round(top_surf, 1))
     # ---- objects + trees
     S = Syms()
@@ -1013,8 +1021,10 @@ def build(src, pic_src, outdir, name):
                 a.label('SK%d_%d' % (i, k))
                 la, lb, le = a.new('A'), a.new('B'), a.new('E')
                 a.node3([0, 32767, 0], [0, -int(math.floor(R['bottom'])), 0], la, lb); a.jmp(le)
-                a.label(la); a.c4(xuf(R['cen'][k]), (0, 0, 0), 'part_k%d' % k); a.call(LR); a.ret()
-                a.label(lb); a.call(LR); a.c4(xuf(R['cen'][k]), (0, 0, 0), 'part_k%d' % k); a.ret()
+                # an 06 node runs BOTH subtrees (only their order depends on the eye): store below the rack bottom
+                # plane, rack above it (F6F_4 had store + rack in both and drew each twice)
+                a.label(la); a.c4(xuf(R['cen'][k]), (0, 0, 0), 'part_k%d' % k); a.ret()
+                a.label(lb); a.call(LR); a.ret()
                 a.label(le); a.jmp('SKEND%d' % i)
             a.label(LR)
             si['tree'].run(a, to_bsp(R['faces'])); a.ret()
@@ -1035,10 +1045,10 @@ def build(src, pic_src, outdir, name):
             a.label('A%sC4' % tag); a.c4(xuf(APOS[sx]), (0, 0, 0), 'part_a' + tag)
         objs = [Obj('ail' + tag, alo - 0.3, ahi + 0.3, ail_e)]
         for si in slot_info:
-            if si['side'] == sx: objs.append(store_obj(si, WS[sx]))
+            if si['wing'] == sx: objs.append(store_obj(si, WS[sx]))
         trees['w' + tag] = (WS[sx], order(WS[sx], WF[sx], objs))
         for si in slot_info:
-            if si['side'] == sx: si['tree'] = MyTree(WS[sx], 0)       # base patched later
+            if si['wing'] == sx: si['tree'] = MyTree(WS[sx], 0)       # base patched later
     trees['aR'] = (AS[1], order(AS[1], AF[1], [])); trees['aL'] = (AS[-1], order(AS[-1], AF[-1], []))
     trees['elev'] = (ESd[1], order(ESd[1], EFd[1], [])); trees['elevL'] = (ESd[-1], order(ESd[-1], EFd[-1], []))
     trees['blades'] = (BS, order(BS, BF, []))
@@ -1070,7 +1080,7 @@ def build(src, pic_src, outdir, name):
                 a.emit(b'\x48\x00'); a.rel16(L_next)
             a.label(L_next)
         flag_cond(a, 'P_MODE', 1, blades_b, disc_b)
-    mobj.append(Obj('prop', hub - [PROP_R + 1, 2, PROP_R + 1], hub + [PROP_R + 1, 2, PROP_R + 1], prop_e))
+    # the prop is drawn outside the painter tree (BODYPROP: plane fwd = PROP_PLANE); its wide box straddled the cowl
     SAR1 = b'\x66\xD1\xF8'; NEG = b'\x66\xF7\xD8'
     for sx, tag, pos, gsp, gtr in ((1, 'R', np.array(MAIN_PIVOT, float), GS[1], 'gR'), (-1, 'L', np.array(MAIN_PIVOT, float) * [-1, 1, 1], GS[-1], 'gR'),
                                    (0, 'T', np.array(TAIL_ATT, float), TS, 'gT')):
@@ -1083,7 +1093,7 @@ def build(src, pic_src, outdir, name):
         tag = 'R' if sx > 0 else 'L'
         loc = [np.array(v) for v in WS[sx].V]
         for si in slot_info:
-            if si['side'] == sx:
+            if si['wing'] == sx:
                 for k in KINDS: loc += [si['racks']['cen'][k] + kind_ext[k][0], si['racks']['cen'][k] + kind_ext[k][1]]
         pts = []
         wl = [np.array(v) for v in WS[sx].V]
@@ -1092,7 +1102,14 @@ def build(src, pic_src, outdir, name):
         for p in loc: pts.append(p + HP[sx])
         lo, hi = bbox(pts)
         def w_e(a, sx=sx, tag=tag):
-            a.label('W%sC4' % tag); a.c4(xuf(HP[sx]), (0, 0, 0), 'part_w' + tag)
+            # spread: drawn here in the painter tree; any fold progress: drawn by the fold wrapper instead
+            L_then, L_sk, L_end = a.new(), a.new(), a.new()
+            a.emit(b'\xF0\x00\x66\x83\x3D'); a.abs32('FOLDP'); a.emit(b'\x00')
+            a.emit(b'\x0F\x85'); a.rel32_to(L_sk)
+            a.f0_resume(L_then, 'RESUME')
+            a.label(L_sk); a.f0_resume(L_end, 'RESUME')
+            a.label(L_then); a.call('WSUB' + tag)
+            a.label(L_end)
         mobj.append(Obj('wing' + tag, lo - 0.3, hi + 0.3, w_e))
         print('wing', tag, 'box', lo.round(1), hi.round(1))
     for sx, lab, part in ((1, 'ELC4', 'part_elev'), (-1, 'ELC4L', 'part_elevL')):
@@ -1106,7 +1123,7 @@ def build(src, pic_src, outdir, name):
             a.label(lab); a.c4(xuf(EPOS), (0, 0, 0), part)
         mobj.append(Obj('elev' + lab, elo - 0.3, ehi + 0.3, el_e))
     for si in slot_info:
-        if si['side'] == 0: mobj.append(store_obj(si, main)); si['tree'] = None
+        if si['wing'] == 0: mobj.append(store_obj(si, main)); si['tree'] = None
     main_tree = order(main, body, mobj)
     return locals()
 
@@ -1138,11 +1155,11 @@ def assemble_all(L, src, out, pic_name, grow=0x5000):
     print('slots: main', N0, 'L1 at', PB, 'L2 at', QB, 'wheels at', WBASE, 'top', top)
     assert top <= 880
     for si in L['slot_info']:
-        if si['side']: si['tree'].base = PB
+        if si['wing']: si['tree'].base = PB
     MAINT = MyTree(main, 0)
     L['prop_e'].__globals__['MAINT'] = MAINT
     for si in L['slot_info']:
-        if si['side'] == 0: si['tree'] = MAINT
+        if si['wing'] == 0: si['tree'] = MAINT
     S = Syms(); usrc = update_src(S)
     allP = [np.array(v) for v in main.V]
     for t in np.linspace(0, 1, 3):
@@ -1165,6 +1182,27 @@ def assemble_all(L, src, out, pic_name, grow=0x5000):
         a.emit(b'\xF0\x00'); st = len(a.b); a.emit(enc)
         for k, nm, add in fix: a.abs.append((st + k, nm, add))
         Lc = a.new('U'); a.f0_resume(Lc, 'RESUME'); a.label(Lc)
+        # folded wings lie beside the fuselage: far wing, body, near wing (plane x = +-FX), see fold_wrap
+        L_fold, L_sk = a.new(), a.new()
+        a.emit(b'\xF0\x00\x66\x83\x3D'); a.abs32('FOLDP'); a.emit(b'\x00')
+        a.emit(b'\x0F\x85'); a.rel32_to(L_sk)
+        a.f0_resume('BODYPROP', 'RESUME')
+        a.label(L_sk); a.f0_resume(L_fold, 'RESUME')
+        a.label(L_fold)
+        FX = 19
+        nl, wr, wl, mb = a.new(), a.new(), a.new(), a.new()
+        a.node3([32767, 0, 0], [-FX, 0, 0], nl, wr); a.ret()
+        a.label(nl); a.node3([-32767, 0, 0], [FX, 0, 0], mb, wl); a.ret()
+        a.label(mb); a.call('BODYPROP'); a.ret()
+        a.label(wl); a.call('WSUBL'); a.ret()
+        a.label(wr); a.call('WSUBR'); a.ret()
+        for tag, sx in (('R', 1), ('L', -1)):
+            a.label('WSUB' + tag); a.label('W%sC4' % tag); a.c4(xuf(L['HP'][sx]), (0, 0, 0), 'part_w' + tag); a.ret()
+        lbp, lpp = a.new(), a.new()
+        a.label('BODYPROP'); a.node3([0, 0, 32767], [0, 0, -39], lbp, lpp); a.ret()
+        a.label(lbp); a.call('MAINBODY'); a.ret()
+        a.label(lpp); L['prop_e'](a); a.ret()
+        a.label('MAINBODY')
         MAINT.emit(a, L['main_tree'])
         a.ret()
         for k in L1 + L2:
@@ -1301,6 +1339,31 @@ def paint_hubs(pic_in, pic_out, hubs):
     open(pic_out, 'wb').write(d)
 
 
+def fin_navy(src, pic_path):
+    """Kuoyi 2026-12-06: fin + rudder in the fuselage navy.  Repaint the texels under the UVs of every textured
+    face of the fin / rudder (|x| <= 4, fwd <= -36, reaching up >= 6): intermediate blue 78/79/76 -> navy 143/142."""
+    from PIL import Image, ImageDraw
+    faces, _, _ = extract.run(src)
+    d = open(src, 'rb').read(); pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
+    polys = []
+    for f in faces.values():
+        P = np.array(f['P'], float)
+        if not f['fl'] & 4 or np.abs(P[:, 0]).max() > 4 or P[:, 1].max() > -36 or P[:, 2].max() < 6: continue
+        o = code['ro'] + f['uvAt']; w = 2 if f['uv8'] else 4
+        polys.append([struct.unpack_from('<BB' if f['uv8'] else '<HH', d, o + w * i) for i in range(f['k'])])
+    b = bytearray(open(pic_path, 'rb').read()); W, H = struct.unpack_from('<II', b, 2); ro = struct.unpack_from('<I', b, 0x22)[0]
+    m = Image.new('L', (W, H), 0); dr = ImageDraw.Draw(m)
+    for uv in polys: dr.polygon(uv, fill=255, outline=255)
+    M = np.array(m) > 0; MAP = {78: 143, 76: 143, 79: 142}; n = 0
+    for y in range(H):
+        s0 = struct.unpack_from('<I', b, ro + 4 * y)[0]; v = H - 1 - y
+        for u in np.nonzero(M[v])[0]:
+            c = b[s0 + u]
+            if c in MAP: b[s0 + u] = MAP[c]; n += 1
+    open(pic_path, 'wb').write(b)
+    print('fin navy: %d faces, %d texels' % (len(polys), n))
+
+
 def main(src, pic, outdir, name):
     os.makedirs(outdir, exist_ok=True)
     core.HUB_UV = {'main': (224, 0, 32), 'tail': (162, 0, 16)}
@@ -1308,6 +1371,7 @@ def main(src, pic, outdir, name):
     pic_name = '_F6F.PIC'
     labels = assemble_all(L, src, os.path.join(outdir, name + '.SH'), pic_name)
     paint_hubs(pic, os.path.join(outdir, '_' + name + '.PIC'), [core.HUB_UV['main'], core.HUB_UV['tail']])
+    fin_navy(src, os.path.join(outdir, '_' + name + '.PIC'))
     return L, labels
 
 

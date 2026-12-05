@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'/tmp/f6f/v4'); sys.path.insert(0,'/tmp/f6f')
-import emu, view, json, numpy as np
+import emu, view, json, os, numpy as np
 def inside(poly,pt):
     x,y=pt;c=False;n=len(poly)
     for i in range(n):
@@ -7,7 +7,7 @@ def inside(poly,pt):
         if (y1>y)!=(y2>y) and x<(x2-x1)*(y-y1)/(y2-y1)+x1: c=not c
     return c
 f,az,el=sys.argv[1],float(sys.argv[2]),float(sys.argv[3]); pts=json.loads(sys.argv[4])
-sh=emu.SH(f); P=sh.run(view.eye_of(az,el),{"alt":512000,"speed":300,"thrust":80},runs=2)
+sh=emu.SH(f); st=json.loads(os.environ.get("ST","{\"alt\":512000,\"speed\":300,\"thrust\":80}")); st["stations"]={int(k):v for k,v in st.get("stations",{}).items()}; P=sh.run(view.eye_of(az,el),st,runs=int(os.environ.get("RUNS","2")))
 d,r,u=view.cam(az,el); S,W,H=7,900,600
 for px,py in pts:
     print('pixel',px,py)
