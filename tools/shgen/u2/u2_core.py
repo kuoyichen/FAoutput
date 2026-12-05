@@ -301,7 +301,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         P = np.array(PV, float)
         part_data[G.name] = dict(G=G, PV=PV, pvn=pvn, pt=pt, pcol=pcol, lo=P.min(0), hi=P.max(0))
 
-    objs = []
+    objs = []; FIRST_UP = []
     for G in gears:
         pdat = part_data[G.name]; px, py, pz = G.pos
         if getattr(G, 'emit_fn', None):                    # M.33: the caller draws the part itself (e.g. prop stop)
@@ -316,7 +316,12 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
                 return
             a.cond(G.var, 'RESUME', lambda: a.patch_c4('GEARPOS', G.field, ops, 'RESUME',
                                                          lambda: a.c4((G.pos[0], G.pos[2], G.pos[1]), (0, 0, 0), 'part_' + G.name)))
-        objs.append(Obj('gear_' + G.name, pdat['lo'] + G.pos, pdat['hi'] + G.pos, e))
+        lo, hi = pdat['lo'] + G.pos, pdat['hi'] + G.pos
+        if getattr(G, 'obox', None) is not None:       # BF109F4_9: ordering box (lo, hi) in world units
+            lo, hi = np.array(G.obox[0], float), np.array(G.obox[1], float)
+        if getattr(G, 'first_if_up', None) is not None:   # BF109F4_9: drawn outside the tree (6C on eye height)
+            FIRST_UP.append((G.first_if_up, Obj('gear_' + G.name, lo, hi, e))); continue
+        objs.append(Obj('gear_' + G.name, lo, hi, e))
     for D in discs:
         ids = dv[D.name]; Pc = np.array([M.V[i] for i in ids])
         def e(a, D=D, ids=ids):
@@ -370,6 +375,16 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         a.label('TRL'); a.emit(bytes(c[R1:R1 + 18]))
         a.label('RET1E'); a.emit(b'\x1e\x1e')
         a.label('AFTER_TRL')
+        if FIRST_UP:
+            # eye up >= val: these objects first, then the model (seen from above they lie under it); else the
+            # model first.  6C runs both branches, only the order depends on the eye.
+            val, LA, LB = int(FIRST_UP[0][0]), a.new('FU'), a.new('FT')
+            a.emit(struct.pack('<BBHh', 0x6C, 0, 0x0A, val)); a.rel16(LA); a.rel16(LB)
+            a.ret()
+            a.label(LA)
+            for _, o in FIRST_UP: o.emit(a)
+            a.ret()
+            a.label(LB)
         Tree(V).emit(a, tree)
         a.ret()
         for k, pd in part_data.items():

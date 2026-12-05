@@ -36,3 +36,11 @@ from SHCore polygon dumps (`polys()` of `tools/sh_editor_core.js`, gear down).
   11 deg the wrong way; now `CAM_SIGN = 1` (tops inward, emulator-checked from behind).
 - Wing tips: Kuoyi's `(44,5,1) -> (44,5,-1)` sank the upper skin under the lower one on the 6-point ring (triangle
   hole at the tip LE): now `-> (44,5,0)`, and edited points are no longer deduped onto the other skin.
+
+## BF109F4_9 (Kuoyi 2026-12-06: tail surfaces a jumble from the side)
+- Tailplanes and elevators are thin closed lenses (`fan_lens`: outline at zero thickness, apex +-1 unit on the root
+  chord, all triangles), so they get shading and edges; fin and rudder stay zero-thickness plates in x = 0, so the
+  tailplane roots meet the fin plane without interpenetrating.
+- Tail wheel drawn outside the painter tree (`u2_core` `Gear.first_if_up`: 6C on eye height, before the model when
+  the eye is above the tail belly): in the tree the slanted belly faces made a cycle and it showed through the
+  fuselage from above.
