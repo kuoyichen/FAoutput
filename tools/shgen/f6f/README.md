@@ -35,3 +35,14 @@ Override with env F6F_HDG / F6F_PITCH. PT = his F6F.PT (hp3/hp4 attribute bytes 
 Kuoyi on F6F_7: angles right, but the fold pivot should be at the lower front of the wing root, not mid-chord.
 HINGE moved from (25, fwd 4, up 0) to (25, fwd 16, up -2) (near the root leading edge, bottom), so the folded
 panel now stands up from the wing stub over the main gear, like the real Sto-Wing. Env F6F_HF / F6F_HU.
+
+## F6F_9
+Kuoyi: ailerons only on the fixed inner wing section, none on the folding panel.
+The inner-section trailing edge of F6F_3 is the stock flap (faces conditional on leftFlap/rightFlap 0 / -1).
+Ailerons are now cut from the raised-flap faces (cond 0) between |x| 15 and 22, behind the existing
+upper-surface line (15,-3.4)-(22,-2.6); they keep their flap condition, so with flaps down the stock lowered
+flap shows instead. Aileron C4s now sit in the main tree (level-1 parts). x 13..24 gave painter errors
+(aileron box overlapping the wing-panel box / straddling), 15..22 is clean. Faces wholly ahead of the hinge
+are left uncut. tjfix() inserts rounded vertices lying on face edges (tol 0.8) into main-tree faces to close
+the slits that BSP splits of non-planar wing faces opened (F6F_TJ=0 disables). Env F6F_A0 / F6F_A1.
+Emulator tests must set _PLleftFlap/_PLrightFlap = 0, otherwise the inner trailing edge is not drawn.
