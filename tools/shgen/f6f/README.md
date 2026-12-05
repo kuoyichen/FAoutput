@@ -30,3 +30,8 @@ Kuoyi on F6F_6: fold direction right, but the folded panels splayed outward and 
 Fold is now heading 98 (span swung back and 8 deg in toward the fuselage, mirror of the old 8 deg out)
 and pitch -60 (chord 30 deg off vertical, top edge leaning in toward the fuselage), like the Sto-Wing photo.
 Override with env F6F_HDG / F6F_PITCH. PT = his F6F.PT (hp3/hp4 attribute bytes 30/32).
+
+## F6F_8
+Kuoyi on F6F_7: angles right, but the fold pivot should be at the lower front of the wing root, not mid-chord.
+HINGE moved from (25, fwd 4, up 0) to (25, fwd 16, up -2) (near the root leading edge, bottom), so the folded
+panel now stands up from the wing stub over the main gear, like the real Sto-Wing. Env F6F_HF / F6F_HU.

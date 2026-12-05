@@ -39,7 +39,7 @@ bsp.EPS = 0.35
 
 # ------------------------------------------------------------------ design numbers (SH units, 10 per metre)
 HX = 25                      # wing fold hinge |x|
-HINGE = (25, 4, 0)           # (x, fwd, up) of the right hinge (left mirrored)
+HINGE = (25, int(os.environ.get("F6F_HF", 16)), int(os.environ.get("F6F_HU", -2)))           # (x, fwd, up) of the right hinge (left mirrored)
 OVERLAP = 1                  # outer panel starts this far inboard (FA places C4 parts to whole units)
 FOLD_HDG = float(os.environ.get("F6F_HDG", 98.0))              # folded: span swung back 82 deg ...
 FOLD_PITCH = float(os.environ.get("F6F_PITCH", -60.0))           # ... and the chord turned 75 deg leading edge down (upper surface outboard)
