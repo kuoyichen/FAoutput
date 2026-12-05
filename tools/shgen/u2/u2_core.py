@@ -250,6 +250,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     R0, R1 = H['r0'], H['trailer']
     VARS = {'GEARDOWN': th['_PLgearDown'], 'GEARPOS': th['_PLgearPos'], 'RESUME': th['do_start_interp']}
     if '_PLafterBurner' in th: VARS['AB'] = th['_PLafterBurner']
+    if '_PLrudder' in th: VARS['RUDDER'] = th['_PLrudder']             # M.33 rudder part (-1 / 0 / 1)
 
     # disc vertices in the main buffer
     dv = {}
@@ -280,7 +281,8 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         pvn = [np.array(n) for n in vertex_normals(pf, len(PV))]
         pcol = {}
         for f in pf:
-            for i in f.ids: pcol.setdefault(i, f.col[0])
+            for i in f.ids:
+                if not isinstance(f.col[0], tuple): pcol.setdefault(i, f.col[0])
         def addv(p, i, j, t, PV=PV, pvn=pvn, pcol=pcol):
             PV.append(tuple(int(round(x)) for x in p)); pvn.append((1 - t) * pvn[i] + t * pvn[j]); pcol[len(PV) - 1] = pcol.get(i, 150)
             return len(PV) - 1
