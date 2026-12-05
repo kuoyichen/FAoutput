@@ -49,6 +49,8 @@ FUS = [(0.30, 0.38, 0.38, -0.38, 2.0, 2.0),      # spinner
        (22.6, 0.80, 2.02, -0.66, 2.2, 2.3),
        (24.4, 0.60, 1.84, -0.25, 2.2, 2.2),
        (26.3, 0.42, 1.72, 0.18, 2.1, 2.1),
+       (27.0, 0.35, 1.679, 0.361, 2.059, 2.059),      # BF109F4_10: rings on the hinge planes (no splits)
+       (27.6, 0.29, 1.644, 0.516, 2.024, 2.024),      # BF109F4_10: rings on the hinge planes (no splits)
        (28.0, 0.25, 1.62, 0.62, 2.0, 2.0),
        (29.1, 0.12, 1.58, 0.90, 2.0, 2.0)]
 K_FUS = 14
@@ -205,6 +207,31 @@ def fan_lens(M, pts3, c3, nrm, t=None, root_x=None):
             M.F.append((tri, 'BODY', False, tuple(g)))
 
 
+SLAB_H = 1.0      # BF109F4_10: half thickness (units) of every tail surface (Kuoyi: one even thickness)
+
+
+def slab(M, pts3, c3, nrm, h=None, open_edge=None):
+    """BF109F4_10: tail surface of even thickness: the outline moved +-h along nrm (top/bottom = fans of flat
+    triangles from c3) closed by flat side walls.  open_edge(p, q) -> True leaves that wall out (it sits inside
+    another surface)."""
+    h = SLAB_H if h is None else h
+    n = np.array(nrm, float); c = np.array(c3, float)
+    P0 = [np.array(p, float) for p in pts3]
+    top = [M.add(tuple(p + h * n)) for p in P0]; bot = [M.add(tuple(p - h * n)) for p in P0]
+    ct, cb = M.add(tuple(c + h * n)), M.add(tuple(c - h * n))
+    pos = {tuple(int(round(x)) for x in M.V[i]) for i in top + bot + [ct, cb]}
+    K = len(P0)
+    for k in range(K):
+        j = (k + 1) % K
+        M.F.append(([ct, top[k], top[j]], 'BODY', False, tuple(n)))
+        M.F.append(([cb, bot[j], bot[k]], 'BODY', False, tuple(-n)))
+        if open_edge is not None and open_edge(P0[k], P0[j]): continue
+        e = P0[j] - P0[k]; w = np.cross(e, n); w /= (np.linalg.norm(w) or 1)
+        if np.dot(w, (P0[k] + P0[j]) / 2 - c) < 0: w = -w
+        M.F.append(([top[k], bot[k], bot[j], top[j]], 'BODY', False, tuple(w)))
+    return pos
+
+
 def root_mid(poly2, xr):
     """centre of the root chord (points with |x| == xr) of a 2D (s, x) outline."""
     r = [p for p in poly2 if abs(p[1] - xr) < 1e-6]
@@ -231,7 +258,17 @@ def fin_fixed(): return clip2(FIN_OUT, 0, RUDDER_HINGE, True)
 def fin_rudder():
     """rudder outline; its top sits 1 unit under the fin top (C4 parts jitter up to 1 unit against the body: a
     flush top showed a step on the M.33)."""
-    return [(s_, z - 1.0 / U if z > 4.0 else z) for s_, z in clip2(FIN_OUT, 0, RUDDER_HINGE, False)]
+    # BF109F4_10 (M33_6 rule, Kuoyi 2026-12-06): FA draws C4 parts +-1 unit off the body, so the rudder top showed
+    # a step / notch.  Its top (hinge .. CAP_S) sits 1 unit inside a fixed cap 2 units deep.
+    return [(s_, z - 1.0 / U if s_ <= CAP_S + 1e-6 and z > CAP_Z else z) for s_, z in clip2(FIN_OUT, 0, RUDDER_HINGE, False)]
+
+
+CAP_S, CAP_Z = 28.5, 3.8      # fin cap over the rudder top: hinge .. CAP_S (ft), outline points above CAP_Z
+
+
+def fin_cap():
+    top = sorted(set((s_, z) for s_, z in clip2(FIN_OUT, 0, RUDDER_HINGE, False) if s_ <= CAP_S + 1e-6 and z > CAP_Z))
+    return top, [(s_, z - 2.0 / U) for s_, z in top]
 
 
 def tp_fixed(): return clip2(TP_OUT, 0, ELEV_HINGE, True)
@@ -242,10 +279,32 @@ def tp_elev(): return clip2(clip2(TP_OUT, 0, ELEV_HINGE, False), 1, ELEV_X0, Fal
 
 def tail(M):
     fx = fin_fixed(); c = centroid(fx)
-    fan_plate(M, [P(s_, 0.0, z) for s_, z in fx], P(c[0], 0.0, c[1]), (1, 0, 0))
-    for sx in (1, -1):                  # BF109F4_9: tailplanes thickest at the root (apex on the root chord)
-        tp = tp_fixed(); c = root_mid(tp, 0.0)
-        fan_lens(M, [P(s_, sx * x, TP_Z) for s_, x in tp], P(c[0], 0.0, TP_Z), (0, 0, 1), root_x=0.0)
+    pos = slab(M, [P(s_, 0.0, z) for s_, z in fx], P(c[0], 0.0, c[1]), (1, 0, 0))
+    top, bot = fin_cap()                 # fixed cap, same thickness, open underneath (inside the rudder)
+    h = SLAB_H; cap = set(); idsT, idsB = [], []
+    for side in (1, -1):
+        for (s0, z0), (s1, z1), (b0, w0), (b1, w1) in zip(top, top[1:], bot, bot[1:]):
+            q = [M.add(P(s0, side * h / U, z0)), M.add(P(s1, side * h / U, z1)), M.add(P(b1, side * h / U, w1)),
+                 M.add(P(b0, side * h / U, w0))]
+            M.F.append((q, 'BODY', False, (side, 0, 0))); cap |= {tuple(int(round(x)) for x in M.V[i]) for i in q}
+    for (s0, z0), (s1, z1) in zip(top, top[1:]):         # top band
+        q = [M.add(P(s0, h / U, z0)), M.add(P(s0, -h / U, z0)), M.add(P(s1, -h / U, z1)), M.add(P(s1, h / U, z1))]
+        nrm = np.array([0.0, (z1 - z0), (s1 - s0)])          # (x, fwd, up): up and aft
+        nrm /= np.linalg.norm(nrm) or 1
+        M.F.append((q, 'BODY', False, tuple(nrm))); cap |= {tuple(int(round(x)) for x in M.V[i]) for i in q}
+    (s0, z0), (b0, w0) = top[-1], bot[-1]                 # aft end wall
+    q = [M.add(P(s0, h / U, z0)), M.add(P(b0, h / U, w0)), M.add(P(b0, -h / U, w0)), M.add(P(s0, -h / U, z0))]
+    M.F.append((q, 'BODY', False, (0, -1, 0))); cap |= {tuple(int(round(x)) for x in M.V[i]) for i in q}
+    # BF109F4_10 painter order: the main tree first splits at the elevator hinge plane, then (aft side) at the rudder
+    # hinge plane; rudder + cap are one object aft of it, elevators are boxed aft of theirs (oclip)
+    core.GROUPS.append(('RUDCAP', None, 'RUD', (0, 1, 0), P(RUDDER_HINGE, 0, 0)[1], cap))
+    core.FORCE[:] = [((0, 1, 0), P(ELEV_HINGE, 0, 0)[1]), ((0, 1, 0), P(RUDDER_HINGE, 0, 0)[1])]
+    xr = SLAB_H / U                     # tailplane roots on the fin's side face (no interpenetration)
+    for sx, nm in ((1, 'ELR'), (-1, 'ELL')):
+        tp = [(s_, max(x, xr)) for s_, x in tp_fixed()]; c = centroid(tp)
+        pos = slab(M, [P(s_, sx * x, TP_Z) for s_, x in tp], P(c[0], sx * c[1], TP_Z), (0, 0, 1),
+                   open_edge=lambda p, q: abs(abs(p[0]) - SLAB_H) < 1e-6 and abs(abs(q[0]) - SLAB_H) < 1e-6)
+
 
 
 def box_loft(M, sec, cap_front=True, cap_back=True):
@@ -784,14 +843,14 @@ def ctl_gears():
         G.append(g)
     for sx, nm in ((1, 'ELR'), (-1, 'ELL')):
         Mw = Mesh(); el = tp_elev(); c = centroid(el)
-        c = root_mid(el, ELEV_X0)
-        fan_lens(Mw, [P(s_, sx * x, TP_Z) for s_, x in el], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
+        slab(Mw, [P(s_, sx * x, TP_Z) for s_, x in el], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
         Ml, piv = part_from_world(nm, Mw, P(ELEV_HINGE, sx * 1.5, TP_Z))
         g = core.Gear(nm, Ml, piv, anim=False)
         g.emit_fn = make_ctl_emit(nm, 'pitch', -1, 0x0A, piv, 0.0)        # pull: TE up
+        g.oclip = (1, -1e9, P(ELEV_HINGE, 0, 0)[1] - 0.05)  # BF109F4_10: ordering box aft of the hinge plane
         G.append(g)
     Mw = Mesh(); rd = fin_rudder(); c = centroid(rd)
-    fan_plate(Mw, [P(s_, 0.0, z) for s_, z in rd], P(c[0], 0.0, c[1]), (1, 0, 0))
+    slab(Mw, [P(s_, 0.0, z) for s_, z in rd], P(c[0], 0.0, c[1]), (1, 0, 0))
     Ml, piv = part_from_world('RUD', Mw, P(RUDDER_HINGE, 0.0, 2.6))
     g = core.Gear('RUD', Ml, piv, anim=False)
     g.emit_fn = make_ctl_emit('RUD', 'rudder', -1, 0x08, piv, 0.0)          # _PLrudder 1 = right: TE right (hdg -)
@@ -1051,7 +1110,7 @@ class PropDisc(core.Disc):
 
 def build(outdir, name='BF109F4'):
     os.makedirs(outdir, exist_ok=True)
-    core.WHEELS.clear(); core.CAMBER.clear(); PARTS.clear(); core.CAMBER_BAND = TYRE
+    core.WHEELS.clear(); core.CAMBER.clear(); core.GROUPS.clear(); core.GROUP_ZMIN.clear(); core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = TYRE
     core.SPIN_TBL_SIZE = ROLL_OFF + 128 * 8
     for k, (r, hw) in WHEELS_FT.items(): core.WHEELS[k] = (r * U, max(1, int(round(hw * U))))
     core.HUB_UV = dict(HUBS)
@@ -1078,8 +1137,8 @@ def build(outdir, name='BF109F4'):
     Gb.emit_fn = make_prop_emit(hub, disc_ids, lambda: Vr, agl, [(0, PROP_V, 64), (64, PROP_V, 64), (128, PROP_V, 64)])
     out = os.path.join(outdir, name + '.SH')
     paint(os.path.join(outdir, PIC_NAME), os.path.join(outdir, 'pic_preview.png'))
-    core.build(os.path.join(REPO, 'SH', 'F51.SH'), out, M, g + [Gb] + ctl_gears(), [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
-               smooth_ok=lambda c: False, grow=0x7000, ground=int(round(GZ * U)) + SINK)
+    core.build(os.path.join(REPO, 'SH', 'F51.SH'), out, M, [g[2]] + ctl_gears()[::-1] + g[:2] + [Gb], [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
+               smooth_ok=lambda c: False, grow=0x8000, ground=int(round(GZ * U)) + SINK)
     fix_header(out)
     return out
 
