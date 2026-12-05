@@ -31,7 +31,7 @@ def asm(src):
     return bytes(enc)
 
 
-def blade_frame(hub, th0):
+def blade_frame(hub, th0, k=1):
     """vertices (x, fwd, up) and faces (col, local idx) for 3 blades at angle th0 (deg, 0 = up, + = toward +x)"""
     hx, hu, hf = hub
     V, F = [], []
@@ -39,7 +39,7 @@ def blade_frame(hub, th0):
         t = math.radians(th0 + 120 * b)
         dx, du = math.sin(t), math.cos(t); px, pu = math.cos(t), -math.sin(t)
         ids = []
-        for r, ch in ((R0, CH0), (RM, CHM), (R1, CH1)):
+        for r, ch in ((R0 * k, CH0 * max(k, 0.8)), (RM * k, CHM * max(k, 0.8)), (R1 * k, CH1 * max(k, 0.8))):
             for w in (-ch / 2, ch / 2):
                 V.append((round(hx + r * dx + w * px), hf, round(hu + r * du + w * pu))); ids.append(len(V) - 1)
         i0, i1, m0, m1, t0, t1 = ids
@@ -49,8 +49,8 @@ def blade_frame(hub, th0):
 
 
 class Props:
-    def __init__(s):
-        s.spec = {}; s.later = []; s.calls = []; s.asm = None; s.nv = 0
+    def __init__(s, scale=1):
+        s.scale = scale; s.spec = {}; s.later = []; s.calls = []; s.asm = None; s.nv = 0
 
     def stub(s, a, tag, orig):
         """F0 stub: update, then push [CUR tag] (blades) or the stock disc group, then do_start_interp."""
@@ -69,10 +69,10 @@ class Props:
             sp = s.spec[tag]
             a.label('P_CAP_' + tag); a.emit(sp['cap'] + b'\x1e')
             a.label('P_SPIN_' + tag); a.emit(sp['spin'] + b'\x1e')
-            hx, hu, hf = sp['hub']
+            hx, hu, hf = [int(round(v)) for v in sp['hub']]
             # shared draw block: every frame has the same faces (all in the plane fwd = hf, normals +-fwd),
             # only the vertex positions change, so a frame = 82 load + jump here
-            V, F = blade_frame((hx, hu, hf), 60)
+            V, F = blade_frame((hx, hu, hf), 60, s.scale)
             a.label('P_DRAW_' + tag)
             lA, lB, lE = a.new(), a.new(), a.new()
             a.emit(b'\x6C\x00' + struct.pack('<hh', 10, hf)); a.rel(lA, 2); a.rel(lB, 2); a.emit(b'\x38'); a.rel(lE, 2)
@@ -86,7 +86,7 @@ class Props:
             a.label(lB); a.emit(b'\x12\x00'); a.rel('P_SPIN_' + tag, 2); a.emit(b'\x1e')
             a.label(lE); a.emit(b'\x1e')
             for k in range(NFR):
-                V, F = blade_frame((hx, hu, hf), 60 + k * 120 / NFR)
+                V, F = blade_frame((hx, hu, hf), 60 + k * 120 / NFR, s.scale)
                 a.label('P_FR_%s_%d' % (tag, k))
                 a.emit(b'\x82\x00' + struct.pack('<HH', len(V), slot * 8) + b''.join(struct.pack('<3h', *v) for v in V))
                 a.emit(b'\x38'); a.rel('P_DRAW_' + tag, 2)
