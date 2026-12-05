@@ -56,3 +56,50 @@ Carrier take-off script 0x4BADB0 registers 0x4BC120 as the callback that starts 
 
 Related: carrier state machine notes in project memory (fa-carrier-autoland), player flags
 0x50CFEF (gear 0x40, brake 0x80, flaps 0x100, hook 0x400).
+
+## Why a jet with a high stall speed flies straight after the shot (2026-12-05)
+
+Question from Kuoyi: stock F/A-18 (PT 1G envelope min 110) can be flown right after
+leaving the deck; the modified F-14 (1G envelope min raised to 270) flies straight
+ahead for a while before the stick works.
+
+During the launch the player's jet is flown by the carrier autopilot (flag 0x1000 +
+0x2000 in 0x50CFEF, states 1..0x12 cannot be cancelled: 0x49F7E0 returns 0, and
+0x416653 skips the normal flight model 0x47B020). Control comes back only when the
+take-off script's last callback 0x4BC1A0 runs 0x416490 (clears 0x2000, autopilot off)
+and sets state 0x12.
+
+State 9 (catapult) handler 0x4BBADF queues two autopilot commands:
+
+```
+4bbb12 call 0x477d10        ; Vs = 1G envelope min at current altitude (obj+0x23F, set in 0x452140; x0.75 with flaps)
+4bbb17 add  eax,0x64        ; Vs + 100 fps
+cmd 1: hold carrier heading, wings level; end when speed >= Vs+100 (cond type 3)
+       OR after 4 s (cond type 8, set at 4bbb54)
+cmd 2: hold heading, level, 3 s (type 8, value 3)
+callback 0x4BC1A0 -> autopilot off, state 0x12
+```
+
+End-condition evaluator 0x4382D7: type 3 = speed 0x50CEB4 (fps), type 7/8 = clock
+0x5528C8 (1/4 s; type 8 value is seconds, x4). Cond 0x10 = "value <= current".
+
+In state 9 0x49F840 adds the carrier accel (+0xFF = 150 ft/s^2) and clamps speed to
+[+0xFB = 50, +0x103 = 293 fps]. These carrier values are static EXE data
+(0x50CA98 + offset), not from any NT/PT file.
+
+So the stroke can only end on speed if **Vs + 100 <= 293, i.e. Vs <= 193 fps**.
+- F/A-18: Vs 110 -> target 210 fps, reached ~1.1 s into the stroke (~140 ft), then the
+  3 s hold. Hand-over ~4 s after the shot.
+- F-14 with Vs 270: target 370 fps can never be reached (capped at 293), so the stroke
+  runs the full 4 s timeout (~950 ft), then the 3 s hold: ~7 s locked, ~3 s and ~900 ft
+  more straight flight than the F/A-18.
+
+PT units: envelope speeds are fps (270 = ~160 kt).
+
+PT-only fixes (no EXE patch):
+- 1G envelope sea-level min <= 193 fps: stroke ends on speed (but landing feel is gone,
+  the deck is at sea level too).
+- 1G envelope sea-level min <= 256 and launch with flaps down: flaps make Vs x0.75
+  (<= 192), so the stroke ends on speed; clean Vs stays ~256 fps (~152 kt). Needs an in-game test.
+EXE-only levers (not applied, ask Kuoyi first): `add eax,0x64` at 0x4BBB17 (margin),
+`push 4` at 0x4BBB54 (timeout), `push 3` in cmd 2 at 0x4BBB6E (hold), cap at 0x50CB9B.
