@@ -84,7 +84,15 @@ def surface(M, secs, **kw):
 
 def wings(M):
     secs = [dict(s=x * U, le=(S0 - le) * U, chord=(te - le) * U, h=wing_h(x) * U, t=t * U) for x, le, te, t in WING]
-    surface(M, secs, smooth=False, tipcap=True)
+    R, L = surface(M, secs, smooth=False, tipcap=True)
+    # BF109F4_4: the root ring (x 1.2) hangs 0.06 ft under the belly and was open -> holes seen from below.
+    # Close the underside across the belly: the root rings' lower airfoil points joined right to left.
+    a, b = R[0], L[0]; K = len(a); lo = [4, 5, 6, 7, 0]            # TE, lower x3, LE (shuttle geo.airfoil ring order)
+    for i, j in zip(lo, lo[1:]):
+        f = [a[i], a[j], b[j], b[i]]
+        P_ = np.array([M.V[k] for k in f]); n = np.cross(P_[1] - P_[0], P_[3] - P_[0]); n /= np.linalg.norm(n)
+        if n[2] > 0: f, n = f[::-1], -n
+        M.F.append((f, 'BODY', False, tuple(n)))
 
 
 # BF109F4_3 (Kuoyi: "tail too thick, follow ALZ.SH"): fin and tailplane are zero-thickness two-sided plates (ALZ.SH
@@ -93,16 +101,16 @@ FIN_OUT = [(23.35, 1.70), (24.10, 2.15), (24.75, 2.75), (25.25, 3.35), (25.65, 3
            (26.85, 4.70), (27.30, 4.70), (27.75, 4.55), (28.15, 4.25), (28.50, 3.85), (28.80, 3.30), (29.02, 2.70),
            (29.17, 2.05), (29.24, 1.45), (29.22, 0.95), (28.60, 1.10)]          # (s, z) ft, LE up, rudder TE down
 FIN_C = (27.0, 2.6)
-TP_OUT = [(25.05, 0.25), (25.15, 1.40), (25.28, 2.40), (25.45, 3.20), (25.70, 3.80), (26.00, 4.20), (26.35, 4.42),
-          (26.75, 4.45), (27.10, 4.30), (27.42, 3.95), (27.68, 3.40), (27.85, 2.60), (27.93, 1.60), (27.95, 0.25)]   # (s, |x|)
+TP_OUT = [(25.05, 0.0), (25.15, 1.40), (25.28, 2.40), (25.45, 3.20), (25.70, 3.80), (26.00, 4.20), (26.35, 4.42),
+          (26.75, 4.45), (27.10, 4.30), (27.42, 3.95), (27.68, 3.40), (27.85, 2.60), (27.93, 1.60), (27.95, 0.0)]   # (s, |x|)
 TP_C, TP_Z = (26.5, 2.0), 2.25
 
 
 def fan_plate(M, pts3, c3, nrm):
     """two-sided fan: triangles (centre, p_k, p_k+1) on both faces."""
     ids = [M.add(p) for p in pts3]; c = M.add(c3); n = np.array(nrm, float)
-    for k in range(len(ids) - 1):
-        t = [c, ids[k], ids[k + 1]]
+    for k in range(len(ids)):                   # BF109F4_4: closed outline (the root segment made the triangle holes)
+        t = [c, ids[k], ids[(k + 1) % len(ids)]]
         M.F.append((t, 'BODY', False, tuple(n))); M.F.append((t[::-1], 'BODY', False, tuple(-n)))
 
 
@@ -210,6 +218,7 @@ def ck_uv(u, v):
 
 
 PILOT_KEEP, PILOT_DROP = (0x1650, 0x17B4), (0x18A9, 0x18CA)   # F51 draws its pilot twice (x -3 and +2): keep one, on x 0
+WS_X = 0.75                                                # windshield front base half width (ft), symmetric
 SNAP_K = 0.9                                               # glass bottom edge -> 0.9 of the fuselage half width
 
 
@@ -238,6 +247,11 @@ def cockpit_faces(M):
                 s_ = S0 - q[1] / U
                 z, w = fus_surface(s_, SNAP_K)
                 q = (np.sign(p[0]) * SNAP_K * w * U if p[0] else 0.0, q[1], z * U - 0.3)
+            elif glass and p[1] >= 13 and p[2] <= 2:        # BF109F4_4: windshield front base onto the cowling top
+                s_ = S0 - q[1] / U
+                x = np.sign(p[0]) * WS_X * U
+                z, w = fus_surface(s_, WS_X / fus_w(s_))
+                q = (x, q[1], z * U - 0.3)
             q = tuple(int(round(c)) for c in q)
             k = (glass,) + q
             if k not in key: key[k] = M.add(q)
