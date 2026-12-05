@@ -757,7 +757,7 @@ def update_src(S):
 {''.join(st)}
         cmp word ptr [{S('FOLDP')}], 0
         je fin
-{fz}
+{fz if os.environ.get('F6F_HIDEFOLD', '0') == '1' else '        nop'}
         jmp fin
     noobj:
         mov byte ptr [{S('P_MODE')}], 1
@@ -1303,18 +1303,59 @@ def assemble_all(L, src, out, pic_name, grow=0x5000):
         a.label(L_sk); a.f0_resume(L_fold, 'RESUME')
         a.label(L_fold)
         FX = 19
-        nl, wr, wl, mb = a.new(), a.new(), a.new(), a.new()
-        a.node3([32767, 0, 0], [-FX, 0, 0], nl, wr); a.ret()
-        a.label(nl); a.node3([-32767, 0, 0], [FX, 0, 0], mb, wl); a.ret()
-        a.label(mb); a.call('BODYPROP'); a.ret()
-        a.label(wl); a.call('WSUBL'); a.ret()
-        a.label(wr); a.call('WSUBR'); a.ret()
+        if os.environ.get('F6F_SEL', '1') == '1':
+            # F6F_12: x86 order selector (eye i16 x/up/fwd at 0x51cdaa/ac/ae). Folded and eye above the
+            # panels near the centre line: body first, then the standing panels + their stores.
+            UPMIN = int(os.environ.get('F6F_UPMIN', '16'))
+            sp_, sn_, sa_, ss_, sb_ = a.new(), a.new(), a.new(), a.new(), a.new()
+            xp, xn, xa, xs = a.new(), a.new(), a.new(), a.new()
+            KX = int(os.environ.get('F6F_KX', '1'))
+            xx = a.new()
+            ABS = b'\x89\xCA\xC1\xFA\x1F\x31\xD1\x29\xD1'      # ecx = |ecx|
+            # folded + eye above the stubs (up >= UPMIN, 2 up >= |fwd|, KX up >= |x|): body first, then far, near panel
+            a.emit(b'\xF0\x00\x60\x66\x83\x3D'); a.abs32('FOLDP'); a.emit(b'\x00')     # pushad: keep the interpreter registers
+            a.emit(b'\x0F\x84'); a.rel32_to(xx)
+            a.emit(b'\x0F\xBF\x05' + struct.pack('<I', 0x51cdac))
+            a.emit(b'\x83\xF8' + struct.pack('<b', UPMIN)); a.emit(b'\x0F\x8C'); a.rel32_to(xx)
+            a.emit(b'\x8D\x04\x00')                               # eax = 2 up
+            a.emit(b'\x0F\xBF\x0D' + struct.pack('<I', 0x51cdae)); a.emit(ABS)
+            a.emit(b'\x39\xC8'); a.emit(b'\x0F\x8C'); a.rel32_to(xx)
+            a.emit(b'\x0F\xBF\x05' + struct.pack('<I', 0x51cdac))
+            a.emit(b'\x6B\xC0' + struct.pack('<b', KX))           # eax = KX up
+            a.emit(b'\x0F\xBF\x0D' + struct.pack('<I', 0x51cdaa)); a.emit(ABS)
+            a.emit(b'\x39\xC8'); a.emit(b'\x0F\x8C'); a.rel32_to(xx)
+            a.emit(b'\x0F\xBF\x05' + struct.pack('<I', 0x51cdaa))
+            a.emit(b'\x85\xC0'); a.emit(b'\x0F\x8D'); a.rel32_to(xa)   # x >= 0: L far
+            a.emit(b'\x61'); a.f0_resume(sb_, 'RESUME')
+            a.label(xx)
+            a.emit(b'\x0F\xBF\x05' + struct.pack('<I', 0x51cdaa))
+            a.emit(b'\x83\xF8' + struct.pack('<b', FX)); a.emit(b'\x0F\x8D'); a.rel32_to(xp)
+            a.emit(b'\x83\xF8' + struct.pack('<b', -FX)); a.emit(b'\x0F\x8E'); a.rel32_to(xn)
+            a.label(xs); a.emit(b'\x61'); a.f0_resume(ss_, 'RESUME')       # popad
+            a.label(xp); a.emit(b'\x61'); a.f0_resume(sp_, 'RESUME')
+            a.label(xn); a.emit(b'\x61'); a.f0_resume(sn_, 'RESUME')
+            a.label(xa); a.emit(b'\x61'); a.f0_resume(sa_, 'RESUME')
+            for lab, seq in ((sp_, ('WSUBL', 'BODYPROP', 'WSUBR')), (sn_, ('WSUBR', 'BODYPROP', 'WSUBL')),
+                             (sa_, ('BODYPROP', 'WSUBL', 'WSUBR')), (sb_, ('BODYPROP', 'WSUBR', 'WSUBL')), (ss_, ('WSUBR', 'WSUBL', 'BODYPROP'))):
+                # F6F_12: prop outside the sequence (eye behind the prop plane: prop first, it was drawn over the folded stores)
+                lcore = a.new()
+                a.label(lab); a.node3([0, 0, 32767], [0, 0, -39], lcore, 'PROPONLY'); a.ret()
+                a.label(lcore)
+                for f in seq: a.call('MAINBODY' if f == 'BODYPROP' else f)
+                a.ret()
+        else:
+            nl, wr, wl, mb = a.new(), a.new(), a.new(), a.new()
+            a.node3([32767, 0, 0], [-FX, 0, 0], nl, wr); a.ret()
+            a.label(nl); a.node3([-32767, 0, 0], [FX, 0, 0], mb, wl); a.ret()
+            a.label(mb); a.call('BODYPROP'); a.ret()
+            a.label(wl); a.call('WSUBL'); a.ret()
+            a.label(wr); a.call('WSUBR'); a.ret()
         for tag, sx in (('R', 1), ('L', -1)):
             a.label('WSUB' + tag); a.label('W%sC4' % tag); a.c4(xuf(L['HP'][sx]), (0, 0, 0), 'part_w' + tag); a.ret()
         lbp, lpp = a.new(), a.new()
         a.label('BODYPROP'); a.node3([0, 0, 32767], [0, 0, -39], lbp, lpp); a.ret()
         a.label(lbp); a.call('MAINBODY'); a.ret()
-        a.label(lpp); L['prop_e'](a); a.ret()
+        a.label(lpp); a.label('PROPONLY'); L['prop_e'](a); a.ret()
         a.label('MAINBODY')
         MAINT.emit(a, L['main_tree'])
         a.ret()

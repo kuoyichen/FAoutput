@@ -78,6 +78,7 @@ class SH:
     def _go(s, eye, frame):
         s.eye = np.array([eye[0], eye[2], eye[1]], float)     # (x, up, fwd)
         s.slots = {}; s.frame = frame
+        for k_, v_ in enumerate(s.eye): s.w(0x51cdaa + 2 * k_, '<h', int(max(-32768, min(32767, round(v_)))))
         c = lambda: None
         s.exec(0x48, (np.zeros(3), np.eye(3)))
 

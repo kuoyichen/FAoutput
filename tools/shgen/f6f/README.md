@@ -65,3 +65,14 @@ Draw order: raising the stores broke the painter tree. Two changes fixed it (12-
   (F6F_WRAPALL=1), not as objects in the main tree;
 - a split plane through an object box now costs OSTW = 200 (was 30): the centreline tank straddled x = 0 and the
   belly half on the other side was drawn over it.
+
+## F6F_12
+Kuoyi: stores and pylons on the outer (folding) wing must stay visible during and after the fold.
+- The fold no longer zeroes the outer-wing store kinds (env F6F_HIDEFOLD=1 restores the old hide).
+- The far wing / body / near wing wrapper is now an x86 order selector (F6F_SEL, default on) reading the eye
+  i16 x/up/fwd at 0x51cdaa/ac/ae: wings folded and eye above the stubs (up >= 16, 2 up >= |fwd|, up >= |x|):
+  body, far panel, near panel; else |x| >= 19: far, body, near; else R, L, body. pushad/popad around it.
+- Prop drawn outside each sequence on the fwd = 39 plane (eye behind it: prop first). It was drawn over the
+  folded stores from the rear.
+- emu.py writes the eye to 0x51cdaa for the x86. Parked folded 14-view zcmp: 12474 -> 6648 px (F6F_11 with
+  hidden stores 5285), flight 12-view unchanged (2614), concave 4 (same as F6F_11). SH 255b8f98, 48,640 B.
