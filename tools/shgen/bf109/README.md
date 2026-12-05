@@ -10,6 +10,9 @@ from SHCore polygon dumps (`polys()` of `tools/sh_editor_core.js`, gear down).
 - Shape: measured on a Bf 109F-2 3-view; length 29.3 ft, span 32.5 ft, U = 3.06 SH units per foot (F-14 scale).
 - Paint: planar projection texture (side R/L in two shades, top and bottom mirrored across the centre line),
   desert scheme: sand upper, light blue under, yellow nose / wing tips / rudder, white band, crosses, white "5".
+- Cockpit (BF109F4_2, Kuoyi rule 2026-12-05): F51.SH's own transparent canopy glass, pilot, instrument panel and
+  cockpit pictures, dumped by `node f51_cockpit_dump.cjs SH/F51.SH f51_cockpit.json`, mapped onto the hood and drawn
+  as one object in the painter tree; the F51 PIC rows they use are copied under our texture.
 - Gear: main legs hinge at the wing root and fold outward (C4 roll = `_PLgearPos` >> 2, left negated), spinning
   hubs (F-14 method), retractable tail wheel; 3-frame propeller blur disc (op 40).
 - Needs numpy, Pillow, keystone-engine, capstone and the modules in `tools/shgen`, `tools/shgen/glb2sh`,

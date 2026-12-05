@@ -38,10 +38,10 @@ FUS = [(0.30, 0.38, 0.38, -0.38, 2.0, 2.0),      # spinner
        (3.60, 1.56, 1.47, -1.80, 2.4, 2.0),
        (5.40, 1.57, 1.56, -2.00, 2.4, 1.9),      # chin oil cooler
        (7.50, 1.62, 1.58, -1.88, 2.4, 2.2),
-       (9.45, 1.64, 1.66, -1.88, 2.4, 2.4),      # windshield base
-       (10.15, 1.62, 2.52, -1.88, 1.7, 2.4),     # windshield top
-       (12.2, 1.55, 2.62, -1.84, 1.7, 2.4),
-       (13.9, 1.45, 2.58, -1.78, 1.8, 2.4),      # rear of the hood
+       (9.45, 1.64, 1.60, -1.88, 2.4, 2.4),      # windshield base
+       (10.15, 1.62, 1.45, -1.88, 2.4, 2.4),     # cockpit deck (BF109F4_2: F51's own glass + pilot sit on it)
+       (12.2, 1.55, 1.42, -1.84, 2.4, 2.4),
+       (13.9, 1.45, 1.45, -1.78, 2.4, 2.4),      # rear of the hood
        (14.6, 1.38, 2.39, -1.72, 2.0, 2.4),
        (16.5, 1.27, 2.36, -1.58, 2.2, 2.4),
        (18.6, 1.12, 2.28, -1.30, 2.2, 2.4),
@@ -176,8 +176,87 @@ def tail_leg():
     return M, [(0, 0, -L, 'T')]
 
 
+# ------------------------------------------------------------------ cockpit from F51.SH (Kuoyi 2026-12-05 rule)
+# Generated shapes reuse the donor SH's transparent canopy glass, pilot, instrument panel and cockpit pictures
+# (faces + texture).  f51_cockpit.json = node f51_cockpit_dump.cjs SH/F51.SH (57 faces, F51 units x, fwd, up).
+CK_KX, CK_KY, CK_KZ = 0.83, 0.68, 0.62          # F51 canopy (10 x 22 x 6 units) -> Bf 109 hood (s 9.5 .. 14.4)
+CK_Y0, CK_Z0 = 1.53, 5.0                        # F51 fwd 14 -> s 9.5 ; F51 up 1 (its deck) -> 1.63 ft, just above our deck
+F51_ROWS = [(16, 81, 484), (150, 226, 550)]      # F51 PIC rows copied into our PIC (src v0, v1, dst v0)
+
+
+def ck_map(p):
+    x, y, z = p
+    return (x * CK_KX, CK_Y0 + (y - 14) * CK_KY, CK_Z0 + (z - 1) * CK_KZ)
+
+
+def ck_uv(u, v):
+    for a, b, d in F51_ROWS:
+        if a <= v <= b: return (u, v - a + d)
+    raise ValueError(('F51 uv outside the copied rows', u, v))
+
+
+def cockpit_faces(M):
+    """add the F51 cockpit vertices to M (main buffer); return face records for the cockpit object."""
+    import json
+    F = json.load(open(os.path.join(HERE, 'f51_cockpit.json')))
+    key, recs = {}, []
+    for f in F:
+        ids = []
+        for p in f['pts']:
+            q = tuple(int(round(c)) for c in ck_map(p))
+            if q not in key: key[q] = M.add(q)
+            ids.append(key[q])
+        uv = [ck_uv(u, v) for u, v in f['uv']]
+        keep = [k for k in range(len(ids)) if ids[k] != ids[k - 1]]
+        ids, uv = [ids[k] for k in keep], [uv[k] for k in keep]
+        if len(set(ids)) < 3: continue
+        recs.append(dict(ids=ids, uv=uv, fl=f['fl'], col=f['col'], glass=f['col'] == 0 and f['uv'][0][1] >= 57))
+    return recs
+
+
+def cockpit_bytes(recs, V):
+    """FC bytes in F51's own flags/colour, re-encoded for big indices / UVs: idx u16 (0x400), UV u16 (no 0x100),
+    plane point i16 (no 0x200); normal from the winding (FA rule: sum PxP points inward).
+    Draw order inside the hood: inward-facing glass, cockpit pictures + panel, pilot, outward glass."""
+    cen = np.mean([V[i] for r in recs for i in r['ids']], 0)
+    def enc(r):
+        Pp = np.array([V[i] for i in r['ids']], float)
+        f = bsp.Face(r['ids'], Pp, 0); n = f.n
+        fl = (r['fl'] | 0x400) & ~0x300
+        c = Pp.mean(0); pt = [int(round(c[0])), int(round(c[2])), int(round(c[1]))]
+        nn = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
+        b = struct.pack('<BHH', 0xFC, fl, r['col']) + struct.pack('<3h', *nn) + struct.pack('<3h', *pt)
+        b += bytes([len(r['ids'])]) + b''.join(struct.pack('<H', i) for i in r['ids'])
+        b += b''.join(struct.pack('<HH', u, v) for u, v in r['uv'])
+        out = np.dot(n, c - cen) > 0
+        return b, out
+    groups = [[], [], [], []]
+    for r in recs:
+        b, out = enc(r)
+        if r['glass']: groups[3 if out else 0].append(b)
+        elif r['col'] == 0: groups[2].append(b)              # pilot side profile
+        else: groups[1].append(b)                          # cockpit pictures, panel
+    return b''.join(b for g in groups for b in g)
+
+
+class CockpitOrder(core.DeepOrder):
+    """adds the cockpit object to the main painter tree (the first build with the main buffer)."""
+    pending = None
+
+    def build(s, faces, objs, depth=0):
+        if depth == 0 and CockpitOrder.pending is not None and len(s.V) > 300:
+            recs = CockpitOrder.pending; CockpitOrder.pending = None
+            P = np.array([s.V[i] for r in recs for i in r['ids']], float)
+            V = s.V
+            objs = list(objs) + [bsp.Obj('cockpit', P.min(0) - 0.3, P.max(0) + 0.3, lambda a: a.emit(cockpit_bytes(recs, V)))]
+        return super().build(faces, objs, depth)
+
+
+core.DeepOrder = CockpitOrder
+
+
 # ------------------------------------------------------------------ texture: planar projections
-PIC_W, PIC_H = 256, 484
+PIC_W, PIC_H = 256, 627
 KS = 8.6                       # side / top: px per ft along the fuselage
 ZTOP = 4.85                    # side regions: v = v0 + (ZTOP - z) * KS  (z -2.47 .. 4.85)
 KX = 5.0                       # top / bottom: px per ft across (|x| 0 .. 16.3, mirrored)
@@ -292,7 +371,7 @@ def side_col(s, z, left):
     if s < 0.95: return WHITE
     if s < 1.35: return GREEN
     # canopy glazing + frames
-    if 9.5 < s < 14.35 and z > 1.72:
+    if False:
         fr = (abs(s - 9.62) < 0.13 or abs(s - 10.42) < 0.09 or abs(s - 12.25) < 0.1 or abs(s - 13.95) < 0.12
               or s > 14.15 or abs(z - 2.18) < 0.06 or z < 1.86 or z > 2.5 and s > 10.3)
         if not fr: return GLASS
@@ -329,7 +408,7 @@ def top_col(s, ax, bottom=False):
     if s < 1.35: return GREEN
     on_fus = ax < fus_w(s) + 0.2
     if on_fus:
-        if 9.5 < s < 14.35 and ax < 0.95 and not bottom:
+        if False:
             fr = abs(s - 9.62) < 0.13 or abs(s - 10.42) < 0.09 or abs(s - 12.25) < 0.1 or s > 13.85 or ax > 0.82
             if not fr: return GLASS
         if s > 27.8 and not bottom and ax < 0.25: return YEL
@@ -390,11 +469,18 @@ def paint(path, png=None):
                     hole = abs(kk - 0.5) < 0.17 and 0.30 * cc < rr < 0.55 * cc
                     col = 159 if hole else 133
                 img[v0 + y, u0 + x] = col
+    f51 = readpic(os.path.join(REPO, 'PIC', '_F51.PIC'))
+    for a, b, d in F51_ROWS: img[d:d + b - a + 1, :] = f51[a:b + 1, :256]
     write_pic(path, img)
     if png:
         b = open(os.path.join(REPO, 'PIC', 'PALETTE.PAL'), 'rb').read()[:768]
         if max(b) < 64: b = bytes(min(255, x * 4) for x in b)
         im = Image.fromarray(img, 'P'); im.putpalette(list(b)); im.convert('RGB').resize((PIC_W * 3, PIC_H * 3), 0).save(png)
+
+
+def readpic(path):
+    d = open(path, 'rb').read(); w, h, po = struct.unpack_from('<III', d, 2)
+    return np.frombuffer(d, np.uint8, w * h, po).reshape(h, w)[::-1]        # rows stored bottom-up
 
 
 def write_pic(path, img):
@@ -432,6 +518,7 @@ def body_mesh():
     fuselage(M); wings(M); tail(M); radiators(M); trop_filter(M); mast(M)
     classify(M)
     dedupe(M)
+    CockpitOrder.pending = cockpit_faces(M)
     return M
 
 
