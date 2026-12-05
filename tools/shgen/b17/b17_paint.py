@@ -62,7 +62,7 @@ def main():
             if not len(uu): continue
             A = np.c_[UV, np.ones(len(UV))]; Mx, *_ = np.linalg.lstsq(A, P, rcond=None)
             W = np.c_[uu + .5, vv + .5, np.ones(len(uu))] @ Mx
-            if col != 108 or abs(nup) > 0.5: nacm[vv, uu] = True   # keep black only on fuselage sides (windows)
+            if col != 108 or abs(nup) > 0.5 or abs(P[:, 0].mean()) < 3: nacm[vv, uu] = True   # black stays only on fuselage sides (windows)
             for (x_, f_, u_), a, b in zip(W, vv, uu):
                 vote[a, b, 1 if is_grey((x_, f_, u_), nup) else 0] += 1
     used = vote.sum(2) > 0
