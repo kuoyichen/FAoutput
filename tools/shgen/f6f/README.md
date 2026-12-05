@@ -46,3 +46,11 @@ flap shows instead. Aileron C4s now sit in the main tree (level-1 parts). x 13..
 are left uncut. tjfix() inserts rounded vertices lying on face edges (tol 0.8) into main-tree faces to close
 the slits that BSP splits of non-planar wing faces opened (F6F_TJ=0 disables). Env F6F_A0 / F6F_A1.
 Emulator tests must set _PLleftFlap/_PLrightFlap = 0, otherwise the inner trailing edge is not drawn.
+
+## F6F_10
+F6F_9 crashed FA when the external view was rotated. Cause: tjfix() inserted vertices up to 0.8 off an edge,
+which made 78 concave polygons after FA rounding (F6F_8 had 7); concave polygons crash FA's filler.
+tjfix now only keeps an insertion when the rounded polygon stays convex (convex()); F6F_10 has 3 concave faces
+(the same stock ones F6F_8 had). Check with concave_check.py X.SH (emu, all drawn faces, two states).
+Folded-wing notch: with flaps down the folding panel's flap stub (|x| 24..35, faces cond l/rflap) dropped and
+stuck out of the folded panel. On the panel only the raised flap is kept, unconditional (inner flaps unchanged).
