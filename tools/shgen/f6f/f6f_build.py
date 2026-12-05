@@ -340,6 +340,10 @@ def fins(sp, y0, y1, r0, span, col, n=4, rot=math.pi / 4):
     return out
 
 
+BOMB_ROLL = float(os.environ.get("F6F_BROLL", 45))
+RACK_SCALE = float(os.environ.get("F6F_RACK", 0.5))            # F6F_11: pylons half as tall (stores move up, touching the pylon)
+
+
 def store_shape(kind):
     sp = Space('st_' + kind); out = []
     if kind == 'TANK':      # 150 US gal belly tank
@@ -349,8 +353,12 @@ def store_shape(kind):
         # FA's own bomb shapes (Kuoyi: draw them like the real SH), at FA's size so they match the released bomb
         import fa_weapons
         V, FF = fa_weapons.load('MK82.SH' if kind == 'B500' else 'MK83.SH')
+        # F6F_11 (Kuoyi): bombs hang rolled 45 deg (fins in an X)
+        c45, s45 = math.cos(math.radians(BOMB_ROLL)), math.sin(math.radians(BOMB_ROLL))
+        zc = (min(v[2] for v in V) + max(v[2] for v in V)) / 2      # bomb axis (MK82.SH spans up -6..0)
+        V = [(v[0] * c45 - (v[2] - zc) * s45, v[1], v[0] * s45 + (v[2] - zc) * c45 + zc) for v in V]
         for fl, col, q in FF:
-            ids = [sp.add(np.array(V[i], float), key=tuple(V[i])) for i in q]
+            ids = [sp.add(np.array(V[i], float), key=tuple(np.round(V[i], 4))) for i in q]
             out.append(F(sp, ids, frec(col)))
     else:                   # 5 in HVAR rocket
         out += lathe(sp, [(9, 0), (7, 1.0), (-8, 1.0)], 4, GREY)
@@ -439,6 +447,7 @@ bsp.occl_graph = _occl_graph
 
 
 BAL = float(os.environ.get('F6F_BAL', '3'))
+OSTW = float(os.environ.get('F6F_OSTW', '200'))   # cost of a split plane through an object box
 
 
 class MyOrder(core.DeepOrder):
@@ -482,7 +491,7 @@ class MyOrder(core.DeepOrder):
             for f in faces:
                 k = f.side(n, d); sp += k == 'S'; fr += k == 'F'; bk += k == 'B'
             ost = sum(o.side(n, d) == 'S' for o in objs)
-            score = sp * 10 + ost * 30 + abs(fr - bk) * 0.05 - min(fr_, bk_) * BAL
+            score = sp * 10 + ost * OSTW + abs(fr - bk) * 0.05 - min(fr_, bk_) * BAL
             ks = [o.side(n, d) for o in co]
             if 'F' in ks and 'B' in ks: score -= 1000      # separate the boxes first: faces alone never split objects
             if best is None or score < best[0]: best = (score, n, d)
@@ -1063,6 +1072,16 @@ def build(src, pic_src, outdir, name):
     KS_, KF = {}, {}
     for k, nm in KINDS.items(): KS_[k], KF[k] = store_shape(nm)
     kind_ext = {k: bbox(KF[k]) for k in KINDS}
+    def body_top(k):          # highest point of the store on its centre plane x = 0 (the rack sits on the body, not on X fins)
+        best = -1e9
+        for f in KF[k]:
+            P = f.P()
+            for i in range(len(P)):
+                p, q = P[i], P[(i + 1) % len(P)]
+                if abs(p[0]) < 1e-6: best = max(best, p[2])
+                if p[0] * q[0] < 0: t = p[0] / (p[0] - q[0]); best = max(best, p[2] + t * (q[2] - p[2]))
+        return float(best)
+    ktop = {k: body_top(k) for k in KINDS}
     # ---- store slot positions (container frame) and racks
     pt_hp = PT_HP
     slot_info = []
@@ -1079,11 +1098,15 @@ def build(src, pic_src, outdir, name):
         ups = [z for z in ups if z > (pos - off)[2]]
         top_surf = min(ups) if ups else (pos - off)[2] + 4
         p0 = pos - off
-        rb = p0[2] + kind_ext[dk][1][2]                          # rack bottom = top of the default store
+        rb = p0[2] + ktop[dk]                                    # rack bottom = top of the default store (PT point)
+        rb_full = rb
+        rb = top_surf - (top_surf - rb) * RACK_SCALE             # F6F_11: half-height pylon, stores raised to it
         L = 6.0
         rf = box(cont, (p0[0] - 0.5, p0[1] - L / 2, rb - 0.3), (p0[0] + 0.5, p0[1] + L / 2, top_surf + 0.5), DGREY)
-        cen = {k: np.array([p0[0], p0[1], rb - kind_ext[k][1][2]]) for k in KINDS}
-        racks = dict(faces=rf, bottom=rb, cen=cen)
+        cen = {k: np.array([p0[0], p0[1], rb - ktop[k]]) for k in KINDS}
+        print('slot', nm, 'rack', round(rb, 2), '..', round(top_surf, 2), 'top of X fins above rack bottom',
+              {KINDS[k]: round(kind_ext[k][1][2] - ktop[k], 2) for k in KINDS})
+        racks = dict(faces=rf, bottom=rb, cen=cen, drop=rb - rb_full)
         slot_info.append(dict(nm=nm, i=i, side=side, wing=wing, pos=pos - off, racks=racks, top=top_surf))
         print('slot', nm, 'store centre', (pos - off).round(1), 'surface', round(top_surf, 1))
     # ---- objects + trees
@@ -1091,8 +1114,10 @@ def build(src, pic_src, outdir, name):
     def store_obj(si, a_cont):
         cen = si['racks']['cen']
         lo = np.min([cen[k] + kind_ext[k][0] for k in KINDS], 0) - 0.5
+        if os.environ.get('F6F_SBOX', '1') == '1': lo[2] -= si['racks']['drop']   # sort box also spans the old (full pylon) store place
         hi = np.max([cen[k] + kind_ext[k][1] for k in KINDS], 0) + 0.5
-        hi[2] = max(hi[2], si['top'] + 0.5)
+        hi[2] = max(cen[k][2] + kind_ext[k][1][2] for k in KINDS) + float(os.environ.get('F6F_SPAD', '0.05'))   # F6F_11: tight top (store hangs just under the belly / wing)
+        if os.environ.get('F6F_RACKBOX', '0') == '1': hi[2] = max(hi[2], si['top'] + 0.5)   # F6F_11: box = store only (rack inside it would straddle the wing)
         def e(a, si=si):
             i = si['i']
             a.emit(b'\xF0\x00\x0F\xB6\x05'); a.abs32('KIND', i)
@@ -1184,6 +1209,7 @@ def build(src, pic_src, outdir, name):
         # tree then put a wing on the wrong side of the body in flight (folded = parked, order less critical)
         for p in loc: pts.append(p + HP[sx])
         lo, hi = bbox(pts)
+        lo[2] = min(lo[2], float(os.environ.get('F6F_WBOX_ZLO', '-14')))   # F6F_11: keep the F6F_10 sort box (raised stores shrank it -> body/wing order errors)
         def w_e(a, sx=sx, tag=tag):
             # spread: drawn here in the painter tree; any fold progress: drawn by the fold wrapper instead
             L_then, L_sk, L_end = a.new(), a.new(), a.new()
@@ -1193,7 +1219,9 @@ def build(src, pic_src, outdir, name):
             a.label(L_sk); a.f0_resume(L_end, 'RESUME')
             a.label(L_then); a.call('WSUB' + tag)
             a.label(L_end)
-        mobj.append(Obj('wing' + tag, lo - 0.3, hi + 0.3, w_e))
+        if os.environ.get('F6F_WRAPALL', '1') != '1': mobj.append(Obj('wing' + tag, lo - 0.3, hi + 0.3, w_e))
+        # F6F_11: the outer wings are always drawn by the far wing / body / near wing wrapper (planes x = +-FX), also
+        # spread: in the tree their boxes overlapped the inner wing and the sort broke whenever a store moved
         print('wing', tag, 'box', lo.round(1), hi.round(1))
     for sx, lab, part in ((1, 'ELC4', 'part_elev'), (-1, 'ELC4L', 'part_elevL')):
         lo, hi = bbox(EFd[sx]); pts = []
@@ -1271,7 +1299,7 @@ def assemble_all(L, src, out, pic_name, grow=0x5000):
         L_fold, L_sk = a.new(), a.new()
         a.emit(b'\xF0\x00\x66\x83\x3D'); a.abs32('FOLDP'); a.emit(b'\x00')
         a.emit(b'\x0F\x85'); a.rel32_to(L_sk)
-        a.f0_resume('BODYPROP', 'RESUME')
+        a.f0_resume(L_fold if os.environ.get('F6F_WRAPALL', '1') == '1' else 'BODYPROP', 'RESUME')
         a.label(L_sk); a.f0_resume(L_fold, 'RESUME')
         a.label(L_fold)
         FX = 19
