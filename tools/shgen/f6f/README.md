@@ -54,3 +54,14 @@ tjfix now only keeps an insertion when the rounded polygon stays convex (convex(
 (the same stock ones F6F_8 had). Check with concave_check.py X.SH (emu, all drawn faces, two states).
 Folded-wing notch: with flaps down the folding panel's flap stub (|x| 24..35, faces cond l/rflap) dropped and
 stuck out of the folded panel. On the panel only the raised flap is kept, unconditional (inner flaps unchanged).
+
+## F6F_11
+Kuoyi: all pylons half as tall, bombs hung rolled 45 deg, no gap between store and pylon.
+RACK_SCALE 0.5 (F6F_RACK): rack bottom moved halfway up to the surface, stores raised so their top on the centre
+plane x = 0 (body_top, not the X fins) touches it. BOMB_ROLL 45 (F6F_BROLL): MK82/MK83 shapes rolled about
+their own axis (MK82.SH spans up -6..0, axis at -3).
+Draw order: raising the stores broke the painter tree. Two changes fixed it (12-view z-buffer diff 5331 -> 3270):
+- the outer wings are drawn by the far wing / body / near wing wrapper (x = +-19) also when spread
+  (F6F_WRAPALL=1), not as objects in the main tree;
+- a split plane through an object box now costs OSTW = 200 (was 30): the centreline tank straddled x = 0 and the
+  belly half on the other side was drawn over it.
