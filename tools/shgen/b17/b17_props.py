@@ -64,7 +64,8 @@ class Props:
     def emit_tail(s, a, slot):
         V0, _ = blade_frame((0, 0, 0), 60)
         s.nv = len(V0)
-        for tag in TAGS:
+        s.tags = [t for t in TAGS if t in s.spec]
+        for tag in s.tags:
             sp = s.spec[tag]
             a.label('P_CAP_' + tag); a.emit(sp['cap'] + b'\x1e')
             a.label('P_SPIN_' + tag); a.emit(sp['spin'] + b'\x1e')
@@ -91,10 +92,10 @@ class Props:
                 a.emit(b'\x38'); a.rel('P_DRAW_' + tag, 2)
         # tables (aligned)
         while a.here() % 4: a.emit(b'\x00')
-        for tag in TAGS:
+        for tag in s.tags:
             a.label('P_FT_' + tag)
             for k in range(NFR): a.abs32('P_FR_%s_%d' % (tag, k))
-        for tag in TAGS:
+        for tag in s.tags:
             a.label('P_CUR_' + tag); a.abs32('P_FR_%s_0' % tag)
         a.label('P_MODE'); a.emit(bytes(4))
         a.label('P_TBL'); a.emit(bytes(32 * 16))
@@ -110,7 +111,7 @@ class Props:
         show = U(SHOW_REV)
         agl = (REST_AGL + 8) << 8
         wr = []
-        for tag in TAGS:
+        for tag in s.tags:
             wr.append(f"""mov ecx, eax
         add ecx, {PHASE[tag]}
         and ecx, {NFR - 1}
