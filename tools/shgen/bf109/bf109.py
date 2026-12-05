@@ -183,6 +183,34 @@ def fan_plate(M, pts3, c3, nrm):
         M.F.append((t, 'BODY', False, tuple(n))); M.F.append((t[::-1], 'BODY', False, tuple(-n)))
 
 
+LENS_T = 1.0      # BF109F4_9: half thickness (units) of the tail surfaces at their centre (0 at the outline)
+
+
+def fan_lens(M, pts3, c3, nrm, t=None, root_x=None):
+    """thin closed surface: the outline (zero thickness) joined to an apex t units above and below c3.
+    Kuoyi (BF109F4_8): the zero-thickness tailplanes looked like a jumble from the side (fin and tailplanes one flat
+    shade, no edges).  Triangles are always flat (no twisted faces).  root_x: the outline edges lying on x = root_x
+    (against the fin) are left open, as they would sit in the fin plane."""
+    t = LENS_T if t is None else t
+    ids = [M.add(p) for p in pts3]; n = np.array(nrm, float)
+    for sg in (1, -1):
+        c = M.add(tuple(np.array(c3, float) + sg * t * n))
+        for k in range(len(ids)):
+            e = [ids[k], ids[(k + 1) % len(ids)]]
+            if root_x is not None and all(abs(M.V[i][0] - root_x) < 1e-6 for i in e): continue
+            tri = [c] + e
+            P_ = np.array([M.V[i] for i in tri], float)
+            g = np.cross(P_[1] - P_[0], P_[2] - P_[0]); g /= (np.linalg.norm(g) or 1)
+            if np.dot(g, n) * sg < 0: g = -g
+            M.F.append((tri, 'BODY', False, tuple(g)))
+
+
+def root_mid(poly2, xr):
+    """centre of the root chord (points with |x| == xr) of a 2D (s, x) outline."""
+    r = [p for p in poly2 if abs(p[1] - xr) < 1e-6]
+    return (float(np.mean([p[0] for p in r])), xr)
+
+
 def clip2(poly, k, val, keep_le):
     """Sutherland-Hodgman: keep the part of a 2D polygon with p[k] <= val (keep_le) or >= val."""
     ins = lambda p: (p[k] <= val + 1e-9) if keep_le else (p[k] >= val - 1e-9)
@@ -215,9 +243,9 @@ def tp_elev(): return clip2(clip2(TP_OUT, 0, ELEV_HINGE, False), 1, ELEV_X0, Fal
 def tail(M):
     fx = fin_fixed(); c = centroid(fx)
     fan_plate(M, [P(s_, 0.0, z) for s_, z in fx], P(c[0], 0.0, c[1]), (1, 0, 0))
-    for sx in (1, -1):
-        tp = tp_fixed(); c = centroid(tp)
-        fan_plate(M, [P(s_, sx * x, TP_Z) for s_, x in tp], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
+    for sx in (1, -1):                  # BF109F4_9: tailplanes thickest at the root (apex on the root chord)
+        tp = tp_fixed(); c = root_mid(tp, 0.0)
+        fan_lens(M, [P(s_, sx * x, TP_Z) for s_, x in tp], P(c[0], 0.0, TP_Z), (0, 0, 1), root_x=0.0)
 
 
 def box_loft(M, sec, cap_front=True, cap_back=True):
@@ -756,7 +784,8 @@ def ctl_gears():
         G.append(g)
     for sx, nm in ((1, 'ELR'), (-1, 'ELL')):
         Mw = Mesh(); el = tp_elev(); c = centroid(el)
-        fan_plate(Mw, [P(s_, sx * x, TP_Z) for s_, x in el], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
+        c = root_mid(el, ELEV_X0)
+        fan_lens(Mw, [P(s_, sx * x, TP_Z) for s_, x in el], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
         Ml, piv = part_from_world(nm, Mw, P(ELEV_HINGE, sx * 1.5, TP_Z))
         g = core.Gear(nm, Ml, piv, anim=False)
         g.emit_fn = make_ctl_emit(nm, 'pitch', -1, 0x0A, piv, 0.0)        # pull: TE up
@@ -1039,6 +1068,10 @@ def build(outdir, name='BF109F4'):
         G.wheels = wm; g.append(G)
     Mt, wt = tail_leg()
     G = core.Gear('T', Mt, P(26.1, 0, 0.10), var='GEARDOWN', anim=False); G.wheels = wt; g.append(G)
+    # BF109F4_9: the tail wheel is drawn outside the painter tree: before the whole model when the eye is above the
+    # fuselage bottom at the tail, after it otherwise (in the tree the slanted belly faces made a cycle and the
+    # wheel showed through the fuselage from above)
+    G.first_if_up = 1
     Gb = core.Gear('BLADES', blades_mesh(), hub, anim=False)
     Vr = [tuple(int(round(x)) for x in p) for p in M.V]
     agl = int(round(-GZ * U + 8)) << 8
