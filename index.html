@@ -86,6 +86,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <a href="#releases"><span class="ico">★</span>Releases</a>
   <a href="tools/board.html"><span class="ico">✉</span>Message Board</a>
   <h3>Releases</h3>
+  <a href="tools/catapult.html"><span class="ico">⇪</span>Catapult launch fix</a>
   <a href="tools/hitbox_scale.html"><span class="ico">◫</span>Adjustable hit boxes</a>
   <a href="tools/ai_release.html"><span class="ico">✈</span>Reading FA's AI pilots</a>
   <a href="tools/f22.html"><span class="ico">✈</span>F-22 Raptor</a>
@@ -145,6 +146,15 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
 <main id="releases">
   <h2>Releases</h2>
   <p class="sub">New shapes and new features for FA, newest first.</p>
+  <a class="rel" href="tools/catapult.html">
+    <div><time datetime="2026-12-06">Dec 6, 2026</time><span class="no">#22</span></div>
+    <div>
+      <h3>Catapult launch: stick back sooner</h3>
+      <p>A Tomcat tuned for a realistic landing speed flew straight and out of your hands for about seven seconds after a carrier launch, while the stock F/A-18 answered the stick at once. The cause is in FA.EXE: the catapult only lets go when speed reaches stall speed + 100 fps or a 4 second timer runs out, and the catapult caps speed at 293 fps. Also explained: PT envelope speeds are fps, not knots (270 fps is about 160 kt). One download: FA.EXE with FA_BIG, the realistic gun hit box and a 1 second catapult timer.</p>
+      <div class="chips"><span>FA.EXE</span><span>FA_BIG + hit box + catapult</span><span>PT envelope units</span><span>Carrier launch</span></div>
+      <span class="go">Read the hunt and download →</span>
+    </div>
+  </a>
   <a class="rel" href="tools/hitbox_scale.html">
     <div><time datetime="2026-12-04">Dec 4, 2026</time><span class="no">#21</span></div>
     <div>
@@ -342,6 +352,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
 <script>
 "use strict";
 FAI18N.register({
+  "Catapult launch fix": "彈射起飛修正", "Catapult launch: stick back sooner": "彈射起飛：更早拿回操控", "A Tomcat tuned for a realistic landing speed flew straight and out of your hands for about seven seconds after a carrier launch, while the stock F/A-18 answered the stick at once. The cause is in FA.EXE: the catapult only lets go when speed reaches stall speed + 100 fps or a 4 second timer runs out, and the catapult caps speed at 293 fps. Also explained: PT envelope speeds are fps, not knots (270 fps is about 160 kt). One download: FA.EXE with FA_BIG, the realistic gun hit box and a 1 second catapult timer.": "一架為了真實降落速度調過 PT 的 Tomcat，彈射後會不受控制地直飛大約七秒，原版 F/A-18 卻馬上就能操控。原因在 FA.EXE：彈射器要等速度到失速速度 + 100 fps，或 4 秒計時到了才放手，而彈射速度最高只有 293 fps。也說明了 PT 包線的速度單位是 fps，不是節（270 fps 約 160 節）。一次下載：含 FA_BIG、真實機砲判定框和 1 秒彈射計時的 FA.EXE。", "FA_BIG + hit box + catapult": "FA_BIG + 判定框 + 彈射", "PT envelope units": "PT 包線單位", "Carrier launch": "航艦彈射", "Read the hunt and download →": "看追查過程並下載 →",
   "Adjustable hit boxes": "可調整的擊中框", "Hit boxes you can dial in": "可以自己調的擊中框", "The realistic bullet hit box from release #7 made dogfights fair, for the AI too: it could hardly hit you any more. The FAex launcher now takes two settings, hitboxScale for every aircraft you shoot at and playerHitboxScale for your own, and patches FA in memory at launch. A 3D view puts the stock, realistic and scaled boxes on the F-14 or any SH you open, with sliders to try values first. One download: FA.EXE, FAex.exe, FAex.py and the config.": "發布 #7 的真實子彈擊中框讓空戰變公平，對 AI 也一樣：它幾乎打不中你了。現在 FAex 啟動器多了兩個參數：hitboxScale 管你打的每一架飛機，playerHitboxScale 管你自己的飛機，啟動時在記憶體裡修改 FA。3D 視窗把原版、真實和縮放後的框套在 F-14 或你開啟的任何 SH 上，可以先用滑桿試數值。一次下載：FA.EXE、FAex.exe、FAex.py 和設定檔。", "FA.EXE + FAex launcher": "FA.EXE + FAex 啟動器", "Hit boxes in 3D": "3D 擊中框", "In-memory patch": "記憶體內修改", "Try the sliders and download →": "拉滑桿試試並下載 →",
   "Reading FA's AI pilots": "讀懂 FA 的 AI 飛行員", "Every computer-flown aircraft in FA runs a small program, shipped only as a compiled .BI. The new AI Editor compiles the .AI source into a working .BI (all 9 stock programs rebuild byte for byte), explains every word you point at, and draws the whole flight logic as a mind map: one box per section saying what it does, and the chance of every branch on the lines, split by skill from rookie to ace.": "FA 裡每一架電腦操控的飛機都在跑一個小程式，遊戲只附編譯好的 .BI。新的 AI 編輯器可以把 .AI 原始碼編成能用的 .BI（9 個原版程式都能逐位元組重建），滑鼠指到哪個字就解釋哪個字，還把整個飛行邏輯畫成心智圖：每個段落一個方塊，寫著它會做什麼，每條分支的機率寫在線上，從新手到王牌分開列。", "AI Editor": "AI 編輯器", ".AI → .BI compiler": ".AI → .BI 編譯器", "Flight logic mind map": "飛行邏輯心智圖", "Chance by skill": "依等級的機率", "See how to read it →": "看怎麼讀 →", "Dec 4, 2026": "2026 年 12 月 4 日",
   "F-22 Raptor": "F-22 猛禽", "Two production F-22 Raptors": "兩架量產型 F-22 猛禽", "Both of FA's F-22 shapes rebuilt as the production Raptor: wider wing with clipped tips, 5-sided stabilators, smaller tails, lower canopy, 3D gear with spinning wheels, animated afterburners and removable underwing pylons. Pull hard and clear vapour streams off the wing roots, fanning out as the G builds, made from FA's own Sidewinder smoke. The first FA aircraft with moving control surfaces besides flaps: all-moving stabilators with differential tail and shorter flaperons with ailerons, all following your stick, plus thrust vectoring that swings in automatically when you pull or push. Two aircraft: the black-and-white F-22A and the camouflaged Block 30.": "FA 的兩個 F-22 外形都改成量產型猛禽：更寬且翼尖斜切的機翼、五邊形水平尾翼、更小的尾翼、更低的座艙罩、輪子會轉的 3D 起落架、會動的後燃器，以及可拆的翼下掛架。用力拉 G 時翼根會冒出淡淡的雲霧，G 越大散得越開，用的是 FA 內建的響尾蛇飛彈清煙。也是 FA 第一架除了襟翼之外還有可動翼面的飛機：全動式水平尾翼加差動尾翼、縮短的襟副翼加副翼，都跟著你的搖桿動作，拉桿或推桿時向量推力也會自動偏轉。兩架飛機：黑白塗裝的 F-22A 和迷彩的 Block 30。", "F22 + ATF SH, PIC, PT": "F22 + ATF 的 SH、PIC、PT", "3D gear": "3D 起落架", "Afterburner flames": "後燃器火焰", "High-G vapour": "高 G 雲霧", "Moving control surfaces": "可動翼面", "Dec 1, 2026": "2026 年 12 月 1 日",

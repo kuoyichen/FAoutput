@@ -103,3 +103,10 @@ PT-only fixes (no EXE patch):
   (<= 192), so the stroke ends on speed; clean Vs stays ~256 fps (~152 kt). Needs an in-game test.
 EXE-only levers (not applied, ask Kuoyi first): `add eax,0x64` at 0x4BBB17 (margin),
 `push 4` at 0x4BBB54 (timeout), `push 3` in cmd 2 at 0x4BBB6E (hold), cap at 0x50CB9B.
+
+Release #22 (2026-12-06, tools/catapult.html): Kuoyi chose the EXE timer patch, 1 s
+(`FA_BIG/fa_cat_timeout.py`, file offset 0xBAF55 04 -> 01, CRC 7EE82875 kept). The
+catapult keeps accelerating through the 3 s hold, so the F-14 is still released at
+293 fps; hand-over ~4 s after the shot, same as the F/A-18. The same FA.EXE
+(FA_BIG + realistic gun hit box + 1 s timer) is in FA_BIG/FA_BIG.ZIP,
+release/catapult/FA_catapult.zip and release/hitbox_scale/FAex_hitbox.zip.
