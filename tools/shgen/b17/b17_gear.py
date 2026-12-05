@@ -34,6 +34,7 @@ TAIL = dict(x=0, f=-100, r=3.0, w=1, strut_dx=2.5, pivot_u=-8, nside=8, a0=22.5)
 NFR = 8                        # frames over 72 deg (5 holes)
 VIS_FPS = 30                   # hub turning capped at 30 ft/s of roll (~18 kt): smooth at ~1 frame per draw
 REST_AGL = -GROUND_U
+TAIL_SINK = 2.0                # B17_13: Kuoyi saw the tail wheel off the ground at pitch 6 -> 2 units lower (sinks a bit at the exact pitch)
 SLOT = 253                     # part vertex slots 253.. (stock gear parts used 253..276; 295.. = aileron buffers)
 TYRE, STRUT = 0x9E, 0x96
 HOLE, HUB, RIM, CAP = 0x9C, 0x95, 0x9B, 0x99
@@ -49,7 +50,7 @@ WRAP_U = -9                    # eye up >= this: gear drawn before the aircraft
 def tail_axle_u():
     t = math.tan(math.radians(PITCH))
     ground = GROUND_U + (MAIN['f'] - TAIL['f']) * t          # ground line in body axes at the tail wheel
-    return ground + TAIL['r']
+    return ground + TAIL['r'] - TAIL_SINK
 
 
 def hub_uv(art, k, p, axle_u):
