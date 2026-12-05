@@ -72,6 +72,21 @@ def tex_face(ids, V, nrm, uv):
     return bytes(b)
 
 
+def texf_face(ids, V, nrm, uv, flags, col):
+    """KITE: textured face with caller flags (stock F-104 canopy glass / pilot / tub), u16 indices + u16 UVs."""
+    P = np.array([V[i] for i in ids], float)
+    nn = [int(round(nrm[0] * 32767)), int(round(nrm[2] * 32767)), int(round(nrm[1] * 32767))]
+    cen = P.mean(0); pt = [int(round(cen[0])), int(round(cen[2])), int(round(cen[1]))]
+    fl = (flags | 0x400 | 0x04 | 0x40) & ~0x100
+    if any(abs(x) > 127 for x in pt): fl &= ~0x200
+    else: fl |= 0x200
+    b = bytearray(struct.pack('<BHH', 0xFC, fl, col)) + struct.pack('<hhh', *nn)
+    b += struct.pack('<bbb', *pt) if fl & 0x200 else struct.pack('<hhh', *pt)
+    b.append(len(ids)); b += b''.join(struct.pack('<H', i) for i in ids)
+    b += b''.join(struct.pack('<HH', u, v) for u, v in uv)
+    return bytes(b)
+
+
 class DeepOrder(Order):
     """bsp.Order with a deeper split limit (big multi-part meshes hit depth 40 and fell back to a cyclic list)."""
     MAXD = 40
@@ -79,7 +94,7 @@ class DeepOrder(Order):
     def split(s, f, n, d):
         """KITE: bsp split that also interpolates the UVs of textured faces."""
         col, flat = f.col
-        if not (isinstance(col, tuple) and col[0] == 'tex'): return Order.split(s, f, n, d)
+        if not (isinstance(col, tuple) and col[0] in ('tex', 'texf')): return Order.split(s, f, n, d)
         ids, P = f.ids, f.P; v = P @ n - d; UV = [np.array(u, float) for u in col[1]]
         fr, bk = [], []
         EPS = bsp.EPS
@@ -95,7 +110,7 @@ class DeepOrder(Order):
         def mk(l):
             ii = [a for a, _ in l]
             if len(set(map(tuple, (s.V[i] for i in ii)))) < 3: return None
-            c2 = ('tex', [(int(round(u[0])), int(round(u[1]))) for _, u in l])
+            c2 = (col[0], [(int(round(u[0])), int(round(u[1]))) for _, u in l]) + tuple(col[2:])
             g = Face(ii, [s.V[i] for i in ii], (c2, flat), f.n); g.smooth = getattr(f, 'smooth', True)
             if np.dot(g.n, f.n) < 0.5: g.n = f.n; g.d = float(np.dot(f.n, g.P.mean(0)))
             return g
@@ -185,6 +200,7 @@ class Tree:
     def face(s, a, f):
         col, flat = f.col
         if isinstance(col, tuple) and col[0] == 'tex': a.emit(tex_face(f.ids, s.V, f.n, col[1]))
+        elif isinstance(col, tuple) and col[0] == 'texf': a.emit(texf_face(f.ids, s.V, f.n, col[1], col[2], col[3]))
         else: a.emit(fbytes(f.ids, s.V, col, f.n, flat))
 
 
@@ -198,7 +214,7 @@ def mesh_faces(M, V, smooth_ok=lambda col: True):
         P = [V[i] for i in ids]
         keep = [k for k in range(len(ids)) if P[k] != P[k - 1]]
         tuv = None
-        if isinstance(col, tuple) and col[0] == 'tex':       # KITE: keep the UVs with their vertices
+        if isinstance(col, tuple) and col[0] in ('tex', 'texf'):       # KITE: keep the UVs with their vertices
             tuv = {ids[k]: col[1][k] for k in range(len(ids))}
         ids = [ids[k] for k in keep]
         if len(set(V[i] for i in ids)) < 3: continue
@@ -214,7 +230,7 @@ def mesh_faces(M, V, smooth_ok=lambda col: True):
         for pid in parts:
             if len(set(V[i] for i in pid)) < 3: continue
             def colp(pid):
-                return ('tex', [tuv[i] for i in pid]) if tuv is not None else col
+                return (col[0], [tuv[i] for i in pid]) + tuple(col[2:]) if tuv is not None else col
             try: g = Face(pid, [V[i] for i in pid], (colp(pid), flat), nrm)
             except Exception: continue
             if not np.isfinite(g.n).all(): continue
@@ -280,6 +296,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     th = {v: k for k, v in thunks(d0, secs0, code0, c0).items()}
     R0, R1 = H['r0'], H['trailer']
     VARS = {'GEARDOWN': th['_PLgearDown'], 'GEARPOS': th['_PLgearPos'], 'RESUME': th['do_start_interp']}
+    if '_PLbayDoorPos' in th: VARS['BAYPOS'] = th['_PLbayDoorPos']
     if '_PLafterBurner' in th: VARS['AB'] = th['_PLafterBurner']
 
     # disc vertices in the main buffer
@@ -338,7 +355,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
                 a.cond(G.var, 'RESUME', lambda: a.c4((G.pos[0], G.pos[2], G.pos[1]), (0, 0, 0), 'part_' + G.name))
                 return
             if G.var == 'ALWAYS':        # KITE S-foils: drawn at every gear state, angle from _PLgearPos
-                a.patch_c4('GEARPOS', G.field, ops, 'RESUME',
+                a.patch_c4(getattr(G, 'posvar', 'GEARPOS'), G.field, ops, 'RESUME',
                            lambda: a.c4((G.pos[0], G.pos[2], G.pos[1]), (0, 0, 0), 'part_' + G.name))
                 return
             a.cond(G.var, 'RESUME', lambda: a.patch_c4('GEARPOS', G.field, ops, 'RESUME',

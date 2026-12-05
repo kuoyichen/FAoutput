@@ -20,6 +20,7 @@ from mesh import Mesh
 U = 10.04
 S0 = 7.6                         # origin (CG) 7.6 m aft of the nose tip
 PIC_NAME = '_KITE.PIC'
+DONOR = 'T50.SH'                 # KITE_2: has _PLbayDoorPos ('o' key) + AB + gear imports (F104.SH has no bay vars)
 OPEN_SHIFT = 3                   # C4 roll = _PLgearPos >> 3: 0 .. 4095 (22.5 deg)
 OPEN_DEG = 22.5
 GZ = -1.75                       # ground (wheel bottoms), m
@@ -74,6 +75,42 @@ def canopy(M):
         r = geo.ring_pts((S0 - s) * U, w * U, zt * U, zb * U, zb * U, 12, 2.2)
         rs.append([r[k] for k in (9, 10, 11, 0, 1, 2, 3)])
     geo.loft(M, rs, 'CAN', False, None, None)
+
+
+# ------------------------------------------------------------------ F-104 cockpit (Kuoyi KITE_2: transparent canopy,
+# interior and pilot taken from FA's own F104.SH / _F104.PIC)
+CK_SCALE = 1.15
+CK_FRONT_S = 3.8                 # windscreen tip (F-104 fwd 69) sits here
+CK_DZ = 7.4                      # F-104 up 4 (cockpit sill) -> 0.66 m
+# F-104 PIC blocks copied into rows 256.. of _KITE.PIC: (u0, v0, u1, v1) in F104 -> new (u0, v0)
+CK_BLOCKS = [((0, 174, 199, 226), (0, 256)), ((9, 97, 36, 138), (200, 256)), ((231, 28, 248, 97), (230, 256))]
+PIC_H = 328
+
+
+def ck_uv(uv):
+    for (a0, b0, a1, b1), (n0, m0) in CK_BLOCKS:
+        if all(a0 <= u <= a1 and b0 <= v <= b1 for u, v in uv):
+            return [(u - a0 + n0, v - b0 + m0) for u, v in uv]
+    raise ValueError(f'uv outside the copied blocks: {uv}')
+
+
+def f104_cockpit():
+    import kite_view as kv
+    c = kv.load_code(os.path.join(REPO, 'SH', 'F104.SH')); kv.STATE.clear()
+    out = []
+    for P_, col, n, fl, uv in kv.run(c, (300, 400, 200), {}):
+        m = P_.mean(0)
+        if not (fl & 4 and 40 <= m[1] <= 70 and abs(m[0]) < 8 and m[2] > 1 and col in (0, 159)): continue
+        out.append((P_, col, n, fl, uv))
+    return out
+
+
+def cockpit(M):
+    y0 = (S0 - CK_FRONT_S) * U
+    for P_, col, n, fl, uv in f104_cockpit():
+        ids = [M.add(((x * CK_SCALE), (y - 69) * CK_SCALE + y0, (z - 4) * CK_SCALE + CK_DZ)) for x, y, z in P_]
+        nn = np.array(n, float); nn /= (np.linalg.norm(nn) or 1)
+        M.F.append((ids, ('texf', ck_uv(uv), fl, col), False, tuple(nn)))
 
 
 def dorsal_fin(M):
@@ -210,7 +247,7 @@ def texture_part(M, hinge_s):
 
 def paint_pic(path, png=None):
     from PIL import Image, ImageDraw
-    W, H = 256, 256
+    W, H = 256, PIC_H
     rng = np.random.default_rng(7)
     im = Image.new('P', (W, H), 152); dr = ImageDraw.Draw(im)
     _rect = dr.rectangle
@@ -238,11 +275,9 @@ def paint_pic(path, png=None):
                 dr.rectangle([S(7.9 + 0.32 * k), v_x(0.2, 0), S(8.05 + 0.32 * k), v_x(0.45, 0)], fill=158)
             for sx in (-1, 1):                                              # teal chevrons on the shoulders
                 dr.polygon([(S(4.2), v_x(sx * 1.25, 0)), (S(5.4), v_x(sx * 0.95, 0)), (S(6.0), v_x(sx * 0.95, 0)), (S(4.8), v_x(sx * 1.25, 0))], fill=TEAL)
-            # canopy glass in plan view
-            dr.ellipse([S(3.5), v_x(-0.56, 0), S(7.4), v_x(0.56, 0)], fill=143)
-            dr.line([(S(4.6), v_x(-0.55, 0)), (S(4.6), v_x(0.55, 0))], fill=156, width=2)
-            dr.line([(S(6.3), v_x(-0.5, 0)), (S(6.3), v_x(0.5, 0))], fill=156, width=2)
-            dr.line([(S(3.9), v_x(-0.12, 0)), (S(5.5), v_x(-0.30, 0))], fill=131)                          # glint
+            # cockpit opening under the transparent F-104 canopy: dark tub
+            y0 = CK_FRONT_S; y1 = CK_FRONT_S + 26 * CK_SCALE / U
+            dr.ellipse([S(y0 - 0.1), v_x(-0.52, 0), S(y1 + 0.15), v_x(0.52, 0)], fill=158)
         else:
             dr.rectangle([S(2.2), v_x(-0.22, 64), S(3.2), v_x(0.22, 64)], fill=156)                        # nose gear doors
             for sx in (-1, 1):
@@ -253,9 +288,6 @@ def paint_pic(path, png=None):
         dr.line([(S(s), v_z(0.6)), (S(s), v_z(-0.55))], fill=155)
     dr.line([(S(0.5), v_z(0.0)), (S(12.4), v_z(0.0))], fill=156)                                           # chine line
     dr.polygon([(S(0.3), v_z(-0.02)), (S(12.4), v_z(-0.02)), (S(12.4), v_z(-0.16)), (S(1.5), v_z(-0.16))], fill=TEAL)   # teal chine stripe
-    dr.rectangle([S(3.4), v_z(1.25), S(7.5), v_z(0.62)], fill=143)                                         # canopy glass (side)
-    for s in (4.6, 6.3): dr.line([(S(s), v_z(1.25)), (S(s), v_z(0.62))], fill=156, width=2)
-    dr.line([(S(3.8), v_z(0.80)), (S(5.0), v_z(1.02))], fill=131)
     dr.polygon([(S(9.6), v_z(0.45)), (S(10.6), v_z(0.45)), (S(10.2), v_z(0.2)), (S(9.2), v_z(0.2))], fill=157)          # intake grille
     for k in range(3): dr.line([(S(9.35 + 0.35 * k), v_z(0.42)), (S(9.2 + 0.35 * k), v_z(0.24))], fill=159)
     # symmetric unit emblem (teal diamond in a dark ring) - reads the same on both mirrored sides
@@ -294,7 +326,19 @@ def paint_pic(path, png=None):
                 k = (a / (2 * np.pi) * 6) % 1.0
                 col = 158 if (abs(k - 0.5) < 0.15 and 0.3 * c < rr < 0.55 * c) else 152
             px[u0 + x, v0 + y] = col
+    # F-104 canopy frames / pilot / windscreen / tub (FF stays transparent on the colour-0 faces)
+    f104 = load_f104_pic()
+    for (a0, b0, a1, b1), (n0, m0) in CK_BLOCKS:
+        for yy in range(b0, b1 + 1):
+            for xx in range(a0, a1 + 1):
+                px[xx - a0 + n0, yy - b0 + m0] = int(f104[yy, xx])
     write_pic(path, im, png)
+
+
+def load_f104_pic():
+    d = open(os.path.join(REPO, 'PIC', '_F104.PIC'), 'rb').read()
+    W, H, po = struct.unpack_from('<III', d, 2)
+    return np.frombuffer(d[po:po + W * H], np.uint8).reshape(H, W)[::-1]
 
 
 def write_pic(path, im, png=None):
@@ -342,6 +386,7 @@ def make_parts():
         tip_up = up > 0
         neg = (hx > 0) != tip_up
         G = core.Gear(name, Mw, P(HINGE_S, hx, hz), field=0x0C, neg=neg, shift=OPEN_SHIFT, var='ALWAYS')
+        G.posvar = 'BAYPOS'                      # KITE_2: wings follow the weapons-bay doors ('o'), 0 closed .. 32767 open
         sgn = 1 if tip_up else -1
         G.box = swept_box(Mw, sgn if hx > 0 else -sgn)
         g.append(G)
@@ -354,8 +399,8 @@ def build(outdir, name='KITE'):
     for k, (r, hw) in WHEELS_M.items(): core.WHEELS[k] = (r * U, max(1, int(round(hw * U))))
     core.HUB_UV = dict(HUBS)
     M = Mesh()
-    fuselage(M); canopy(M); dorsal_fin(M)
-    dedupe(M); texture_main(M)
+    fuselage(M); dorsal_fin(M)
+    dedupe(M); texture_main(M); cockpit(M)
     print('main verts', len(M.V), 'faces', len(M.F))
     g = make_parts()
     # gear: nose (single wheel) retracts forward, mains (single wheels) retract forward
@@ -371,7 +416,7 @@ def build(outdir, name='KITE'):
     out = os.path.join(outdir, name + '.SH')
     paint_pic(os.path.join(outdir, PIC_NAME), os.path.join(outdir, 'pic_preview.png'))
     if os.environ.get('DRY'): return M, g
-    core.build(os.path.join(REPO, 'SH', 'F104.SH'), out, M, g, [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
+    core.build(os.path.join(REPO, 'SH', DONOR), out, M, g, [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
                smooth_ok=lambda c: False, grow=0x5000, ground=int(round(GZ * U)) + SINK)
     fix_header(out)
     return out

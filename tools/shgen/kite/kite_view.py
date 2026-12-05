@@ -66,6 +66,13 @@ def run(c, eye, rolls, start=None):
                 else: go(B, T, depth + 1); go(A, T, depth + 1)
                 o += 14; continue
             if op == 0x78: o += 10; continue
+            if op == 0x6C:
+                var, val, ra, rb = struct.unpack_from('<hhhh', c, o + 2)
+                A = o + 8 + ra; B = o + 10 + rb
+                e = {6: ex, 8: ez, 0xA: ey}.get(var, 0)
+                if e >= val: go(A, T, depth + 1); go(B, T, depth + 1)
+                else: go(B, T, depth + 1); go(A, T, depth + 1)
+                o += 10; continue
             if op == 0x38: o = o + 3 + struct.unpack_from('<h', c, o + 1)[0]; continue
             if op == 0x48: o = o + 4 + struct.unpack_from('<h', c, o + 2)[0]; continue
             if op == 0x12: go(o + 4 + struct.unpack_from('<h', c, o + 2)[0], T, depth + 1); o += 4; continue
