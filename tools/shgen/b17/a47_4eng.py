@@ -65,13 +65,15 @@ def face_bytes(f):
 
 
 class Asm:
-    def __init__(s): s.b = bytearray(); s.fix = []; s.lab = {}; s.n = 0
+    def __init__(s): s.b = bytearray(); s.fix = []; s.afix = []; s.lab = {}; s.n = 0
     def here(s): return len(s.b)
     def new(s): s.n += 1; return 'L%d' % s.n
     def label(s, l): s.lab[l] = len(s.b)
     def emit(s, x): s.b += x
     def rel(s, l, base_delta):   # rel16 at here, target = base + rel with base = here + base_delta
         s.fix.append((len(s.b), base_delta, l)); s.b += b'\0\0'
+    def abs32(s, l, add=0):     # absolute VA dword (relocated): resolved by link_abs
+        s.afix.append((len(s.b), l, add)); s.b += b'\0\0\0\0'
     def link(s, ext=None):
         ext = ext or {}
         for p, bd, l in s.fix:
@@ -236,7 +238,7 @@ def side_data(V, F6, nac, prop, mir):
     return dict(verts=verts, f6=f6, groups=groups, vmap=vmap, mir=mir, sx=sx, mkface=mkface)
 
 
-def emit_engine(a, sd, slot, prop, wlabel, prop_f=59 + DF):
+def emit_engine(a, sd, slot, prop, wlabel, prop_f=59 + DF, blades=False):
     """82 load + F6 + draw order around the wing sub-tree `wlabel` (called with 12 00)."""
     sx, mir = sd['sx'], sd['mir']
     fb = lambda fd: face_bytes(dict(fd, idx=[slot + i for i in fd['idx']]))
@@ -284,7 +286,16 @@ def emit_engine(a, sd, slot, prop, wlabel, prop_f=59 + DF):
 
         def pface(f):
             fd = sd['mkface'](f, [vm[('v', i)] for i in f['idx']], f['uv']); return fb(fd)
-        emit_seq(a, prop, pface, XP())
+        if blades and PROPS is not None:
+            lD = a.new()
+            PROPS.stub(a, sd['tag'], ('lab', lD))
+            PROPS.later.append((lD, lambda: emit_seq(a, prop, pface, XP())))
+            caps = [f for f in faces_in(prop) if f['col'] == 0xA0]
+            spin = [f for f in faces_in(prop) if f['col'] == 0x9D]
+            PROPS.spec[sd['tag']] = dict(cap=b''.join(pface(f) for f in caps), spin=b''.join(pface(f) for f in spin),
+                                        hub=(sx * (45 + DX), -3 + DZ, 59 + DF))
+        else:
+            emit_seq(a, prop, pface, XP())
         a.label(lE)
     a.emit(b'\x1e')
     return len(sd['verts'])
@@ -310,12 +321,26 @@ def main():
     prop, _ = parse_seq(c, PROP_SUB)
     slot = SLOT0
     for mir, wsub, (pos, base), tag in ((False, W_R, REDIR_R, 'R'), (True, W_L, REDIR_L, 'L')):
-        sd = side_data(V, F6, nac, prop, mir)
+        sd = side_data(V, F6, nac, prop, mir); sd['tag'] = 'O' + tag
         lab = a.new(); a.label(lab); ext['W' + tag] = wsub - tail
-        n = emit_engine(a, sd, slot, prop, 'W' + tag)
+        n = emit_engine(a, sd, slot, prop, 'W' + tag, blades=True)
         redirects.append((pos, base, lab)); print('main', tag, 'slots', slot, slot + n - 1, 'T/M/B',
                                                      *[len(sd['groups'][g]) for g in 'TMB']); slot += n
     total['main'] = slot
+    if PROPS is not None:
+        # stock inner propellers: 6C fwd nodes whose B branch is the cap + spinner + disc group
+        for tag, node, grp, hub in (('IR', 0x1172, 0x16c7, (45, -3, 59)), ('IL', 0x21c9, 0x26db, (-45, -3, 59))):
+            assert node + 10 + h(c, node + 8) == grp
+            items, _ = parse_seq(c, grp); fs = faces_in(items)
+            raw = lambda f: face_bytes(dict(f, pt=f['pt']) if not (f['fl'] & 0x200) else dict(f))
+            PROPS.spec[tag] = dict(cap=b''.join(face_bytes(f) for f in fs if f['col'] == 0xA0),
+                                   spin=b''.join(face_bytes(f) for f in fs if f['col'] == 0x9D), hub=hub)
+            lab = a.new(); a.label(lab)
+            PROPS.stub(a, tag, ('stock', grp))
+            redirects.append((node + 8, node + 10, lab))
+        for lD, fn in PROPS.later: a.label(lD); fn()
+        PROPS.emit_tail(a, slot)
+        total['main'] = slot + PROPS.nv
     # --- medium LOD (0x2fb3): halves at the 6C x node 0x33a9 (A = left half 0x3733, B = right half 0x33b6)
     MED, MNODE = 0x2fb3, 0x33a9
     V, F6 = read_lod(c, MED)
@@ -344,7 +369,16 @@ def main():
     redirects.append((LNODE + 6, LNODE + 8, lab)); print('low slots', 55, 55 + n + n2 - 1, 'nac faces', len(nac))
     total['low'] = 55 + n + n2
     assert max(total.values()) <= 900, total
-    blk = a.link(ext)
+    blk = bytearray(a.link(ext))
+    relocs = []
+    for p, l, add in a.afix:
+        if l == 'THUNK': v = 0x1000 + 0x41be + len(blk)            # do_start_interp thunk, moved by the insert
+        elif isinstance(l, tuple): v = 0x1000 + l[1]               # stock bytecode (before the insert point)
+        else: v = 0x1000 + tail + a.lab[l]
+        struct.pack_into('<I', blk, p, v + add); relocs.append(p)
+    assert c[0x41be:0x41c0] == b'\xff\x25'
+    if PROPS is not None: PROPS.fix_update(blk, tail)
+    blk = bytes(blk)
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     room = nxt - code['va'] - len(c)
     print('block', len(blk), 'room', room)
@@ -360,11 +394,16 @@ def main():
         i = c.find(b'\xE2\x00_A47.PIC', i)
         if i < 0: break
         c[i + 2:i + 16] = pic.ljust(14, b'\0'); i += 16
-    out = insert_blocks(d, pe, secs, code, c, tail, blk)
+    out = insert_blocks(d, pe, secs, code, c, tail, blk, extra_relocs=relocs)
     assert len(out) < 65536, len(out)
     open(dst, 'wb').write(out)
     print('wrote', dst, len(out))
 
 
+PROPS = None
 if __name__ == '__main__':
+    if '--props' in sys.argv:
+        sys.argv.remove('--props')
+        from b17_props import Props
+        PROPS = Props()
     main()
