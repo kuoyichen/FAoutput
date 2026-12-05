@@ -300,12 +300,13 @@ def main_leg(sx):
     q = [o + d * 0.05 + [0, 0.55 * U, 0], o + d * 0.05 - [0, 0.55 * U, 0], o + d * 0.62 - [0, 0.55 * U, 0], o + d * 0.62 + [0, 0.55 * U, 0]]
     geo.plate(M, [tuple(p) for p in q], tuple(n * sx), 133, 133)
     cam = sx * CAMBER                       # rotate the band about fwd: +x side up for the right wheel (top inward)
-    tyre_band(M, wc[0], wc[1], wc[2], 'M', cam)
+    # BF109F4_8: the tread band is drawn inside the camber C4 (u2_core.CAMBER_BAND), axis-aligned there; tilted in
+    # the leg mesh its integer-rounded corners did not wrap the hub octagon (Kuoyi: 八角型沒包好)
     M.F = [(f[0], f[1], False, *f[3:]) for f in M.F]
     return M, [(wc[0], wc[1], wc[2], 'M', CAM_SIGN * int(round(np.degrees(cam) * 65536 / 360)))]
 
 
-CAM_SIGN = -1                            # C4 roll sign vs the mesh rotation above (checked in the emulator)
+CAM_SIGN = 1                             # BF109F4_8: C4 roll +sx*CAMBER = top inward (checked in the emulator; -1 in _7 put the hub 11 deg outward)
 
 
 def tail_leg():
@@ -964,9 +965,12 @@ def dedupe(M):
 
 
 # Kuoyi's hand edits in BF109F4_5.SH (vs the generated _4), matched by rounded position (mesh units x, fwd, up)
-EDITS = {(44, 8, -1): (44, 8, 0), (47, 5, 1): (47, 5, 0), (47, 2, 1): (47, 2, 0), (44, 5, 1): (44, 5, -1),
+EDITS = {(44, 8, -1): (44, 8, 0), (47, 5, 1): (47, 5, 0), (47, 2, 1): (47, 2, 0), (44, 5, 1): (44, 5, 0),
          (50, 2, 1): (50, 2, 0), (49, 2, 1): (49, 2, 0), (49, 4, 1): (49, 4, 0), (50, 3, 1): (50, 3, 0),
          (12, 9, -4): (12, 9, -3)}                                         # wing tips thinner, root LE point up
+# BF109F4_8: (44,5,1) went to -1 in _5 (onto the lower point of the new 6-point ring: upper skin dipped under the
+# lower one -> triangle hole at the tip LE); now 0.  Edited points are no longer merged (dedupe), so upper and lower
+# skins keep their own vertices where they touch.
 CK_EDITS = {(0, 2, 7): (0, 2, 5), (2, 2, 6): (2, 2, 5), (-2, 2, 6): (-2, 2, 5), (0, -13, 7): (0, -14, 7),
             (2, -13, 7): (2, -14, 7), (-2, -13, 7): (-2, -14, 7), (3, -11, 6): (3, -12, 4), (-3, -11, 6): (-3, -12, 4)}
 
@@ -980,7 +984,7 @@ def apply_edits(M):
                 if np.abs(np.round(v) - key).max() < 0.5:
                     M.V[i] = (sx * new[0], new[1], new[2]); n += 1
     print('Kuoyi edits applied to', n, 'vertices')
-    dedupe(M)
+    # no dedupe here (BF109F4_8): coinciding upper/lower tip points stay separate
 
 
 def triangulate_nonplanar(M, tol=0.25):
@@ -1018,7 +1022,7 @@ class PropDisc(core.Disc):
 
 def build(outdir, name='BF109F4'):
     os.makedirs(outdir, exist_ok=True)
-    core.WHEELS.clear(); core.CAMBER.clear(); PARTS.clear()
+    core.WHEELS.clear(); core.CAMBER.clear(); PARTS.clear(); core.CAMBER_BAND = TYRE
     core.SPIN_TBL_SIZE = ROLL_OFF + 128 * 8
     for k, (r, hw) in WHEELS_FT.items(): core.WHEELS[k] = (r * U, max(1, int(round(hw * U))))
     core.HUB_UV = dict(HUBS)
