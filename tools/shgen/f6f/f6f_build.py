@@ -200,6 +200,17 @@ def partition(static):
             if f is not None: pieces.append(f)
             body2 += pieces
         else: body2.append(f)
+    # F6F_10 (Kuoyi): the folding panel's flap stub (|x| 24..35) stuck out as a notch when folded with flaps down:
+    # on the panel keep only the raised flap, always drawn
+    for sx in (1, -1):
+        keep = []
+        for f in wing[sx]:
+            cd = getattr(f.rec, 'cond', None)
+            if cd and cd[0] in ('rflap', 'lflap'):
+                if cd[1] != 0: continue
+                import copy; f.rec = copy.copy(f.rec); f.rec.cond = None   # rec is shared with the body piece
+            keep.append(f)
+        wing[sx] = keep
     return body2, wing, ail, elev
 
 
@@ -598,6 +609,17 @@ def emit_buffer(a, sp, base, tree_faces):
         a.emit(struct.pack('<BHBbbb', 0xF6, base + i, sp.C[i] & 0xFF, int(round(n[0] * 127)), int(round(n[2] * 127)), int(round(n[1] * 127))))
 
 
+def convex(ids, IP):
+    P = np.array([IP[i] for i in ids], float); nn = np.zeros(3)
+    for k in range(len(P)): nn += np.cross(P[k], P[(k + 1) % len(P)])
+    if np.linalg.norm(nn) < 1e-9: return False
+    for k in range(len(P)):
+        e1, e2 = P[k] - P[k - 1], P[(k + 1) % len(P)] - P[k]
+        if np.linalg.norm(e1) < 0.5 or np.linalg.norm(e2) < 0.5: return False
+        if float(np.dot(np.cross(e1, e2), nn)) < 0: return False
+    return True
+
+
 def tjfix(sp, faces, tol=0.8):
     """insert the (rounded) vertices that lie on a face edge into that face: tree splits of non-planar faces
     leave T-junctions that open as slits once FA rounds the vertices (F6F_9 inner wing)"""
@@ -617,8 +639,9 @@ def tjfix(sp, faces, tol=0.8):
                 if np.linalg.norm(A + t * e - C) < tol and not any((IP[c] == IP[x]).all() for _, x in ins):
                     if (C == A).all() or (C == B).all(): continue
                     ins.append((t, c))
-            for t, c in sorted(ins): new.append(c); n += 1
-        f.ids = new
+            for t, c in sorted(ins): new.append(c)
+        if len(new) > len(ids) and convex(new, IP):   # never make a concave polygon (FA filler crash, F6F_9)
+            n += len(new) - len(ids); f.ids = new
     return n
 
 
