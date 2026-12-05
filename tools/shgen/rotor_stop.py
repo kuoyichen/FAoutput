@@ -27,18 +27,22 @@ PROFILES = {
     'AH1': dict(
         rotors={
             # 主旋翼：2 葉，直徑 138（盤 ±69），轂在 (x 0, 上 19, 前 14)，弦長 8，停放時前後對齊（航向 0）
-            'main': dict(axis='hdg', hub=(0, 19, 14), blades=2, r0=2, r1=69, chord=8, droop=2, col=157, ratio=1,
+            'main': dict(axis='hdg', hub=(0, 19, 14), blades=2, r0=2, r1=69, chord=(-3, 2), droop=2, col=157, ratio=1,
                          show_rev=2.5),
             # 尾旋翼：2 葉，半徑 13，在左側 x=4、前 -72、上 11，繞 x 軸（C4 俯仰），轉速 5 倍
-            'tail': dict(axis='pitch', hub=(4, 11, -72), blades=2, r0=1, r1=13, chord=3, droop=0, col=157, ratio=5,
+            'tail': dict(axis='pitch', hub=(4, 11, -72), blades=2, r0=1, r1=13, chord=(-1, 1), droop=0, col=157, ratio=5,
                          show_rev=2.5),
         },
+        # 停止時這些分支跳過原本的模糊盤（直接接到 cont，None = 1E 返回）
         hooks=[
-            (0x0cd9, 'A', 0x0d52, 0x0dbd, 'main', 'top'),
-            (0x0cd9, 'B', 0x0ce6, None, 'main', 'bot'),
-            (0x2545, 'A', 0x2552, 0x25c9, 'tail', 'out'),
-            (0x2545, 'B', 0x267b, 0x26f2, 'tail', 'in'),
+            (0x0cd9, 'A', 0x0d52, 0x0dbd, 'main'),
+            (0x0cd9, 'B', 0x0ce6, None, 'main'),
+            (0x2545, 'A', 0x2552, 0x25c9, 'tail'),
+            (0x2545, 'B', 0x267b, 0x26f2, 'tail'),
         ],
+        # 主 LOD 根節點（0C 14 B，後面接 38）。v1 把槳葉畫在原本盤的位置，會被機身蓋住（看起來透明），
+        # v2 改成包住整個主 LOD：眼睛在旋翼面上方 → 機身畫完才畫主旋翼槳葉，下方 → 先畫；尾旋翼同理用眼睛 x。
+        root=0x0cae, wrap=[('main', 8, 19), ('tail', 6, 4)],
         rest_agl=22,          # 停在地上時 機身原點離地（F2 盒 ymin）
         slot=400,             # 槳葉頂點放在頂點表 400 以後（主 LOD 用 0..326）
         part_hdr=(200, 100, 200),
@@ -117,9 +121,9 @@ def blade_faces(R, side):
     for k in range(R['blades']):
         a = 2 * math.pi * k / R['blades']
         ca, sa = math.cos(a), math.sin(a)
-        h = R['chord'] / 2
+        lo, hi = R['chord']
         quad = []
-        for r, w in ((R['r0'], -h), (R['r1'], -h), (R['r1'], h), (R['r0'], h)):
+        for r, w in ((R['r0'], lo), (R['r1'], lo), (R['r1'], hi), (R['r0'], hi)):
             dz = -R['droop'] * (r - R['r0']) / (R['r1'] - R['r0'])
             if R['axis'] == 'hdg':      # 主旋翼：在 x-前 平面，葉片 k=0 朝前
                 p = (w * ca + r * sa, r * ca - w * sa, dz)
@@ -127,9 +131,10 @@ def blade_faces(R, side):
                 p = (dz, w * ca - r * sa, r * ca + w * sa)
             V.append(tuple(round(t) for t in p)); quad.append(len(V) - 1)
         F.append(quad)
-    want = {'top': (2, 1), 'bot': (2, -1), 'out': (0, 1), 'in': (0, -1)}[side]
+    wants = {'top': [(2, 1)], 'bot': [(2, -1)], 'out': [(0, 1)], 'in': [(0, -1)],
+             'all': [(2, 1), (2, -1)] if R['axis'] == 'hdg' else [(0, 1), (0, -1)]}[side]
     out = []
-    for q in F:
+    for want, q in [(w, q) for w in wants for q in F]:
         P = [V[i] for i in q]
         n = [0, 0, 0]
         for k in range(4):
@@ -275,6 +280,10 @@ def c4(at, pos, target):
     return struct.pack('<BB6h', 0xC4, 0, *pos, 0, 0, 0) + struct.pack('<h', target - (at + 16))
 
 
+def node6c(at, var, val, a, b):
+    return struct.pack('<BBHh', 0x6C, 0, var, val) + struct.pack('<hh', a - (at + 8), b - (at + 10))
+
+
 def build(src, prof):
     P = PROFILES[prof]
     d = open(src, 'rb').read()
@@ -288,78 +297,100 @@ def build(src, prof):
     sig = bytes(c).rfind(SIG)
     assert sig > 0 and sig + 9 == len(c), 'CODE 結尾不是簽章'
     dosx = d[secs[2]['ro']:secs[2]['ro'] + secs[2]['vs']]
+    h16 = lambda p: struct.unpack_from('<h', c, p)[0]
 
-    # 原本的分支檢查
-    for p6c, ab, orig, cont, nm, side in P['hooks']:
+    for p6c, ab, orig, cont, nm in P['hooks']:
         assert c[p6c] == 0x6C and c[p6c+1] == 0
-        tgt = p6c + 8 + struct.unpack_from('<h', c, p6c+6)[0] if ab == 'A' else p6c + 10 + struct.unpack_from('<h', c, p6c+8)[0]
+        tgt = p6c + 8 + h16(p6c+6) if ab == 'A' else p6c + 10 + h16(p6c+8)
         assert tgt == orig, (hex(p6c), ab, hex(tgt))
         assert c[orig] == 0x40 and c[orig+1] == 0, '原目標不是 40 動畫'
+    R0 = P['root']
+    assert c[R0] in (0x06, 0x0C, 0x0E, 0x10) and c[R0+1] == 0
+    nlen = 18 if c[R0] == 0x06 else 14
+    assert c[R0 + nlen] == 0x38, '根節點後面不是 38'
+    rA = R0 + nlen - 2 + h16(R0 + nlen - 4); rB = R0 + nlen + h16(R0 + nlen - 2)
 
     VA = lambda off: 0x1000 + off
-    B0 = sig
-    # 版面：update | MODE(4) | TBL(512) | stubs | 槳葉區塊 | 零件
-    # 先用假位移組一次 update 算長度
-    fake = {'MODE': 0x1000, 'TBL': 0x1000, 'c4fields': [(h[4], 0x1000) for h in P['hooks']]}
-    ulen = len(asm(update_src(P, lambda k: fake[k] if k != 'c4fields' else fake[k]), VA(B0))) + 16
-    UPD = B0
-    MODE = B0 + ulen + ((-ulen) % 4)
+    rot_names = [w[0] for w in P['wrap']]
+    bit = {nm: 1 << k for k, nm in enumerate(rot_names)}
+    fake = {'MODE': 0x1000, 'TBL': 0x1000, 'c4fields': [(nm, 0x1000) for nm in rot_names]}
+    ulen = len(asm(update_src(P, lambda k: fake[k]), VA(sig))) + 16
+    UPD = sig
+    MODE = UPD + ulen + ((-ulen) % 4)
     TBL = MODE + 4
     ST = TBL + 32 * 16
-    STUB_LEN = 2 + 2 + 5 + 2 + 7 + 2 + 11 + 11
-    BL = ST + STUB_LEN * len(P['hooks'])
-    # 槳葉區塊：C4 + (48 00 rel → cont | 1E)
-    blk_at, parts = [], {}
-    p = BL
-    for h in P['hooks']:
-        blk_at.append(p); p += 16 + (4 if h[3] is not None else 1)
-    part_at = {}
-    part_bin = bytearray()
-    for h in P['hooks']:
-        key = (h[4], h[5])
-        if key in part_at: continue
-        pb, off82 = part_bytes(P['rotors'][h[4]], h[5], P['slot'], P['part_hdr'])
-        part_at[key] = p + len(part_bin) + off82
+    STUB_LEN = 42
+    nstub = len(P['hooks']) + len(rot_names)
+    p = ST + STUB_LEN * nstub
+    # 包住根節點：W[k] = 6C(眼睛, A = 下一層, B = 第 k 個旋翼的槳葉 stub) + 1E；最內層 A = 根節點副本 + 1E
+    W = []
+    for k in range(len(rot_names)): W.append(p); p += 11
+    RC = p; p += nlen + 1
+    SKIP = []
+    for hk in P['hooks']: SKIP.append(p); p += 4 if hk[3] is not None else 1
+    EMPTY = p; p += 1
+    C4B = {}
+    for nm in rot_names: C4B[nm] = p; p += 17
+    part_at, part_bin = {}, bytearray()
+    for nm in rot_names:
+        pb, off82 = part_bytes(P['rotors'][nm], 'all', P['slot'], P['part_hdr'])
+        part_at[nm] = p + len(part_bin) + off82
         part_bin += pb
+    end = p + len(part_bin)
+    thunk = end + 9 + ((-(end + 9)) % 16)
+    idfn, iat_off = idata_one()
+    idata_va = (VA(thunk + 6) + 0xFFF) // 0x1000 * 0x1000
+
+    blk = bytearray()
+    stub_at = [ST + STUB_LEN * k for k in range(nstub)]
+    for k, (nm, var, val) in enumerate(P['wrap']):
+        inner = W[k+1] if k + 1 < len(W) else RC
+        blk += node6c(W[k], var, val, inner, stub_at[len(P['hooks']) + k]) + b'\x1e'
+    node = bytearray(c[R0:R0+nlen])
+    struct.pack_into('<hh', node, nlen - 4, rA - (RC + nlen - 2), rB - (RC + nlen))
+    blk += node + b'\x1e'
+    for (p6c, ab, orig, cont, nm), at in zip(P['hooks'], SKIP):
+        blk += (b'\x48\x00' + struct.pack('<h', cont - (at + 4))) if cont is not None else b'\x1e'
+    blk += b'\x1e'
     c4fields = []
-    blocks = bytearray()
-    for (p6c, ab, orig, cont, nm, side), at in zip(P['hooks'], blk_at):
-        R = P['rotors'][nm]
-        b = c4(at, R['hub'], part_at[(nm, side)])
-        c4fields.append((nm, (at + (8 if R['axis'] == 'hdg' else 10))))
-        if cont is not None: b += b'\x48\x00' + struct.pack('<h', cont - (at + 20))
-        else: b += b'\x1e'
-        blocks += b
-    assert BL + len(blocks) == p
+    for nm in rot_names:
+        R = P['rotors'][nm]; at = C4B[nm]
+        blk += c4(at, R['hub'], part_at[nm]) + b'\x1e'
+        c4fields.append((nm, at + (8 if R['axis'] == 'hdg' else 10)))
+    assert W[0] + len(blk) == p, (hex(W[0] + len(blk)), hex(p))
+
     here = UPD + 5
     vals = {'MODE': MODE - here, 'TBL': TBL - here, 'c4fields': [(nm, f - here) for nm, f in c4fields]}
     upd = asm(update_src(P, lambda k: vals[k]), VA(UPD))
     assert len(upd) <= ulen, (len(upd), ulen)
     upd = upd + b'\x90' * (MODE - UPD - len(upd))
 
-    # 簽章 + 對齊 + 跳板
-    end = p + len(part_bin)
-    thunk = end + 9 + ((-(end + 9)) % 16)
-    idfn, iat_off = idata_one()
-    idata_va = (VA(thunk + 6) + 0xFFF) // 0x1000 * 0x1000
     stubs, relocs = bytearray(), []
-    for k, (p6c, ab, orig, cont, nm, side) in enumerate(P['hooks']):
-        at = ST + STUB_LEN * k
-        bit = 1 if nm == 'main' else 2
-        sb, rl = stub_bytes(at, UPD, VA(MODE), bit, VA(blk_at[k]), VA(orig), VA(thunk))
-        assert len(sb) == STUB_LEN
+    # 原本的盤：有動力 → 原 40；停止 → 跳過
+    for k, (p6c, ab, orig, cont, nm) in enumerate(P['hooks']):
+        sb, rl = stub_bytes(stub_at[k], UPD, VA(MODE), bit[nm], VA(SKIP[k]), VA(orig), VA(thunk))
         stubs += sb; relocs += [VA(r) for r in rl]
-        # 6C 分支改指到 stub
         f = p6c + 6 if ab == 'A' else p6c + 8
-        struct.pack_into('<h', c, f, at - (f + 2))
-    new = bytes(c[:sig]) + upd + bytes(4) + bytes(512) + stubs + blocks + part_bin + SIG
+        struct.pack_into('<h', c, f, stub_at[k] - (f + 2))
+    # 槳葉：停止 → C4 槳葉；有動力 → 什麼都不畫
+    for j, nm in enumerate(rot_names):
+        at = stub_at[len(P['hooks']) + j]
+        sb, rl = stub_bytes(at, UPD, VA(MODE), bit[nm], VA(C4B[nm]), VA(EMPTY), VA(thunk))
+        stubs += sb; relocs += [VA(r) for r in rl]
+    assert len(stubs) == STUB_LEN * nstub
+    # 根節點改成 12 呼叫 W[0] + 38 接回原本根節點後面的 38，其餘 1E
+    patch = b'\x12\x00' + struct.pack('<h', W[0] - (R0 + 4))
+    patch += b'\x38' + struct.pack('<h', (R0 + nlen) - (R0 + 7))
+    c[R0:R0+nlen] = patch + b'\x1e' * (nlen - len(patch))
+
+    new = bytes(c[:sig]) + upd + bytes(4) + bytes(512) + stubs + blk + part_bin + SIG
+    assert len(new) == end + 9, (hex(len(new)), hex(end + 9))
     new += bytes(thunk - len(new)) + b'\xff\x25' + struct.pack('<I', idata_va + iat_off)
     relocs.append(VA(thunk + 2))
-    assert len(new) == thunk + 6
     out = build_pe(d, new, idfn, relocs, dosx)
     pe2, _, secs2 = pe_sections(out)
     assert next(s for s in secs2 if s['name'] == '.idata')['va'] == idata_va
-    info = dict(UPD=UPD, MODE=MODE, TBL=TBL, ST=ST, BL=BL, parts=part_at, thunk=thunk, c4=c4fields, relocs=relocs, size=len(out))
+    info = dict(UPD=UPD, MODE=MODE, TBL=TBL, ST=ST, W=W[0], RC=RC, parts=part_at, thunk=thunk, c4=c4fields, size=len(out))
     return out, info
 
 
