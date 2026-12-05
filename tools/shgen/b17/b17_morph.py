@@ -43,6 +43,7 @@ TE_N = lambda X: -42 + (X - 11.4) * (12.4 / 142)
 LE_O = lambda x: 23 + (x - 12) * (7 - 23) / 161
 TE_O = lambda x: np.interp(x, [12, 123, 173], [-18, -14, -12])
 DIHED = 0.04
+WING_U = lambda u, X: 0.75 * u - 0.3 + DIHED * (X - 11.4)     # thickness x0.75 like the fuselage section
 NAC_X, NAC_F0, NAC_FS, NAC_S = 30.9, 33.6, 0.58, 0.82       # nacelle: centre x, cowl front (old f 58), scales
 NAC_U = lambda u: -3.72 + (u + 2.5) * NAC_S
 PROP_S = 0.69
@@ -75,7 +76,7 @@ def main_rule(i, v):
     if i in FIX: return FIX[i]
     if ax > 172 and abs(u) < 1 and (f > 8 or f < -13):          # tip pod corners (both sides)
         k = min(TIP, key=lambda t: abs(OLDTIP[t][0] - ax) + abs(OLDTIP[t][1] - f))
-        return (sx * TIP[k][0], TIP[k][1], u - 2 + DIHED * (TIP[k][0] - 11.4))
+        return (sx * TIP[k][0], TIP[k][1], WING_U(u, TIP[k][0]))
     if i in FIN:
         F, U = FIN[i]; return (0, F, U)
     if i in STAB:
@@ -85,6 +86,9 @@ def main_rule(i, v):
         F = NAC_F0 + (f - 58) * NAC_FS
         return (sx * (NAC_X + (ax - 45) * PROP_S), F, NAC_U(-3) + (u + 3) * PROP_S)
     if nac:
+        if f <= -16:      # rear ring (ends mid-chord on the B-17): pinch it to a point inside the wing
+            um = WING_U(-4.5, NAC_X)
+            return (sx * (NAC_X + (ax - 45) * NAC_S * 0.3), NAC_F0 + (f - 58) * NAC_FS, um + (NAC_U(u) - NAC_U(-2.5)) * 0.3)
         return (sx * (NAC_X + (ax - 45) * NAC_S), NAC_F0 + (f - 58) * NAC_FS, NAC_U(u))
     if ax <= 14 and i not in WROOT:                               # fuselage
         F = fmap(f); to, bo, wo = env(ENV_OLD, f); tn, bn, wn = env(ENV_NEW, F)
@@ -96,7 +100,10 @@ def main_rule(i, v):
     lo, to = LE_O(ax), float(TE_O(ax)); c = (lo - f) / (lo - to)
     if ax > 172: c = min(1, max(0, c))
     F = LE_N(X) - c * (LE_N(X) - TE_N(X))
-    return (sx * X, F, u - 2 + DIHED * (X - 11.4))
+    if i in WROOT:        # root: stays on the fuselage side (same cross-section map as the fuselage at F)
+        to_, bo, wo = env(ENV_OLD, f); tn, bn, wn = env(ENV_NEW, F)
+        return (x * wn / wo, F, bn + (u - bo) / (to_ - bo) * (tn - bn))
+    return (sx * X, F, WING_U(u, X))
 
 
 # ---------------------------------------------------------------- bytecode walk with vertex-buffer state
@@ -221,7 +228,7 @@ def main():
         for i, e0, e1, t in tj: new[i] = new[e0] + t * (new[e1] - new[e0])
     print('T-junction vertices kept on their edge', sorted({t[0] for t in tj}))
     # flat quads: a moved root / T-junction vertex goes onto the plane of the other three corners (up only)
-    movable = WROOT | {t[0] for t in tj}
+    movable = set()          # (moving a T-junction vertex off its edge opens a crack: report only)
     quads = [[k[1] for k in r[2]] for p, r in rec.items()
              if r[0] == 'FC' and r[1] is None and len(r[2]) == 4 and all(k and k[0] == MAIN for k in r[2])]
     for _ in range(3):
