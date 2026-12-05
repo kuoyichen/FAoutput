@@ -1,0 +1,1315 @@
+#!/usr/bin/env python3
+"""F6F_4: F6F_3.SH (Kuoyi's hand-tuned Hellcat) rebuilt with moving parts (thread "F-6F Hellcat", 2026-12-05).
+
+The faces of F6F_3's main LOD are taken as they are (flags, colours, UVs, E0 insignia, state faces of the flaps,
+rudder, hook and gear doors) and drawn again from a new painter tree (glb2sh/bsp.py, like the U-2 / Bf 109
+generators), with C4 parts for what moves:
+  * propeller: 3 real blades (C4 roll) shown below 2.5 rev/s, the stock blur discs above (rotor_stop.py logic:
+    power = thrust obj+0x1EE >= 3 % and HP > 0, or airborne; spin up 8 s, down 15 s)
+  * main gear: 3D strut + tyre + spinning textured hubs (F-14 spin x86), retracts aft with _PLgearPos; tail wheel too
+  * stores at Kuoyi's F6F.PT hardpoints: hp2 centre (F250.GAS tank), hp3 +-40 (MK-82), hp4 +-28 (MK-83 = BMP2.JT);
+    kind from the loaded weapon (station record, f18_stores.py method)
+  * outer wings fold back when parked (Sto-Wing): one C4 per side at the hinge (x = +-HX), heading + pitch
+    (FA order validated: pitch first, then heading) driven by a fold timer (f18_wing_fold.py rules)
+  * ailerons (C4 inside the wing part) and elevators (one C4 part): player stick, AI bank rate / G (F-22 method)
+Usage: f6f_build.py F6F_3.SH _F6F.PIC OUTDIR NAME
+"""
+import os, sys, struct, math
+HERE = os.path.dirname(os.path.abspath(__file__))
+SHGEN = '/home/user/FAoutput/tools/shgen'
+for p in (SHGEN, SHGEN + '/glb2sh', SHGEN + '/shuttle', SHGEN + '/u2', HERE, '/tmp/f6f'):
+    sys.path.insert(0, p)
+import numpy as np
+import bsp
+from bsp import Face, Obj
+from shasm import Asm
+import u2_core as core
+import hdr
+from sh_inspect import load as sload, thunks
+from f18g_growler import grow_vas
+from sh_subdivide import pe_sections
+import extract
+from f6geom import Rec, Space, F, clip, move
+import sh_crashfix as crashfix
+CRASHFIX = True
+STATS = {'split': 0}
+import keystone
+KS = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
+bsp.EPS = 0.35
+
+# ------------------------------------------------------------------ design numbers (SH units, 10 per metre)
+HX = 25                      # wing fold hinge |x|
+HINGE = (25, 4, 0)           # (x, fwd, up) of the right hinge (left mirrored)
+OVERLAP = 1                  # outer panel starts this far inboard (FA places C4 parts to whole units)
+FOLD_HDG = 82.0              # folded: span swung back 82 deg ...
+FOLD_PITCH = -75.0           # ... and the chord turned 75 deg leading edge down (upper surface outboard)
+AIL = (38, 58)               # aileron span |x|
+AIL_HINGE = ((38, 1.1), (58, 3.5))   # (|x|, fwd) hinge line ends
+AIL_MAX = 20.0               # deg
+ELEV_HINGE = -52             # fwd of the elevator hinge line
+ELEV_X0 = 3                  # elevators start at |x| = 3 (rudder between)
+ELEV_UP, ELEV_DN = 25.0, 15.0
+PARK_DEG = 10                # PT PLANE[65] parked pitch
+MAIN_BOTTOM = -19.4          # main tyre bottom (F6F_3 gear)
+HUB = (0, 40, 2)             # propeller hub (x, fwd, up)
+PROP_R = 20
+MAIN_PIVOT = (17, 12, -2)    # gear C4 (x, fwd, up), F6F_3 values
+TAIL_ATT = (0, -47, -4)      # tail wheel strut top
+PIC_MAIN_HUB = (224, 0, 32)
+PIC_TAIL_HUB = None          # set after the free-space search
+
+def deg(a): return int(round(a * 65536 / 360))
+
+# rest height: FA puts the origin -bbox ymin above the ground and pitches the model PARK_DEG about it
+cs, sn = math.cos(math.radians(PARK_DEG)), math.sin(math.radians(PARK_DEG))
+YMIN = math.floor(MAIN_BOTTOM * cs + MAIN_PIVOT[1] * sn + 0.5)     # main contact after the pitch
+def body_up_of_ground(fwd): return (YMIN - fwd * sn) / cs              # ground line in body frame when parked
+TAIL_BOTTOM = body_up_of_ground(TAIL_ATT[1] - 1.5)
+
+# ------------------------------------------------------------------ helpers
+def rec_of(F_, c, cond=None):
+    fl, col = F_['fl'], F_['col']
+    uv = None
+    if fl & 4:
+        q = F_['uvAt']; k = F_['k']
+        uv = [(c[q + 2 * i], c[q + 2 * i + 1]) if F_['uv8'] else struct.unpack_from('<HH', c, q + 4 * i) for i in range(k)]
+    return Rec(fl, col, None, F_['e0'], cond), uv
+
+
+def load_faces(path):
+    faces, f6, bufs = extract.run(path)
+    d = open(path, 'rb').read(); pe, opt, secs = pe_sections(d)
+    code = next(s for s in secs if s['name'] == 'CODE'); c = d[code['ro']:code['ro'] + code['vs']]
+    M = Space('main'); out = dict(static=[], prop={0: [], 1: []}, gearc4=[], tailw=[])
+    for p, F_ in sorted(faces.items()):
+        ctx = F_['ctx']
+        rec, uv = rec_of(F_, c)
+        ids = []
+        for slot, P in zip(F_['idx'], F_['P']):
+            sf = f6.get(slot) if slot < 233 else None
+            n = None; col = F_['col'] or 150
+            if sf: col = sf[0]; n = np.array([sf[1][0], sf[1][2], sf[1][1]], float) / 127.0   # F6 (x, up, fwd) -> mesh
+            ids.append(M.add(P, n, col, key=(slot, tuple(P))))
+        if uv:
+            rec.uv = dict(zip(ids, uv)); rec.fit(F_['P'], uv)
+        f = F(M, ids, rec)
+        if not ctx: out['static'].append(f); continue
+        c0 = ctx[0]
+        if c0.startswith('anim'):
+            out['prop'][0 if ctx[-1] == 'anim0' else 1].append(f)
+            continue
+        if len(ctx) == 2 and ctx[1].startswith('c4@'): out['gearc4'].append(f); continue
+        var, imm = c0.split('='); imm = int(imm)
+        if var == 'gearDown' and max(abs(P[0]) for P in F_['P']) <= 1: out['tailw'].append(f); continue
+        rec.cond = (var, imm); out['static'].append(f)
+    return M, out, c
+
+
+# ------------------------------------------------------------------ partition: body / wing panels / ailerons / elevators
+def ail_plane(sx):
+    """plane through the aileron hinge line, vertical; front side = toward the leading edge"""
+    (x0, f0), (x1, f1) = AIL_HINGE
+    t = np.array([x1 - x0, f1 - f0, 0.0]) * [sx, 1, 1]
+    n = np.cross(t, [0, 0, 1.0]); n /= np.linalg.norm(n)
+    p = np.array([sx * x0, f0, 0.0])
+    if n[1] < 0: n = -n
+    return n, float(n @ p)
+
+
+def partition(static):
+    body, wing = [], {1: [], -1: []}
+    for f in static:
+        for sx in (1, -1):
+            if f is None: break
+            # outer piece: sx*x >= HX - OVERLAP ; body keeps sx*x <= HX
+            n = np.array([sx, 0, 0.0])
+            P = f.P()
+            if (sx * P[:, 0] <= HX + 1e-6).all() or P[:, 1].max() < -30: continue
+            if (sx * P[:, 0] >= HX - 1e-6).all(): wing[sx].append(f); f = None; break
+            outer, _ = clip(f, n, HX - OVERLAP)
+            _, inner = clip(f, n, HX)
+            if outer: wing[sx].append(outer)
+            f = inner
+        if f is not None: body.append(f)
+    ail = {1: [], -1: []}
+    for sx in (1, -1):
+        keep = []
+        n, d = ail_plane(sx)
+        for f in wing[sx]:
+            P = f.P()
+            # only the trailing part of the panel between AIL[0] and AIL[1]
+            a, rest = clip(f, np.array([sx, 0, 0.0]), AIL[0])
+            pieces = [rest] if rest else []
+            if a:
+                b, out = clip(a, np.array([-sx, 0, 0.0]), -AIL[1])
+                if out: pieces.append(out)
+                if b:
+                    front, back = clip(b, n, d)
+                    if front: pieces.append(front)
+                    if back: ail[sx].append(back)
+            keep += [q for q in pieces if q]
+        wing[sx] = keep
+    elev, body2 = [], []
+    for f in body:
+        P = f.P()
+        if P[:, 1].max() <= -38 and np.ptp(P[:, 2]) <= 3 and P[:, 2].min() >= 1 and np.abs(P[:, 0]).max() > ELEV_X0:
+            pieces = []
+            for sx in (1, -1):
+                if f is None: break
+                o, i = clip(f, np.array([sx, 0, 0.0]), ELEV_X0)
+                if o:
+                    fr, bk = clip(o, np.array([0, 1.0, 0]), ELEV_HINGE)
+                    if bk: elev.append(bk)
+                    if fr: pieces.append(fr)
+                f = i
+            if f is not None: pieces.append(f)
+            body2 += pieces
+        else: body2.append(f)
+    return body2, wing, ail, elev
+
+
+# ------------------------------------------------------------------ generated geometry
+BLACK, YELLOW, WHITE, TYRE, OLIVE, GREY, DGREY = 0xA0, 0xBC, 129, 159, 156, 152, 155
+FLAT = 0x271
+
+
+def frec(col, fl=FLAT): return Rec(fl, col)
+
+
+def orient(sp, ids, out):
+    P = np.array([sp.V[i] for i in ids], float); n = np.zeros(3)
+    for k in range(len(P)): n += np.cross(P[k], P[(k + 1) % len(P)])
+    return ids if np.dot(-n, out) >= 0 else ids[::-1]
+
+
+def poly(sp, pts, col, out=None, two=False, fl=FLAT):
+    ids = [sp.add(np.round(np.array(p, float)), key=tuple(np.round(np.array(p, float)))) for p in pts]
+    if len(set(ids)) < 3: return []
+    P = np.array(pts, float); c = P.mean(0)
+    if out is None:
+        n = np.cross(P[1] - P[0], P[2] - P[0]); out = n
+    res = [F(sp, orient(sp, ids, out), frec(col, fl))]
+    if two: res.append(F(sp, orient(sp, ids, -np.array(out, float)), frec(col, fl)))
+    return res
+
+
+def prism(sp, a, b, r, n, col, rot=0.0, caps=True):
+    """n-sided prism from a to b (mesh coords), radius r"""
+    a, b = np.array(a, float), np.array(b, float); ax = b - a; ax /= np.linalg.norm(ax)
+    t = np.cross(ax, [0, 0, 1.0]) if abs(ax[2]) < 0.9 else np.cross(ax, [1.0, 0, 0]); t /= np.linalg.norm(t)
+    u = np.cross(ax, t)
+    ring = lambda c: [c + r * (math.cos(2 * math.pi * k / n + rot) * t + math.sin(2 * math.pi * k / n + rot) * u) for k in range(n)]
+    A, B = ring(a), ring(b); out = []
+    for k in range(n):
+        q = [A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]]
+        out += poly(sp, q, col, np.mean(q, 0) - (a + b) / 2 - np.dot(np.mean(q, 0) - a, ax) * ax)
+    if caps:
+        out += poly(sp, A, col, -ax); out += poly(sp, B, col, ax)
+    return out
+
+
+def box(sp, lo, hi, col):
+    x0, y0, z0 = lo; x1, y1, z1 = hi; out = []
+    for ax in range(3):
+        for s, v in ((-1, lo[ax]), (1, hi[ax])):
+            q = []
+            for a_, b_ in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                p = [0, 0, 0]; o = [k for k in range(3) if k != ax]
+                p[ax] = v; p[o[0]] = (lo, hi)[a_][o[0]]; p[o[1]] = (lo, hi)[b_][o[1]]; q.append(p)
+            n = [0, 0, 0]; n[ax] = s; out += poly(sp, q, col, n)
+    return out
+
+
+def lathe(sp, prof, n, col, cx=0.0, cz=0.0):
+    """body of revolution about the fwd axis; prof [(fwd, r)] from nose to tail; r = 0 = a point"""
+    rings = []
+    for (y, r) in prof:
+        if r <= 0: rings.append([np.array([cx, y, cz])])
+        else: rings.append([np.array([cx + r * math.cos(2 * math.pi * (k + 0.5) / n), y, cz + r * math.sin(2 * math.pi * (k + 0.5) / n)]) for k in range(n)])
+    out = []
+    for A, B in zip(rings, rings[1:]):
+        for k in range(n):
+            if len(A) == 1: q = [A[0], B[k], B[(k + 1) % n]]
+            elif len(B) == 1: q = [A[k], A[(k + 1) % n], B[0]]
+            else: q = [A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]]
+            m = np.mean(q, 0); o = m - np.array([cx, m[1], cz])
+            if np.linalg.norm(o) < 1e-6: o = np.array([0, 1.0, 0])
+            out += poly(sp, q, col, o)
+    if len(rings[-1]) > 1: out += poly(sp, rings[-1], col, [0, -1, 0])
+    if len(rings[0]) > 1: out += poly(sp, rings[0], col, [0, 1, 0])
+    return out
+
+
+def blades():
+    sp = Space('blades'); out = []
+    for b in range(3):
+        t = math.radians(180 + 120 * b)            # frame 0: one blade straight down
+        d = np.array([math.sin(t), 0, math.cos(t)]); w = np.array([math.cos(t), 0, -math.sin(t)])
+        st = [(2.5, 3.0), (6, 3.6), (16.5, 3.0), (PROP_R, 2.2)]
+        P = [(r * d + c / 2 * w, r * d - c / 2 * w) for r, c in st]
+        for k in range(len(st) - 1):
+            col = YELLOW if k == len(st) - 2 else BLACK
+            q = [P[k][0], P[k + 1][0], P[k + 1][1], P[k][1]]
+            out += poly(sp, q, col, [0, 1, 0], two=True)
+    return sp, out
+
+
+def main_leg(sx):
+    sp = Space('gear'); out = []
+    ax = -13                                    # axle (local up)
+    out += prism(sp, (0, 0, 0), (0, 0, ax - 1), 0.8, 4, WHITE, rot=math.pi / 4)
+    # strut door on the outboard side
+    # tread: octagon band, not spinning
+    r, hw = 4, 1.2
+    R = r / math.cos(math.pi / 8)
+    ring = lambda x: [np.array([x, R * math.cos(2 * math.pi * (k + 0.5) / 8), ax + R * math.sin(2 * math.pi * (k + 0.5) / 8)]) for k in range(8)]
+    A, B = ring(-hw), ring(hw)
+    for k in range(8):
+        q = [A[k], A[(k + 1) % 8], B[(k + 1) % 8], B[k]]
+        out += poly(sp, q, TYRE, np.mean(q, 0) - np.array([np.mean(q, 0)[0], 0, ax]))
+    return sp, out, [(0, 0, ax, 'main')]
+
+
+def tail_leg():
+    sp = Space('tailg'); out = []
+    axf, axu = -2, -3
+    out += prism(sp, (0, 0.5, 1), (0, axf, axu), 0.6, 4, WHITE, rot=math.pi / 4)
+    r, hw = 1.8, 0.8
+    R = r / math.cos(math.pi / 8)
+    ring = lambda x: [np.array([x, axf + R * math.cos(2 * math.pi * (k + 0.5) / 8), axu + R * math.sin(2 * math.pi * (k + 0.5) / 8)]) for k in range(8)]
+    A, B = ring(-hw), ring(hw)
+    for k in range(8):
+        q = [A[k], A[(k + 1) % 8], B[(k + 1) % 8], B[k]]
+        m = np.mean(q, 0); out += poly(sp, q, TYRE, m - np.array([m[0], axf, axu]))
+    return sp, out, [(0, axf, axu, 'tail')]
+
+
+def fins(sp, y0, y1, r0, span, col, n=4, rot=math.pi / 4):
+    out = []
+    for k in range(n):
+        t = rot + 2 * math.pi * k / n; d = np.array([math.cos(t), 0, math.sin(t)])
+        q = [d * r0 + [0, y0, 0], d * r0 + [0, y1, 0], d * (r0 + span) + [0, y1 + 0.5, 0], d * (r0 + span) + [0, y0 - 1, 0]]
+        nrm = np.cross(d, [0, 1, 0])
+        out += poly(sp, q, col, nrm, two=True)
+    return out
+
+
+def store_shape(kind):
+    sp = Space('st_' + kind); out = []
+    if kind == 'TANK':      # 150 US gal belly tank
+        prof = [(17, 0), (13, 3.0), (6, 3.6), (-6, 3.4), (-17, 0)]
+        out += lathe(sp, prof, 8, GREY)
+    elif kind in ('B500', 'B1000'):
+        k = 1.0 if kind == 'B500' else 1.3
+        if kind == 'B500':
+            prof = [(11, 0), (8, 1.42), (-9, 1.42)]
+            out += lathe(sp, prof, 4, OLIVE)
+            out += fins(sp, -11, -7, 0.5, 1.6, OLIVE)
+        else:
+            prof = [(15, 0), (11, 2.83), (-8, 2.83), (-12, 1.42)]
+            out += lathe(sp, prof, 4, OLIVE)
+            out += fins(sp, -15, -10, 0.6, 2.0, OLIVE)
+    else:                   # 5 in HVAR rocket
+        out += lathe(sp, [(9, 0), (7, 1.0), (-8, 1.0)], 4, GREY)
+        out += fins(sp, -8, -6, 0.6, 1.3, DGREY)
+    return sp, out
+
+
+def surface_ups(faces, x, y):
+    """heights of the polygons above (x, y) (vertical line)"""
+    out = []
+    for f in faces:
+        P = f.P()
+        if not (P[:, 0].min() - 1e-6 <= x <= P[:, 0].max() + 1e-6 and P[:, 1].min() - 1e-6 <= y <= P[:, 1].max() + 1e-6): continue
+        n = np.zeros(3)
+        for k in range(len(P)): n += np.cross(P[k], P[(k + 1) % len(P)])
+        if abs(n[2]) < 1e-6: continue
+        # inside test in xy
+        inside = False; m = len(P)
+        for k in range(m):
+            (x1, y1), (x2, y2) = P[k, :2], P[(k + 1) % m, :2]
+            if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1): inside = not inside
+        if not inside: continue
+        z = P[0, 2] - (n[0] * (x - P[0, 0]) + n[1] * (y - P[0, 1])) / n[2]
+        out.append(z)
+    return out
+
+
+# ------------------------------------------------------------------ face bytes
+def face_bytes(rec, ids, sp, base, nrm):
+    fl = rec.fl & ~0x500
+    if any(base + i > 255 for i in ids): fl |= 0x400
+    P = np.array([sp.V[i] for i in ids], float)
+    uv = [rec.uv_at(i, sp.V[i]) for i in ids] if fl & 4 else []
+    uv = [(max(0, u), max(0, v)) for u, v in uv]
+    if uv and all(u <= 255 and v <= 255 for u, v in uv): fl |= 0x100
+    b = bytearray()
+    if fl & 0x60:
+        nn = [int(round(nrm[0] * 32767)), int(round(nrm[2] * 32767)), int(round(nrm[1] * 32767))]
+        c = P.mean(0); pt = [int(round(c[0])), int(round(c[2])), int(round(c[1]))]
+        fl = fl | 0x200 if all(abs(v) <= 127 for v in pt) else fl & ~0x200
+        b += struct.pack('<BHH', 0xFC, fl, rec.col) + struct.pack('<3h', *nn)
+        b += struct.pack('<3b', *pt) if fl & 0x200 else struct.pack('<3h', *pt)
+    else:
+        b += struct.pack('<BHH', 0xFC, fl, rec.col)
+    b.append(len(ids))
+    b += b''.join(struct.pack('<H', base + i) for i in ids) if fl & 0x400 else bytes(base + i for i in ids)
+    for u, v in uv: b += struct.pack('<BB', u, v) if fl & 0x100 else struct.pack('<HH', u, v)
+    return bytes(b)
+
+
+def ifloor(p): return tuple(int(round(v)) for v in p)
+
+
+def _occl_graph(els, EPS=bsp.EPS):
+    """bsp.occl_graph with no unbreakable object cycles: an object box that straddles a face plane is put on
+    the side of its centre, and two overlapping object boxes get one fixed order (bigger box drawn first).
+    Without this, gear / elevator / tank boxes that touch the hull left a 224-face cycle that fell back to a
+    plane-offset sort (wing root and stab drawn behind the fuselage)."""
+    n = len(els); E = [set() for _ in range(n)]
+    for i, a in enumerate(els):
+        for j, b in enumerate(els):
+            if i == j: continue
+            fa, fb = isinstance(a, Face), isinstance(b, Face)
+            if fa and fb:
+                if not ((a.P @ b.n - b.d) > EPS).any(): continue
+                if not ((b.P @ a.n - a.d) < -EPS).any(): continue
+                E[i].add(j)
+            elif fb:    # object a vs face b: a obscures b if a is in front of b's plane
+                v = a.P @ b.n - b.d
+                if (v > EPS).any() and (v < -EPS).any():
+                    if float(((a.lo + a.hi) / 2) @ b.n - b.d) >= 0: E[i].add(j)
+                elif (v > EPS).any(): E[i].add(j)
+            elif fa:    # face a vs object b: a obscures b if b is behind a's plane
+                v = b.P @ a.n - a.d
+                if (v > EPS).any() and (v < -EPS).any():
+                    if float(((b.lo + b.hi) / 2) @ a.n - a.d) < 0: E[i].add(j)
+                elif (v < -EPS).any(): E[i].add(j)
+            else:
+                sep = (a.hi < b.lo - EPS).any() or (b.hi < a.lo - EPS).any()
+                if sep: E[i].add(j)
+                elif np.prod(a.hi - a.lo) <= np.prod(b.hi - b.lo): E[i].add(j)
+    return E
+
+
+bsp.occl_graph = _occl_graph
+
+
+BAL = float(os.environ.get('F6F_BAL', '3'))
+
+
+class MyOrder(core.DeepOrder):
+    MAXD = 40
+    """DeepOrder whose split plane must really divide the cycle: a face lying on the plane counts on the side
+    its normal points to (the stock test accepted any plane with one coplanar face, so a 217-face cycle made
+    no progress down to the depth limit and fell back to an offset sort)."""
+    def build(s, faces, objs, depth=0):
+        faces = [f for f in faces if f is not None]
+        els = faces + objs
+        if not els: return ('leaf', [], [])
+        E = bsp.occl_graph(els); comps = bsp.sccs(E)
+        big = [c for c in comps if len(c) > 1]
+        def key_order(c):
+            # greedy feedback-arc order: draw first what obscures the fewest remaining elements
+            rem = set(c); out = []
+            while rem:
+                v = min(rem, key=lambda v: (len(E[v] & rem), -sum(v in E[u] for u in rem)))
+                out.append(v); rem.remove(v)
+            return out
+        if not big or depth > s.MAXD:
+            if big: STATS['cycles'] = STATS.get('cycles', 0) + sum(len(c) for c in big)
+            return ('list', [els[v] for c in comps for v in (key_order(c) if len(c) > 1 else c)])
+        comp = max(big, key=len)
+        cf = [els[v] for v in comp if isinstance(els[v], Face)]
+        co = [els[v] for v in comp if not isinstance(els[v], Face)]
+        planes = [(f.n, f.d) for f in cf]
+        for o in co:
+            for ax in range(3):
+                for val in (o.lo[ax], o.hi[ax]):
+                    n = np.zeros(3); n[ax] = 1; planes.append((n, val))
+        best = None
+        for n, d in planes:
+            fr_ = bk_ = 0
+            for v in comp:
+                e = els[v]; k = e.side(n, d)
+                if k == 'C': k = 'F' if np.dot(getattr(e, 'n', n), n) > 0 else 'B'
+                fr_ += k in 'FS'; bk_ += k in 'BS'
+            if not fr_ or not bk_ or fr_ == len(comp) and bk_ == len(comp): continue
+            sp = fr = bk = 0
+            for f in faces:
+                k = f.side(n, d); sp += k == 'S'; fr += k == 'F'; bk += k == 'B'
+            ost = sum(o.side(n, d) == 'S' for o in objs)
+            score = sp * 10 + ost * 30 + abs(fr - bk) * 0.05 - min(fr_, bk_) * BAL
+            if best is None or score < best[0]: best = (score, n, d)
+        if best is None:
+            STATS['cycles'] = STATS.get('cycles', 0) + sum(len(c) for c in big)
+            return ('list', [els[v] for c in comps for v in (key_order(c) if len(c) > 1 else c)])
+        _, n, d = best
+        F_, B_, coF, coB = [], [], [], []
+        for f in faces:
+            k = f.side(n, d)
+            if k == 'F': F_.append(f)
+            elif k == 'B': B_.append(f)
+            elif k == 'C': (coF if np.dot(f.n, n) > 0 else coB).append(f)
+            else:
+                a, b = s.split(f, n, d)
+                if a: F_.append(a)
+                if b: B_.append(b)
+        OF, OB = [], []
+        for o in objs:
+            k = o.side(n, d)
+            if k == 'F': OF.append(o)
+            elif k == 'B': OB.append(o)
+            else: (OF if np.dot((o.lo + o.hi) / 2, n) - d >= 0 else OB).append(o)
+        return ('node', n, d, s.build(B_, OB, depth + 1), s.build(F_, OF, depth + 1), coF, coB)
+
+
+class Ctx:
+    pic_name = None
+
+
+def cond_eq(a, var, imm, then_fn):
+    """if word [var] == imm (imm8 sign-extended): then_fn bytecode"""
+    L_then, L_else, L_end = a.new(), a.new(), a.new()
+    a.emit(b'\xF0\x00\x66\x83\x3D'); a.abs32(var); a.emit(struct.pack('<b', imm))
+    a.emit(b'\x0F\x85'); a.rel32_to(L_else)
+    a.f0_resume(L_then, 'RESUME')
+    a.label(L_then); then_fn()
+    a.emit(b'\xF0\x00'); a.label(L_else); a.f0_resume(L_end, 'RESUME')
+    a.label(L_end)
+
+
+VARMAP = {'gearDown': 'GEARDOWN', 'hook': 'HOOK', 'lflap': 'LFLAP', 'rflap': 'RFLAP', 'rudder': 'RUDDER'}
+
+
+class MyTree(core.Tree):
+    def __init__(s, sp, base): s.sp = sp; s.base = base; s.V = sp.V
+
+    def one(s, a, f):
+        rec = f.col
+        if rec.e0 is not None: a.emit(bytes([0xE0, 0, rec.e0, 0]))
+        ids = f.ids
+        Vr = np.array([ifloor(s.sp.V[i]) for i in ids], float)
+        if CRASHFIX and not rec.fl & 4 and len(ids) >= 4 and crashfix.metric(Vr) < 2.0:
+            STATS['split'] += 1
+            for t in crashfix.triangulate(Vr): a.emit(face_bytes(rec, [ids[k] for k in t], s.sp, s.base, f.n))
+        else: a.emit(face_bytes(rec, ids, s.sp, s.base, f.n))
+        if rec.e0 is not None:
+            nm = Ctx.pic_name.encode(); a.emit(b'\xE2\x00' + nm + b'\0' * (14 - len(nm)))
+
+    def run(s, a, els):
+        k = 0
+        while k < len(els):
+            e = els[k]
+            if isinstance(e, Face) and e.col.cond:
+                j = k
+                while j < len(els) and isinstance(els[j], Face) and els[j].col.cond == e.col.cond: j += 1
+                grp = els[k:j]
+                cond_eq(a, VARMAP[e.col.cond[0]], e.col.cond[1], lambda grp=grp: [s.one(a, g) for g in grp])
+                k = j; continue
+            if isinstance(e, Face): s.one(a, e)
+            else: e.emit(a)
+            k += 1
+
+    def face(s, a, f): s.run(a, [f])
+
+    def emit(s, a, t):
+        if t[0] == 'list': s.run(a, t[1]); return
+        if t[0] == 'leaf': return
+        _, n, d, A, Bt, coF, coB = t
+        la, lb, lend = a.new('A'), a.new('B'), a.new('E')
+        p = np.array(n) * d
+        nn = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
+        dd = [-int(round(p[0])), -int(round(p[2])), -int(round(p[1]))]
+        a.node3(nn, dd, la, lb); a.jmp(lend)
+        a.label(la); s.run(a, coB); s.emit(a, A); a.ret()
+        a.label(lb); s.run(a, coF); s.emit(a, Bt); a.ret()
+        a.label(lend)
+
+
+def to_bsp(faces):
+    out = []
+    for f in faces:
+        ids = [i for k, i in enumerate(f.ids) if f.sp.V[i] != f.sp.V[f.ids[k - 1]]]
+        if len(set(f.sp.V[i] for i in ids)) < 3: continue
+        try: g = Face(ids, [f.sp.V[i] for i in ids], f.rec)
+        except Exception: continue
+        if not np.isfinite(g.n).all(): continue
+        parts = [ids]
+        if len(ids) > 3 and np.abs(np.array([f.sp.V[i] for i in ids]) @ g.n - g.d).max() > 0.3:
+            parts = [[ids[0], ids[k], ids[k + 1]] for k in range(1, len(ids) - 1)]
+        for pid in parts:
+            try: h_ = Face(pid, [f.sp.V[i] for i in pid], f.rec)
+            except Exception: continue
+            if np.isfinite(h_.n).all(): out.append(h_)
+    return out
+
+
+def order(sp, faces, objs):
+    B = MyOrder(sp.V, lambda p, i, j, t: sp.interp(i, j, t))
+    return B.build(to_bsp(faces), objs)
+
+
+def emit_buffer(a, sp, base, tree_faces):
+    """82 + F6 for the vertices of smooth faces"""
+    a.emit(struct.pack('<BBHH', 0x82, 0, len(sp.V), base * 8))
+    for v in sp.V: a.emit(struct.pack('<3h', *ifloor(v)))
+    sm = {}
+    for f in tree_faces:
+        if f.col.fl & 2:
+            for i in f.ids: sm.setdefault(i, []).append(f.n)
+    for i in sorted(sm):
+        n = sp.N[i] if sp.N[i] is not None and np.linalg.norm(sp.N[i]) > 0.1 else np.mean(sm[i], 0)
+        L = np.linalg.norm(n) or 1; n = n / L
+        a.emit(struct.pack('<BHBbbb', 0xF6, base + i, sp.C[i] & 0xFF, int(round(n[0] * 127)), int(round(n[2] * 127)), int(round(n[1] * 127))))
+
+
+def tree_faces(t):
+    out = []
+    def w(t):
+        if t[0] == 'list': out.extend(e for e in t[1] if isinstance(e, Face)); return
+        if t[0] == 'leaf': return
+        out.extend(t[5]); out.extend(t[6]); w(t[3]); w(t[4])
+    w(t); return out
+
+
+# ------------------------------------------------------------------ the per-object update (one F0 at the top of the tree)
+class Syms:
+    def __init__(s): s.names = []
+    def __call__(s, name):
+        if name not in s.names: s.names.append(name)
+        return hex(0x6B005000 | (s.names.index(name) << 16))
+
+
+def x86_blob(src, S):
+    enc = bytes(KS.asm(src, 0)[0])
+    fix = []
+    for k in range(len(enc) - 3):
+        v = struct.unpack_from('<I', enc, k)[0]
+        if v >> 24 == 0x6B and 0x5000 <= (v & 0xFFFF) < 0x5100 and ((v >> 16) & 0xFF) < len(S.names):
+            fix.append((k, S.names[(v >> 16) & 0xFF], (v & 0xFFFF) - 0x5000))
+    for (k1, _, _), (k2, _, _) in zip(fix, fix[1:]): assert k2 >= k1 + 4, 'overlapping placeholders'
+    return enc, fix
+
+
+TANK, B500, B1000, ROCKET = 1, 2, 3, 4
+KINDS = {TANK: 'TANK', B500: 'B500', B1000: 'B1000', ROCKET: 'ROCKET'}
+# store slots: (name, station, rank, default kind, side)
+SLOTS = [('C', 2, 1, TANK, 0), ('3R', 3, 2, B500, 1), ('3L', 3, 1, B500, -1), ('4R', 4, 2, B1000, 1), ('4L', 4, 1, B1000, -1)]
+U = lambda rev: int(round(rev * 65536))
+WMAX = U(10.0); ACC = round(WMAX / (8 * 256)); DEC = round(WMAX / (15 * 256)); SHOW = U(2.5)
+AMAX = deg(AIL_MAX); KD = max(1, round(AMAX / 32)); EUP, EDN = deg(ELEV_UP), deg(ELEV_DN)
+FOLD_THR = 20
+
+
+def update_src(S):
+    agl = (-YMIN + 8) << 8; fagl = (-YMIN + 3) << 8
+    st = []
+    for i, (nm, stn, rank, dk, side) in enumerate(SLOTS):
+        st.append(f"""
+        mov edi, {stn * 0x11}
+        add edi, dword ptr [esi + 0x114]
+        add edi, esi
+        xor eax, eax
+        movzx edx, word ptr [edi + 4]
+        and edx, 0x7fff
+        cmp edx, {rank}
+        jb sw{i}
+        mov edx, dword ptr [edi]
+        test edx, edx
+        jz sw{i}
+        cmp byte ptr [edx], 8
+        jne sj{i}
+        mov al, {TANK}
+        jmp sw{i}
+    sj{i}:
+        cmp byte ptr [edx], 7
+        jne sw{i}
+        mov edx, dword ptr [edx + 5]
+        test edx, edx
+        jz sw{i}
+        mov al, {ROCKET}
+        cmp dword ptr [edx], 0x382d4b4d
+        jne sw{i}
+        mov al, {B500}
+        cmp byte ptr [edx + 4], 0x32
+        je sw{i}
+        mov al, {B1000}
+    sw{i}:
+        mov byte ptr [{S('KIND')} + {i}], al""")
+    dflt = '\n'.join(f"        mov byte ptr [{S('KIND')} + {i}], {dk}" for i, (nm, stn, rank, dk, side) in enumerate(SLOTS))
+    hd, pd = deg(FOLD_HDG), deg(FOLD_PITCH)
+    return f"""
+        pushfd
+        pushad
+        mov eax, dword ptr [0x51ce26]
+        test eax, eax
+        jle noobj
+        movzx ecx, word ptr [0x580bec]
+        cmp ax, cx
+        jne noobj
+        test ecx, ecx
+        jz noobj
+        cmp cx, word ptr [0x553838]
+        jae noobj
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz noobj
+        cmp byte ptr [esi], 4
+        jne noobj
+        call prop
+        call fold
+        call ail
+        call elev
+{''.join(st)}
+        cmp word ptr [{S('FOLDP')}], 0
+        je fin
+        mov dword ptr [{S('KIND')} + 1], 0
+        jmp fin
+    noobj:
+        mov byte ptr [{S('P_MODE')}], 1
+        xor eax, eax
+        mov word ptr [{S('PROPC4')} + 12], ax
+        mov word ptr [{S('WRC4')} + 8], ax
+        mov word ptr [{S('WRC4')} + 10], ax
+        mov word ptr [{S('WLC4')} + 8], ax
+        mov word ptr [{S('WLC4')} + 10], ax
+        mov word ptr [{S('ARC4')} + 10], ax
+        mov word ptr [{S('ALC4')} + 10], ax
+        mov word ptr [{S('ELC4')} + 10], ax
+        mov word ptr [{S('ELC4L')} + 10], ax
+{dflt}
+        jmp fin
+
+    prop:
+        push ecx
+        push esi
+        xor edx, edx
+        mov eax, dword ptr [esi + 0x15]
+        sub eax, dword ptr [esi + 0x2f]
+        cmp eax, {agl}
+        jg prun
+        cmp word ptr [esi + 0xe], 0
+        je pstop
+        cmp dword ptr [esi + 0x1ee], {3 << 8}
+        jl pstop
+    prun:
+        inc edx
+    pstop:
+        mov edi, ecx
+        and edi, 31
+        shl edi, 4
+        add edi, {S('PTBL')}
+        mov eax, dword ptr [0x552928]
+        cmp word ptr [edi], cx
+        jne pinit
+        mov ebp, eax
+        sub ebp, dword ptr [edi + 4]
+        cmp ebp, 256
+        ja pinit
+        mov dword ptr [edi + 4], eax
+        mov eax, dword ptr [edi + 12]
+        test edx, edx
+        jz pslow
+        mov esi, ebp
+        imul esi, esi, {ACC}
+        add eax, esi
+        cmp eax, {WMAX}
+        jle pstw
+        mov eax, {WMAX}
+        jmp pstw
+    pslow:
+        mov esi, ebp
+        imul esi, esi, {DEC}
+        sub eax, esi
+        jns pstw
+        xor eax, eax
+    pstw:
+        mov dword ptr [edi + 12], eax
+        imul eax, ebp
+        sar eax, 8
+        add dword ptr [edi + 8], eax
+        jmp pout
+    pinit:
+        mov word ptr [edi], cx
+        mov dword ptr [edi + 4], eax
+        mov dword ptr [edi + 8], 0
+        neg edx
+        and edx, {WMAX}
+        mov dword ptr [edi + 12], edx
+    pout:
+        mov eax, dword ptr [edi + 8]
+        mov word ptr [{S('PROPC4')} + 12], ax
+        xor eax, eax
+        cmp dword ptr [edi + 12], {SHOW}
+        jge pm
+        inc eax
+    pm:
+        mov byte ptr [{S('P_MODE')}], al
+        pop esi
+        pop ecx
+        ret
+
+    fold:
+        push ecx
+        push esi
+        xor edi, edi
+        cmp word ptr [{S('GEARDOWN')}], 1
+        jne ftgt
+        mov edx, dword ptr [esi + 0x34]
+        add edx, 0xff
+        cmp edx, 0x1fe
+        ja ftgt
+        mov edx, dword ptr [esi + 0x15]
+        sub edx, dword ptr [esi + 0x2f]
+        cmp edx, {fagl}
+        jg ftgt
+        cmp dword ptr [esi + 0x1ee], {FOLD_THR << 8}
+        jge ftgt
+        mov edi, 1024
+    ftgt:
+        mov eax, ecx
+        and eax, 15
+        lea edx, [eax*8 + {S('FTBL')}]
+        mov eax, dword ptr [0x552928]
+        cmp word ptr [edx], cx
+        jne fsnap
+        mov esi, eax
+        sub esi, dword ptr [edx + 4]
+        cmp esi, 256
+        ja fsnap
+        mov dword ptr [edx + 4], eax
+        movzx eax, word ptr [edx + 2]
+        cmp eax, edi
+        jl fup
+        imul esi, esi, 341
+        shr esi, 8
+        sub eax, esi
+        cmp eax, edi
+        jge fstore
+        mov eax, edi
+        jmp fstore
+    fup:
+        imul esi, esi, 256
+        shr esi, 8
+        add eax, esi
+        cmp eax, edi
+        jle fstore
+        mov eax, edi
+        jmp fstore
+    fsnap:
+        mov word ptr [edx], cx
+        mov dword ptr [edx + 4], eax
+        mov eax, edi
+    fstore:
+        mov word ptr [edx + 2], ax
+        mov word ptr [{S('FOLDP')}], ax
+        mov ecx, eax
+        imul ecx, ecx, {hd}
+        sar ecx, 10
+        mov word ptr [{S('WRC4')} + 8], cx
+        neg ecx
+        mov word ptr [{S('WLC4')} + 8], cx
+        imul eax, eax, {pd}
+        sar eax, 10
+        mov word ptr [{S('WRC4')} + 10], ax
+        mov word ptr [{S('WLC4')} + 10], ax
+        pop esi
+        pop ecx
+        ret
+
+    ail:
+        push ecx
+        push esi
+        cmp cx, word ptr [0x520a1c]
+        jne aai
+        mov eax, dword ptr [0x5451e8]
+        imul eax, eax, {AMAX}
+        sar eax, 8
+        jmp acl
+    aai:
+        and ecx, 31
+        lea edi, [ecx*8 + {S('ATBL')}]
+        mov eax, dword ptr [0x552928]
+        mov ebp, eax
+        sub ebp, dword ptr [edi + 4]
+        je areuse
+        mov dword ptr [edi + 4], eax
+        movsx eax, word ptr [esi + 0x21]
+        movsx edx, word ptr [edi]
+        mov word ptr [edi], ax
+        sub eax, edx
+        cwde
+        cmp ebp, 64
+        ja areset
+        imul eax, eax, {KD}
+        cdq
+        idiv ebp
+        cmp eax, {-AMAX}
+        jge ab1
+        mov eax, {-AMAX}
+    ab1:
+        cmp eax, {AMAX}
+        jle ab2
+        mov eax, {AMAX}
+    ab2:
+        movsx edx, word ptr [edi + 2]
+        add eax, edx
+        sar eax, 1
+        mov word ptr [edi + 2], ax
+        neg eax
+        jmp acl
+    areset:
+        xor eax, eax
+        mov word ptr [edi + 2], ax
+        jmp acl
+    areuse:
+        movsx eax, word ptr [edi + 2]
+        neg eax
+    acl:
+        cmp eax, {-AMAX}
+        jge ac1
+        mov eax, {-AMAX}
+    ac1:
+        cmp eax, {AMAX}
+        jle ac2
+        mov eax, {AMAX}
+    ac2:
+        mov word ptr [{S('ALC4')} + 10], ax
+        neg eax
+        mov word ptr [{S('ARC4')} + 10], ax
+        pop esi
+        pop ecx
+        ret
+
+    elev:
+        cmp cx, word ptr [0x520a1c]
+        jne eai
+        mov eax, dword ptr [0x5451ec]
+        imul eax, eax, {-EUP}
+        sar eax, 8
+        jmp ecl
+    eai:
+        mov eax, dword ptr [esi + 0x19b]
+        sub eax, 256
+        imul eax, eax, -3
+    ecl:
+        cmp eax, {-EUP}
+        jge ec1
+        mov eax, {-EUP}
+    ec1:
+        cmp eax, {EDN}
+        jle ec2
+        mov eax, {EDN}
+    ec2:
+        mov word ptr [{S('ELC4')} + 10], ax
+        mov word ptr [{S('ELC4L')} + 10], ax
+        ret
+
+    fin:
+        popad
+        popfd
+    """
+
+
+# ------------------------------------------------------------------ assembly
+def compact(name, faces, off=(0, 0, 0)):
+    sp = Space(name); km = {}
+    return sp, [move(f, sp, off, km) for f in faces]
+
+
+def rot(v, hdg, pitch):
+    """FA C4 (SHCore rotateDeg, roll 0) on mesh coords (x, fwd, up)"""
+    x, y, z = v; p = math.radians(-pitch); h = math.radians(hdg)
+    up, fw = z * math.cos(p) - y * math.sin(p), z * math.sin(p) + y * math.cos(p)
+    return np.array([x * math.cos(h) + fw * math.sin(h), -x * math.sin(h) + fw * math.cos(h), up])
+
+
+def xuf(p): return (int(round(p[0])), int(round(p[2])), int(round(p[1])))     # mesh -> C4 (x, up, fwd)
+
+
+def bbox(faces_or_pts):
+    P = np.concatenate([f.P() for f in faces_or_pts]) if faces_or_pts and isinstance(faces_or_pts[0], F) else np.array(faces_or_pts, float)
+    return P.min(0), P.max(0)
+
+
+def flag_cond(a, sym, mask, then_fn, else_fn):
+    L_then, L_x, L_else, L_end = a.new(), a.new(), a.new(), a.new()
+    a.emit(b'\xF0\x00\xF6\x05'); a.abs32(sym); a.emit(bytes([mask]))
+    a.emit(b'\x0F\x84'); a.rel32_to(L_x)                  # jz -> x86 tail that resumes at the else branch
+    a.f0_resume(L_then, 'RESUME')
+    a.label(L_x); a.f0_resume(L_else, 'RESUME')
+    a.label(L_then); then_fn(); a.jmp(L_end)
+    a.label(L_else); else_fn()
+    a.label(L_end)
+
+
+def build(src, pic_src, outdir, name):
+    os.makedirs(outdir, exist_ok=True)
+    M, parts, c_old = load_faces(src)
+    body, wing, ail, elev = partition(parts['static'])
+    HP = {sx: np.array([sx * HINGE[0], HINGE[1], HINGE[2]], float) for sx in (1, -1)}
+    # ---- spaces
+    main, body = compact('main', body)
+    prop_faces = {fr: [move(f, main, (0, 0, 0), {}) for f in parts['prop'][fr]] for fr in (0, 1)}
+    WS, WF, AS, AF, APOS = {}, {}, {}, {}, {}
+    for sx in (1, -1):
+        WS[sx], WF[sx] = compact('wing%d' % sx, wing[sx], HP[sx])
+        (x0, f0), (x1, f1) = AIL_HINGE
+        zs = [np.array(f.sp.V[i])[2] for f in ail[sx] for i in f.ids]
+        ap = np.array([sx * (x0 + x1) / 2, (f0 + f1) / 2, (min(zs) + max(zs)) / 2])
+        APOS[sx] = np.round(ap - HP[sx])                        # aileron hinge in the wing frame (whole units)
+        AS[sx], AF[sx] = compact('ail%d' % sx, ail[sx], HP[sx] + APOS[sx])
+    EPOS = np.array([0, ELEV_HINGE, 3.0])
+    # two halves (own C4 each, same hinge): one box across the fin straddled it and the painter drew the
+    # near stab behind the fin
+    ESd, EFd = {}, {}
+    for sx in (1, -1):
+        ESd[sx], EFd[sx] = compact('elev%d' % sx, [f for f in elev if sx * np.mean([f.sp.V[i][0] for i in f.ids]) > 0], EPOS)
+    ES, EF = ESd[1], EFd[1] + EFd[-1]
+    BS, BF = blades()
+    GS, GF, GW = {}, {}, {}
+    for sx in (1, -1): GS[sx], GF[sx], GW[sx] = main_leg(sx)
+    TS, TF, TW = tail_leg()
+    KS_, KF = {}, {}
+    for k, nm in KINDS.items(): KS_[k], KF[k] = store_shape(nm)
+    kind_ext = {k: bbox(KF[k]) for k in KINDS}
+    # ---- store slot positions (container frame) and racks
+    pt_hp = {2: (1, -13, 8), 3: (40, -6, 13), 4: (28, -8, 11)}    # PT (x, up, fwd)
+    slot_info = []
+    for i, (nm, stn, rank, dk, side) in enumerate(SLOTS):
+        x, u, fw = pt_hp[stn]; x = x * (side or 1)
+        pos = np.array([x, fw, u], float)
+        if side == 0:
+            cont, off, surf_faces = main, np.zeros(3), body
+        else:
+            cont, off, surf_faces = WS[side], HP[side], [move(f, Space('t'), (0, 0, 0), {}) for f in WF[side]]
+        # surface above the store (container frame)
+        ups = surface_ups([F(f.sp, f.ids, f.rec) for f in (body if side == 0 else WF[side])], *(pos - off)[:2]) if side else surface_ups(body, x, fw)
+        ups = [z for z in ups if z > (pos - off)[2]]
+        top_surf = min(ups) if ups else (pos - off)[2] + 4
+        p0 = pos - off
+        rb = p0[2] + kind_ext[dk][1][2]                          # rack bottom = top of the default store
+        L = 6.0
+        rf = box(cont, (p0[0] - 0.5, p0[1] - L / 2, rb - 0.3), (p0[0] + 0.5, p0[1] + L / 2, top_surf + 0.5), DGREY)
+        cen = {k: np.array([p0[0], p0[1], rb - kind_ext[k][1][2]]) for k in KINDS}
+        racks = dict(faces=rf, bottom=rb, cen=cen)
+        slot_info.append(dict(nm=nm, i=i, side=side, pos=pos - off, racks=racks, top=top_surf))
+        print('slot', nm, 'store centre', (pos - off).round(1), 'surface', round(top_surf, 1))
+    # ---- objects + trees
+    S = Syms()
+    def store_obj(si, a_cont):
+        cen = si['racks']['cen']
+        lo = np.min([cen[k] + kind_ext[k][0] for k in KINDS], 0) - 0.5
+        hi = np.max([cen[k] + kind_ext[k][1] for k in KINDS], 0) + 0.5
+        hi[2] = max(hi[2], si['top'] + 0.5)
+        def e(a, si=si):
+            i = si['i']
+            a.emit(b'\xF0\x00\x0F\xB6\x05'); a.abs32('KIND', i)
+            a.emit(b'\xFF\x34\x85'); a.abs32('JT%d' % i)
+            a.emit(b'\x68'); a.abs32('RESUME'); a.emit(b'\xC3')
+            R = si['racks']; LR = 'RACK%d' % i
+            for k in KINDS:
+                a.label('SK%d_%d' % (i, k))
+                la, lb, le = a.new('A'), a.new('B'), a.new('E')
+                a.node3([0, 32767, 0], [0, -int(math.floor(R['bottom'])), 0], la, lb); a.jmp(le)
+                a.label(la); a.c4(xuf(R['cen'][k]), (0, 0, 0), 'part_k%d' % k); a.call(LR); a.ret()
+                a.label(lb); a.call(LR); a.c4(xuf(R['cen'][k]), (0, 0, 0), 'part_k%d' % k); a.ret()
+                a.label(le); a.jmp('SKEND%d' % i)
+            a.label(LR)
+            si['tree'].run(a, to_bsp(R['faces'])); a.ret()
+            a.label('SKEND%d' % i)
+        return Obj('store' + si['nm'], lo, hi, e)
+
+    trees = {}
+    # wing panels
+    for sx in (1, -1):
+        tag = 'R' if sx > 0 else 'L'
+        lo, hi = bbox(AF[sx]); lo, hi = lo + APOS[sx], hi + APOS[sx]
+        ac = [rot(np.array([x, y, z]) - APOS[sx], 0, 0) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+        pts = []
+        for d_ in (-AIL_MAX, 0, AIL_MAX):
+            for p in ac: pts.append(rot(p, 0, d_) + APOS[sx])
+        alo, ahi = bbox(pts)
+        def ail_e(a, sx=sx, tag=tag):
+            a.label('A%sC4' % tag); a.c4(xuf(APOS[sx]), (0, 0, 0), 'part_a' + tag)
+        objs = [Obj('ail' + tag, alo - 0.3, ahi + 0.3, ail_e)]
+        for si in slot_info:
+            if si['side'] == sx: objs.append(store_obj(si, WS[sx]))
+        trees['w' + tag] = (WS[sx], order(WS[sx], WF[sx], objs))
+        for si in slot_info:
+            if si['side'] == sx: si['tree'] = MyTree(WS[sx], 0)       # base patched later
+    trees['aR'] = (AS[1], order(AS[1], AF[1], [])); trees['aL'] = (AS[-1], order(AS[-1], AF[-1], []))
+    trees['elev'] = (ESd[1], order(ESd[1], EFd[1], [])); trees['elevL'] = (ESd[-1], order(ESd[-1], EFd[-1], []))
+    trees['blades'] = (BS, order(BS, BF, []))
+    for k in KINDS: trees['k%d' % k] = (KS_[k], order(KS_[k], KF[k], []))
+    def wheel_obj(sp, w):
+        x, y, z, kind = w; r, hw = core.WHEELS[kind]; c_ = np.array([x, y, z], float)
+        def we(a, c_=c_, kind=kind): core.emit_spin_c4(a, xuf(c_), 'wheel_' + kind)
+        return Obj('wheel', c_ - [hw + 0.3, r + 0.3, r + 0.3], c_ + [hw + 0.3, r + 0.3, r + 0.3], we)
+    core.WHEELS.clear(); core.WHEELS.update({'main': (4, 1), 'tail': (2, 1)})
+    for sx in (1, -1):
+        tag = 'R' if sx > 0 else 'L'
+        trees['g' + tag] = (GS[sx], order(GS[sx], GF[sx], [wheel_obj(GS[sx], w) for w in GW[sx]]))
+    trees['gT'] = (TS, order(TS, TF, [wheel_obj(TS, w) for w in TW]))
+
+    # main objects
+    mobj = []
+    hub = np.array(HUB, float)
+    def prop_e(a):
+        def blades_b():
+            a.label('PROPC4'); a.c4(xuf(hub), (0, 0, 0), 'part_blades')
+        def disc_b():
+            labs = [a.new('F') for _ in (0, 1)]
+            a.emit(struct.pack('<BBH', 0x40, 0, 2))
+            for L in labs: a.rel16(L, -2)
+            L_next = a.new('N')
+            for L, fr in zip(labs, (0, 1)):
+                a.label(L)
+                for f in to_bsp(prop_faces[fr]): MAINT.face(a, f)
+                a.emit(b'\x48\x00'); a.rel16(L_next)
+            a.label(L_next)
+        flag_cond(a, 'P_MODE', 1, blades_b, disc_b)
+    mobj.append(Obj('prop', hub - [PROP_R + 1, 2, PROP_R + 1], hub + [PROP_R + 1, 2, PROP_R + 1], prop_e))
+    SAR1 = b'\x66\xD1\xF8'; NEG = b'\x66\xF7\xD8'
+    for sx, tag, pos, gsp, gtr in ((1, 'R', np.array(MAIN_PIVOT, float), GS[1], 'gR'), (-1, 'L', np.array(MAIN_PIVOT, float) * [-1, 1, 1], GS[-1], 'gR'),
+                                   (0, 'T', np.array(TAIL_ATT, float), TS, 'gT')):
+        lo, hi = bbox(GF[1] if sx else TF)
+        def g_e(a, pos=pos, gtr=gtr):
+            a.cond('GEARDOWN', 'RESUME', lambda: a.patch_c4('GEARPOS', 0x0A, SAR1 + NEG, 'RESUME',
+                                                             lambda: a.c4(xuf(pos), (0, 0, 0), 'part_' + gtr)))
+        mobj.append(Obj('gear' + tag, lo + pos - 0.5, hi + pos + 0.5, g_e))
+    for sx in (1, -1):
+        tag = 'R' if sx > 0 else 'L'
+        loc = [np.array(v) for v in WS[sx].V]
+        for si in slot_info:
+            if si['side'] == sx:
+                for k in KINDS: loc += [si['racks']['cen'][k] + kind_ext[k][0], si['racks']['cen'][k] + kind_ext[k][1]]
+        pts = []
+        wl = [np.array(v) for v in WS[sx].V]
+        # sort box = unfolded wing only: a box swept over the fold overlaps the fuselage and the painter
+        # tree then put a wing on the wrong side of the body in flight (folded = parked, order less critical)
+        for p in loc: pts.append(p + HP[sx])
+        lo, hi = bbox(pts)
+        def w_e(a, sx=sx, tag=tag):
+            a.label('W%sC4' % tag); a.c4(xuf(HP[sx]), (0, 0, 0), 'part_w' + tag)
+        mobj.append(Obj('wing' + tag, lo - 0.3, hi + 0.3, w_e))
+        print('wing', tag, 'box', lo.round(1), hi.round(1))
+    for sx, lab, part in ((1, 'ELC4', 'part_elev'), (-1, 'ELC4L', 'part_elevL')):
+        lo, hi = bbox(EFd[sx]); pts = []
+        for d_ in (-ELEV_UP, 0, ELEV_DN):
+            for x in (lo[0], hi[0]):
+                for y in (lo[1], hi[1]):
+                    for z in (lo[2], hi[2]): pts.append(rot((x, y, z), 0, d_) + EPOS)
+        elo, ehi = bbox(pts)
+        def el_e(a, lab=lab, part=part):
+            a.label(lab); a.c4(xuf(EPOS), (0, 0, 0), part)
+        mobj.append(Obj('elev' + lab, elo - 0.3, ehi + 0.3, el_e))
+    for si in slot_info:
+        if si['side'] == 0: mobj.append(store_obj(si, main)); si['tree'] = None
+    main_tree = order(main, body, mobj)
+    return locals()
+
+
+def assemble_all(L, src, out, pic_name, grow=0x5000):
+    Ctx.pic_name = pic_name
+    d = bytearray(open(src, 'rb').read())
+    d = bytearray(grow_vas(d, grow))
+    pe, opt, secs = pe_sections(d)
+    code = next(s for s in secs if s['name'] == 'CODE'); nxt = min(s['va'] for s in secs if s['va'] > code['va'])
+    c = bytearray(d[code['ro']:code['ro'] + code['vs']])
+    H, _ = hdr.parse(src)
+    d0, _, secs0, code0, c0 = sload(src)
+    th = {v: k for k, v in thunks(d0, secs0, code0, c0).items()}
+    R0, TR0 = H['r0'], H['trailer']
+    R1 = bytes(c).find(bytes([1, 2, 3, 2, 1, 2, 3, 2, 1]), TR0); assert R1 > 0
+    VARS = {'GEARDOWN': th['_PLgearDown'], 'GEARPOS': th['_PLgearPos'], 'RESUME': th['do_start_interp'],
+            'HOOK': th['_PLhook'], 'LFLAP': th['_PLleftFlap'], 'RFLAP': th['_PLrightFlap'], 'RUDDER': th['_PLrudder']}
+    main = L['main']; trees = L['trees']; N0 = len(main.V)
+    L1 = ['wR', 'wL', 'elev', 'elevL', 'blades', 'gR', 'gT']
+    L2 = ['aR', 'aL', 'k1', 'k2', 'k3', 'k4']
+    PB = N0; QB = PB + max(len(trees[k][0].V) for k in L1)
+    WBASE = QB + max(len(trees[k][0].V) for k in L2 + ['gR', 'gL', 'gT'] if k in L2)
+    base = {k: PB for k in L1}; base.update({k: QB for k in L2})
+    # wheels: nested in the gear parts -> after the gear buffers
+    WBASE = PB + max(len(trees[k][0].V) for k in ('gR', 'gT'))
+    WV = {k: core.wheel_verts(*v) for k, v in core.WHEELS.items()}
+    top = max(QB + max(len(trees[k][0].V) for k in L2), WBASE + max(len(v) for v in WV.values()))
+    print('slots: main', N0, 'L1 at', PB, 'L2 at', QB, 'wheels at', WBASE, 'top', top)
+    assert top <= 880
+    for si in L['slot_info']:
+        if si['side']: si['tree'].base = PB
+    MAINT = MyTree(main, 0)
+    L['prop_e'].__globals__['MAINT'] = MAINT
+    for si in L['slot_info']:
+        if si['side'] == 0: si['tree'] = MAINT
+    S = Syms(); usrc = update_src(S)
+    allP = [np.array(v) for v in main.V]
+    for t in np.linspace(0, 1, 3):
+        for sx in (1, -1):
+            for v in trees['wR' if sx > 0 else 'wL'][0].V: allP.append(rot(v, sx * FOLD_HDG * t, FOLD_PITCH * t) + L['HP'][sx])
+    allP = np.array(allP)
+    ext = np.abs(allP).max(0)
+    EXT = (int(ext[0] * 2.3) + 4, int(ext[2] * 2.3) + 4, int(ext[1] * 2.3) + 4)
+    part_hdr = core.PART_HDR_PREFIX + struct.pack('<3H', *EXT)
+
+    def assemble(delta):
+        a = Asm(R0)
+        for k, v in VARS.items(): a.ext[k] = v + delta
+        emit_buffer(a, main, 0, tree_faces(L['main_tree']) + [f for fr in (0, 1) for f in to_bsp(L['prop_faces'][fr])])
+        a.emit(b'\x38'); a.rel16('AFTER_TRL')
+        a.label('TRL'); a.emit(bytes(c[TR0:TR0 + 18]))
+        a.label('RET1E'); a.emit(b'\x1e\x1e')
+        a.label('AFTER_TRL')
+        enc, fix = x86_blob(usrc, S)
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(enc)
+        for k, nm, add in fix: a.abs.append((st + k, nm, add))
+        Lc = a.new('U'); a.f0_resume(Lc, 'RESUME'); a.label(Lc)
+        MAINT.emit(a, L['main_tree'])
+        a.ret()
+        for k in L1 + L2:
+            sp, t = trees[k]
+            a.emit(part_hdr); a.label('part_' + k)
+            emit_buffer(a, sp, base[k], tree_faces(t))
+            MyTree(sp, base[k]).emit(a, t)
+            a.ret()
+        for k, wv in WV.items():
+            a.emit(part_hdr); a.label('wheel_' + k)
+            a.emit(struct.pack('<BBHH', 0x82, 0, len(wv), WBASE * 8))
+            for v in wv: a.emit(struct.pack('<hhh', *v))
+            a.emit(core.wheel_faces(wv, WBASE, core.HUB_UV[k]))
+            a.ret()
+        while a.here() % 4: a.emit(b'\x00')
+        for i in range(len(SLOTS)):
+            a.label('JT%d' % i); a.abs32('SKEND%d' % i)
+            for k in KINDS: a.abs32('SK%d_%d' % (i, k))
+        a.label('SPIN_TBL'); a.emit(bytes(32 * 8))
+        a.label('PTBL'); a.emit(bytes(32 * 16))
+        a.label('FTBL'); a.emit(bytes(16 * 8))
+        a.label('ATBL'); a.emit(bytes(32 * 8))
+        a.label('KIND'); a.emit(bytes(8))
+        a.label('P_MODE'); a.emit(bytes(4))
+        a.label('FOLDP'); a.emit(bytes(4))
+        ob, rel = a.link(); labels.update(a.labels)
+        return ob, rel
+
+    labels = {}
+    blob, _ = assemble(0)
+    delta = len(blob) - (R1 - R0)
+    blob, relocs = assemble(delta)
+    nc = bytearray(c[:R0] + blob + c[R1:])
+    assert nc[R1 + delta:R1 + delta + 9] == bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
+    T = labels['TRL']
+    p = H['f2']; struct.pack_into('<h', nc, p, T - (p + 2))
+    tgt = H['e2'] if H['e2'] is not None else R0
+    for p in H['c8']: struct.pack_into('<h', nc, p, tgt - (p + 2))
+    if H['a6']: struct.pack_into('<h', nc, H['a6'], labels['RET1E'] - (H['a6'] + 2))
+    nm = pic_name.encode(); nc[H['e2'] + 2:H['e2'] + 16] = nm + b'\0' * (14 - len(nm))
+    R = int(np.ceil(1.15 * np.linalg.norm(allP, axis=1).max()))
+    struct.pack_into('<H', nc, 4, R)
+    struct.pack_into('<3H', nc, 8, *EXT)
+    p78 = nc.find(b'\x78\x00', 0x20, 0x30)
+    if p78 >= 0: struct.pack_into('<3h', nc, p78 + 4, R, R, R)
+    bb = [int(np.floor(allP[:, 0].min())), int(np.ceil(allP[:, 0].max())), YMIN, int(np.ceil(allP[:, 2].max())),
+          int(np.floor(allP[:, 1].min())), int(np.ceil(allP[:, 1].max()))]
+    struct.pack_into('<i', nc, T, R << 8); struct.pack_into('<6h', nc, T + 4, *bb)
+    room = nxt - code['va']
+    print(f'block {R1 - R0} -> {len(blob)} ({delta:+d}); CODE {len(nc)} / room {room}; radius {R} EXT {EXT} bbox {bb}; cycles {STATS.get("cycles", 0)}')
+    assert len(nc) <= room, 'CODE does not fit'
+    if len(nc) > 0x7F00: print('WARNING: CODE over 32 KB')
+    outb = rebuild2(d, pe, secs, code, nc, delta, relocs, R0, R1)
+    assert len(outb) < 65536, len(outb)
+    open(out, 'wb').write(outb)
+    print(out, len(outb), 'bytes; crash-fix triangulated faces (both passes):', STATS['split'], 'unresolved cycle elements', STATS.get('cycles', 0))
+    return labels
+
+
+def rebuild2(d, pe, secs, code, nc, delta, new_relocs, R0, R1):
+    """f14_glb.rebuild, but relocations pointing into the replaced region (unreachable donor LOD code) are
+    dropped instead of fatal."""
+    rel = next(s for s in secs if s['name'] == '.reloc')
+    rdir = pe + 24 + 96 + 8 * 5; rva, rsz = struct.unpack_from('<II', d, rdir)
+    ents, p = [], rel['ro'] + (rva - rel['va'])
+    while p < rel['ro'] + (rva - rel['va']) + rsz:
+        page, sz = struct.unpack_from('<II', d, p)
+        if sz < 8: break
+        for k in range((sz - 8) // 2):
+            e = struct.unpack_from('<H', d, p + 8 + 2 * k)[0]
+            if e >> 12: ents.append(page + (e & 0xFFF))
+        p += sz
+    cva = code['va']; out_r = []
+    for r in ents:
+        off = r - cva
+        if not 0 <= off < code['vs']: out_r.append(r); continue
+        if R0 <= off < R1: continue
+        if off >= R1: off += delta
+        val = struct.unpack_from('<I', nc, off)[0] - cva
+        if R0 <= val < R1: continue
+        if R1 <= val < code['vs']: struct.pack_into('<I', nc, off, val + delta + cva)
+        out_r.append(off + cva)
+    out_r += [o + cva for o in new_relocs]
+    tbl = bytearray(); pages = {}
+    for r in sorted(out_r): pages.setdefault(r & ~0xFFF, []).append((3 << 12) | (r & 0xFFF))
+    for pg, es in sorted(pages.items()):
+        if len(es) % 2: es.append(0)
+        tbl += struct.pack('<II', pg, 8 + 2 * len(es)) + b''.join(struct.pack('<H', e) for e in es)
+    rel_rs = max(rel['rs'], (len(tbl) + 0x1FF) // 0x200 * 0x200); rgrow = rel_rs - rel['rs']
+    falign = struct.unpack_from('<I', d, pe + 24 + 36)[0]
+    new_rs = (len(nc) + falign - 1) // falign * falign
+    shift = new_rs - code['rs']
+    out = bytearray(d[:code['ro']]) + nc + b'\x00' * (new_rs - len(nc))
+    for s in sorted(secs, key=lambda s: s['ro']):
+        if s['ro'] > code['ro']:
+            out += d[s['ro']:s['ro'] + s['rs']]
+            if s is rel: out += b'\x00' * rgrow
+    out += d[max(s['ro'] + s['rs'] for s in secs):]
+    struct.pack_into('<I', out, code['hdr'] + 8, len(nc)); struct.pack_into('<I', out, code['hdr'] + 16, new_rs)
+    for s in secs:
+        if s['ro'] > code['ro']: struct.pack_into('<I', out, s['hdr'] + 20, s['ro'] + shift + (rgrow if s['ro'] > rel['ro'] else 0))
+    struct.pack_into('<I', out, rel['hdr'] + 16, rel_rs); struct.pack_into('<I', out, rel['hdr'] + 8, max(rel['vs'], rel_rs))
+    soc = struct.unpack_from('<I', out, pe + 24 + 4)[0]; struct.pack_into('<I', out, pe + 24 + 4, soc + shift)
+    rel_ro = rel['ro'] + shift + (rva - rel['va'])
+    out[rel_ro:rel_ro + rel_rs] = b'\x00' * rel_rs
+    out[rel_ro:rel_ro + len(tbl)] = tbl
+    struct.pack_into('<I', out, rdir + 4, len(tbl))
+    return bytes(out)
+
+
+def paint_hubs(pic_in, pic_out, hubs):
+    d = bytearray(open(pic_in, 'rb').read()); w, h = struct.unpack_from('<II', d, 2); ro = struct.unpack_from('<I', d, 0x22)[0]
+    px = np.zeros((h, w), np.uint8)
+    for y in range(h):
+        s0 = struct.unpack_from('<I', d, ro + 4 * y)[0]; px[h - 1 - y] = np.frombuffer(d[s0:s0 + w], np.uint8)
+    for (u0, v0, sz) in hubs:
+        c = sz / 2.0
+        for vv in range(sz):
+            for uu in range(sz):
+                dx, dy = uu + 0.5 - c, vv + 0.5 - c; r = math.hypot(dx, dy) / c
+                if r > 1.0: col = 255
+                elif r > 0.72: col = 160                     # tyre side wall
+                elif r > 0.64: col = 155                     # rim
+                else:
+                    col = 130                                # hub (white)
+                    a = math.atan2(dy, dx)
+                    for k in range(5):
+                        t = 2 * math.pi * k / 5
+                        if math.hypot(dx / c - 0.4 * math.cos(t), dy / c - 0.4 * math.sin(t)) < 0.11: col = 157
+                    if r < 0.16: col = 155
+                px[v0 + vv, u0 + uu] = col
+    for y in range(h):
+        s0 = struct.unpack_from('<I', d, ro + 4 * y)[0]; d[s0:s0 + w] = px[h - 1 - y].tobytes()
+    open(pic_out, 'wb').write(d)
+
+
+def main(src, pic, outdir, name):
+    os.makedirs(outdir, exist_ok=True)
+    core.HUB_UV = {'main': (224, 0, 32), 'tail': (162, 0, 16)}
+    L = build(src, pic, outdir, name)
+    pic_name = '_F6F.PIC'
+    labels = assemble_all(L, src, os.path.join(outdir, name + '.SH'), pic_name)
+    paint_hubs(pic, os.path.join(outdir, '_' + name + '.PIC'), [core.HUB_UV['main'], core.HUB_UV['tail']])
+    return L, labels
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:5])
