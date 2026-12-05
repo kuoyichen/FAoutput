@@ -20,3 +20,7 @@ The emulator (emu.py) runs the SH bytecode and its x86 (Unicorn) for a given sta
 - Stores from Kuoyi's new F6F.PT (PT_HP): hp3 x +-9 centre section MK-82 (body container), hp4 x +-29 outer wing MK-83 (hidden while folded); bombs are FA's own MK82.SH / MK83.SH (fa_weapons.load). Store node draws store OR rack per side (F6F_4 drew both twice).
 - Fin + rudder texels repainted navy (fin_navy).
 - Draw order: folded wings outside the tree (far wing, body, near wing; planes x = +-19), prop outside the tree (plane fwd 39), object-separating split planes preferred (no unresolved cycles).
+
+## F6F_6 (2026-12-06)
+- Kuoyi: F6F_4's fold direction was right; F6F_5's light panel was the FAR wing drawn over the fuselage (draw order), not a wrong rotation. Heading sign reverted (+hdg: fwd -> +x, FOLD_HDG 82); the fold wrapper draw order is kept.
+- Lowered hook = stowed hook turned HOOK_DEG 20 down about (fwd -50, up -4.5), cut 0.5 above the parked ground line so the tail wheel stays on the deck.

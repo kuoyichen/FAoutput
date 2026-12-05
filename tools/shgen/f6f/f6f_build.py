@@ -41,7 +41,7 @@ bsp.EPS = 0.35
 HX = 25                      # wing fold hinge |x|
 HINGE = (25, 4, 0)           # (x, fwd, up) of the right hinge (left mirrored)
 OVERLAP = 1                  # outer panel starts this far inboard (FA places C4 parts to whole units)
-FOLD_HDG = -82.0             # folded: span swung back 82 deg ...
+FOLD_HDG = 82.0              # folded: span swung back 82 deg ...
 FOLD_PITCH = -75.0           # ... and the chord turned 75 deg leading edge down (upper surface outboard)
 AIL = (38, 58)               # aileron span |x|
 AIL_HINGE = ((38, 1.1), (58, 3.5))   # (|x|, fwd) hinge line ends
@@ -81,6 +81,7 @@ def load_faces(path):
     d = open(path, 'rb').read(); pe, opt, secs = pe_sections(d)
     code = next(s for s in secs if s['name'] == 'CODE'); c = d[code['ro']:code['ro'] + code['vs']]
     M = Space('main'); out = dict(static=[], prop={0: [], 1: []}, gearc4=[], tailw=[])
+    hook0 = []
     for p, F_ in sorted(faces.items()):
         ctx = F_['ctx']
         rec, uv = rec_of(F_, c)
@@ -100,9 +101,37 @@ def load_faces(path):
             continue
         if len(ctx) == 2 and ctx[1].startswith('c4@'): out['gearc4'].append(f); continue
         var, imm = c0.split('='); imm = int(imm)
+        if var == 'hook' and imm == 1: continue              # lowered hook redrawn from the stowed one (hook_down)
+        if var == 'hook' and imm == 0: hook0.append(F_)
         if var == 'gearDown' and max(abs(P[0]) for P in F_['P']) <= 1: out['tailw'].append(f); continue
         rec.cond = (var, imm); out['static'].append(f)
+    out['static'] += hook_down(M, hook0, c)
     return M, out, c
+
+
+HOOK_HINGE = (-50.0, -4.5)   # (fwd, up) front end of the stowed hook (F6F_3)
+HOOK_DEG = 20.0              # Kuoyi 2026-12-06: lowered 20 deg (F6F_3 had ~50)
+
+
+def hook_down(M, hook0, c):
+    """lowered hook = the stowed hook faces turned HOOK_DEG down about the hinge, then cut 0.5 above the parked
+    ground line so the tail wheel, not the hook, stays on the deck"""
+    a = math.radians(HOOK_DEG); hf, hu = HOOK_HINGE; out = []
+    for F_ in hook0:
+        rec, uv = rec_of(F_, c, ('hook', 1))
+        P = []
+        for x, fw, up in F_['P']:
+            df, du = fw - hf, up - hu                     # aft = -fwd; turning the tip down
+            P.append((x, hf + df * math.cos(a) - du * math.sin(a), hu + df * math.sin(a) + du * math.cos(a)))
+        ids = [M.add(p, None, F_['col'] or 150, key=('hookdn', tuple(np.round(p, 3)))) for p in P]
+        if uv: rec.uv = dict(zip(ids, uv)); rec.fit(P, uv)
+        f = F(M, ids, rec)
+        # ground line in the body frame (parked pitch): up = (YMIN - fwd sn) / cs  ->  n . p >= d keeps the part above
+        n = np.array([0.0, sn, cs]); n /= np.linalg.norm(n); d = (YMIN + 0.5) / math.hypot(sn, cs)
+        keep, cut = clip(f, n, d)
+        if keep is not None: out.append(keep)
+        print('hook face', np.round(P, 1).tolist(), 'cut' if cut is not None else '')
+    return out
 
 
 # ------------------------------------------------------------------ partition: body / wing panels / ailerons / elevators
@@ -928,8 +957,8 @@ def rot(v, hdg, pitch):
     """FA C4 (SHCore rotateDeg, roll 0) on mesh coords (x, fwd, up)"""
     x, y, z = v; p = math.radians(-pitch); h = math.radians(hdg)
     up, fw = z * math.cos(p) - y * math.sin(p), z * math.sin(p) + y * math.cos(p)
-    # heading sign as seen in game (F6F_4: +82 swung the right wing tip FORWARD): fwd -> -x for +hdg
-    return np.array([x * math.cos(h) - fw * math.sin(h), x * math.sin(h) + fw * math.cos(h), up])
+    # FA C4 heading: +hdg turns fwd -> +x (F6F_4 fold direction confirmed right in game, 2026-12-06)
+    return np.array([x * math.cos(h) + fw * math.sin(h), -x * math.sin(h) + fw * math.cos(h), up])
 
 
 def xuf(p): return (int(round(p[0])), int(round(p[2])), int(round(p[1])))     # mesh -> C4 (x, up, fwd)
