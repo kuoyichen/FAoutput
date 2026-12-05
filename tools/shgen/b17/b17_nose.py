@@ -22,8 +22,13 @@ from b17_morph import walk
 SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 RING40 = [153, 17, 10, 6, 135, 169, 170, 152]      # fwd-40 ring, top then clockwise seen from the front (+x first)
 F0, F_TIP, U_TIP = 40, 64, 0
-TS = [0.3, 0.55, 0.75, 0.9]
-PW = 2.2
+# B17_11 (Kuoyi 2026-12-06: "the arc is wrong, overlay the drawing, the glazing line is the arc, more faces"):
+# side profile measured on his B-17 nose drawing (outer line of the Plexiglas cone, chin turret ignored),
+# scaled by the main wheel (fwd 4) and the cabin roof / keel (u 18 / -13): 9.26 px per unit in the 4x image.
+PROF_T = [(40, 11.6), (44.0, 11.0), (49.4, 9.7), (53.9, 8.4), (56.1, 7.7), (58.2, 6.7), (60.4, 5.4), (62.1, 3.9), (63.0, 2.6), (64, 0.5)]
+PROF_B = [(40, -13), (44.0, -11.2), (48.0, -10.0), (52.6, -8.7), (54.3, -7.4), (56.1, -6.3), (57.8, -5.2), (59.5, -3.9), (61.2, -2.8), (62.1, -1.8), (63.0, -0.5), (64, 0.5)]
+F_RINGS = [44, 48, 52, 55, 58, 60.5, 62.3]
+U_TIP = 0.5
 SLOT = 600
 OLIVE, GREY, GLASS = 0x69, 0x97, 0x8A
 GLASS_T = 2.0                    # no glazing (Kuoyi 2026-12-06: body colours); 0.5 = glazed front bands except the chin
@@ -58,13 +63,15 @@ def main():
     # new vertices
     NV = []                       # (x, f, u) ints
     rings = [[('old', i) for i in RING40]]
-    for t in TS:
-        s = (1 - t ** PW) ** (1 / PW); fk = F0 + t * (F_TIP - F0); uc = uc0 + t * (U_TIP - uc0)
+    hh0 = (max(v[1] for v in sec) - min(v[1] for v in sec)) / 2
+    for fk in F_RINGS:
+        T, B = float(np.interp(fk, *zip(*PROF_T))), float(np.interp(fk, *zip(*PROF_B)))
+        s = (T - B) / 2 / hh0; uc = (T + B) / 2 - (max(v[1] for v in sec) + min(v[1] for v in sec)) / 2 * s
         ring = []
         for (sx, su) in sec:
             NV.append((int(round(sx * s)), int(round(fk)), int(round(uc + su * s)))); ring.append(('new', len(NV) - 1))
         rings.append(ring)
-    NV.append((0, F_TIP, U_TIP)); tip = ('new', len(NV) - 1)
+    NV.append((0, F_TIP, int(round(U_TIP)))); tip = ('new', len(NV) - 1)
     assert len(set(NV)) == len(NV), NV
     pos = lambda v: V[v[1]] if v[0] == 'old' else NV[v[1]]
     slot = lambda v: v[1] if v[0] == 'old' else SLOT + v[1]
@@ -75,7 +82,7 @@ def main():
             faces.append((q, k, j))
     for j in range(8):
         faces.append(([rings[-1][j], rings[-1][(j + 1) % 8], tip], len(rings) - 1, j))
-    tband = [0.0] + TS
+    tband = [0.0] + [(f - F0) / (F_TIP - F0) for f in F_RINGS]
     out_faces = []
     for q, k, j in faces:
         P = np.array([pos(v) for v in q], float)
