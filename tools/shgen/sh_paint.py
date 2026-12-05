@@ -66,6 +66,8 @@ def run(c, start, eye):
                     if vis: out.append((P, col & 0xFF, nrm, bool(fl & 4)))
                 p = q
             elif op == 0xF6: p += 7
+            elif op in (0xD0, 0xE0) and c[p+1] == 0: p += 4          # 4-byte state ops (A47)
+            elif op == 0xE2 and c[p+1] == 0: p += 16                 # texture name
             elif op == 0x06 and c[p+1] == 0:
                 n = [h(p+2), h(p+6), h(p+10)]; d = [h(p+4), h(p+8), h(p+12)]; e = eye()
                 a, b = p+16+h(p+14), p+18+h(p+16)
@@ -85,7 +87,7 @@ def run(c, start, eye):
                 exe(a, tf, eye, depth+1); exe(b, tf, eye, depth+1); p += 10
             elif op == 0x12 and c[p+1] == 0:
                 exe(p+4+h(p+2), tf, eye, depth+1); p += 4
-            elif op == 0x40 and c[p+1] == 0: p = p+3+h(p+3)          # 動畫切換：取第 0 格
+            elif op == 0x40 and c[p+1] == 0: p = p+4+h(p+4)          # 動畫切換：取第 0 格（rel16 相對於自己的位址）
             elif op == 0x38: p = p+3+h(p+1)
             elif op == 0x48 and c[p+1] == 0: p = p+4+h(p+2)
             elif op == 0xC4 and c[p+1] == 0:
