@@ -6,7 +6,9 @@ const pt=P.parse(fs.readFileSync(process.argv[2],'latin1'));
 // 1G envelope (fps, ft): min flying speed ~200 km/h (185 fps) at SL; max 1,350 km/h (M1.09, 1,230 fps) at SL,
 // M2.0 (1,936 fps) at 36,000-45,000 ft; service ceiling 17,300 m (56,800 ft)
 const CEIL=56800;
-const LOW=[[0,185],[13000,225],[26000,300],[39000,430],[48000,600],[54000,800],[CEIL,1000]];
+// SU30MKM_27 (Kuoyi: settle onto the runway at ~170 kt): FA lift (0x47C980) = V / (Vs + min(Vs,146)) below that speed,
+// 0 below Vs, steady sink ~ 64 x (1 - lift) fps. Real stall 185 floats until ~110 kt; Vs 230 gives ~15 fps (3 deg glide) at 170 kt.
+const LOW=[[0,230],[13000,250],[26000,300],[39000,430],[48000,600],[54000,800],[CEIL,1000]];
 const HIGH=[[0,1230],[10000,1360],[20000,1560],[30000,1780],[36000,1936],[45000,1936],[50000,1850],[54000,1500],[CEIL,1000]];
 const lerp=(T,h)=>{ if(h<=T[0][0])return T[0][1]; for(let i=1;i<T.length;i++) if(h<=T[i][0]){const[a,va]=T[i-1],[b,vb]=T[i];return va+(vb-va)*(h-a)/(b-a);} return T[T.length-1][1]; };
 const HF={8:0.95,9:0.9,'-2':0.95,'-3':0.9,'-4':0.85};
