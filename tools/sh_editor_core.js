@@ -629,7 +629,103 @@ function parseModel(u8in) {
   // state.park 0..1: F-14 parked oversweep progress (f14_park_sweep.py), as polys opts.park
   M.place = state => { PARK.v = Math.max(0, Math.min(1, (state && state.park) || 0)); try { return placeParts(M, state); } finally { PARK.v = 0; } };
   M.place({ gear: true });
+  try { flowRepair(M); } catch (e) { M.warnings.push("flow check: " + e.message); }
   return M;
+}
+
+// ---- check against FA's own execution (tools/sh_flow.js) ----
+// The linear pass above knows the tricks of each generator by pattern. SHFlow runs the shape like FA.EXE (bytecode plus the x86
+// of every F0 block), so it sees whatever a new generator does. Its main-LOD faces are compared with ours, matched by record
+// offset and world corners:
+//   * a face FA draws that the pass missed is added (vertices of the 82 record FA used, placed by FA's part frames);
+//   * a face the pass resolved to other corners gets FA's corners;
+//   * a main-LOD face FA can never reach (all branches, all F0 exits) is dead bytes: hidden (kept in the file, not drawn).
+// The run is FA's view without an aircraft object (menu screens: default loadout); faces of loadout stores (SHFlow.view) get
+// f.store.type "flow", so pages that hide the SH's own stores hide them too. Skipped when the run is not clean.
+let FLOW = null;
+function flowLib() {
+  if (FLOW) return FLOW;
+  if (typeof self !== "undefined" && self.SHFlow) return (FLOW = self.SHFlow);
+  if (typeof globalThis !== "undefined" && globalThis.SHFlow) return (FLOW = globalThis.SHFlow);
+  return null;
+}
+const sameCorners = (A, B, tol = 0.75) => {
+  if (A.length !== B.length) return false;
+  for (let s = 0; s < A.length; s++) {
+    let ok = true;
+    for (let k = 0; k < A.length && ok; k++) { const a = A[k], b = B[(k + s) % B.length]; ok = Math.abs(a[0] - b[0]) <= tol && Math.abs(a[1] - b[1]) <= tol && Math.abs(a[2] - b[2]) <= tol; }
+    if (ok) return true;
+  }
+  return false;
+};
+function flowRepair(M) {
+  const F = flowLib(); if (!F) return;
+  const V = F.view(M.u8);
+  if (!V.clean || !V.faces.length) { M.flow = { skipped: true }; return; }
+  const live = F.reach(M.u8) || new Set();
+  const core0 = M.faces.filter(f => f.lod === 0 && !f.del), byO = new Map();
+  for (const f of core0) { const q = byO.get(f.o) || []; q.push(f); byO.set(f.o, q); }
+  const drawn = new Map(); for (const p of polysAt(M, { on: { _PLgearDown: 1 } })) drawn.set(p.face, p.pts);   // what the pages show now
+  const cornersOf = f => drawn.get(f) || f.refs.map(r => worldOf(M, r[0], r[1]));
+  const matched = new Set(), todo = [], wake = new Set();
+  const seenRun = R => {
+    const n = new Map(); for (const g of R.faces) n.set(g.o, (n.get(g.o) || 0) + 1);
+    for (const g of R.faces) {
+      if (g.pts.some(p => !p) || new Set(g.idx).size < g.idx.length) continue;   // any face type FA draws (core's scan whitelist is for stray bytes)
+      const cand = byO.get(g.o) || [];
+      const hit = cand.find(f => drawn.has(f) && !matched.has(f) && sameCorners(cornersOf(f), g.pts)) || cand.find(f => drawn.has(f) && sameCorners(cornersOf(f), g.pts));
+      if (hit) { matched.add(hit); continue; }
+      // our face, right corners, but our state logic hides it (part not placed, flap/store tag): FA draws it here
+      const quiet = cand.find(f => !drawn.has(f) && !f.store && sameCorners(cornersOf(f), g.pts));
+      if (quiet) { matched.add(quiet); wake.add(quiet); continue; }
+      if (todo.some(t => t.g.o === g.o && sameCorners(t.g.pts, g.pts))) continue;
+      const dc = cand.filter(f => drawn.has(f));
+      todo.push({ g, R, tag: g.tag, moved: dc.length === 1 && n.get(g.o) === 1 && !matched.has(dc[0]) ? dc[0] : null });
+    }
+  };
+  seenRun(V);
+  // sanity: when most of our faces do not match, the run went somewhere else (odd stock shapes): change nothing
+  if (V.faces.length > 20 && matched.size < V.faces.length * 0.25) { M.flow = { skipped: true, matched: matched.size }; return; }
+  const instKey = new Map(), bufKey = new Map();
+  const instOf = T => { const k = T.m.concat(T.t).map(x => Math.round(x * 1e4)).join(); let i = instKey.get(k); if (i == null) { i = M.insts.length; M.insts.push(T); M.instMeta.push(null); (M.instInfo = M.instInfo || [])[i] = { parent: 0, pos: T.t, flow: true }; instKey.set(k, i); } return i; };
+  const vidOf = (fb, k) => {
+    let b = bufKey.get(fb.o); if (b === undefined) { b = M.bufs.find(x => x.o === fb.o && x.n === fb.n && x.alias == null) || null; bufKey.set(fb.o, b); }
+    if (!b) {
+      const id = M.bufs.length; b = { id, o: fb.o, n: fb.n, slot: fb.slot, lod: 0, hooked: true, v0: M.verts.length, tf: 0, flow: true, base: I3(), placed: true };
+      M.bufs.push(b); bufKey.set(fb.o, b);
+      for (let i = 0; i < fb.n; i++) { const at = fb.o + 6 + 6 * i; M.verts.push({ id: M.verts.length, buf: id, local: i, at, p: [M.dv.getInt16(at, true), M.dv.getInt16(at + 2, true), M.dv.getInt16(at + 4, true)] }); }
+    }
+    return b.v0 + k;
+  };
+  let added = 0, fixed = 0, hidden = 0;
+  for (const t of todo) {
+    const { g, R } = t;
+    const refs = g.src.map(([bi, k]) => { const fb = R.bufs[bi]; return [vidOf(fb, k), instOf(R.insts[fb.inst].T)]; });
+    if (t.moved && !t.tag) { t.moved.refs = refs; t.moved.flowFixed = true; t.moved.flowVis = true; fixed++; continue; }
+    const Fc = readFace(M.c, M.dv, g.o, M.stop); if (!Fc) continue;
+    M.faces.push({ ...Fc, id: M.faces.length, refs, lod: 0, hooked: true, rec: Fc.o, del: false, flow: true, flowKey: g.key, store: t.tag ? { type: "flow" } : null });
+    added++;
+  }
+  for (const f of wake) f.flowVis = true;
+  if (live.size) for (const f of core0) if (!matched.has(f) && !f.flowFixed && !live.has(f.o)) { f.hidden = true; hidden++; }
+  M.flow = { added, fixed, hidden, woken: wake.size, matched: matched.size, fa: V.faces.length, stores: V.storeOffsets.size };
+  // pages with their own parser (gallery, PT/JT/NT editors) switch to this one when the check changed a real part of the shape;
+  // a few stray faces on a stock shape keep the old view (and the gallery's movable parts)
+  const changes = added + fixed + hidden + wake.size;
+  if (changes >= 16 || changes >= V.faces.length * 0.1) M.flowFix = true;
+  // faces taken from FA's run follow the state of a later polys() call through another run (cached per state)
+  const cache = new Map();
+  M.flowDrawn = (on, frame) => {
+    const k = JSON.stringify([on || {}, frame || 0]); if (cache.has(k)) return cache.get(k);
+    const v = {}; for (const [n, x] of Object.entries(on || {})) v[n] = typeof x === "boolean" ? +x : x;
+    if (!("_PLgearDown" in v)) v._PLgearDown = 0;
+    if (!("_PLgearPos" in v)) v._PLgearPos = v._PLgearDown ? 0 : 32767;
+    const R = F.run(M.u8, { vars: v, frame, obj: false }), set = new Set(), at = new Map();
+    for (const g of R.faces) { set.add(g.o); if (!g.pts.some(p => !p)) at.set(g.key, g.pts); }
+    set.at = at;   // corners of each placed record in this state, for the faces taken from FA's run
+    if (cache.size > 64) cache.delete(cache.keys().next().value);
+    cache.set(k, set); return set;
+  };
 }
 function defaultVars(M, gearDown) {
   const vars = {}, nm = Object.fromEntries(Object.entries(M.imp || {}).map(([n, a]) => [a, n]));
@@ -755,11 +851,19 @@ function polysAt(M, opts) {
   const flapShown = !!(opts.on && opts.on._PLleftFlap) && !(opts.on && opts.on._PLswingWing > 0) && !(opts.park > 0);
   const shown = opts.storeShown || (t => { const S0 = st.get(t.st); if (!S0) return true; return t.type === "pylon" ? S0.def !== 0 : S0.def === t.kind && S0.maxRank >= t.rank; });
   for (const f of M.faces) {
-    if (f.lod !== 0 || f.del || (f.store && (f.store.type === "fall" || !shown(f.store)))) continue;
+    if (f.lod !== 0 || f.del || f.hidden || (f.store && (f.store.type === "fall" || !shown(f.store)))) continue;
+    if (M.flowDrawn) {   // checked against FA's run: drawn in this state? (faces taken from the run: where the run put them)
+      const S = M.flowDrawn(opts.on, opts.abFrame); if (!S.has(f.o)) continue;
+      if (f.flow) { const q = S.at.get(f.flowKey); if (q) out.push({ pts: q.map(w => [w[0] * k, w[1] * k, w[2] * k]), uv: f.uv, col: f.col, face: f }); continue; }
+      if (f.flowVis) { out.push({ pts: f.refs.map(r => { const w = wpt(r); return [w[0] * k, w[1] * k, w[2] * k]; }), uv: f.uv, col: f.col, face: f }); continue; }
+    }
+    if (f.flow || f.flowVis) continue;
+    {
     if (f.ab && (!(opts.on && opts.on._PLafterBurner) || f.ab.frame !== (opts.abFrame || 0) % f.ab.frames)) continue;   // flame: AB on, one animation frame
     if (f.grp && !f.grp.placed) continue;
     if (f.flap && (f.flap === "down") !== flapShown) continue;   // F-14: deflected flap with flaps down + wing spread, else the full band strip
     if (!f.refs.every(r => r[1] || M.bufs[M.verts[r[0]].buf].placed)) continue;
+    }
     out.push({ pts: f.refs.map(r => { const w = wpt(r); return [w[0] * k, w[1] * k, w[2] * k]; }), uv: f.uv, col: f.col, face: f });
   }
   return out;
@@ -778,7 +882,7 @@ function legacyModel(M, opts = {}) {
 }
 // true for shapes built by our generators (stores / appended blocks such as the F-14N nose): viewers should draw these with SHCore
 // loadout stores, or faces moved behind F0 jumps (f22_camo / f22_stab): the pages' own parseSH misses those
-const needsCore = M => !!(M && M.faces.length && (M.stations && M.stations.size || M.faceJumps));
+const needsCore = M => !!(M && M.faces.length && (M.stations && M.stations.size || M.faceJumps || M.flowFix));
 
 const API = { parseModel, polys, varsFor, needsCore, legacyModel, buildFile, placeParts, worldOf, linOf, apply, applyLin, invLin, faNormal, parsePIC, palFromBytes, readFace, peInfo, findSig };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.SHCore = API;

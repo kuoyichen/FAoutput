@@ -65,6 +65,8 @@ dialog input[type=text],dialog input[type=password]{flex:1;width:auto}
 button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:var(--accent)}
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script src="sh_x86.js"></script>
+<script src="sh_flow.js"></script>
 <script src="sh_editor_core.js"></script>
 <script src="sh_crashfix.js"></script>
 <script src="fashion_i18n.js"></script>
@@ -306,6 +308,9 @@ function visibleFace(f){
   if (f.lod !== +$("lod").value || f.del) return false;
   if (f.store && !storeShown(f.store)) return false;
   if ($("allParts").checked) return true;
+  if (f.hidden) return false;   // dead bytes: FA never reaches this face record (sh_flow.js check)
+  // main LOD checked against FA's own run (sh_flow.js): drawn when FA draws that record in this gear state
+  if (f.lod === 0 && M.flowDrawn){ if (!M.flowDrawn({ _PLgearDown: $("gear").checked ? 1 : 0 }).has(f.o)) return false; if (f.flow || f.flowVis) return true; }
   return f.refs.every(r => r[1] || M.bufs[M.verts[r[0]].buf].placed);
 }
 function rebuild(keepView){
@@ -768,10 +773,13 @@ function updateInfo(){
 function swatch(i){ const p = gamePal || PAL_GRAY; $("fsw").style.background = `rgb(${p[3*i]},${p[3*i+1]},${p[3*i+2]})`; }
 function modelInfo(){
   if (!M){ $("modelInfo").textContent = ""; return; }
+  const fl = M.flow, flowTxt = !fl ? "" : fl.skipped ? L("\nFA check: not run (this shape uses code the checker does not follow)", "\nFA 核對：未執行（此模型用到核對器不支援的程式）")
+    : L(`\nFA check (sh_flow.js runs the shape like FA.EXE): ${fl.matched} faces agree, ${fl.added} added${fl.stores ? " (incl. stores)" : ""}, ${fl.fixed} corners fixed, ${fl.hidden} dead faces hidden`,
+        `\nFA 核對（sh_flow.js 照 FA.EXE 執行模型）：${fl.matched} 面一致，補上 ${fl.added} 面${fl.stores ? "（含外掛）" : ""}，修正頂點 ${fl.fixed} 面，隱藏 ${fl.hidden} 個死面`);
   const lodsTxt = M.lods.map(l => { const f = M.faces.filter(x => x.lod === l.id); return L(`LOD ${l.id}: ${f.length} faces (${f.filter(x => x.hooked).length} in added blocks)`, `LOD ${l.id}：${f.length} 面（附加區塊 ${f.filter(x => x.hooked).length}）`); }).join("\n");
   const cs = M.pe.code, nx = M.pe.secs.filter(s => s.va > cs.va).map(s => s.va), room = nx.length ? Math.min(...nx) - cs.va - cs.vs : 0;
-  $("modelInfo").textContent = L(`${cur.name}  ${M.u8.length} bytes, scale 1 unit = ${M.scale} ft\n${M.bufs.length} vertex groups, ${M.verts.length} stored points, ${M.f6.length} F6 normals\n${lodsTxt}\nAdded-block hooks: ${M.hooks.length}${M.insts.length > 1 ? `, ${M.insts.length - 1} C4 placements` : ""}${M.stations.size ? `\nLoadout stations: ${[...M.stations.keys()].sort((a, b) => a - b).join(", ")} (${[...M.stations.values()].reduce((n, x) => n + x.slots.length, 0)} store slots)` : ""}\nCODE ${hex(cs.vs)} bytes, ${room} free before next section\nTexture: ${M.texNames.join(", ") || "none"}${cur.pic ? ` (${cur.pic.w}x${cur.pic.h})` : " (not loaded)"}`,
-    `${cur.name}  ${M.u8.length} 位元組，比例 1 單位 = ${M.scale} 呎\n${M.bufs.length} 個頂點組，${M.verts.length} 個點，${M.f6.length} 個 F6 法向量\n${lodsTxt}\n附加區塊掛勾：${M.hooks.length}${M.insts.length > 1 ? `，C4 放置 ${M.insts.length - 1} 次` : ""}${M.stations.size ? `\n外掛掛點：${[...M.stations.keys()].sort((a, b) => a - b).join(", ")}（${[...M.stations.values()].reduce((n, x) => n + x.slots.length, 0)} 個外掛位置）` : ""}\nCODE ${hex(cs.vs)} 位元組，下一個區段前還有 ${room} 空間\n貼圖：${M.texNames.join(", ") || "無"}${cur.pic ? `（${cur.pic.w}x${cur.pic.h}）` : "（未載入）"}`);
+  $("modelInfo").textContent = L(`${cur.name}  ${M.u8.length} bytes, scale 1 unit = ${M.scale} ft\n${M.bufs.length} vertex groups, ${M.verts.length} stored points, ${M.f6.length} F6 normals\n${lodsTxt}\nAdded-block hooks: ${M.hooks.length}${M.insts.length > 1 ? `, ${M.insts.length - 1} C4 placements` : ""}${M.stations.size ? `\nLoadout stations: ${[...M.stations.keys()].sort((a, b) => a - b).join(", ")} (${[...M.stations.values()].reduce((n, x) => n + x.slots.length, 0)} store slots)` : ""}\nCODE ${hex(cs.vs)} bytes, ${room} free before next section\nTexture: ${M.texNames.join(", ") || "none"}${cur.pic ? ` (${cur.pic.w}x${cur.pic.h})` : " (not loaded)"}${flowTxt}`,
+    `${cur.name}  ${M.u8.length} 位元組，比例 1 單位 = ${M.scale} 呎\n${M.bufs.length} 個頂點組，${M.verts.length} 個點，${M.f6.length} 個 F6 法向量\n${lodsTxt}\n附加區塊掛勾：${M.hooks.length}${M.insts.length > 1 ? `，C4 放置 ${M.insts.length - 1} 次` : ""}${M.stations.size ? `\n外掛掛點：${[...M.stations.keys()].sort((a, b) => a - b).join(", ")}（${[...M.stations.values()].reduce((n, x) => n + x.slots.length, 0)} 個外掛位置）` : ""}\nCODE ${hex(cs.vs)} 位元組，下一個區段前還有 ${room} 空間\n貼圖：${M.texNames.join(", ") || "無"}${cur.pic ? `（${cur.pic.w}x${cur.pic.h}）` : "（未載入）"}${flowTxt}`);
 }
 
 // ---------- loading ----------
