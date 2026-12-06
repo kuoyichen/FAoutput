@@ -296,6 +296,16 @@ _K53R = {(6, 71, -1): (8, 71, -4), (6, 71, -9): (8, 71, -4), (6, 79, -6): (7, 79
 KUOYI53 = dict(_K53R)
 KUOYI53.update({(1 - k[0],) + k[1:]: (1 - v[0],) + v[1:] for k, v in _K53R.items()})
 KUOYI53[(-5, 72, -1)] = (-5, 72, -3)
+# F35A_55 (Kuoyi's next hand edit on _54): chin side (8, 58, -12) in to x 5 (mirrored), left tip ring (-3, 87, -5) in
+_K55 = {(8, 58, -12): (5, 58, -12), (-7, 58, -12): (-4, 58, -12), (-3, 87, -5): (-2, 87, -5)}
+KUOYI53.update(_K55)
+NOSE_FLAT = True
+
+
+def _area(P):
+    import numpy as np
+    P = [np.array(q, float) for q in P]
+    return float(np.linalg.norm(sum(np.cross(P[i], P[(i + 1) % len(P)]) for i in range(len(P))))) / 2
 
 
 # F35A_51 / F35C_7 (Kuoyi 2026-12-06, with photos: "the F-35 nose has a clear line along each side, like F22.SH's
@@ -599,6 +609,11 @@ def face_hook0(F):
         import f35_nose
         if f35_nose.dropped(F): return None
     if col == 0 or not F['nrm']: return F
+    # F35A_56 (Kuoyi on _55: "strange texture on the right of the nose"): the Yak nose-side texture is stretched by
+    # the chine moves; the nose ahead of the intakes (a corner at fwd >= 66, nothing above the windscreen base) is
+    # plain lit colour 155 with flat shading, so the chine shows as a crisp edge
+    if NOSE_FLAT and A48 and col in (153, 155) and max(fs) >= 66 and max(us) <= 2:
+        return dict(F, fl=(F['fl'] & 0x600) | 0x61, col=(F['col'] & ~0xFF) | 155, uv=None)
     nx, nu, nf = F['nrm']
     if max(fs) <= -40 and all(u == -6 for u in us) and min(abs(x) for x in xs) >= 12 and nu > 0.9 * 32767:
         return dict(F, fl=(F['fl'] | 4) & ~0x100, uv=[tex_uv(x, f) for x, f, u in P])
@@ -1393,6 +1408,10 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         # 0.5 (was 1.5) the tree no longer draws it over the right forebody (checker view 25: 207 -> 0 px)
         if A48 and 'F35_EPS' not in os.environ: FO.bsp.EPS = ORDER_EPS
         FO.EXTRA_FACES = [(pts, col, 0x661, hint) for pts, col, hint in [([APEX49.get(q, q) if A48 else q for q in P_], c_, h_) for P_, c_, h_ in HOLES24] + (HOLES48 if A48 else [])]
+        if A48:                                     # F35A_56: the hole fills follow Kuoyi's nose moves too
+            FO.EXTRA_FACES = [(e[0] if not isinstance(e[0], list) else [KUOYI53.get(q, q) for q in e[0]],) + tuple(e[1:])
+                              for e in FO.EXTRA_FACES]
+            FO.EXTRA_FACES = [e for e in FO.EXTRA_FACES if not isinstance(e[0], list) or _area(e[0]) > 0.5]  # HOLES48 sliver
         if A48 and CHINE:                           # F35A_51: chined nose (f35_nose.py), own Gouraud normals
             import f35_nose
             FO.EXTRA_FACES = [(e[0] if not isinstance(e[0], list) else [NOSE61.get(q, q) for q in e[0]],) + tuple(e[1:])
