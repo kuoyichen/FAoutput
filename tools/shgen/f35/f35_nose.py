@@ -12,6 +12,7 @@ upper (top + upper flank) and lower (lower flank + bottom); a chine corner gets 
 slot), so FA shades the chine as a crisp line while each side stays smooth.
 Coordinates (x, fwd, up), final (after f35a.NOSE61).  The model's centre line is x 0.5 (left side 1 inboard).
 """
+import os
 import numpy as np
 
 # ring behind the new nose, right side top -> bottom, then the left side bottom -> top (existing points)
@@ -23,7 +24,7 @@ MR = {'top': (2, MID, -2), 'ch': (4, MID, -4), 'lo': (3, MID, -7), 'bot': (1, MI
 ML = {k: (1 - v[0],) + v[1:] for k, v in MR.items()}
 TIP_R, TIP_L = (1, 95, -6), (0, 95, -6)
 COL = 155
-FL = 0x663                          # u16 index, byte plane point, normal, lit, Gouraud, colour
+FL = int(os.environ.get('F35_NOSE_FL', '663'), 16)   # 0x663: u16 index, byte plane point, normal, lit, Gouraud, colour
 
 
 def dropped(F):

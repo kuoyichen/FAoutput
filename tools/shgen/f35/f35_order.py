@@ -26,6 +26,8 @@ SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 PACK = True                     # F35A_34: lay the new tree into the old tree's dead bytes (pack_holes)
 NMAIN = 316
 FREE_SLOTS = list(range(684, 800)) + list(range(832, 900)) + list(range(316, 460))   # 368..387 = the old flap parts (hooked)
+if os.environ.get('F35_LOWSLOTS'):   # test: keep every new vertex below 788
+    FREE_SLOTS = list(range(684, 788)) + list(range(316, 368)) + list(range(388, 460))
 GEAR_LEGS = [(0x33D3, 0x3420), (0x3420, 0x3470), (0x3470, 0x34CC)]       # [start, old join) per leg
 GEAR_END = 0x34CC
 FLAP_UNITS = [(0x35CA, 0x35F2), (0x386B, 0x3893), (0x39C7, 0x39EF), (0x3B26, 0x3B4E)]
@@ -387,6 +389,8 @@ def add_order(d, boxes, code_of, log=print, extra=()):
             for j in range(len(P)): n += np.cross(P[j], P[(j + 1) % len(P)])
             n /= np.linalg.norm(n)
             if np.dot(n, hint) < 0: n = -n; pts = pts[::-1]; g6 = g6[::-1] if g6 else g6
+            if g6 and not os.environ.get('F35_OLDWIND'):   # F35A_52: FA fills only corners whose sum P x P points INWARD
+                pts = pts[::-1]; g6 = g6[::-1]                # (A51/C7 nose was wound the other way: drawn as bare edges)
             idx = [at_p.get(tuple(q), 5000 + 10 * k + j) if not g6 else 5000 + 10 * k + j for j, q in enumerate(pts)]
             if g6:
                 for i, r6 in zip(idx, g6): f6[i] = r6
