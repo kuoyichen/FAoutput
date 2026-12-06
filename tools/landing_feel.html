@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landing feel in PT</title>
+<meta name="description" content="FAshion release #23: why FA aircraft float down to a crawl before touching down, how the 1G envelope minimum and PLANE[31]/[32] decide the touchdown speed and the HUD flight-path sink, and a two-class rule (fast jets / slow planes) with an in-browser PT converter.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px;border:0;font:inherit;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn[disabled]{opacity:.4;cursor:default;filter:none}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+pre{font:13px/1.5 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.rule h3{margin-top:0}
+.rule .big{font-size:26px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+svg{width:100%;height:auto;display:block}
+.form{display:grid;gap:12px}
+.form label{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.form input[type=number]{width:90px;background:#0b0f13;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+.form input[type=file]{color:var(--muted);max-width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+.seg input{accent-color:var(--accent)}
+#out{margin-top:10px}
+#err{color:var(--bad)}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+</style>
+<script src="fashion_i18n.js"></script>
+<script src="pt_core.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb">Landing feel</span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #23</span><span data-lang="zh">發布 #23</span></div>
+  <h1 data-lang="en">Landing feel: <b>touch down like a jet</b></h1>
+  <h1 data-lang="zh">降落感：<b>像真的噴射機一樣落地</b></h1>
+  <p class="lead" data-lang="en">Give a FA jet its real stall speed and it floats down the runway, nose level, until it is crawling at about 100 knots. The F-104 is the one stock jet that lands with a real sense of speed. This page explains which PT numbers decide when your aircraft touches down and when the HUD flight-path marker starts to sink, and gives a simple rule for fast jets and for slow planes, with a converter that applies it to your own PT file.</p>
+  <p class="lead" data-lang="zh">把 FA 噴射機的失速速度設成真實值後，它會在跑道上方一路飄，機頭水平，直到慢到大約 100 節才落地。原版裡只有 F-104 降落時有真實的速度感。這一頁說明 PT 裡哪些數字決定飛機什麼時候接地、HUD 的飛行路徑標記什麼時候開始往下沉，並整理出高速機和低速機各自的規則，還附一個可以直接套用到你自己 PT 檔的轉換工具。</p>
+  <div class="dl">
+    <a class="btn" href="#convert"><span data-lang="en">Convert a PT file</span><span data-lang="zh">轉換 PT 檔</span></a>
+    <a class="btn ghost" href="#rule"><span data-lang="en">The rule</span><span data-lang="zh">規則</span></a>
+  </div>
+
+  <h2 data-lang="en">The problem</h2><h2 data-lang="zh">問題</h2>
+  <p data-lang="en">The Su-30MKM was given its real performance: stall 185 fps (110 kt) at sea level. In the game it would not come down. On approach the nose stayed level, the HUD marker sat on the horizon, and the jet only settled onto the runway at around 100 kt. Raising the stall speed alone did not help either: at 270 fps it still floated, because of a separate bug (below). Meanwhile the stock F-104, with a 290 fps (172 kt) stall, lands fast and you can see the flight path sink below the nose from about 200 kt.</p>
+  <p data-lang="zh">Su-30MKM 改成真實性能後，海平面失速是 185 fps（110 節）。在遊戲裡它就是降不下來：進場時機頭一直水平，HUD 標記停在地平線上，要慢到大約 100 節才貼上跑道。只把失速速度拉高也沒用：改成 270 fps 還是一樣飄，因為另外有一個錯誤（見下面）。而原版 F-104 的失速是 290 fps（172 節），降落很快，大約從 200 節開始就看得到飛行路徑沉到機頭下方。</p>
+
+  <h2 data-lang="en">What FA.EXE actually does</h2><h2 data-lang="zh">FA.EXE 實際怎麼算</h2>
+  <p data-lang="en">PT envelope speeds are in <b>feet per second</b> (1 kt = 1.688 fps). Three pieces of the flight model decide the landing:</p>
+  <p data-lang="zh">PT 包線的速度單位是<b>每秒英尺（fps）</b>（1 節 = 1.688 fps）。降落由飛行模型裡的三個部分決定：</p>
+  <div class="two">
+    <div class="card" data-lang="en"><h3>1. Lift fades, then hits zero (0x47C980)</h3>
+      <p>Lift is full above <b>Vs + min(Vs, 146)</b> fps. Below that it shrinks in proportion to speed, but never under 62%. Below <b>Vs0</b>, the 1G envelope's lowest speed at 0 ft, lift is zero. The aircraft sinks only about 64 × (1 − lift) fps, so <b>it touches down at Vs0, not before</b>. A low Vs0 means a long float.</p></div>
+    <div class="card" data-lang="zh"><h3>1. 升力先變小，最後歸零（0x47C980）</h3>
+      <p>速度高於 <b>Vs + min(Vs, 146)</b> fps 時升力是滿的。低於這個值時，升力隨速度等比例變小，但最少保留 62%。低於 <b>Vs0</b>（1G 包線在 0 ft 的最低速）時升力是零。飛機下沉率只有大約 64 × (1 − 升力) fps，所以<b>它會在 Vs0 接地，不會更早</b>。Vs0 越低，飄得越久。</p></div>
+    <div class="card" data-lang="en"><h3>2. The HUD sink (0x476DAF)</h3>
+      <p>When speed is less than <b>PLANE[31]</b> fps above the 1G stall speed, the flight path is pulled below the nose, by up to <b>PLANE[32]</b> degrees at the stall. That is the little HUD circle slowly dropping on a Tomcat approach. PLANE[31] is a margin above the stall, not a point on the envelope.</p></div>
+    <div class="card" data-lang="zh"><h3>2. HUD 下沉（0x476DAF）</h3>
+      <p>當速度比 1G 失速速度高不到 <b>PLANE[31]</b> fps 時，飛行路徑會被拉到機頭下方，在失速時最多 <b>PLANE[32]</b> 度。這就是 Tomcat 進場時 HUD 小圓點慢慢往下掉的效果。PLANE[31] 是失速以上的一段餘量，不是包線上的點。</p></div>
+  </div>
+  <div class="card" style="margin-top:14px" data-lang="en"><h3 style="margin-top:0">3. The envelope index must match PLANE[2] (0x49D200)</h3>
+    <p style="margin-bottom:0">FA finds a G block by <b>(G − PLANE[2]) × 128 bytes</b> from the first block, and never reads the block's own G number. If PLANE[2] (gMin) says −3 but the blocks start at −4, every lookup is one block off and "1G" reads the 0G block. That is why the first Su-30MKM stall change had no effect. Keep <b>PLANE[2] and PLANE[3]</b> equal to the first and last envelope block.</p></div>
+  <div class="card" style="margin-top:14px" data-lang="zh"><h3 style="margin-top:0">3. 包線索引必須和 PLANE[2] 對齊（0x49D200）</h3>
+    <p style="margin-bottom:0">FA 找 G 區塊的方式是從第一個區塊往後 <b>(G − PLANE[2]) × 128 bytes</b>，區塊自己寫的 G 值完全不讀。如果 PLANE[2]（gMin）寫 −3，但區塊從 −4 開始，每次查表都會錯一格，「1G」會讀到 0G 區塊。這就是 Su-30MKM 第一次改失速速度沒效果的原因。<b>PLANE[2] 和 PLANE[3]</b> 一定要等於第一個和最後一個包線區塊。</p></div>
+
+  <figure style="margin:22px 0">
+    <svg viewBox="0 0 900 230" role="img" aria-label="Jet landing speed bands">
+      <rect x="0" y="0" width="900" height="230" rx="12" fill="#161c22" stroke="#26303a"/>
+      <!-- axis 80..280 kt -> x 60..860 -->
+      <line x1="60" y1="150" x2="860" y2="150" stroke="#8a96a4"/>
+      <g font-size="13" fill="#8a96a4" text-anchor="middle">
+        <text x="140" y="172">100</text><text x="340" y="172">150</text><text x="540" y="172">200</text><text x="740" y="172">250</text>
+      </g>
+      <text x="860" y="196" font-size="13" fill="#8a96a4" text-anchor="end" data-lang="en">speed (kt)</text>
+      <text x="860" y="196" font-size="13" fill="#8a96a4" text-anchor="end" data-lang="zh">速度（節）</text>
+      <!-- touchdown 170 -> 420 ; sink 220 -> 620 ; full lift 433 fps = 257 kt -> 768 -->
+      <rect x="60" y="70" width="360" height="60" fill="#ff6b6b22"/>
+      <rect x="420" y="70" width="200" height="60" fill="#ffb34733"/>
+      <rect x="620" y="70" width="148" height="60" fill="#6fd3ff22"/>
+      <rect x="768" y="70" width="92" height="60" fill="#5fd38a22"/>
+      <line x1="420" y1="56" x2="420" y2="150" stroke="#ff6b6b" stroke-width="2"/>
+      <line x1="620" y1="56" x2="620" y2="150" stroke="#ffb347" stroke-width="2"/>
+      <line x1="768" y1="56" x2="768" y2="150" stroke="#5fd38a" stroke-width="2"/>
+      <g font-size="13" fill="#e2e8ee">
+        <text x="420" y="48" text-anchor="middle" data-lang="en">touchdown 170 kt (Vs0 287 fps)</text>
+        <text x="420" y="48" text-anchor="middle" data-lang="zh">接地 170 節（Vs0 287 fps）</text>
+        <text x="620" y="30" text-anchor="middle" data-lang="en">HUD sink starts 220 kt (PLANE[31] 84)</text>
+        <text x="620" y="30" text-anchor="middle" data-lang="zh">HUD 開始下沉 220 節（PLANE[31] 84）</text>
+        <text x="790" y="48" text-anchor="middle" data-lang="en">full lift 257 kt</text>
+        <text x="790" y="48" text-anchor="middle" data-lang="zh">升力全滿 257 節</text>
+      </g>
+      <g font-size="12" fill="#c4ccd5" text-anchor="middle">
+        <text x="240" y="105" data-lang="en">on the ground</text><text x="240" y="105" data-lang="zh">已經在地上</text>
+        <text x="520" y="98" data-lang="en">path below the nose,</text><text x="520" y="98" data-lang="zh">路徑在機頭下方，</text>
+        <text x="520" y="116" data-lang="en">lift fading</text><text x="520" y="116" data-lang="zh">升力變小</text>
+        <text x="694" y="105" data-lang="en">lift fading</text><text x="694" y="105" data-lang="zh">升力變小</text>
+      </g>
+    </svg>
+    <figcaption class="muted" style="font-size:13px" data-lang="en">The fast-jet rule on the F-14. From 257 kt lift starts to fade, from 220 kt the HUD marker drops below the nose, and the wheels meet the runway at 170 kt.</figcaption>
+    <figcaption class="muted" style="font-size:13px" data-lang="zh">F-14 套用高速機規則後：從 257 節開始升力變小，220 節起 HUD 標記沉到機頭下方，170 節輪子接地。</figcaption>
+  </figure>
+
+  <h2 data-lang="en">Why the F-104 feels right</h2><h2 data-lang="zh">為什麼 F-104 感覺對</h2>
+  <div class="scroll"><table>
+    <tr><th data-lang="en">PT</th><th data-lang="zh">PT</th><th data-lang="en">1G min at 0 ft</th><th data-lang="zh">0 ft 的 1G 最低速</th><th>PLANE[31] / [32]</th><th data-lang="en">HUD sink from</th><th data-lang="zh">HUD 開始下沉</th><th data-lang="en">Touchdown</th><th data-lang="zh">接地</th></tr>
+    <tr><td><span data-lang="en">Stock F-104</span><span data-lang="zh">原版 F-104</span></td><td class="n ok">290 fps</td><td class="n">70 / 12</td><td class="n">≈ 213 kt</td><td class="n ok">≈ 172 kt</td></tr>
+    <tr><td><span data-lang="en">Stock F/A-18</span><span data-lang="zh">原版 F/A-18</span></td><td class="n bad">110 fps</td><td class="n">70 / 15</td><td class="n">≈ 107 kt</td><td class="n bad">≈ 65 kt</td></tr>
+    <tr><td><span data-lang="en">Su-30MKM, real stall</span><span data-lang="zh">Su-30MKM 真實失速</span></td><td class="n bad">185 fps</td><td class="n">153 / 15</td><td class="n">≈ 200 kt</td><td class="n bad">≈ 110 kt</td></tr>
+    <tr><td><span data-lang="en">Su-30MKM_28 (rule)</span><span data-lang="zh">Su-30MKM_28（規則）</span></td><td class="n ok">287 fps</td><td class="n">84 / 15</td><td class="n">220 kt</td><td class="n ok">170 kt</td></tr>
+  </table></div>
+  <p data-lang="en">The F-104's stall is high, so lift runs out at a high speed and the jet has to come down. Its PLANE[31] margin of 70 fps puts the HUD sink just above that. A low stall speed leaves only the HUD sink, and the jet floats.</p>
+  <p data-lang="zh">F-104 的失速速度高，升力在很高的速度就用完了，飛機不得不落地。PLANE[31] 的 70 fps 餘量讓 HUD 下沉剛好在那之前出現。失速速度太低時只剩 HUD 下沉，飛機就會一直飄。</p>
+
+  <div id="rule"></div><h2 data-lang="en">The rule: fast jets and slow planes</h2><h2 data-lang="zh">規則：高速機和低速機</h2>
+  <div class="two">
+    <div class="card rule">
+      <h3 data-lang="en">Fast jets</h3><h3 data-lang="zh">高速噴射機</h3>
+      <div class="big">287 fps · 84</div>
+      <p data-lang="en">Set the 1G minimum at 0 ft to <b>287 fps</b> (170 kt touchdown) and PLANE[31] to <b>371 − 287 = 84</b> (HUD sink from 220 kt). Keep PLANE[32] at 15. Any later altitude point that falls below is raised. Tested on Su-30MKM_28, F-14 and F/A-18.</p>
+      <p data-lang="zh">0 ft 的 1G 最低速設成 <b>287 fps</b>（170 節接地），PLANE[31] 設成 <b>371 − 287 = 84</b>（220 節開始下沉）。PLANE[32] 維持 15。後面高度的點如果比它低就往上補。在 Su-30MKM_28、F-14、F/A-18 上測過。</p>
+      <p class="muted" style="font-size:13px;margin-bottom:0" data-lang="en">Trade-off: real jets touch down around 130–150 kt, so this lands 20–40 kt fast on purpose. The catapult releases at 293 fps, just above the stall, so expect a small sink off the bow.</p>
+      <p class="muted" style="font-size:13px;margin-bottom:0" data-lang="zh">代價：真的噴射機大約 130~150 節接地，所以這裡故意快 20~40 節。彈射器在 293 fps 放手，只比失速高一點，離艦時會稍微往下掉。</p>
+    </div>
+    <div class="card rule">
+      <h3 data-lang="en">Slow planes (props, WWII)</h3><h3 data-lang="zh">低速機（螺旋槳、二戰機）</h3>
+      <div class="big">real Vs · 0.3 × Vs</div>
+      <p data-lang="en">Keep the <b>real</b> stall envelope and set PLANE[31] to <b>0.3 × Vs</b>, so the HUD sink starts at 1.3 × the stall speed. Tested on the F6F-5 Hellcat: Vs 145 fps (86 kt), PLANE[31] 44, sink from 112 kt.</p>
+      <p data-lang="zh">失速包線保持<b>真實值</b>，PLANE[31] 設成 <b>0.3 × Vs</b>，讓 HUD 從失速的 1.3 倍開始下沉。在 F6F-5 Hellcat 上測過：Vs 145 fps（86 節），PLANE[31] 44，112 節開始下沉。</p>
+      <p class="muted" style="font-size:13px;margin-bottom:0" data-lang="en">Why not 170 kt? The catapult caps speed at 293 fps. A propeller plane with a 287 fps stall leaves the deck right at the stall and cannot accelerate away.</p>
+      <p class="muted" style="font-size:13px;margin-bottom:0" data-lang="zh">為什麼不用 170 節？彈射器速度上限是 293 fps。失速 287 fps 的螺旋槳機一離艦就在失速邊緣，又加速不起來。</p>
+    </div>
+  </div>
+  <div class="note" data-lang="en">The 1.3 ratio is the same one the fast-jet rule uses: 220 / 170 ≈ 1.3.</div>
+  <div class="note" data-lang="zh">1.3 倍和高速機規則的比例一樣：220 / 170 ≈ 1.3。</div>
+
+  <div id="convert"></div><h2 data-lang="en">Convert your PT</h2><h2 data-lang="zh">轉換你的 PT</h2>
+  <div class="card">
+    <div class="form">
+      <label><span data-lang="en">PT file</span><span data-lang="zh">PT 檔</span> <input type="file" id="file" accept=".PT,.pt"></label>
+      <div class="seg">
+        <label><input type="radio" name="cls" value="jet" checked> <span data-lang="en">Fast jet</span><span data-lang="zh">高速噴射機</span></label>
+        <label><input type="radio" name="cls" value="slow"> <span data-lang="en">Slow plane</span><span data-lang="zh">低速機</span></label>
+      </div>
+      <div id="jetOpts" class="seg">
+        <label><span data-lang="en">Touchdown</span><span data-lang="zh">接地速度</span> <input type="number" id="td" value="170" min="60" max="300"> kt</label>
+        <label><span data-lang="en">HUD sink from</span><span data-lang="zh">HUD 開始下沉</span> <input type="number" id="sink" value="220" min="60" max="400"> kt</label>
+      </div>
+      <div id="slowOpts" class="seg" hidden>
+        <label><span data-lang="en">HUD sink from</span><span data-lang="zh">HUD 開始下沉</span> <input type="number" id="ratio" value="1.3" min="1.05" max="2" step="0.05"> × Vs</label>
+      </div>
+      <div><button class="btn" id="go" disabled><span data-lang="en">Convert and download</span><span data-lang="zh">轉換並下載</span></button></div>
+    </div>
+    <div id="err"></div>
+    <div id="out" class="scroll"></div>
+  </div>
+  <p class="muted" style="font-size:13px" data-lang="en">Everything runs in your browser; the file is not uploaded. The download keeps your file name, and every other value in the PT stays as it was. The same tool runs from the command line: <code>node tools/shgen/env_land_feel.cjs in.PT out.PT [tdKt sinkKt]</code> or <code>… slow [ratio]</code>.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">全部在你的瀏覽器裡執行，檔案不會上傳。下載的檔名和原本一樣，PT 裡其他數值都不動。同樣的工具也可以用命令列跑：<code>node tools/shgen/env_land_feel.cjs in.PT out.PT [接地節 下沉節]</code> 或 <code>… slow [倍數]</code>。</p>
+
+  <h2 data-lang="en">Install</h2><h2 data-lang="zh">安裝</h2>
+  <p data-lang="en">Back up the original PT, copy the converted one into the game folder under the same name, and fly a landing. Look for the HUD marker dropping below the nose as you slow through the sink speed. No FA.EXE change is needed. The full notes are in <a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_flight_model.MD">skill/FA_flight_model.MD</a> (section 10); the catapult side is on the <a href="catapult.html">catapult page</a>.</p>
+  <p data-lang="zh">先備份原本的 PT，把轉好的檔案用同樣的檔名放進遊戲目錄，然後飛一次降落。減速通過下沉速度時，應該會看到 HUD 標記沉到機頭下方。不需要改 FA.EXE。完整筆記在 <a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_flight_model.MD">skill/FA_flight_model.MD</a>（第 10 節），彈射的部分在<a href="catapult.html">彈射起飛頁</a>。</p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>) · Release #23, Dec 6, 2026. Keep a backup of your original PT files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）· 發布 #23，2026 年 12 月 6 日。請保留原本 PT 檔的備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁", "Landing feel": "降落感" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+(function () {
+  const KT = 1.68781, $ = id => document.getElementById(id), L = FAI18N.L;
+  let src = null, name = "OUT.PT";
+  const cls = () => document.querySelector("input[name=cls]:checked").value;
+  for (const r of document.querySelectorAll("input[name=cls]")) r.onchange = () => { $("jetOpts").hidden = cls() !== "jet"; $("slowOpts").hidden = cls() !== "slow"; };
+  $("file").onchange = async e => {
+    const f = e.target.files[0]; $("err").textContent = ""; $("out").textContent = ""; if (!f) return;
+    name = f.name; src = new TextDecoder("latin1").decode(await f.arrayBuffer()); $("go").disabled = false;
+  };
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  $("go").onclick = () => {
+    $("err").textContent = ""; $("out").textContent = "";
+    try {
+      const P = window.PTCore, pt = P.parse(src), Ls = P.envList(pt);
+      if (!Ls.length) throw L("No envelope found in this PT.", "這個 PT 裡找不到包線。");
+      const g2 = P.get(pt, "PLANE", 2), g3 = P.get(pt, "PLANE", 3);
+      if (g2 !== Ls[0].g || g3 !== Ls[Ls.length - 1].g) throw L(`PLANE[2]/[3] (gMin/gMax ${g2}/${g3}) do not match the envelope blocks (${Ls[0].g}..${Ls[Ls.length - 1].g}). Fix that first, or every envelope lookup is shifted.`, `PLANE[2]/[3]（gMin/gMax ${g2}/${g3}）和包線區塊（${Ls[0].g}..${Ls[Ls.length - 1].g}）不一致。請先修正，否則每次查包線都會錯位。`);
+      const gi = Ls.findIndex(e => e.g === 1); if (gi < 0) throw L("No 1G envelope block.", "沒有 1G 包線區塊。");
+      const e1 = Ls[gi], before = e1.pts.slice(0, e1.altIdx + 1).map(p => [...p]), p31b = P.get(pt, "PLANE", 31);
+      let pts = e1.pts.map(p => [...p]), p31;
+      if (cls() === "jet") {
+        const TD = Math.round((+$("td").value || 170) * KT), SINK = Math.round((+$("sink").value || 220) * KT);
+        if (SINK <= TD) throw L("The sink speed must be above the touchdown speed.", "下沉速度必須比接地速度高。");
+        pts[0][0] = TD;
+        for (let k = 1; k < e1.altIdx; k++) if (pts[k][0] < pts[k - 1][0]) pts[k][0] = pts[k - 1][0] + Math.round((pts[k][1] - pts[k - 1][1]) / 1000 * 1.5);
+        P.setEnv(pt, gi, { ...e1, pts }); p31 = SINK - TD;
+      } else {
+        const ratio = +$("ratio").value || 1.3; p31 = Math.round(pts[0][0] * (ratio - 1));
+      }
+      P.set(pt, "PLANE", 31, p31);
+      const out = P.serialize(pt), bytes = new Uint8Array(out.length);
+      for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" })); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      const vs = pts[0][0];
+      let h = `<table><tr><th>${L("Altitude (ft)", "高度（ft）")}</th><th>${L("1G min before", "原本 1G 最低速")}</th><th>${L("After", "轉換後")}</th></tr>`;
+      before.forEach((p, k) => { const c = pts[k][0] !== p[0]; h += `<tr><td class="n">${p[1]}</td><td class="n">${p[0]} fps</td><td class="n${c ? " ok" : ""}">${pts[k][0]} fps</td></tr>`; });
+      h += `<tr><td>PLANE[31]</td><td class="n">${p31b}</td><td class="n ok">${p31}</td></tr></table>`;
+      h += `<p>${esc(L(`Touchdown ≈ ${Math.round(vs / KT)} kt, HUD sink from ≈ ${Math.round((vs + p31) / KT)} kt, PLANE[32] = ${P.get(pt, "PLANE", 32)}°. Saved as ${name}.`, `接地約 ${Math.round(vs / KT)} 節，HUD 約從 ${Math.round((vs + p31) / KT)} 節開始下沉，PLANE[32] = ${P.get(pt, "PLANE", 32)}°。已存成 ${name}。`))}</p>`;
+      $("out").innerHTML = h;
+    } catch (err) { $("err").textContent = String(err); }
+  };
+})();
+</script>
+</body>
+</html>
