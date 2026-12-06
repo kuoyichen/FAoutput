@@ -111,3 +111,15 @@ Kuoyi: cracks in the main wing; drop the moving ailerons; flap half as deep (alo
   FA uses the stored normal.
 - Checks: flight zcmp 2695 (F6F_13 2972), flaps down 2871 (3100), parked folded 6059 (6516), concave 2 (4).
   SH 73785399, 51,200 B.
+
+## F6F_16
+Kuoyi: F6F_15 crashed once in game; check the twisted-face fix. No dump reachable from here.
+Untextured risky faces: 0 (as F6F_13). Suspects removed:
+- ALLFAN (F6F_ALLFAN, default 1): every T-junction fix becomes triangles (ear clipping on the rounded points,
+  rounded duplicates dropped) instead of a polygon with a collinear corner: such a corner can round concave in eye
+  space (FA filler crash, F6F_9 lesson). 28 sliver faces that cannot be triangulated keep their original corners.
+- TRI_FLAP (F6F_TRIFLAP): every new half-flap face (fixed front, raised and lowered rear) is triangles; the
+  lowered flap is rotated off the integer grid and its quads rounded non-planar.
+- Parts blades/wR/wL/k1..k4 emitted before MAINBODY (F6F_PRE) to keep rel16 reach; VA grow 0x8000.
+- Checks: concave 0 (F6F_15: 2), flight zcmp 2680, flaps down 3744 (edge slivers only), parked 6043.
+  SH a7cab0df, 58,368 B.

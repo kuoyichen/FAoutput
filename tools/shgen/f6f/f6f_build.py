@@ -148,6 +148,7 @@ def ail_plane(sx):
 NOAIL = os.environ.get('F6F_NOAIL', '1') == '1'          # F6F_15 (Kuoyi): no moving ailerons (their cuts left cracks)
 FLAP_HALF = os.environ.get('F6F_FLAPHALF', '1') == '1'   # F6F_15 (Kuoyi): flap chord halved (along the fuselage axis)
 FLAP_DEG = float(os.environ.get('F6F_FLAPDEG', '40'))
+TRI_FLAP = os.environ.get('F6F_TRIFLAP', '1') == '1'
 
 
 def _rodrigues(v, a, k, th):
@@ -180,11 +181,11 @@ def half_flaps(body):
         tdir = b2 - a2; n = np.cross([0, 0, 1.0], tdir); n /= np.linalg.norm(n)
         if n[1] < 0: n = -n                                   # n points forward
         d = float(n @ a2)
-        rear = []
+        rear = []; fronts = []
         for f in raised:
             fr, bk = clip(f, n, d)
             if fr is not None:
-                fr = F(fr.sp, fr.ids, copy.copy(fr.rec)); fr.rec.cond = None; out.append(fr)
+                fr = F(fr.sp, fr.ids, copy.copy(fr.rec)); fr.rec.cond = None; out.append(fr); fronts.append(fr)
             if bk is not None:
                 bk = F(bk.sp, bk.ids, copy.copy(bk.rec)); out.append(bk); rear.append(bk)
         # cut line vertices: on the plane; upper = higher up at each end
@@ -224,6 +225,16 @@ def half_flaps(body):
         for (u, l) in ((u0, l0), (u1, l1)):
             ids = [u, l, rv(l)]
             if len(set(ids)) == 3 and area(ids) > 0.05: out.append(solid(ids, 157)); out.append(solid(ids[::-1], 157))
+        if TRI_FLAP:                                             # F6F_16: every new flap face as triangles
+            done_ = []
+            for f in out:
+                if f.rec.cond and f.rec.cond[0] == var and len(f.ids) > 3 or f in fronts:
+                    if len(f.ids) <= 3: done_.append(f); continue
+                    for k_ in range(1, len(f.ids) - 1):
+                        tr = [f.ids[0], f.ids[k_], f.ids[k_ + 1]]
+                        if area(tr) > 0.05: done_.append(F(f.sp, tr, f.rec))
+                else: done_.append(f)
+            out[:] = done_
         print('flap', var, 'x', round(xa, 1), round(xb, 1), 'hinge', round(h0, 1), round(h1, 1), 'TE', round(t0, 1), round(t1, 1),
               'cut', round(m0, 1), round(m1, 1), 'rear faces', len(rear))
     return out
@@ -772,6 +783,33 @@ def tjfix(sp, faces, tol=0.8):
     return n
 
 
+ALLFAN = os.environ.get('F6F_ALLFAN', '1') == '1'   # F6F_16: every T-junction face -> triangle fan (a collinear corner can
+                                                    # round concave in eye space -> FA filler crash; triangles cannot)
+
+
+def _earclip(ids, IP, nn):
+    """triangulate a (nearly convex) polygon with collinear corners: ears with real area only"""
+    nn = nn / np.linalg.norm(nn)
+    rest = list(ids); out = []
+    def ar(A, B, C): return float(np.cross(B - A, C - A) @ nn)
+    def area(a, b, c): return ar(IP[a], IP[b], IP[c])
+    guard = 0
+    while len(rest) > 3 and guard < 400:
+        guard += 1; m = len(rest); cut = False
+        for k in range(m):
+            a, b, c = rest[k - 1], rest[k], rest[(k + 1) % m]
+            if area(a, b, c) <= 0.25: continue
+            A, B, C = IP[a], IP[b], IP[c]
+            if any(ar(A, B, IP[q]) > 1e-9 and ar(B, C, IP[q]) > 1e-9 and ar(C, A, IP[q]) > 1e-9 for q in rest if q not in (a, b, c)):
+                continue
+            out.append([a, b, c]); rest.pop(k); cut = True; break
+        if not cut: return None
+    if len(rest) == 3:
+        if area(*rest) <= 0.25: return None
+        out.append(rest)
+    return out
+
+
 def tjfix_tree(sp, tree, tol=0.8):
     """F6F_15: like tjfix, but a face whose T-junction insertion would round to a concave polygon is replaced by
     a fan of triangles (apex chosen so every triangle keeps the face winding) instead of being left with a slit."""
@@ -806,10 +844,20 @@ def tjfix_tree(sp, tree, tol=0.8):
                         ins.append((t, c))
                 for t, c in sorted(ins): new.append(c)
             if len(new) == len(ids): out.append(f); continue
-            if convex(new, IP): f.ids = new; n_ins += len(new) - len(ids); out.append(f); continue
+            if not ALLFAN and convex(new, IP): f.ids = new; n_ins += len(new) - len(ids); out.append(f); continue
             P = np.array([IP[i] for i in new]); nn = np.zeros(3)
             for k in range(len(P)): nn += np.cross(P[k], P[(k + 1) % len(P)])
             done = False
+            cl = []
+            for i in new:                                          # rounded duplicates (other ids, same spot) out
+                if not any((IP[i] == IP[j]).all() for j in cl): cl.append(i)
+            tris = _earclip(cl, IP, nn) if ALLFAN and len(cl) >= 3 else None
+            if tris:
+                for tr in tris:
+                    g = Face(tr, [sp.V[i] for i in tr], f.col, nrm=f.n)
+                    g.n = f.n; g.d = float(np.dot(g.n, g.P.mean(0)))
+                    out.append(g)
+                n_fan += 1; continue
             for ap in range(len(new)):
                 m = len(new); tris = [[new[ap], new[(ap + k) % m], new[(ap + k + 1) % m]] for k in range(1, m - 1)]
                 if all(tri_ok(tr, nn) for tr in tris):
@@ -818,7 +866,9 @@ def tjfix_tree(sp, tree, tol=0.8):
                         g.n = f.n; g.d = float(np.dot(g.n, g.P.mean(0)))    # parent's plane: same flat shading
                         out.append(g)
                     n_fan += 1; done = True; break
-            if not done: out.append(f)
+            if not done:
+                out.append(f); n_fail = globals().setdefault('TJ_FAIL', [0]); n_fail[0] += 1
+                if os.environ.get('F6F_TJDBG'): print('TJFAIL', [IP[i].astype(int).tolist() for i in new], 'orig', len(ids))
         l[:] = out
     return n_ins, n_fan
 
@@ -1417,7 +1467,7 @@ def build(src, pic_src, outdir, name):
     return locals()
 
 
-def assemble_all(L, src, out, pic_name, grow=int(os.environ.get('F6F_GROW', '0x6000'), 16)):
+def assemble_all(L, src, out, pic_name, grow=int(os.environ.get('F6F_GROW', '0x8000'), 16)):
     Ctx.pic_name = pic_name
     d = bytearray(open(src, 'rb').read())
     d = bytearray(grow_vas(d, grow))
@@ -1432,7 +1482,7 @@ def assemble_all(L, src, out, pic_name, grow=int(os.environ.get('F6F_GROW', '0x6
     VARS = {'GEARDOWN': th['_PLgearDown'], 'GEARPOS': th['_PLgearPos'], 'RESUME': th['do_start_interp'],
             'HOOK': th['_PLhook'], 'LFLAP': th['_PLleftFlap'], 'RFLAP': th['_PLrightFlap'], 'RUDDER': th['_PLrudder']}
     main = L['main']; trees = L['trees']; N0 = len(main.V)
-    L1 = ['wR', 'wL', 'elev', 'elevL', 'blades', 'gR', 'gT'] + ([] if NOAIL else ['aR', 'aL'])
+    L1 = ['blades', 'elev', 'elevL', 'gR', 'gT', 'wR', 'wL'] + ([] if NOAIL else ['aR', 'aL'])
     L2 = ['k1', 'k2', 'k3', 'k4']
     PB = N0; QB = PB + max(len(trees[k][0].V) for k in L1)
     WBASE = QB + max(len(trees[k][0].V) for k in L2 + ['gR', 'gL', 'gT'] if k in L2)
@@ -1462,6 +1512,7 @@ def assemble_all(L, src, out, pic_name, grow=int(os.environ.get('F6F_GROW', '0x6
     if os.environ.get('F6F_TJ', '2') == '2':
         print('tjfix_tree main', tjfix_tree(main, L['main_tree']))
         for k in ('wR', 'wL'): print('tjfix_tree', k, tjfix_tree(trees[k][0], trees[k][1]))
+        print('tjfix faces left unfixed', globals().get('TJ_FAIL', [0])[0])
     elif os.environ.get('F6F_TJ', '2') == '1': print('tjfix main', tjfix(main, tree_faces(L['main_tree'])))
     def assemble(delta):
         a = Asm(R0)
@@ -1538,10 +1589,19 @@ def assemble_all(L, src, out, pic_name, grow=int(os.environ.get('F6F_GROW', '0x6
         a.label('BODYPROP'); a.node3([0, 0, 32767], [0, 0, -39], lbp, lpp); a.ret()
         a.label(lbp); a.call('MAINBODY'); a.ret()
         a.label(lpp); a.label('PROPONLY'); L['prop_e'](a); a.ret()
+        PRE = ['blades', 'wR', 'wL'] + L2 if os.environ.get('F6F_PRE', '1') == '1' else []   # F6F_16: wing + store parts ahead of the
+        def part(k):                                                     # main tree (rel16 reach from WSUB / main tree)
+            sp, t = trees[k]
+            a.emit(part_hdr); a.label('part_' + k)
+            emit_buffer(a, sp, base[k], tree_faces(t))
+            MyTree(sp, base[k]).emit(a, t)
+            a.ret()
+        for k in PRE: part(k)
         a.label('MAINBODY')
         MAINT.emit(a, L['main_tree'])
         a.ret()
         for k in L1 + L2:
+            if k in PRE: continue
             sp, t = trees[k]
             a.emit(part_hdr); a.label('part_' + k)
             emit_buffer(a, sp, base[k], tree_faces(t))
