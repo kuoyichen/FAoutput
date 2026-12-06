@@ -202,7 +202,7 @@ KUOYI20 = {(30, 11, -6): (30, 7, -6), (52, -5, -6): (52, -9, -6), (55, -7, -6): 
 FIN_TOP = 17
 FIN_POLY = None       # F35C: fin texture outline (fwd, up), set by f35c.py with FIN_F
 STAB_TIP = None       # F35C: tailplane tip ((x, fwd LE), (x, fwd TE)) for the plan-view texture lines
-ORDER_EPS = 0.5       # F35A_49 painter-tree occlusion tolerance (F35C_2: 0.8)
+ORDER_EPS = 0.65      # F35A_49 painter-tree occlusion tolerance 0.5 (F35C_2: 0.8); F35A_51 chined nose: 0.65 (checker 3746 -> 3527)
 C_MAP = {}            # F35C: final main-LOD point (x, fwd, up) -> new, after everything else (fins, tailplanes)
 for _k, _v in list(KUOYI20.items()):
     if _v[2] == 23: KUOYI20[_k] = (_v[0], _v[1], FIN_TOP)
@@ -283,7 +283,20 @@ NOZ49 = -50
 def fore48(x, fwd, up):
     if not A48: return x, fwd, up
     p = _fore48(x, fwd, up); p = SH49.get(p, p)
+    if CHINE: p = NOSE61.get(p, p)
     return C_MAP.get(p, p)
+
+
+# F35A_51 / F35C_7 (Kuoyi 2026-12-06, with photos: "the F-35 nose has a clear line along each side, like F22.SH's
+# nose; the last F35A / F35C noses are conventional, make them F-22 style"): a chined nose.  The Yak radome and the
+# nose sides ahead of the windscreen base / chin (ring CHINE_RING) are dropped (face_hook0) and rebuilt by
+# f35_nose.py as a few long panels: the ring, one mid ring at fwd 84 and the tip; the section is a chine section
+# (rounded top, sharp chine = widest point, lower flank sloping in to a flat bottom).  The chine runs tip (1, 95, -6)
+# -> (4, 84, -4) -> (6, 71, -1) and on along the existing edge to (9, 48, -1) at the intake top.  On the ring the
+# points above and below the chine move in by 1 so the chine is the widest point there too.
+CHINE = True
+NOSE61 = {(6, 70, 1): (5, 70, 1), (-5, 70, 1): (-4, 70, 1), (6, 71, -9): (5, 71, -9), (-5, 71, -9): (-4, 71, -9),
+          (7, 66, -11): (6, 66, -11), (-6, 66, -11): (-5, 66, -11)}
 
 
 # F35A_50 (Kuoyi on _49: "top and side are great, but the front outline is wrong, the canopy does not stand up and is
@@ -556,6 +569,9 @@ def face_hook0(F):
             and min(us) >= -1: return None
     # F35A_25 (Kuoyi: "the badge on the nose is garbage too"): the Yak's nose-side decal (left side, x -6)
     if F['fl'] & 4 and col == 0 and len(set(xs)) == 1 and abs(xs[0]) >= 5 and min(fs) >= 60 and max(us) <= 0: return None
+    if CHINE and A48 and col != 0:
+        import f35_nose
+        if f35_nose.dropped(F): return None
     if col == 0 or not F['nrm']: return F
     nx, nu, nf = F['nrm']
     if max(fs) <= -40 and all(u == -6 for u in us) and min(abs(x) for x in xs) >= 12 and nu > 0.9 * 32767:
@@ -1351,6 +1367,10 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         # 0.5 (was 1.5) the tree no longer draws it over the right forebody (checker view 25: 207 -> 0 px)
         if A48 and 'F35_EPS' not in os.environ: FO.bsp.EPS = ORDER_EPS
         FO.EXTRA_FACES = [(pts, col, 0x661, hint) for pts, col, hint in [([APEX49.get(q, q) if A48 else q for q in P_], c_, h_) for P_, c_, h_ in HOLES24] + (HOLES48 if A48 else [])]
+        if A48 and CHINE:                           # F35A_51: chined nose (f35_nose.py), own Gouraud normals
+            import f35_nose
+            FO.EXTRA_FACES = [(e[0] if not isinstance(e[0], list) else [NOSE61.get(q, q) for q in e[0]],) + tuple(e[1:])
+                              for e in FO.EXTRA_FACES] + f35_nose.faces()
         boxes.update(store_boxes)
         extra = list(store_boxes)
         if CTL:

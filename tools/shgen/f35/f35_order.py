@@ -379,13 +379,17 @@ def add_order(d, boxes, code_of, log=print, extra=()):
         at_p = {}
         for F in faces:
             for i, q in zip(F['idx'], F['P']): at_p.setdefault(tuple(q), i)
-        for k, (pts, col, fl, hint) in enumerate(EXTRA_FACES):
+        for k, e in enumerate(EXTRA_FACES):
+            pts, col, fl, hint = e[:4]
+            g6 = e[4] if len(e) > 4 else None           # F35A_51: own F6 record per corner -> own vertex slots
             P = [np.array(q, float) for q in pts]
             n = np.zeros(3)
             for j in range(len(P)): n += np.cross(P[j], P[(j + 1) % len(P)])
             n /= np.linalg.norm(n)
-            if np.dot(n, hint) < 0: n = -n; pts = pts[::-1]
-            idx = [at_p.get(tuple(q), 5000 + 10 * k + j) for j, q in enumerate(pts)]
+            if np.dot(n, hint) < 0: n = -n; pts = pts[::-1]; g6 = g6[::-1] if g6 else g6
+            idx = [at_p.get(tuple(q), 5000 + 10 * k + j) if not g6 else 5000 + 10 * k + j for j, q in enumerate(pts)]
+            if g6:
+                for i, r6 in zip(idx, g6): f6[i] = r6
             nrm = tuple(int(round(v * 32767)) for v in (n[0], n[2], n[1]))
             faces.append(dict(o=-1 - k, fl=fl, col=col, idx=idx, uv=None, P=[tuple(q) for q in pts], nrm=nrm, ptb=b''))
     log(f'order: {len(faces)} faces, {len(calls)} objects {[(k, hex(a)) for k, a in calls]}')
