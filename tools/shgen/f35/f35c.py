@@ -69,7 +69,7 @@ def setup():
     f35a.STAB_TIP = ((44, -48), (44, -57))
     f35a.FIN_POLY = [(-27, -2), (-45, 19), (-62, 19), (-51, -2)]
     f35a.FIN_F = (-64, -26)
-    f35a.ORDER_EPS = 0.8                       # checker: 0.5 -> 4964 px, 0.8 -> 3124 (F35A_50 4118)
+    f35a.ORDER_EPS = 1.0                       # F35C_9: 1.0 like F35A_59 (intake-ramp see-through); was 0.8 (checker: 0.5 -> 4964 px, 0.8 -> 3124)
     # ailerons: the A's hinge line through the map; outer wing faces start outboard of the A's x 30 station
     f35_ctl.HINGE = {k: tuple(wmap_f(*p) for p in v) for k, v in f35_ctl.HINGE.items()}
     f35_ctl.WING_XMIN = wmap_f(28.5, -10)[0] - 0.5
