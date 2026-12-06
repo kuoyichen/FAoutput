@@ -145,6 +145,90 @@ def ail_plane(sx):
     return n, float(n @ p)
 
 
+NOAIL = os.environ.get('F6F_NOAIL', '1') == '1'          # F6F_15 (Kuoyi): no moving ailerons (their cuts left cracks)
+FLAP_HALF = os.environ.get('F6F_FLAPHALF', '1') == '1'   # F6F_15 (Kuoyi): flap chord halved (along the fuselage axis)
+FLAP_DEG = float(os.environ.get('F6F_FLAPDEG', '40'))
+
+
+def _rodrigues(v, a, k, th):
+    v = np.array(v, float) - a; c, s_ = math.cos(th), math.sin(th)
+    return a + v * c + np.cross(k, v) * s_ + k * (k @ v) * (1 - c)
+
+
+def half_flaps(body):
+    """F6F_15: stock inner flap (body part |x| 8..HX) cut at half chord.  Front half = fixed wing (always drawn),
+    rear half = the raised flap (cond 0); lowered flap (cond -1) = the rear half turned FLAP_DEG down about the
+    upper-surface cut line, plus filler faces from the lower-surface cut line to the turned flap (no slot, no crack)
+    and end caps.  Stock lowered faces dropped."""
+    import copy
+    out, flap = [], {}
+    for f in body:
+        cd = getattr(f.rec, 'cond', None)
+        if cd and cd[0] in ('rflap', 'lflap'): flap.setdefault(cd[0], []).append(f)
+        else: out.append(f)
+    for var, fl in flap.items():
+        raised = [f for f in fl if f.rec.cond[1] == 0]
+        sx = 1 if var == 'rflap' else -1
+        # hinge (front) and trailing edge of the raised flap, per end x (|x| 8 and HX)
+        P = np.concatenate([f.P() for f in raised]); xa, xb = np.abs(P[:, 0]).min(), np.abs(P[:, 0]).max()
+        def ends(xv):
+            Q = P[np.abs(np.abs(P[:, 0]) - xv) < 0.6]
+            return Q[:, 1].max(), Q[:, 1].min()
+        (h0, t0), (h1, t1) = ends(xa), ends(xb)
+        m0, m1 = (h0 + t0) / 2, (h1 + t1) / 2
+        a2 = np.array([sx * xa, m0, 0.0]); b2 = np.array([sx * xb, m1, 0.0])
+        tdir = b2 - a2; n = np.cross([0, 0, 1.0], tdir); n /= np.linalg.norm(n)
+        if n[1] < 0: n = -n                                   # n points forward
+        d = float(n @ a2)
+        rear = []
+        for f in raised:
+            fr, bk = clip(f, n, d)
+            if fr is not None:
+                fr = F(fr.sp, fr.ids, copy.copy(fr.rec)); fr.rec.cond = None; out.append(fr)
+            if bk is not None:
+                bk = F(bk.sp, bk.ids, copy.copy(bk.rec)); out.append(bk); rear.append(bk)
+        # cut line vertices: on the plane; upper = higher up at each end
+        sp = rear[0].sp
+        cut = sorted({i for f in rear for i in f.ids if abs(np.array(sp.V[i]) @ n - d) < 1e-3}, key=lambda i: sp.V[i][0])
+        C = np.array([sp.V[i] for i in cut])
+        def at_end(xv):
+            idx = [i for i in cut if abs(abs(sp.V[i][0]) - xv) < 0.6]
+            idx.sort(key=lambda i: sp.V[i][2]); return idx[-1], idx[0]      # (upper, lower)
+        (u0, l0), (u1, l1) = at_end(xa), at_end(xb)
+        A = np.array(sp.V[u0]); k = np.array(sp.V[u1]) - A; k /= np.linalg.norm(k)
+        # sign: TE must go down
+        th = math.radians(FLAP_DEG)
+        te = P[np.argmin(P[:, 1])]
+        if _rodrigues(te, A, k, th)[2] > _rodrigues(te, A, k, -th)[2]: th = -th
+        km = {}
+        def rv(i):
+            if i not in km:
+                p = np.array(sp.V[i])
+                if np.linalg.norm(np.cross(p - A, k)) < 1e-6: km[i] = i
+                else:
+                    nn = sp.N[i]; nn = None if nn is None else _rodrigues(nn, np.zeros(3), k, th)
+                    km[i] = sp.add(_rodrigues(p, A, k, th), nn, sp.C[i])
+            return km[i]
+        for f in rear:
+            r = copy.copy(f.rec); r.cond = (var, -1)
+            if f.rec.fl & 4: r.uv = {rv(i): f.rec.uv_at(i, sp.V[i]) for i in f.ids}
+            out.append(F(sp, [rv(i) for i in f.ids], r))
+        # filler (lower cut line -> turned lower cut line) and end caps, two-sided, flap colour
+        base = rear[0].rec
+        def solid(ids, col):
+            r = Rec(FLAT, col); r.cond = (var, -1); return F(sp, ids, r)
+        def area(ids):
+            Q = np.array([sp.V[i] for i in ids]); return np.linalg.norm(np.cross(Q[1] - Q[0], Q[2] - Q[0])) / 2
+        for ids in ([l0, l1, rv(l1)], [l0, rv(l1), rv(l0)]):
+            if len(set(ids)) == 3 and area(ids) > 0.05: out.append(solid(ids, base.col)); out.append(solid(ids[::-1], base.col))
+        for (u, l) in ((u0, l0), (u1, l1)):
+            ids = [u, l, rv(l)]
+            if len(set(ids)) == 3 and area(ids) > 0.05: out.append(solid(ids, 157)); out.append(solid(ids[::-1], 157))
+        print('flap', var, 'x', round(xa, 1), round(xb, 1), 'hinge', round(h0, 1), round(h1, 1), 'TE', round(t0, 1), round(t1, 1),
+              'cut', round(m0, 1), round(m1, 1), 'rear faces', len(rear))
+    return out
+
+
 def partition(static):
     body, wing = [], {1: [], -1: []}
     for f in static:
@@ -161,7 +245,8 @@ def partition(static):
             f = inner
         if f is not None: body.append(f)
     ail = {1: [], -1: []}
-    for sx in (1, -1):
+    if FLAP_HALF: body = half_flaps(body)
+    for sx in (1, -1) if not NOAIL else ():
         keep = []
         n, d = ail_plane(sx)
         for f in body:
@@ -687,6 +772,57 @@ def tjfix(sp, faces, tol=0.8):
     return n
 
 
+def tjfix_tree(sp, tree, tol=0.8):
+    """F6F_15: like tjfix, but a face whose T-junction insertion would round to a concave polygon is replaced by
+    a fan of triangles (apex chosen so every triangle keeps the face winding) instead of being left with a slit."""
+    lists = []
+    def w(t):
+        if t[0] == 'list': lists.append(t[1]); return
+        if t[0] == 'leaf': return
+        lists.append(t[5]); lists.append(t[6]); w(t[3]); w(t[4])
+    w(tree)
+    faces = [e for l in lists for e in l if isinstance(e, Face)]
+    IP = {i: np.array(ifloor(sp.V[i]), float) for f in faces for i in f.ids}
+    allv = list(IP); n_ins = n_fan = 0
+    def tri_ok(tr, nn):
+        P = np.array([IP[i] for i in tr]); c = np.cross(P[1] - P[0], P[2] - P[0])
+        return float(c @ nn) > 0.25
+    for l in lists:
+        out = []
+        for f in l:
+            if not isinstance(f, Face): out.append(f); continue
+            ids = f.ids; new = []
+            for k in range(len(ids)):
+                a_, b_ = ids[k], ids[(k + 1) % len(ids)]; new.append(a_)
+                A, B = IP[a_], IP[b_]; e = B - A; L2 = float(e @ e)
+                if L2 < 1: continue
+                ins = []
+                for c in allv:
+                    if c in ids: continue
+                    C = IP[c]; t = float((C - A) @ e) / L2
+                    if t <= 0.01 or t >= 0.99: continue
+                    if np.linalg.norm(A + t * e - C) < tol and not any((IP[c] == IP[x]).all() for _, x in ins):
+                        if (C == A).all() or (C == B).all(): continue
+                        ins.append((t, c))
+                for t, c in sorted(ins): new.append(c)
+            if len(new) == len(ids): out.append(f); continue
+            if convex(new, IP): f.ids = new; n_ins += len(new) - len(ids); out.append(f); continue
+            P = np.array([IP[i] for i in new]); nn = np.zeros(3)
+            for k in range(len(P)): nn += np.cross(P[k], P[(k + 1) % len(P)])
+            done = False
+            for ap in range(len(new)):
+                m = len(new); tris = [[new[ap], new[(ap + k) % m], new[(ap + k + 1) % m]] for k in range(1, m - 1)]
+                if all(tri_ok(tr, nn) for tr in tris):
+                    for tr in tris:
+                        g = Face(tr, [sp.V[i] for i in tr], f.col, nrm=f.n)
+                        g.n = f.n; g.d = float(np.dot(g.n, g.P.mean(0)))    # parent's plane: same flat shading
+                        out.append(g)
+                    n_fan += 1; done = True; break
+            if not done: out.append(f)
+        l[:] = out
+    return n_ins, n_fan
+
+
 def tree_faces(t):
     out = []
     def w(t):
@@ -785,7 +921,7 @@ def update_src(S):
         jne noobj
         call prop
         call fold
-        call ail
+        {'nop' if NOAIL else 'call ail'}
         call elev
 {''.join(st)}
         cmp word ptr [{S('FOLDP')}], 0
@@ -800,8 +936,7 @@ def update_src(S):
         mov word ptr [{S('WRC4')} + 10], ax
         mov word ptr [{S('WLC4')} + 8], ax
         mov word ptr [{S('WLC4')} + 10], ax
-        mov word ptr [{S('ARC4')} + 10], ax
-        mov word ptr [{S('ALC4')} + 10], ax
+{'' if NOAIL else f"        mov word ptr [{S('ARC4')} + 10], ax\n        mov word ptr [{S('ALC4')} + 10], ax"}
         mov word ptr [{S('ELC4')} + 10], ax
         mov word ptr [{S('ELC4L')} + 10], ax
 {dflt}
@@ -1086,6 +1221,7 @@ def build(src, pic_src, outdir, name):
     WS, WF, AS, AF, APOS = {}, {}, {}, {}, {}
     for sx in (1, -1):
         WS[sx], WF[sx] = compact('wing%d' % sx, wing[sx], HP[sx])
+        if NOAIL: continue
         (x0, f0), (x1, f1) = AIL_HINGE
         zs = [np.array(f.sp.V[i])[2] for f in ail[sx] for i in f.ids]
         ap = np.array([sx * (x0 + x1) / 2, (f0 + f1) / 2, (min(zs) + max(zs)) / 2])
@@ -1183,11 +1319,11 @@ def build(src, pic_src, outdir, name):
     # wing panels
     for sx in (1, -1):
         tag = 'R' if sx > 0 else 'L'
-        lo, hi = bbox(AF[sx]); lo, hi = lo + APOS[sx], hi + APOS[sx]
-        ac = [rot(np.array([x, y, z]) - APOS[sx], 0, 0) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+        lo, hi = bbox(AF[sx]) if not NOAIL else (np.zeros(3), np.zeros(3)); lo, hi = lo + APOS.get(sx, 0), hi + APOS.get(sx, 0)
+        ac = [rot(np.array([x, y, z]) - APOS.get(sx, 0), 0, 0) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
         pts = []
         for d_ in (-AIL_MAX, 0, AIL_MAX):
-            for p in ac: pts.append(rot(p, 0, d_) + APOS[sx])
+            for p in ac: pts.append(rot(p, 0, d_) + APOS.get(sx, 0))
         alo, ahi = bbox(pts)
         def ail_e(a, sx=sx, tag=tag):
             a.label('A%sC4' % tag); a.c4(xuf(APOS[sx]), (0, 0, 0), 'part_a' + tag)
@@ -1198,7 +1334,7 @@ def build(src, pic_src, outdir, name):
         trees['w' + tag] = (WS[sx], order(WS[sx], WF[sx], objs))
         for si in slot_info:
             if si['wing'] == sx: si['tree'] = MyTree(WS[sx], 0)       # base patched later
-    trees['aR'] = (AS[1], order(AS[1], AF[1], [])); trees['aL'] = (AS[-1], order(AS[-1], AF[-1], []))
+    if not NOAIL: trees['aR'] = (AS[1], order(AS[1], AF[1], [])); trees['aL'] = (AS[-1], order(AS[-1], AF[-1], []))
     trees['elev'] = (ESd[1], order(ESd[1], EFd[1], [])); trees['elevL'] = (ESd[-1], order(ESd[-1], EFd[-1], []))
     trees['blades'] = (BS, order(BS, BF, []))
     for k in KINDS: trees['k%d' % k] = (KS_[k], order(KS_[k], KF[k], []))
@@ -1274,14 +1410,14 @@ def build(src, pic_src, outdir, name):
         def el_e(a, lab=lab, part=part):
             a.label(lab); a.c4(xuf(EPOS), (0, 0, 0), part)
         mobj.append(Obj('elev' + lab, elo - 0.3, ehi + 0.3, el_e))
-    mobj += [AOBJ[1], AOBJ[-1]]
+    if not NOAIL: mobj += [AOBJ[1], AOBJ[-1]]
     for si in slot_info:
         if si['wing'] == 0: mobj.append(store_obj(si, main)); si['tree'] = None
     main_tree = order(main, body, mobj)
     return locals()
 
 
-def assemble_all(L, src, out, pic_name, grow=0x5000):
+def assemble_all(L, src, out, pic_name, grow=int(os.environ.get('F6F_GROW', '0x6000'), 16)):
     Ctx.pic_name = pic_name
     d = bytearray(open(src, 'rb').read())
     d = bytearray(grow_vas(d, grow))
@@ -1296,7 +1432,7 @@ def assemble_all(L, src, out, pic_name, grow=0x5000):
     VARS = {'GEARDOWN': th['_PLgearDown'], 'GEARPOS': th['_PLgearPos'], 'RESUME': th['do_start_interp'],
             'HOOK': th['_PLhook'], 'LFLAP': th['_PLleftFlap'], 'RFLAP': th['_PLrightFlap'], 'RUDDER': th['_PLrudder']}
     main = L['main']; trees = L['trees']; N0 = len(main.V)
-    L1 = ['wR', 'wL', 'elev', 'elevL', 'blades', 'gR', 'gT', 'aR', 'aL']
+    L1 = ['wR', 'wL', 'elev', 'elevL', 'blades', 'gR', 'gT'] + ([] if NOAIL else ['aR', 'aL'])
     L2 = ['k1', 'k2', 'k3', 'k4']
     PB = N0; QB = PB + max(len(trees[k][0].V) for k in L1)
     WBASE = QB + max(len(trees[k][0].V) for k in L2 + ['gR', 'gL', 'gT'] if k in L2)
@@ -1323,7 +1459,10 @@ def assemble_all(L, src, out, pic_name, grow=0x5000):
     EXT = (int(ext[0] * 2.3) + 4, int(ext[2] * 2.3) + 4, int(ext[1] * 2.3) + 4)
     part_hdr = core.PART_HDR_PREFIX + struct.pack('<3H', *EXT)
 
-    if os.environ.get('F6F_TJ', '1') == '1': print('tjfix main', tjfix(main, tree_faces(L['main_tree'])))
+    if os.environ.get('F6F_TJ', '2') == '2':
+        print('tjfix_tree main', tjfix_tree(main, L['main_tree']))
+        for k in ('wR', 'wL'): print('tjfix_tree', k, tjfix_tree(trees[k][0], trees[k][1]))
+    elif os.environ.get('F6F_TJ', '2') == '1': print('tjfix main', tjfix(main, tree_faces(L['main_tree'])))
     def assemble(delta):
         a = Asm(R0)
         for k, v in VARS.items(): a.ext[k] = v + delta
@@ -1331,6 +1470,8 @@ def assemble_all(L, src, out, pic_name, grow=0x5000):
         a.emit(b'\x38'); a.rel16('AFTER_TRL')
         a.label('TRL'); a.emit(bytes(c[TR0:TR0 + 18]))
         a.label('RET1E'); a.emit(b'\x1e\x1e')
+        if NOAIL:                                              # F6F_15: no aileron C4s; the unused x86 ail routine writes here
+            a.label('ARC4'); a.emit(bytes(16)); a.label('ALC4'); a.emit(bytes(16))
         a.label('AFTER_TRL')
         enc, fix = x86_blob(usrc, S)
         a.emit(b'\xF0\x00'); st = len(a.b); a.emit(enc)
