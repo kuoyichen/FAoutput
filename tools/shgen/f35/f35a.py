@@ -202,7 +202,7 @@ KUOYI20 = {(30, 11, -6): (30, 7, -6), (52, -5, -6): (52, -9, -6), (55, -7, -6): 
 FIN_TOP = 17
 FIN_POLY = None       # F35C: fin texture outline (fwd, up), set by f35c.py with FIN_F
 STAB_TIP = None       # F35C: tailplane tip ((x, fwd LE), (x, fwd TE)) for the plan-view texture lines
-ORDER_EPS = 0.65      # F35A_49 painter-tree occlusion tolerance 0.5 (F35C_2: 0.8); F35A_51 chined nose: 0.65 (checker 3746 -> 3527)
+ORDER_EPS = 0.5       # F35A_53: back to 0.5 (no chined-nose faces); F35A_49 painter-tree occlusion tolerance 0.5 (F35C_2: 0.8); F35A_51 chined nose: 0.65 (checker 3746 -> 3527)
 C_MAP = {}            # F35C: final main-LOD point (x, fwd, up) -> new, after everything else (fins, tailplanes)
 for _k, _v in list(KUOYI20.items()):
     if _v[2] == 23: KUOYI20[_k] = (_v[0], _v[1], FIN_TOP)
@@ -284,7 +284,18 @@ def fore48(x, fwd, up):
     if not A48: return x, fwd, up
     p = _fore48(x, fwd, up); p = SH49.get(p, p)
     if CHINE: p = NOSE61.get(p, p)
+    p = KUOYI53.get(p, p)
     return C_MAP.get(p, p)
+
+
+# F35A_53 (Kuoyi 2026-12-06: drew the nose chine line himself on F35A_50, right side; "fill the holes, make the left
+# side symmetric"): his right-side moves, mirrored about the centre line x 0.5 for the left (x -> 1 - x).  The chine
+# runs (8, 71, -4) -> (7, 79, -4) -> tip; the chin narrows to (4, 66, -11).  His left-only point (-5, 72, -1) -> up -3.
+_K53R = {(6, 71, -1): (8, 71, -4), (6, 71, -9): (8, 71, -4), (6, 79, -6): (7, 79, -4), (7, 66, -11): (4, 66, -11),
+         (4, 87, -8): (2, 87, -8)}
+KUOYI53 = dict(_K53R)
+KUOYI53.update({(1 - k[0],) + k[1:]: (1 - v[0],) + v[1:] for k, v in _K53R.items()})
+KUOYI53[(-5, 72, -1)] = (-5, 72, -3)
 
 
 # F35A_51 / F35C_7 (Kuoyi 2026-12-06, with photos: "the F-35 nose has a clear line along each side, like F22.SH's
@@ -294,7 +305,7 @@ def fore48(x, fwd, up):
 # (rounded top, sharp chine = widest point, lower flank sloping in to a flat bottom).  The chine runs tip (1, 95, -6)
 # -> (4, 84, -4) -> (6, 71, -1) and on along the existing edge to (9, 48, -1) at the intake top.  On the ring the
 # points above and below the chine move in by 1 so the chine is the widest point there too.
-CHINE = True
+CHINE = False         # F35A_53: Kuoyi drew the chine himself on the A50 nose (KUOYI53); f35_nose.py kept for reference
 NOSE61 = {(6, 70, 1): (5, 70, 1), (-5, 70, 1): (-4, 70, 1), (6, 71, -9): (5, 71, -9), (-5, 71, -9): (-4, 71, -9),
           (7, 66, -11): (6, 66, -11), (-6, 66, -11): (-5, 66, -11)}
 
@@ -501,7 +512,22 @@ TEX_V0 = None                        # first new PIC row (set by grow_pic)
 
 def face_hook(F):
     G = face_hook0(F)
+    if G is not None: G = drop_repeats(G)
     return split_twisted(level_wing(G)) if G is not None else None
+
+
+def drop_repeats(F):
+    """F35A_53: Kuoyi's nose edit merges corners ((6,71,-1) and (6,71,-9) -> (8,71,-4)); drop the repeated corner,
+    and the face when fewer than 3 corners or no area is left."""
+    import numpy as np
+    keep = [i for i in range(len(F['P'])) if tuple(F['P'][i]) != tuple(F['P'][i - 1])]
+    if len(keep) == len(F['P']): return F
+    if len(keep) < 3: return None
+    P = np.array([F['P'][i] for i in keep], float)
+    n = sum(np.cross(P[i], P[(i + 1) % len(P)]) for i in range(len(P)))
+    if np.linalg.norm(n) < 0.5: return None
+    return dict(F, idx=[F['idx'][i] for i in keep], P=[F['P'][i] for i in keep],
+                uv=[F['uv'][i] for i in keep] if F['uv'] else F['uv'], ptb=b'')
 
 
 def level_wing(F):
