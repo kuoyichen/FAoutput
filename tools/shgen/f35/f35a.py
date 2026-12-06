@@ -302,10 +302,13 @@ KUOYI53.update(_K55)
 # F35A_58 (Kuoyi's next hand edit on _57): the intake-lip top corners (+-14/15, 49, -3) forward to fwd 51, and the
 # left nose points (-4, 79, -4) -> (-4, 81, -3), (-5, 72, -3) -> (-6, 73, -3) (the right side has no such points)
 _K58 = {(15, 49, -3): (15, 51, -3), (-14, 49, -3): (-14, 51, -3), (-4, 79, -4): (-4, 81, -3), (-5, 72, -3): (-6, 73, -3)}
-for _a, _b in _K58.items():
-    for _k, _v in list(KUOYI53.items()):
-        if _v == _a: KUOYI53[_k] = _b
-    KUOYI53.setdefault(_a, _b)
+# F35A_60 (Kuoyi's next hand edit on _59): left nose ring at fwd 87 widened, (-2, 87, -5) and (-3, 87, -4) merge
+_K60 = {(-1, 87, -8): (-2, 87, -8), (-2, 87, -5): (-4, 87, -4), (-3, 87, -4): (-4, 87, -4)}
+for _K in (_K58, _K60):
+    for _a, _b in _K.items():
+        for _k, _v in list(KUOYI53.items()):
+            if _v == _a: KUOYI53[_k] = _b
+        KUOYI53.setdefault(_a, _b)
 NOSE_FLAT = False     # F35A_57 (Kuoyi: "without texture it is ugly, put the texture back")
 
 
@@ -657,6 +660,18 @@ def nozzle_intake_texture(pb):
 SLOPE_NX = (0.45, 0.85)               # F35A_38: |nx| range (of the unit stored normal) of the dark back slopes
 SLOPE_XMAX = 18                        # F35A_42: |x| limit (was 16, missed the right strip face (6,47,2)(17,47,-6)(14,28,-3))
 SLOPE_STEP = 1                         # palette steps lighter (156 body -> 155, lines 157 -> 156, ...)
+
+
+# F35A_60 (Kuoyi painted _F35A_60.PIC himself: canopy-top reflection strips): his texels (row v from the top, u, index)
+PIC60 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'f35a_pic60.json')
+
+
+def pic_patch(pb, path):
+    import json
+    if not os.path.exists(path): return
+    T = pic_rows(pb)
+    for v, u, k in json.load(open(path)): T[v, u] = k
+    write_pic(pb, T)
 
 
 def lighten_slopes(pb, els):
@@ -1435,6 +1450,7 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
             FO.WRAP = FD.wrap(fold_at)
         out = FO.add_order(out, boxes, code_of, extra=extra)
         lighten_slopes(pic, FO.DEBUG['els'])
+        if A48: pic_patch(pic, PIC60)
     # F35A_19 (Kuoyi: "the wingtips must pull white lines"): the CE header's two vapour-trail points (int32 x, up,
     # fwd * 256 at CODE+0x22 / +0x2E; FA negates the first x) were the Yak's (+-54, 3, -36), now off the wing:
     # move them to this wing's trailing tips (55, -6, -25) / (-54, -6, -25) (F35A_20 tip)
