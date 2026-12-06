@@ -76,3 +76,15 @@ Kuoyi: stores and pylons on the outer (folding) wing must stay visible during an
   folded stores from the rear.
 - emu.py writes the eye to 0x51cdaa for the x86. Parked folded 14-view zcmp: 12474 -> 6648 px (F6F_11 with
   hidden stores 5285), flight 12-view unchanged (2614), concave 4 (same as F6F_11). SH 255b8f98, 48,640 B.
+
+## F6F_13
+Kuoyi: outermost station (hp4) now carries B32.JT; draw it like SU30MKM.SH's rocket pod.
+- ROCKET kind (JT type 7, name not MK-8x) = UV-32-57 pod as in su30_stores.py pod(): 8-sided tube r 3,
+  fwd -12..10, sides col 150/152/154, dark rear 158, front textured (Rec 0x264 col 151) with the tube-mouth disc
+  painted by paint_pod() at PIC POD_UV (186, 2, 16) (free block checked against all textured face UVs).
+  hp4 default kind ROCKET. PT_HP[4] x via F6F_HP4X.
+- Folded, LE down, the 22-long pod stood up through the inner wing (Kuoyi chose / recommended fix): the wing pod
+  C4 fwd field is patched every frame = cen_fwd - POD_SLIDE * FOLDP / 1024 (POD_SLIDE 12, F6F_PODSLIDE), so the
+  pod slides aft along its axis with the fold and ends above the stub (lowest point up 0.2). Store sort box
+  extended by the slide.
+- Checks: flight 12-view zcmp 2972, parked folded 14-view 6516, concave 4. SH 06c1a4ae, PIC c4be7a2e.
