@@ -202,7 +202,7 @@ KUOYI20 = {(30, 11, -6): (30, 7, -6), (52, -5, -6): (52, -9, -6), (55, -7, -6): 
 FIN_TOP = 17
 FIN_POLY = None       # F35C: fin texture outline (fwd, up), set by f35c.py with FIN_F
 STAB_TIP = None       # F35C: tailplane tip ((x, fwd LE), (x, fwd TE)) for the plan-view texture lines
-ORDER_EPS = 0.5       # F35A_53: back to 0.5 (no chined-nose faces); F35A_49 painter-tree occlusion tolerance 0.5 (F35C_2: 0.8); F35A_51 chined nose: 0.65 (checker 3746 -> 3527)
+ORDER_EPS = 1.0       # F35A_59: 1.0 (the intake-ramp face showed through the far side at 0.5); F35A_53: back to 0.5 (no chined-nose faces); F35A_49 painter-tree occlusion tolerance 0.5 (F35C_2: 0.8); F35A_51 chined nose: 0.65 (checker 3746 -> 3527)
 C_MAP = {}            # F35C: final main-LOD point (x, fwd, up) -> new, after everything else (fins, tailplanes)
 for _k, _v in list(KUOYI20.items()):
     if _v[2] == 23: KUOYI20[_k] = (_v[0], _v[1], FIN_TOP)
@@ -299,6 +299,13 @@ KUOYI53[(-5, 72, -1)] = (-5, 72, -3)
 # F35A_55 (Kuoyi's next hand edit on _54): chin side (8, 58, -12) in to x 5 (mirrored), left tip ring (-3, 87, -5) in
 _K55 = {(8, 58, -12): (5, 58, -12), (-7, 58, -12): (-4, 58, -12), (-3, 87, -5): (-2, 87, -5)}
 KUOYI53.update(_K55)
+# F35A_58 (Kuoyi's next hand edit on _57): the intake-lip top corners (+-14/15, 49, -3) forward to fwd 51, and the
+# left nose points (-4, 79, -4) -> (-4, 81, -3), (-5, 72, -3) -> (-6, 73, -3) (the right side has no such points)
+_K58 = {(15, 49, -3): (15, 51, -3), (-14, 49, -3): (-14, 51, -3), (-4, 79, -4): (-4, 81, -3), (-5, 72, -3): (-6, 73, -3)}
+for _a, _b in _K58.items():
+    for _k, _v in list(KUOYI53.items()):
+        if _v == _a: KUOYI53[_k] = _b
+    KUOYI53.setdefault(_a, _b)
 NOSE_FLAT = False     # F35A_57 (Kuoyi: "without texture it is ugly, put the texture back")
 
 
@@ -604,7 +611,7 @@ def face_hook0(F):
     if F['fl'] & 4 and col == 0 and min(fs) <= -36 and 10 <= min(abs(x) for x in xs) and max(abs(x) for x in xs) <= 20 \
             and min(us) >= -1: return None
     # F35A_25 (Kuoyi: "the badge on the nose is garbage too"): the Yak's nose-side decal (left side, x -6)
-    if F['fl'] & 4 and col == 0 and len(set(xs)) == 1 and abs(xs[0]) >= 5 and min(fs) >= 60 and max(us) <= 0: return None
+    if F['fl'] & 4 and col == 0 and max(xs) - min(xs) <= 1 and min(abs(x) for x in xs) >= 5 and min(fs) >= 60 and max(us) <= 0: return None
     if CHINE and A48 and col != 0:
         import f35_nose
         if f35_nose.dropped(F): return None
