@@ -299,7 +299,7 @@ KUOYI53[(-5, 72, -1)] = (-5, 72, -3)
 # F35A_55 (Kuoyi's next hand edit on _54): chin side (8, 58, -12) in to x 5 (mirrored), left tip ring (-3, 87, -5) in
 _K55 = {(8, 58, -12): (5, 58, -12), (-7, 58, -12): (-4, 58, -12), (-3, 87, -5): (-2, 87, -5)}
 KUOYI53.update(_K55)
-NOSE_FLAT = True
+NOSE_FLAT = False     # F35A_57 (Kuoyi: "without texture it is ugly, put the texture back")
 
 
 def _area(P):
