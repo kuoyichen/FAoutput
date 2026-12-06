@@ -39,8 +39,8 @@ S('fuel',21250);                          // 9,640 kg internal
 S('maxWt',85540);                         // 38,800 kg max takeoff
 // Landing feel with the REAL envelope (Kuoyi 2026-12-06, SU30MKM_25): the HUD flight-path dot starts sinking below the
 // nose at 200 kt like the F-14: FA 0x476DAF sinks the path by PLANE[32] deg x (PLANE[31] - (V - Vs1G)) / PLANE[31],
-// so PLANE[31] = 338 fps (200 kt) - Vs1G(0 ft). At 140 kt about 10 deg, at the 110 kt stall 15 deg.
-const SINK_AT=338, vs0=LOW[0][1];
+// so PLANE[31] = sink-start speed - Vs1G(0 ft). Sink start 220 kt (_26; _25 was 200 kt).
+const SINK_AT=Math.round(220*1.68781), vs0=LOW[0][1];   // Kuoyi: sink starts at 220 kt (371 fps)
 P.set(pt,'PLANE',31,SINK_AT-vs0); P.set(pt,'PLANE',32,15); console.log('lowAlpha',P.get(pt,'PLANE',31),P.get(pt,'PLANE',32));
 P.set(pt,'OBJ',48,56000); console.log('maxAlt',P.get(pt,'OBJ',48));   // AI ceiling = service ceiling
 fs.writeFileSync(process.argv[3],P.serialize(pt),'latin1');
