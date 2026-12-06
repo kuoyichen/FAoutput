@@ -9,7 +9,7 @@ const CEIL=56800;
 const LOW=[[0,185],[13000,225],[26000,300],[39000,430],[48000,600],[54000,800],[CEIL,1000]];
 const HIGH=[[0,1230],[10000,1360],[20000,1560],[30000,1780],[36000,1936],[45000,1936],[50000,1850],[54000,1500],[CEIL,1000]];
 const lerp=(T,h)=>{ if(h<=T[0][0])return T[0][1]; for(let i=1;i<T.length;i++) if(h<=T[i][0]){const[a,va]=T[i-1],[b,vb]=T[i];return va+(vb-va)*(h-a)/(b-a);} return T[T.length-1][1]; };
-const HF={8:0.95,9:0.9,'-2':0.95,'-3':0.9};
+const HF={8:0.95,9:0.9,'-2':0.95,'-3':0.9,'-4':0.85};
 function env(n){
   const k=n>0?Math.sqrt(n):(n<0?1.25*Math.sqrt(-n):0.75);
   const lo=h=>lerp(LOW,h)*k, hi=h=>lerp(HIGH,h)*(HF[n]??1);
@@ -22,18 +22,24 @@ function env(n){
   return {g:n,n:pts.length,altIdx:alts.length,spdIdx:si,pts};
 }
 P.envList(pt).forEach((e,gi)=>{
-  let v=(e.g>=-3 && e.g<=9)?env(e.g):null;
+  let v=(e.g>=-4 && e.g<=9)?env(e.g):null;          // every block filled: FA indexes blocks by g - PLANE[2]
   if(!v) v={g:e.g,n:e.n,altIdx:-1,spdIdx:-1,pts:e.pts.map(()=>[0,0])};
   while(v.pts.length<20) v.pts.push([0,0]);
   P.setEnv(pt,gi,v);
   console.log(e.g,v.n,v.altIdx,v.spdIdx,JSON.stringify(v.pts.slice(0,v.altIdx<0?0:v.n)));
 });
 const S=(k,v)=>{P.setF(pt,k,v); console.log(k,'=',P.getF(pt,k));};
-S('gMin',-3); S('gMax',9);                // +9 / -3 g
+// gMin/gMax must stay equal to the first/last envelope block (-4 / 9): FA.EXE 0x49D200 finds the block for G as
+// (G - PLANE[2]) * 128 and ignores each block's own G word. (SU30MKM_19..23 set gMin -3 -> every lookup one block off.)
+S('gMin',P.envList(pt)[0].g); S('gMax',P.envList(pt).slice(-1)[0].g);
 S('vneSL',729); S('vne36',1147);          // knots: 1,350 km/h at SL, M2.0 at altitude
 S('thrMil',34260); S('thrAB',55120);      // 2 x AL-31FP: 74.5 kN (17,130 lbf) dry, 122.6 kN (27,560 lbf) AB
 S('emptyWt',41200);                       // 18,400 kg empty + 2 crew, oil, 150 rds 30 mm
 S('fuel',21250);                          // 9,640 kg internal
 S('maxWt',85540);                         // 38,800 kg max takeoff
+P.set(pt,'PLANE',32,15); console.log('lowAlpha',P.get(pt,'PLANE',31),P.get(pt,'PLANE',32));   // HUD path sinks like F-14 (70 fps / 15 deg)
+// Kuoyi's landing-feel tweak (2026-12-06): 1G minimum speed 270 fps at 0 ft, 290 at 13,000 ft (F14.PT)
+P.envList(pt).forEach((e,gi)=>{ if(e.g!==1) return; const pts=e.pts.map(q=>[...q]); for(let k=0;k<e.altIdx;k++){ if(pts[k][1]===0) pts[k][0]=270; if(pts[k][1]===13000) pts[k][0]=290; }
+  P.setEnv(pt,gi,{...e,pts}); console.log('G1',JSON.stringify(pts.slice(0,e.n))); });
 P.set(pt,'OBJ',48,56000); console.log('maxAlt',P.get(pt,'OBJ',48));   // AI ceiling = service ceiling
 fs.writeFileSync(process.argv[3],P.serialize(pt),'latin1');
