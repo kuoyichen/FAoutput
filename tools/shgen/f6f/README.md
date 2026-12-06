@@ -123,3 +123,10 @@ Untextured risky faces: 0 (as F6F_13). Suspects removed:
 - Parts blades/wR/wL/k1..k4 emitted before MAINBODY (F6F_PRE) to keep rel16 reach; VA grow 0x8000.
 - Checks: concave 0 (F6F_15: 2), flight zcmp 2680, flaps down 3744 (edge slivers only), parked 6043.
   SH a7cab0df, 58,368 B.
+
+## F6F_17 (PT only)
+Kuoyi general rule (2026-12-06): for landing speed feel, the 1G envelope minimum at 0 ft = F14.PT's (270 fps);
+apply it whenever a real envelope is tuned. `node stall270.cjs in.PT F14.PT out.PT` (LF in, write CRLF after):
+1G low side raised to 270 at 0 ft, rising with altitude to the unchanged peak (F6F: 270/276/292/314/331, peak
+400 @ 37,300). Other G envelopes untouched (F14.PT also has 2G low < 1G low). His thrust 7800 / max wt 17400 /
+hardpoint edits kept. PT e3ce4de8.
