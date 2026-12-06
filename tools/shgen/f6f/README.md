@@ -88,3 +88,12 @@ Kuoyi: outermost station (hp4) now carries B32.JT; draw it like SU30MKM.SH's roc
   pod slides aft along its axis with the fold and ends above the stub (lowest point up 0.2). Store sort box
   extended by the slide.
 - Checks: flight 12-view zcmp 2972, parked folded 14-view 6516, concave 4. SH 06c1a4ae, PIC c4be7a2e.
+
+## F6F_14 (PT only)
+Kuoyi: F6F.PT performance to the F6F-5, keeping his HUD (F6F.HUD) and hardpoint edits. f6f5_pt.cjs (node,
+uses tools/pt_core.js): `node f6f5_pt.cjs in.PT out.PT` (write CRLF after).
+- 1G envelope (fps): stall 145 at SL (flaps x0.75 = 74 mph), 484 at SL (330 mph WEP), 557 at 23,400 ft (380 mph),
+  ceiling 37,300 ft. G = n: low side x sqrt(n) (negative x 1.25 sqrt|n|), high side x 0.97/0.94/0.90 at 5/6/7 G;
+  usable -3..+7 (G -4 and 8 blocks unreachable).
+- Vne 400 kt (587 fps), MIL thrust 5,400 (about 3,000 ft/min at 12,600 lb), empty 11,100 (9,238 + pilot, oil,
+  ammo), fuel 1,500 lb (250 gal), max 15,415, roll +-90 deg/s, AI max alt 37,000.
