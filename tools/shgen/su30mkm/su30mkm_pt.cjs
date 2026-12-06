@@ -37,9 +37,10 @@ S('thrMil',34260); S('thrAB',55120);      // 2 x AL-31FP: 74.5 kN (17,130 lbf) d
 S('emptyWt',41200);                       // 18,400 kg empty + 2 crew, oil, 150 rds 30 mm
 S('fuel',21250);                          // 9,640 kg internal
 S('maxWt',85540);                         // 38,800 kg max takeoff
-P.set(pt,'PLANE',32,15); console.log('lowAlpha',P.get(pt,'PLANE',31),P.get(pt,'PLANE',32));   // HUD path sinks like F-14 (70 fps / 15 deg)
-// Kuoyi's landing-feel tweak (2026-12-06): 1G minimum speed 270 fps at 0 ft, 290 at 13,000 ft (F14.PT)
-P.envList(pt).forEach((e,gi)=>{ if(e.g!==1) return; const pts=e.pts.map(q=>[...q]); for(let k=0;k<e.altIdx;k++){ if(pts[k][1]===0) pts[k][0]=270; if(pts[k][1]===13000) pts[k][0]=290; }
-  P.setEnv(pt,gi,{...e,pts}); console.log('G1',JSON.stringify(pts.slice(0,e.n))); });
+// Landing feel with the REAL envelope (Kuoyi 2026-12-06, SU30MKM_25): the HUD flight-path dot starts sinking below the
+// nose at 200 kt like the F-14: FA 0x476DAF sinks the path by PLANE[32] deg x (PLANE[31] - (V - Vs1G)) / PLANE[31],
+// so PLANE[31] = 338 fps (200 kt) - Vs1G(0 ft). At 140 kt about 10 deg, at the 110 kt stall 15 deg.
+const SINK_AT=338, vs0=LOW[0][1];
+P.set(pt,'PLANE',31,SINK_AT-vs0); P.set(pt,'PLANE',32,15); console.log('lowAlpha',P.get(pt,'PLANE',31),P.get(pt,'PLANE',32));
 P.set(pt,'OBJ',48,56000); console.log('maxAlt',P.get(pt,'OBJ',48));   // AI ceiling = service ceiling
 fs.writeFileSync(process.argv[3],P.serialize(pt),'latin1');
