@@ -1,0 +1,11 @@
+[brent's_relocatable_format]
+    byte 8
+	ptr si_names
+    word 315
+    byte $1
+    dword 3960
+:si_names
+	string "600 Gallon Tank"
+	string "600 USG Drop Tank"
+	string "F500.GAS"
+	end

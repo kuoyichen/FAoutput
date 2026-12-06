@@ -149,6 +149,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
         <fieldset><legend>Hardpoints</legend>
           <div class="row" style="margin-top:0"><span class="small" id="hpCount"></span><span style="flex:1"></span>
             <button id="hpAdd" title="Add a hardpoint at the end">＋ Add</button><button id="hpDup" title="Copy the selected hardpoint">⧉ Copy</button><button id="hpDel" title="Delete the selected hardpoint">✕ Delete</button></div>
+          <div class="row small" style="margin-top:4px"><label class="chk small" title="When a store, its quantity or Symmetrical Loading changes, set the hardpoint's Max Weight and raise the aircraft's Maximum Weight so it is never overweight. Checked again before Save."><input type="checkbox" id="autoWt" checked> Auto weight</label><span id="wtSum" style="flex:1"></span></div>
           <table id="hpTable"><thead><tr><th>#</th><th>Location</th><th>Qty</th><th>Store Type</th><th>Store Description</th></tr></thead><tbody></tbody></table>
         </fieldset>
         <fieldset id="hpEdit"><legend id="hpEditTitle">Edit Hardpoint</legend><div id="hpForm"></div></fieldset>
@@ -595,6 +596,64 @@ async function jtInfo(type){
   return JT_INFO.get(t);
 }
 const jtDone = new Map();   // type -> resolved info (sync lookup)
+
+// ---------- auto weight ----------
+// Store weight in lbs: .JT OBJ_TYPE value 35; .SEE / .ECM / .GAS: third value (word, lbs) of the short record
+// (byte n, ptr si_names, word weight, …); a .GAS adds its fuel (dword after the flag byte), so a full tank counts.
+// Hardpoint Max Weight (byte, ×100 lbs) = store weight × count + 100, or + 200 when Symmetrical Loading is on (count is at
+// least 2 then: one per side); a hardpoint with no default store gets 1000 lbs. Aircraft Maximum Weight is raised (never
+// lowered) to empty weight + internal fuel + every hardpoint's Max Weight.
+const STORE_WT = new Map();   // type -> Promise<lbs | null>
+function storeWeight(type){
+  const t = String(type || "").toUpperCase(), ext = (/\.(JT|GAS|SEE|ECM)$/.exec(t) || [])[1]; if (!ext) return Promise.resolve(null);
+  if (!STORE_WT.has(t)) STORE_WT.set(t, (async () => {
+    const u8 = await fetchAny([ext + "/" + t]); if (!u8) return null; const txt = bytesToStr(u8);
+    try {
+      if (ext === "JT") return P.get(P.parse(txt), "OBJ", 35);
+      const v = []; for (const line of txt.split(/\r?\n/)){ if (/^:/.test(line)) break; const m = /^\s*(byte|word|dword|ptr)\s+(\S+)/.exec(line); if (m) v.push(m[2]); }
+      return P.num(v[2]) + (ext === "GAS" ? P.num(v[4]) : 0);
+    } catch(e){ return null; } })());
+  return STORE_WT.get(t);
+}
+const autoOn = () => $("autoWt").checked;
+try { $("autoWt").checked = localStorage.getItem("pt_autowt") !== "0"; } catch(e){}
+$("autoWt").onchange = () => { try { localStorage.setItem("pt_autowt", autoOn() ? "1" : "0"); } catch(e){} renderHpForm(); if (autoOn()) autoWeight(); else renderWtSum(); };
+// needed Max Weight of one hardpoint in lbs (null = store weight unknown)
+async function hpNeed(h){
+  if (!h.type) return 1000;
+  const w = await storeWeight(h.type); if (w == null) return null;
+  const sym = !!(h.flags & 4), n = Math.max(h.qty | 0, sym ? 2 : 1);
+  return w * n + (sym ? 200 : 100);
+}
+let wtUnknown = [];
+// apply the rule to every hardpoint and the aircraft maximum; returns a list of what changed
+async function autoWeight(){
+  if (!pt) return []; const p0 = pt, ch = []; wtUnknown = [];
+  const need = await Promise.all(pt.hp.map(hpNeed)); if (pt !== p0) return [];
+  pt.hp.forEach((h, k) => {
+    if (need[k] == null){ wtUnknown.push(h.type); return; }
+    const b = Math.min(255, Math.ceil(need[k] / 100));
+    if (b !== h.wt){ ch.push(L(`#${k} ${h.type || "(empty)"}: ${h.wt * 100} → ${b * 100} lbs`, `#${k} ${h.type || "（空）"}：${h.wt * 100} → ${b * 100} 磅`)); h.wt = b; }
+    if (need[k] > 25500) ch.push(L(`#${k} needs ${need[k]} lbs, the file allows at most 25500`, `#${k} 需要 ${need[k]} 磅，檔案最多只能 25500`));
+  });
+  const req = wtTotal(), mx = P.getF(pt, "maxWt");
+  if (mx < req){ const v = Math.ceil(req / 100) * 100; P.setF(pt, "maxWt", v); ch.push(L(`Maximum Weight: ${mx} → ${v} lbs`, `最大重量：${mx} → ${v} 磅`)); }
+  if (ch.length){ touch(); renderHpTable(); renderHpForm(true); renderForms(); }
+  renderWtSum(); return ch;
+}
+const wtTotal = () => P.getF(pt, "emptyWt") + P.getF(pt, "fuel") + pt.hp.reduce((a, h) => a + h.wt * 100, 0);
+function renderWtSum(){
+  const el = $("wtSum"); if (!el) return; if (!pt){ el.textContent = ""; return; }
+  const req = wtTotal(), mx = P.getF(pt, "maxWt"), over = mx < req;
+  el.innerHTML = `${esc(L(`Empty + fuel + hardpoints ${req.toLocaleString()} lbs / Max ${mx.toLocaleString()} lbs`, `空重 + 燃油 + 掛點 ${req.toLocaleString()} 磅 / 最大 ${mx.toLocaleString()} 磅`))} <b style="color:${over ? "var(--bad)" : "#7fd67f"}">${esc(over ? L("overweight", "超重") : "✓")}</b>`
+    + (wtUnknown.length ? ` <span style="color:var(--bad)">${esc(L("weight unknown: ", "找不到重量：") + [...new Set(wtUnknown)].join(", "))}</span>` : "");
+}
+let wtTimer = 0;
+function autoWeightSoon(){ if (!pt || !autoOn()) { renderWtSum(); return; } clearTimeout(wtTimer); wtTimer = setTimeout(async () => {
+  const ch = await autoWeight(); if (ch.length) msg(L("Auto weight: ", "自動重量：") + ch.join("; ")); }, 50); }
+// before Save / Commit: check again, report what was fixed
+async function autoWeightBeforeSave(){ if (!pt || !autoOn()) return ""; const ch = await autoWeight();
+  return ch.length ? L(" (auto weight fixed: ", "（自動重量已修正：") + ch.join("; ") + L(")", "）") : ""; }
 async function prefetchJT(){ if (!pt) return; await Promise.all(pt.hp.map(async h => { const i = await jtInfo(h.type); if (i) jtDone.set(h.type.toUpperCase(), i); })); }
 const descOf = n => jtDone.get(String(n).toUpperCase())?.desc || DESC[String(n).toUpperCase()] || "";
 
@@ -950,8 +1009,8 @@ for (const id of ["showHit", "hbE", "hbP", "hbStock", "hbReal", "hbEnemy", "hbPl
 // Hardpoint list and editor
 // ======================================================================================================
 let hpTimer = 0;
-function hpChanged(final){
-  touch(); renderHpRow(selHp); renderHpForm(true);
+function hpChanged(final, weight){
+  touch(); renderHpRow(selHp); renderHpForm(true); if (weight) autoWeightSoon();
   clearTimeout(hpTimer); if (final) buildScene(false); else hpTimer = setTimeout(() => buildScene(false), 0);
 }
 function selectHp(k){ selHp = k; document.querySelectorAll("#hpTable tbody tr").forEach((tr, i) => tr.classList.toggle("sel", i === k)); renderHpForm(); buildSel(); draw(); }
@@ -964,7 +1023,7 @@ function renderHpTable(){
     const tr = document.createElement("tr"); if (k === selHp) tr.className = "sel";
     tr.innerHTML = `<td>${k}</td><td>${locSelect(h.loc)}</td><td><input class="q" type="number" data-f="qty" value="${h.qty}"></td><td><input list="storeList" data-f="type" value="${esc(h.type)}" spellcheck="false"></td><td class="desc">${esc(descOf(h.type))}</td>`;
     tr.onclick = ev => { if (selHp !== k) selectHp(k); };
-    tr.querySelectorAll("[data-f]").forEach(el => el.onchange = () => { const f = el.dataset.f; h[f] = f === "type" ? el.value.trim().toUpperCase() : +el.value; el.value = h[f]; tr.querySelector(".desc").textContent = descOf(h.type); hpChanged(true); if (f === "type") jtInfo(h.type).then(i => { if (i){ jtDone.set(h.type, i); renderHpRow(k); buildScene(false); } }); });
+    tr.querySelectorAll("[data-f]").forEach(el => el.onchange = () => { const f = el.dataset.f; h[f] = f === "type" ? el.value.trim().toUpperCase() : +el.value; el.value = h[f]; tr.querySelector(".desc").textContent = descOf(h.type); hpChanged(true, true); if (f === "type") jtInfo(h.type).then(i => { if (i){ jtDone.set(h.type, i); renderHpRow(k); buildScene(false); } }); });
     tb.appendChild(tr);
   });
   $("hpCount").textContent = L(`${pt.hp.length} hardpoints`, `${pt.hp.length} 個掛點`);
@@ -997,7 +1056,7 @@ function renderHpForm(valuesOnly){
       ${num("x", "Right/Left Offset", "右／左偏移")}${num("up", "Up/Down Offset", "上／下偏移")}${num("fwd", "Front/Back Offset", "前／後偏移")}
       <hr style="border-color:var(--line)">${num("slewH", "Slew Heading", "旋轉航向", "°")}${num("slewP", "Slew Pitch", "旋轉俯仰", "°")}
       <hr style="border-color:var(--line)">${num("limH", "Slew Limit Heading", "旋轉限制航向", "°")}${num("limP", "Slew Limit Pitch", "旋轉限制俯仰", "°")}
-      <hr style="border-color:var(--line)"><div class="row"><label>${L("Max Weight", "最大重量")}</label><input type="number" data-f="wt" step="100"><span class="unit">lbs</span></div>
+      <hr style="border-color:var(--line)"><div class="row"><label>${L("Max Weight", "最大重量")}</label><input type="number" data-f="wt" step="100"${autoOn() ? ` disabled title="${esc(L("Set by Auto weight (turn it off above the list to type your own)", "由「自動重量」設定（在清單上方關掉才能自己輸入）"))}"` : ""}><span class="unit">lbs${autoOn() ? " · " + esc(L("auto", "自動")) : ""}</span></div>
       <p class="note">${L("Offsets are in SH model units (x right, up, front). Angles: the file stores 182 per degree. Symmetrical hardpoints are mirrored to the left side.", "偏移是 SH 模型單位（x 右、上、前）。角度：檔案以每度 182 儲存。對稱掛點會鏡射到左側。")}</p>
     </div></div>`;
   const apply = el => { const f = el.dataset.f;
@@ -1006,7 +1065,7 @@ function renderHpForm(valuesOnly){
     else if (/^slew|^lim/.test(f)) h[f] = Math.round(+el.value * 182);
     else if (f === "wt") h.wt = Math.max(0, Math.min(255, Math.round(+el.value / 100)));
     else h[f] = Math.round(+el.value);
-    renderHpTable(); hpChanged(true); updateShapeSrc(); updateJtLink(); };
+    renderHpTable(); hpChanged(true, f === "type" || f === "qty" || (f === "flags" && el.dataset.bit === "2")); updateShapeSrc(); updateJtLink(); };
   box.querySelectorAll("[data-f]").forEach(el => el.onchange = () => apply(el));
   box.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { const f = b.dataset.step; h[f] += (/^slew|^lim/.test(f) ? 182 : 1) * +b.dataset.d; hpChanged(true); });
   const so = $("shapeOvr"); so.value = SHAPE_OVR[h.type] || "";
@@ -1020,9 +1079,9 @@ async function updateShapeSrc(){ const h = pt?.hp[selHp], el = $("shapeSrc"); if
   const k = storeKind(h.type, h.loc); if (k === "none" && h.loc !== 2){ el.textContent = L("Empty hardpoint (nothing drawn).", "空掛點（不顯示）。"); return; }
   if (k === "sensor" && !$("showSens").checked){ el.textContent = L("Sensor / ECM: turn on “Sensors / ECM” to show its marker.", "感測器／電戰：勾選「Sensors / ECM」才會顯示標記。"); return; }
   const w = k === "none" ? null : await weaponModel(h.type, h.loc); el.textContent = L("Drawn with: ", "目前顯示：") + (w ? w.src : L("gun muzzle marker", "機砲位置標記")); }
-$("hpAdd").onclick = () => { if (!pt) return; pt.hp.push({ flags: 0x401, x: 0, up: -10, fwd: 0, slewH: 0, slewP: 0, limH: 0, limP: 0, type: "", wt: 10, qty: 1, loc: 1, _orig: -1 }); renderHpTable(); selectHp(pt.hp.length - 1); hpChanged(true); };
-$("hpDup").onclick = () => { if (!pt || selHp < 0) return; pt.hp.push({ ...pt.hp[selHp], _orig: -1 }); renderHpTable(); selectHp(pt.hp.length - 1); hpChanged(true); };
-$("hpDel").onclick = () => { if (!pt || selHp < 0) return; pt.hp.splice(selHp, 1); selHp = Math.min(selHp, pt.hp.length - 1); renderHpTable(); selectHp(selHp); hpChanged(true); };
+$("hpAdd").onclick = () => { if (!pt) return; pt.hp.push({ flags: 0x401, x: 0, up: -10, fwd: 0, slewH: 0, slewP: 0, limH: 0, limP: 0, type: "", wt: 10, qty: 1, loc: 1, _orig: -1 }); renderHpTable(); selectHp(pt.hp.length - 1); hpChanged(true, true); };
+$("hpDup").onclick = () => { if (!pt || selHp < 0) return; pt.hp.push({ ...pt.hp[selHp], _orig: -1 }); renderHpTable(); selectHp(pt.hp.length - 1); hpChanged(true, true); };
+$("hpDel").onclick = () => { if (!pt || selHp < 0) return; pt.hp.splice(selHp, 1); selHp = Math.min(selHp, pt.hp.length - 1); renderHpTable(); selectHp(selHp); hpChanged(true, true); };
 
 // ======================================================================================================
 // Other tabs (fields from the original PT editor's dialogs)
@@ -1047,7 +1106,7 @@ const box = (en, zh, inner, note) => `<fieldset><legend>${L(en, zh)}</legend>${i
 function getStr(kind, ref){ if (kind === "lab"){ const [l, n] = ref.split("#"); return P.str(pt, l, +n); } const [s, k] = ref.split(":"); return P.ptrStr(pt, s, +k); }
 function setStr(kind, ref, v){ if (kind === "lab"){ const [l, n] = ref.split("#"); P.setStr(pt, l, +n, v); } else { const [s, k] = ref.split(":"); P.setPtrStr(pt, s, +k, v, { "OBJ:63": "hudName", "NPC:1": "ctName" }[ref] || "str" + s + k); } }
 function bindPanel(el){
-  el.querySelectorAll("[data-key]").forEach(i => { i.value = P.getF(pt, i.dataset.key); i.onchange = () => { P.setF(pt, i.dataset.key, i.value); i.value = P.getF(pt, i.dataset.key); touch(); }; });
+  el.querySelectorAll("[data-key]").forEach(i => { i.value = P.getF(pt, i.dataset.key); i.onchange = () => { P.setF(pt, i.dataset.key, i.value); i.value = P.getF(pt, i.dataset.key); touch(); if (/^(maxWt|emptyWt|fuel)$/.test(i.dataset.key)) autoWeightSoon(); }; });
   el.querySelectorAll("[data-str]").forEach(i => { i.value = getStr(i.dataset.str, i.dataset.ref); i.onchange = () => { setStr(i.dataset.str, i.dataset.ref, i.value.trim()); touch(); if (i.dataset.ref === "OBJ:6") loadAircraft(i.value.trim()); }; });
   el.querySelectorAll("[data-bitkey]").forEach(i => { const key = i.dataset.bitkey, b = +i.dataset.bit, get = () => P.getF(pt, key) >>> 0;
     i.checked = !!(get() & (2 ** b)); i.onchange = () => { let v = get(); v = i.checked ? (v | (2 ** b)) >>> 0 : (v & ~(2 ** b)) >>> 0; P.setF(pt, key, v); touch(); bindPanel(el); }; });
@@ -1169,6 +1228,7 @@ async function openPT(name, text){
   $("saveBtn").disabled = false; $("ghBtn").disabled = false; $("ptList").value = ptName;
   renderTitle(); renderHpTable(); renderHpForm(); renderForms(); showTab(); msg("");
   prefetchJT().then(() => { renderHpTable(); });
+  wtUnknown = []; renderWtSum(); Promise.all(pt.hp.map(hpNeed)).then(n => { wtUnknown = pt.hp.filter((h, k) => n[k] == null).map(h => h.type); renderWtSum(); });
   history.replaceState(null, "", "?pt=" + encodeURIComponent(ptName));
   await loadAircraft(P.ptrStr(pt, "OBJ", 6));
 }
@@ -1183,10 +1243,10 @@ $("ptFile").onchange = async e => { const f = e.target.files[0]; if (!f) return;
   if (dirty && !confirm(L("Discard the changes to " + ptName + "?", "放棄對 " + ptName + " 的修改？"))) return;
   if (![...$("ptList").options].some(o => o.value === f.name.toUpperCase())) $("ptList").add(new Option(f.name.toUpperCase() + " " + L("(local)", "（本機）"), f.name.toUpperCase()));
   await openPT(f.name, bytesToStr(new Uint8Array(await f.arrayBuffer()))); };
-$("saveBtn").onclick = () => {
-  if (!pt) return; const blob = new Blob([strToBytes(P.serialize(pt))], { type: "application/octet-stream" }), a = document.createElement("a");
+$("saveBtn").onclick = async () => {
+  if (!pt) return; const fixed = await autoWeightBeforeSave(); const blob = new Blob([strToBytes(P.serialize(pt))], { type: "application/octet-stream" }), a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = ptName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  dirty = false; renderTitle(); msg(L("Saved ", "已儲存 ") + ptName);
+  dirty = false; renderTitle(); msg(L("Saved ", "已儲存 ") + ptName + fixed);
 };
 async function listRepoPT(){
   const sel = $("ptList"); let names = [];
@@ -1252,7 +1312,7 @@ $("ghBtn").onclick = () => {
 $("ghCancel").onclick = () => $("ghDlg").close();
 $("ghGo").onclick = async () => {
   const key = $("ghKey").value.trim(); if (!key){ $("ghRes").textContent = L("Enter the admin key.", "請輸入管理金鑰。"); return; }
-  $("ghGo").disabled = true; $("ghRes").textContent = L("Committing…", "提交中…");
+  $("ghGo").disabled = true; $("ghRes").textContent = L("Committing…", "提交中…"); await autoWeightBeforeSave();
   try {
     const bytes = strToBytes(P.serialize(pt)); let b64 = ""; for (let i = 0; i < bytes.length; i += 8192) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
     const r = await fetch(API + "/api/pt-commit", { method: "POST", headers: { "content-type": "application/json" },
@@ -1270,7 +1330,8 @@ $("ghGo").onclick = async () => {
 FAI18N.register({
   "FAshion home": "FAshion 首頁", "PT Editor": "PT 編輯器", "PT file…": "PT 檔…", "📂 Open .PT": "📂 開啟 .PT", "⬇ Save .PT": "⬇ 儲存 .PT", "☁ Commit to GitHub": "☁ 提交到 GitHub",
   "Open a .PT file from your disk": "從電腦開啟 .PT 檔", "Download the edited .PT file": "下載修改後的 .PT 檔", "Write this PT file to PT/ on GitHub (admin key required)": "把這個 PT 檔寫到 GitHub 的 PT/（需要管理金鑰）",
-  "PT files in the FAoutput repository": "FAoutput 儲存庫中的 PT 檔",
+  "PT files in the FAoutput repository": "FAoutput 儲存庫中的 PT 檔", "Auto weight": "自動重量",
+  "When a store, its quantity or Symmetrical Loading changes, set the hardpoint's Max Weight and raise the aircraft's Maximum Weight so it is never overweight. Checked again before Save.": "外掛、數量或對稱掛載改變時，自動設定掛點最大重量，並提高飛機最大重量避免超重。存檔前會再檢查一次。",
   "🧩 Load SH / PIC": "🧩 載入 SH / PIC", "Show your own .SH / .PIC files (not on GitHub yet) in the 3D view. They stay in your browser; nothing is uploaded.": "在 3D 視窗顯示你自己的 .SH / .PIC 檔（還沒放上 GitHub 的也可以）。檔案只在瀏覽器裡處理，不會上傳。",
   "✕ Use repo files": "✕ 改回儲存庫檔案", "Forget the local files and show the GitHub copies again": "清除本機檔案，改回顯示 GitHub 上的版本",
   "Top": "上視", "Bottom": "下視", "Side": "側視", "Front": "前視", "Rear": "後視", "Drag:": "拖曳：", "✥ Move": "✥ 移動", "⟳ Rotate": "⟳ 旋轉", "Axis:": "軸：", "Free": "自由",
@@ -1286,7 +1347,7 @@ FAI18N.register({
   "Commit to GitHub": "提交到 GitHub", "Admin key": "管理金鑰", "Commit message": "提交說明", "Cancel": "取消", "Commit": "提交"
 });
 $("langSlot").append(FAI18N.picker()); FAI18N.apply();
-FAI18N.onChange(() => { renderTabs(); renderLocal(); if (pt){ renderTitle(); renderHpTable(); renderHpForm(); renderForms(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); } });
+FAI18N.onChange(() => { renderTabs(); renderLocal(); renderWtSum(); if (pt){ renderTitle(); renderHpTable(); renderHpForm(); renderForms(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); } });
 { const dl = document.createElement("datalist"); dl.id = "storeList"; dl.innerHTML = STORE_NAMES.map(n => `<option value="${n}">`).join(""); document.body.appendChild(dl); }
 renderTabs(); showTab();
 (async () => {
