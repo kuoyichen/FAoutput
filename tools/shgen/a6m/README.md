@@ -1,0 +1,35 @@
+# A6M2b Zero Model 21 (A6M2B.SH) from KIN.SH
+
+Thread "Build A6M2b Zero Model 21" (Kuoyi, 2026-12-06): Zero 21 from KIN.SH (same mesh as ALZ.SH, so the F6F
+pipeline applies), F6F lessons kept, no stores yet, only the wingtips fold, silver paint, black cowling, hinomaru,
+shape by overlay on Kuoyi's 3-view (2.87 px per unit, 10 units per metre: length 90.6, span 120).
+
+`bash base/build.sh A6M2B_1` rebuilds A6M2B_1.SH / _A6M2B_1.PIC / A6M2B_1.PT in /tmp/a6m/out (byte-identical).
+
+## Steps
+1. `sh_scale2.py` x1.13 (part/header numbers), `morph_a6m.py` per-vertex morph KIN -> Zero (fuselage upper/lower
+   station maps, wing to the fold hinge |x| 54 with 5.7 deg dihedral, stab, fin by IDW control points, prop r 14.5).
+2. `paint_a6m.py`: KIN's texture by world position: silver greys kept, stock markings -> grey, black cowling,
+   7-cylinder engine face, 3-blade aluminium prop blur frames with red tips.
+3. `final_a6m.py` (F6F final.py): normals, BSP planes, untextured grey/black, rear crew + mast removed (single seat),
+   whole KIN canopy kept transparent (Zero greenhouse), E2 -> _a6m2b.PIC, F2 box.
+4. `hino.py`: the faces under the hinomaru get new UVs on planar blocks (wing 3 texels/unit, PIC grown 395 -> 443
+   rows; fuselage 2 texels/unit in rows < 256 for its u8 UVs) with a crisp red disc. KIN's coarse wing UVs gave a
+   ragged disc.
+5. `a6m_build.py` (fork of f6f/f6f_build.py, F6F_15): main LOD rebuilt in a painter tree with
+   * added rounded wingtip panels (tip_panel, |x| 53..59.6, two-sided) that fold UP 90 deg (C4 roll, right +, left -,
+     emu.rotm sign) about the hinge (54, fwd 9, up 2) when parked (gear down, stopped, on the ground, throttle < 20 %);
+   * KIN's E0 insignia faces dropped (FA country roundel); hinomaru painted instead;
+   * 3-blade aluminium prop with red tips that stops when unpowered (rotor_stop logic), stock blur when fast;
+   * main legs (r 1 struts, 3-unit tyres, spinning hubs) retract INWARD (C4 roll), tail wheel aft;
+   * no moving ailerons, half-chord flaps, elevators with the control-surface cap (fixed strip |x| 3..5);
+   * concave fixes: fan_concave on the body before the tree, tjfix_tree on all trees incl. faces that round
+     concave without an insertion, back-tracking corners removed;
+   * twisted-face crash fix OFF (A6M_CRASHFIX=1 to turn it on).
+6. `a6m2b_pt.cjs`: A6M2B.PT from Kuoyi's F6F.PT: names, shape a6m2b.SH, hardpoints 2-4 dropped (gun 20MM_4 120 rds),
+   PLANE[65] parked pitch 11, A6M2 envelope (stall 118 fps, 486 fps at 14,930 ft, ceiling 32,800), thrust 2,600,
+   empty 4,100, fuel 830, max 6,164, roll 80 deg/s, Vne 360 kt.
+
+## A6M2B_1 checks
+Painter vs z-buffer (zcmp): flight 63-126 px, parked folded 52-774 px. Concave faces 2 (lower LOD, stock morph).
+SH ce91a2bd (41,472 B), PIC 62d404aa (256x443), PT 72118f7c. CODE 33.9 KB (> 32 KB like F6F_15).
