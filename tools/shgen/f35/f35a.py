@@ -1213,6 +1213,7 @@ def add_gear(d, pb):
 
 CTL = True      # F35A_46: moving stabilators + ailerons (f35_ctl.py)
 HOOK = False    # F35C: tailhook (f35_hook.py)
+NOZ = False     # F35B: three-bearing swivel nozzle (f35_noz.py), driven by _PLvtAngle
 FOLD = False    # F35C: parked wing fold (f35_fold.py; the ailerons and the hp8 stores ride the outer panels)
 TEXNAME = None  # F35C: texture file name in the E2 op (b'_f35c.PIC'), None = keep _f35a.PIC
 
@@ -1230,7 +1231,7 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
     from f18g_growler import grow_vas
     from f35_imports import add_imports
     d = bytearray(src_bytes)
-    if pic is not None: d = bytearray(add_imports(d, ['_PLafterBurner', '_PLbayOpen', '_PLbayDoorPos'] + (['_PLhook'] if HOOK else []))[0])
+    if pic is not None: d = bytearray(add_imports(d, ['_PLafterBurner', '_PLbayOpen', '_PLbayDoorPos'] + (['_PLhook'] if HOOK else []) + (['_PLvtAngle'] if NOZ else []))[0])
     d = bytearray(grow_vas(d, grow)) if grow else d
     pe, secs, code, c = code_of(d)
     faces = main_faces(c)
@@ -1374,6 +1375,9 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         # F35A_7: flame starts at the new nozzle exit (fwd -57, radius ~4), same 52 ft length
         BA.NOZ, BA.TAIL = NOZ_EXIT, NOZ_EXIT - 52
         if A48: BA.NOZ, BA.TAIL = NOZ49, NOZ49 - 52
+        if NOZ:                                     # F35B: the swivel nozzle's exit is 2 further aft
+            import f35_noz as NZ
+            BA.NOZ, BA.TAIL = NZ.EXIT_F, NZ.EXIT_F - 52
         # F35A_19 (Kuoyi: "the flame must be as big as the engine now"): exit ring x -4..5, up -8..2, and the flame
         # texture is opaque over ~3/4 of its width at the nozzle end, so the sheets are 13-14 wide
         BA.FX0, BA.FX1, BA.FU0, BA.FU1, BA.FX, BA.FUP = -6, 7, -10, 4, 1, -3
@@ -1402,6 +1406,11 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
             import f35_hook as HK
             out, hook_boxes = HK.add_hook(out, pic)
             store_boxes.update(hook_boxes)
+        if NOZ:                                     # 8e. F35B: the tail cone leaves the tree as the swivel nozzle
+            import f35_noz as NZ
+            noz_h = NZ.hook(NZ.plan(tree_faces(out)))
+            out, noz_boxes = NZ.add_noz(out)
+            store_boxes.update(noz_boxes)
         if FOLD:                                    # 8d. F35C: outer wing panels (f35_fold.py), after the blocks they call
             def _flat(h, G):
                 return [r for g in (G if isinstance(G, list) else [G]) if g is not None
@@ -1450,6 +1459,11 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
             _h1 = FO.FACE_HOOK
             FO.FACE_HOOK = lambda F: _flat(fold_h, _h1(F))
             FO.WRAP = FD.wrap(fold_at)
+        if NOZ:
+            _h2 = FO.FACE_HOOK
+            FO.FACE_HOOK = lambda F: [H for g in (lambda G: G if isinstance(G, list) else [G])(_h2(F)) if g is not None
+                                      for H in (lambda r: r if isinstance(r, list) else [r])(noz_h(g))]
+            FO.EXTRA_FACES = FO.EXTRA_FACES + [NZ.cap0()]
         out = FO.add_order(out, boxes, code_of, extra=extra)
         lighten_slopes(pic, FO.DEBUG['els'])
         if A48: pic_patch(pic, PIC60)
