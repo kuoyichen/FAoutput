@@ -80,6 +80,23 @@ legend{color:#ff8f70;font-weight:700;padding:0 6px}
 #envTable input{width:80px;padding:1px 4px;text-align:right}
 #envTable tr.peak td{color:var(--accent)}
 #envCv{width:100%;height:420px;background:#0e7f86;border-radius:8px;display:block}
+/* store effects + landing feel tabs */
+.fx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.fx .sl{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:2px 8px;align-items:center;margin:6px 0}
+.fx .sl label{grid-column:1/3;display:flex;justify-content:space-between;gap:8px}
+.fx .sl label small{color:var(--muted)}
+.fx input[type=range]{width:100%;accent-color:var(--accent)}
+.fx canvas{width:100%;height:260px;display:block;background:#0e1216;border:1px solid var(--line);border-radius:8px}
+.fx table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.fx td,.fx th{padding:3px 5px;border-top:1px solid var(--line);text-align:left}
+.fx th{color:#ff8f70;font-weight:600}
+.fx td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fx .ok{color:var(--ok)}.fx .bad{color:var(--bad)}.fx .warn{color:#ffb347}
+.fx .help{font-size:12.5px;line-height:1.6;color:#c4ccd5}
+.fx .help h4{margin:10px 0 4px;color:var(--accent);font-size:13px}
+.fx .help code{font:11.5px ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.fx .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+@media (max-width:1000px){ .fx{grid-template-columns:1fr} }
 /* raw */
 .raw{border-collapse:collapse;font:12px ui-monospace,Consolas,monospace;width:100%}
 .raw td{padding:1px 4px;border-top:1px solid var(--line)}
@@ -180,6 +197,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     </div>
   </section>
   <section class="panel" id="p-aero"></section>
+  <section class="panel" id="p-loadfx"></section>
+  <section class="panel" id="p-landing"></section>
   <section class="panel" id="p-raw"></section>
 </main>
 <dialog id="ghDlg">
@@ -1091,14 +1110,14 @@ $("hpDel").onclick = () => { if (!pt || selHp < 0) return; pt.hp.splice(selHp, 1
 // ======================================================================================================
 const TABS = [["hard", "Hardpoints", "掛點"], ["aircraft", "Aircraft", "飛機"], ["class", "Class", "類別"], ["general", "General", "一般"], ["damage", "Damage", "損傷"],
   ["movement", "Movement", "運動"], ["controls", "Controls", "操控"], ["engines", "Engines / Fuel", "引擎／燃油"], ["sound", "Sound", "聲音"],
-  ["envelope", "Flight Envelope", "飛行包線"], ["aero", "Aerodynamics", "空氣動力"], ["raw", "All values", "全部數值"]];
+  ["envelope", "Flight Envelope", "飛行包線"], ["aero", "Aerodynamics", "空氣動力"], ["loadfx", "Store effects", "外掛影響"], ["landing", "Landing feel", "降落感"], ["raw", "All values", "全部數值"]];
 let curTab = "hard"; try { curTab = localStorage.getItem("pt_tab") || "hard"; } catch(e){}
 function renderTabs(){
   const nav = $("tabs"); nav.innerHTML = "";
   for (const [id, en, zh] of TABS){ const b = document.createElement("button"); b.textContent = L(en, zh); b.className = id === curTab ? "on" : "";
     b.onclick = () => { curTab = id; try { localStorage.setItem("pt_tab", id); } catch(e){} renderTabs(); showTab(); }; nav.appendChild(b); }
 }
-function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab)); if (curTab === "hard") draw(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); }
+function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab)); if (curTab === "hard") draw(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); if (curTab === "loadfx") renderLoadFx(); if (curTab === "landing") renderLanding(); }
 
 // small form builders bound to pt_core fields
 function fNum(key, en, zh, unit){ return `<div class="row"><label>${L(en, zh)}</label><input type="number" data-key="${key}" step="any"><span class="unit">${unit || ""}</span></div>`; }
@@ -1163,6 +1182,7 @@ function renderForms(){
     ${box("Coefficients", "係數", fNum("coefDrag", "Drag", "阻力") + fNum("coefGDrag", "G Pull Drag", "拉 G 阻力"))}
     ${box("Vectored Thrust", "向量推力", fNum("vecUp", "Limit Up", "上限") + fNum("vecDown", "Limit Down", "下限") + fNum("vecSpd", "Speed", "速度"))}</div>`;
   for (const id of ["aircraft", "class", "general", "damage", "movement", "controls", "engines", "sound", "aero"]) bindPanel($("p-" + id));
+  renderLoadFx(); renderLanding();
 }
 
 // ---------- flight envelope ----------
@@ -1203,6 +1223,202 @@ function drawEnvelope(e){
   $("envNote").textContent = L(`G = ${e.g}: ${e.n} points. Dark lines = the other G values.`, `G = ${e.g}：${e.n} 個點。暗線 = 其他 G 值。`);
 }
 addEventListener("resize", () => { if (curTab === "envelope" && envList[envSel]) drawEnvelope(envList[envSel]); });
+
+// ---------- store effects (PLANE[91..94]) and landing feel (1G envelope min, PLANE[31]/[32]/[66]) ----------
+// FA.EXE (see skill/FA_flight_model.MD 4, 5 and 10): load % = (fuel + stores) x 100 / (max weight - empty weight) (0x4516B0);
+// parasitic drag x (100 + load% x P91/100)/100, G-pull drag x (100 + load% x P92/100)/100 (0x47A970), G limit x (100 - load% x P93/100)/100,
+// roll rate x (100 - load% x P94/100)/100. Landing: lift 1 above Vs + min(Vs,146) fps, then V/(Vs+min(Vs,146)) (>= 160/256), 0 below Vs0 =
+// the 1G envelope's 0 ft minimum (0x47C980), so FA touches down at Vs0; HUD flight path sinks below the nose by up to P32 deg when
+// V - Vs < P31 (0x476DAF); touchdown damage when V > P66, crash when V > P66 + 50 fps (0x477140). Speeds in ft/s; 1 kt = 1.68781 fps.
+const KTF = 1.68781, kt = f => Math.round(f / KTF);
+const fxState = { fuel: 100, stores: null, storesPt: null };
+async function loadoutLbs(){
+  const p0 = pt, w = await Promise.all(pt.hp.map(async h => (h.loc === 2 || /\.(SEE|ECM)$/i.test(h.type) || !h.type) ? 0 : ((await storeWeight(h.type)) || 0) * Math.max(0, h.qty | 0)));
+  return p0 === pt ? w.reduce((a, b) => a + b, 0) : null;
+}
+function fxCanvas(c){ const d = Math.min(2, devicePixelRatio || 1); c.width = c.clientWidth * d; c.height = c.clientHeight * d; const x = c.getContext("2d"); x.scale(d, d); return [x, c.clientWidth, c.clientHeight]; }
+function fxSlider(id, key, en, zh, min, max, note){
+  return `<div class="sl"><label for="${id}"><span>${L(en, zh)}</span><small>${note || ""}</small></label><input type="range" id="${id}" min="${min}" max="${max}" step="1"><input type="number" id="${id}n" data-fx="${key}"></div>`;
+}
+function bindFxSlider(id, get, set, after){
+  const r = $(id), n = $(id + "n"); r.value = n.value = get();
+  r.oninput = () => { n.value = r.value; set(+r.value); after(); };
+  n.onchange = () => { set(+n.value || 0); r.value = n.value = get(); after(); };
+}
+function renderLoadFx(){
+  const el = $("p-loadfx"); if (!el || !pt) return;
+  if (curTab !== "loadfx"){ el.dataset.stale = "1"; return; }
+  el.innerHTML = `<div class="fx">
+   <div>
+    <fieldset><legend>${L("Store effects (fully loaded = 100%)", "外掛影響（滿載 = 100%）")}</legend>
+      ${fxSlider("fx91", "ldDrag", "PLANE[91] Parasitic drag +% at full load", "PLANE[91] 滿載時寄生阻力 +%", 0, 200)}
+      ${fxSlider("fx92", "ldGDrag", "PLANE[92] G-pull drag +% at full load", "PLANE[92] 滿載時拉 G 阻力 +%", 0, 200)}
+      ${fxSlider("fx93", "ldElev", "PLANE[93] Max G −% at full load", "PLANE[93] 滿載時最大 G −%", 0, 100)}
+      ${fxSlider("fx94", "ldAil", "PLANE[94] Roll rate −% at full load", "PLANE[94] 滿載時滾轉率 −%", 0, 100)}
+    </fieldset>
+    <fieldset style="margin-top:12px"><legend>${L("Try a load", "試算一種掛載")}</legend>
+      ${fxSlider("fxFuel", "", "Internal fuel %", "機內燃油 %", 0, 100)}
+      <div class="sl"><label for="fxSt"><span>${L("Store weight (lbs)", "外掛重量（磅）")}</span><small id="fxStNote"></small></label><input type="range" id="fxSt" min="0" max="40000" step="100"><input type="number" id="fxStn"></div>
+      <div class="btns"><button id="fxDef">${L("Default loadout", "預設掛載")}</button><button id="fxClean">${L("Clean (no stores)", "無外掛")}</button></div>
+      <table id="fxTbl"></table>
+    </fieldset>
+   </div>
+   <div>
+    <canvas id="fxCv"></canvas>
+    <div class="help">${L(`
+      <h4>How FA uses these four numbers</h4>
+      FA does not give each store its own drag, and it does not care whether it is a tank, an air-to-air missile or a bomb. It works out one number, the <b>load %</b>:
+      <p><code>load % = (fuel + store weight) × 100 / (max weight − empty weight)</code></p>
+      Fuel counts too, so a clean jet with full tanks is already partly "loaded". Then, at that load %:
+      <ul><li><b>91</b>: parasitic drag × (1 + load% × P91 / 10000). Slower acceleration, especially near top speed.</li>
+      <li><b>92</b>: drag from pulling G × (1 + load% × P92 / 10000). Loses more energy in turns.</li>
+      <li><b>93</b>: max G × (1 − load% × P93 / 10000). A heavy jet can't pull as hard.</li>
+      <li><b>94</b>: roll rate × (1 − load% × P94 / 10000). Slower to roll.</li></ul>
+      The weight itself also slows acceleration and climb (acceleration = (thrust − drag) / weight). Top speed and stall speed do not change: both come from the flight envelope.
+      <h4>Typical values</h4>F-14 60 / 12 / 35 / 35, F/A-18 50 / 13 / 40 / 40, F-22 20 / 0 / 38 / 38, Su-27 40 / 10 / 50 / 50. A fighter that should feel sluggish with bombs on gets a higher 91 and 93.
+      <p class="note">Load % assumes stores = the default loadout's weight (guns, sensors and ECM excluded). FA counts what is really hung on the aircraft in the mission.</p>`, `
+      <h4>FA 怎麼用這四個數字</h4>
+      FA 不會幫每一個外掛分別算阻力，也不分副油箱、空對空飛彈還是炸彈。它只算一個數字，<b>掛載 %</b>：
+      <p><code>掛載 % =（燃油 + 外掛重量）× 100 /（最大重量 − 空重）</code></p>
+      燃油也算在內，所以沒掛東西但油加滿，也已經有一部分「掛載」。接著用這個掛載 %：
+      <ul><li><b>91</b>：寄生阻力 ×（1 + 掛載% × P91 / 10000）。加速變慢，尤其在極速附近。</li>
+      <li><b>92</b>：拉 G 的阻力 ×（1 + 掛載% × P92 / 10000）。轉彎掉能量更快。</li>
+      <li><b>93</b>：最大 G ×（1 − 掛載% × P93 / 10000）。重的飛機拉不動那麼多 G。</li>
+      <li><b>94</b>：滾轉率 ×（1 − 掛載% × P94 / 10000）。滾轉變慢。</li></ul>
+      重量本身也會讓加速和爬升變慢（加速度 =（推力 − 阻力）/ 重量）。極速和失速速度不會變，因為這兩個值直接由飛行包線決定。
+      <h4>常見數值</h4>F-14 60 / 12 / 35 / 35、F/A-18 50 / 13 / 40 / 40、F-22 20 / 0 / 38 / 38、Su-27 40 / 10 / 50 / 50。想讓戰鬥機掛彈後明顯變遲鈍，就把 91 和 93 調高。
+      <p class="note">這裡的掛載 % 用預設掛載的重量估算（機砲、感測器、電戰不算）。實際任務中 FA 會用真正掛上去的東西計算。</p>`)}</div>
+   </div></div>`;
+  const upd = () => drawLoadFx();
+  [["fx91", 91], ["fx92", 92], ["fx93", 93], ["fx94", 94]].forEach(([id, i]) => bindFxSlider(id, () => P.get(pt, "PLANE", i), v => { P.set(pt, "PLANE", i, Math.max(0, Math.round(v))); touch(); }, upd));
+  bindFxSlider("fxFuel", () => fxState.fuel, v => fxState.fuel = Math.max(0, Math.min(100, v)), upd);
+  const setSt = v => { fxState.stores = Math.max(0, Math.round(v)); fxState.storesPt = pt; };
+  const syncSt = () => { $("fxSt").value = $("fxStn").value = fxState.stores ?? 0; };
+  $("fxSt").oninput = () => { setSt(+$("fxSt").value); $("fxStn").value = fxState.stores; upd(); };
+  $("fxStn").onchange = () => { setSt(+$("fxStn").value); syncSt(); upd(); };
+  const def = async () => { const w = await loadoutLbs(); if (w == null) return; setSt(w); syncSt(); $("fxStNote").textContent = L("default loadout", "預設掛載"); upd(); };
+  $("fxDef").onclick = def; $("fxClean").onclick = () => { setSt(0); syncSt(); $("fxStNote").textContent = ""; upd(); };
+  if (fxState.storesPt !== pt) def(); else syncSt();
+  upd(); delete el.dataset.stale;
+}
+function loadPct(){
+  const span = P.getF(pt, "maxWt") - P.getF(pt, "emptyWt");
+  return span > 0 ? (P.getF(pt, "fuel") * fxState.fuel / 100 + (fxState.stores || 0)) * 100 / span : 0;
+}
+function drawLoadFx(){
+  if (!pt || !$("fxCv")) return;
+  const p91 = P.get(pt, "PLANE", 91), p92 = P.get(pt, "PLANE", 92), p93 = P.get(pt, "PLANE", 93), p94 = P.get(pt, "PLANE", 94);
+  const lp = loadPct(), gmax = P.getF(pt, "gMax"), roll = Math.abs(P.get(pt, "PLANE", 19)), tot = P.getF(pt, "emptyWt") + P.getF(pt, "fuel") * fxState.fuel / 100 + (fxState.stores || 0);
+  const m = (p, s) => Math.max(0, 1 + s * lp * p / 10000);
+  const pct = v => (v >= 1 ? "+" : "−") + Math.abs(Math.round((v - 1) * 100)) + "%";
+  const over = lp > 100;
+  $("fxTbl").innerHTML = `<tr><th>${L("Total weight", "總重")}</th><td class="n">${Math.round(tot).toLocaleString()} lbs</td></tr>
+   <tr><th>${L("Load %", "掛載 %")}</th><td class="n ${over ? "bad" : ""}">${lp.toFixed(1)}%${over ? L(" (over max weight)", "（超過最大重量）") : ""}</td></tr>
+   <tr><th>${L("Parasitic drag", "寄生阻力")}</th><td class="n">× ${m(p91, 1).toFixed(2)} (${pct(m(p91, 1))})</td></tr>
+   <tr><th>${L("G-pull drag", "拉 G 阻力")}</th><td class="n">× ${m(p92, 1).toFixed(2)} (${pct(m(p92, 1))})</td></tr>
+   <tr><th>${L("Max G", "最大 G")}</th><td class="n">${gmax} → ${(gmax * m(p93, -1)).toFixed(1)} G (${pct(m(p93, -1))})</td></tr>
+   <tr><th>${L("Roll rate", "滾轉率")}</th><td class="n">${roll} → ${Math.round(roll * m(p94, -1))} °/s (${pct(m(p94, -1))})</td></tr>`;
+  const [x, W, H] = fxCanvas($("fxCv")), pl = 40, pr = 22, pt0 = 14, pb = 30;
+  const X = v => pl + (W - pl - pr) * v / 100, Y = v => pt0 + (H - pt0 - pb) * (2 - v) / 2;   // multiplier 0..2
+  x.font = "11px system-ui"; x.strokeStyle = "#2e3742"; x.fillStyle = "#8b96a5"; x.lineWidth = 1;
+  for (let v = 0; v <= 100; v += 25){ x.beginPath(); x.moveTo(X(v), Y(0)); x.lineTo(X(v), Y(2)); x.stroke(); x.fillText(v + "%", X(v) - 12, H - pb + 14); }
+  for (let v = 0; v <= 2.001; v += 0.5){ x.beginPath(); x.moveTo(X(0), Y(v)); x.lineTo(X(100), Y(v)); x.stroke(); x.fillText("×" + v.toFixed(1), 4, Y(v) + 4); }
+  x.fillText(L("load %", "掛載 %"), W - 52, H - 4);
+  const lines = [[p91, 1, "#ff8f70", L("drag", "寄生阻力")], [p92, 1, "#ffd54a", L("G drag", "拉 G 阻力")], [p93, -1, "#6fd3ff", L("max G", "最大 G")], [p94, -1, "#7bd88f", L("roll", "滾轉率")]];
+  lines.forEach(([p, s, c, name], k) => { x.strokeStyle = c; x.lineWidth = 2; x.beginPath(); x.moveTo(X(0), Y(1)); x.lineTo(X(100), Y(Math.max(0, Math.min(2, 1 + s * p / 100)))); x.stroke();
+    x.fillStyle = c; x.fillText(name, X(0) + 6 + k * 70, pt0 + 10); });
+  const lx = Math.min(100, lp); x.strokeStyle = "#fff"; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(X(lx), Y(0)); x.lineTo(X(lx), Y(2)); x.stroke(); x.setLineDash([]);
+}
+
+function landEnv(){ const list = P.envList(pt), gi = list.findIndex(e => e.g === 1); return gi < 0 ? null : { list, gi, e: list[gi] }; }
+function setVs0(v){
+  const r = landEnv(); if (!r) return; const e = r.e, pts = e.pts.map(q => [...q]); pts[0][0] = Math.max(1, Math.round(v));
+  for (let k = 1; k < e.altIdx; k++) if (pts[k][0] < pts[k - 1][0]) pts[k][0] = pts[k - 1][0] + Math.round((pts[k][1] - pts[k - 1][1]) / 1000 * 1.5);   // keep the low-speed edge rising
+  P.setEnv(pt, r.gi, { ...e, pts }); touch();
+}
+function renderLanding(){
+  const el = $("p-landing"); if (!el || !pt) return;
+  if (curTab !== "landing"){ el.dataset.stale = "1"; return; }
+  const r = landEnv();
+  if (!r){ el.innerHTML = `<p class="note">${L("This file has no 1G envelope block.", "這個檔案沒有 1G 包線區塊。")}</p>`; return; }
+  el.innerHTML = `<div class="fx">
+   <div>
+    <fieldset><legend>${L("Landing feel", "降落感")}</legend>
+      ${fxSlider("ld0", "", "1G envelope min at 0 ft = touchdown speed (fps)", "0 ft 的 1G 包線最低速 = 接地速度（fps）", 60, 500, "<span id='ld0k'></span>")}
+      ${fxSlider("ld31", "", "PLANE[31] HUD sink margin above it (fps)", "PLANE[31] 在它上方多少 fps 開始下沉", 0, 250, "<span id='ld31k'></span>")}
+      ${fxSlider("ld32", "", "PLANE[32] most the path drops below the nose (°)", "PLANE[32] 路徑最多低於機頭幾度", 0, 60)}
+      ${fxSlider("ld66", "", "PLANE[66] touchdown damage above (fps)", "PLANE[66] 超過就算落地損壞（fps）", 100, 600, "<span id='ld66k'></span>")}
+      <div class="btns"><button id="ldJet">${L("Fast-jet rule (170 / 220 kt)", "高速機規則（170 / 220 節）")}</button><button id="ldSlow">${L("Slow-plane rule (sink from 1.3 × Vs)", "低速機規則（失速 1.3 倍下沉）")}</button></div>
+      <table id="ldTbl"></table>
+    </fieldset>
+   </div>
+   <div>
+    <canvas id="ldCv"></canvas>
+    <div class="help">${L(`
+      <h4>Why FA jets float</h4>
+      FA keeps full lift above <code>Vs + min(Vs, 146)</code> fps, where Vs is the 1G envelope's lowest speed. Below that, lift shrinks with speed (to no less than 62%), and <b>only below Vs at 0 ft does lift reach zero</b>. The sink rate is small (about 64 × (1 − lift) fps), so the aircraft touches down at that speed. A low stall speed means a long float down the runway.
+      <h4>The HUD sink</h4>
+      When speed is less than <b>PLANE[31]</b> fps above the stall, the flight path is drawn below the nose, up to <b>PLANE[32]</b>° at the stall. That is the little HUD circle sinking on approach. PLANE[31] is a margin, not a point on the envelope.
+      <h4>The rule</h4>
+      <b>Fast jets</b>: touchdown 287 fps (170 kt), PLANE[31] 84 (sink from 220 kt), PLANE[32] 15. Real jets land at 130–150 kt, so this is a bit fast on purpose, but it feels right.<br>
+      <b>Slow planes</b> (props, WWII): keep the real stall and set PLANE[31] = 0.3 × Vs. A 287 fps stall can't be reached off the catapult, which tops out at 293 fps.
+      <h4>Touchdown damage</h4>
+      Above PLANE[66] the landing counts as damage, and above PLANE[66] + 50 fps it is a crash. The 50 fps is fixed in FA.EXE, so keep PLANE[66] at or above the touchdown speed.
+      <p class="note">Changing the touchdown speed edits the 1G envelope's first point; later low-speed points are raised if they would fall below it. PLANE[2] / [3] (G min / max) must match the first and last envelope block, or every lookup is shifted. More: <a href="landing_feel.html" target="_blank" style="color:#6fd3ff">landing feel page</a>.</p>`, `
+      <h4>為什麼 FA 的噴射機會一直飄</h4>
+      速度在 <code>Vs + min(Vs, 146)</code> fps 以上時，FA 給滿升力，Vs 是 1G 包線的最低速。低於這個值，升力隨速度變小（最少 62%），而且<b>只有低於 0 ft 的 Vs 時升力才是零</b>。下沉率很小（約 64 ×（1 − 升力）fps），所以飛機會在那個速度接地。失速速度太低，就會在跑道上方飄很久。
+      <h4>HUD 下沉</h4>
+      速度比失速高不到 <b>PLANE[31]</b> fps 時，飛行路徑會畫在機頭下方，失速時最多低 <b>PLANE[32]</b> 度。這就是進場時 HUD 小圓點往下沉的效果。PLANE[31] 是一段餘量，不是包線上的點。
+      <h4>規則</h4>
+      <b>高速噴射機</b>：接地 287 fps（170 節），PLANE[31] 84（220 節開始下沉），PLANE[32] 15。真機大約 130~150 節落地，這裡故意快一點，但手感對。<br>
+      <b>低速機</b>（螺旋槳、二戰機）：保留真實失速速度，PLANE[31] = 0.3 × Vs。失速 287 fps 的話，彈射器最多只到 293 fps，飛不起來。
+      <h4>落地損壞</h4>
+      接地速度超過 PLANE[66] 算損壞，超過 PLANE[66] + 50 fps 算墜毀。這個 50 fps 寫死在 FA.EXE，所以 PLANE[66] 要大於等於接地速度。
+      <p class="note">改接地速度就是改 1G 包線的第一個點；後面低速邊的點如果比它低，會一起往上補。PLANE[2] / [3]（G 最小 / 最大）必須等於第一個和最後一個包線區塊，否則每次查表都會錯位。詳見 <a href="landing_feel.html" target="_blank" style="color:#6fd3ff">降落感說明頁</a>。</p>`)}</div>
+   </div></div>`;
+  const upd = () => drawLanding();
+  bindFxSlider("ld0", () => landEnv().e.pts[0][0], setVs0, upd);
+  bindFxSlider("ld31", () => P.get(pt, "PLANE", 31), v => { P.set(pt, "PLANE", 31, Math.max(0, Math.round(v))); touch(); }, upd);
+  bindFxSlider("ld32", () => P.get(pt, "PLANE", 32), v => { P.set(pt, "PLANE", 32, Math.max(0, Math.round(v))); touch(); }, upd);
+  bindFxSlider("ld66", () => P.get(pt, "PLANE", 66), v => { P.set(pt, "PLANE", 66, Math.max(0, Math.round(v))); touch(); }, upd);
+  const resync = () => { for (const [id, f] of [["ld0", () => landEnv().e.pts[0][0]], ["ld31", () => P.get(pt, "PLANE", 31)], ["ld32", () => P.get(pt, "PLANE", 32)], ["ld66", () => P.get(pt, "PLANE", 66)]]) $(id).value = $(id + "n").value = f(); upd(); };
+  $("ldJet").onclick = () => { setVs0(Math.round(170 * KTF)); P.set(pt, "PLANE", 31, Math.round(220 * KTF) - Math.round(170 * KTF)); P.set(pt, "PLANE", 32, 15); touch(); resync(); msg(L("Fast-jet rule applied: touchdown 170 kt, HUD sink from 220 kt.", "已套用高速機規則：170 節接地，220 節開始下沉。")); };
+  $("ldSlow").onclick = () => { const vs = landEnv().e.pts[0][0]; P.set(pt, "PLANE", 31, Math.round(vs * 0.3)); P.set(pt, "PLANE", 32, 15); touch(); resync(); msg(L("Slow-plane rule applied: real stall kept, HUD sink from 1.3 × stall.", "已套用低速機規則：保留真實失速速度，從失速 1.3 倍開始下沉。")); };
+  upd(); delete el.dataset.stale;
+}
+function drawLanding(){
+  if (!pt || !$("ldCv")) return; const r = landEnv(); if (!r) return;
+  const vs = r.e.pts[0][0], p31 = P.get(pt, "PLANE", 31), p32 = P.get(pt, "PLANE", 32), p66 = P.get(pt, "PLANE", 66), full = vs + Math.min(vs, 146);
+  $("ld0k").textContent = `≈ ${kt(vs)} kt`; $("ld31k").textContent = L(`sink from ≈ ${kt(vs + p31)} kt`, `約 ${kt(vs + p31)} 節開始下沉`); $("ld66k").textContent = `≈ ${kt(p66)} kt`;
+  const g2 = P.getF(pt, "gMin"), g3 = P.getF(pt, "gMax"), gOk = g2 === r.list[0].g, cat = vs + 100 <= 293;
+  $("ldTbl").innerHTML = `<tr><th>${L("Touchdown", "接地")}</th><td class="n">${vs} fps ≈ ${kt(vs)} kt</td></tr>
+   <tr><th>${L("HUD path starts sinking", "HUD 路徑開始下沉")}</th><td class="n">${vs + p31} fps ≈ ${kt(vs + p31)} kt</td></tr>
+   <tr><th>${L("Lift starts to fade", "升力開始變小")}</th><td class="n">${full} fps ≈ ${kt(full)} kt</td></tr>
+   <tr><th>${L("Landing damage above", "超過就算損壞")}</th><td class="n ${p66 < vs ? "bad" : ""}">${kt(p66)} kt${p66 < vs ? L(" (below touchdown: every landing damages)", "（低於接地速度：每次落地都會損壞）") : ""}</td></tr>
+   <tr><th>${L("Crash above", "超過就算墜毀")}</th><td class="n">${kt(p66 + 50)} kt</td></tr>
+   <tr><th>${L("Catapult hand-over", "彈射交還操控")}</th><td class="n ${cat ? "ok" : "warn"}">${cat ? L(`on speed (${vs + 100} fps)`, `速度達標（${vs + 100} fps）`) : L(`timer; released at 293 fps = ${(293 / vs * 100 - 100).toFixed(0)}% above stall`, `等計時；放手時 293 fps，比失速高 ${(293 / vs * 100 - 100).toFixed(0)}%`)}</td></tr>
+   <tr><th>PLANE[2] / [3]</th><td class="n ${gOk ? "ok" : "bad"}">${g2} / ${g3} ${gOk ? "✓" : L(`≠ first block ${r.list[0].g}: lookups shifted!`, `≠ 第一個區塊 ${r.list[0].g}：查表錯位！`)}</td></tr>`;
+  // chart: lift and HUD path angle against speed
+  const [x, W, H] = fxCanvas($("ldCv")), pl = 40, pr = 40, pt0 = 22, pb = 30;
+  const kMax = Math.max(120, Math.ceil(kt(Math.max(full, vs + p31, p66 + 50)) * 1.15 / 20) * 20), kMin = Math.max(0, Math.floor(kt(vs) * 0.6 / 20) * 20);
+  const X = k => pl + (W - pl - pr) * (k - kMin) / (kMax - kMin), Y = v => pt0 + (H - pt0 - pb) * (1 - v);
+  x.font = "11px system-ui"; x.lineWidth = 1;
+  const band = (a, b, c) => { x.fillStyle = c; x.fillRect(X(Math.max(kMin, a)), Y(1), X(Math.min(kMax, b)) - X(Math.max(kMin, a)), Y(0) - Y(1)); };
+  band(kt(p66), kt(p66 + 50), "#ffb34714"); band(kt(p66 + 50), kMax, "#ff6a501a");
+  const step = kMax - kMin > 200 ? 50 : 20;
+  for (let k = Math.ceil(kMin / step) * step; k <= kMax; k += step){ x.strokeStyle = "#2e3742"; x.beginPath(); x.moveTo(X(k), Y(0)); x.lineTo(X(k), Y(1)); x.stroke(); x.fillStyle = "#8b96a5"; x.fillText(k, X(k) - 8, H - pb + 14); }
+  x.fillText(L("speed (kt)", "速度（節）"), W - 70, H - 4);
+  // lift (left axis 0..1)
+  x.strokeStyle = "#6fd3ff"; x.lineWidth = 2; x.beginPath();
+  for (let k = kMin; k <= kMax; k += 0.5){ const v = k * KTF, l = v < vs ? 0 : v >= full ? 1 : Math.max(160 / 256, v / full); k === kMin ? x.moveTo(X(k), Y(l)) : x.lineTo(X(k), Y(l)); } x.stroke();
+  // HUD path below nose (right axis 0..max(p32,1) deg)
+  const amax = Math.max(1, p32); x.strokeStyle = "#ffd54a"; x.beginPath();
+  for (let k = kMin; k <= kMax; k += 0.5){ const d = k * KTF - vs, a = d < p31 && p31 > 0 ? p32 * Math.min(1, (p31 - Math.max(0, d)) / p31) : 0; k === kMin ? x.moveTo(X(k), Y(a / amax)) : x.lineTo(X(k), Y(a / amax)); } x.stroke();
+  x.fillStyle = "#6fd3ff"; x.fillText(L("lift (0–1)", "升力（0–1）"), pl, 13); x.fillStyle = "#ffd54a"; x.fillText(L(`path below nose (0–${amax}°)`, `路徑低於機頭（0–${amax}°）`), pl + 110, 13);
+  const mark = (k, c, t, row) => { if (k < kMin || k > kMax) return; x.strokeStyle = c; x.setLineDash([4, 3]); x.lineWidth = 1; x.beginPath(); x.moveTo(X(k), Y(0)); x.lineTo(X(k), Y(1)); x.stroke(); x.setLineDash([]); x.fillStyle = c; x.save(); x.translate(X(k) + 3, Y(1) + 6 + row * 62); x.rotate(Math.PI / 2); x.fillText(t, 0, 0); x.restore(); };
+  mark(kt(vs), "#ff6a50", L("touchdown", "接地"), 0); mark(kt(vs + p31), "#ffd54a", L("sink starts", "開始下沉"), 1); mark(kt(full), "#6fd3ff", L("full lift", "升力全滿"), 0); mark(kt(p66 + 50), "#ff6a50", L("crash", "墜毀"), 2);
+}
+addEventListener("resize", () => { if (curTab === "loadfx") drawLoadFx(); if (curTab === "landing") drawLanding(); });
 
 // ---------- all values ----------
 function renderRaw(){
