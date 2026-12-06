@@ -304,7 +304,9 @@ KUOYI53.update(_K55)
 _K58 = {(15, 49, -3): (15, 51, -3), (-14, 49, -3): (-14, 51, -3), (-4, 79, -4): (-4, 81, -3), (-5, 72, -3): (-6, 73, -3)}
 # F35A_60 (Kuoyi's next hand edit on _59): left nose ring at fwd 87 widened, (-2, 87, -5) and (-3, 87, -4) merge
 _K60 = {(-1, 87, -8): (-2, 87, -8), (-2, 87, -5): (-4, 87, -4), (-3, 87, -4): (-4, 87, -4)}
-for _K in (_K58, _K60):
+# F35A_62 (Kuoyi): left chine points out by 1 (x -7 -> -8 at fwd 71, -6 -> -7 at fwd 79)
+_K62 = {(-7, 71, -4): (-8, 71, -4), (-6, 79, -4): (-7, 79, -4)}
+for _K in (_K58, _K60, _K62):
     for _a, _b in _K.items():
         for _k, _v in list(KUOYI53.items()):
             if _v == _a: KUOYI53[_k] = _b
@@ -662,8 +664,8 @@ SLOPE_XMAX = 18                        # F35A_42: |x| limit (was 16, missed the 
 SLOPE_STEP = 1                         # palette steps lighter (156 body -> 155, lines 157 -> 156, ...)
 
 
-# F35A_60 (Kuoyi painted _F35A_60.PIC himself: canopy-top reflection strips): his texels (row v from the top, u, index)
-PIC60 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'f35a_pic60.json')
+# F35A_60/62 (Kuoyi painted _F35A_62.PIC himself: canopy-top reflection strips): his texels (row v from the top, u, index)
+PIC60 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'f35a_pic62.json')
 
 
 def pic_patch(pb, path):
