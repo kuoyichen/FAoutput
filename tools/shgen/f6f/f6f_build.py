@@ -360,10 +360,43 @@ def store_shape(kind):
         for fl, col, q in FF:
             ids = [sp.add(np.array(V[i], float), key=tuple(np.round(V[i], 4))) for i in q]
             out.append(F(sp, ids, frec(col)))
-    else:                   # 5 in HVAR rocket
-        out += lathe(sp, [(9, 0), (7, 1.0), (-8, 1.0)], 4, GREY)
-        out += fins(sp, -8, -6, 0.6, 1.3, DGREY)
+    else:
+        # F6F_13 (Kuoyi): rocket weapons (B32.JT) hang as a UV-32-57 pod drawn like SU30MKM.SH's: 8-sided tube
+        # r 3, fwd -12..10, flat dark rear, flat front textured with the tube mouths (PIC disc POD_UV)
+        R_ = 3
+        ring = lambda f: [np.array([round(R_ * math.cos(k * math.pi / 4 + math.pi / 8)), f,
+                                    round(R_ * math.sin(k * math.pi / 4 + math.pi / 8))], float) for k in range(8)]
+        PF = float(os.environ.get('F6F_PODF', '10')); A, B = ring(PF - 22), ring(PF)
+        for k in range(8):
+            q = [A[k], A[(k + 1) % 8], B[(k + 1) % 8], B[k]]
+            m = np.mean(q, 0); col = 150 if k in (1, 2) else 152 if k in (0, 3) else 154
+            out += poly(sp, q, col, m - np.array([0, m[1], 0]))
+        out += poly(sp, A, 158, [0, -1, 0])
+        u0, v0, sz = POD_UV; cu, cv = u0 + sz / 2, v0 + sz / 2
+        rec = Rec(0x264, 151)
+        rec.fit([b for b in B], [(cu + b[0] * 2.5, cv - b[2] * 2.5) for b in B])
+        ids = [sp.add(b, key=tuple(np.round(b, 4))) for b in B]
+        out.append(F(sp, orient(sp, ids, [0, 1, 0]), rec))
     return sp, out
+
+
+POD_SLIDE = int(os.environ.get('F6F_PODSLIDE', '12'))     # F6F_13: pod slides aft this far when the wing is folded
+POD_UV = (186, 2, 16)        # free 16x16 PIC block (checked against every textured face UV of F6F_12)
+
+
+def paint_pod(pic_path):
+    """UV-32-57 front: grey disc with 32 dark tube mouths (SU30MKM podtex.py)"""
+    d = bytearray(open(pic_path, 'rb').read()); w, h = struct.unpack_from('<II', d, 2); ro = struct.unpack_from('<I', d, 0x22)[0]
+    u0, v0, sz = POD_UV; cu, cv = u0 + 7.5, v0 + 7.5
+    holes = [(0, 0)] + [(3.2 * math.cos(a), 3.2 * math.sin(a)) for a in [k * 2 * math.pi / 7 for k in range(7)]] + \
+            [(5.6 * math.cos(a), 5.6 * math.sin(a)) for a in [k * 2 * math.pi / 14 + .2 for k in range(14)]]
+    for v in range(v0, v0 + sz):
+        s0 = struct.unpack_from('<I', d, ro + 4 * (h - 1 - v))[0]
+        for u in range(u0, u0 + sz):
+            col = 155 if math.hypot(u - cu, v - cv) > 6.6 else 153
+            if any(math.hypot(u - cu - x, v - cv - y) <= 0.95 for x, y in holes): col = 159
+            d[s0 + u] = col
+    open(pic_path, 'wb').write(d)
 
 
 def surface_ups(faces, x, y):
@@ -685,8 +718,8 @@ def x86_blob(src, S):
 TANK, B500, B1000, ROCKET = 1, 2, 3, 4
 KINDS = {TANK: 'TANK', B500: 'B500', B1000: 'B1000', ROCKET: 'ROCKET'}
 # store slots: (name, station, rank, default kind, side)
-PT_HP = {2: (1, -13, 9), 3: (9, -8, 9), 4: (29, -7, 12)}      # Kuoyi's F6F.PT 2026-12-06 (x, up, fwd)
-SLOTS = [('C', 2, 1, TANK, 0), ('3R', 3, 2, B500, 1), ('3L', 3, 1, B500, -1), ('4R', 4, 2, B1000, 1), ('4L', 4, 1, B1000, -1)]
+PT_HP = {2: (1, -13, 9), 3: (9, -8, 9), 4: (int(os.environ.get('F6F_HP4X', '29')), -7, 12)}      # Kuoyi's F6F.PT 2026-12-06 (x, up, fwd)
+SLOTS = [('C', 2, 1, TANK, 0), ('3R', 3, 2, B500, 1), ('3L', 3, 1, B500, -1), ('4R', 4, 2, ROCKET, 1), ('4L', 4, 1, ROCKET, -1)]
 U = lambda rev: int(round(rev * 65536))
 WMAX = U(10.0); ACC = round(WMAX / (8 * 256)); DEC = round(WMAX / (15 * 256)); SHOW = U(2.5)
 AMAX = deg(AIL_MAX); KD = max(1, round(AMAX / 32)); EUP, EDN = deg(ELEV_UP), deg(ELEV_DN)
@@ -1115,6 +1148,7 @@ def build(src, pic_src, outdir, name):
         cen = si['racks']['cen']
         lo = np.min([cen[k] + kind_ext[k][0] for k in KINDS], 0) - 0.5
         if os.environ.get('F6F_SBOX', '1') == '1': lo[2] -= si['racks']['drop']   # sort box also spans the old (full pylon) store place
+        if si['wing'] and POD_SLIDE: lo[1] = min(lo[1], cen[ROCKET][1] + kind_ext[ROCKET][0][1] - POD_SLIDE - 0.5)
         hi = np.max([cen[k] + kind_ext[k][1] for k in KINDS], 0) + 0.5
         hi[2] = max(cen[k][2] + kind_ext[k][1][2] for k in KINDS) + float(os.environ.get('F6F_SPAD', '0.05'))   # F6F_11: tight top (store hangs just under the belly / wing)
         if os.environ.get('F6F_RACKBOX', '0') == '1': hi[2] = max(hi[2], si['top'] + 0.5)   # F6F_11: box = store only (rack inside it would straddle the wing)
@@ -1130,7 +1164,14 @@ def build(src, pic_src, outdir, name):
                 a.node3([0, 32767, 0], [0, -int(math.floor(R['bottom'])), 0], la, lb); a.jmp(le)
                 # an 06 node runs BOTH subtrees (only their order depends on the eye): store below the rack bottom
                 # plane, rack above it (F6F_4 had store + rack in both and drew each twice)
-                a.label(la); a.c4(xuf(R['cen'][k]), (0, 0, 0), 'part_k%d' % k); a.ret()
+                if k == ROCKET and si['wing'] and POD_SLIDE:
+                    # F6F_13: folded, the pod stands up (LE down) and went through the inner wing: it slides aft
+                    # along its own axis with the fold progress FOLDP (0..1024)
+                    c_ = xuf(R['cen'][k])
+                    ops = b'\x0F\xBF\xC0\x6B\xC0' + struct.pack('<b', POD_SLIDE) + b'\xC1\xF8\x0A\xF7\xD8\x05' + struct.pack('<i', c_[2])
+                    a.label(la); a.patch_c4('FOLDP', 6, ops, 'RESUME', lambda c_=c_, k=k: a.c4(c_, (0, 0, 0), 'part_k%d' % k)); a.ret()
+                else:
+                    a.label(la); a.c4(xuf(R['cen'][k]), (0, 0, 0), 'part_k%d' % k); a.ret()
                 a.label(lb); a.call(LR); a.ret()
                 a.label(le); a.jmp('SKEND%d' % i)
             a.label(LR)
@@ -1526,6 +1567,7 @@ def main(src, pic, outdir, name):
     labels = assemble_all(L, src, os.path.join(outdir, name + '.SH'), pic_name)
     paint_hubs(pic, os.path.join(outdir, '_' + name + '.PIC'), [core.HUB_UV['main'], core.HUB_UV['tail']])
     fin_navy(src, os.path.join(outdir, '_' + name + '.PIC'))
+    paint_pod(os.path.join(outdir, '_' + name + '.PIC'))
     return L, labels
 
 
