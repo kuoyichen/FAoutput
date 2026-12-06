@@ -97,3 +97,17 @@ uses tools/pt_core.js): `node f6f5_pt.cjs in.PT out.PT` (write CRLF after).
   usable -3..+7 (G -4 and 8 blocks unreachable).
 - Vne 400 kt (587 fps), MIL thrust 5,400 (about 3,000 ft/min at 12,600 lb), empty 11,100 (9,238 + pilot, oil,
   ammo), fuel 1,500 lb (250 gal), max 15,415, roll +-90 deg/s, AI max alt 37,000.
+
+## F6F_15
+Kuoyi: cracks in the main wing; drop the moving ailerons; flap half as deep (along the fuselage axis), no cracks.
+- NOAIL (F6F_NOAIL, default 1): no aileron cut / C4 (their cuts were the big slits); the x86 ail routine writes
+  to 32 dead bytes ARC4/ALC4.
+- half_flaps() (F6F_FLAPHALF): inner flap (|x| 8..25) cut at half chord; front half always drawn, rear half
+  = raised flap (cond 0); lowered (cond -1) = rear half turned F6F_FLAPDEG 40 deg down about the upper-surface
+  cut line + two-sided filler faces from the lower cut line and dark end caps (no slot). Stock lowered faces dropped.
+- tjfix_tree (F6F_TJ=2, default): T-junction fix on the main AND wing-panel trees; a face whose insertion rounds
+  concave becomes a triangle fan (apex keeping the winding, parent normal kept) instead of keeping its slit.
+  VA grow 0x6000 (F6F_GROW). Preview shading of fan triangles looks jagged (emu uses the rounded geometry);
+  FA uses the stored normal.
+- Checks: flight zcmp 2695 (F6F_13 2972), flaps down 2871 (3100), parked folded 6059 (6516), concave 2 (4).
+  SH 73785399, 51,200 B.
