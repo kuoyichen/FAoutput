@@ -601,7 +601,7 @@ const jtDone = new Map();   // type -> resolved info (sync lookup)
 // Store weight in lbs: .JT OBJ_TYPE value 35; .SEE / .ECM / .GAS: third value (word, lbs) of the short record
 // (byte n, ptr si_names, word weight, …); a .GAS adds its fuel (dword after the flag byte), so a full tank counts.
 // Hardpoint Max Weight (byte, ×100 lbs) = store weight × count + 100, or + 200 when Symmetrical Loading is on (count is at
-// least 2 then: one per side); a hardpoint with no default store gets 1000 lbs. Aircraft Maximum Weight is raised (never
+// least 2 then: one per side); a hardpoint with no default store gets 1000 lbs; a sensor / ECM (.SEE / .ECM) hardpoint stays 0. Aircraft Maximum Weight is raised (never
 // lowered) to empty weight + internal fuel + every hardpoint's Max Weight.
 const STORE_WT = new Map();   // type -> Promise<lbs | null>
 function storeWeight(type){
@@ -621,6 +621,7 @@ $("autoWt").onchange = () => { try { localStorage.setItem("pt_autowt", autoOn() 
 // needed Max Weight of one hardpoint in lbs (null = store weight unknown)
 async function hpNeed(h){
   if (!h.type) return 1000;
+  if (/\.(SEE|ECM)$/i.test(h.type)) return 0;   // sensors / ECM: Max Weight stays 0 (Kuoyi 2026-12-06)
   const w = await storeWeight(h.type); if (w == null) return null;
   const sym = !!(h.flags & 4), n = Math.max(h.qty | 0, sym ? 2 : 1);
   return w * n + (sym ? 200 : 100);
