@@ -62,7 +62,7 @@ function c4Tf(pos, rot) {   // SH v (x, fwd, up) -> SH (x, fwd, up) of a C4 part
 const G = { EYE: 0x51cdaa, HANDLE: 0x51ce26, IDX: 0x580bec, NOBJ: 0x553838, OBJS: 0x553848, PLAYER: 0x520a1c, VROLL: 0x5451e8, VPITCH: 0x5451ec, CLOCK: 0x552928, TGT: 0x593758 };
 const OBJ = 0x600000, IDX = 5, PLAYER_OTHER = 9, TIMEFN = 0x5F0000, STACK = 0x7FF000;
 
-// opts: { vars: {importName: value}, frame, eye: [x, up, fwd], obj: false | {speed, thrust, alt, agl, g, bank, hp, player, stations: [[typeName, count]...]},
+// opts: { vars: {importName: value}, mem: {VA: [value, bytes]}, frame, eye: [x, up, fwd], obj: false | {speed, thrust, alt, agl, g, bank, hp, player, stations: [[typeName, count]...]},
 //         clock, lod: 0 (nearest), maxOps }
 function run(u8in, opts = {}) {
   const u8 = u8in instanceof Uint8Array ? u8in : new Uint8Array(u8in);
@@ -106,6 +106,7 @@ function run(u8in, opts = {}) {
   }
   const eye = opts.eye || [4000, 2500, 6000];   // x, up, fwd (model units): above, right, in front
   eye.forEach((v, k) => w(G.EYE + 2 * k, Math.max(-32768, Math.min(32767, Math.round(v))), 2));
+  for (const [a, vs] of Object.entries(opts.mem || {})) w(+a, vs[0], vs[1]);   // opts.mem: {VA: [value, bytes]} (e.g. stick 0x5451EC)
 
   // FA functions imported by stock shapes (fastcall, `@Name@argbytes`): answer with a plain value and return to the caller
   const fnAt = new Map(); for (const [k, v] of Object.entries(imp)) if (k[0] === "@") fnAt.set(v, k);
