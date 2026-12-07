@@ -249,12 +249,16 @@ void main(){
     const q = sel => wrap.querySelector(sel);
     const O = { yaw: rad(-35), pitch: rad(22), dist: 0, t: [0, 0, 0] };   // orbit camera around target t (SH axes)
     let view = null, win = null, pend = false, axis = "";
-    function fit() { O.t = G.lo.map((v, k) => (v + G.hi[k]) / 2); O.dist = radius() * 2.6; }
+    function winShift() { const w = q(".main").clientWidth || 1, ww = q(".win").offsetWidth || 0; return ww && ww < w * 0.8 ? ww + 10 : 0; }   // css px covered on the right
+    function fit() { const w = q(".main").clientWidth || 1, free = Math.max(w * 0.3, w - winShift());
+      O.t = G.lo.map((v, k) => (v + G.hi[k]) / 2); O.dist = radius() * 2.6 * Math.max(1, 0.8 * w / free); }
     function orbitCam() {
       const cv = q(".main"), w = cv.clientWidth || 1, h = cv.clientHeight || 1, th = Math.tan(rad(22)) * Math.max(1, w / h);
       const P = add(O.t, [Math.cos(O.pitch) * Math.sin(O.yaw), -Math.cos(O.pitch) * Math.cos(O.yaw), Math.sin(O.pitch)], O.dist);
       const d = norm(sub(O.t, P)), r = norm(cross(d, [0, 0, 1])), u = cross(r, d);
-      return { e: P, d, r, u, th, near: Math.max(0.05, O.dist / 500) };
+      // keep the model centred in the free space left of the eye window: slide the camera right by half the window
+      const sh = winShift() * th * O.dist / w, E = add(P, r, sh);
+      return { e: E, d, r, u, th, near: Math.max(0.05, O.dist / 500) };
     }
     function html() {
       wrap.innerHTML = `<div class="bar">
