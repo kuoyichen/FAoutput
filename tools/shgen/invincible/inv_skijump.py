@@ -8,15 +8,16 @@ FA 位址：物件表 0x553848，正在畫的物件 word[0x580BEC]，玩家 word
 import math, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 
-def table(deck_h=148, H=33.6, L=308.0):
-    """k = 腳下高度 − 甲板（世界單位）→ 坡度角 *16（byte）"""
+def table(deck_h=148, H=33.6, L=308.0, kmax=31, sh=0):
+    """k = 腳下高度 − 甲板（世界單位）→ 坡度角 *16（byte）；sh>0 時表格索引 = k>>sh（ELIZ 坡高 67 單位）"""
     out = []
-    for k in range(32):
+    for i in range((kmax >> sh) + 1):
+        k = (i << sh) + ((1 << sh) >> 1)
         t = math.sqrt(min(1.0, k / H)) if k > 0 else 0.0
         out.append(min(255, int(round(math.degrees(math.atan(2 * H * t / L)) * 16))))
     return bytes(out)
 
-def f0_block(base_off, code_va, thunk_va, deck_h=148, kmax=31):
+def f0_block(base_off, code_va, thunk_va, deck_h=148, kmax=31, H=33.6, L=308.0, sh=0, rng=0x50000):
     """base_off = 本區塊（F0 00）在 CODE 裡的位移。回傳 (bytes, reloc 位移清單, 下一個位元組碼位移)"""
     ks = Ks(KS_ARCH_X86, KS_MODE_32)
     def asm(next_va):
@@ -38,14 +39,14 @@ def f0_block(base_off, code_va, thunk_va, deck_h=148, kmax=31):
         cdq
         xor eax, edx
         sub eax, edx
-        cmp eax, 0x50000
+        cmp eax, {rng:#x}
         jae done
         mov eax, dword ptr [edi + 0x19]
         sub eax, dword ptr [esi + 0x19]
         cdq
         xor eax, edx
         sub eax, edx
-        cmp eax, 0x50000
+        cmp eax, {rng:#x}
         jae done
         mov eax, dword ptr [edi + 0x15]
         sub eax, dword ptr [edi + 0x2F]
@@ -58,6 +59,7 @@ def f0_block(base_off, code_va, thunk_va, deck_h=148, kmax=31):
         jle done
         cmp eax, {kmax}
         jg done
+        {'shr eax, %d' % sh if sh else ''}
         call here
         here:
         pop ebx
@@ -83,7 +85,7 @@ def f0_block(base_off, code_va, thunk_va, deck_h=148, kmax=31):
     enc, _ = ks.asm(src.replace('TBLOFF', hex(tbl_rel)))
     code = bytes(enc)
     assert len(code) - code.index(bytes([0x5b, 0x0f, 0xb6])) == tbl_rel
-    blob = bytearray(b'\xF0\x00' + code + table(deck_h))
+    blob = bytearray(b'\xF0\x00' + code + table(deck_h, H, L, kmax, sh))
     nxt = base_off + len(blob)
     p1 = blob.index(b'\x68\x11\x11\x11\x11'); p2 = blob.index(b'\x68\x22\x22\x22\x22')
     struct.pack_into('<I', blob, p1 + 1, code_va + nxt); struct.pack_into('<I', blob, p2 + 1, thunk_va)

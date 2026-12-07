@@ -13,3 +13,18 @@ python3 inv_overlay.py INVINC.SH ../../../SH/INVN.SH reference_3view.png overlay
 Scale: 209 m long, vu = 0.4 m, 1.204 vu per 3-view pixel (shipbucket 514 px image). Waterline = top of the
 red anti-fouling. Ski-jump ramp and why FA lifts but does not pitch the aircraft: skill/FA_ski_jump.MD.
 Ski-jump kick x86 (INVINC_2+): inv_skijump.py, unicorn check emu_ski.py. Wreck: INVINC_A.SH = copy of SH/INVN_A.SH.
+
+## HMS Queen Elizabeth R08 (ELIZ.SH)
+
+Same WASP container and ski-jump F0 as INVINC. Reference: 725x405 3-view (bow left), 284 m = 675 px -> 1.052 vu/px.
+
+```
+python3 eliz_pic.py ../../../PIC/_TICON.PIC _ELIZ.PIC [pic.png]
+python3 eliz_build.py ../../../SH/WASP.SH ELIZ.SH
+python3 eliz_nt.py ../../../NT/ELIZ.NT ELIZ.NT          # shape cdeg.SH -> eliz.SH, 3 Phalanx + 4x 30mm (20MM_4 stand-in), 14 -> 9 hardpoints
+python3 eliz_preview.py ELIZ.SH _ELIZ.PIC preview.png
+python3 eliz_overlay.py ELIZ.SH ../../../SH/WASP.SH reference_3view.png overlay.png
+```
+
+Deck z 48 vu (19 m), two starboard islands, no catapults. Ski jump f 181..355 (16.8 vu high, ~11 deg exit) = 24 equal-rise
+0x10 boxes; inv_skijump.f0_block(..., kmax 68, sh 1, rng 0x60000). Wreck ELIZ_A.SH = copy of SH/CDEG_A.SH.
