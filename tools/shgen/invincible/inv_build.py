@@ -97,7 +97,7 @@ def hull(detail):
             q = [(s * xa, fa, ZG), (s * xb, fb, ZG), (s * xb, fb, ZF), (s * xa, fa, ZF)]
             poly(q, (s, 0.3, 0), GREY)
     top = [(x, f, ZF) for x, f in pts] + [(-x, f, ZF) for x, f in pts[::-1] if x > 0]
-    poly(top, (0, 0, 1), col=0x9c)
+    poly(top, (0, 0, 1), col=0x48)
     # 甲板下緣底面（飛行甲板外伸）
     if detail >= 1:
         for fa, fb in [(F_AFT, -200), (-200, 100), (100, F_FWD)]:
@@ -124,7 +124,7 @@ def flight_deck(detail):
     if detail >= 2: cells = CELLS
     elif detail == 1: cells = [(-258, -150, None), (-150, 0, None), (0, 120, None), (120, 197, None)]
     else: cells = [(-258, 120, None), (120, 197, None)]
-    DC = 0x9c
+    DC = 0x48
     for fa, fb, tile in cells:
         x0 = R_X1 if fa >= R_F0 else XP               # 滑跳甲板下面不畫
         P4 = [(x0, fa, ZD), (XS, fa, ZD), (XS, fb, ZD), (x0, fb, ZD)]
@@ -157,8 +157,8 @@ def ski_jump(detail):
         za, zb = ramp_z(a), ramp_z(b)
         q = [(R_X0, a, za), (R_X1, a, za), (R_X1, b, zb), (R_X0, b, zb)]
         n = (0, -(zb - za), b - a)
-        if detail >= 2: poly(q, n, uv=deck_uv('RAMP', 156 if a >= 156 else 120), tcol=0x9d)
-        else: poly(q, n, col=0x9d)
+        if detail >= 2: poly(q, n, uv=deck_uv('RAMP', 156 if a >= 156 else 120), tcol=0x48)
+        else: poly(q, n, col=0x48)
     # 兩側（從甲板到坡面）+ 前緣
     for s, x in ((-1, R_X0), (1, R_X1)):
         side = [(x, R_F0, ZD)] + [(x, f, ramp_z(f)) for f in fs[1:]] + [(x, R_F1, ZD)]

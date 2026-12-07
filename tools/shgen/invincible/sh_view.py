@@ -27,6 +27,8 @@ def run(c, eye, start):
                 for k in range(n): VT[t//8 + k] = np.array(struct.unpack_from('<hhh', c, o+6+6*k), float)
                 o += 6 + 6*n; continue
             if op == 0xF6: o += 7; continue
+            if op == 0xF0 and c[o+1] == 0 and bytes(c[o+2:o+6]) == b'\x9c\x60\x0f\xb7':   # INVINC 滑跳甲板 F0：跳到 push 的回到位址
+                p = bytes(c).index(b'\x61\x9d\x68', o); o = struct.unpack_from('<I', c, p + 3)[0] - 0x1000; continue
             if op == 0x06:
                 n1, d1, n2, d2, n3, d3 = struct.unpack_from('<6h', c, o+2)
                 ra, rb = struct.unpack_from('<hh', c, o+14)

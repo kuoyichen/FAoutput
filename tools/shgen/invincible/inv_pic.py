@@ -42,15 +42,38 @@ FONT = {   # 5x7
 }
 
 
+BASE, STAIN, STAIN2 = 0x48, 0x9e, 0x9d     # WASP 甲板：藍灰底 0x48 + 0x9e 抖色污漬（不是逐點雜色）
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 + 1 / 32
+
+
+def blobs(rng, h, w, n, rmin, rmax):
+    """柔和的大片污漬場 0..1（u 方向可循環，格子接起來不會有接縫）"""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    f = np.zeros((h, w))
+    for _ in range(n):
+        cy, cx = rng.uniform(0, h), rng.uniform(0, w)
+        ry, rx = rng.uniform(rmin, rmax), rng.uniform(rmin, rmax) * 1.6
+        for sh in (-w, 0, w):
+            f += np.exp(-(((yy - cy) / ry) ** 2 + ((xx - cx - sh) / rx) ** 2))
+    return np.clip(f, 0, 1)
+
+
 def deck(rng, ramp=False):
-    a = np.array(DK, np.uint8)[rng.integers(0, len(DK), (128, 64))]
+    a = np.full((128, 64), BASE, np.uint8)
     v0, v1 = int(round(xv(RUN_X0))), int(round(xv(RUN_X1)))
-    a[v0:v1] = np.array(RW, np.uint8)[rng.integers(0, len(RW), (v1 - v0, 64))]
-    a[v0, :] = 0x99; a[v1 - 1, :] = 0x99                      # 跑道邊線（淡）
+    f = blobs(np.random.default_rng(21), 128, 64, 7, 6, 14) * 0.55     # 每格同一片污漬場 → 格子相接沒有接縫
+    f[v0:v1] = f[v0:v1] * 0.7 + 0.32                     # 跑道帶：輪胎痕較多 → 較暗
     vc = int(round(xv(RUN_C)))
+    tr = np.exp(-((np.arange(128) - vc) / 7.0) ** 2)[:, None]   # 跑道中央的胎痕帶
+    f = np.clip(f + 0.25 * tr, 0, 0.95)
+    th = np.tile(BAYER, (32, 16))
+    a[f > th] = STAIN
+    a[(f > th) & (f > 0.8)] = STAIN2 if False else STAIN
+    a[v0, :] = 0x94; a[v1 - 1, :] = 0x94                 # 跑道邊線（白）
     for u in range(0, 64, 32): a[vc - 1:vc + 1, u + 4:u + 22] = WHITE   # 中心虛線
-    a[0, :] = 0x9a; a[127, :] = 0x9a
-    if ramp:                                                   # 滑跳甲板：白色導引箭頭
+    a[1, :] = 0x5d; a[126, :] = 0x5d                     # 甲板邊黃線（WASP 有）
+    for u in range(2, 64, 8): a[3, u] = 0x92; a[124, u] = 0x92            # 繫留點
+    if ramp:                                             # 滑跳甲板：白色導引箭頭
         for k in range(10):
             a[vc - 1 - k:vc + 1 - k, 40 + k] = WHITE; a[vc - 1 + k:vc + 1 + k, 40 + k] = WHITE
     return a
