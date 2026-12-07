@@ -70,3 +70,20 @@ ELIZ.SH's ramp lip was the front end of the ship, so the lip sat exactly on the 
 view), even with an INVINC-identical ramp and kick. Extending the F2 header bbox (fb) and radius 200
 units past the bow fixed it (ELIZ_5, tested by Kuoyi). INVINC never hit this because its forecastle
 lies ahead of the lip. Rule: the ramp lip must be well inside the ship's F2 bbox.
+
+## Slow aircraft off the lip (ELIZ_8, 2026-12-07, experimental)
+
+Kuoyi on ELIZ_5: F-35B with AB always OK, without AB (140-150 kt at the lip) always explodes; Sea Harrier
+FA2 ~170 kt OK, slower FRS1 / AV-8B nearly always explode. Cause = FA's lift model, not the ship:
+- Lift `0x47C980`: 0 below Vs0 (1G envelope 0 ft min; `0x49D1B0` > V skips the lift force), else
+  L = V / (Vs + min(Vs,146)) (min 160/256) up to full lift. The missing lift is integrated into the
+  vertical velocity `0x50CFFB` (= obj+0x17B, fps<<8, positive = DOWN, clamped by PLANE[14]/[15],
+  rate PLANE[16]/[17]; update `0x47CBE0`), which `0x476FB0` adds to the position. On the ground
+  `0x4774A1` only clears a downward vz.
+- Vertical thrust T*sin(nozzle `0x50D076`) also goes into that force (`0x47A8C0` -> `0x47A860`), so VEC
+  helps a VTOL aircraft off the ramp.
+- F35B.PT Vs0 287 fps (landing-feel rule) = lift 0 at 145 kt; SEAHAR/AV8 Vs0 170 fps = full lift only
+  from ~340 fps.
+Fix tried: `inv_skijump.f0_block(vz=80, lipk=56)` sets obj+0x17B to at least 80 fps UP while the
+player's surface is on the last ramp steps (k >= lipk), i.e. the ballistic exit speed of a real ski
+jump. `ELIZ_EXP=vz=N[,lipk=K]`; default vz=0 keeps ELIZ_5 / INVINC byte-identical.

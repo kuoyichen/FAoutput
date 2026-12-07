@@ -330,7 +330,8 @@ def f2_table(allv):
 
 EXP = dict(a.split('=') for a in os.environ.get('ELIZ_EXP', '').split(',') if a)
 EXP = {k: int(v) for k, v in EXP.items()}
-SKI = dict(deck_h=DT, kmax=int(RH4) + 1, H=RH4, L=(R_F1 - R_F0) * 4, sh=1, rng=0x60000)
+SKI = dict(deck_h=DT, kmax=int(RH4) + 1, H=RH4, L=(R_F1 - R_F0) * 4, sh=1, rng=0x60000,
+           vz=EXP.get('vz', 0), lipk=EXP.get('lipk', int(RH4) - 11))   # ELIZ_8 試驗：出唇向上速度
 
 def main(src, dst):
     d = open(src, 'rb').read()
