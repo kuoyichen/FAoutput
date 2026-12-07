@@ -8,4 +8,5 @@ Wing C4 pivots, faces and vertices are unchanged. Sources: SH/F14, F14B, F14J, F
 F14_2 set (2026-12-07): both +2 deg more -> flight max 77 deg, parked 82 deg (tool defaults now 57/62; F14_1 = F14_MAX_DEG=55 F14_PARK_DEG=60).
 F14_3 set (2026-12-07): flight max 74 deg, parked 77 deg (tool defaults now 54/57).
 F14_4 set (2026-12-07): flight max 73 deg, parked 77 deg + wingtip vapor fix: CE header swing coefficient (was 48) = flight max sweep degrees beyond 20 (53), so the ribbon start follows the SH wingtip (checked: CE tip at 73 deg = mesh tip vertex). F14_1..3 still had coef 48.
-Status: F14_4 awaiting in-game test (device C:\Temp\FAoutput\F14_wing).
+F14_5 set (2026-12-07): flight max 74 deg, parked 76 deg, CE coefficient 54 (tip checked = mesh wingtip).
+Status: F14_5 awaiting in-game test (device C:\Temp\FAoutput\F14_wing).
