@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """_ELIZ.PIC：伊莉莎白女王級航艦（HMS Queen Elizabeth R08）貼圖（256x256，FA 全域調色盤）。
-甲板用 WASP 作法（同 _INVINC）：藍灰底 + 4x4 Bayer 抖色的大片污漬（不是逐點雜色），左舷跑道帶、白邊線、
-中央虛線、兩條紅色長線、紅色橫線、升降機黑黃虛線框；船身淺灰、艦島窗、R08 舷號、Flyco 綠色玻璃。
+甲板 = _INVINC 畫法（inv_pic.deck，ELIZ_2 起）：0x48 底 + 0x9e 抖色污漬、左舷跑道帶、白邊線、白色中心虛線、黃邊線，
+加升降機黑黃虛線框；船身淺灰、艦島窗、R08 舷號、Flyco 綠色玻璃。
 用法：python3 eliz_pic.py 樣板.PIC 輸出.PIC [預覽.png]"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,7 +29,7 @@ PXV = 128 / (DECK_X1 - DECK_X0)
 RUN_X0, RUN_X1, RUN_C = -42.0, -7.0, -26.0
 RED_X = (-48.0, -2.3)
 LIFT_X = (49.0, 89.0)
-BASE, STAIN = 0x4c, 0x48
+BASE, STAIN = P.BASE, P.STAIN      # 0x48 / 0x9e（同 INVINC）
 WHITE, RED, YEL, BLK = 0x91, 0xb1, 0xbc, 0x9f
 TEAL = 0x8d
 HL, H, HD, HDD = 0x94, 0x96, 0x98, 0x9a
@@ -39,21 +39,11 @@ def xv(X): return (X - DECK_X0) * PXV
 
 
 def deck(kind):
-    a = np.full((128, 64), BASE, np.uint8)
-    v0, v1 = int(round(xv(RUN_X0))), int(round(xv(RUN_X1)))
-    f = P.blobs(np.random.default_rng(33), 128, 64, 8, 6, 14) * 0.5
-    f[v0:v1] = f[v0:v1] * 0.7 + 0.3                        # 跑道帶較暗（胎痕）
-    vc = int(round(xv(RUN_C)))
-    f = np.clip(f + 0.3 * np.exp(-((np.arange(128) - vc) / 5.0) ** 2)[:, None], 0, 0.95)
-    th = np.tile(P.BAYER, (32, 16))
-    a[f > th] = STAIN
-    for x in RED_X: a[int(round(xv(x))), :] = RED              # 兩條紅色長線
-    a[v0, :] = WHITE; a[v1 - 1, :] = WHITE                   # 跑道邊白線
-    for u in range(0, 64, 32): a[vc - 1:vc + 1, u + 3:u + 26] = 0x9e   # 中央深色虛線（三視圖）
-    a[1, :] = YEL; a[126, :] = YEL                           # 甲板邊黃線
-    for u in range(4, 64, 16): a[3, u] = 0x92; a[124, u] = 0x92
-    a[:, 0] = np.where(a[:, 0] == BASE, 0x9a, a[:, 0])     # 甲板格線（淡）
-    if kind == 'R': a[:, 0:2] = RED
+    """無敵號（inv_pic）甲板畫法：0x48 底 + 0x9e Bayer 抖色污漬、跑道帶較暗、白邊線、白色中心虛線、黃色甲板邊線、繫留點；
+    只多升降機黑黃虛線框（LIFTA/LIFTB）"""
+    P.DECK_X0, P.DECK_X1, P.PXV = DECK_X0, DECK_X1, PXV
+    P.RUN_X0, P.RUN_X1, P.RUN_C = RUN_X0, RUN_X1, RUN_C
+    a = P.deck(None)
     if kind in ('LA', 'LB'):
         l0, l1 = int(round(xv(LIFT_X[0]))), int(round(xv(LIFT_X[1])))
         dash = lambda n: np.where((np.arange(n) // 3) % 2 == 0, YEL, BLK)
