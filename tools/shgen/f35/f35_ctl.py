@@ -39,7 +39,7 @@ AT = {}          # block address of each surface (set by add_ctl)
 # F35B_5 (Kuoyi: "the moving surfaces show a gap against the body when neutral; find a stable fix"): FA places a C4
 # part to whole units (+-1 off the fixed wing / boom). STATIC0: when the surface's angle is ~0 (|pitch| <= STATIC_T)
 # the same faces are drawn statically in the model frame (exactly on the fixed vertices: no gap); else the C4 part.
-STATIC0 = False
+STATIC0 = True   # F35A_64 / F35C_10: all F-35 builds (Kuoyi 2026-12-07: every moving part)
 STATIC_T = 182   # 1 deg
 
 
@@ -200,16 +200,19 @@ def add_ctl(d, surf, log=print):
                           if c[i] == 0xC4 and c[i + 1] == 0) if 6 <= t < len(c) - 2 and c[t] == 0x82 and c[t + 1] == 0)
     HDR = bytes(c[hc - 6:hc])
     names = ['SR', 'SL', 'AR', 'AL']
+    # F35C_10: a surface called from the fold panel (NESTED) gets two blocks: the nested one (panel frame, called
+    # while the panel turns: no static branch) and a model-frame one `nm0` (called by the panel's static spread path)
+    if STATIC0: names += [nm + '0' for nm in names if nm in NESTED]
     parts = {}
     for nm in names:
-        pos, hdg, loc, nl = _frame(nm)
+        pos, hdg, loc, nl = _frame(nm[:2])
         if nm in NESTED: pos = tuple(a - b for a, b in zip(pos, NESTED[nm]))
-        parts[nm] = (pos, hdg, part_bytes(HDR, surf[nm], loc, nl))
+        parts[nm] = (pos, hdg, part_bytes(HDR, surf[nm[:2]], loc, nl))
     STAT = {}
     if STATIC0:
-        assert not NESTED
         for nm in names:
-            STAT[nm] = part_bytes(b'', surf[nm], lambda p: p, lambda n: n)[:-1] + b'\x00\x00'
+            if nm in NESTED: continue
+            STAT[nm] = part_bytes(b'', surf[nm[:2]], lambda p: p, lambda n: n)[:-1] + b'\x00\x00'
 
     def layout(tk_guess):
         blk = bytearray(); rel = []; at = {}
@@ -220,8 +223,8 @@ def add_ctl(d, surf, log=print):
             # sizes settle in two passes (the x86 encodes the C4 address)
             n = 0
             for _ in range(4):
-                f0 = _x86(ks, nm, va + a, va + a + n, va + tk_guess, va + tbl)
-                if STATIC0:
+                f0 = _x86(ks, nm[:2], va + a, va + a + n, va + tk_guess, va + tbl)
+                if nm in STAT:
                     st = a + n + 18 + len(pb) + len(pb) % 2
                     f0 = f0[:-11] + _static_g(va + a + n, va + st, va + tk_guess)
                 if len(f0) == n: break
@@ -230,9 +233,9 @@ def add_ctl(d, surf, log=print):
             part_at = c4 + 16 + 2 + len(HDR)
             blk += f0 + struct.pack('<BB6h', 0xC4, 0, *pos, hdg, 0, 0) + struct.pack('<h', part_at - (c4 + 16)) + b'\x00\x00'
             rel += [a - tail + n - 10, a - tail + n - 5]
-            if STATIC0: rel += [a - tail + n - 44 + k for k in (3, 14, 23, 28)]
+            if nm in STAT: rel += [a - tail + n - 44 + k for k in (3, 14, 23, 28)]
             blk += pb + b'\x00' * (len(pb) % 2)
-            if STATIC0:
+            if nm in STAT:
                 assert tail + len(blk) == st
                 blk += STAT[nm] + b'\x00' * (len(STAT[nm]) % 2)
         return blk, rel, at
@@ -242,14 +245,15 @@ def add_ctl(d, surf, log=print):
     assert len(blk) == L
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk), rel)
     AT.clear(); AT.update(at)
-    boxes = {('call', at[nm]): box(nm, surf[nm]) for nm in names if nm not in NESTED}
-    log(f'ctl: {L} bytes, faces ' + ', '.join(f'{nm} {len(surf[nm])}' for nm in names))
+    boxes = {('call', at[nm]): box(nm, surf[nm]) for nm in names if nm not in NESTED and nm[:2] not in NESTED}
+    log(f'ctl: {L} bytes, faces ' + ', '.join(f'{nm} {len(surf[nm[:2]])}' for nm in names))
     return out, boxes
 
 
-def _static_g(c4_va, st_va, tk):
-    """replaces the closing `push c4; push tk; ret`: |C4 pitch| <= STATIC_T -> the static faces, else the C4"""
-    a = struct.pack('<I', c4_va + 10)
+def _static_g(c4_va, st_va, tk, field=10):
+    """replaces the closing `push c4; push tk; ret`: |C4 angle field| <= STATIC_T -> the static faces, else the C4
+    (relocs at +3 +14 +23 +28 +34 +39)"""
+    a = struct.pack('<I', c4_va + field)
     g = b'\x66\x81\x3d' + a + struct.pack('<h', -STATIC_T) + b'\x7c\x16'
     g += b'\x66\x81\x3d' + a + struct.pack('<h', STATIC_T) + b'\x7f\x0b'
     g += b'\x68' + struct.pack('<I', st_va) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
