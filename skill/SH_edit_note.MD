@@ -339,3 +339,13 @@ FA 用「畫家演算法」：後畫的蓋掉先畫的。所以要遮住別的�
 - 顯示狀態 = 沒有飛機物件（FA 選單畫面的樣子：預設外掛、機翼展開）。外掛面的判定：每個掛點都掛同一種武器跑一次（多種名稱），和全部掛點空著比，只在有掛時才畫的面 = 外掛（`f.store.type = "flow"`，PT Editor 不勾「模型自帶外掛」時隱藏）。
 - `parseModel` 最後呼叫 `flowRepair`：主 LOD 用 FA 的結果核對（面紀錄位址＋世界座標 ±0.75）：漏的補上、頂點錯的改正、任何狀態都走不到的死面隱藏（不改檔案）。`polys` 與 SH Editor 依 FA 在該狀態有沒有畫這個面紀錄來決定顯示。執行不乾淨（特效類）就完全不動，舊行為照舊。
 - 回歸測試：`node tools/test_sh_flow.cjs SH C:\Temp\FAoutput`：每個 SH 都要「編輯器畫的面 = FA 畫的面」且「不修改直接存檔 = 原檔」。2026-12-06：repo SH/ 加上 C:\Temp\FAoutput 最新版共 1465 檔，1432 完全一致、0 不同、11 個怪特效未檢查；所有歷代交付版本 2143 檔中 2079 完全一致。
+
+## Per-aircraft values written by SH x86 (rule, 2026-12-07)
+All aircraft of one type draw from one shared copy of the SH. When F0 x86 writes a per-aircraft value into SH bytes
+(C4 pitch/roll, an 06 node's plane, vertex coordinates, a flame length...), it must do so BEFORE the first op that uses
+the value in the same draw, including order nodes that pick which part is drawn first. Otherwise that op reads what the
+previously drawn aircraft wrote, and the effect follows the wrong aircraft (it looks right with only one aircraft).
+Read the value from the drawn object (draw variables such as `_PLvtAngle` with the FA.EXE VTOL fix, or
+`obj = [0x553848 + word[0x580BEC]*4]`), never from the physics working copy at 0x50CE80.
+Example: F35B_6 (tools/shgen/f35/f35_bay_ab.py, PR #437) writes the flame chain pitches and the flame/model order
+node from the PRE F0 at the start of the afterburner block; before, the nozzle F0 inside the model wrote them too late.
