@@ -53,6 +53,19 @@ label.ck{display:inline-flex;gap:4px;align-items:center;cursor:pointer;white-spa
 #stMeas{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
 #stMeas input{width:110px;padding:1px 5px;font:12px ui-monospace,Consolas,monospace}
 #stMeas.live input{border-color:var(--accent);color:var(--accent)}
+#carLbl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#carLbl span{position:absolute;transform:translate(-50%,-130%);font:600 11px system-ui;padding:0 4px;border-radius:3px;background:#000a;white-space:nowrap}
+#carLbl span.on{background:#ffd54a;color:#000}
+#carList{max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;margin:6px 0}
+#carList div{display:flex;gap:6px;padding:2px 6px;cursor:pointer;font-size:12px;align-items:center}
+#carList div:hover{background:#ffffff10}
+#carList div.on{background:#ffd54a30}
+#carList i{display:inline-block;width:9px;height:9px;border-radius:2px;flex:none}
+#carList code{color:var(--muted);font-size:11px;width:34px;flex:none}
+#carList small{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+#carEdit input[type=number]{width:62px}
+#carEdit .row>span.l{width:58px}
+#carWarn{color:var(--bad);font-size:12px}
 #guideLbl{position:absolute;pointer-events:none;font:bold 12px system-ui;padding:1px 6px;border-radius:4px;background:#000b;display:none;white-space:nowrap}
 #msg.bad{color:var(--bad)}
 .ref{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
@@ -74,6 +87,7 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
 <script src="sh_flow.js"></script>
 <script src="sh_editor_core.js"></script>
 <script src="sh_crashfix.js"></script>
+<script src="sh_carrier.js"></script>
 <script src="fashion_i18n.js"></script>
 <script src="fashion_editors.js" defer></script>
 </head>
@@ -108,7 +122,7 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
   <span class="grp" id="viewGrp"><button data-v="front" title="Front (1)">Front</button><button data-v="side" title="Right side (3)">Side</button><button data-v="top" title="Top (7)">Top</button><button data-v="bottom" title="Bottom (9), to see the stores">Bottom</button><button data-v="persp" title="Perspective (5)">3D</button></span>
   <label class="ck" title="Orthographic camera (O)"><input type="checkbox" id="ortho">Ortho</label>
   <span class="sep"></span>
-  <span class="grp" id="modeGrp"><button data-m="vert" class="on" title="Select and move vertices (Tab toggles)">Vertices</button><button data-m="face" title="Select faces">Faces</button></span>
+  <span class="grp" id="modeGrp"><button data-m="vert" class="on" title="Select and move vertices (Tab toggles)">Vertices</button><button data-m="face" title="Select faces">Faces</button><button data-m="carrier" title="Carrier setup: take-off and landing points, headings, arresting wires, parking spots and deck boxes (the SH landing table)">Carrier</button></span>
   <label class="ck" title="Moves and nudges land on this grid (vertex units). FA stores whole numbers, so 1 is the finest.">Grid <input type="number" id="grid" value="1" min="1" step="1"></label>
   <span class="grp" id="axisGrp" title="Moves always follow one axis: X / Y / Z keys lock it, Auto picks the axis closest to the mouse"><button data-a="">Auto</button><button data-a="x">X</button><button data-a="y">Y</button><button data-a="z">Z</button></span>
   <label class="ck" title="Also move the mirror-image vertex (x → -x)"><input type="checkbox" id="mirror" checked>Mirror X</label>
@@ -132,9 +146,9 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
   <div class="row" style="justify-content:flex-end"><button id="cfNo"></button><button id="cfYes" class="prim"></button></div>
 </dialog>
 <div id="main">
-  <div id="view"><canvas id="cv"></canvas><div id="box"></div><div id="hud"></div><div id="guideLbl"></div><canvas id="axes" width="128" height="128"></canvas><div id="drop">Drop .SH / .PIC / .PAL or a reference image</div></div>
+  <div id="view"><canvas id="cv"></canvas><div id="box"></div><div id="hud"></div><div id="guideLbl"></div><canvas id="axes" width="128" height="128"></canvas><div id="carLbl"></div><div id="drop">Drop .SH / .PIC / .PAL or a reference image</div></div>
   <div id="side">
-    <div class="box"><h2>Selection</h2>
+    <div class="box" id="selBox"><h2>Selection</h2>
       <div id="selInfo" class="mono">Nothing selected</div>
       <div id="vertEdit">
         <div class="row"><span class="l">Set</span><input type="number" id="vx" step="1" title="x (right)"><input type="number" id="vy" step="1" title="y (forward)"><input type="number" id="vz" step="1" title="z (up)"><button id="vSet" title="Set the coordinates typed here (empty boxes are left alone)">Apply</button></div>
@@ -145,6 +159,14 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
         <div class="row"><span class="l">Colour</span><input type="number" id="fcol" min="0" max="255" step="1"><span id="fsw" style="width:22px;height:18px;border-radius:4px;border:1px solid var(--line)"></span><button id="fColSet">Set</button><button id="fPick" title="Eyedropper (I, or Alt+click): click another face to take its colour; selected faces get it at once">Pick</button></div>
         <div class="row"><button id="fFlip" title="Reverse the vertex order (turns the face around)">Flip</button><button id="fDel" title="Remove the face (its bytes become a jump; Undo restores it)">Delete</button><button id="fVerts" title="Select the vertices of the selected faces">Select its vertices</button></div>
       </div>
+    </div>
+    <div class="box" id="carBox" style="display:none"><h2>Carrier setup</h2>
+      <div id="carSum" class="mono"></div><div id="carWarn"></div>
+      <div class="row"><label class="ck"><input type="checkbox" id="carDeck" checked>Deck boxes</label><label class="ck"><input type="checkbox" id="carSolid">Solid boxes</label></div>
+      <div id="carList"></div>
+      <div id="carEdit"></div>
+      <div class="row"><button id="carAddSpot" title="Add the next parking spot (0x19, 0x1A …) beside the last one">+ Parking spot</button><button id="carDup" title="Copy the selected record">Duplicate</button><button id="carDel" title="Remove the selected record (Del)">Delete</button></div>
+      <div class="row" style="color:var(--muted);font-size:11px">Click a point or box in the view (or in the list), drag it to move it: on the deck plane, or along X / Y / Z when an axis is locked. Drag a heading arrow to turn it. Values are in feet (vertex units × the SH scale), x = right, up, fwd = toward the bow. Save writes this table in place; when it has more records than before, it moves to the end of CODE (the rest of the file is unchanged).</div>
     </div>
     <div class="box" id="loadBox" style="display:none"><h2>Loadout</h2>
       <div id="loadRows"></div>
@@ -265,7 +287,7 @@ function render(){
   if (camera === orthoCam){ orthoCam.position.copy(persp.position); orthoCam.quaternion.copy(persp.quaternion); }
   updateRefVisibility();
   renderer.render(scene, camera);
-  drawAxes();
+  drawAxes(); carLabels();
 }
 // controls always drive the perspective camera; the ortho camera copies its pose
 function setOrtho(on){ $("ortho").checked = on; camera = on ? orthoCam : persp; syncOrtho(); requestDraw(); }
@@ -559,6 +581,7 @@ function undoRedo(isUndo){
   const op = (isUndo ? undoS : redoS).pop(); if (!op) return; lastMove = null; setMeas("");
   if (op.type === "verts") for (const [id, p] of (isUndo ? op.before : op.after)) M.verts[id].p = p.slice();
   if (op.type === "faces") for (const [id, st] of (isUndo ? op.before : op.after)) Object.assign(M.faces[id], st);
+  if (op.type === "car" && CT){ CT.recs = carClone(isUndo ? op.before : op.after); if (carSel >= CT.recs.length) carSel = -1; carDraw(); carUI(); }
   (isUndo ? redoS : undoS).push(op); dirty(); rebuild(true);
 }
 function faceState(f){ return { del: f.del, flip: !!f.flip, newCol: f.newCol ?? null }; }
@@ -699,6 +722,7 @@ cv.addEventListener("pointermove", e => { mouseE = e; if (drag && drag.sticky) d
 cv.addEventListener("pointerdown", e => {
   if (drag && drag.sticky){ e.stopImmediatePropagation(); if (e.button === 0) endDrag(true); else endDrag(false); return; }
   if (!M || e.button !== 0) return;
+  if (mode === "carrier"){ carDown(e); return; }
   const r = cv.getBoundingClientRect();
   if (picking || e.altKey){ drag = { kind: "click", x: e.clientX, y: e.clientY, e0: e, pick: true }; return; }
   if (e.shiftKey || e.ctrlKey || e.metaKey){
@@ -725,6 +749,7 @@ cv.addEventListener("pointerdown", e => {
 });
 cv.addEventListener("pointermove", e => {
   if (!drag) return;
+  if (drag.kind === "car"){ carMove(e); return; }
   if (drag.kind === "click"){ if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag = null; return; }
   if (drag.kind === "box"){
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = $("box");
@@ -735,6 +760,7 @@ cv.addEventListener("pointermove", e => {
   if (drag.kind === "move" || (drag.kind === "push" && !drag.sticky)) dragMoveTo(e);
 });
 cv.addEventListener("pointerup", e => {
+  if (drag && drag.kind === "car"){ carUp(e); return; }
   if (drag && drag.sticky) return;
   if (drag && (drag.kind === "move" || drag.kind === "push")) return endDrag(true);
   const d = drag; drag = null; controls.enabled = true; $("box").style.display = "none";
@@ -852,7 +878,7 @@ async function openModel(name, u8, opts = {}){
   $("save").disabled = $("saveAs").disabled = $("ghBtn").disabled = false;
   $("stFile").innerHTML = `<b>${name}</b>${cur.handle ? L(" (folder file: Save overwrites it)", "（資料夾裡的檔案：存檔會直接覆寫）") : ""}`;
   document.title = name + " · SH Editor";
-  rebuild(false); setView("persp"); modelInfo();
+  rebuild(false); setView("persp"); modelInfo(); carLoad();
   msg(cur.pic ? "" : L(`Texture ${picName} not found: showing face colours`, `找不到貼圖 ${picName}：只顯示面的色號`));
 }
 async function readFromDir(name){
@@ -948,9 +974,11 @@ async function save(asNew){
   if (!M) return;
   let { bytes, report } = S.buildFile(M, { renormal: $("optNorm").checked, f6: $("optF6").checked });
   const guard = await crashGuard(bytes); bytes = guard.bytes;
+  // after the crash fix: that one inserts before the CODE signature, a grown carrier table goes after everything
+  let carN = 0; try { carN = carChanged(); bytes = carApply(bytes); } catch(e){ msg(L("Carrier setup not saved: ", "航艦設定無法存檔：") + e.message, true); return; }
   const sum0 = L(`${report.verts} points moved, ${report.faces} face normals and ${report.f6} F6 normals recomputed${report.deleted ? `, ${report.deleted} faces removed` : ""}${report.flipped ? `, ${report.flipped} flipped` : ""}${report.recoloured ? `, ${report.recoloured} recoloured` : ""}${report.skipped ? `, ${report.skipped} faces skipped (degenerate)` : ""}`,
     `移動 ${report.verts} 點，重算 ${report.faces} 個面法向量、${report.f6} 個 F6 法向量${report.deleted ? `，刪除 ${report.deleted} 面` : ""}${report.flipped ? `，翻面 ${report.flipped}` : ""}${report.recoloured ? `，改色 ${report.recoloured}` : ""}${report.skipped ? `，略過 ${report.skipped} 面（退化）` : ""}`);
-  const sum = sum0 + (guard.fixed ? L(`, ${guard.fixed} crash-risk faces split into triangles`, `，${guard.fixed} 個可能當機的面拆成三角形`) : "");
+  const sum = sum0 + (carN ? L(`, carrier table: ${carN} record${carN > 1 ? "s" : ""} changed`, `，航艦設定：改了 ${carN} 筆`) : "") + (guard.fixed ? L(`, ${guard.fixed} crash-risk faces split into triangles`, `，${guard.fixed} 個可能當機的面拆成三角形`) : "");
   const download = (why, name = cur.name) => {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     msg((why ? why + " " : "") + L(`Downloaded ${name}: ${sum}`, `已下載 ${name}：${sum}`), !!why);
@@ -982,6 +1010,7 @@ async function save(asNew){
   M = S.parseModel(bytes); cur = { name, handle, pic, fromDir: !!handle }; ctlUI(); placeNow();
   { const keepLo = loadout; loadPreset("default"); for (const [st, lo] of keepLo) if (loadout.has(st)) loadout.set(st, lo); loadUI(); }
   undoS = []; redoS = []; dirty(); sel.clear(); $("lod").value = keep.lod; rebuild(true); modelInfo();
+  { const ks = carSel; carLoad(); if (CT && ks < CT.recs.length) carSel = ks; carDraw(); carUI(); }
 }
 $("save").onclick = () => save(false);
 $("saveAs").onclick = () => save(true);
@@ -992,10 +1021,11 @@ group("dispGrp", "d", d => { disp = d; rebuild(true); });
 group("viewGrp", "v", v => setView(v));
 group("modeGrp", "m", m => setMode(m));
 group("axisGrp", "a", a => { axis = a; hud(); });
-function setMode(m){ mode = m; sel.clear(); for (const x of $("modeGrp").querySelectorAll("button")) x.classList.toggle("on", x.dataset.m === m); rebuild(true); hud(); }
+function setMode(m){ mode = m; sel.clear(); for (const x of $("modeGrp").querySelectorAll("button")) x.classList.toggle("on", x.dataset.m === m); $("carBox").style.display = m === "carrier" ? "" : "none"; $("selBox").style.display = m === "carrier" ? "none" : ""; rebuild(true); hud(); carDraw(); carUI();
+  if (m === "carrier" && M && !CT) msg(L("This SH has no landing table (F2), so there is nothing to set up.", "這個 SH 沒有降落表（F2），沒有可以設定的資料。"), true); }
 function setAxis(a){ axis = axis === a ? "" : a; for (const x of $("axisGrp").querySelectorAll("button")) x.classList.toggle("on", x.dataset.a === axis); hud(); }
 setAxis("");
-function hud(){ $("hud").textContent = `${mode === "vert" ? L("Vertices", "點") : L("Faces", "面")}${axis ? L(" · axis ", " · 軸 ") + axis.toUpperCase() : ""} · ${L("grid", "格線")} ${$("grid").value}`; }
+function hud(){ $("hud").textContent = `${mode === "vert" ? L("Vertices", "點") : mode === "carrier" ? L("Carrier setup", "航艦設定") : L("Faces", "面")}${axis ? L(" · axis ", " · 軸 ") + axis.toUpperCase() : ""} · ${L("grid", "格線")} ${$("grid").value}`; }
 hud();
 $("lod").onchange = () => { sel.clear(); rebuild(false); };
 for (const id of ["edges", "points", "xray"]) $(id).onchange = () => rebuild(true);
@@ -1034,6 +1064,7 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && k === "y"){ e.preventDefault(); undoRedo(false); return; }
   if ((e.ctrlKey || e.metaKey) && k === "s"){ e.preventDefault(); save(false); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (mode === "carrier" && carKey(k, e)) return;
   // typing a number during / right after a move goes to the Distance box (SketchUp style)
   if ((drag && (drag.kind === "move" || drag.kind === "push") || lastMove) && /^[0-9.\-]$/.test(e.key)){ e.preventDefault(); const m = $("meas"); m.value = e.key; m.focus(); return; }
   if (drag && (drag.kind === "move" || drag.kind === "push")){ if (k === "escape") endDrag(false); if (k === "enter") endDrag(true); return; }
@@ -1067,8 +1098,206 @@ function pushKey(){
 }
 addEventListener("beforeunload", e => { if (unsaved()){ e.preventDefault(); e.returnValue = ""; } });
 
+// ---------- carrier setup: the SH landing table (F2) shown on the model, edited, written in place on Save ----------
+const CR = window.SHCarrier; let CT = null, carSel = -1;
+const CAR_COL = { deck: 0x4cd07a, stern: 0x2bb3b3, solid: 0xe05a4a, box: 0x9aa4b0, takeoff: 0xffd54a, wire: 0xff9a3c, spot: 0x6fb8ff, launchDir: 0xffd54a, point: 0xd0d0d0, heading: 0xffd54a };
+const carGroup = new THREE.Group(); carGroup.renderOrder = 5; scene.add(carGroup);
+const carClone = recs => recs.map(r => ({ flag: r.flag, id: r.id, v: r.v.slice() }));
+const carHex = i => "0x" + i.toString(16).toUpperCase().padStart(2, "0");
+const carIsPt = r => r.v[0] === r.v[1] && r.v[2] === r.v[3] && r.v[4] === r.v[5];
+// F2 (x, up, fwd in feet) -> SH vertex space [x, fwd, up] -> three
+const carV = (x, up, fwd) => { const k = M ? M.scale : 1; return [x / k, fwd / k, up / k]; };
+const carMid = r => [(r.v[0] + r.v[1]) / 2, r.v[3], (r.v[4] + r.v[5]) / 2];   // centre, top
+function carLoad(){ CT = M ? CR.parse(M.u8) : null; if (CT) CT.max = CR.room(M.u8, CT); carSel = -1; carDraw(); carUI(); }
+function carChanged(){
+  if (!CT) return 0; const o = CR.parse(M.u8); if (!o) return 0;
+  const k = r => r.flag + "," + r.id + "," + r.v.map(Math.round).join(",");
+  let n = Math.abs(o.recs.length - CT.recs.length); for (let i = 0; i < Math.min(o.recs.length, CT.recs.length); i++) if (k(o.recs[i]) !== k(CT.recs[i])) n++;
+  return n;
+}
+function carApply(bytes){ if (!CT || !carChanged()) return bytes; return CR.write(bytes, CT); }
+// where a heading arrow starts: take-off spot for 0x17, the wires (or the heli point) for 0x18
+function carOrigin(id){
+  const find = i => CT.recs.find(r => r.id === i && (r.flag & 0x40));
+  if (id === 0x17){ const t = find(0x11); if (t) return carMid(t); }
+  const w = CT.recs.filter(r => (r.flag & 0x40) && r.id >= 0x12 && r.id <= 0x15);
+  if (w.length){ const m = w.map(carMid); return [0, 1, 2].map(a => m.reduce((s, p) => s + p[a], 0) / m.length); }
+  const h = find(0x13); return h ? carMid(h) : [0, 0, 0];
+}
+const carLen = () => Math.max(30, modelBox().getSize(new THREE.Vector3()).length() * 0.18) * (M ? M.scale : 1);
+function carArrow(r){ const o = carOrigin(r.id), a = r.v[0] / 182 * Math.PI / 180, L0 = carLen(); return { o, tip: [o[0] + Math.sin(a) * L0, o[1], o[2] + Math.cos(a) * L0], a }; }
+function carShown(r, i){
+  if (i === carSel) return true; const ro = CR.role(r);
+  if (ro === "solid" || ro === "box") return $("carSolid").checked;
+  if (ro === "deck" || ro === "stern") return $("carDeck").checked;
+  return true;
+}
+function carDraw(){
+  for (const o of [...carGroup.children]){ carGroup.remove(o); o.geometry?.dispose(); o.material?.dispose(); }
+  carGroup.visible = !!(CT && mode === "carrier"); if (!carGroup.visible){ requestDraw(); return; }
+  const pts = [], pcol = [];
+  CT.recs.forEach((r, i) => {
+    if (!carShown(r, i)) return;
+    const ro = CR.role(r), on = i === carSel, col = new THREE.Color(on ? 0xffffff : CAR_COL[ro]);
+    if (ro === "heading"){
+      const A = carArrow(r), o = toW(carV(...A.o)), t = toW(carV(...A.tip)), d = t.clone().sub(o), side = new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(0.12);
+      const back = t.clone().sub(d.clone().multiplyScalar(0.18));
+      const g = new THREE.BufferGeometry().setFromPoints([o, t, t, back.clone().add(side), t, back.clone().sub(side)]);
+      const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: r.id === 0x17 ? 0xffd54a : 0x7ddc8a, depthTest: false, transparent: true, opacity: on ? 1 : 0.85 }));
+      ln.renderOrder = 6; carGroup.add(ln); return;
+    }
+    if (carIsPt(r)){ const p = toW(carV(r.v[0], r.v[3], r.v[4])); pts.push(p.x, p.y, p.z); pcol.push(col.r, col.g, col.b); return; }
+    const a = toW(carV(r.v[0], r.v[2], r.v[4])), b = toW(carV(r.v[1], r.v[3], r.v[5]));
+    const sz = b.clone().sub(a), c = a.clone().add(b).multiplyScalar(0.5), bg = new THREE.BoxGeometry(Math.abs(sz.x) || 0.01, Math.abs(sz.y) || 0.01, Math.abs(sz.z) || 0.01);
+    const ln = new THREE.LineSegments(new THREE.EdgesGeometry(bg), new THREE.LineBasicMaterial({ color: col, depthTest: on, transparent: true, opacity: on ? 1 : 0.75 }));
+    ln.position.copy(c); ln.renderOrder = 6; carGroup.add(ln);
+    if (on){ const fill = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.16, depthWrite: false })); fill.position.copy(c); carGroup.add(fill); }
+    else bg.dispose();
+  });
+  if (pts.length){
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(pcol, 3));
+    const pc = new THREE.Points(g, new THREE.PointsMaterial({ size: 9, sizeAttenuation: false, vertexColors: true, depthTest: false })); pc.renderOrder = 7; carGroup.add(pc);
+  }
+  requestDraw();
+}
+function carShort(r){
+  const ro = CR.role(r), zh = FAI18N.lang === "zh";
+  if (ro === "spot") return (zh ? "停" : "P") + (r.id - 0x18);
+  if (ro === "wire") return (zh ? "索" : "W") + (r.id - 0x11);
+  if (ro === "takeoff") return zh ? "起飛點" : "Take-off";
+  if (ro === "launchDir") return zh ? "起飛方向點" : "T/O dir";
+  if (ro === "heading") return (r.id === 0x17 ? (zh ? "起飛 " : "T/O ") : (zh ? "降落 " : "Landing ")) + (Math.round(r.v[0] / 182 * 10) / 10) + "°";
+  return carHex(r.id);
+}
+function carLabels(){
+  const box = $("carLbl"); if (!CT || mode !== "carrier"){ if (box.childElementCount) box.innerHTML = ""; return; }
+  const want = [];
+  CT.recs.forEach((r, i) => {
+    if (!carShown(r, i)) return; const ro = CR.role(r);
+    if ((ro === "deck" || ro === "stern" || ro === "solid" || ro === "box") && i !== carSel) return;
+    const at = ro === "heading" ? carArrow(r).tip : carMid(r), s = screenOf(carV(...at));
+    if (s[2] < 1) want.push([s, carShort(r) + (i === carSel && ro !== "heading" && !(r.flag & 0x40) ? " " + CR.name(r, FAI18N.lang === "zh") : ""), i === carSel, CAR_COL[ro]]);
+  });
+  while (box.childElementCount < want.length) box.appendChild(document.createElement("span"));
+  while (box.childElementCount > want.length) box.lastChild.remove();
+  want.forEach(([s, t, on, c], k) => { const e = box.children[k]; e.style.left = s[0] + "px"; e.style.top = s[1] + "px"; if (e.textContent !== t) e.textContent = t; e.className = on ? "on" : ""; e.style.color = on ? "" : "#" + c.toString(16).padStart(6, "0"); });
+}
+function carUI(){
+  if (!$("carBox")) return;
+  const zh = FAI18N.lang === "zh";
+  if (!CT){ $("carSum").textContent = M ? L("No landing table (F2) in this SH.", "這個 SH 沒有降落表（F2）。") : ""; $("carWarn").textContent = ""; $("carList").innerHTML = ""; $("carEdit").innerHTML = ""; return; }
+  const ck = CR.check(CT, zh), nb = CT.recs.filter(r => !(r.flag & 0x40)).length;
+  $("carSum").textContent = L(`${CT.recs.length} records (${CT.recs.length - nb} points, ${nb} boxes), room for ${CT.max - CT.recs.length} more\nParking spots in use: ${ck.spots}  ·  scale 1 vertex unit = ${M.scale} ft`,
+    `${CT.recs.length} 筆（${CT.recs.length - nb} 個點、${nb} 個盒子），還能加 ${CT.max - CT.recs.length} 筆\n可用停機位：${ck.spots}  ·  比例 1 頂點單位 = ${M.scale} 呎`);
+  $("carWarn").textContent = ck.warn.join(zh ? "；" : "; ");
+  const order = CT.recs.map((r, i) => i).sort((a, b) => { const A = CT.recs[a], B = CT.recs[b]; return ((A.flag & 0x40) ? 0 : 1) - ((B.flag & 0x40) ? 0 : 1) || A.id - B.id || a - b; });
+  $("carList").innerHTML = order.map(i => { const r = CT.recs[i], ro = CR.role(r), c = "#" + CAR_COL[ro].toString(16).padStart(6, "0"), m = carMid(r);
+    const where = ro === "heading" ? (Math.round(r.v[0] / 182 * 10) / 10) + "°" : `${Math.round(m[0])}, ${Math.round(m[1])}, ${Math.round(m[2])}`;
+    return `<div data-i="${i}" class="${i === carSel ? "on" : ""}"><i style="background:${c}"></i><code>${carHex(r.id)}</code><span>${esc(CR.name(r, zh))}</span><small>${where}</small></div>`; }).join("");
+  for (const d of $("carList").children) d.onclick = () => { carSel = +d.dataset.i; carDraw(); carUI(); };
+  const sel0 = $("carList").querySelector(".on"); if (sel0) sel0.scrollIntoView({ block: "nearest" });
+  $("carDel").disabled = carSel < 0; $("carDup").disabled = carSel < 0 || CT.recs.length >= CT.max; $("carAddSpot").disabled = CT.recs.length >= CT.max;
+  const r = CT.recs[carSel];
+  if (!r){ $("carEdit").innerHTML = `<div style="color:var(--muted);font-size:12px">${L("Click a record to edit it.", "點一筆資料來編輯。")}</div>`; return; }
+  const isH = CR.HEADING.has(r.id) && (r.flag & 0x40);
+  const opt = (v, t) => `<option value="${v}"${r.flag === v ? " selected" : ""}>${t}</option>`;
+  let h = `<div class="row"><span class="l">${L("Kind", "種類")}</span><select id="ceFlag" style="max-width:150px">${opt(0xC0, L("Named point (0xC0)", "命名點（0xC0）"))}${opt(0x80, L("Box (0x80)", "盒子（0x80）"))}</select>
+    <span class="l" style="width:auto">ID</span><input type="text" id="ceId" value="${carHex(r.id)}" style="width:52px" title="${L("Hex id, e.g. 0x19", "十六進位 id，例如 0x19")}"></div>
+    <div style="font-size:12px;margin:2px 0 4px">${esc(CR.name(r, zh))}</div>`;
+  if (isH) h += `<div class="row"><span class="l">${L("Heading", "方向")}</span><input type="number" id="ceDeg" step="0.5" value="${Math.round(r.v[0] / 182 * 100) / 100}"> °
+      <span style="color:var(--muted);font-size:11px">${L("+ = toward starboard, - = port (stored × 182)", "+ = 偏右舷、- = 偏左舷（存成 × 182）")}</span></div>`;
+  else {
+    const ax = [["x", L("x (right)", "x（右）"), 0], ["up", L("up", "上"), 2], ["fwd", L("fwd", "前"), 4]];
+    for (const [k, t, a] of ax) h += `<div class="row"><span class="l">${t}</span><input type="number" data-ce="${a}" value="${r.v[a]}"> … <input type="number" data-ce="${a + 1}" value="${r.v[a + 1]}"></div>`;
+    h += `<div style="color:var(--muted);font-size:11px">${L("min … max in feet; a point has min = max (FA uses the top for up).", "最小 … 最大（呎）；點的最小 = 最大（上下用頂端）。")}</div>`;
+  }
+  $("carEdit").innerHTML = h;
+  const edit = fn => { const before = carClone(CT.recs); fn(CT.recs[carSel]); const after = carClone(CT.recs); if (JSON.stringify(before) !== JSON.stringify(after)) pushUndo({ type: "car", before, after }); carDraw(); carUI(); };
+  $("ceFlag").onchange = e => edit(q => { q.flag = +e.target.value; });
+  $("ceId").onchange = e => { const v = parseInt(e.target.value.replace(/^0x/i, ""), 16); if (v >= 0 && v <= 255) edit(q => { q.id = v; }); else carUI(); };
+  if (isH) $("ceDeg").onchange = e => edit(q => { q.v[0] = Math.round(+e.target.value * 182); });
+  for (const inp of $("carEdit").querySelectorAll("[data-ce]")) inp.onchange = e => edit(q => { const a = +e.target.dataset.ce; q.v[a] = Math.round(+e.target.value); const lo = a & ~1; if (q.v[lo] > q.v[lo + 1]) q.v[a === lo ? lo + 1 : lo] = q.v[a]; });
+}
+function carEditAll(fn){ const before = carClone(CT.recs); fn(); pushUndo({ type: "car", before, after: carClone(CT.recs) }); carDraw(); carUI(); }
+$("carDeck").onchange = $("carSolid").onchange = () => { carDraw(); };
+$("carDel").onclick = () => { if (!CT || carSel < 0) return; carEditAll(() => { CT.recs.splice(carSel, 1); carSel = -1; }); };
+$("carDup").onclick = () => { if (!CT || carSel < 0 || CT.recs.length >= CT.max) return; carEditAll(() => { const r = CT.recs[carSel], q = { flag: r.flag, id: r.id, v: r.v.slice() }; const d = 20 * M.scale; q.v[0] += d; q.v[1] += d; CT.recs.splice(carSel + 1, 0, q); carSel++; }); };
+$("carAddSpot").onclick = () => {
+  if (!CT || CT.recs.length >= CT.max) return;
+  const ids = new Set(CT.recs.filter(r => r.flag & 0x40).map(r => r.id)); let id = 0x19; while (ids.has(id) && id < 0x22) id++;
+  if (ids.has(id)){ msg(L("All 10 parking spots (0x19-0x22) are already there.", "10 個停機位（0x19-0x22）都已經有了。"), true); return; }
+  const prev = CT.recs.find(r => r.id === id - 1 && (r.flag & 0x40)) || CT.recs.find(r => r.id === 0x11 && (r.flag & 0x40));
+  const v = prev ? prev.v.slice() : [0, 0, 0, 0, 0, 0]; if (prev && prev.id >= 0x19){ const d = 30 * M.scale; v[4] += d; v[5] += d; }
+  carEditAll(() => { CT.recs.push({ flag: 0xC0, id, v }); carSel = CT.recs.length - 1; });
+};
+// picking: points / arrow tips by screen distance, boxes by ray
+function carPick(e){
+  if (!CT) return -1; const rc = cv.getBoundingClientRect(), mx = e.clientX - rc.left, my = e.clientY - rc.top;
+  let best = -1, bd = 12;
+  CT.recs.forEach((r, i) => {
+    if (!carShown(r, i)) return; const ro = CR.role(r);
+    if (ro === "heading"){ const A = carArrow(r); for (const t of [0.5, 0.75, 1]){ const p = A.o.map((x, k) => x + (A.tip[k] - x) * t), s = screenOf(carV(...p)); const d = Math.hypot(s[0] - mx, s[1] - my); if (s[2] < 1 && d < bd){ bd = d; best = i; } } return; }
+    if (!carIsPt(r)) return; const s = screenOf(carV(r.v[0], r.v[3], r.v[4])), d = Math.hypot(s[0] - mx, s[1] - my); if (s[2] < 1 && d < bd){ bd = d; best = i; }
+  });
+  if (best >= 0) return best;
+  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(mx / rc.width * 2 - 1, 1 - my / rc.height * 2), camera);
+  let bv = Infinity;
+  CT.recs.forEach((r, i) => {
+    if (!carShown(r, i) || carIsPt(r) || CR.role(r) === "heading") return;
+    const a = toW(carV(r.v[0], r.v[2], r.v[4])), b = toW(carV(r.v[1], r.v[3], r.v[5])), bx = new THREE.Box3().setFromPoints([a, b]);
+    if (!ray.ray.intersectsBox(bx)) return; const sz = bx.getSize(new THREE.Vector3()), vol = Math.max(sz.x, 0.5) * Math.max(sz.y, 0.5) * Math.max(sz.z, 0.5) * (i === carSel ? 0.5 : 1);
+    if (vol < bv){ bv = vol; best = i; }
+  });
+  return best;
+}
+function carRayPlane(e, plane){
+  const rc = cv.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX - rc.left) / rc.width * 2 - 1, 1 - (e.clientY - rc.top) / rc.height * 2), camera);
+  return ray.ray.intersectPlane(plane, new THREE.Vector3());
+}
+function carDown(e){
+  const i = carPick(e);
+  if (i < 0 || i !== carSel){ drag = { kind: "car", click: true, x: e.clientX, y: e.clientY, i }; return; }
+  const r = CT.recs[i], heading = CR.role(r) === "heading", at = heading ? carArrow(r).o : carMid(r), p0 = toW(carV(...at));
+  let plane;
+  if (axis === "z" && !heading){ const n = new THREE.Vector3(); camera.getWorldDirection(n); n.y = 0; if (n.lengthSq() < 1e-6) n.set(0, 0, 1); plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n.normalize(), p0); }
+  else plane = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), p0);
+  const h0 = carRayPlane(e, plane);
+  drag = { kind: "car", i, heading, plane, h0, o: at, before: carClone(CT.recs), v0: r.v.slice(), x: e.clientX, y: e.clientY, moved: false };
+  controls.enabled = false; cv.setPointerCapture(e.pointerId);
+}
+function carMove(e){
+  const d = drag; if (d.click){ if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) drag = null; return; }
+  const h = carRayPlane(e, d.plane); if (!h || !d.h0) return; d.moved = true;
+  const r = CT.recs[d.i], k = M.scale;
+  if (d.heading){ const s = fromW(h), x = s[0] * k - d.o[0], f = s[1] * k - d.o[2]; if (Math.hypot(x, f) < 1) return; r.v[0] = Math.round(Math.atan2(x, f) * 180 / Math.PI * 2) / 2 * 182; r.v[0] = Math.round(r.v[0]); }
+  else {
+    const a = fromW(h), b = fromW(d.h0), st = Math.max(1, gridStep());
+    let dx = (a[0] - b[0]) * k, df = (a[1] - b[1]) * k, du = (a[2] - b[2]) * k;
+    if (axis === "x"){ df = du = 0; } else if (axis === "y"){ dx = du = 0; } else if (axis === "z"){ dx = df = 0; } else du = 0;
+    const q = x => Math.round(x / st) * st; dx = q(dx); df = q(df); du = q(du);
+    r.v = [d.v0[0] + dx, d.v0[1] + dx, d.v0[2] + du, d.v0[3] + du, d.v0[4] + df, d.v0[5] + df];
+    setMeas(`${fmt(dx)}, ${fmt(du)}, ${fmt(df)} ft`, true);
+  }
+  carDraw(); requestDraw();
+}
+function carUp(e){
+  const d = drag; drag = null; controls.enabled = true;
+  if (d.click){ carSel = d.i; carDraw(); carUI(); return; }
+  setMeas("");
+  if (d.moved && JSON.stringify(d.before) !== JSON.stringify(carClone(CT.recs))) pushUndo({ type: "car", before: d.before, after: carClone(CT.recs) });
+  carDraw(); carUI();
+}
+function carKey(k, e){
+  if (k === "delete" || k === "backspace"){ e.preventDefault(); $("carDel").onclick(); return true; }
+  if (k === "escape"){ carSel = -1; carDraw(); carUI(); return true; }
+  if (k === "a" || k === "p" || k === "i") return true;
+  if (k === "f" && CT && carSel >= 0){ const r = CT.recs[carSel], m = CR.role(r) === "heading" ? carArrow(r) : null;
+    const pts = m ? [carV(...m.o), carV(...m.tip)] : [carV(r.v[0], r.v[2], r.v[4]), carV(r.v[1], r.v[3], r.v[5])]; const b = bbox(pts); b.expandByScalar(20); frameBox(b); return true; }
+  return false;
+}
+
 // for scripting and tests from the browser console
-window.shEditor = { set dirHandle(h){ dirHandle = h; }, pushKey, typedDistance, get drag(){ return drag; }, endDrag, get model(){ return M; }, screenOf, get selection(){ return [...sel]; }, get undoCount(){ return undoS.length; }, get display(){ return D; }, select(keys){ sel = new Set(keys); rebuild(true); }, moveBy: moveSelectionBy, setView, setMode, build: o => S.buildFile(M, o) };
+window.shEditor = { carrier: { get table(){ return CT; }, get sel(){ return carSel; }, apply: b => carApply(b), changed: () => carChanged() }, set dirHandle(h){ dirHandle = h; }, pushKey, typedDistance, get drag(){ return drag; }, endDrag, get model(){ return M; }, screenOf, get selection(){ return [...sel]; }, get undoCount(){ return undoS.length; }, get display(){ return D; }, select(keys){ sel = new Set(keys); rebuild(true); }, moveBy: moveSelectionBy, setView, setMode, build: o => S.buildFile(M, o) };
 
 // ---------- language ----------
 FAI18N.register({
@@ -1118,11 +1347,14 @@ FAI18N.register({
   "The default store of every station (the .PT default written into the SH), all rounds": "每個掛點掛預設外掛（寫進 SH 的 .PT 預設），全部滿載",
   "Nothing loaded: stores and pylons hidden": "什麼都不掛：外掛和掛架都不顯示", "Same weapons, all fired: only the pylons stay": "同樣的武器全部發射完：只剩掛架",
   "Draw every store kind on every slot at once, to see all added objects (they overlap)": "每個位置的所有外掛種類一起畫出來，看全部新增物件的位置（會重疊）",
-  "In the game the SH reads what the aircraft carries. Here you pick it per station: the kind, and how many rounds are left (a pair loses the right one first). A pylon shows while its station has a weapon type, also after firing. Editing a store edits that store on every station.": "遊戲裡 SH 會讀飛機實際的掛載。這裡每個掛點自己選：掛什麼、還剩幾發（成對的先少右邊那發）。掛點有武器種類時就畫掛架，發射完也還在。修改外掛的形狀會同時改到每個掛點上的同一種外掛。", "Mouse and keys": "滑鼠和按鍵", "No file": "沒有檔案"
+  "In the game the SH reads what the aircraft carries. Here you pick it per station: the kind, and how many rounds are left (a pair loses the right one first). A pylon shows while its station has a weapon type, also after firing. Editing a store edits that store on every station.": "遊戲裡 SH 會讀飛機實際的掛載。這裡每個掛點自己選：掛什麼、還剩幾發（成對的先少右邊那發）。掛點有武器種類時就畫掛架，發射完也還在。修改外掛的形狀會同時改到每個掛點上的同一種外掛。", "Mouse and keys": "滑鼠和按鍵", "Carrier": "航艦設定", "Carrier setup": "航艦設定", "Deck boxes": "甲板盒子", "Solid boxes": "實體盒子", "+ Parking spot": "+ 停機位", "Duplicate": "複製",
+  "Carrier setup: take-off and landing points, headings, arresting wires, parking spots and deck boxes (the SH landing table)": "航艦設定：起飛／降落點、方向、攔截索、停機位和甲板盒子（SH 的降落表）",
+  "Add the next parking spot (0x19, 0x1A …) beside the last one": "在最後一個停機位旁邊加下一個（0x19、0x1A …）", "Copy the selected record": "複製選取的資料", "Remove the selected record (Del)": "刪除選取的資料（Del）",
+  "Click a point or box in the view (or in the list), drag it to move it: on the deck plane, or along X / Y / Z when an axis is locked. Drag a heading arrow to turn it. Values are in feet (vertex units × the SH scale), x = right, up, fwd = toward the bow. Save writes this table in place; when it has more records than before, it moves to the end of CODE (the rest of the file is unchanged).": "在畫面（或清單）點一個點或盒子，選到後拖曳就能移動：沿甲板平面，或鎖定 X / Y / Z 軸時沿那個軸。拖曳方向箭頭可以轉方向。數值單位是呎（頂點單位 × SH 比例），x = 右、上、前 = 往艦艏。存檔會在原位置寫回這張表；筆數比原本多時，表會搬到 CODE 的最後面（檔案其他部分不變）。", "No file": "沒有檔案"
 });
 $("langSlot").append(FAI18N.picker());
 FAI18N.apply();
-FAI18N.onChange(() => { if (M) ctlUI(); updateInfo(); modelInfo(); loadUI(); hud(); dirty(); if (cur) $("stFile").innerHTML = `<b>${cur.name}</b>${cur.handle ? L(" (folder file: Save overwrites it)", "（資料夾裡的檔案：存檔會直接覆寫）") : ""}`; });
+FAI18N.onChange(() => { carUI(); carDraw(); if (M) ctlUI(); updateInfo(); modelInfo(); loadUI(); hud(); dirty(); if (cur) $("stFile").innerHTML = `<b>${cur.name}</b>${cur.handle ? L(" (folder file: Save overwrites it)", "（資料夾裡的檔案：存檔會直接覆寫）") : ""}`; });
 
 // ---------- commit to GitHub (Vercel function api/pt-commit.js, site admin key, same as the PT / JT editors) ----------
 const VERCEL = "https://fashion-hawke.vercel.app", API = /vercel\.app$|^localhost$|^127\./.test(location.hostname) ? "" : VERCEL;
@@ -1149,6 +1381,7 @@ $("ghGo").onclick = async () => {
   try {
     let { bytes } = S.buildFile(M, { renormal: $("optNorm").checked, f6: $("optF6").checked });
     bytes = (await crashGuard(bytes, "commit")).bytes;
+    bytes = carApply(bytes);
     let b64 = ""; for (let i = 0; i < bytes.length; i += 8192) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
     const r = await fetch(API + "/api/pt-commit", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ adminKey: key, name, content: btoa(b64), message: $("ghMsgIn").value.trim() }) });
