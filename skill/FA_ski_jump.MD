@@ -47,3 +47,18 @@ Take-off mode chooser `0x4BAA27` (carrier struct bytes from the NT flags):
   `32 + 8.4 t^2` vu (lip 3.4 m, ~12 deg), 8 sloped textured faces.
 - F2: 12 `0x10` boxes x -171..-32, tops 149..179 (deck 148), each step < 0.6 m, far below the
   aircraft rest height (F-14 2.2 m), so the step sides are never hit while rolling.
+
+## INVINC_2: real ski-jump kick from the ship's SH (no EXE patch)
+
+Body pitch is `0x50D013` (working copy of obj+0x193, deg<<8): FA moves the aircraft along
+pitch − alpha (`0x476E7C`, clamped ±90°), and on the ground at high speed it does not pull the
+pitch back down (`0x477444`: rate 0 when speed ≥ take-off speed − 0x2C). So writing obj+0x193 is
+enough for both the nose-up look and an upward flight path off the lip.
+
+`inv_skijump.py` puts an `F0` block at the start of INVINC.SH's high LOD (runs each time the ship
+is drawn): ship = `[0x553848 + word[0x580BEC]*4]`, player = `[0x553848 + word[0x520A1C]*4]`; if the
+player is within 1280 ft of the ship, AGL (`+0x15 − +0x2F`) < 40 ft and its surface is 1..31 units
+above the deck (= on the ramp steps), pitch is raised to the slope at that height (table, 2.1° at
+the first step to 11.8° at the lip; never lowered). Returns with `push next; push do_start_interp; ret`
+(2 HIGHLOW relocs added to .reloc). Unicorn test: `emu_ski.py INVINC.SH`.
+Limits: player aircraft only (AI untouched); needs the ship drawn (looking at the deck), high LOD.

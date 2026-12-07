@@ -300,6 +300,45 @@ def f2_table(allv):
     return hdr + b''.join(R)
 
 
+def import_va(d, name):
+    pe, opt, secs = E.pe_sections(d)
+    def r2o(r):
+        x = next(x for x in secs if x['va'] <= r < x['va'] + max(x['vs'], x['rs'])); return x['ro'] + r - x['va']
+    p = r2o(struct.unpack_from('<I', d, pe + 24 + 96 + 8)[0])
+    while True:
+        ilt, ts, fc, nm, iat = struct.unpack_from('<5I', d, p)
+        if not nm: break
+        k = 0
+        while True:
+            e = struct.unpack_from('<I', d, r2o(ilt) + 4 * k)[0]
+            if not e: break
+            if d[r2o(e) + 2:].split(b'\0')[0] == name: return iat + 4 * k
+            k += 1
+        p += 20
+    raise KeyError(name)
+
+def add_relocs(d, code_offs):
+    """在 .reloc 加 HIGHLOW 項（CODE 位移），重建整個表（要放得進原本的 raw size）"""
+    d = bytearray(d)
+    pe, opt, secs = E.pe_sections(d)
+    code = next(s for s in secs if s['name'] == 'CODE')
+    ents, rel, rdir, rva, rsz = E.reloc_entries(d, pe, secs)
+    ents = ents + [(3, code['va'] + o) for o in code_offs]
+    tbl = bytearray(); pages = {}
+    for t, r in sorted(set(ents), key=lambda x: x[1]): pages.setdefault(r & ~0xFFF, []).append((t << 12) | (r & 0xFFF))
+    for pg, es in sorted(pages.items()):
+        if len(es) % 2: es.append(0)
+        tbl += struct.pack('<II', pg, 8 + 2 * len(es)) + b''.join(struct.pack('<H', e) for e in es)
+    ro = rel['ro'] + (rva - rel['va'])
+    assert (rva - rel['va']) + len(tbl) <= rel['rs'], '.reloc 放不下'
+    d[ro:ro + max(rsz, len(tbl))] = b'\0' * max(rsz, len(tbl))
+    d[ro:ro + len(tbl)] = tbl
+    struct.pack_into('<I', d, rdir + 4, len(tbl))
+    if (rva - rel['va']) + len(tbl) > rel['vs']: struct.pack_into('<I', d, rel['hdr'] + 8, (rva - rel['va']) + len(tbl))
+    return bytes(d)
+
+SKIJUMP = True
+
 def main(src, dst):
     d = open(src, 'rb').read()
     pe, opt, secs = E.pe_sections(d)
@@ -307,7 +346,12 @@ def main(src, dst):
     c = bytes(d[code['ro']:code['ro'] + code['vs']])
     R0, R1 = E.R0, E.R1
     assert c[R0] == 0x82 and c[R1:R1 + 2] == b'\x00\x00' and c[R1 + 2:R1 + 5] == b'\x01\x02\x03'
-    hi, _ = E.lod_blob(2, R0); allv = list(E.V)
+    f0 = b''; f0_rel = []
+    if SKIJUMP:     # 先佔位（長度固定），等 grow_vas 之後再填真正的位址
+        import inv_skijump
+        f0, _, _ = inv_skijump.f0_block(R0, 0x1000, 0, DT)
+    hi, _ = E.lod_blob(2, R0 + len(f0)); allv = list(E.V)
+    hi = f0 + hi
     p_end_hi = R0 + len(hi)
     mid, _ = E.lod_blob(1, p_end_hi + 2)
     p_mid = p_end_hi + 2
@@ -327,6 +371,13 @@ def main(src, dst):
         pe, opt, secs = E.pe_sections(d)
         code = next(s for s in secs if s['name'] == 'CODE')
         c = bytes(d[code['ro']:code['ro'] + code['vs']])          # grow_vas 之後重讀（匯入 thunk）
+    if SKIJUMP:
+        th_iat = import_va(d, b'do_start_interp')
+        th = next(i for i in range(len(c) - 5) if c[i:i + 2] == b'\xff\x25' and struct.unpack_from('<I', c, i + 2)[0] == th_iat)
+        th += delta if th >= R1 else 0
+        f0b, f0_rel, nxt = inv_skijump.f0_block(R0, code['va'], code['va'] + th, DT)
+        assert len(f0b) == len(f0) and nxt == R0 + len(f0)
+        region = f0b + region[len(f0b):]
     nc = bytearray(c[:R0] + region + c[R1:])
     def setrel(at, target, end): struct.pack_into('<h', nc, at, target - end)
     setrel(0x10, p_f2, 0x12); setrel(0x39, p_low, 0x3b); setrel(0x41, p_mid, 0x43)
@@ -342,6 +393,7 @@ def main(src, dst):
     struct.pack_into('<3h', nc, 0x1f, int(cen[0]), int(cen[1]), int(cen[2]))
     struct.pack_into('<3h', nc, 0x2b, hx, hz, hf)
     out = E.replace_code(d, bytes(nc), R0, R1, delta)
+    if f0_rel: out = add_relocs(out, f0_rel); print('滑跳甲板 F0', len(f0), 'B, reloc', [hex(x) for x in f0_rel])
     if len(out) >= 65536: sys.exit('SH 超過 64KB')
     open(dst, 'wb').write(out)
     print(f'{dst}: {len(out)} B；半徑 {rad}，中心 {cen.astype(int)}，半寬 {hx},{hz},{hf}')
