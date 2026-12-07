@@ -302,7 +302,7 @@ def f2_table(allv):
     Bx = lambda i, *b: R.append(struct.pack('<BB6h', 0x80, i, *b))
     XR = int(-26 * 4)                                  # 跑道中心線
     Pt(0x13, XR - 4, XR + 4, DT, DT + 58, -704, -696)  # 垂直降落/懸停點：跑道後段
-    Pt(0x11, XR - 2, XR + 2, DT, DT, -1004, -996)      # 起飛點：跑道後段（往前滑 172 m 上滑跳甲板）
+    Pt(0x11, XR - 2, XR + 2, DT, DT, 28, 36)          # 起飛點（ELIZ_4）：到唇口的滑跑距離 = INVINC（1388 單位），出唇口速度同 INVINC
     Pt(0x23, XR, XR, DT, DT, 2400, 2400)               # 起飛方向點（艦艏前方）
     Pt(0x17, 0, 0, 0, 0, 0, 0); Pt(0x18, 0, 0, 0, 0, 0, 0)
     for i, f in zip(range(0x19, 0x1e), (-560, -680, -800, -920, -1040)): Pt(i, 292, 300, DT, DT + 12, f, f + 8)
