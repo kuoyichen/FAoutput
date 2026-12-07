@@ -28,8 +28,8 @@ each file's `si_names` strings). For each new release: bump, build, verify, test
 **JKP 601 released (2026-12-08)**, built in the cloud from the unpacked JKP600 LIBs plus Kuoyi's
 `C:\Program Files\Fighters Anthology\OK` (newest files win): `LIB/JKP601.txt`, 9 LIBs, 1,585 files.
 New `JKP601_H.LIB` holds HUD files (`~F6FS.PIC`, `F6F.HUD`; its rule line sits above the A and E rules).
-Page `tools/jkp601.html` (release #27). File names inside a LIB may be up to 12 characters even when not
-8.3 (FA wreck names like `ARLEIGH_A.SH`); LIB names themselves stay 8.3.
+Page `tools/jkp601.html` (release #27). Every file name must be 8.3: the Arleigh Burke files were renamed
+for it (ARLEIGH.SH/ARLEIGH_A.SH -> ARLE.SH/ARLE_A.SH, new ARLE.NT, _ARLE.PIC/_ARLE_A.PIC).
 
 ## 1. Rules FA.EXE imposes on a LIB (read this first)
 
