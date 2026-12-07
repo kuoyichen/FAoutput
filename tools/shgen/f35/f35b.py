@@ -16,6 +16,9 @@ import f35a
 
 def setup():
     f35a.NOZ = True
+    f35a.LIFT = True                # F35B_2: lift-fan door / fan / aux doors, belly doors under the fan
+    import f35_bay_ab
+    f35_bay_ab.BELLY = True
     f35a.TEXNAME = b'_f35b.PIC'
 
 

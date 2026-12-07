@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""F-35B lift fan door, turning fan and auxiliary inlet doors (Kuoyi 2026-12-07: "a big door behind the cockpit
+that opens to 45 deg, inside a turning lift-fan propeller texture (the A-10 engine texture can be used), a small
+door behind the lift fan ... bay-door style").
+
+One boxed object for f35_order, called from the painter tree:
+
+    F0 x86 (|_PLvtAngle|):  0 -> CLOSED, else OPEN
+    OPEN:   82 cavity + walls / floor faces (dark) ; C4 fan (heading spun by the clock) -> fan disc ;
+    CLOSED: C4 door (pitch, hinge on the rear edge) ; C4 aux L (roll) ; C4 aux R (roll) ; 00 00
+
+The door is the spine panels behind the canopy (fwd 45 .. 20, their own faces and UVs, plus a grey inner side);
+it lifts its front edge by min(3 x VEC, 45 deg) (fully open from VEC 15).  The two aux doors are the spine quads
+fwd 20 .. 9 (x -3..1 and 1..5), hinged on their outer edges, opening up by min(4 x VEC, 60 deg) like bay doors.
+The fan is a 12-gon (radius 4.5) on the cavity floor, textured with the A-10 engine fan (_A10.PIC u 156..198,
+v 65..99) resampled to a 32 x 32 circle in a free area of the F-35B PIC.
+"""
+import math, os, struct, sys
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__))
+for p in (HERE, os.path.join(HERE, '..')):
+    if p not in sys.path: sys.path.insert(0, p)
+from sh_subdivide import pe_sections, insert_blocks
+from f35_imports import thunks
+from f18g_growler import SIG
+
+SLOT = 540
+# tree faces (x, fwd, up) that become the door / the aux doors
+DOOR_P = [{(-5, 45, 3), (1, 28, 5), (-3, 28, 4)}, {(-5, 45, 3), (3, 44, 6), (1, 28, 5)}, {(3, 44, 6), (5, 28, 4), (1, 28, 5)},
+          {(3, 44, 6), (6, 45, 3), (5, 28, 4)}, {(-3, 28, 4), (1, 28, 5), (1, 20, 5), (-3, 20, 4)},
+          {(1, 28, 5), (5, 28, 4), (5, 20, 4), (1, 20, 5)}]
+AUX_P = {'L': {(-3, 20, 4), (1, 20, 5), (1, 9, 4), (-3, 9, 3)}, 'R': {(1, 20, 5), (5, 20, 4), (4, 9, 3), (1, 9, 4)}}
+OUTLINE = [(-5, 45, 3), (3, 44, 6), (6, 45, 3), (5, 28, 4), (5, 20, 4), (1, 20, 5), (-3, 20, 4), (-3, 28, 4)]
+AUX_OUT = [(-3, 20, 4), (1, 20, 5), (5, 20, 4), (4, 9, 3), (1, 9, 4), (-3, 9, 3)]
+FLOOR_UP, AUX_FLOOR_UP = -1, 0
+HINGE = (1, 20, 4)                           # door pivot (x, fwd, up): rear edge
+AUX_HINGE = {'L': (-3, 15, 3), 'R': (5, 15, 3)}
+FAN_C, FAN_R, FAN_N = (1, 35, 0), 4.5, 12
+DOOR_MAX, AUX_MAX = 45, 60                   # deg
+DOOR_K, AUX_K = 3, 4                         # x VEC
+FAN_REV_S = 1.5                              # turns per second
+WALL, FLOOR, DOORIN = 157, 159, 151
+FAN_SRC = (156, 65, 198, 99)                 # _A10.PIC fan: u0, v0, u1, v1 (inclusive)
+AT = {}
+BOX_FMAX = float(os.environ.get('F35_LIFTF', 43))
+
+
+# ------------------------------------------------------------------ faces
+def _nrm(P):
+    Q = np.array(P, float); n = np.zeros(3)
+    for k in range(len(Q)): n += np.cross(Q[k], Q[(k + 1) % len(Q)])
+    return n
+
+
+def oriented(P, outward):
+    """P (x, fwd, up) wound so FA's sum P x P points inward (= against outward)"""
+    return list(P) if np.dot(_nrm(P), outward) < 0 else list(P)[::-1]
+
+
+def unit(v):
+    v = np.array(v, float); return v / (np.linalg.norm(v) or 1)
+
+
+class Part:
+    def __init__(s, slot, pivot=(0, 0, 0)): s.slot, s.piv, s.pts, s.faces = slot, pivot, [], []
+    def add(s, P, col, fl, out, uv=None):
+        P = oriented([tuple(int(round(t)) for t in q) for q in P], out)
+        if uv is not None: uv = [uv[tuple(int(round(t)) for t in q)] for q in P]
+        for q in P:
+            if q not in s.pts: s.pts.append(q)
+        s.faces.append((P, col, fl, unit(out), uv))
+    def raw(s, F, flip=False, col=None):
+        """a tree face as is (its flags, colour, normal, UVs) or its back side in flat colour col"""
+        P = [tuple(q) for q in F['P']]
+        n = np.array([F['nrm'][0], F['nrm'][2], F['nrm'][1]], float)         # (x, up, fwd) -> (x, fwd, up)
+        if not flip:
+            for q in P:
+                if q not in s.pts: s.pts.append(q)
+            s.faces.append((P, F['col'], F['fl'], unit(n), list(F['uv']) if F.get('uv') else None, F['nrm']))
+        else:
+            s.add(P, col, 0x661, -n)
+    def bytes(s, hdr=b''):
+        piv = s.piv
+        loc = lambda q: (q[0] - piv[0], q[1] - piv[1], q[2] - piv[2])
+        b = bytearray(hdr) + struct.pack('<BBHH', 0x82, 0, len(s.pts), s.slot * 8)
+        b += b''.join(struct.pack('<hhh', *loc(q)) for q in s.pts)
+        for f in s.faces:
+            P, col, fl, n, uv = f[:5]
+            nn = f[5] if len(f) > 5 else [max(-32767, min(32767, int(round(32767 * t)))) for t in (n[0], n[2], n[1])]
+            if len(f) <= 5: fl |= 0x400
+            px, pf, pu = loc(P[0])
+            b += b'\xFC' + struct.pack('<HH', fl, col) + struct.pack('<hhh', *nn) + struct.pack('<bbb', px, pu, pf)
+            if fl & 0x400: b += bytes([len(P)]) + b''.join(struct.pack('<H', s.slot + s.pts.index(q)) for q in P)
+            else: b += bytes([len(P)]) + bytes(s.slot + s.pts.index(q) for q in P)
+            if fl & 4:
+                if fl & 0x100: b += b''.join(struct.pack('<BB', *t) for t in uv)
+                else: b += b''.join(struct.pack('<HH', *t) for t in uv)
+        return bytes(b)
+
+
+# ------------------------------------------------------------------ plan
+def _key(F): return frozenset(tuple(q) for q in F['P'])
+
+
+def plan(faces):
+    want = {frozenset(p): 'D' for p in DOOR_P}
+    want.update({frozenset(p): k for k, p in AUX_P.items()})
+    got = {}
+    for F in faces:
+        k = _key(F)
+        if k in want: got.setdefault(want[k], []).append(F)
+    assert len(got.get('D', [])) == len(DOOR_P) and len(got.get('L', [])) == 1 and len(got.get('R', [])) == 1, \
+        {k: len(v) for k, v in got.items()}
+    return got
+
+
+def hook(got):
+    drop = {(F['o'], _key(F)) for v in got.values() for F in v}
+    def h(F):
+        if F is None: return None
+        return [] if (F['o'], _key(F)) in drop else F
+    return h
+
+
+# ------------------------------------------------------------------ texture
+def fan_texture(pb, a10, at):
+    """resample the A-10 fan ellipse to a 32 x 32 circle at `at` (u, v) of pb; outside the circle = floor black"""
+    import f35a
+    S = f35a.pic_rows(bytearray(a10)); T = f35a.pic_rows(pb)
+    u0, v0, u1, v1 = FAN_SRC; cu, cv = (u0 + u1) / 2, (v0 + v1) / 2; ru, rv = (u1 - u0 + 1) / 2, (v1 - v0 + 1) / 2
+    for j in range(32):
+        for i in range(32):
+            x, y = (i + 0.5 - 16) / 16, (j + 0.5 - 16) / 16
+            if x * x + y * y > 1: T[at[1] + j, at[0] + i] = FLOOR; continue
+            k = S[int(cv + y * rv), int(cu + x * ru)]
+            T[at[1] + j, at[0] + i] = FLOOR if k == 255 else k
+    f35a.write_pic(pb, T)
+
+
+# ------------------------------------------------------------------ parts
+def parts(got, tex_at):
+    cen = np.array([1, 32, 1], float)
+    # cavity (top level, model frame): walls under the outline down to the floor, floor, aux well
+    cav = Part(SLOT)
+    for ring, fu in ((OUTLINE, FLOOR_UP), (AUX_OUT, AUX_FLOOR_UP)):
+        cc = np.mean(np.array(ring, float), 0)
+        for i in range(len(ring)):
+            a, b = ring[i], ring[(i + 1) % len(ring)]
+            if a[2] <= fu and b[2] <= fu: continue
+            P = [a, b, (b[0], b[1], fu), (a[0], a[1], fu)]
+            m = np.mean(np.array(P, float), 0)
+            out = m - np.array([cc[0], cc[1], m[2]])              # seen from inside the well: "outward" = toward the axis
+            cav.add(P, WALL, 0x661, -out)
+        fl = [(q[0], q[1], fu) for q in ring]
+        cav.add(fl, FLOOR, 0x661, (0, 0, 1))
+    # fan disc (C4 frame at FAN_C, spun by heading)
+    fan = Part(SLOT, FAN_C)
+    P = []; uv = {}
+    for k in range(FAN_N):
+        a = 2 * math.pi * (k + 0.5) / FAN_N
+        q = (FAN_C[0] + FAN_R * math.cos(a), FAN_C[1] + FAN_R * math.sin(a), FAN_C[2])
+        qi = tuple(int(round(t)) for t in q)
+        P.append(qi)
+        uv[qi] = (tex_at[0] + int(round(16 + 15.5 * (qi[0] - FAN_C[0]) / FAN_R)),
+                  tex_at[1] + int(round(16 - 15.5 * (qi[1] - FAN_C[1]) / FAN_R)))
+    P = [q for i, q in enumerate(P) if q not in P[:i]]
+    fan.add(P, 0, 0x64c, (0, 0, 1), uv)
+    # door (C4 frame at HINGE): the spine faces + their inner side
+    # F35B_2: open = outer + grey inner side; closed = outer only (the inner side drew through the fuselage)
+    door, door0 = Part(SLOT, HINGE), Part(SLOT, HINGE)
+    for F in got['D']: door.raw(F, flip=True, col=DOORIN)      # inner side first: the door is a convex shell
+    for F in got['D']: door.raw(F); door0.raw(F)
+    aux, aux0 = {}, {}
+    for sd in 'LR':
+        p = Part(SLOT, AUX_HINGE[sd]); p.raw(got[sd][0], flip=True, col=DOORIN); p.raw(got[sd][0]); aux[sd] = p
+        p = Part(SLOT, AUX_HINGE[sd]); p.raw(got[sd][0]); aux0[sd] = p
+    return cav, fan, door, aux, door0, aux0
+
+
+def _rot_x(p, piv, ang):
+    f, u = p[1] - piv[1], p[2] - piv[2]; c, s = math.cos(ang), math.sin(ang)
+    return (p[0], piv[1] + f * c - u * s, piv[2] + f * s + u * c)
+
+
+def box():
+    pts = [(q[0], q[1], FLOOR_UP) for q in OUTLINE] + list(OUTLINE) + list(AUX_OUT) + [(q[0], q[1], AUX_FLOOR_UP) for q in AUX_OUT]
+    for deg in range(0, DOOR_MAX + 1, 5):
+        pts += [_rot_x(q, HINGE, math.radians(deg)) for q in OUTLINE]
+    for sd, sg in (('L', 1), ('R', -1)):
+        h = AUX_HINGE[sd]
+        for q in AUX_P[sd]:
+            dx = q[0] - h[0]; du = q[2] - h[2]
+            for deg in range(0, AUX_MAX + 1, 10):
+                a = math.radians(deg) * (1 if dx > 0 else -1)
+                pts.append((h[0] + dx * math.cos(a) - du * math.sin(a), q[1], h[2] + dx * math.sin(a) + du * math.cos(a)))
+    P = np.array(pts, float)
+    return tuple(P.min(0) - 0.5), tuple(P.max(0) + 0.5)
+
+
+# ------------------------------------------------------------------ block
+def _x86(ks, at_va, L, vt_va, tk_va, va):
+    mx = int(95 * 65536 / 360)
+    dmax, amax = int(DOOR_MAX * 65536 / 360), int(AUX_MAX * 65536 / 360)
+    spin = int(round(FAN_REV_S * 256))       # heading += 65536 * rev/s per second; clock = 1/256 s
+    src = f"""
+        pushfd
+        pushad
+        call nx
+    nx:
+        pop ebx
+        movsx eax, word ptr [{vt_va}]
+        test eax, eax
+        jge p1
+        neg eax
+    p1:
+        cmp eax, {mx}
+        jle p2
+        mov eax, {mx}
+    p2:
+        mov ecx, eax
+        imul ecx, ecx, {DOOR_K}
+        cmp ecx, {dmax}
+        jle p3
+        mov ecx, {dmax}
+    p3:
+        mov word ptr [ebx + {va + L['CD'] + 10} - nx_va], cx
+        mov ecx, eax
+        imul ecx, ecx, {AUX_K}
+        cmp ecx, {amax}
+        jle p4
+        mov ecx, {amax}
+    p4:
+        mov word ptr [ebx + {va + L['CL'] + 12} - nx_va], cx
+        neg ecx
+        mov word ptr [ebx + {va + L['CR'] + 12} - nx_va], cx
+        mov ecx, dword ptr [0x552928]
+        imul ecx, ecx, {spin}
+        mov word ptr [ebx + {va + L['CF'] + 8} - nx_va], cx
+        popad
+        popfd
+        cmp word ptr [{vt_va}], 0
+        je shut
+        push 0x7fffff01
+        push 0x7fffff02
+        ret
+    shut:
+        push 0x7fffff03
+        push 0x7fffff02
+        ret
+    """
+    nx_off = 0
+    for _ in range(4):
+        s = src.replace('nx_va', str(at_va + 2 + nx_off))
+        enc = bytes(ks.asm(s, at_va + 2)[0])
+        new = enc.find(b'\xe8\x00\x00\x00\x00') + 5
+        if new == nx_off: break
+        nx_off = new
+    rep = {1: va + L['OPEN'], 2: tk_va, 3: va + L['CLOSED']}
+    for k, v in rep.items(): enc = enc.replace(b'\x68' + struct.pack('<I', 0x7fffff00 + k), b'\x68' + struct.pack('<I', v))
+    rel = []
+    for v in [vt_va] + list(rep.values()):
+        k = struct.pack('<I', v); p = enc.find(k)
+        while p >= 0: rel.append(2 + p); p = enc.find(k, p + 1)
+    return b'\xf0\x00' + enc, sorted(set(rel))
+
+
+def add_lift(d, got, pb, tex_at, log=print):
+    import keystone
+    ks = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
+    d = bytearray(d)
+    pe, opt, secs = pe_sections(d)
+    code = next(s for s in secs if s['name'] == 'CODE')
+    c = bytearray(d[code['ro']:code['ro'] + code['vs']])
+    va = code['va']
+    tail = bytes(c).find(SIG)
+    T = thunks(bytes(d))
+    hc = next(t for t in (i + 16 + struct.unpack_from('<h', c, i + 14)[0] for i in range(len(c) - 16)
+                          if c[i] == 0xC4 and c[i + 1] == 0) if 6 <= t < len(c) - 2 and c[t] == 0x82 and c[t + 1] == 0)
+    HDR = bytes(c[hc - 6:hc])
+    a10 = open(os.path.join(HERE, '..', '..', '..', 'PIC', '_A10.PIC'), 'rb').read()
+    fan_texture(pb, a10, tex_at)
+    cav, fan, door, aux, door0, aux0 = parts(got, tex_at)
+    PB = {'F': fan.bytes(HDR), 'D': door.bytes(HDR), 'L': aux['L'].bytes(HDR), 'R': aux['R'].bytes(HDR),
+          'd': door0.bytes(HDR), 'l': aux0['L'].bytes(HDR), 'r': aux0['R'].bytes(HDR)}
+    POS = {'F': FAN_C, 'D': HINGE, 'L': AUX_HINGE['L'], 'R': AUX_HINGE['R'], 'd': HINGE, 'l': AUX_HINGE['L'], 'r': AUX_HINGE['R']}
+    KS = 'FDLRdlr'
+
+    def c4(at, pos, target):
+        return struct.pack('<BB6h', 0xC4, 0, pos[0], pos[2], pos[1], 0, 0, 0) + struct.pack('<h', target - (at + 16))
+
+    def node(at, x, a, b_):
+        """06 plane x = x: eye x >= x -> a then b (as the bays): the far door first"""
+        return struct.pack('<BB6h', 0x06, 0, 16384, -x, 0, 0, 0, 0) + struct.pack('<hh', a - (at + 16), b_ - (at + 18))
+
+    # OPEN:   cav | CF CD | node(eL, eR) 00 00 | eL: CL 1E | eR: CR 1E
+    # CLOSED: Cd | node(el, er) 00 00 | el: Cl 1E | er: Cr 1E          parts F D L R d l r (HDR + part + 1E)
+    def layout(n, Lk):
+        L = {}; o = tail + n
+        L['OPEN'] = o; cb = cav.bytes(); o += len(cb)
+        for k in 'FD': L['C' + k] = o; o += 16
+        L['NO'] = o; o += 20
+        for k in 'LR': L['e' + k] = o; L['C' + k] = o; o += 17
+        L['CLOSED'] = o
+        L['Cd'] = o; o += 16
+        L['NC'] = o; o += 20
+        for k in 'lr': L['e' + k] = o; L['C' + k] = o; o += 17
+        for k in KS:
+            L['P' + k] = o + len(HDR); o += len(PB[k]) + 1
+        L['END'] = o
+        return L, cb
+    vt0, tk0 = T['_PLvtAngle'], T['do_start_interp']
+    n, blen = 0, 0
+    for _ in range(8):
+        L, cb = layout(n, None)
+        f0, rel = _x86(ks, va + tail, L, va + vt0 + blen, va + tk0 + blen, va)
+        b2 = L['END'] - tail - n + len(f0); b2 += b2 % 2
+        if len(f0) == n and b2 == blen: break
+        n, blen = len(f0), b2
+    # thunks sit after the signature and move by the block length (blen), so the pushes use the moved values
+    assert len(f0) == n, (len(f0), n)
+    blk = bytearray(f0) + cb
+    for k in 'FD': blk += c4(L['C' + k], POS[k], L['P' + k])
+    blk += node(L['NO'], 1, L['eL'], L['eR']) + b'\x00\x00'
+    for k in 'LR': blk += c4(L['C' + k], POS[k], L['P' + k]) + b'\x1e'
+    blk += c4(L['Cd'], POS['d'], L['Pd'])
+    blk += node(L['NC'], 1, L['el'], L['er']) + b'\x00\x00'
+    for k in 'lr': blk += c4(L['C' + k], POS[k], L['P' + k]) + b'\x1e'
+    for k in KS: blk += PB[k] + b'\x1e'
+    blk += b'\x00' * (blen - len(blk))
+    assert len(blk) == blen, (len(blk), blen)
+    for k in KS: assert blk[L['C' + k] - tail] == 0xC4
+    out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk), rel)
+    AT['lift'] = tail; AT['L'] = L
+    lo, hi = box()
+    # F35B_2: the box ends short of the canopy's rear rim (fwd 44 / 45), so the canopy is ordered in front of the
+    # opened door from the front (it drew over the canopy)
+    hi = (hi[0], min(hi[1], BOX_FMAX), hi[2])
+    log(f'lift: {blen} bytes at {tail:#x}, door {len(door.faces)} faces, fan at PIC {tex_at}, box {tuple(round(v,1) for v in lo)}..{tuple(round(v,1) for v in hi)}')
+    return out, {('call', tail): (lo, hi)}

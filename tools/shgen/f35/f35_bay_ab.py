@@ -28,10 +28,22 @@ NOZ, TAIL, GROW = -53, -105, 3000
 FX0, FX1, FU0, FU1, FX = -4, 5, -8, 2, 0        # flame sheets: horizontal x -4..4 at up -3; vertical up -7..1 at x 0
 FUP = -3
 FLAME_SLOT = 460
+# F35B (Kuoyi on F35B_1: "the flame must follow the nozzle angle"): CHAIN = the swivel nozzle's segment pivots
+# (x, fwd, up); the flame then sits in the same C4 chain (3 pitched C4s + one back to the model frame) and
+# f35_noz's x86 writes their pitches and the eye-side node's plane.  AT gets their code offsets.
+CHAIN = None
+HDR = None
+AT = {}
 DOOR_SLOT = 470
 CAV, DOOR, DOORIN = 157, 155, 151
 HINGES = [(-5, 3), (0, -2), (1, 2), (6, -3)]  # hinge x, door width (+ = door extends to +x when closed)
 BAY_UP, BAY_F0, BAY_F1 = -14, 12, 46
+# F35B_2 (Kuoyi: "a door under the lift fan, bay-door style"): BELLY = True keeps the weapon bays on the rear keel
+# quad only (fwd 10..31; the B's bays are shorter) and turns the front keel quad (fwd 31..50, under the fan) into
+# two doors (hinges x -5 / 6) that open with the nozzle angle (|_PLvtAngle| * 4, fully open from VEC 22.5)
+BELLY = False
+BELLY_HINGES = [(-5, 6), (6, -5)]
+BELLY_F = (31, 50)
 
 
 def code_of(d):
@@ -132,6 +144,15 @@ def add_ab(d, pb, slots):
     A.f(10, lambda L: bytes(c[root:root + 6]) + struct.pack('<hh', rA - (L['MODEL'] + 8), rB - (L['MODEL'] + 10)))
     A.b(b'\x00\x00')
     A.label('FLAMEF0'); A.f(0, lambda L: b'')              # F0 with the grow x86 + afterburner test (filled below)
+    if CHAIN:
+        P0 = [(0, 0, 0)] + list(CHAIN)
+        rel = [tuple(P0[k + 1][m] - P0[k][m] for m in range(3)) for k in range(len(CHAIN))] + [tuple(-v for v in CHAIN[-1])]
+        A.label('START')
+        for k, (x, f, u) in enumerate(rel):
+            if k: A.b(HDR); A.label(f'T{k}')
+            FG.C4(A, f'K{k}', (x, u, f), f'T{k + 1}' if k + 1 < len(rel) else 'FLAME')
+            A.b(b'\x00\x00' if k == 0 else b'\x1e')
+        A.b(HDR)
     A.label('FLAME')
     A.b(struct.pack('<BBHH', 0x82, 0, len(V), FLAME_SLOT * 8) + b''.join(struct.pack('<hhh', x, f, u) for x, u, f in V))
     for i, fb in enumerate(sheets):
@@ -141,7 +162,7 @@ def add_ab(d, pb, slots):
             A.label(f'S{i}F{k}'); A.b(fb[k])
             if k < 2: A.label(f'S{i}J{k}'); A.f(4, lambda L, i=i, k=k: b'\x48\x00' + struct.pack('<h', L[f'S{i}E'] - (L[f'S{i}J{k}'] + 4)))
         A.label(f'S{i}E')
-    A.b(b'\x00\x00')
+    A.b(b'\x1e' if CHAIN else b'\x00\x00')
     A.label('NOFLAME'); A.b(b'\x00\x00')
     A.label('TBL'); A.b(bytes(32 * 16))
     A.build()
@@ -192,7 +213,7 @@ def add_ab(d, pb, slots):
             popfd
             cmp word ptr [{tab:#x}], 1
             jne off
-            push {code['va'] + L['FLAME']:#x}
+            push {code['va'] + L['START' if CHAIN else 'FLAME']:#x}
             push {tk:#x}
             ret
         off:
@@ -205,7 +226,9 @@ def add_ab(d, pb, slots):
     blk = A.build()
     assert abs(A.lab['MODEL'] - rA) < 32000 and abs(A.lab['MODEL'] - rB) < 32000
     o = A.lab['FLAMEF0'] - tail
-    relocs = [o + s for s in abs_sites(f0b, [tab, tk, code['va'] + A.lab['FLAME'], code['va'] + A.lab['NOFLAME']])]
+    relocs = [o + s for s in abs_sites(f0b, [tab, tk, code['va'] + A.lab['START' if CHAIN else 'FLAME'], code['va'] + A.lab['NOFLAME']])]
+    AT['node'] = A.lab['N']
+    if CHAIN: AT['chain'] = [A.lab[f'K{k}'] for k in range(len(CHAIN))]
     # root hook: 12 call block + 38 jump past the old tree (13 bytes of 6C + 38)
     assert tail - (root + 4) < 32767
     hook = struct.pack('<BBh', 0x12, 0, tail - (root + 4)) + b'\x38' + struct.pack('<h', after - (root + 7))
@@ -227,10 +250,10 @@ def fix_thunk_pushes(out, tail, relocs, L, thunk_vals):
 
 
 # ---------------------------------------------------------------- bays
-def door(width):
+def door(width, half=17):
     p = Part(DOOR_SLOT); F = []
     w = width
-    Q = [(0, 0, -17), (w, 0, -17), (w, 0, 17), (0, 0, 17)]      # (x, up, fwd) closed: flat in the belly plane
+    Q = [(0, 0, -half), (w, 0, -half), (w, 0, half), (0, 0, half)]      # (x, up, fwd) closed: flat in the belly plane
     a = [p.v(FG.X(q)) for q in Q]; b = [p.v(FG.X(q)) for q in Q]
     F.append(p.face(a, DOOR, FG.X((w / 2, 3, 0))))             # outer skin faces down
     F.append(p.face(b, DOORIN, FG.X((w / 2, -3, 0))))          # inner side faces up (into the bay)
@@ -255,20 +278,36 @@ def add_bay(d, header):
     tail = c.find(SIG)
     # open: the same two keel quads in dark cavity colour (no new vertices), then the 4 doors hanging down
     cav_faces = b''.join(face_flat([MV[i] for i in k['idx']], k['idx'], CAV) for k in keel)
+    half = 17
+    if BELLY:
+        bf0, bf1 = 10, 31
+        half = (bf1 - bf0) // 2
     doors = {}
     for hx, w in HINGES:
-        if w not in doors: doors[w] = door(w)
+        if w not in doors: doors[w] = door(w, half)
     A = FG.Asm(tail)
     A.label('BAYF0'); A.f(0, lambda L: b'')                 # open -> BAY, closed -> KEEL
-    A.label('KEEL'); A.b(bytes(c[keel[0]['o']:keel[0]['end']]) + bytes(c[keel[1]['o']:keel[1]['end']]) + b'\x00\x00')
+    A.label('KEEL'); A.b(bytes(c[keel[0]['o']:keel[0]['end']]) + (b'' if BELLY else bytes(c[keel[1]['o']:keel[1]['end']])) + b'\x00\x00')
+    if BELLY: cav_faces = face_flat([MV[i] for i in keel[0]['idx']], keel[0]['idx'], CAV)
     A.label('BAY'); A.b(cav_faces)
     FG.NODE(A, 'NB', (16384, 0, 0), (0, 0, 0), 'LB', 'RB')                 # eye x >= 0: left bay, then right bay
     FG.NODE(A, 'LB', (16384, 0, 0), (3, 0, 0), 'D0', 'D1')                 # x = -3
     FG.NODE(A, 'RB', (16384, 0, 0), (-4, 0, 0), 'D2', 'D3')                # x = 4
     for k, (hx, w) in enumerate(HINGES):
-        A.label(f'D{k}'); FG.C4(A, f'C{k}', (hx, BAY_UP, (BAY_F0 + BAY_F1) // 2), f'P{w}'); A.b(b'\x1e')
+        A.label(f'D{k}'); FG.C4(A, f'C{k}', (hx, BAY_UP, (bf0 + bf1 + 1) // 2 if BELLY else (BAY_F0 + BAY_F1) // 2), f'P{w}'); A.b(b'\x1e')
     for w, (p, F) in doors.items():
         A.b(header); A.label(f'P{w}'); A.b(p.bytes() + p.group(F)[0])
+    if BELLY:
+        k1 = keel[1]; bh = (BELLY_F[1] - BELLY_F[0]) // 2
+        A.label('BELLYF0'); A.f(0, lambda L: b'')
+        A.label('BKEEL'); A.b(bytes(c[k1['o']:k1['end']]) + b'\x00\x00')
+        A.label('BOPEN'); A.b(face_flat([MV[i] for i in k1['idx']], k1['idx'], CAV))
+        FG.NODE(A, 'BN', (16384, 0, 0), (0, 0, 0), 'BD0', 'BD1')        # eye x >= 0: the left (far) door first
+        for k, (hx, w) in enumerate(BELLY_HINGES):
+            A.label(f'BD{k}'); FG.C4(A, f'BC{k}', (hx, BAY_UP, (BELLY_F[0] + BELLY_F[1] + 1) // 2), f'BP{k}'); A.b(b'\x1e')
+        for k, (hx, w) in enumerate(BELLY_HINGES):
+            p_, F_ = door(w, bh)
+            A.b(header); A.label(f'BP{k}'); A.b(p_.bytes() + p_.group(F_)[0])
     A.build()
     # door roll (FA C4 roll: + lifts the x > 0 side): doors reaching to -x open with +roll, to +x with -roll
     def f0(L, nxt):
@@ -301,19 +340,66 @@ def add_bay(d, header):
         """
         return b'\xf0\x00' + ks_asm(src, code['va'] + L['BAYF0'] + 2)
     b = fit_f0(A, 'BAYF0', f0)
+    if BELLY:
+        tvt = T['_PLvtAngle'] + code['va']
+        def f0b(L, nxt):
+            Lpos = L['BELLYF0'] + nxt
+            st = "\n".join(f"mov word ptr [ebx + {L[f'BC{k}'] + 0xC - Lpos}], {'ax' if w < 0 else 'dx'}" for k, (hx, w) in enumerate(BELLY_HINGES))
+            src = f"""
+                pushfd
+                pushad
+                call next
+            next:
+                pop ebx
+                movsx eax, word ptr [{tvt:#x}]
+                test eax, eax
+                jge p1
+                neg eax
+            p1:
+                shl eax, 2
+                cmp eax, 16383
+                jle p2
+                mov eax, 16383
+            p2:
+                mov edx, eax
+                neg edx
+                {st}
+                popad
+                popfd
+                cmp word ptr [{tvt:#x}], 0
+                je shut
+                push {code['va'] + L['BOPEN']:#x}
+                push {tk:#x}
+                ret
+            shut:
+                push {code['va'] + L['BKEEL']:#x}
+                push {tk:#x}
+                ret
+            """
+            return b'\xf0\x00' + ks_asm(src, code['va'] + L['BELLYF0'] + 2)
+        bb = fit_f0(A, 'BELLYF0', f0b)
     blk = A.build()
     o = A.lab['BAYF0'] - tail
     relocs = [o + s for s in abs_sites(b, [tbo, tbp, tk, code['va'] + A.lab['BAY'], code['va'] + A.lab['KEEL']])]
+    if BELLY:
+        ob = A.lab['BELLYF0'] - tail
+        relocs += [ob + s for s in abs_sites(bb, [tvt, tk, code['va'] + A.lab['BOPEN'], code['va'] + A.lab['BKEEL']])]
+        AT['belly'] = A.lab['BELLYF0']; AT['bay'] = A.lab['BAYF0']
     # hook keel face 0 -> call block ; skip keel face 1
     k0, k1 = keel
     o0, e0 = k0['o'], k0['end']
     hook = struct.pack('<BBh', 0x12, 0, tail - (o0 + 4)) + b'\x38' + struct.pack('<h', e0 - (o0 + 7))
     c[o0:e0] = hook + b'\x1e' * (e0 - o0 - len(hook))
     o1, e1 = k1['o'], k1['end']
-    c[o1:e1] = b'\x38' + struct.pack('<h', e1 - (o1 + 3)) + b'\x1e' * (e1 - o1 - 3)
+    if BELLY:                                   # keel face 1 -> call the belly-door block
+        bl = A.lab['BELLYF0']
+        hk1 = struct.pack('<BBh', 0x12, 0, bl - (o1 + 4)) + b'\x38' + struct.pack('<h', e1 - (o1 + 7))
+        c[o1:e1] = hk1 + b'\x1e' * (e1 - o1 - len(hk1))
+    else:
+        c[o1:e1] = b'\x38' + struct.pack('<h', e1 - (o1 + 3)) + b'\x1e' * (e1 - o1 - 3)
     for C in ('C0', 'C1', 'C2', 'C3'): assert blk[A.lab[C] - tail] == 0xC4
     out = insert_blocks(d, pe, secs, code, c, tail, blk, extra_relocs=relocs)
-    fix_thunk_pushes(out, tail, relocs, len(blk), [tk, tbo, tbp])
+    fix_thunk_pushes(out, tail, relocs, len(blk), [tk, tbo, tbp] + ([tvt] if BELLY else []))
     print(f'bays: {len(blk)} bytes')
     return out
 
