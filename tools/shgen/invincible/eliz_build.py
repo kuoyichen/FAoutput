@@ -319,8 +319,11 @@ def f2_table(allv):
         Bx(0x10, -W4, W4, 0, top, int(round(a * 4)), int(round(b * 4)))
     if EXP.get('foc'):                                                  # 試驗：艏前方像 INVINC 艏樓的低一點的 0x10 盒（隱形）
         Bx(0x10, -150, 150, 0, DT - 4, F_FWD * 4, F_FWD * 4 + EXP['foc'])
-    fb += EXP.get('bbox', 0)                                             # 試驗：碰撞外框往前延伸
-    rad += EXP.get('bbox', 0)
+    # ELIZ_5（Kuoyi 實測 OK）：碰撞外框往艦艏前方多 200。唇口剛好在外框邊緣時，飛機一離開唇口就爆炸
+    # （無敵號唇口前面還有艏樓，所以沒事）。滑跳甲板唇口必須在 F2 外框裡面，不能貼在邊上。
+    BOW_PAD = EXP.get('bbox', 200)
+    fb += BOW_PAD
+    rad += BOW_PAD
     hdr = struct.pack('<I6h', rad * 256, -xs, xs, 0, zt, fa, fb)
     return hdr + b''.join(R)
 
