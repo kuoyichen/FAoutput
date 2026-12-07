@@ -28,3 +28,15 @@ python3 eliz_overlay.py ELIZ.SH ../../../SH/WASP.SH reference_3view.png overlay.
 
 Deck z 48 vu (19 m), two starboard islands, no catapults. Ski jump f 181..355 (16.8 vu high, ~11 deg exit) = 24 equal-rise
 0x10 boxes; inv_skijump.f0_block(..., kmax 68, sh 1, rng 0x60000). Wreck ELIZ_A.SH = copy of SH/CDEG_A.SH.
+
+## JS Kaga DDH-184 (KAGA.SH / _KAGA.PIC / KAGA.NT, 2026-12-07)
+Izumo class after the 2024 refit (square bow, yellow F-35B line), WASP container, no ski jump, single starboard island,
+deck-edge lift aft of the island. Measured from Kuoyi's top-view photo (248 m, vu = 0.4 m, deck z 40).
+```
+python3 kaga_pic.py ../../../PIC/_TICON.PIC _KAGA.PIC [pic.png]
+python3 kaga_build.py ../../../SH/WASP.SH KAGA.SH
+python3 kaga_nt.py ../../../NT/ELIZ.NT KAGA.NT       # $108331 VTOL take-off, 2 Phalanx + 2 SeaRAM (SEA_SPAR.JT stand-in)
+python3 kaga_preview.py KAGA.SH _KAGA.PIC preview.png
+python3 kaga_overlay.py KAGA.SH ../../../SH/WASP.SH top_photo.png overlay.png
+```
+KAGA_A.SH = copy of INVN_A.SH.
