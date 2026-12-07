@@ -23,6 +23,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 #title{padding:8px 16px 0;font-size:15px;font-weight:700;color:#8fc3ff}
 #title span{color:var(--muted);font-weight:400;font-size:12px;margin-left:8px}
 #wrap{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:0 14px;padding:0 16px 40px}
+#wrap.eyewide{grid-template-columns:minmax(0,1fr)} #wrap.eyewide #side{display:none}
 nav#tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 0 0;border-bottom:1px solid var(--line)}
 nav#tabs button{border-radius:6px 6px 0 0;border-bottom:none;background:var(--card)}
 nav#tabs button.on{background:var(--card2);color:var(--accent);border-color:var(--accent)}
@@ -202,6 +203,7 @@ const eyeView = FAEye.mount($("p-eye"), { kind: "NT", pal: () => PAL,
   set: v => { if (!nt) return; let ch = false; v.forEach((x, i) => { if (((P.get(nt, "OBJ", 60 + i) << 16) >> 16) !== x){ P.set(nt, "OBJ", 60 + i, x); ch = true; } }); if (ch) touch(); } });
 const eyePano = FAEye.mountPano($("p-eyepano"));
 function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab));
+  $("wrap").classList.toggle("eyewide", curTab === "eye" || curTab === "eyepano");
   if (curTab === "eye") eyeView.redraw(); if (curTab === "eyepano") eyePano.redraw();
   if (!nt) return; if (curTab === "raw") renderRaw(); else if (curTab === "hards") renderHards(); else bindPanel($("p-" + curTab)); }
 
