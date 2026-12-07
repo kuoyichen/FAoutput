@@ -114,6 +114,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <script src="sh_flow.js"></script>
 <script src="sh_editor_core.js"></script>
 <script src="pt_core.js"></script>
+<script src="fa_eye.js"></script>
 </head>
 <body>
 <header>
@@ -199,6 +200,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <section class="panel" id="p-aero"></section>
   <section class="panel" id="p-loadfx"></section>
   <section class="panel" id="p-landing"></section>
+  <section class="panel" id="p-eye"></section>
   <section class="panel" id="p-raw"></section>
 </main>
 <dialog id="ghDlg">
@@ -837,6 +839,7 @@ async function loadAircraft(shape){
   const drawn = new Set();
   for (const e of evalCtl(m, vars)){ if (drawn.has(e.part)) continue; drawn.add(e.part); const tf = partTf(e); for (const idx of m.subs[e.part].f) add(idx, tf); }
   ac.faces = faces;
+  eyeView.setModel(u8, pic, name + ".SH");
   await buildScene(true); renderLocal(); if ($("showHit").checked) hitPanel();
 }
 function rot(p, hdg, pitch){   // heading about up (+ = nose right), pitch about x (+ = nose up); degrees
@@ -1110,14 +1113,18 @@ $("hpDel").onclick = () => { if (!pt || selHp < 0) return; pt.hp.splice(selHp, 1
 // ======================================================================================================
 const TABS = [["hard", "Hardpoints", "掛點"], ["aircraft", "Aircraft", "飛機"], ["class", "Class", "類別"], ["general", "General", "一般"], ["damage", "Damage", "損傷"],
   ["movement", "Movement", "運動"], ["controls", "Controls", "操控"], ["engines", "Engines / Fuel", "引擎／燃油"], ["sound", "Sound", "聲音"],
-  ["envelope", "Flight Envelope", "飛行包線"], ["aero", "Aerodynamics", "空氣動力"], ["loadfx", "Store effects", "外掛影響"], ["landing", "Landing feel", "降落感"], ["raw", "All values", "全部數值"]];
+  ["envelope", "Flight Envelope", "飛行包線"], ["aero", "Aerodynamics", "空氣動力"], ["loadfx", "Store effects", "外掛影響"], ["landing", "Landing feel", "降落感"], ["eye", "Viewpoint", "視點"], ["raw", "All values", "全部數值"]];
 let curTab = "hard"; try { curTab = localStorage.getItem("pt_tab") || "hard"; } catch(e){}
 function renderTabs(){
   const nav = $("tabs"); nav.innerHTML = "";
   for (const [id, en, zh] of TABS){ const b = document.createElement("button"); b.textContent = L(en, zh); b.className = id === curTab ? "on" : "";
     b.onclick = () => { curTab = id; try { localStorage.setItem("pt_tab", id); } catch(e){} renderTabs(); showTab(); }; nav.appendChild(b); }
 }
-function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab)); if (curTab === "hard") draw(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); if (curTab === "loadfx") renderLoadFx(); if (curTab === "landing") renderLanding(); }
+// Viewpoint tab (tools/fa_eye.js): the cockpit eye = OBJ values 60..62 (x, up, fwd) before ptr hudName
+const eyeView = FAEye.mount($("p-eye"), { kind: "PT", pal: () => PAL,
+  get: () => pt ? [60, 61, 62].map(k => (P.get(pt, "OBJ", k) << 16) >> 16) : [0, 0, 0],
+  set: v => { if (!pt) return; let ch = false; v.forEach((x, i) => { if (((P.get(pt, "OBJ", 60 + i) << 16) >> 16) !== x){ P.set(pt, "OBJ", 60 + i, x); ch = true; } }); if (ch) touch(); } });
+function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab)); if (curTab === "hard") draw(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); if (curTab === "loadfx") renderLoadFx(); if (curTab === "landing") renderLanding(); if (curTab === "eye") eyeView.redraw(); }
 
 // small form builders bound to pt_core fields
 function fNum(key, en, zh, unit){ return `<div class="row"><label>${L(en, zh)}</label><input type="number" data-key="${key}" step="any"><span class="unit">${unit || ""}</span></div>`; }
@@ -1449,6 +1456,7 @@ async function openPT(name, text){
   prefetchJT().then(() => { renderHpTable(); });
   wtUnknown = []; renderWtSum(); Promise.all(pt.hp.map(hpNeed)).then(n => { wtUnknown = pt.hp.filter((h, k) => n[k] == null).map(h => h.type); renderWtSum(); });
   history.replaceState(null, "", "?pt=" + encodeURIComponent(ptName));
+  eyeView.refresh(true);
   await loadAircraft(P.ptrStr(pt, "OBJ", 6));
 }
 async function openRepoPT(name){
