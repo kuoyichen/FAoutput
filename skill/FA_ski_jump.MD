@@ -62,3 +62,11 @@ above the deck (= on the ramp steps), pitch is raised to the slope at that heigh
 the first step to 11.8° at the lip; never lowered). Returns with `push next; push do_start_interp; ret`
 (2 HIGHLOW relocs added to .reloc). Unicorn test: `emu_ski.py INVINC.SH`.
 Limits: player aircraft only (AI untouched); needs the ship drawn (looking at the deck), high LOD.
+
+## Lesson from ELIZ (Queen Elizabeth, 2026-12-07): keep the lip inside the F2 bbox
+
+ELIZ.SH's ramp lip was the front end of the ship, so the lip sat exactly on the F2 header bbox edge
+(fb = lip). Aircraft exploded the moment they left the lip (manual take-off; more often in external
+view), even with an INVINC-identical ramp and kick. Extending the F2 header bbox (fb) and radius 200
+units past the bow fixed it (ELIZ_5, tested by Kuoyi). INVINC never hit this because its forecastle
+lies ahead of the lip. Rule: the ramp lip must be well inside the ship's F2 bbox.
