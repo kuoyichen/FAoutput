@@ -53,7 +53,22 @@ def rings():
     return [np.round(R0 + (R3 - R0) * k / NSEG).astype(int) for k in range(NSEG + 1)]
 
 
+# F35B_3 (Kuoyi on F35B_2: see-through faces around the nozzle): with the pivots under the ring centres every
+# segment's lower front swung INTO the part ahead of it (seg 1 into the fixed body behind cap0), so FA drew those
+# hidden slivers over the nearer faces.  Pivots on the bottom point of each joint ring: a joint only opens (a wedge
+# at the top, closed by the segment caps), nothing ever pokes into the part ahead.  Exit at 90 deg: up -11.6 -> -17.6.
+PIV_BOTTOM = False   # tried in F35B_3: the open wedges let the sky show through from the side
+# F35B_3: TUBE = one continuous bent tube.  FA transforms every 82 vertex into eye space as it loads it (FA.EXE
+# 0x4D1E5C: transform, store at 0x515F90 + slot * 8), so a face in a nested C4 part may use the vertex slots its
+# parent loaded.  Segment k loads only its rear ring; its band triangles run from the parent's ring (segment k-1's
+# slots; for segment 1 the body's own RING0 vertices) to that ring: no joint gap, no overlap, no caps.  The band
+# triangles change their slope with the angle, so their stored normals (back-face test) are the half-angle ones.
+TUBE = True
+RING0_SLOTS = []
+
+
 def pivots():
+    if PIV_BOTTOM: return [tuple(int(v) for v in rings()[k][0]) for k in range(NSEG)]
     return [tuple(int(round(v)) + (PIV_DU if m == 2 else 0) for m, v in enumerate(rings()[k].mean(0))) for k in range(NSEG)]
 
 
@@ -71,6 +86,12 @@ def plan(faces):
         if is_noz(F):
             repl[(F['o'], tuple(map(tuple, F['P'])))] = []; n += 1
     assert n == 11, n
+    at = {}
+    for F in faces:
+        if is_noz(F):
+            for q, i in zip(F['P'], F['idx']): at[tuple(q)] = i
+    RING0_SLOTS[:] = [at[tuple(q)] for q in RING0]
+    assert all(i < 316 for i in RING0_SLOTS), RING0_SLOTS      # main-LOD slots, loaded before any part
     return repl
 
 
@@ -119,7 +140,7 @@ def seg_faces(k):
         axis = b.mean(0) - a.mean(0); axis /= np.linalg.norm(axis)
         n = np.cross(ring[2] - ring[6], ring[4] - ring[0]).astype(float); n /= np.linalg.norm(n)
         if np.dot(n, axis) * sgn > 0: n = -n            # outward = away from the band
-        if k == 1 and sgn == 1: continue                # seg 1's front = the fixed cap0 in the tree (it drew over it)
+        if k == 1 and sgn == 1 and not PIV_BOTTOM: continue    # seg 1's front = the fixed cap0 in the tree (it drew over it)
         P = _wind([tuple(q) for q in ring], n)
         if k == NSEG and sgn == -1:                     # exit disc with the glowing nozzle texture
             uvd = {tuple(q): uv for q, uv in zip(RING3, EXIT_UV)}
@@ -151,6 +172,72 @@ def part_bytes(hdr, faces, pivot, slot):
         if fl == 0x64c: bands += b
         else: head += b
     return bytes(head), bytes(bands)
+
+
+def tube_parts(hdr):
+    """F35B_3: per segment k (1..NSEG): (head, tail_bytes) where head = HDR + 82 of ring k (own slots) and
+    tail_bytes = band triangles (+ the exit disc on the last one).  Local frame of segment k = model - pivot k."""
+    R = rings(); piv = pivots(); out = []
+    amid = math.radians(MAX_DEG) / NSEG / 2
+    for k in range(1, NSEG + 1):
+        pv = piv[k - 1]; slot = NOZ_SLOT + 20 * (k - 1)
+        own = [tuple(int(v) for v in q) for q in R[k]]
+        loc = lambda q: (q[0] - pv[0], q[1] - pv[1], q[2] - pv[2])       # (x, fwd, up)
+        head = bytearray(hdr) + struct.pack('<BBHH', 0x82, 0, len(own), slot * 8)
+        head += b''.join(struct.pack('<hhh', *loc(q)) for q in own)
+        A_sl = list(RING0_SLOTS) if k == 1 else [NOZ_SLOT + 20 * (k - 2) + i for i in range(8)]
+        B_sl = [slot + i for i in range(8)]
+        A_mid = [np.array(loc(_rot(tuple(float(v) for v in q), pv, -amid)), float) for q in R[k - 1]]
+        B_loc = [np.array(loc(q), float) for q in own]
+        cen = (np.mean(A_mid, 0) + np.mean(B_loc, 0)) / 2
+        va = V_FRONT + (V_REAR - V_FRONT) * (k - 1) / NSEG; vb = V_FRONT + (V_REAR - V_FRONT) * k / NSEG
+        body = bytearray()
+        for i in range(8):
+            j = (i + 1) % 8
+            upper = i in (2, 3, 4, 5)
+            U = U_HI if upper else U_LO
+            fa, fb = (V_REAR + V_FRONT - va, V_REAR + V_FRONT - vb) if upper else (va, vb)
+            fa, fb = int(round(fa)), int(round(fb))
+            uvA = {i: (U[i], fa), j: (U[j], fa)}; uvB = {i: (U[i], fb), j: (U[j], fb)}
+            for tri in ((('A', i), ('B', i), ('B', j)), (('A', i), ('B', j), ('A', j))):
+                P = [A_mid[m] if w == 'A' else B_loc[m] for w, m in tri]
+                n = np.cross(P[1] - P[0], P[2] - P[0])
+                if np.linalg.norm(n) < 1e-6: continue
+                n /= np.linalg.norm(n)
+                if np.dot(n, np.mean(P, 0) - cen) < 0: n = -n
+                s_ = np.zeros(3)
+                for m in range(3): s_ += np.cross(P[m], P[(m + 1) % 3])
+                if np.dot(s_, n) > 0: tri = tri[::-1]                     # FA: sum P x P points inward
+                ownv = next(m for w, m in tri if w == 'B')
+                pt = [int(v) for v in B_loc[ownv]]                        # a corner fixed in this frame
+                nn = [max(-32767, min(32767, int(round(32767 * t)))) for t in (n[0], n[2], n[1])]
+                b = b'\xFC' + struct.pack('<HH', 0x64c, 158) + struct.pack('<hhh', *nn) + struct.pack('<bbb', pt[0], pt[2], pt[1])
+                b += bytes([3]) + b''.join(struct.pack('<H', A_sl[m] if w == 'A' else B_sl[m]) for w, m in tri)
+                b += b''.join(struct.pack('<HH', *(uvA if w == 'A' else uvB)[m]) for w, m in tri)
+                body += b
+        if k == NSEG:                                                     # exit disc (glowing texture)
+            ring = [tuple(q) for q in own]
+            n = np.cross(np.array(ring[2]) - np.array(ring[6]), np.array(ring[4]) - np.array(ring[0])).astype(float)
+            n /= np.linalg.norm(n)
+            axis = R[k].mean(0) - R[k - 1].mean(0)
+            if np.dot(n, axis) < 0: n = -n                                 # outward = aft
+            P = _wind(ring, n)
+            uvd = {tuple(q): uv for q, uv in zip(RING3, EXIT_UV)}
+            nn = [max(-32767, min(32767, int(round(32767 * t)))) for t in (n[0], n[2], n[1])]
+            px, pf, pu = loc(P[0])
+            b = b'\xFC' + struct.pack('<HH', 0x644, 0) + struct.pack('<hhh', *nn) + struct.pack('<bbb', px, pu, pf)
+            b += bytes([len(P)]) + b''.join(struct.pack('<H', slot + own.index(q)) for q in P)
+            b += b''.join(struct.pack('<HH', *uvd[q]) for q in P)
+            body += b
+        # joint plane (ring k, fixed in this frame): normal toward this segment (forward), d = -point
+        jn = None
+        if k < NSEG:
+            r = [np.array(q, float) for q in own]
+            jn = np.cross(r[2] - r[6], r[4] - r[0]); jn /= np.linalg.norm(jn)
+            if jn[1] < 0: jn = -jn                                         # (x, fwd, up): forward
+            jn = (jn, loc(own[0]))
+        out.append((bytes(head), bytes(body), jn))
+    return out
 
 
 def _x86(ks, at_va, c4s_va, cont_va, vt_va, tk_va, flame=None):
@@ -300,12 +387,54 @@ def add_noz(d, log=print, flame=None):
         if flame:
             blk += b'\x00' * (tbl_at - tail - len(blk)); blk += flame_table(flame[2], flame[3])
         return bytes(blk), rel_x, c4_at, p_at
+    if TUBE:
+        TP = tube_parts(HDR)
+
+        def node(at, jn, a, b_):
+            n, p = jn                                                     # n (x, fwd, up), p (x, fwd, up)
+            nx, nf, nu = (int(round(16384 * v)) for v in n)
+            return struct.pack('<BB6h', 0x06, 0, nx, -p[0], nu, -p[2], nf, -p[1]) + struct.pack('<hh', a - (at + 16), b_ - (at + 18))
+
+        def layout(L_guess):
+            # F0 | C4_1 00 00 | seg k: head [node 1E | A: C4_k+1 1E | B: bands 1E]  (last: head bands 1E)
+            n = 0
+            for _ in range(4):
+                c4_at = [tail + n]; p_at = []; off = tail + n + 16 + 2; nd = []
+                for k in range(NSEG):
+                    head, body, jn = TP[k]
+                    p_at.append(off + len(HDR)); off += len(head)
+                    if k < NSEG - 1:
+                        nd.append(off); off += 18 + 1
+                        c4_at.append(off); off += 16 + 1
+                        off += len(body) + 1
+                    else:
+                        off += len(body) + 1
+                tbl_at = off + off % 2
+                fl = ([va + a for a in flame[0]], va + flame[1], va + tbl_at) if flame else None
+                f0, rel_x = _x86(ks, va + tail, [va + a for a in c4_at], va + tail + n, va + vt_t + L_guess, va + tk_t + L_guess, fl)
+                if len(f0) == n: break
+                n = len(f0)
+            blk = bytearray(f0)
+            blk += c4(p_at[0], tail + len(blk), piv[0]) + b'\x00\x00'
+            for k in range(NSEG):
+                head, body, jn = TP[k]
+                blk += head
+                if k < NSEG - 1:
+                    here = tail + len(blk); a_at = here + 19; b_at = a_at + 17
+                    blk += node(here, jn, a_at, b_at) + b'\x1e'
+                    blk += c4(p_at[k + 1], tail + len(blk), tuple(piv[k + 1][m] - piv[k][m] for m in range(3))) + b'\x1e'
+                    blk += body + b'\x1e'
+                else:
+                    blk += body + b'\x1e'
+            if flame:
+                blk += b'\x00' * (tbl_at - tail - len(blk)); blk += flame_table(flame[2], flame[3])
+            return bytes(blk), rel_x, c4_at, p_at
     blk, rel, c4_at, p_at = layout(0)
     L = len(blk) + len(blk) % 2
     blk, rel, c4_at, p_at = layout(L)
     blk = blk + b'\x00' * (L - len(blk))
     assert len(blk) == L
-    for k in range(NSEG): assert blk[c4_at[k] - tail] == 0xC4, k
+    for k in range(NSEG): assert blk[c4_at[k] - tail] == 0xC4, (k, [hex(a - tail) for a in c4_at], blk[c4_at[k] - tail - 4:c4_at[k] - tail + 4].hex())
     for r in rel:
         v = struct.unpack_from('<I', blk, r)[0]
         assert va <= v < va + len(c) + L, hex(v)

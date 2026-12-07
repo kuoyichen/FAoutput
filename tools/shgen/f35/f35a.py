@@ -1474,13 +1474,18 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
             _h2 = FO.FACE_HOOK
             FO.FACE_HOOK = lambda F: [H for g in (lambda G: G if isinstance(G, list) else [G])(_h2(F)) if g is not None
                                       for H in (lambda r: r if isinstance(r, list) else [r])(noz_h(g))]
-            FO.EXTRA_FACES = FO.EXTRA_FACES + [NZ.cap0()]
+            FO.EXTRA_FACES = FO.EXTRA_FACES + ([] if NZ.TUBE else [NZ.cap0()])   # F35B_3: the tube never opens
         if LIFT:
             _h3 = FO.FACE_HOOK
             FO.FACE_HOOK = lambda F: [H for g in (lambda G: G if isinstance(G, list) else [G])(_h3(F)) if g is not None
                                       for H in (lambda r: r if isinstance(r, list) else [r])(lift_h(g))]
         out = FO.add_order(out, boxes, code_of, extra=extra)
-        lighten_slopes(pic, FO.DEBUG['els'])
+        sl_els = list(FO.DEBUG['els'])
+        if LIFT:                                    # F35B_3: the door now holds the side slopes: same lighter texels
+            from types import SimpleNamespace as _NS
+            sl_els += [_NS(col=dict(F, uvmap=dict(enumerate(F['uv'])))) for F in
+                       list(lift_got['D']) + [v[0] for v in lift_got['cut'].values()] if F.get('uv')]
+        lighten_slopes(pic, sl_els)
         if A48: pic_patch(pic, PIC60)
     # F35A_19 (Kuoyi: "the wingtips must pull white lines"): the CE header's two vapour-trail points (int32 x, up,
     # fwd * 256 at CODE+0x22 / +0x2E; FA negates the first x) were the Yak's (+-54, 3, -36), now off the wing:
