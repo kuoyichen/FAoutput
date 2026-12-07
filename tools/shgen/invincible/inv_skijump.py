@@ -17,8 +17,10 @@ def table(deck_h=148, H=33.6, L=308.0, kmax=31, sh=0):
         out.append(min(255, int(round(math.degrees(math.atan(2 * H * t / L)) * 16))))
     return bytes(out)
 
-def f0_block(base_off, code_va, thunk_va, deck_h=148, kmax=31, H=33.6, L=308.0, sh=0, rng=0x50000):
-    """base_off = 本區塊（F0 00）在 CODE 裡的位移。回傳 (bytes, reloc 位移清單, 下一個位元組碼位移)"""
+def f0_block(base_off, code_va, thunk_va, deck_h=148, kmax=31, H=33.6, L=308.0, sh=0, rng=0x50000, vz=0, lipk=0):
+    """base_off = 本區塊（F0 00）在 CODE 裡的位移。回傳 (bytes, reloc 位移清單, 下一個位元組碼位移)
+    vz>0（ELIZ_8 起）：腳下高度 k >= lipk（唇口前最後幾階）時，把飛機的垂直速度 obj+0x17B（= 0x50CFFB，fps<<8，
+    正 = 往下；FA 用它積分升力不足的下沉，限 PLANE[14]/[15]）設成至少往上 vz fps，模擬滑跳出唇的拋物線。"""
     ks = Ks(KS_ARCH_X86, KS_MODE_32)
     def asm(next_va):
         src = f"""
@@ -59,6 +61,7 @@ def f0_block(base_off, code_va, thunk_va, deck_h=148, kmax=31, H=33.6, L=308.0, 
         jle done
         cmp eax, {kmax}
         jg done
+        {{VZCODE}}
         {'shr eax, %d' % sh if sh else ''}
         call here
         here:
@@ -75,7 +78,14 @@ def f0_block(base_off, code_va, thunk_va, deck_h=148, kmax=31, H=33.6, L=308.0, 
         push 0x22222222
         ret
         """
-        return src
+        vzc = '' if not vz else f'''
+        cmp eax, {lipk}
+        jl novz
+        cmp dword ptr [edi + 0x17B], {-vz * 256}
+        jle novz
+        mov dword ptr [edi + 0x17B], {-vz * 256}
+        novz:'''
+        return src.replace('{VZCODE}', vzc)
     # 兩次組譯：先求 here→表格的距離
     src = asm(0)
     enc, _ = ks.asm(src.replace('TBLOFF', '0x7f'))
