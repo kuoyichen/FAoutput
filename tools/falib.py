@@ -338,8 +338,8 @@ def check_structure(blob):
                 p.append(f'{label}: name not zero-terminated')
             if not name:
                 p.append(f'{label}: empty name')
-            elif not valid_name(name):
-                p.append(f'{label}: not an upper-case 8.3 name')
+            elif not valid_entry_name(name):
+                p.append(f'{label}: not an upper-case 8.3 name (or longer than 12 characters)')
             if name.upper() in seen:
                 p.append(f'{label}: name appears twice in this LIB')
             seen.add(name.upper())
@@ -428,6 +428,15 @@ def valid_name(name):
     return 1 <= len(base) <= 8 and len(ext) <= 3 and '.' not in ext and name == name.upper()
 
 
+def valid_entry_name(name):
+    """Name of a file inside a LIB. FA's own wreck names can be longer than 8.3
+    (ARLEIGH_A.SH = ship ARLEIGH + wreck suffix _A); the 13-byte entry slot holds
+    any name of at most 12 characters, the same length as the longest 8.3 name."""
+    base, dot, ext = name.partition('.')
+    return (valid_name(name) or (1 <= len(base) and len(name) <= 12 and len(ext) <= 3
+                                 and '.' not in ext and name == name.upper()))
+
+
 # ---------------------------------------------------------------- set file
 class SetFile:
     """LIB/<set>.txt: [rules] (LIB name + patterns, first match wins) and [files]."""
@@ -461,8 +470,8 @@ class SetFile:
                     parts = text.split(None, 1)
                     name = parts[0].upper()
                     desc = parts[1].strip() if len(parts) > 1 else name
-                    if not valid_name(name):
-                        raise FALibError(f'{where}: "{parts[0]}" is not an 8.3 file name')
+                    if not valid_entry_name(name):
+                        raise FALibError(f'{where}: "{parts[0]}" is not an 8.3 file name (at most 12 characters)')
                     if '"' in desc:
                         raise FALibError(f'{where}: a description cannot contain "')
                     self.desc_of[name] = desc

@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JKP 601: the JKP library for FA</title>
+<meta name="description" content="FAshion release #27: JKP 601, the next build of the JKP library for Fighters Anthology. 64 new and 58 updated files: F-22, YF-23, F-35A/B/C, F6F Hellcat with its own HUD, Su-30MKM, five new ships and more, in nine LIBs.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+iframe.gal{width:100%;height:400px;border:1px solid var(--line);border-radius:12px;background:#0b0f13;display:block}
+@media (max-width:700px){ iframe.gal{height:820px} }
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+iframe.gal.h4{height:1200px} iframe.gal.h6{height:1790px} iframe.gal.h2{height:610px}
+@media (max-width:700px){ iframe.gal.h4,iframe.gal.h6,iframe.gal.h2{height:900px} }
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.grid3 div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.grid3 b{color:var(--accent);font-size:22px;display:block}
+@media (max-width:700px){ .grid3{grid-template-columns:1fr} }
+ul.chg{padding-left:20px} ul.chg li{margin:4px 0}
+details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb">JKP 601</span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker">Release #27 · Dec 8, 2026</div>
+  <h1 data-lang="en">JKP <b>601</b>: everything since JKP 600</h1>
+  <h1 data-lang="zh">JKP <b>601</b>：JKP 600 之後的全部新東西</h1>
+  <p class="lead" data-lang="en">The next build of the <a href="jkp_lib.html">JKP library</a>. It brings in every aircraft and ship finished since JKP 600: the production F-22, the YF-23, all three F-35s, the F6F Hellcat with its own cockpit HUD, the Su-30MKM, the Su-57, the SR-71, the KC-10, the Space Shuttle and five new carriers and warships, plus the latest F-14 and F/A-18 families. Nine LIBs now: the new <code>JKP601_H.LIB</code> holds HUD files.</p>
+  <p class="lead" data-lang="zh"><a href="jkp_lib.html">JKP 資料庫</a>的下一版。JKP 600 之後完成的飛機和船艦全部收進來了：量產型 F-22、YF-23、三種 F-35、有自己座艙 HUD 的 F6F 地獄貓、Su-30MKM、Su-57、SR-71、KC-10、太空梭，以及五艘新的航艦和軍艦，再加上最新的 F-14 和 F/A-18 家族。現在共 9 個 LIB：新的 <code>JKP601_H.LIB</code> 專放 HUD 檔。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.zip" download>⬇ <span data-lang="en">Download JKP601.zip</span><span data-lang="zh">下載 JKP601.zip</span></a>
+    <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
+    <a class="btn ghost" href="#shapes"><span data-lang="en">See the shapes</span><span data-lang="zh">看模型</span></a>
+    <span class="muted" style="font-size:13px">ZIP 15.0 MB · 9 LIB · 1,585 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · CRC32 3EAFCFA7 · 2026-12-08</span>
+  </div>
+
+  <div class="grid3">
+    <div><b>+64</b><span data-lang="en">new files</span><span data-lang="zh">個新檔</span></div>
+    <div><b>58</b><span data-lang="en">updated files</span><span data-lang="zh">個更新的檔</span></div>
+    <div><b>9</b><span data-lang="en">LIBs (new: JKP601_H for HUD)</span><span data-lang="zh">個 LIB（新增 JKP601_H 放 HUD）</span></div>
+  </div>
+
+  <h2 data-lang="en">What changed since JKP 600</h2>
+  <h2 data-lang="zh">和 JKP 600 的差別</h2>
+  <div data-lang="en">
+  <h3>New aircraft</h3>
+  <ul class="chg">
+    <li><b>F-22A Raptor</b> production shape (<code>F22.SH</code>, <a href="f22.html">release #19</a>) with moving stabilators and ailerons; <b>YF-23</b> (<code>F23.SH</code>).</li>
+    <li><b>F-35A</b>, <b>F-35B</b> STOVL with swivel nozzle and lift fan, <b>F-35C</b> with tailhook and wing fold. <code>ASTOVL.PT</code> now uses the F-35A shape.</li>
+    <li><b>F/A-18E “Maverick”</b> livery (<code>F18M</code>).</li>
+    <li><b>F6F-5 Hellcat</b>, the first WWII fighter in JKP, with its own cockpit HUD (<code>F6F.HUD</code> + <code>~F6FS.PIC</code> in the new <code>JKP601_H.LIB</code>).</li>
+    <li><b>KC-10 Extender</b> tanker with air refueling, <b>SR-71 Blackbird</b>, <b>Space Shuttle</b>.</li>
+    <li><b>Su-30MKM</b> two-seater, <b>Su-57</b> digital camo (<code>SU57A</code>), Su-35 / Su-35B shapes, <b>E-2C Hawkeye</b> at real size.</li>
+    <li>New F-14 wrecks (<code>F14_A</code>…<code>F14_D</code>).</li>
+  </ul>
+  <h3>Updated aircraft</h3>
+  <ul class="chg">
+    <li><b>F-14 family</b> (F14, F14B, F14J, F14S, F14W, FIR, FBC): 72° flight / 76° parked wing sweep, all-moving tails, new shadow.</li>
+    <li><b>F/A-18 family</b> (F18, C, E, F, G, T, U): moving stabilators and ailerons; updated PTs (also F18A, new F18F2).</li>
+    <li>ATF, F-5E (<code>F5EV</code>), Su-27F/G, Su-35C/G, PAKFA, U-2, AC-47; KC-130, KC-135, F-22, F-23, Su-27 and Su-35 PTs.</li>
+  </ul>
+  <h3>New and updated ships</h3>
+  <ul class="chg">
+    <li>New: <b>Arleigh Burke Flight III</b>, <b>HMS Queen Elizabeth</b>, <b>HMS Invincible</b>, <b>JS Kaga</b>, <b>USS Essex (CV-9)</b>, each with its wreck shape and NT.</li>
+    <li>Updated: <b>Admiral Kuznetsov</b> (angled deck with arresting wires, ski jump).</li>
+  </ul>
+  <h3>Other</h3>
+  <ul class="chg"><li><code>NOSE18.PIC</code> nose art (skull and crossed missiles) with a clean background, <code>AA10C.JT</code>.</li></ul>
+  </div>
+  <div data-lang="zh">
+  <h3>新飛機</h3>
+  <ul class="chg">
+    <li>量產型 <b>F-22A 猛禽</b>（<code>F22.SH</code>，<a href="f22.html">發布 #19</a>），水平尾翼和副翼會動；<b>YF-23</b>（<code>F23.SH</code>）。</li>
+    <li><b>F-35A</b>、可短場起降的 <b>F-35B</b>（轉向噴嘴和升力風扇）、有尾鉤和摺翼的 <b>F-35C</b>。<code>ASTOVL.PT</code> 改用 F-35A 的外形。</li>
+    <li><b>F/A-18E「獨行俠」</b>塗裝（<code>F18M</code>）。</li>
+    <li><b>F6F-5 地獄貓</b>，JKP 的第一架二戰戰鬥機，有自己的座艙 HUD（<code>F6F.HUD</code> + <code>~F6FS.PIC</code>，放在新的 <code>JKP601_H.LIB</code>）。</li>
+    <li>可空中加油的 <b>KC-10</b> 加油機、<b>SR-71 黑鳥</b>、<b>太空梭</b>。</li>
+    <li>雙座 <b>Su-30MKM</b>、數位迷彩 <b>Su-57</b>（<code>SU57A</code>）、Su-35 / Su-35B 外形、真實尺寸的 <b>E-2C 鷹眼</b>。</li>
+    <li>新的 F-14 殘骸（<code>F14_A</code>…<code>F14_D</code>）。</li>
+  </ul>
+  <h3>更新的飛機</h3>
+  <ul class="chg">
+    <li><b>F-14 家族</b>（F14、F14B、F14J、F14S、F14W、FIR、FBC）：飛行 72°／停放 76° 後掠、全動式水平尾翼、新的陰影。</li>
+    <li><b>F/A-18 家族</b>（F18、C、E、F、G、T、U）：會動的水平尾翼和副翼；PT 更新（另有 F18A、新的 F18F2）。</li>
+    <li>ATF、F-5E（<code>F5EV</code>）、Su-27F/G、Su-35C/G、PAKFA、U-2、AC-47；KC-130、KC-135、F-22、F-23、Su-27 和 Su-35 的 PT。</li>
+  </ul>
+  <h3>新的與更新的船艦</h3>
+  <ul class="chg">
+    <li>新增：<b>柏克級 Flight III</b>、<b>伊莉莎白女王號</b>、<b>無敵號</b>、<b>加賀號</b>、<b>艾塞克斯號（CV-9）</b>，都附殘骸外形和 NT。</li>
+    <li>更新：<b>庫茲涅佐夫號</b>（斜角甲板加攔截索、滑跳甲板）。</li>
+  </ul>
+  <h3>其他</h3>
+  <ul class="chg"><li><code>NOSE18.PIC</code> 機鼻圖案（骷髏與交叉飛彈）去掉灰底、<code>AA10C.JT</code>。</li></ul>
+  </div>
+
+  <details><summary><span data-lang="en">All 64 new files</span><span data-lang="zh">全部 64 個新檔</span></summary>
+  <div class="card scroll" style="padding:0 6px"><table><thead><tr><th>LIB</th><th data-lang="en">File</th><th data-lang="zh">檔名</th><th data-lang="en">Name in the game</th><th data-lang="zh">遊戲裡的名稱</th></tr></thead><tbody>
+<tr><td class="n">JKP601_A</td><td><code>F18F2.PT</code></td><td>F/A-18F</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F18M.PT</code></td><td></td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F35A.PT</code></td><td>F-35A</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F35B.PT</code></td><td></td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F35C.PT</code></td><td></td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F6F.PT</code></td><td></td></tr>
+<tr><td class="n">JKP601_A</td><td><code>KC10.PT</code></td><td></td></tr>
+<tr><td class="n">JKP601_A</td><td><code>SHUTTLE.PT</code></td><td></td></tr>
+<tr><td class="n">JKP601_A</td><td><code>SR71.PT</code></td><td></td></tr>
+<tr><td class="n">JKP601_A</td><td><code>SU30MKM.PT</code></td><td></td></tr>
+<tr><td class="n">JKP601_A</td><td><code>SU57A.PT</code></td><td></td></tr>
+<tr><td class="n">JKP601_B</td><td><code>KAGA.NT</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>ARLEIGH.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>ARLEIGH_A.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>E2C.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>ELIZ.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>ELIZ_A.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>ESSEX.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>ESSEX_A.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F14_A.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F14_B.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F14_C.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F14_D.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F18M.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F22.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F23.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F35B.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F35C.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F6F.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>INVINC.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>INVINC_A.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>KAGA.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>KAGA_A.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>KC10.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>SHUTTLE.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>SR71.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>SU30MKM.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>SU35.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>SU35B.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>SU57A.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>NOSE18.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_ELIZ.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_ESSEX.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F14_A.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F14_B.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F14_C.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F14_D.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F18M.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F22.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F23.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F35B.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F35C.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F6F.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_INVINC.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_KAGA.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_KC10.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_SHUTTLE.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_SR71.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_SU30MKM.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_SU35.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_SU35B.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_SU57A.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>F6F.HUD</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F6FS.PIC</code></td><td></td></tr>
+  </tbody></table></div></details>
+  <details><summary><span data-lang="en">All 58 updated files</span><span data-lang="zh">全部 58 個更新的檔</span></summary>
+  <div class="card scroll" style="padding:0 6px"><table><thead><tr><th>LIB</th><th data-lang="en">File</th><th data-lang="zh">檔名</th><th data-lang="en">Name in the game</th><th data-lang="zh">遊戲裡的名稱</th></tr></thead><tbody>
+<tr><td class="n">JKP601_A</td><td><code>ASTOVL.PT</code></td><td>F-35A</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F14.PT</code></td><td>F-14A</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F14D.PT</code></td><td>F-14D</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F18.PT</code></td><td>F/A-18D</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F18A.PT</code></td><td>F/A-18A</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F18C.PT</code></td><td>F/A-18C</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F18E.PT</code></td><td>F/A-18E</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F18F.PT</code></td><td>F/A-18F</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F18G.PT</code></td><td>EA-18G</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F18T.PT</code></td><td>F/A-18 BlueAng</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F18U.PT</code></td><td>F/A-18F</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F22.PT</code></td><td>F-22A</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F222.PT</code></td><td>F-22A</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F23.PT</code></td><td>F-23A</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F5E.PT</code></td><td>F-5E</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>KC130.PT</code></td><td>KC-130</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>KC135.PT</code></td><td>KC-135</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>SU27.PT</code></td><td>Su-27</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>SU35O.PT</code></td><td>Su-27M</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>U2.PT</code></td><td>U-2R</td></tr>
+<tr><td class="n">JKP601_B</td><td><code>ARLEIGHB.NT</code></td><td></td></tr>
+<tr><td class="n">JKP601_B</td><td><code>ELIZ.NT</code></td><td></td></tr>
+<tr><td class="n">JKP601_B</td><td><code>ESSE.NT</code></td><td></td></tr>
+<tr><td class="n">JKP601_B</td><td><code>INVN.NT</code></td><td></td></tr>
+<tr><td class="n">JKP601_B</td><td><code>KUZN.NT</code></td><td></td></tr>
+<tr><td class="n">JKP601_C</td><td><code>AA10C.JT</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>A47.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>ATF.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F14.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F14B.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F14J.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F14S.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F14W.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F14_S.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F18.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F18C.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F18E.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F18F.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F18G.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F18T.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F18U.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F35A.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>F5EV.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>FBC.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>FIR.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>KUZN.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>PAKFA.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>SU27F.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>SU27G.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>SU35C.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>SU35G.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>U2DR.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_ATF.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F35A.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_F5EV.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_KUZN.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_SU27F.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_U2DR.PIC</code></td><td></td></tr>
+  </tbody></table></div></details>
+
+  <h2 id="install" data-lang="en">Install</h2>
+  <h2 data-lang="zh">安裝</h2>
+  <ol class="steps" data-lang="en">
+    <li>Keep the original LIBs in your FA folder: <code>FA_1.LIB</code>, <code>FA_2.LIB</code>, <code>FA_4B.LIB</code>, <code>FA_4D.LIB</code> (and <code>_HUD.LIB</code> if you have it).</li>
+    <li>Remove the <code>JKP600_*.LIB</code> files and any older JKPFA LIB (<code>FA_JKPFA54_*.LIB</code>, <code>_MAP.LIB</code>, <code>_MUSIC.LIB</code>). Two versions must never be loaded together.</li>
+    <li>Unzip <code>JKP601.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>FA 目錄裡保留原版 LIB：<code>FA_1.LIB</code>、<code>FA_2.LIB</code>、<code>FA_4B.LIB</code>、<code>FA_4D.LIB</code>（有 <code>_HUD.LIB</code> 的話也留著）。</li>
+    <li>移走 <code>JKP600_*.LIB</code> 和任何舊版 JKPFA 的 LIB（<code>FA_JKPFA54_*.LIB</code>、<code>_MAP.LIB</code>、<code>_MUSIC.LIB</code>）。兩個版本絕對不能同時載入。</li>
+    <li>解壓 <code>JKP601.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
+  </ol>
+  <p class="muted" style="font-size:13px" data-lang="en">Built with <a href="https://github.com/kuoyichen/FAoutput/blob/main/tools/falib.py">falib</a> from <a href="https://github.com/kuoyichen/FAoutput/blob/main/LIB/JKP601.txt">LIB/JKP601.txt</a>; every LIB passes <code>falib verify</code> (no read overrun, only PKWare-legal matches, contents match the sources). 9 JKP LIBs + 4 factory LIBs + <code>_HUD.LIB</code> = 14, under FA.EXE's limit of 20.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">用 <a href="https://github.com/kuoyichen/FAoutput/blob/main/tools/falib.py">falib</a> 依 <a href="https://github.com/kuoyichen/FAoutput/blob/main/LIB/JKP601.txt">LIB/JKP601.txt</a> 編譯；每個 LIB 都通過 <code>falib verify</code>（沒有讀取越界、只用 PKWare 合法的比對、內容和來源一致）。9 個 JKP LIB + 4 個原版 LIB + <code>_HUD.LIB</code> = 14 個，在 FA.EXE 的 20 個上限之內。</p>
+
+  <h2 id="shapes" data-lang="en">The new and updated shapes</h2>
+  <h2 data-lang="zh">新增和更新的模型</h2>
+  <p data-lang="en">Drawn straight from the shipped SH and PIC files by the <a href="sh_gallery.html">SH gallery</a>. Drag to rotate, scroll to zoom, double-click to enlarge.</p>
+  <p data-lang="zh">由 <a href="sh_gallery.html">SH gallery</a> 直接讀取發布版的 SH 和 PIC 畫出來。拖曳旋轉、滾輪縮放、雙擊放大。</p>
+  <h3 data-lang="en">New aircraft</h3><h3 data-lang="zh">新飛機</h3>
+  <iframe class="gal h4" src="sh_gallery.html?only=F22,F23,F35A,F35B,F35C,F18M,F6F,KC10,SR71,SHUTTLE,SU30MKM,SU57A,SU35,SU35B,E2C&amp;embed=1" title="New aircraft in JKP 601" loading="lazy"></iframe>
+  <h3 data-lang="en">Updated aircraft</h3><h3 data-lang="zh">更新的飛機</h3>
+  <iframe class="gal h6" src="sh_gallery.html?only=F14,F14B,F14J,F14S,F14W,FIR,FBC,F18,F18C,F18E,F18F,F18G,F18T,F18U,ATF,F5EV,SU27F,SU27G,SU35C,SU35G,PAKFA,U2DR,A47&amp;embed=1" title="Updated aircraft in JKP 601" loading="lazy"></iframe>
+  <h3 data-lang="en">Ships</h3><h3 data-lang="zh">船艦</h3>
+  <iframe class="gal h2" src="sh_gallery.html?only=ARLEIGH,ELIZ,INVINC,KAGA,ESSEX,KUZN&amp;embed=1" title="New and updated ships in JKP 601" loading="lazy"></iframe>
+</main>
+<footer data-lang="en">JKP continues JKPFA by Zephyr. Fighters Anthology is a trademark of Electronic Arts. FAshion is a fan project by <b>hawke</b>.</footer>
+<footer data-lang="zh">JKP 繼承自 Zephyr 的 JKPFA。Fighters Anthology 是 Electronic Arts 的商標。FAshion 是 hawke 的同好專案。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁", "Release #27 · Dec 8, 2026": "發布 #27 · 2026 年 12 月 8 日" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>

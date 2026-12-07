@@ -200,6 +200,11 @@
     const i = name.indexOf("."), base = i < 0 ? name : name.slice(0, i), ext = i < 0 ? "" : name.slice(i + 1);
     return base.length >= 1 && base.length <= 8 && ext.length <= 3 && !ext.includes(".") && name === name.toUpperCase();
   }
+  // entry names inside a LIB: 8.3, or FA wreck names like ARLEIGH_A.SH (at most 12 characters, fits the 13-byte slot)
+  function validEntryName(name) {
+    const i = name.indexOf("."), base = i < 0 ? name : name.slice(0, i), ext = i < 0 ? "" : name.slice(i + 1);
+    return validName(name) || (base.length >= 1 && name.length <= 12 && ext.length <= 3 && !ext.includes(".") && name === name.toUpperCase());
+  }
   // FA ToolKit index order (falib toolkit_order): symbols < digits < letters, case-insensitive
   const charClass = c => /[\p{L}\p{N}]/u.test(c) ? (/\p{Nd}/u.test(c) ? 1 : 2) : 0;
   function toolkitCompare(a, b) {
@@ -290,7 +295,7 @@
     const byName = new Map();
     for (const f of files) {
       const n = f.name.toUpperCase();
-      if (!validName(n)) throw new FALibError(`${f.name}: not a DOS 8.3 file name`);
+      if (!validEntryName(n)) throw new FALibError(`${f.name}: not a DOS 8.3 file name (at most 12 characters)`);
       if (TOOL_ENTRIES.includes(n)) continue;
       if (byName.has(n)) throw new FALibError(`${n} is listed twice`);
       byName.set(n, f.data);
@@ -385,7 +390,7 @@
     return out;
   }
 
-  const api = { FALibError, explode, implode, sha1hex, validName, toolkitCompare, projectName, parseLib, entryData,
+  const api = { FALibError, explode, implode, sha1hex, validName, validEntryName, toolkitCompare, projectName, parseLib, entryData,
     makeInfo, packOne, writeLib, buildLib, toolkitTexts, readItemDat, makeZip, readZip, crc32,
     FLAG_STORED, FLAG_PKWARE, INFO_NAME, TOOL_ENTRIES, TOOLKIT_FILES, STORE_RATIO, TAIL_PAD };
   root.FALIB = api;

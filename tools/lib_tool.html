@@ -293,7 +293,7 @@ async function takeFiles(files){
   addFiles(out, notes);
 }
 dropZone($("dropB"), $("pickB"), takeFiles);
-const nameProblem = n => n.length > 12 || !F.validName(n) ? L("not a DOS 8.3 name", "不是 DOS 8.3 檔名") : /[^\x21-\x7e]/.test(n) ? L("only plain ASCII characters", "只能用一般 ASCII 字元") : "";
+const nameProblem = n => n.length > 12 || !(F.validEntryName || F.validName)(n) ? L("not a DOS 8.3 name", "不是 DOS 8.3 檔名") : /[^\x21-\x7e]/.test(n) ? L("only plain ASCII characters", "只能用一般 ASCII 字元") : "";
 function renderList(notes){
   const items = [...list.values()].sort((a, b) => F.toolkitCompare(a.name, b.name));
   const bad = items.filter(f => nameProblem(f.name));
