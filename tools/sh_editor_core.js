@@ -67,7 +67,7 @@ function faNormal(P) {
 
 // ---- x86 control blocks (copied from sh_texture.html / sh_gallery.html) ----
 const SH_VA = 0x1000;
-const OVERSWEEP = 55 * 182, PARK = { v: 0 };   // f14_park_sweep.py: parked sweep (75 deg) and the viewer's parked progress 0..1
+const OVERSWEEP = 55 * 182, PARK = { v: 0 };   // f14_park_sweep.py: parked sweep (75 deg; f14_sweep_limits.py builds carry their own, read from the routine) and the viewer's parked progress 0..1
 function x86Run(mem, start, maxSteps = 400){
   const dv = new DataView(mem.buffer, mem.byteOffset, mem.byteLength), L = mem.length;
   const rd16 = va => { const o = va - SH_VA; return o >= 0 && o + 1 < L ? dv.getInt16(o, true) : 0; };
@@ -123,7 +123,12 @@ function x86Run(mem, start, maxSteps = 400){
       // F-14 parked oversweep (tools/shgen/f14_park_sweep.py): the swing-wing F0 calls a routine that returns the normal
       // sweep (ax>>2 + ax>>6) while flying and blends to 75 deg when parked; viewers show the flying sweep
       const t = p + 5 + dv.getInt32(o+1, true) - SH_VA;
-      if (t >= 0 && t + 13 <= L && [0x9C,0x60,0xE8,0,0,0,0,0x5B,0x0F,0xBF,0x6C,0x24,0x1C].every((x, k) => mem[t + k] === x)) { const n = s16((s16(ax) >> 2) + (s16(ax) >> 6)); ax = s16(n + Math.round((OVERSWEEP - n) * PARK.v)); p += 5; continue; }
+      if (t >= 0 && t + 23 <= L && [0x9C,0x60,0xE8,0,0,0,0,0x5B,0x0F,0xBF,0x6C,0x24,0x1C].every((x, k) => mem[t + k] === x)) {
+        // f14_sweep_limits.py (2026-12-07) replaces the flying sweep with `imul ebp,ebp,MAX; sar ebp,15` and changes the parked
+        // `mov ecx,OVER`: read both from the routine so every F-14 build shows its own limits
+        const mul = mem[t + 13] === 0x69 && mem[t + 14] === 0xED ? dv.getInt32(t + 15, true) : 0;
+        let over = OVERSWEEP; for (let k = t + 20; k + 7 <= Math.min(L, t + 0x120); k++) if (mem[k] === 0xB9 && mem[k + 5] === 0x29 && mem[k + 6] === 0xE9) { over = dv.getInt32(k + 1, true); break; }
+        const n = mul ? s16((s16(ax) * mul) >> 15) : s16((s16(ax) >> 2) + (s16(ax) >> 6)); ax = s16(n + Math.round((over - n) * PARK.v)); p += 5; continue; }
       stack.push(p + 5); p += 5 + dv.getInt32(o+1, true); continue; }
     if (b0 === 0x5B){ ebx = stack.pop() ?? 0; p += 1; continue; }
     if (b0 === 0x53){ stack.push(ebx); p += 1; continue; }
