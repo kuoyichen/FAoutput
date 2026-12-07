@@ -1213,6 +1213,7 @@ def add_gear(d, pb):
 
 CTL = True      # F35A_46: moving stabilators + ailerons (f35_ctl.py)
 HOOK = False    # F35C: tailhook (f35_hook.py)
+LIFT = False    # F35B: lift-fan door + fan + aux doors (f35_lift.py), belly doors under the fan (f35_bay_ab BELLY)
 NOZ = False     # F35B: three-bearing swivel nozzle (f35_noz.py), driven by _PLvtAngle
 FOLD = False    # F35C: parked wing fold (f35_fold.py; the ailerons and the hp8 stores ride the outer panels)
 TEXNAME = None  # F35C: texture file name in the E2 op (b'_f35c.PIC'), None = keep _f35a.PIC
@@ -1378,6 +1379,7 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         if NOZ:                                     # F35B: the swivel nozzle's exit is 2 further aft
             import f35_noz as NZ
             BA.NOZ, BA.TAIL = NZ.EXIT_F, NZ.EXIT_F - 52
+            BA.CHAIN = NZ.pivots(); BA.HDR = bytes(c[FG.OLD['R'] - 6:FG.OLD['R']])   # F35B_2: flame follows the nozzle
         # F35A_19 (Kuoyi: "the flame must be as big as the engine now"): exit ring x -4..5, up -8..2, and the flame
         # texture is opaque over ~3/4 of its width at the nozzle end, so the sheets are 13-14 wide
         BA.FX0, BA.FX1, BA.FU0, BA.FU1, BA.FX, BA.FUP = -6, 7, -10, 4, 1, -3
@@ -1409,8 +1411,15 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
         if NOZ:                                     # 8e. F35B: the tail cone leaves the tree as the swivel nozzle
             import f35_noz as NZ
             noz_h = NZ.hook(NZ.plan(tree_faces(out)))
-            out, noz_boxes = NZ.add_noz(out)
+            out, noz_boxes = NZ.add_noz(out, flame=(BA.AT['chain'], BA.AT['node'], BA.FUP, BA.NOZ))
             store_boxes.update(noz_boxes)
+        if LIFT:                                    # 8f. F35B: lift-fan door, fan, aux doors
+            import f35_lift as LF
+            lift_got = LF.plan(tree_faces(out))
+            lift_h = LF.hook(lift_got)
+            pe, secs, code, c = code_of(out)
+            out, lift_boxes = LF.add_lift(out, lift_got, pic, free_areas(c, pic, [(32, 32)])[0])
+            store_boxes.update(lift_boxes)
         if FOLD:                                    # 8d. F35C: outer wing panels (f35_fold.py), after the blocks they call
             def _flat(h, G):
                 return [r for g in (G if isinstance(G, list) else [G]) if g is not None
@@ -1433,7 +1442,9 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
                  ('unit', 0x3470): ((-4, FG.NOSE_FWD - 7, gb), (4, FG.NOSE_FWD + 14, -11.5)),  # nose leg; F35A_45: the box
                  # reaches 14 forward (real gear +3): with +7 the tree drew the intake insides after the far fuselage
                  # side and they showed through (Kuoyi on F35A_44); +14 gives 7 px of that in the checker
-                 ('call', bay + 4 + struct.unpack_from('<h', c, bay + 2)[0]): ((-6, 9, -22), (7, 51, -13.5))}
+                 ('call', BA.AT['bay'] if BA.BELLY else bay + 4 + struct.unpack_from('<h', c, bay + 2)[0]): ((-6, 9, -22), (7, 32 if BA.BELLY else 51, -13.5))}
+        if BA.BELLY:                                # F35B_2: the doors under the lift fan
+            boxes[('call', BA.AT['belly'])] = ((-6, 30, -22), (7, 51, -12.5))
         for (s_, e_), o in zip(FO.FLAP_UNITS, (0x3D1D, 0x3CC8, 0x3DE0, 0x3D8B)):
             boxes[('unit', s_)] = FLAP_BOX[o]
         FO.FACE_HOOK = face_hook if pic is not None else None
@@ -1464,6 +1475,10 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
             FO.FACE_HOOK = lambda F: [H for g in (lambda G: G if isinstance(G, list) else [G])(_h2(F)) if g is not None
                                       for H in (lambda r: r if isinstance(r, list) else [r])(noz_h(g))]
             FO.EXTRA_FACES = FO.EXTRA_FACES + [NZ.cap0()]
+        if LIFT:
+            _h3 = FO.FACE_HOOK
+            FO.FACE_HOOK = lambda F: [H for g in (lambda G: G if isinstance(G, list) else [G])(_h3(F)) if g is not None
+                                      for H in (lambda r: r if isinstance(r, list) else [r])(lift_h(g))]
         out = FO.add_order(out, boxes, code_of, extra=extra)
         lighten_slopes(pic, FO.DEBUG['els'])
         if A48: pic_patch(pic, PIC60)

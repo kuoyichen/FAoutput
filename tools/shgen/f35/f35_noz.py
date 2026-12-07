@@ -153,9 +153,23 @@ def part_bytes(hdr, faces, pivot, slot):
     return bytes(head), bytes(bands)
 
 
-def _x86(ks, at_va, c4s_va, cont_va, vt_va, tk_va):
+def _x86(ks, at_va, c4s_va, cont_va, vt_va, tk_va, flame=None):
     """F0: a = min(|_PLvtAngle|, MAX) / 3 (|.|: the PTs give vecUp 0, so either sign means down) -> pitch (+0xA) of the three C4s; continue at cont_va"""
     mx = int(MAX_DEG * 65536 / 360)
+    fl_src = fl_c4 = ''
+    if flame:                     # F35B_2: flame chain pitches + eye-side node plane row (nu, du, nf, df) per degree
+        fc4, node_va, tbl_va = flame
+        fl_src = f"""
+        mov edx, eax
+        imul edx, edx, 360
+        add edx, 32768
+        shr edx, 16
+        lea esi, [ebx + edx * 8 + {tbl_va} - nx_va]
+        mov ecx, dword ptr [esi]
+        mov dword ptr [ebx + {node_va + 6} - nx_va], ecx
+        mov ecx, dword ptr [esi + 4]
+        mov dword ptr [ebx + {node_va + 10} - nx_va], ecx"""
+        fl_c4 = "\n".join(f"mov word ptr [ebx + {v + 10} - nx_va], ax" for v in fc4)
     src = f"""
         pushfd
         pushad
@@ -171,12 +185,14 @@ def _x86(ks, at_va, c4s_va, cont_va, vt_va, tk_va):
         jle p2
         mov eax, {mx}
     p2:
+        {fl_src}
         cdq
         mov ecx, {NSEG}
         idiv ecx
         mov word ptr [ebx + {c4s_va[0] + 10} - nx_va], ax
         mov word ptr [ebx + {c4s_va[1] + 10} - nx_va], ax
         mov word ptr [ebx + {c4s_va[2] + 10} - nx_va], ax
+        {fl_c4}
         popad
         popfd
         push 0x7fffff01
@@ -221,7 +237,22 @@ def swept_box():
     return tuple(P.min(0) - 0.5), tuple(P.max(0) + 0.5)
 
 
-def add_noz(d, log=print):
+def flame_table(fup, exit_f):
+    """per whole degree 0..MAX_DEG: the flame root node's plane through the turned exit centre, normal along the
+    flame axis (nu, du, nf, df as in the 06 node: n = 16384 * axis, d = -point; 0 deg = the F35A's (0, 0, -16384,
+    -NOZ))"""
+    piv = pivots(); out = b''
+    for deg in range(MAX_DEG + 2):
+        a = math.radians(deg) / NSEG
+        p = (0.0, float(exit_f), float(fup))
+        for m in range(NSEG - 1, -1, -1): p = _rot(p, piv[m], a)
+        t = math.radians(deg)
+        out += struct.pack('<4h', int(round(-16384 * math.sin(t))), int(round(-p[2])), int(round(-16384 * math.cos(t))), int(round(-p[1])))
+    return out
+
+
+def add_noz(d, log=print, flame=None):
+    """flame = (chain C4 offsets, node offset, flame up, flame start fwd) from f35_bay_ab (F35B_2)"""
     import keystone
     ks = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
     d = bytearray(d)
@@ -253,7 +284,9 @@ def add_noz(d, log=print):
                 off += len(head)
                 if k < NSEG - 1: c4_at.append(off); off += 16
                 off += len(bands) + 1
-            f0, rel_x = _x86(ks, va + tail, [va + a for a in c4_at], va + tail + n, va + vt_t + L_guess, va + tk_t + L_guess)
+            tbl_at = off + off % 2
+            fl = ([va + a for a in flame[0]], va + flame[1], va + tbl_at) if flame else None
+            f0, rel_x = _x86(ks, va + tail, [va + a for a in c4_at], va + tail + n, va + vt_t + L_guess, va + tk_t + L_guess, fl)
             if len(f0) == n: break
             n = len(f0)
         blk = bytearray(f0)
@@ -264,6 +297,8 @@ def add_noz(d, log=print):
             if k < NSEG - 1:
                 blk += c4(p_at[k + 1], tail + len(blk), tuple(piv[k + 1][m] - piv[k][m] for m in range(3)))
             blk += bands + b'\x1e'
+        if flame:
+            blk += b'\x00' * (tbl_at - tail - len(blk)); blk += flame_table(flame[2], flame[3])
         return bytes(blk), rel_x, c4_at, p_at
     blk, rel, c4_at, p_at = layout(0)
     L = len(blk) + len(blk) % 2
