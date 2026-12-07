@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrier auto-taxi to parking</title>
+<meta name="description" content="FAshion release #25: why aircraft and helicopters slid off the deck after an autopilot carrier landing in Fighters Anthology, and an FA.EXE (FA_BIG + realistic hit box + 1 s catapult + VTOL fix + auto-taxi fix) that parks every aircraft on any carrier.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb">Carrier auto-taxi fix</span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker">Release #25</div>
+  <h1 data-lang="en">Autoland, then <b>taxi to parking</b></h1>
+  <h1 data-lang="zh">自動降落後<b>滑到停機位</b></h1>
+  <p class="lead" data-lang="en">Let the autopilot land a helicopter on the Ticonderoga's helipad and it touched down nicely, then crept forward along the deck until it fell into the sea and exploded. On the new carriers (Queen Elizabeth, Kuznetsov, Kaga, Invincible) we also wanted every aircraft to roll to its own parking spot after landing. This page explains how FA.EXE picks a parking spot, the three bugs in it, and gives you an <code>FA.EXE</code> where every aircraft parks or stops on any carrier.</p>
+  <p class="lead" data-lang="zh">讓自動駕駛把直升機降在 Ticonderoga 的直升機甲板上，它降得很好，然後就沿著甲板慢慢往前滑，直到掉進海裡爆炸。新做的航艦（伊莉莎白女王號、庫茲涅佐夫號、加賀號、無敵號）我們也希望每一架降落後都會自己滑到停機位。這一頁說明 FA.EXE 怎麼挑停機位、裡面的三個 bug，並提供一個讓每艘船上的每一架飛機都會停好的 <code>FA.EXE</code>。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/autotaxi/FA_autotaxi.zip" download>⬇ <span data-lang="en">Download FA_autotaxi.zip</span><span data-lang="zh">下載 FA_autotaxi.zip</span></a>
+    <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
+    <span class="muted" style="font-size:13px">ZIP 620 KB · FA.EXE 1,319,424 B · CRC32 7EE82875 · MD5 d38ff2ad…</span>
+  </div>
+  <p class="muted" style="font-size:13px" data-lang="en">One file inside: <code>FA.EXE</code> (1.02f) = <a href="fa_big.html">FA_BIG</a> limits + <a href="gun_hitbox.html">realistic gun hit box</a> + <a href="catapult.html">1 s catapult timer</a> + <a href="vtol_fix.html">VTOL parts fix</a> + <b>auto-taxi fix</b>. The same FA.EXE is now in FA_BIG.ZIP, FA_catapult.zip, FA_vtol.zip and <a href="hitbox_scale.html">FAex_hitbox.zip</a>, so every page downloads the latest build.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">裡面只有一個檔案：<code>FA.EXE</code>（1.02f）＝ <a href="fa_big.html">FA_BIG</a> 放大上限 ＋ <a href="gun_hitbox.html">真實機砲判定框</a> ＋ <a href="catapult.html">1 秒彈射計時</a> ＋ <a href="vtol_fix.html">VTOL 零件修正</a> ＋ <b>自動滑行修正</b>。FA_BIG.ZIP、FA_catapult.zip、FA_vtol.zip 和 <a href="hitbox_scale.html">FAex_hitbox.zip</a> 裡現在也是同一個 FA.EXE，每一頁下載到的都是最新版。</p>
+
+  <h2 data-lang="en">How FA parks an aircraft</h2><h2 data-lang="zh">FA 怎麼把飛機停好</h2>
+  <p data-lang="en">Every ship whose NT uses <code>_CARRIERProc</code> is a carrier to FA. After an autopilot landing, the routine <code>0x4BC270</code> runs a small state machine (states <code>0x13</code>–<code>0x1E</code>) for the aircraft:</p>
+  <p data-lang="zh">NT 用 <code>_CARRIERProc</code> 的船，FA 都當成航艦。自動駕駛降落後，<code>0x4BC270</code> 會替這架飛機跑一個小狀態機（狀態 <code>0x13</code>–<code>0x1E</code>）：</p>
+  <div class="flow" data-lang="en">
+    <div><b>Trap (arresting wire) or helicopter:</b> state <code>0x1A</code>, taxi straight to the parking spot and stop when within about 200 ft.</div>
+    <div><b>Roll-out landing:</b> state <code>0x1B</code>, then four waypoints (<code>0x1B</code>–<code>0x1E</code>), then <code>0x1A</code>.</div>
+    <div><b>Parking spot n</b> = the ship SH's F2 point <code>0x19+n</code>. Every frame <code>0x4BD420</code> finds the aircraft's spot or takes the first free one.</div>
+  </div>
+  <div class="flow" data-lang="zh">
+    <div><b>攔阻降落或直升機：</b>狀態 <code>0x1A</code>，直接滑向停機位，距離約 200 呎內就停下。</div>
+    <div><b>滑跑降落：</b>狀態 <code>0x1B</code>，再經過四個路徑點（<code>0x1B</code>–<code>0x1E</code>），最後進 <code>0x1A</code>。</div>
+    <div><b>第 n 個停機位</b>＝船 SH 的 F2 點 <code>0x19+n</code>。<code>0x4BD420</code> 每一格都會找出這架飛機的停機位，沒有就拿第一個空的。</div>
+  </div>
+
+  <h2 data-lang="en">Three bugs</h2><h2 data-lang="zh">三個 bug</h2>
+  <div class="scroll"><table>
+    <tr><th>#</th><th data-lang="en">What FA did</th><th data-lang="zh">原本的行為</th><th data-lang="en">What you saw</th><th data-lang="zh">看到的結果</th></tr>
+    <tr><td class="n">1</td><td><span data-lang="en">No free spot: states <code>0x1A</code>/<code>0x1B</code> pushed a "taxi" order into the aircraft <b>every frame</b> (<code>0x4BCA7A</code>, <code>0x4BCC9D</code>).</span><span data-lang="zh">找不到空停機位時，狀態 <code>0x1A</code>/<code>0x1B</code> <b>每一格</b>都對飛機下「滑行」指令（<code>0x4BCA7A</code>、<code>0x4BCC9D</code>）。</span></td><td class="bad"><span data-lang="en">endless slide forward, off the deck (Ticonderoga helicopters)</span><span data-lang="zh">一直往前滑，掉下甲板（Ticonderoga 的直升機）</span></td></tr>
+    <tr><td class="n">2</td><td><span data-lang="en">Spot count was 9 for every ship, or 4 for ships set up after a <code>clem.NT</code>, whatever the SH has. A missing F2 point makes <code>0x42E100</code> return 0.</span><span data-lang="zh">停機位數一律是 9 個，在 <code>clem.NT</code> 之後設定的船則變成 4 個，不管 SH 裡實際有幾個點。F2 點不存在時 <code>0x42E100</code> 會回傳 0。</span></td><td class="bad"><span data-lang="en">too few spots on big decks; a crash when an aircraft gets a spot the SH does not have (stock NIMZ has 9)</span><span data-lang="zh">大甲板停機位不夠；分到 SH 沒有的停機位就會當掉（原版 NIMZ 只有 9 個）</span></td></tr>
+    <tr><td class="n">3</td><td><span data-lang="en">The four roll-out waypoints are never filled in, so they are all the ship's origin.</span><span data-lang="zh">滑跑降落的四個路徑點從來沒被填過，全部都是船的原點。</span></td><td class="bad"><span data-lang="en">a detour to mid-deck before parking</span><span data-lang="zh">停機前先繞到甲板中央</span></td></tr>
+  </table></div>
+
+  <h2 data-lang="en">The fix</h2><h2 data-lang="zh">修法</h2>
+  <ol class="steps" data-lang="en">
+    <li><b>No spot = stop.</b> Both "no spot" branches now jump to the code FA runs when an aircraft reaches its spot (<code>0x4BCAE0</code>): brakes, hold, autopilot off.</li>
+    <li><b>Count the ship's own spots.</b> The carrier set-up (<code>0x4BDB30</code>) now counts the F2 points <code>0x19</code>, <code>0x1A</code>, … in the ship's SH (up to 10, <code>0x19</code>–<code>0x22</code>) and the <code>clem.NT</code> "4" is skipped. A ship with no spot points simply has 0 spots, so its aircraft stop where they land.</li>
+    <li><b>Taxi straight to the spot.</b> A roll-out landing with a spot goes from <code>0x1B</code> directly to <code>0x1A</code>.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li><b>沒有停機位就停下。</b>兩個「找不到停機位」的分支現在都跳到飛機到達停機位時的程式（<code>0x4BCAE0</code>）：煞車、停住、結束自動駕駛。</li>
+    <li><b>依照每艘船自己的停機位數。</b>航艦初始化（<code>0x4BDB30</code>）現在會數船 SH 裡的 F2 點 <code>0x19</code>、<code>0x1A</code>…（最多 10 個，<code>0x19</code>–<code>0x22</code>），並跳過 <code>clem.NT</code> 的「4」。沒有停機點的船就是 0 個，飛機降落後原地停住。</li>
+    <li><b>直接滑到停機位。</b>滑跑降落找到停機位後，從 <code>0x1B</code> 直接進 <code>0x1A</code>。</li>
+  </ol>
+  <p data-lang="en">Tested in the game: a helicopter autolanding on the Ticonderoga stops on the pad, jets on the Queen Elizabeth and Kuznetsov taxi straight to their spots, and several landings on one ship each take a different spot. The CRC32 is forged back to 7EE82875, so the FAex launcher and other CRC checks still accept it.</p>
+  <p data-lang="zh">遊戲內測試：直升機自動降落在 Ticonderoga 上會停在甲板上；噴射機在伊莉莎白女王號和庫茲涅佐夫號上會直接滑到停機位；同一艘船連續降落好幾架，每一架都停到不同的停機位。CRC32 已改回 7EE82875，FAex 啟動器和其他會檢查 CRC 的程式照樣能用。</p>
+  <div class="note" data-lang="en">For ship makers: put up to 10 parking points <code>0x19</code>–<code>0x22</code> in the SH's F2 table, numbered without gaps (counting stops at the first missing number). The parked heading comes from the mission, not from the SH.</div>
+  <div class="note" data-lang="zh">給做船的人：在 SH 的 F2 表裡放最多 10 個停機點 <code>0x19</code>–<code>0x22</code>，編號不要跳號（數到第一個不存在的編號就停）。停好之後機頭的方向由任務決定，不是 SH。</div>
+
+  <h2 id="install" data-lang="en">Install</h2><h2 data-lang="zh">安裝</h2>
+  <ol class="steps" data-lang="en">
+    <li><b>Make sure you have FA 1.02f.</b> The patch is built from the 1.02f <code>FA.EXE</code>.</li>
+    <li><b>Back up your current <code>FA.EXE</code></b> (for example rename it to <code>FA_ORIG.EXE</code>).</li>
+    <li><a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/autotaxi/FA_autotaxi.zip">Download FA_autotaxi.zip</a> and unzip it into the game folder. It contains one file, <code>FA.EXE</code>.</li>
+    <li><b>Keep the name <code>FA.EXE</code>.</b> The game looks for <code>&lt;exe name&gt;.SMS</code> and stops with "Not enough memory" if the name is different.</li>
+    <li>Fly to a carrier, let the autopilot land, and watch the aircraft taxi to its spot.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li><b>確認你的 FA 是 1.02f 版。</b>修改是從 1.02f 的 <code>FA.EXE</code> 做的。</li>
+    <li><b>先備份目前的 <code>FA.EXE</code></b>（例如改名成 <code>FA_ORIG.EXE</code>）。</li>
+    <li><a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/autotaxi/FA_autotaxi.zip">下載 FA_autotaxi.zip</a>，解壓到遊戲目錄。裡面只有一個檔案：<code>FA.EXE</code>。</li>
+    <li><b>檔名一定要是 <code>FA.EXE</code>。</b>遊戲會用自己的檔名去找 <code>&lt;檔名&gt;.SMS</code>，檔名不對會出現 "Not enough memory"。</li>
+    <li>飛到航艦旁，讓自動駕駛降落，看飛機自己滑到停機位。</li>
+  </ol>
+  <div class="note" data-lang="en">To undo: delete the new <code>FA.EXE</code> and rename <code>FA_ORIG.EXE</code> back. If you play online, I have not tested it with other players.</div>
+  <div class="note" data-lang="zh">要還原：刪掉新的 <code>FA.EXE</code>，再把 <code>FA_ORIG.EXE</code> 改回來。連線對戰我沒有和其他玩家測試過。</div>
+  <p class="muted" style="font-size:13px" data-lang="en">Source: <a href="https://github.com/kuoyichen/FAoutput/tree/main/FA_BIG">FA_BIG on GitHub</a> has <code>fa_autotaxi.py</code> (<code>python fa_autotaxi.py FA.EXE OUT.EXE</code>; works on stock 1.02f and on FA_BIG builds), next to <code>fa_patch_limits.py</code>, <code>fa_gun_hitbox.py</code>, <code>fa_cat_timeout.py</code> and <code>fa_vtol_fix.py</code>.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">原始碼：<a href="https://github.com/kuoyichen/FAoutput/tree/main/FA_BIG">GitHub 上的 FA_BIG 目錄</a>有 <code>fa_autotaxi.py</code>（<code>python fa_autotaxi.py FA.EXE OUT.EXE</code>；原版 1.02f 和 FA_BIG 版都能用），旁邊是 <code>fa_patch_limits.py</code>、<code>fa_gun_hitbox.py</code>、<code>fa_cat_timeout.py</code> 和 <code>fa_vtol_fix.py</code>。</p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Use the patched FA.EXE at your own risk and keep a backup of your original.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。使用修改過的 FA.EXE 請自行承擔風險，並保留原版備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁", "Carrier auto-taxi fix": "航艦自動滑行修正", "Release #25": "發布 #25" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
