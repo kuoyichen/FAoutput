@@ -22,18 +22,18 @@ INSTALL
 WHAT IS IN EACH LIB
 -------------------
 JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD   437 files
-JKP601_B.LIB  ground units and ships (NT), objects (OT)              296 files
+JKP601_B.LIB  ground units and ships (NT), objects (OT)              297 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      180 files
 JKP601_D.LIB  3D shapes (SH)                                         216 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                  380 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                  382 files
 JKP601_F.LIB  sound effects                                           30 files
 JKP601_H.LIB  HUD: F6F Hellcat cockpit (F6F.HUD, ~F6FS.PIC)  NEW       2 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                               1,585 files
+                                                               1,588 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 64 new files, 58 updated files
+NEW IN JKP 601 (compared with JKP 600): 67 new files, 57 updated files
 -----------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), YF-23, F-35A / F-35B (STOVL) /
@@ -46,7 +46,7 @@ Updated aircraft
   moving tails; F/A-18 family (F18, C, E, F, G, T, U) and their PTs;
   ATF, F-5E (F5EV), Su-27F/G, Su-35C/G, PAKFA, U-2, AC-47, KC-130 / KC-135 PT.
 New ships
-  Arleigh Burke Flight III, HMS Queen Elizabeth, HMS Invincible, JS Kaga,
+  Arleigh Burke Flight III (ARLE.NT / ARLE.SH), HMS Queen Elizabeth, HMS Invincible, JS Kaga,
   USS Essex (CV-9).
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump).
