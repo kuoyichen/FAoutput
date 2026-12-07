@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""F-14 後掠角上限調整（Kuoyi 2026-12-07）：原本的停機角度（75°）改成飛行中的最大後掠，停機改為再 +5°（80°）。
+
+只改 f14_park_sweep.py（主體 SH）/ f14_shadow_sweep.py（影子 F14_S.SH）放進去的後掠子程式的兩個數值：
+  * 飛行後掠：原本 hdg = s/4 + s/64（s = _PLswingWing 0..32767，最大 47.8° + 機翼本身 20° = 68°）
+              改成 hdg = s * MAXHDG >> 15（s 滿時 = 舊停機的 55*182，即 75°）
+  * 停機目標：mov ecx, 55*182 -> 60*182（80°）
+機翼 C4 的軸心座標、面、頂點都不動。
+用法：python3 f14_sweep_limits.py 輸入.SH 輸出.SH
+"""
+import struct, sys
+
+OLD_PARK = 55 * 182
+MAXHDG = OLD_PARK            # 飛行最大 = 舊停機
+NEW_PARK = 60 * 182          # 停機 = 再 +5°
+OLD_CALC = bytes.fromhex('89e8c1f802c1fd0601c5')          # mov eax,ebp; sar eax,2; sar ebp,6; add ebp,eax
+NEW_CALC = b'\x69\xed' + struct.pack('<i', MAXHDG) + bytes.fromhex('c1fd0f') + b'\x90'   # imul ebp,ebp,MAXHDG; sar ebp,15; nop
+assert len(NEW_CALC) == len(OLD_CALC)
+
+def patch(d):
+    d = bytearray(d)
+    mov = b'\xb9' + struct.pack('<I', OLD_PARK)
+    i = d.find(mov); assert i > 0 and d.find(mov, i + 1) < 0, '找不到唯一的停機後掠 mov ecx'
+    j = d.rfind(OLD_CALC, 0, i); assert 0 < i - j < 0x120, '找不到後掠子程式的 s/4+s/64'
+    assert d.count(OLD_CALC) == 1
+    d[j:j + len(OLD_CALC)] = NEW_CALC
+    d[i + 1:i + 5] = struct.pack('<I', NEW_PARK)
+    return bytes(d), j, i
+
+if __name__ == '__main__':
+    src, dst = sys.argv[1:3]
+    out, j, i = patch(open(src, 'rb').read())
+    open(dst, 'wb').write(out)
+    print(f'{dst}: calc @{j:#x}, park @{i:#x}, max {MAXHDG/182.04:.1f}+20 deg, park {NEW_PARK/182.04:.1f}+20 deg')
