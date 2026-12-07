@@ -19,6 +19,8 @@ def setup():
     f35a.LIFT = True                # F35B_2: lift-fan door / fan / aux doors, belly doors under the fan
     import f35_bay_ab
     f35_bay_ab.BELLY = True
+    import f35_ctl
+    f35_ctl.STATIC0 = True          # F35B_5: neutral ailerons / stabs drawn statically (no C4 1-unit gap)
     f35a.TEXNAME = b'_f35b.PIC'
 
 

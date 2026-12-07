@@ -1479,6 +1479,9 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
             _h3 = FO.FACE_HOOK
             FO.FACE_HOOK = lambda F: [H for g in (lambda G: G if isinstance(G, list) else [G])(_h3(F)) if g is not None
                                       for H in (lambda r: r if isinstance(r, list) else [r])(lift_h(g))]
+            # F35B_5 (Kuoyi: "a see-through face behind the cockpit at some angles"): the triangle at the canopy's
+            # rear left between the bulkhead's straight edge and the fairing (open in the tree since the A builds)
+            FO.EXTRA_FACES = FO.EXTRA_FACES + [([(-5, 54, 3), (-2, 54, 7), (-1, 54, 7)], 159, 0x241, (0, 1, 0))]
         out = FO.add_order(out, boxes, code_of, extra=extra)
         sl_els = list(FO.DEBUG['els'])
         if LIFT:                                    # F35B_3: the door now holds the side slopes: same lighter texels

@@ -7,7 +7,7 @@ One boxed object for f35_order, called from the painter tree:
 
     F0 x86 (|_PLvtAngle|):  0 -> CLOSED, else OPEN
     OPEN:   82 cavity + walls / floor faces (dark) ; C4 fan (heading spun by the clock) -> fan disc ;
-    CLOSED: C4 door (pitch, hinge on the rear edge) ; C4 aux L (roll) ; C4 aux R (roll) ; 00 00
+    CLOSED: 82 + the doors' outer faces in the model frame (F35B_5: static, no C4 = no 1-unit gap) ; 00 00
 
 The door is the spine panels behind the canopy (fwd 45 .. 20, their own faces and UVs, plus a grey inner side);
 it lifts its front edge by min(3 x VEC, 45 deg) (fully open from VEC 15).  The two aux doors are the spine quads
@@ -233,7 +233,13 @@ def parts(got, tex_at):
     for sd in 'LR':
         p = Part(SLOT, AUX_HINGE[sd]); p.raw(got[sd][0], flip=True, col=AUXIN); p.raw(got[sd][0]); aux[sd] = p
         p = Part(SLOT, AUX_HINGE[sd]); p.raw(got[sd][0]); aux0[sd] = p
-    return cavs, fan, door, aux, door0, aux0
+    # F35B_5 (Kuoyi: "closed moving parts show gaps against the body"): FA places a C4 part to whole units, so a
+    # closed door drawn as a C4 part sits up to 1 unit off the skin around it. Closed = the same outer faces drawn
+    # statically in the model frame (no C4): exactly on the skin's own vertices.
+    static = Part(SLOT)
+    for F in DF: static.raw(F)
+    for sd in 'LR': static.raw(got[sd][0])
+    return cavs, fan, door, aux, door0, aux0, static
 
 
 def _rot_x(p, piv, ang):
@@ -359,11 +365,11 @@ def add_lift(d, got, pb, tex_at, log=print):
     HDR = bytes(c[hc - 6:hc])
     a10 = open(os.path.join(HERE, '..', '..', '..', 'PIC', '_A10.PIC'), 'rb').read()
     fan_texture(pb, a10, tex_at)
-    cavs, fan, door, aux, door0, aux0 = parts(got, tex_at)
-    PB = {'F': fan.bytes(HDR), 'D': door.bytes(HDR), 'L': aux['L'].bytes(HDR), 'R': aux['R'].bytes(HDR),
-          'd': door0.bytes(HDR), 'l': aux0['L'].bytes(HDR), 'r': aux0['R'].bytes(HDR)}
-    POS = {'F': FAN_C, 'D': HINGE, 'L': AUX_HINGE['L'], 'R': AUX_HINGE['R'], 'd': HINGE, 'l': AUX_HINGE['L'], 'r': AUX_HINGE['R']}
-    KS = 'FDLRdlr'
+    cavs, fan, door, aux, door0, aux0, static = parts(got, tex_at)
+    SB = static.bytes()
+    PB = {'F': fan.bytes(HDR), 'D': door.bytes(HDR), 'L': aux['L'].bytes(HDR), 'R': aux['R'].bytes(HDR)}
+    POS = {'F': FAN_C, 'D': HINGE, 'L': AUX_HINGE['L'], 'R': AUX_HINGE['R']}
+    KS = 'FDLR'
 
     def c4(at, pos, target):
         return struct.pack('<BB6h', 0xC4, 0, pos[0], pos[2], pos[1], 0, 0, 0) + struct.pack('<h', target - (at + 16))
@@ -375,7 +381,7 @@ def add_lift(d, got, pb, tex_at, log=print):
     # F35B_3: two objects, so the painter tree can put the cavity BEHIND the skin around the opening and the doors
     # in front of it (one box straddling the skin drew the cavity floor over the fuselage sides):
     #   doors:  F0a -> OPEN: CD | node(eL, eR) 00 00 | eL: CL 1E | eR: CR 1E
-    #                  CLOSED: Cd | node(el, er) 00 00 | el: Cl 1E | er: Cr 1E
+    #                  CLOSED: 82 + door + aux outer faces (static) 00 00
     #   cavity: F0b -> CAV: cav faces | CF | 00 00 ;  END: 00 00
     #   parts F D L R d l r (HDR + part + 1E)
     def layout(n, nb):
@@ -386,10 +392,7 @@ def add_lift(d, got, pb, tex_at, log=print):
         for k in 'LR': L['e' + k] = o; L['C' + k] = o; o += 17
         L['DOORS'] = o
         L['CD'] = o; o += 17
-        L['CLOSED'] = o
-        L['Cd'] = o; o += 16
-        L['NC'] = o; o += 20
-        for k in 'lr': L['e' + k] = o; L['C' + k] = o; o += 17
+        L['CLOSED'] = o; o += len(SB) + 2           # F35B_5: static closed doors, 00 00
         o += o % 2
         L['F0B'] = o; o += nb
         mf, mw = cavs[0].bytes(split=1); ab = cavs[1].bytes()
@@ -422,9 +425,7 @@ def add_lift(d, got, pb, tex_at, log=print):
     blk += node(L['NO'], 1, L['eL'], L['eR']) + b'\x1e'
     for k in 'LR': blk += c4(L['C' + k], POS[k], L['P' + k]) + b'\x1e'
     blk += c4(L['CD'], POS['D'], L['PD']) + b'\x1e'
-    blk += c4(L['Cd'], POS['d'], L['Pd'])
-    blk += node(L['NC'], 1, L['el'], L['er']) + b'\x00\x00'
-    for k in 'lr': blk += c4(L['C' + k], POS[k], L['P' + k]) + b'\x1e'
+    blk += SB + b'\x00\x00'
     blk += b'\x00' * (L['F0B'] - tail - len(blk))
     rel = rel + [L['F0B'] - tail + r for r in relb]
     mf, mw, ab = cb
