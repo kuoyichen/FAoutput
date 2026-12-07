@@ -6,10 +6,10 @@
 ;---------------- general info ----------------
 
     byte 5
-    word 684
-    word 643
+    word 660
+    word 626
 	ptr ot_names
-    dword $2bf3
+    dword $806bf3
     word $ffff8000
 	ptr shape
 	ptr shadowShape
@@ -24,15 +24,15 @@
     word -20
     word 0
     dword 0
-    dword 2004
+    dword 1990
     word 200
     word 0
     word 86
     word 86
-    word 60
-    word 4
+    word 70
+    word 5
     word 0
-    word 135
+    word 132
     word 255
     word 255
     word 255
@@ -40,7 +40,7 @@
     word 255
     byte 30
     byte 0
-    dword 29000
+    dword 33000
     word 199
 
 ;---------------- movement info ----------------
@@ -90,7 +90,7 @@
     byte 20
     word 32767
     word 0
-    byte 10
+    byte 9
 	ptr hards
 
 ;---------------- END OF NPC_TYPE ----------------
@@ -98,7 +98,7 @@
 
 ;---------------- START OF PLANE_TYPE ----------------
 
-    dword $11
+    dword $91
 	ptr env
     word -4
     word 9
@@ -116,10 +116,10 @@
     word 146
     word 73
     word 73
-    word -240
-    word 240
-    word 500
-    word 1125
+    word -230
+    word 230
+    word 486
+    word 952
     word 0
     word 0
     word 9
@@ -141,16 +141,16 @@
     word 80
     word -90
     word 90
-    word 500
-    word 1125
+    word 526
+    word 1352
     word -90
     word 90
-    word 500
-    word 1125
+    word 526
+    word 1352
     word -90
     word 90
-    word 500
-    word 1125
+    word 526
+    word 1352
     word 1792
     word 512
     word 128
@@ -180,14 +180,14 @@
     word 0
     word 5
     word 35
-    dword 26250
+    dword 18488
     word 256
     word 40
-    word 0
+    word 420
     word 40
-    word 124
+    word 76
     word 23
-    word 5
+    word 25
     word 51
     word 20
     word 0
@@ -243,7 +243,7 @@
     byte 6
     word 10
     word 10
-    dword 63866
+    dword 72000
 :hards
 ;-------- hardpoint 0
     word $8
@@ -286,68 +286,68 @@
     byte 1
 ;-------- hardpoint 3
     word $8
-    word 9
-    word -5
-    word 32
+    word 11
+    word 4
+    word 42
     word 0
-    word 182
+    word 0
     word 0
     word 0
 	ptr defaultTypeName3
     byte 0
-    word 500
-    byte 2
+    word 480
+    byte 1
 ;-------- hardpoint 4
-    word $5e4
-    word 14
-    word -11
-    word 15
+    word $5a4
+    word -5
+    word -18
+    word 32
     word 0
     word 0
     word 0
     word 0
 	ptr defaultTypeName4
-    byte 24
-    word 4
+    byte 84
+    word 6
     byte 3
 ;-------- hardpoint 5
-    word $84
-    word 6
-    word -11
-    word 25
+    word $5a4
+    word 14
+    word -9
+    word 37
     word 0
     word 0
     word 0
     word 0
 	ptr defaultTypeName5
-    byte 5
+    byte 22
     word 2
     byte 3
 ;-------- hardpoint 6
-    word $225
-    word 30
-    word -7
-    word -2
+    word $84
+    word 31
+    word -6
+    word 12
     word 0
     word 0
     word 0
     word 0
-    dword 0
-    byte 100
-    word 4
+	ptr defaultTypeName6
+    byte 90
+    word 0
     byte 4
 ;-------- hardpoint 7
     word $225
-    word 34
-    word -7
-    word -2
+    word 47
+    word -5
+    word 1
     word 0
     word 0
     word 0
     word 0
-    dword 0
-    byte 100
-    word 4
+	ptr defaultTypeName7
+    byte 255
+    word 0
     byte 4
 ;-------- hardpoint 8
     word $8
@@ -359,19 +359,6 @@
     word 0
     word 0
 	ptr defaultTypeName8
-    byte 0
-    word 1
-    byte 1
-;-------- hardpoint 9
-    word $8
-    word 0
-    word 0
-    word 0
-    word 0
-    word 0
-    word 0
-    word 0
-	ptr defaultTypeName9
     byte 0
     word 1
     byte 1
@@ -446,11 +433,11 @@
     dword 15000
     word 1380
     dword 0
-    word 0
+    word 1490
     dword 0
-    word 0
-    dword 0
-    word 0
+    word 2085
+    dword 18000
+    word 1725
     dword 0
     word 0
     dword 0
@@ -492,11 +479,11 @@
     dword 32000
     word 1640
     dword 16000
-    word 1550
+    word 1490
     dword 0
-    word 0
-    dword 0
-    word 0
+    word 1950
+    dword 18000
+    word 1564
     dword 0
     word 0
     dword 0
@@ -528,21 +515,21 @@
     dword 29500
     word 600
     dword 44250
-    word 870
-    dword 59000
-    word 1655
-    dword 59000
-    word 1847
+    word 990
+    dword 60000
+    word 1855
+    dword 60000
+    word 2047
     dword 50000
     word 2067
-    dword 34000
+    dword 38000
     word 1873
     dword 17000
-    word 1780
+    word 1530
     dword 0
-    word 0
-    dword 0
-    word 0
+    word 2085
+    dword 18000
+    word 1725
     dword 0
     word 0
     dword 0
@@ -580,15 +567,15 @@
     dword 70000
     word 1794
     dword 70000
-    word 2137
-    dword 62500
-    word 2400
-    dword 50250
-    word 2450
-    dword 36000
-    word 2185
+    word 2237
+    dword 67500
+    word 2370
+    dword 57250
+    word 2410
+    dword 45000
+    word 2085
     dword 18000
-    word 2090
+    word 1725
     dword 0
     word 0
     dword 0
@@ -622,19 +609,19 @@
     dword 39000
     word 621
     dword 52000
-    word 870
-    dword 65000
+    word 970
+    dword 68000
     word 1734
-    dword 65000
-    word 1977
-    dword 58500
-    word 2200
-    dword 48250
-    word 2350
-    dword 36000
-    word 2000
+    dword 68000
+    word 2260
+    dword 64500
+    word 2330
+    dword 55250
+    word 2344
+    dword 45000
+    word 1950
     dword 18000
-    word 1900
+    word 1564
     dword 0
     word 0
     dword 0
@@ -666,21 +653,21 @@
     dword 29500
     word 600
     dword 44250
-    word 870
-    dword 59000
+    word 970
+    dword 61000
     word 1655
-    dword 59000
-    word 1847
-    dword 50000
+    dword 61000
+    word 2007
+    dword 53000
     word 2067
-    dword 34000
-    word 1873
+    dword 39000
+    word 1823
     dword 17000
-    word 1780
+    word 1500
     dword 0
-    word 0
-    dword 0
-    word 0
+    word 2085
+    dword 18000
+    word 1725
     dword 0
     word 0
     dword 0
@@ -722,11 +709,11 @@
     dword 33000
     word 1750
     dword 16500
-    word 1660
+    word 1485
     dword 0
-    word 0
-    dword 0
-    word 0
+    word 1950
+    dword 18000
+    word 1564
     dword 0
     word 0
     dword 0
@@ -768,11 +755,11 @@
     dword 32000
     word 1640
     dword 16000
-    word 1550
+    word 1425
     dword 0
-    word 0
-    dword 0
-    word 0
+    word 1950
+    dword 18000
+    word 1564
     dword 0
     word 0
     dword 0
@@ -814,11 +801,11 @@
     dword 31000
     word 1525
     dword 15500
-    word 1450
+    word 1380
     dword 0
-    word 0
-    dword 0
-    word 0
+    word 1950
+    dword 18000
+    word 1564
     dword 0
     word 0
     dword 0
@@ -858,13 +845,13 @@
     dword 30000
     word 1440
     dword 15000
+    word 1320
+    dword 0
     word 1380
     dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
+    word 1950
+    dword 18000
+    word 1564
     dword 0
     word 0
     dword 0
@@ -1032,13 +1019,13 @@
 ;---------------- END OF PLANE_TYPE ----------------
 
 :ot_names
-	string "F-23A"
-	string "F-23A Gray Ghost"
+	string "YF-23A"
+	string "YF-23A Black Widow II"
 	string "F23.PT"
 :shape
-	string "f22n.SH"
+	string "f23.SH"
 :shadowShape
-	string "f22n_s.SH"
+	string "f22_s.SH"
 :loopSound
 	string "&JET1N.11K"
 :secondSound
@@ -1048,7 +1035,7 @@
 :engineOffSound
 	string "&powerdn.5k"
 :hudName
-	string "gripen.HUD"
+	string "f16c.HUD"
 :ctName
 	string "f.BI"
 :defaultTypeName0
@@ -1056,15 +1043,17 @@
 :defaultTypeName1
 	string "SU37R.SEE"
 :defaultTypeName2
-	string "A6.ECM"
+	string "F14.ECM"
 :defaultTypeName3
 	string "GSH30.JT"
 :defaultTypeName4
 	string "AIM120.JT"
 :defaultTypeName5
 	string "AIM9X.JT"
+:defaultTypeName6
+	string "AIM120.JT"
+:defaultTypeName7
+	string "AIM9X.JT"
 :defaultTypeName8
 	string "EA6R.SEE"
-:defaultTypeName9
-	string "F14.ECM"
 	end

@@ -71,9 +71,9 @@
     word 20
     word 20
     word 1000
-    word 0
-    word 0
-    word 0
+    word 173
+    word 421
+    word -331
     dword 0
 
 
@@ -98,9 +98,9 @@
 :hards
 ;-------- hardpoint 0
     word $a
+    word 342
+    word 176
     word 400
-    word 250
-    word 990
     word 8190
     word 0
     word 9100
@@ -111,9 +111,9 @@
     byte 0
 ;-------- hardpoint 1
     word $a
-    word -400
-    word 250
-    word 990
+    word -247
+    word 176
+    word 600
     word 57330
     word 0
     word 9100
@@ -124,9 +124,9 @@
     byte 0
 ;-------- hardpoint 2
     word $c
-    word 400
-    word 225
-    word 900
+    word 120
+    word 176
+    word 1200
     word 0
     word 16380
     word 0
@@ -137,9 +137,9 @@
     byte 0
 ;-------- hardpoint 3
     word $a
-    word -400
-    word 225
-    word 990
+    word -120
+    word 176
+    word 1200
     word 0
     word 16380
     word 0
@@ -150,9 +150,9 @@
     byte 0
 ;-------- hardpoint 4
     word $c
-    word 50
-    word 400
-    word 550
+    word 11
+    word 176
+    word 911
     word 0
     word 16380
     word 0
@@ -163,9 +163,9 @@
     byte 0
 ;-------- hardpoint 5
     word $a
-    word 400
-    word 250
-    word -990
+    word 342
+    word 176
+    word -1200
     word 24570
     word 0
     word 9100
@@ -176,9 +176,9 @@
     byte 0
 ;-------- hardpoint 6
     word $a
-    word -400
-    word 250
-    word -990
+    word -273
+    word 176
+    word -1260
     word 40950
     word 0
     word 9100
@@ -189,9 +189,9 @@
     byte 0
 ;-------- hardpoint 7
     word $80a
+    word 342
+    word 176
     word 400
-    word 250
-    word 990
     word 8190
     word 0
     word 9100
@@ -202,9 +202,9 @@
     byte 0
 ;-------- hardpoint 8
     word $80a
-    word -400
-    word 250
-    word 990
+    word -247
+    word 176
+    word 600
     word 57330
     word 0
     word 9100
@@ -215,9 +215,9 @@
     byte 0
 ;-------- hardpoint 9
     word $e
-    word 400
-    word 225
-    word -990
+    word 220
+    word 176
+    word -1400
     word 32760
     word 16380
     word 0
@@ -228,9 +228,9 @@
     byte 0
 ;-------- hardpoint 10
     word $a
-    word -400
-    word 225
-    word -990
+    word -160
+    word 176
+    word -1400
     word 32760
     word 16380
     word 0
@@ -241,9 +241,9 @@
     byte 0
 ;-------- hardpoint 11
     word $80a
-    word 400
-    word 250
-    word -1020
+    word 342
+    word 176
+    word -1200
     word 24570
     word 0
     word 9100
@@ -254,9 +254,9 @@
     byte 0
 ;-------- hardpoint 12
     word $80a
-    word -400
-    word 250
-    word -1020
+    word -273
+    word 176
+    word -1260
     word 40950
     word 0
     word 9100

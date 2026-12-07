@@ -71,9 +71,9 @@
     word 20
     word 20
     word 1000
-    word 0
-    word 0
-    word 0
+    word 46
+    word 334
+    word 210
     dword 0
 
 
@@ -99,8 +99,8 @@
 ;-------- hardpoint 0
     word $8
     word 0
-    word 400
-    word 650
+    word 165
+    word 972
     word 0
     word 0
     word 16380
@@ -111,9 +111,9 @@
     byte 0
 ;-------- hardpoint 1
     word $a
-    word -175
-    word 400
-    word -550
+    word 144
+    word 158
+    word -984
     word 40950
     word 0
     word 16380
@@ -124,9 +124,9 @@
     byte 0
 ;-------- hardpoint 2
     word $a
-    word 200
-    word 450
-    word 0
+    word 112
+    word 212
+    word -512
     word 16380
     word 0
     word 15470
@@ -137,9 +137,9 @@
     byte 0
 ;-------- hardpoint 3
     word $a
-    word -175
-    word 300
-    word 0
+    word -176
+    word 150
+    word -200
     word 49140
     word 0
     word 15470
@@ -150,9 +150,9 @@
     byte 0
 ;-------- hardpoint 4
     word $a
-    word 175
-    word 450
+    word 176
     word 150
+    word 520
     word 16380
     word 0
     word 15470
@@ -192,7 +192,7 @@
 	string "Invincible Class CVSA"
 	string "INVN.NT"
 :shape
-	string "invn.SH"
+	string "invinc.SH"
 :loopSound
 	string "&SHIP2.5K"
 :secondSound
@@ -204,11 +204,11 @@
 :defaultTypeName2
 	string "GAU8.JT"
 :defaultTypeName3
-	string "DEFA.JT"
+	string "20MM_4.JT"
 :defaultTypeName4
-	string "DEFA.JT"
+	string "20MM_4.JT"
 :defaultTypeName5
-	string "VIS360.SEE"
+	string "VIS360OL.SEE"
 :defaultTypeName6
 	string "E2R.SEE"
 	end

@@ -300,8 +300,8 @@
 ;-------- hardpoint 4
     word $1785
     word 0
-    word -14
-    word 6
+    word -10
+    word 7
     word 0
     word 0
     word 0
@@ -312,9 +312,9 @@
     byte 0
 ;-------- hardpoint 5
     word $785
-    word 22
-    word -14
-    word 3
+    word 31
+    word -9
+    word 11
     word 0
     word 0
     word 0
@@ -325,9 +325,9 @@
     byte 4
 ;-------- hardpoint 6
     word $585
-    word 32
-    word -14
-    word 0
+    word 20
+    word -9
+    word 14
     word 0
     word 0
     word 0
@@ -338,9 +338,9 @@
     byte 4
 ;-------- hardpoint 7
     word $85
-    word 43
-    word -3
-    word -3
+    word 44
+    word -4
+    word 5
     word 0
     word 0
     word 0
