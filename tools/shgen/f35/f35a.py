@@ -1224,6 +1224,8 @@ def tree_faces(d):
     import f35_order as FO
     pe, secs, code, c = code_of(d)
     root = 0xCDB; ab = root + 4 + struct.unpack_from('<h', c, root + 2)[0]
+    if c[ab] == 0xF0:                  # F35B_6: PRE F0 (flame chain from this aircraft's angle) before node N
+        import f35_bay_ab as BA_; ab = BA_.AT['node']
     faces = FO.collect(c, ab + 20)[0]
     return [H for G in map(face_hook, faces) if G is not None for H in (G if isinstance(G, list) else [G])]
 

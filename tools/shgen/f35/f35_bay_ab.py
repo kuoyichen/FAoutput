@@ -138,6 +138,13 @@ def add_ab(d, pb, slots):
     rA = root + 8 + struct.unpack_from('<h', c, root + 6)[0]; rB = root + 10 + struct.unpack_from('<h', c, root + 8)[0]
     A = FG.Asm(tail)
     A.label('TOP')
+    if CHAIN:
+        # F35B_6 (Kuoyi, several F35Bs + the per-aircraft _PLvtAngle FA.EXE fix: "the flame does not turn down and
+        # I can steer the next F-35's flame"): the chain pitches and node N's plane live in the SHARED SH bytes and
+        # were written only by the nozzle F0 inside MODEL, i.e. after N had chosen the order and, when the flame is
+        # drawn first, after the flame too -> the flame used the aircraft drawn before. PRE writes them from this
+        # aircraft's _PLvtAngle before N (same maths as f35_noz._x86; its own copy of the per-degree table).
+        A.label('PRE'); A.f(0, lambda L: b'')
     # eye behind the nozzle (fwd <= NOZ): model then flame, else flame then model
     FG.NODE(A, 'N', (0, 0, -16384), (0, 0, -NOZ), 'MODEL', 'FLAMEF0')
     A.label('MODEL')
@@ -165,6 +172,9 @@ def add_ab(d, pb, slots):
     A.b(b'\x1e' if CHAIN else b'\x00\x00')
     A.label('NOFLAME'); A.b(b'\x00\x00')
     A.label('TBL'); A.b(bytes(32 * 16))
+    if CHAIN:
+        import f35_noz as NZ
+        A.label('VTBL'); A.b(NZ.flame_table(FUP, NOZ))
     A.build()
 
     def f0(L, nxt):
@@ -223,10 +233,60 @@ def add_ab(d, pb, slots):
         """
         return b'\xf0\x00' + ks_asm(src, code['va'] + L['FLAMEF0'] + 2)
     f0b = fit_f0(A, 'FLAMEF0', f0)
+    pre_b = b''
+    if CHAIN:
+        tvt = T['_PLvtAngle'] + code['va']
+        mx = int(NZ.MAX_DEG * 65536 / 360)
+
+        def pre(L, nxt):
+            Lpos = L['PRE'] + nxt
+            k4 = "\n".join(f"mov word ptr [ebx + {L[f'K{k}'] + 10 - Lpos}], ax" for k in range(len(CHAIN)))
+            src = f"""
+                pushfd
+                pushad
+                call next
+            next:
+                pop ebx
+                movsx eax, word ptr [{tvt:#x}]
+                test eax, eax
+                jge p1
+                neg eax
+            p1:
+                cmp eax, {mx}
+                jle p2
+                mov eax, {mx}
+            p2:
+                mov edx, eax
+                imul edx, edx, 360
+                add edx, 32768
+                shr edx, 16
+                lea esi, [ebx + edx * 8 + {L['VTBL'] - Lpos}]
+                mov ecx, dword ptr [esi]
+                mov dword ptr [ebx + {L['N'] + 6 - Lpos}], ecx
+                mov ecx, dword ptr [esi + 4]
+                mov dword ptr [ebx + {L['N'] + 10 - Lpos}], ecx
+                cdq
+                mov ecx, {NZ.NSEG}
+                idiv ecx
+                {k4}
+                popad
+                popfd
+                push {code['va'] + L['N']:#x}
+                push {tk:#x}
+                ret
+            """
+            return b'\xf0\x00' + ks_asm(src, code['va'] + L['PRE'] + 2)
+        pre_b = fit_f0(A, 'PRE', pre)
+        f0b = fit_f0(A, 'FLAMEF0', f0)
+        pre_b = fit_f0(A, 'PRE', pre)
+        assert fit_f0(A, 'FLAMEF0', f0) == f0b
     blk = A.build()
     assert abs(A.lab['MODEL'] - rA) < 32000 and abs(A.lab['MODEL'] - rB) < 32000
     o = A.lab['FLAMEF0'] - tail
     relocs = [o + s for s in abs_sites(f0b, [tab, tk, code['va'] + A.lab['START' if CHAIN else 'FLAME'], code['va'] + A.lab['NOFLAME']])]
+    if CHAIN:
+        o2 = A.lab['PRE'] - tail
+        relocs += [o2 + s for s in abs_sites(pre_b, [tvt, tk, code['va'] + A.lab['N']])]
     AT['node'] = A.lab['N']
     if CHAIN: AT['chain'] = [A.lab[f'K{k}'] for k in range(len(CHAIN))]
     # root hook: 12 call block + 38 jump past the old tree (13 bytes of 6C + 38)
@@ -234,7 +294,7 @@ def add_ab(d, pb, slots):
     hook = struct.pack('<BBh', 0x12, 0, tail - (root + 4)) + b'\x38' + struct.pack('<h', after - (root + 7))
     c[root:root + 13] = hook + b'\x1e' * (13 - len(hook))
     out = insert_blocks(d, pe, secs, code, c, tail, blk, extra_relocs=relocs)
-    fix_thunk_pushes(out, tail, relocs, len(blk), [tk, tab])
+    fix_thunk_pushes(out, tail, relocs, len(blk), [tk, tab] + ([tvt] if CHAIN else []))
     print(f'afterburner: {len(blk)} bytes')
     return out
 
