@@ -45,10 +45,15 @@ AUX_OUT = [(-3, 20, 4), (1, 20, 5), (5, 20, 4), (4, 9, 3), (1, 9, 4), (-3, 9, 3)
 FLOOR_UP, AUX_FLOOR_UP = -2, 0
 HINGE = (1, 25, 5)                           # door pivot (x, fwd, up): top of the rear edge
 AUX_HINGE = {'L': (-3, 15, 3), 'R': (5, 15, 3)}
-FAN_C, FAN_R, FAN_N = (1, 35, -2), 6.75, 16  # F35B_3: radius 4.5 -> 6.75 (1.5 x), on the floor (drawn after it)
+FAN_C, FAN_R, FAN_N = (1, 35, -2), 6.75, 12  # F35B_3: radius 4.5 -> 6.75 (1.5 x), on the floor (drawn after it)
 DOOR_MAX, AUX_MAX = 45, 60                   # deg
 DOOR_K, AUX_K = 3, 4                         # x VEC
 FWD_SPLIT = 22                               # F35B_3: plane between the aux doors (fwd <= 20) and the big door (>= 25)
+# F35B_3b (Kuoyi: "no white on the door's inside"; "grey part-circles over the turning fan"): lit (0x20) flat faces
+# are shaded along the grey ramp, so the white inner side drew mid grey -> unlit 0x641; FA's face reader keeps the
+# corner indices at 0x51D034 and the UVs from 0x51D052 = room for 15 corners: the 16-gon fan overwrote its own UVs
+# -> back to 12 corners
+DOORIN_FL = 0x641
 FAN_REV_S = 1.5                              # turns per second
 WALL, FLOOR, DOORIN, AUXIN = 157, 159, 144, 151   # F35B_3: big door inner side white (144, lit grey ramp top)
 FAN_SRC = (156, 65, 198, 99)                 # _A10.PIC fan: u0, v0, u1, v1 (inclusive)
@@ -82,7 +87,7 @@ class Part:
         for q in P:
             if q not in s.pts: s.pts.append(q)
         s.faces.append((P, col, fl, unit(out), uv))
-    def raw(s, F, flip=False, col=None):
+    def raw(s, F, flip=False, col=None, fl=0x661):
         """a tree face as is (its flags, colour, normal, UVs) or its back side in flat colour col"""
         P = [tuple(q) for q in F['P']]
         n = np.array([F['nrm'][0], F['nrm'][2], F['nrm'][1]], float)         # (x, up, fwd) -> (x, fwd, up)
@@ -91,7 +96,7 @@ class Part:
                 if q not in s.pts: s.pts.append(q)
             s.faces.append((P, F['col'], F['fl'], unit(n), list(F['uv']) if F.get('uv') else None, F['nrm']))
         else:
-            s.add(P, col, 0x661, -n)
+            s.add(P, col, fl, -n)
     def bytes(s, hdr=b'', split=None):
         """split = k: (load + first k faces, the other faces) instead of one string"""
         piv = s.piv
@@ -222,7 +227,7 @@ def parts(got, tex_at):
     # F35B_2: open = outer + grey inner side; closed = outer only (the inner side drew through the fuselage)
     door, door0 = Part(SLOT, HINGE), Part(SLOT, HINGE)
     DF = list(got['D']) + [v[0] for v in got['cut'].values()]
-    for F in DF: door.raw(F, flip=True, col=DOORIN)            # inner side first: the door is a convex shell
+    for F in DF: door.raw(F, flip=True, col=DOORIN, fl=DOORIN_FL)            # inner side first: the door is a convex shell
     for F in DF: door.raw(F); door0.raw(F)
     aux, aux0 = {}, {}
     for sd in 'LR':
