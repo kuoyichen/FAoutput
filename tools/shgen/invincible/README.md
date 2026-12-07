@@ -58,3 +58,10 @@ python3 kuzn_preview.py KUZN.SH _KUZN.PIC preview.png
 python3 kuzn_overlay.py KUZN.SH ../../../SH/KUZN.SH drawing.png overlay.png   # old SH drawn with tools/sh_flow.js
 ```
 The stock KUZN_A.SH wreck is kept.
+
+## Ship view position (nt_eye.py, 2026-12-07)
+FA's cockpit/rear views (camera modes 0/1/2) put the eye at the viewed object's typedef words +0x9C/+0x9E/+0xA0
+(x starboard+, up, fwd; SH F2/world units = vu*4), the same field as a PT's cockpit eye. Every stock NT has 0,0,0
+(inside the hull). The *_nt.py scripts now set it just above the top of each island so the forward and rear views
+are clear: ELIZ (268,508,552) on the S1850M, KUZN (270,604,-268) on the main tower mast, KAGA (170,460,-12)
+on the main mast, INVN (104,488,236) on the foremast. Files ELIZ_2/KUZN_2/KAGA_2.NT, INVN_5.NT.

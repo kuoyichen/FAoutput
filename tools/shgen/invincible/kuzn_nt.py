@@ -28,5 +28,8 @@ for k in range(14):
     for j, v in enumerate(POS[k]): ln[2 + j] = '    word %d' % v
     blocks[k + 1] = '\r\n'.join(ln)
 t = ';-------- hardpoint '.join(blocks)
+# 視角（Kuoyi 2026-12-07：移到艦橋上，往前、往後看都不被擋）：主塔桅頂上 (x 67.5, f -67, z ZD+108 vu)
+sys.path.insert(0, __import__('os').path.dirname(__file__)); from nt_eye import set_eye
+t = set_eye(t, 270, 604, -268)
 open(sys.argv[2], 'wb').write(t.encode('latin-1'))
 for k, p in enumerate(POS): print(k, p)

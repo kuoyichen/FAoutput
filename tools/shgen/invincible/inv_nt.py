@@ -24,4 +24,7 @@ def fix(m):
     for i, v in zip(idx[1:4], (x, up, fw)): parts[i] = '    word %d' % v
     return m.group(0)[:m.start(2) - m.start(0)] + '\r\n'.join(parts)
 t = re.sub(r';-------- hardpoint (\d+)(.*?)(?=;-------- hardpoint|:ot_names)', fix, t, flags=re.S)
+# 視角（Kuoyi 2026-12-07：移到艦橋上，往前、往後看都不被擋）：前桅頂上 (x 26, f 59, z 117+DZ vu)
+sys.path.insert(0, __import__('os').path.dirname(__file__)); from nt_eye import set_eye
+t = set_eye(t, 104, 488, 236)
 open(sys.argv[2], 'wb').write(t.encode('latin-1'))

@@ -29,4 +29,7 @@ t = re.sub(r':defaultTypeName0\r\n.*?(?=\tend)', lambda m: names, t, flags=re.S)
 t = t.replace('string "Queen Elizabeth"', 'string "Kaga"').replace('string "Queen Elizabeth Class CVF"', 'string "Izumo Class DDH-184 Kaga"')
 t = t.replace('string "ELIZ.NT"', 'string "KAGA.NT"').replace('string "cdeg.SH"', 'string "kaga.SH"')
 assert 'kaga.SH' in t and 'KAGA.NT' in t and t.count('ptr defaultTypeName') == len(HP)
+# 視角（Kuoyi 2026-12-07：移到艦橋上，往前、往後看都不被擋）：主桅頂上 (x 42.5, f -3, z ZD+75 vu)
+sys.path.insert(0, __import__('os').path.dirname(__file__)); from nt_eye import set_eye
+t = set_eye(t, 170, 460, -12)
 open(sys.argv[2], 'wb').write(t.encode('latin-1'))
