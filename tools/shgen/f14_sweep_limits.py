@@ -6,13 +6,16 @@
               改成 hdg = s * MAXHDG >> 15（s 滿時 = 舊停機的 55*182，即 75°）
   * 停機目標：mov ecx, 55*182 -> 60*182（80°）
 機翼 C4 的軸心座標、面、頂點都不動。
-用法：python3 f14_sweep_limits.py 輸入.SH 輸出.SH
+用法：python3 f14_sweep_limits.py 輸入.SH 輸出.SH（環境變數 F14_MAX_DEG / F14_PARK_DEG，預設 57 / 62）
 """
-import struct, sys
+import os, struct, sys
 
-OLD_PARK = 55 * 182
-MAXHDG = OLD_PARK            # 飛行最大 = 舊停機
-NEW_PARK = 60 * 182          # 停機 = 再 +5°
+OLD_PARK = 55 * 182          # f14_park_sweep.py 放的停機值
+# F14_1：飛行最大 75°（MAX_DEG 55 + 20）、停機 80°；F14_2（Kuoyi 2026-12-07）：兩者再 +2° -> 77° / 82°
+MAX_DEG = float(os.environ.get('F14_MAX_DEG', 57))     # 不含機翼本身的 20°
+PARK_DEG = float(os.environ.get('F14_PARK_DEG', 62))
+MAXHDG = round(MAX_DEG * 182)
+NEW_PARK = round(PARK_DEG * 182)
 OLD_CALC = bytes.fromhex('89e8c1f802c1fd0601c5')          # mov eax,ebp; sar eax,2; sar ebp,6; add ebp,eax
 NEW_CALC = b'\x69\xed' + struct.pack('<i', MAXHDG) + bytes.fromhex('c1fd0f') + b'\x90'   # imul ebp,ebp,MAXHDG; sar ebp,15; nop
 assert len(NEW_CALC) == len(OLD_CALC)
