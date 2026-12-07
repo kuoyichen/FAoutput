@@ -4,8 +4,10 @@
 import sys, re
 t = open(sys.argv[1], 'rb').read().decode('latin-1')
 t = t.replace('string "invn.SH"', 'string "invinc.SH"')
+t = t.replace('string "DEFA.JT"', 'string "20MM_4.JT"')        # 20 mm GAM-BO1 Oerlikon（FA 用 Colt Mk 12 20mm 代替，同 SHEFFIEL.NT）
+t = t.replace('string "VIS360.SEE"', 'string "VIS360OL.SEE"')  # 同其他英國艦
 # hardpoint 0..4 的 x/up/fwd（第 2..4 個 word）
-POS = {0: (0, 165, 972),        # 守門員：艏樓
+POS = {0: (0, 165, 972),        # 守門員（GAU-8 = Goalkeeper 的砲）：艏樓
        1: (144, 158, -984),     # 守門員：艉部右舷
        2: (112, 212, -512),     # 守門員：艦島後端
        3: (-176, 150, -200),    # 20 mm：左舷舷側

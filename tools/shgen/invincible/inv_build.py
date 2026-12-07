@@ -257,12 +257,22 @@ def ciws(detail):
         if detail >= 2: E.barrel(np.array([x, f + 1.4, z + 3.4]), np.array([0, 0.97, 0.24]), 4.0, 0.8)
 
 
+# 20 mm GAM-BO1（Oerlikon）：左舷中段、右舷艦島前，甲板邊外的小平台（NT 掛點 3/4）
+GUN20 = [(-1, -50), (1, 130)]
+def gun20(detail):
+    for s, f in GUN20:
+        x0 = s * XS
+        box(min(x0, x0 + s * 4), max(x0, x0 + s * 4), f - 3, f + 3, ZG - 1, ZD, GREY, cols={'b': 0x9a})
+        xc = x0 + s * 2
+        box(xc - 0.8, xc + 0.8, f - 0.8, f + 0.8, ZD, ZD + 2.5, DARK, skip=('b',))
+        E.barrel(np.array([xc, f + 0.5, ZD + 2.2]), np.array([0, 0.94, 0.34]), 3.5, 0.5)
+
 def build(detail):
     E.reset()
     hull(detail); flight_deck(detail)
     if detail >= 2: island(2)
     else: island_low(detail)
-    if detail >= 2: ciws(detail)
+    if detail >= 2: ciws(detail); gun20(detail)
     return list(E.V), list(E.FACES)
 E.build = build
 
