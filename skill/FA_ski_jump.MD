@@ -1,0 +1,49 @@
+# FA.EXE and a carrier ski-jump ramp (HMS Invincible build, 2026-12-07)
+
+Static analysis of FA.EXE (base 0x400000). Read-only, no patch.
+Question from Kuoyi: can the ship SH show Invincible's bow ski jump, and will a Harrier / F-35B
+rolling over it really be thrown upward?
+
+## Short answer
+
+- The ramp can be drawn in the SH (any sloped faces).
+- The landing surface can follow it: a staircase of SH F2 `0x10` boxes, each a little higher, lifts an
+  aircraft rolling over it (its height follows the box tops).
+- But FA does NOT pitch the aircraft up and gives it no upward speed there: the slope FA uses on the
+  ground comes from the *hit object's attitude* (a ship is always level), not from the box. So the
+  aircraft leaves the lip level, only ~3 m higher than the deck. A real ski-jump kick would need an
+  EXE patch (not done; ask Kuoyi first) or an experimental SH-x86 write from the ship's draw code.
+
+## How the ground is found
+
+- `0x4ABAB0(idx, obj, pos, slopeOut, kindOut, flags)` returns the surface height under `pos` minus
+  the object's SH bbox ymin (rest height); optional slope (heading/pitch/roll words) via `0x42BD30`.
+- Downward sweep `0x42B800`: terrain hit -> record `0x537230` + slope `0x537218` (terrain triangle
+  slope); object hit (`0x42CFF7` -> `0x42DE60`) -> record `0x537240`, slope copied from **`[hitObj+0x1D]`
+  = the hit object's heading/pitch/roll** into `0x536AF8`. Nearest hit wins (`0x42DF23`), so
+  overlapping boxes are fine: the highest top under the aircraft is used.
+- Per-object cache written at `0x42BC16`: `+0x2F` surface height, `+0x2B/+0x2D` slope, `+0x33` kind.
+
+## What the on-ground code does with it (`0x477240`, own aircraft)
+
+- `0x47AF20`: on-ground byte `0x54B728` (= `0x411910`), surface `0x54B6DC`, slope along heading
+  `0x54B6EA` -> angle `0x54B6A0`, cross slope `0x54B6EC`.
+- If the surface moved less than 25 ft between frames (`cmp 0x1900`), y snaps to the new surface
+  (`0x47728D`); always `y >= surface` while on the ground (`0x4773B8`).
+- Flight-path angle `0x50D013` is clamped/pulled toward the slope angle (`0x4773E0`, `0x477474`,
+  90 deg/s when below it); roll `0x50D00F` toward the cross slope (`0x477493`).
+- With a level ship the slope angle is 0, so the aircraft only climbs the steps; gamma stays 0.
+
+## Carrier typedef flags that matter here (NT 5th line, see fa-carrier-autoland)
+
+Take-off mode chooser `0x4BAA27` (carrier struct bytes from the NT flags):
+`+0xE9` (0x40000) catapult -> state 7; VTOL aircraft (typedef+0xBA bit 0x20) with `+0xEB`
+(0x100000, INVN.NT/`$108331`) -> 0xD vertical take-off; `+0xEC` (0x200000, KUZN.NT `$288331`) ->
+0x11 free deck run (Kuznetsov's flat "ski-jump" take-off, no ramp boxes in stock KUZN.SH); none -> -1.
+
+## Ramp in INVINC.SH (tools/shgen/invincible)
+
+- Port-side bow ramp (as in the 3-view and photos), f 120..197 vu, x -42.7..-8 vu, height
+  `32 + 8.4 t^2` vu (lip 3.4 m, ~12 deg), 8 sloped textured faces.
+- F2: 12 `0x10` boxes x -171..-32, tops 149..179 (deck 148), each step < 0.6 m, far below the
+  aircraft rest height (F-14 2.2 m), so the step sides are never hit while rolling.
