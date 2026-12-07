@@ -302,7 +302,7 @@ def f2_table(allv):
     Bx = lambda i, *b: R.append(struct.pack('<BB6h', 0x80, i, *b))
     XR = int(-26 * 4)                                  # 跑道中心線
     Pt(0x13, XR - 4, XR + 4, DT, DT + 58, -704, -696)  # 垂直降落/懸停點：跑道後段
-    Pt(0x11, XR - 2, XR + 2, DT, DT, 28, 36)          # 起飛點（ELIZ_4）：到唇口的滑跑距離 = INVINC（1388 單位），出唇口速度同 INVINC
+    Pt(0x11, XR - 2, XR + 2, DT, DT, -1004, -996)      # 起飛點：跑道後段（ELIZ_4 的 f 32 沒解決墜毀，改回）
     Pt(0x23, XR, XR, DT, DT, 2400, 2400)               # 起飛方向點（艦艏前方）
     Pt(0x17, 0, 0, 0, 0, 0, 0); Pt(0x18, 0, 0, 0, 0, 0, 0)
     for i, f in zip(range(0x19, 0x1e), (-560, -680, -800, -920, -1040)): Pt(i, 292, 300, DT, DT + 12, f, f + 8)
@@ -317,10 +317,16 @@ def f2_table(allv):
         a = R_F0 + (R_F1 - R_F0) * math.sqrt(k / NSTEP); b = R_F0 + (R_F1 - R_F0) * math.sqrt((k + 1) / NSTEP)
         top = DT + max(1, int(round(RH4 * (k + 0.5) / NSTEP)))
         Bx(0x10, -W4, W4, 0, top, int(round(a * 4)), int(round(b * 4)))
+    if EXP.get('foc'):                                                  # 試驗：艏前方像 INVINC 艏樓的低一點的 0x10 盒（隱形）
+        Bx(0x10, -150, 150, 0, DT - 4, F_FWD * 4, F_FWD * 4 + EXP['foc'])
+    fb += EXP.get('bbox', 0)                                             # 試驗：碰撞外框往前延伸
+    rad += EXP.get('bbox', 0)
     hdr = struct.pack('<I6h', rad * 256, -xs, xs, 0, zt, fa, fb)
     return hdr + b''.join(R)
 
 
+EXP = dict(a.split('=') for a in os.environ.get('ELIZ_EXP', '').split(',') if a)
+EXP = {k: int(v) for k, v in EXP.items()}
 SKI = dict(deck_h=DT, kmax=int(RH4) + 1, H=RH4, L=(R_F1 - R_F0) * 4, sh=1, rng=0x60000)
 
 def main(src, dst):
@@ -331,6 +337,7 @@ def main(src, dst):
     R0, R1 = E.R0, E.R1
     assert c[R0] == 0x82 and c[R1:R1 + 2] == b'\x00\x00' and c[R1 + 2:R1 + 5] == b'\x01\x02\x03'
     f0, _, _ = inv_skijump.f0_block(R0, 0x1000, 0, **SKI)
+    if EXP.get('nokick'): f0 = b''
     hi, _ = E.lod_blob(2, R0 + len(f0)); allv = list(E.V)
     hi = f0 + hi
     p_end_hi = R0 + len(hi)
@@ -352,12 +359,14 @@ def main(src, dst):
         pe, opt, secs = E.pe_sections(d)
         code = next(s for s in secs if s['name'] == 'CODE')
         c = bytes(d[code['ro']:code['ro'] + code['vs']])          # grow_vas 之後重讀（匯入 thunk）
-    th_iat = IB.import_va(d, b'do_start_interp')
-    th = next(i for i in range(len(c) - 5) if c[i:i + 2] == b'\xff\x25' and struct.unpack_from('<I', c, i + 2)[0] == th_iat)
-    th += delta if th >= R1 else 0
-    f0b, f0_rel, nxt = inv_skijump.f0_block(R0, code['va'], code['va'] + th, **SKI)
-    assert len(f0b) == len(f0) and nxt == R0 + len(f0)
-    region = f0b + region[len(f0b):]
+    f0_rel = []
+    if f0:
+        th_iat = IB.import_va(d, b'do_start_interp')
+        th = next(i for i in range(len(c) - 5) if c[i:i + 2] == b'\xff\x25' and struct.unpack_from('<I', c, i + 2)[0] == th_iat)
+        th += delta if th >= R1 else 0
+        f0b, f0_rel, nxt = inv_skijump.f0_block(R0, code['va'], code['va'] + th, **SKI)
+        assert len(f0b) == len(f0) and nxt == R0 + len(f0)
+        region = f0b + region[len(f0b):]
     nc = bytearray(c[:R0] + region + c[R1:])
     def setrel(at, target, end): struct.pack_into('<h', nc, at, target - end)
     setrel(0x10, p_f2, 0x12); setrel(0x39, p_low, 0x3b); setrel(0x41, p_mid, 0x43)
@@ -373,7 +382,7 @@ def main(src, dst):
     struct.pack_into('<3h', nc, 0x1f, int(cen[0]), int(cen[1]), int(cen[2]))
     struct.pack_into('<3h', nc, 0x2b, hx, hz, hf)
     out = E.replace_code(d, bytes(nc), R0, R1, delta)
-    out = IB.add_relocs(out, f0_rel); print('滑跳甲板 F0', len(f0), 'B, reloc', [hex(x) for x in f0_rel])
+    if f0_rel: out = IB.add_relocs(out, f0_rel); print('滑跳甲板 F0', len(f0), 'B, reloc', [hex(x) for x in f0_rel])
     if len(out) >= 65536: sys.exit('SH 超過 64KB')
     open(dst, 'wb').write(out)
     print(f'{dst}: {len(out)} B；半徑 {rad}，中心 {cen.astype(int)}，半寬 {hx},{hz},{hf}')
