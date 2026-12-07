@@ -55,6 +55,7 @@ legend{color:#ff8f70;font-weight:700;padding:0 6px}
 .rawcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
 dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;max-width:440px}
 dialog::backdrop{background:rgba(0,0,0,.55)}
+#pageDrop{position:fixed;inset:10px;display:none;place-items:center;background:#0b0f13d9;border:2px dashed var(--accent);border-radius:10px;color:var(--accent);font-weight:700;font-size:20px;z-index:50;text-align:center;padding:20px;pointer-events:none}
 @media (max-width:1000px){ #wrap{grid-template-columns:1fr} #side{order:-1} #pv{position:static} #cv{height:240px} }
 @media (max-width:600px){ header,#wrap,#title{padding-left:10px;padding-right:10px} }
 /* hardpoints */
@@ -86,7 +87,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
   <h1>NT Editor</h1>
   <select id="ntList" title="NT vehicle files in the FAoutput repository"><option value="">NT file…</option></select>
-  <label class="btn" title="Open a .NT file from your disk">📂 Open .NT<input type="file" id="ntFile" accept=".nt,.NT" hidden></label>
+  <label class="btn" title="Open a .NT file from your disk (also its .SH / .PIC; or drop them anywhere on the page)">📂 Open .NT<input type="file" id="ntFile" accept=".nt,.NT" hidden></label>
   <button id="saveBtn" disabled title="Download the edited .NT file">⬇ Save .NT</button>
   <button id="ghBtn" disabled title="Write this NT file to NT/ on GitHub (admin key required)">☁ Commit to GitHub</button>
   <a href="pt_editor.html" style="color:var(--muted)" title="Aircraft editor">PT Editor</a>
@@ -94,6 +95,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <span id="langSlot"></span>
   <span id="msg"></span>
 </header>
+<div id="pageDrop"><span data-lang="en">Drop .NT, .SH and .PIC files anywhere</span><span data-lang="zh">把 .NT、.SH、.PIC 檔拖到頁面任何地方</span></div>
 <div id="title"></div>
 <div id="wrap">
   <div style="min-width:0">
@@ -106,6 +108,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <section class="panel" id="p-sound"></section>
       <section class="panel" id="p-ai"></section>
       <section class="panel" id="p-eye"></section>
+      <section class="panel" id="p-eyepano"></section>
       <section class="panel" id="p-raw"></section>
     </main>
   </div>
@@ -141,7 +144,11 @@ const P = PTCore, N = NTCore;
 const REMOTE = "https://raw.githubusercontent.com/kuoyichen/faoutput/main/";
 const GH_API = "https://api.github.com/repos/kuoyichen/FAoutput/contents/NT";
 const VERCEL = "https://fashion-hawke.vercel.app";
+// Local .NT / .SH / .PIC files dropped on the page (or picked): .SH / .PIC win over the repo copies with the same name; nothing is uploaded.
+// localSh = a dropped SH shown for this NT even when its name is not the NT's shape; localPic = last dropped PIC (used when the SH's own PIC is not there)
+const localFiles = new Map(); let localSh = null, localPic = null;
 async function fetchAny(paths){
+  for (const p of paths){ const k = p.toUpperCase(); if (localFiles.has(k)) return localFiles.get(k); }
   const urls = [];
   for (const p of paths){ if (/^https?:$/.test(location.protocol)) urls.push(new URL("../" + p, location.href).href); }
   for (const p of paths) urls.push(REMOTE + p);
@@ -181,7 +188,7 @@ function bindPanel(el){
 
 // ---------- tabs (the original editor's toolbar dialogs, in its order) ----------
 const TABS = [["vehicle", "Vehicle", "車輛"], ["class", "Object Class", "物件類別"], ["damage", "Damage Info", "損傷資訊"], ["hards", "Hardpoints", "掛點"],
-  ["sound", "Vehicle Sound", "車輛聲音"], ["ai", "Flags & AI", "旗標與 AI"], ["eye", "Viewpoint", "視點"], ["raw", "All values", "全部數值"]];
+  ["sound", "Vehicle Sound", "車輛聲音"], ["ai", "Flags & AI", "旗標與 AI"], ["eye", "Viewpoint", "視點"], ["eyepano", "Viewpoint panorama", "視點全景"], ["raw", "All values", "全部數值"]];
 let curTab = "vehicle"; try { curTab = localStorage.getItem("nt_tab") || "vehicle"; } catch(e){}
 if (!TABS.some(t => t[0] === curTab)) curTab = "vehicle";
 function renderTabs(){
@@ -193,8 +200,9 @@ function renderTabs(){
 const eyeView = FAEye.mount($("p-eye"), { kind: "NT", pal: () => PAL,
   get: () => nt ? [60, 61, 62].map(k => (P.get(nt, "OBJ", k) << 16) >> 16) : [0, 0, 0],
   set: v => { if (!nt) return; let ch = false; v.forEach((x, i) => { if (((P.get(nt, "OBJ", 60 + i) << 16) >> 16) !== x){ P.set(nt, "OBJ", 60 + i, x); ch = true; } }); if (ch) touch(); } });
+const eyePano = FAEye.mountPano($("p-eyepano"));
 function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab));
-  if (curTab === "eye") eyeView.redraw();
+  if (curTab === "eye") eyeView.redraw(); if (curTab === "eyepano") eyePano.redraw();
   if (!nt) return; if (curTab === "raw") renderRaw(); else if (curTab === "hards") renderHards(); else bindPanel($("p-" + curTab)); }
 
 const CLASS_ZH = { 0x8000: "戰鬥機", 0x4000: "轟炸機／其他飛機", 0x2000: "船艦", 0x1000: "地對空飛彈（SAM）", 0x800: "防空砲（AAA）", 0x200: "無裝甲車輛", 0x400: "裝甲車輛", 0x100: "建築", 0x80: "飛彈", 0x40: "其他" };
@@ -321,12 +329,12 @@ const cv = $("cv"), cx = cv.getContext("2d");
 const view = { yaw: 2.2, pitch: 0.35, zoom: 1 };
 let model = null, PAL = PAL_GRAY;
 async function loadPreview(){
-  const name = (nt ? P.ptrStr(nt, "OBJ", 6) : "").toUpperCase().replace(/\.SH$/, "");
+  const name = localSh || (nt ? P.ptrStr(nt, "OBJ", 6) : "").toUpperCase().replace(/\.SH$/, "");
   model = null; $("pvInfo").textContent = name ? L("Loading ", "載入 ") + name + ".SH…" : L("No 3D shape.", "沒有 3D 模型。"); draw();
   if (!name) return;
   const u8 = await fetchAny(["SH/" + name + ".SH"]);
   if (!u8){ $("pvInfo").textContent = L("Cannot find ", "找不到 ") + name + ".SH"; eyeView.setModel(null); return; }
-  { let pic = null; try { const M0 = SHCore.parseModel(u8), pn = (M0.texNames[0] || "_" + name + ".PIC").toUpperCase(), pu8 = await fetchAny(["PIC/" + pn]); if (pu8) pic = SHCore.parsePIC(pu8); } catch(e){}
+  { let pic = null; try { const M0 = SHCore.parseModel(u8), pn = (M0.texNames[0] || "_" + name + ".PIC").toUpperCase(), pu8 = await fetchAny(["PIC/" + pn]) || (localFiles.has("SH/" + name + ".SH") && localPic ? localFiles.get(localPic) : null); if (pu8) pic = SHCore.parsePIC(pu8); } catch(e){}
     eyeView.setModel(u8, pic, name + ".SH"); }
   let m = null; PARSE_NO_STORES = true; try { m = parseSH(u8); } catch(e){} finally { PARSE_NO_STORES = false; }
   if (!m){ $("pvInfo").textContent = L("Cannot read ", "無法解析 ") + name + ".SH"; return; }
@@ -410,10 +418,38 @@ async function openRepoNT(name){
   await openNT(name, bytesToStr(u8));
 }
 $("ntList").onchange = () => $("ntList").value && openRepoNT($("ntList").value);
-$("ntFile").onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = "";
+$("ntFile").onchange = async e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length > 1 || (fs[0] && !/\.NT$/i.test(fs[0].name))) return openLocal(fs); const f = fs[0]; if (!f) return;
   if (dirty && !confirm(L("Discard the changes to " + ntName + "?", "放棄對 " + ntName + " 的修改？"))) return;
   if (![...$("ntList").options].some(o => o.value === f.name.toUpperCase())) $("ntList").add(new Option(f.name.toUpperCase() + " " + L("(local)", "（本機）"), f.name.toUpperCase()));
   await openNT(f.name, bytesToStr(new Uint8Array(await f.arrayBuffer()))); };
+async function openLocal(files){
+  const nts = files.filter(f => /\.NT$/i.test(f.name)), shs = files.filter(f => /\.SH$/i.test(f.name)), pics = files.filter(f => /\.PIC$/i.test(f.name));
+  if (!nts.length && !shs.length && !pics.length){ msg(L("Drop .NT, .SH or .PIC files.", "請放入 .NT、.SH 或 .PIC 檔。"), true); return; }
+  for (const f of shs){ const u8 = new Uint8Array(await f.arrayBuffer());
+    if (u8[0] !== 0x4D || u8[1] !== 0x5A){ msg(f.name + L(" is not an FA SH file.", " 不是 FA 的 SH 檔。"), true); continue; }
+    localFiles.set("SH/" + f.name.toUpperCase(), u8); }
+  for (const f of pics){ const k = "PIC/" + f.name.toUpperCase(); localFiles.set(k, new Uint8Array(await f.arrayBuffer())); localPic = k; }
+  if (nts.length){
+    const f = nts[0]; if (dirty && !confirm(L("Discard the changes to " + ntName + "?", "放棄對 " + ntName + " 的修改？"))) return;
+    if (![...$("ntList").options].some(o => o.value === f.name.toUpperCase())) $("ntList").add(new Option(f.name.toUpperCase() + " " + L("(local)", "（本機）"), f.name.toUpperCase()));
+    const shapeOld = nt ? P.ptrStr(nt, "OBJ", 6).toUpperCase() : null;
+    nt = null; await openNT(f.name, bytesToStr(new Uint8Array(await f.arrayBuffer())));
+    if (nt && localSh && P.ptrStr(nt, "OBJ", 6).toUpperCase() !== shapeOld && !shs.length) localSh = null;
+  }
+  // which local SH is shown: the one named like the NT's shape, else the first SH dropped
+  const shape = nt ? P.ptrStr(nt, "OBJ", 6).toUpperCase().replace(/\.SH$/, "") : "";
+  const shNames = shs.map(f => f.name.toUpperCase().replace(/\.SH$/, "")).filter(n => localFiles.has("SH/" + n + ".SH"));
+  if (shNames.length) localSh = shNames.includes(shape) ? null : shNames[0];
+  if (shs.length || pics.length) await loadPreview();
+  const shown = [...nts.map(f => f.name), ...shNames.map(n => n + ".SH"), ...pics.map(f => f.name)].map(n => n.toUpperCase());
+  msg(L("Using your local ", "使用你的本機檔案 ") + shown.join(", ") + (localSh ? L(` (shape shown: ${localSh}.SH)`, `（顯示的模型：${localSh}.SH）`) : ""));
+}
+{ const d = $("pageDrop"); let n = 0; const files = e => [...(e.dataTransfer?.types || [])].includes("Files");
+  addEventListener("dragenter", e => { if (files(e)){ n++; d.style.display = "grid"; } });
+  addEventListener("dragover", e => { if (files(e)) e.preventDefault(); });
+  addEventListener("dragleave", () => { if (--n <= 0){ n = 0; d.style.display = "none"; } });
+  addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); n = 0; d.style.display = "none"; openLocal([...e.dataTransfer.files]); }); }
+$("ntFile").accept = ".nt,.NT,.sh,.SH,.pic,.PIC"; $("ntFile").multiple = true;
 $("saveBtn").onclick = () => {
   if (!nt) return; const blob = new Blob([strToBytes(N.serialize(nt))], { type: "application/octet-stream" }), a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = ntName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);

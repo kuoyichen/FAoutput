@@ -105,6 +105,7 @@ legend{color:#ff8f70;font-weight:700;padding:0 6px}
 .rawcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
 dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;max-width:440px}
 dialog::backdrop{background:rgba(0,0,0,.55)}
+#pageDrop{position:fixed;inset:10px;display:none;place-items:center;background:#0b0f13d9;border:2px dashed var(--accent);border-radius:10px;color:var(--accent);font-weight:700;font-size:20px;z-index:50;text-align:center;padding:20px;pointer-events:none}
 @media (max-width:1000px){ #hpWrap{grid-template-columns:1fr} #envWrap{grid-template-columns:1fr} }
 @media (max-width:600px){ header,main,nav#tabs{padding-left:10px;padding-right:10px} #hpEdit .cols{grid-template-columns:1fr} }
 </style>
@@ -128,6 +129,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <span id="langSlot"></span>
   <span id="msg"></span>
 </header>
+<div id="pageDrop"><span data-lang="en">Drop .PT, .SH and .PIC files anywhere</span><span data-lang="zh">把 .PT、.SH、.PIC 檔拖到頁面任何地方</span></div>
 <div id="title"></div>
 <nav id="tabs"></nav>
 <main>
@@ -135,7 +137,6 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <div id="hpWrap">
       <div id="view">
         <canvas id="cv"></canvas>
-        <div id="drop"><span data-lang="en">Drop your .SH and .PIC files here (or a .PT)</span><span data-lang="zh">把 .SH 和 .PIC 檔拖到這裡（也可以拖 .PT）</span></div>
         <div id="vbar">
           <span class="grp"><button data-v="iso">3/4</button><button data-v="top">Top</button><button data-v="bottom">Bottom</button><button data-v="side">Side</button><button data-v="front">Front</button><button data-v="rear">Rear</button></span>
           <span class="grp"><b class="small">Drag:</b><button id="mMove" class="on" title="Drag a store to move it">✥ Move</button><button id="mRot" title="Drag a store to slew it (heading / pitch)">⟳ Rotate</button></span>
@@ -201,6 +202,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <section class="panel" id="p-loadfx"></section>
   <section class="panel" id="p-landing"></section>
   <section class="panel" id="p-eye"></section>
+  <section class="panel" id="p-eyepano"></section>
   <section class="panel" id="p-raw"></section>
 </main>
 <dialog id="ghDlg">
@@ -1113,7 +1115,7 @@ $("hpDel").onclick = () => { if (!pt || selHp < 0) return; pt.hp.splice(selHp, 1
 // ======================================================================================================
 const TABS = [["hard", "Hardpoints", "掛點"], ["aircraft", "Aircraft", "飛機"], ["class", "Class", "類別"], ["general", "General", "一般"], ["damage", "Damage", "損傷"],
   ["movement", "Movement", "運動"], ["controls", "Controls", "操控"], ["engines", "Engines / Fuel", "引擎／燃油"], ["sound", "Sound", "聲音"],
-  ["envelope", "Flight Envelope", "飛行包線"], ["aero", "Aerodynamics", "空氣動力"], ["loadfx", "Store effects", "外掛影響"], ["landing", "Landing feel", "降落感"], ["eye", "Viewpoint", "視點"], ["raw", "All values", "全部數值"]];
+  ["envelope", "Flight Envelope", "飛行包線"], ["aero", "Aerodynamics", "空氣動力"], ["loadfx", "Store effects", "外掛影響"], ["landing", "Landing feel", "降落感"], ["eye", "Viewpoint", "視點"], ["eyepano", "Viewpoint panorama", "視點全景"], ["raw", "All values", "全部數值"]];
 let curTab = "hard"; try { curTab = localStorage.getItem("pt_tab") || "hard"; } catch(e){}
 function renderTabs(){
   const nav = $("tabs"); nav.innerHTML = "";
@@ -1124,7 +1126,8 @@ function renderTabs(){
 const eyeView = FAEye.mount($("p-eye"), { kind: "PT", pal: () => PAL,
   get: () => pt ? [60, 61, 62].map(k => (P.get(pt, "OBJ", k) << 16) >> 16) : [0, 0, 0],
   set: v => { if (!pt) return; let ch = false; v.forEach((x, i) => { if (((P.get(pt, "OBJ", 60 + i) << 16) >> 16) !== x){ P.set(pt, "OBJ", 60 + i, x); ch = true; } }); if (ch) touch(); } });
-function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab)); if (curTab === "hard") draw(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); if (curTab === "loadfx") renderLoadFx(); if (curTab === "landing") renderLanding(); if (curTab === "eye") eyeView.redraw(); }
+const eyePano = FAEye.mountPano($("p-eyepano"));
+function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab)); if (curTab === "hard") draw(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); if (curTab === "loadfx") renderLoadFx(); if (curTab === "landing") renderLanding(); if (curTab === "eye") eyeView.redraw(); if (curTab === "eyepano") eyePano.redraw(); }
 
 // small form builders bound to pt_core fields
 function fNum(key, en, zh, unit){ return `<div class="row"><label>${L(en, zh)}</label><input type="number" data-key="${key}" step="any"><span class="unit">${unit || ""}</span></div>`; }
@@ -1516,11 +1519,12 @@ async function openLocal(files){
 $("localFile").onchange = e => { const f = [...e.target.files]; e.target.value = ""; openLocal(f); };
 $("localClr").onclick = async () => { localFiles.clear(); localAc = null; localPic = null; shCache.clear(); weaponCache.clear();
   renderLocal(); if (pt) await loadAircraft(P.ptrStr(pt, "OBJ", 6)); msg(L("Back to the GitHub files.", "已改回 GitHub 上的檔案。")); };
-{ const v = $("view"), d = $("drop"); let n = 0;
-  v.addEventListener("dragenter", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")){ n++; d.style.display = "grid"; } });
-  v.addEventListener("dragover", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); });
-  v.addEventListener("dragleave", () => { if (--n <= 0){ n = 0; d.style.display = "none"; } });
-  v.addEventListener("drop", e => { e.preventDefault(); n = 0; d.style.display = "none"; openLocal([...e.dataTransfer.files]); }); }
+// drop .PT / .SH / .PIC anywhere on the page (any tab)
+{ const d = $("pageDrop"); let n = 0; const files = e => [...(e.dataTransfer?.types || [])].includes("Files");
+  addEventListener("dragenter", e => { if (files(e)){ n++; d.style.display = "grid"; } });
+  addEventListener("dragover", e => { if (files(e)) e.preventDefault(); });
+  addEventListener("dragleave", () => { if (--n <= 0){ n = 0; d.style.display = "none"; } });
+  addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); n = 0; d.style.display = "none"; openLocal([...e.dataTransfer.files]); }); }
 
 // ---------- commit to GitHub (Vercel function, admin key) ----------
 const API = /vercel\.app$|^localhost$|^127\./.test(location.hostname) ? "" : VERCEL;
