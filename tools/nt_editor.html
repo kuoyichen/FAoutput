@@ -79,6 +79,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <script src="pt_core.js"></script>
 <script src="nt_core.js"></script>
 <script src="fa_sh_lib.js"></script>
+<script src="fa_eye.js"></script>
 </head>
 <body>
 <header>
@@ -104,6 +105,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <section class="panel" id="p-hards"></section>
       <section class="panel" id="p-sound"></section>
       <section class="panel" id="p-ai"></section>
+      <section class="panel" id="p-eye"></section>
       <section class="panel" id="p-raw"></section>
     </main>
   </div>
@@ -179,7 +181,7 @@ function bindPanel(el){
 
 // ---------- tabs (the original editor's toolbar dialogs, in its order) ----------
 const TABS = [["vehicle", "Vehicle", "車輛"], ["class", "Object Class", "物件類別"], ["damage", "Damage Info", "損傷資訊"], ["hards", "Hardpoints", "掛點"],
-  ["sound", "Vehicle Sound", "車輛聲音"], ["ai", "Flags & AI", "旗標與 AI"], ["raw", "All values", "全部數值"]];
+  ["sound", "Vehicle Sound", "車輛聲音"], ["ai", "Flags & AI", "旗標與 AI"], ["eye", "Viewpoint", "視點"], ["raw", "All values", "全部數值"]];
 let curTab = "vehicle"; try { curTab = localStorage.getItem("nt_tab") || "vehicle"; } catch(e){}
 if (!TABS.some(t => t[0] === curTab)) curTab = "vehicle";
 function renderTabs(){
@@ -187,7 +189,12 @@ function renderTabs(){
   for (const [id, en, zh] of TABS){ const b = document.createElement("button"); b.textContent = L(en, zh); b.className = id === curTab ? "on" : "";
     b.onclick = () => { curTab = id; try { localStorage.setItem("nt_tab", id); } catch(e){} renderTabs(); showTab(); }; nav.appendChild(b); }
 }
+// Viewpoint tab (tools/fa_eye.js): the eye FA uses for this object = OBJ values 60..62 (x, up, fwd); all 0 in stock NTs
+const eyeView = FAEye.mount($("p-eye"), { kind: "NT", pal: () => PAL,
+  get: () => nt ? [60, 61, 62].map(k => (P.get(nt, "OBJ", k) << 16) >> 16) : [0, 0, 0],
+  set: v => { if (!nt) return; let ch = false; v.forEach((x, i) => { if (((P.get(nt, "OBJ", 60 + i) << 16) >> 16) !== x){ P.set(nt, "OBJ", 60 + i, x); ch = true; } }); if (ch) touch(); } });
 function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab));
+  if (curTab === "eye") eyeView.redraw();
   if (!nt) return; if (curTab === "raw") renderRaw(); else if (curTab === "hards") renderHards(); else bindPanel($("p-" + curTab)); }
 
 const CLASS_ZH = { 0x8000: "戰鬥機", 0x4000: "轟炸機／其他飛機", 0x2000: "船艦", 0x1000: "地對空飛彈（SAM）", 0x800: "防空砲（AAA）", 0x200: "無裝甲車輛", 0x400: "裝甲車輛", 0x100: "建築", 0x80: "飛彈", 0x40: "其他" };
@@ -318,7 +325,9 @@ async function loadPreview(){
   model = null; $("pvInfo").textContent = name ? L("Loading ", "載入 ") + name + ".SH…" : L("No 3D shape.", "沒有 3D 模型。"); draw();
   if (!name) return;
   const u8 = await fetchAny(["SH/" + name + ".SH"]);
-  if (!u8){ $("pvInfo").textContent = L("Cannot find ", "找不到 ") + name + ".SH"; return; }
+  if (!u8){ $("pvInfo").textContent = L("Cannot find ", "找不到 ") + name + ".SH"; eyeView.setModel(null); return; }
+  { let pic = null; try { const M0 = SHCore.parseModel(u8), pn = (M0.texNames[0] || "_" + name + ".PIC").toUpperCase(), pu8 = await fetchAny(["PIC/" + pn]); if (pu8) pic = SHCore.parsePIC(pu8); } catch(e){}
+    eyeView.setModel(u8, pic, name + ".SH"); }
   let m = null; PARSE_NO_STORES = true; try { m = parseSH(u8); } catch(e){} finally { PARSE_NO_STORES = false; }
   if (!m){ $("pvInfo").textContent = L("Cannot read ", "無法解析 ") + name + ".SH"; return; }
   // textured faces (most vehicles are textured) are drawn in a flat camouflage tone; the canvas preview has no texture mapping
@@ -391,6 +400,7 @@ async function openNT(name, text){
   $("saveBtn").disabled = false; $("ghBtn").disabled = false; $("ntList").value = ntName;
   renderTitle(); renderForms(); msg("");
   history.replaceState(null, "", "?nt=" + encodeURIComponent(ntName));
+  eyeView.refresh(true);
   await loadPreview();
 }
 async function openRepoNT(name){
