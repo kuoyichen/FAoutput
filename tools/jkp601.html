@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JKP 601: the JKP library for FA</title>
-<meta name="description" content="FAshion release #27: JKP 601, the next build of the JKP library for Fighters Anthology. 67 new and 57 updated files: F-22, YF-23, F-35A/B/C, F6F Hellcat with its own HUD, Su-30MKM, five new ships and more, in nine LIBs.">
+<meta name="description" content="FAshion release #27: JKP 601, the next build of the JKP library for Fighters Anthology. 67 new and 56 updated, 4 removed files: F-22, YF-23, F-35A/B/C, F6F Hellcat with its own HUD, Su-30MKM, five new ships and more, in nine LIBs.">
 <style>
 :root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
 *{box-sizing:border-box}
@@ -77,12 +77,12 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.zip" download>⬇ <span data-lang="en">Download JKP601.zip</span><span data-lang="zh">下載 JKP601.zip</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
     <a class="btn ghost" href="#shapes"><span data-lang="en">See the shapes</span><span data-lang="zh">看模型</span></a>
-    <span class="muted" style="font-size:13px">ZIP 15.0 MB · 9 LIB · 1,588 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · CRC32 6656EB58 · 2026-12-08</span>
+    <span class="muted" style="font-size:13px">ZIP 15.0 MB · 9 LIB · 1,584 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · CRC32 B2251B3B · 2026-12-08</span>
   </div>
 
   <div class="grid3">
     <div><b>+67</b><span data-lang="en">new files</span><span data-lang="zh">個新檔</span></div>
-    <div><b>57</b><span data-lang="en">updated files</span><span data-lang="zh">個更新的檔</span></div>
+    <div><b>56</b><span data-lang="en">updated files</span><span data-lang="zh">個更新的檔</span></div>
     <div><b>9</b><span data-lang="en">LIBs (new: JKP601_H for HUD)</span><span data-lang="zh">個 LIB（新增 JKP601_H 放 HUD）</span></div>
   </div>
 
@@ -92,7 +92,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <h3>New aircraft</h3>
   <ul class="chg">
     <li><b>F-22A Raptor</b> production shape (<code>F22.SH</code>, <a href="f22.html">release #19</a>) with moving stabilators and ailerons; <b>YF-23</b> (<code>F23.SH</code>).</li>
-    <li><b>F-35A</b>, <b>F-35B</b> STOVL with swivel nozzle and lift fan, <b>F-35C</b> with tailhook and wing fold. <code>ASTOVL.PT</code> now uses the F-35A shape.</li>
+    <li><b>F-35A</b>, <b>F-35B</b> STOVL with swivel nozzle and lift fan, <b>F-35C</b> with tailhook and wing fold.</li>
     <li><b>F/A-18E “Maverick”</b> livery (<code>F18M</code>).</li>
     <li><b>F6F-5 Hellcat</b>, the first WWII fighter in JKP, with its own cockpit HUD (<code>F6F.HUD</code> + <code>~F6FS.PIC</code> in the new <code>JKP601_H.LIB</code>).</li>
     <li><b>KC-10 Extender</b> tanker with air refueling, <b>SR-71 Blackbird</b>, <b>Space Shuttle</b>.</li>
@@ -107,9 +107,11 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   </ul>
   <h3>New and updated ships</h3>
   <ul class="chg">
-    <li>New: <b>Arleigh Burke Flight III</b> (now <code>ARLE.NT</code> / <code>ARLE.SH</code> with <code>_ARLE.PIC</code>, so every name is 8.3; the old <code>ARLEIGHB.NT</code> is unchanged from JKP 600), <b>HMS Queen Elizabeth</b>, <b>HMS Invincible</b>, <b>JS Kaga</b>, <b>USS Essex (CV-9)</b>, each with its wreck shape and NT.</li>
+    <li>New: <b>Arleigh Burke Flight III</b> (now <code>ARLE.NT</code> / <code>ARLE.SH</code> with <code>_ARLE.PIC</code>, so every name is 8.3; it replaces the old <code>ARLEIGHB.NT</code>), <b>HMS Queen Elizabeth</b>, <b>HMS Invincible</b>, <b>JS Kaga</b>, <b>USS Essex (CV-9)</b>, each with its wreck shape and NT.</li>
     <li>Updated: <b>Admiral Kuznetsov</b> (angled deck with arresting wires, ski jump).</li>
   </ul>
+  <h3>Removed</h3>
+  <ul class="chg"><li><code>ASTOVL.PT</code>, <code>ASTOVLF.PT</code>, <code>ASTOVLV.PT</code>: use <code>F35A.PT</code>, <code>F35B.PT</code> and <code>F35C.PT</code> instead (the game falls back to its own factory ASTOVL files). <code>ARLEIGHB.NT</code>: replaced by <code>ARLE.NT</code>.</li></ul>
   <h3>Other</h3>
   <ul class="chg"><li><code>NOSE18.PIC</code> nose art (skull and crossed missiles) with a clean background, <code>AA10C.JT</code>.</li></ul>
   </div>
@@ -117,7 +119,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <h3>新飛機</h3>
   <ul class="chg">
     <li>量產型 <b>F-22A 猛禽</b>（<code>F22.SH</code>，<a href="f22.html">發布 #19</a>），水平尾翼和副翼會動；<b>YF-23</b>（<code>F23.SH</code>）。</li>
-    <li><b>F-35A</b>、可短場起降的 <b>F-35B</b>（轉向噴嘴和升力風扇）、有尾鉤和摺翼的 <b>F-35C</b>。<code>ASTOVL.PT</code> 改用 F-35A 的外形。</li>
+    <li><b>F-35A</b>、可短場起降的 <b>F-35B</b>（轉向噴嘴和升力風扇）、有尾鉤和摺翼的 <b>F-35C</b>。</li>
     <li><b>F/A-18E「獨行俠」</b>塗裝（<code>F18M</code>）。</li>
     <li><b>F6F-5 地獄貓</b>，JKP 的第一架二戰戰鬥機，有自己的座艙 HUD（<code>F6F.HUD</code> + <code>~F6FS.PIC</code>，放在新的 <code>JKP601_H.LIB</code>）。</li>
     <li>可空中加油的 <b>KC-10</b> 加油機、<b>SR-71 黑鳥</b>、<b>太空梭</b>。</li>
@@ -132,9 +134,11 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   </ul>
   <h3>新的與更新的船艦</h3>
   <ul class="chg">
-    <li>新增：<b>柏克級 Flight III</b>（改名為 <code>ARLE.NT</code> / <code>ARLE.SH</code>，貼圖 <code>_ARLE.PIC</code>，讓所有檔名都符合 8.3；舊的 <code>ARLEIGHB.NT</code> 維持 JKP 600 的內容）、<b>伊莉莎白女王號</b>、<b>無敵號</b>、<b>加賀號</b>、<b>艾塞克斯號（CV-9）</b>，都附殘骸外形和 NT。</li>
+    <li>新增：<b>柏克級 Flight III</b>（改名為 <code>ARLE.NT</code> / <code>ARLE.SH</code>，貼圖 <code>_ARLE.PIC</code>，讓所有檔名都符合 8.3；取代舊的 <code>ARLEIGHB.NT</code>）、<b>伊莉莎白女王號</b>、<b>無敵號</b>、<b>加賀號</b>、<b>艾塞克斯號（CV-9）</b>，都附殘骸外形和 NT。</li>
     <li>更新：<b>庫茲涅佐夫號</b>（斜角甲板加攔截索、滑跳甲板）。</li>
   </ul>
+  <h3>移除</h3>
+  <ul class="chg"><li><code>ASTOVL.PT</code>、<code>ASTOVLF.PT</code>、<code>ASTOVLV.PT</code>：改用 <code>F35A.PT</code>、<code>F35B.PT</code> 和 <code>F35C.PT</code>（遊戲會改用原版的 ASTOVL 檔）。<code>ARLEIGHB.NT</code>：由 <code>ARLE.NT</code> 取代。</li></ul>
   <h3>其他</h3>
   <ul class="chg"><li><code>NOSE18.PIC</code> 機鼻圖案（骷髏與交叉飛彈）去掉灰底、<code>AA10C.JT</code>。</li></ul>
   </div>
@@ -209,9 +213,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_H</td><td><code>F6F.HUD</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F6FS.PIC</code></td><td></td></tr>
   </tbody></table></div></details>
-  <details><summary><span data-lang="en">All 57 updated files</span><span data-lang="zh">全部 57 個更新的檔</span></summary>
+  <details><summary><span data-lang="en">All 56 updated files</span><span data-lang="zh">全部 56 個更新的檔</span></summary>
   <div class="card scroll" style="padding:0 6px"><table><thead><tr><th>LIB</th><th data-lang="en">File</th><th data-lang="zh">檔名</th><th data-lang="en">Name in the game</th><th data-lang="zh">遊戲裡的名稱</th></tr></thead><tbody>
-<tr><td class="n">JKP601_A</td><td><code>ASTOVL.PT</code></td><td>F-35A</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F14.PT</code></td><td>F-14A</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F14D.PT</code></td><td>F-14D</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F18.PT</code></td><td>F/A-18D</td></tr>

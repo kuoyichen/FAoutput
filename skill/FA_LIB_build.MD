@@ -26,7 +26,7 @@ each file's `si_names` strings). For each new release: bump, build, verify, test
 `lib_release/JKP6xx.zip` + LIBs and update the page's numbers and file list.
 
 **JKP 601 released (2026-12-08)**, built in the cloud from the unpacked JKP600 LIBs plus Kuoyi's
-`C:\Program Files\Fighters Anthology\OK` (newest files win): `LIB/JKP601.txt`, 9 LIBs, 1,585 files.
+`C:\Program Files\Fighters Anthology\OK` (newest files win): `LIB/JKP601.txt`, 9 LIBs, 1,584 files (ASTOVL/ASTOVLF/ASTOVLV.PT and ARLEIGHB.NT removed).
 New `JKP601_H.LIB` holds HUD files (`~F6FS.PIC`, `F6F.HUD`; its rule line sits above the A and E rules).
 Page `tools/jkp601.html` (release #27). Every file name must be 8.3: the Arleigh Burke files were renamed
 for it (ARLEIGH.SH/ARLEIGH_A.SH -> ARLE.SH/ARLE_A.SH, new ARLE.NT, _ARLE.PIC/_ARLE_A.PIC).

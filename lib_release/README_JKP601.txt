@@ -21,8 +21,8 @@ INSTALL
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD   437 files
-JKP601_B.LIB  ground units and ships (NT), objects (OT)              297 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD   434 files
+JKP601_B.LIB  ground units and ships (NT), objects (OT)              296 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      180 files
 JKP601_D.LIB  3D shapes (SH)                                         216 files
 JKP601_E.LIB  pictures and textures (PIC), nose art                  382 files
@@ -30,10 +30,10 @@ JKP601_F.LIB  sound effects                                           30 files
 JKP601_H.LIB  HUD: F6F Hellcat cockpit (F6F.HUD, ~F6FS.PIC)  NEW       2 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                               1,588 files
+                                                               1,584 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 67 new files, 57 updated files
+NEW IN JKP 601 (compared with JKP 600): 67 new files, 56 updated files, 4 removed
 -----------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), YF-23, F-35A / F-35B (STOVL) /
@@ -50,6 +50,10 @@ New ships
   USS Essex (CV-9).
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump).
+Removed
+  ASTOVL.PT, ASTOVLF.PT, ASTOVLV.PT (use F35A.PT, F35B.PT, F35C.PT; the game
+  falls back to its own factory ASTOVL files). ARLEIGHB.NT (old Arleigh
+  Burke; the new one is ARLE.NT).
 Other
   NOSE18.PIC nose art with a clean background, AA-10C (AA10C.JT).
 
