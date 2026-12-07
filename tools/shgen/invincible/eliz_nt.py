@@ -31,4 +31,7 @@ t = re.sub(r':hards\r\n.*?(?=:ot_names)', lambda m: ':hards' + NL + hards, t, fl
 t = re.sub(r':defaultTypeName0\r\n.*?(?=\tend)', lambda m: names, t, flags=re.S)
 t = t.replace('string "cdeg.SH"', 'string "eliz.SH"')
 assert 'eliz.SH' in t and t.count('ptr defaultTypeName') == len(HP)
+# 視角（Kuoyi 2026-12-07：移到艦橋上，往前、往後看都不被擋）：前艦島 S1850M 雷達頂上 (x 67, f 138, z 127 vu)
+sys.path.insert(0, __import__('os').path.dirname(__file__)); from nt_eye import set_eye
+t = set_eye(t, 268, 508, 552)
 open(sys.argv[2], 'wb').write(t.encode('latin-1'))
