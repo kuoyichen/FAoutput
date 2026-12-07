@@ -5,14 +5,15 @@
   * 飛行後掠：原本 hdg = s/4 + s/64（s = _PLswingWing 0..32767，最大 47.8° + 機翼本身 20° = 68°）
               改成 hdg = s * MAXHDG >> 15（s 滿時 = 舊停機的 55*182，即 75°）
   * 停機目標：mov ecx, 55*182 -> 60*182（80°）
-機翼 C4 的軸心座標、面、頂點都不動。
-用法：python3 f14_sweep_limits.py 輸入.SH 輸出.SH（環境變數 F14_MAX_DEG / F14_PARK_DEG，預設 54 / 57）
+機翼 C4 的軸心座標、面、頂點都不動。CE 標頭的可變翼係數改成 MAX_DEG，讓翼尖白線跟著翼尖。
+用法：python3 f14_sweep_limits.py 輸入.SH 輸出.SH（環境變數 F14_MAX_DEG / F14_PARK_DEG，預設 53 / 57）
 """
 import os, struct, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 OLD_PARK = 55 * 182          # f14_park_sweep.py 放的停機值
-# F14_1：飛行最大 75°（MAX_DEG 55 + 20）、停機 80°；F14_2（Kuoyi 2026-12-07）：兩者再 +2° -> 77° / 82°；F14_3：飛行最大 74°、停機 77°
-MAX_DEG = float(os.environ.get('F14_MAX_DEG', 54))     # 不含機翼本身的 20°
+# F14_1：飛行最大 75°（MAX_DEG 55 + 20）、停機 80°；F14_2（Kuoyi 2026-12-07）：兩者再 +2° -> 77° / 82°；F14_3：飛行最大 74°、停機 77°；F14_4：73° / 77° + 翼尖白線
+MAX_DEG = float(os.environ.get('F14_MAX_DEG', 53))     # 不含機翼本身的 20°
 PARK_DEG = float(os.environ.get('F14_PARK_DEG', 57))
 MAXHDG = round(MAX_DEG * 182)
 NEW_PARK = round(PARK_DEG * 182)
@@ -28,6 +29,16 @@ def patch(d):
     assert d.count(OLD_CALC) == 1
     d[j:j + len(OLD_CALC)] = NEW_CALC
     d[i + 1:i + 5] = struct.pack('<I', NEW_PARK)
+    # 翼尖白線（高 G 凝結尾）：CE 標頭的可變翼係數 = 飛行最大後掠的度數（FA 0x4A0196：角度 = 係數 × s × 182 / 32767，
+    # 和上面 s * MAXHDG >> 15 同一條線），翼尖點才會跟著 SH 機翼的翼尖跑。原廠 48 對應舊的 s/4+s/64。
+    from sh_subdivide import pe_sections
+    pe, opt, secs = pe_sections(d)
+    code = next(s for s in secs if s['name'] == 'CODE')
+    p = code['ro'] + 0xe
+    if d[p:p + 2] == b'\xf2\x00': p += 4
+    if d[p:p + 2] == b'\xce\x00':
+        assert MAX_DEG == int(MAX_DEG), '係數只能是整數度'
+        struct.pack_into('<h', d, p + 2 + 12, int(MAX_DEG))
     return bytes(d), j, i
 
 if __name__ == '__main__':
