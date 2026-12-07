@@ -32,6 +32,13 @@ label.ck{display:inline-flex;gap:4px;align-items:center;cursor:pointer;white-spa
 #sweep.park{accent-color:#e33}
 #sweepOut{display:inline-block;min-width:4.5em;font-variant-numeric:tabular-nums}
 #sweepOut.park{color:#f55;font-weight:700}
+#eyeWin{position:absolute;top:10px;right:10px;width:400px;min-width:200px;max-width:90%;background:#000;border:1px solid var(--line);border-radius:6px;overflow:hidden;resize:horizontal;box-shadow:0 4px 18px #000a}
+#eyeCv{display:block;width:100%;aspect-ratio:4/3;cursor:grab;touch-action:none}
+#eyeCap{position:absolute;left:6px;top:4px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+#eyeBox input[type=number]{width:64px}
+#eyeBox input[type=range]{flex:1;min-width:90px}
+#eyeBox .l{white-space:nowrap}
+#eyeBox output{min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums}
 #tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 14px;background:var(--card2);border-bottom:1px solid var(--line)}
 #main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 310px;min-height:0}
 #view{position:relative;min-height:0}
@@ -104,6 +111,7 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
   <label class="ck"><input type="checkbox" id="gear" checked>Gear down</label>
   <label class="ck" id="flapsBox" hidden title="Flaps down, as the SH draws them (_PLleftFlap / _PLrightFlap)"><input type="checkbox" id="flaps">Flaps</label>
   <span id="sweepBox" hidden title="Swing-wing position the SH reads (_PLswingWing). F-14: the red end is the parked oversweep."><span>Wing sweep</span> <input type="range" id="sweep" min="0" max="100" step="1" value="0"> <output id="sweepOut">0%</output></span>
+  <button id="eyeBtn" title="Set the pilot's eye (the .PT viewpoint) and see what it sees, live">👁 Viewpoint</button>
   <span class="sep"></span>
   <span class="grp" id="viewGrp"><button data-v="front" title="Front (1)">Front</button><button data-v="side" title="Right side (3)">Side</button><button data-v="top" title="Top (7)">Top</button><button data-v="bottom" title="Bottom (9), to see the stores">Bottom</button><button data-v="persp" title="Perspective (5)">3D</button></span>
   <label class="ck" title="Orthographic camera (O)"><input type="checkbox" id="ortho">Ortho</label>
@@ -132,8 +140,22 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
   <div class="row" style="justify-content:flex-end"><button id="cfNo"></button><button id="cfYes" class="prim"></button></div>
 </dialog>
 <div id="main">
-  <div id="view"><canvas id="cv"></canvas><div id="box"></div><div id="hud"></div><div id="guideLbl"></div><canvas id="axes" width="128" height="128"></canvas><div id="drop">Drop .SH / .PIC / .PAL or a reference image</div></div>
+  <div id="view"><canvas id="cv"></canvas><div id="box"></div><div id="hud"></div><div id="guideLbl"></div><canvas id="axes" width="128" height="128"></canvas><div id="eyeWin" hidden><canvas id="eyeCv"></canvas><div id="eyeCap"></div></div><div id="drop">Drop .SH / .PIC / .PAL or a reference image</div></div>
   <div id="side">
+    <div class="box" id="eyeBox" hidden><h2>Viewpoint</h2>
+      <div class="row" title="The three OBJ words before ptr hudName in the .PT (FA adds them to the aircraft position: same units as SH vertices × the SH scale)"><span class="l">PT eye</span><input type="number" id="eX" step="1" title="x (right)"><input type="number" id="eUp" step="1" title="up"><input type="number" id="eFwd" step="1" title="forward"></div>
+      <div class="row" style="color:var(--muted);font-size:11px">x = right, up, forward: the order of the three words in the .PT. Drag the yellow eye in the main view to move it (X / Y / Z keys lock an axis).</div>
+      <label class="ck" title="FA adds 5 to the height in the rear view and in some cockpit modes"><input type="checkbox" id="ePlus5">Add FA's +5 up</label>
+      <div class="row"><span class="l">Zoom</span><input type="range" id="eZoom" min="-100" max="100" step="1" value="-100" list="eZoomTicks"><output id="eZoomOut"></output></div>
+      <datalist id="eZoomTicks"><option value="-100"><option value="-67"><option value="-34"><option value="-17"><option value="0"><option value="40"><option value="70"><option value="100"></datalist>
+      <label class="ck" title="FA's zoom keys only step through 100, 70, 40, 0, -17, -34, -67, -100"><input type="checkbox" id="eSnap">FA steps only</label>
+      <div class="row"><span class="l">Look ↔</span><input type="range" id="eYaw" min="-180" max="180" step="1" value="0"><output id="eYawOut"></output></div>
+      <div class="row"><span class="l">Look ↕</span><input type="range" id="ePitch" min="-89" max="89" step="1" value="0"><output id="ePitchOut"></output></div>
+      <div class="row"><button id="eFront" title="Look straight ahead again">Look ahead</button><button id="eLoad" title="Read the eye from NAME.PT (opened folder, then the repository), or pick a .PT">Load PT…</button><button id="eSave" title="Download the .PT with these three words changed (everything else kept)" disabled>Save PT</button><button id="eCopy" title="Copy the three PT lines">Copy</button></div>
+      <input type="file" id="ePtFile" accept=".PT,.pt" hidden>
+      <div class="row mono" id="ePtInfo" style="font-size:11px;color:var(--muted)"></div>
+      <div class="row" style="color:var(--muted);font-size:11px">Drag in the small window to turn the head, wheel to zoom. FA's view zoom sets the width of the view: 0 ≈ 40°, -100 ≈ 96° wide (read from FA.EXE).</div>
+    </div>
     <div class="box"><h2>Selection</h2>
       <div id="selInfo" class="mono">Nothing selected</div>
       <div id="vertEdit">
@@ -266,9 +288,155 @@ function render(){
   updateRefVisibility();
   renderer.render(scene, camera);
   drawAxes();
+  renderEye();
 }
 // controls always drive the perspective camera; the ortho camera copies its pose
 function setOrtho(on){ $("ortho").checked = on; camera = on ? orthoCam : persp; syncOrtho(); requestDraw(); }
+
+// ---------- viewpoint: the pilot's eye from the .PT (OBJ words before ptr hudName) ----------
+// FA puts the cockpit camera at aircraft position + rot(x, up, fwd) (FA.EXE 0x40e0ed / 0x40d962, words +0x9c/+0x9e/+0xa0 of the
+// type record), the same units as SH vertices × scale. View zoom: FA keeps a value Z (8 steps, 0x4ec420) and sets the projection so
+// that tan(half the view width) = Z / 32768 (0x4d5bcc -> 0x4ce12e); its "View zoom" % is (11952 - Z) × 100 / 10240 (Z < 11952)
+// or / 24576 (0x40f270), so -100 = 36528 (about 96° wide) and 0 = 11952 (about 40°).
+const EYE = { on: false, x: 0, up: 20, fwd: 60, yaw: 0, pitch: 0, zoom: -100, plus5: false, pt: null, ptName: null, ptLines: null };
+const eyeCam = new THREE.PerspectiveCamera(60, 4 / 3, 0.2, 40000);
+let eyeR = null;
+const eyeMark = new THREE.Group(); eyeMark.visible = false; scene.add(eyeMark);
+persp.layers.enable(1); orthoCam.layers.enable(1);
+const eyeMatS = new THREE.MeshBasicMaterial({ color: 0xffd54a, depthTest: false, transparent: true, opacity: 0.95 });
+const eyeMatL = new THREE.LineBasicMaterial({ color: 0xffd54a, depthTest: false, transparent: true, opacity: 0.85 });
+const zoomZ = pct => pct >= 0 ? 11952 - pct * 102.4 : 11952 - pct * 245.76;
+const zoomTan = () => zoomZ(EYE.zoom) / 32768;
+function eyeSH(){ const s = (M && M.scale) || 1; return [EYE.x / s, EYE.fwd / s, (EYE.up + (EYE.plus5 ? 5 : 0)) / s]; }
+function eyeBasis(){
+  const y = THREE.MathUtils.degToRad(EYE.yaw), p = THREE.MathUtils.degToRad(EYE.pitch);
+  const dir = [Math.sin(y) * Math.cos(p), Math.cos(y) * Math.cos(p), Math.sin(p)];
+  const up = [-Math.sin(y) * Math.sin(p), -Math.cos(y) * Math.sin(p), Math.cos(p)];
+  const right = [Math.cos(y), -Math.sin(y), 0];
+  return { dir, up, right };
+}
+function eyeUI(){
+  $("eX").value = EYE.x; $("eUp").value = EYE.up; $("eFwd").value = EYE.fwd;
+  $("eZoom").value = EYE.zoom; $("eYaw").value = EYE.yaw; $("ePitch").value = EYE.pitch; $("ePlus5").checked = EYE.plus5;
+  const wdeg = Math.round(2 * Math.atan(zoomTan()) * 180 / Math.PI);
+  $("eZoomOut").textContent = EYE.zoom; $("eZoom").title = L(`View zoom ${EYE.zoom}%: about ${wdeg}° wide`, `視野縮放 ${EYE.zoom}%：寬約 ${wdeg}°`);
+  $("eYawOut").textContent = EYE.yaw + "°"; $("ePitchOut").textContent = EYE.pitch + "°";
+  $("eyeCap").textContent = L(`Eye ${EYE.x}, ${EYE.up}, ${EYE.fwd} · zoom ${EYE.zoom} (${wdeg}°)`, `視點 ${EYE.x}, ${EYE.up}, ${EYE.fwd} · 縮放 ${EYE.zoom}（${wdeg}°）`);
+  $("ePtInfo").textContent = EYE.pt ? L(`${EYE.ptName}: was ${EYE.pt.orig.join(", ")}`, `${EYE.ptName}：原本 ${EYE.pt.orig.join(", ")}`) : L("No .PT loaded", "還沒載入 .PT");
+  $("eSave").disabled = !EYE.pt;
+}
+function eyeUpdate(){
+  eyeMark.clear(); eyeMark.visible = EYE.on && !!M;
+  if (!eyeMark.visible){ requestDraw(); return; }
+  let r = 100; if (faceMesh){ faceMesh.geometry.computeBoundingSphere(); r = faceMesh.geometry.boundingSphere.radius || r; }
+  const P = eyeSH(), B = eyeBasis(), th = zoomTan(), tv = th * 3 / 4, Ln = r * 0.3;
+  const sph = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.8, r * 0.018), 16, 12), eyeMatS); sph.position.copy(toW(P)); sph.renderOrder = 999;
+  const at = (a, b) => [P[0] + Ln * (B.dir[0] + a * th * B.right[0] + b * tv * B.up[0]), P[1] + Ln * (B.dir[1] + a * th * B.right[1] + b * tv * B.up[1]), P[2] + Ln * (B.dir[2] + a * th * B.right[2] + b * tv * B.up[2])];
+  const c = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], pts = [];
+  for (const q of c) pts.push(toW(P), toW(q));
+  for (let i = 0; i < 4; i++) pts.push(toW(c[i]), toW(c[(i + 1) % 4]));
+  pts.push(toW(P), toW(at(0, 0)));   // centre line
+  const ln = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), eyeMatL); ln.renderOrder = 999;
+  for (const o of [sph, ln]){ o.layers.set(1); eyeMark.add(o); }
+  eyeUI(); requestDraw();
+}
+function renderEye(){
+  if (!EYE.on || !M) return;
+  const cvE = $("eyeCv"), w = cvE.clientWidth, h = cvE.clientHeight; if (!w || !h) return;
+  if (!eyeR){ eyeR = new THREE.WebGLRenderer({ canvas: cvE, antialias: true }); eyeR.setClearColor(0x7f9fc4, 1); eyeR.setPixelRatio(Math.min(2, devicePixelRatio || 1)); }
+  eyeR.setSize(w, h, false);
+  const P = eyeSH(), B = eyeBasis(), th = zoomTan();
+  eyeCam.aspect = w / h; eyeCam.fov = 2 * Math.atan(th / (4 / 3)) * 180 / Math.PI;   // FA's width angle on a 4:3 screen
+  eyeCam.position.copy(toW(P)); eyeCam.up.copy(toW(B.up)); eyeCam.lookAt(toW([P[0] + B.dir[0], P[1] + B.dir[1], P[2] + B.dir[2]]));
+  eyeCam.near = 0.2 / Math.max(1, (M.scale || 1)); eyeCam.updateProjectionMatrix();
+  const hide = [edgeLines, ptCloud, selMesh, refGroup].filter(o => o && o.visible); for (const o of hide) o.visible = false;
+  eyeR.render(scene, eyeCam);
+  for (const o of hide) o.visible = true;
+}
+function eyeSet(k, v){ EYE[k] = v; eyeUpdate(); }
+function eyeOpen(on){
+  EYE.on = on; $("eyeBox").hidden = $("eyeWin").hidden = !on; $("eyeBtn").classList.toggle("on", on);
+  eyeUpdate();
+}
+$("eyeBtn").onclick = () => eyeOpen(!EYE.on);
+for (const [id, k] of [["eX", "x"], ["eUp", "up"], ["eFwd", "fwd"]]) $(id).addEventListener("input", e => { const v = Math.round(+e.target.value); if (Number.isFinite(v)) eyeSet(k, Math.max(-32768, Math.min(32767, v))); });
+const ZSTEPS = [-100, -67, -34, -17, 0, 40, 70, 100];
+const snapZoom = v => $("eSnap").checked ? ZSTEPS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a) : v;
+$("eZoom").oninput = e => eyeSet("zoom", snapZoom(+e.target.value));
+$("eSnap").onchange = () => eyeSet("zoom", snapZoom(EYE.zoom));
+$("eYaw").oninput = e => eyeSet("yaw", +e.target.value);
+$("ePitch").oninput = e => eyeSet("pitch", +e.target.value);
+$("ePlus5").onchange = e => eyeSet("plus5", e.target.checked);
+$("eFront").onclick = () => { EYE.yaw = 0; EYE.pitch = 0; eyeUpdate(); };
+// the small window: drag turns the head, wheel zooms (like FA's zoom keys: + = narrower)
+{ const cvE = $("eyeCv"); let dr = null;
+  cvE.addEventListener("pointerdown", e => { dr = { x: e.clientX, y: e.clientY, yaw: EYE.yaw, pitch: EYE.pitch }; cvE.setPointerCapture(e.pointerId); cvE.style.cursor = "grabbing"; });
+  cvE.addEventListener("pointermove", e => { if (!dr) return; const k = 0.35 * (2 * Math.atan(zoomTan()) * 180 / Math.PI) / 96;
+    let y = Math.round(dr.yaw + (e.clientX - dr.x) * k); y = ((y + 540) % 360) - 180;
+    EYE.yaw = y; EYE.pitch = Math.max(-89, Math.min(89, Math.round(dr.pitch - (e.clientY - dr.y) * k))); eyeUpdate(); });
+  const up = () => { dr = null; cvE.style.cursor = ""; };
+  cvE.addEventListener("pointerup", up); cvE.addEventListener("pointercancel", up);
+  cvE.addEventListener("dblclick", () => { EYE.yaw = 0; EYE.pitch = 0; eyeUpdate(); });
+  cvE.addEventListener("wheel", e => { e.preventDefault(); const i = ZSTEPS.indexOf(EYE.zoom);
+    if ($("eSnap").checked && i >= 0) eyeSet("zoom", ZSTEPS[Math.max(0, Math.min(7, i + (e.deltaY < 0 ? 1 : -1)))]);
+    else eyeSet("zoom", Math.max(-100, Math.min(100, EYE.zoom + (e.deltaY < 0 ? 5 : -5)))); }, { passive: false });
+  new ResizeObserver(() => requestDraw()).observe($("eyeWin"));
+}
+// drag the eye marker in the main view: plane through it facing the camera, whole PT units, X / Y / Z lock an axis
+{ let ed = null; const ndcOf = e => { const r = cv.getBoundingClientRect(); return new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); };
+  $("view").addEventListener("pointerdown", e => {
+    if (!EYE.on || !M || e.button !== 0 || e.target !== cv || (drag && drag.sticky)) return;
+    const P = eyeSH(), s = screenOf(P), r = cv.getBoundingClientRect();
+    if (Math.hypot(e.clientX - r.left - s[0], e.clientY - r.top - s[1]) > 12) return;
+    e.stopPropagation(); e.preventDefault();
+    const n = new THREE.Vector3(); camera.getWorldDirection(n);
+    ed = { P0: P, E0: { x: EYE.x, up: EYE.up, fwd: EYE.fwd }, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, toW(P)), id: e.pointerId };
+    const ray0 = new THREE.Raycaster(); ray0.setFromCamera(ndcOf(e), camera); ed.h0 = new THREE.Vector3(); if (!ray0.ray.intersectPlane(ed.plane, ed.h0)) ed = null;
+    else cv.setPointerCapture(e.pointerId);
+  }, true);
+  const mv = e => {
+    if (!ed) return; e.stopPropagation();
+    const rc = new THREE.Raycaster(); rc.setFromCamera(ndcOf(e), camera); const h = new THREE.Vector3(); if (!rc.ray.intersectPlane(ed.plane, h)) return;
+    const d = fromW(h.sub(ed.h0)), s = (M && M.scale) || 1;
+    if (axis){ const k = { x: 0, y: 1, z: 2 }[axis]; for (let i = 0; i < 3; i++) if (i !== k) d[i] = 0; }
+    EYE.x = Math.round(ed.E0.x + d[0] * s); EYE.fwd = Math.round(ed.E0.fwd + d[1] * s); EYE.up = Math.round(ed.E0.up + d[2] * s); eyeUpdate();
+  };
+  const upE = e => { if (ed){ e.stopPropagation(); ed = null; } };
+  $("view").addEventListener("pointermove", mv, true); $("view").addEventListener("pointerup", upE, true);
+}
+// .PT: OBJ values 60..62 (x, up, fwd) are the three value lines before ptr hudName; Save keeps every other byte
+function ptEye(text){
+  const lines = text.split("\n"), at = [];
+  for (let i = 0; i < lines.length && at.length < 63; i++){ if (lines[i].startsWith(":")) break; if (/^\s*(byte|word|dword|ptr|symbol)\s+\S+/.test(lines[i])) at.push(i); }
+  if (at.length < 63) return null;
+  const idx = at.slice(60, 63), vals = idx.map(i => { const m = lines[i].match(/^\s*word\s+(\S+)/); return m ? parseInt(m[1], 10) : NaN; });
+  return vals.some(v => !Number.isFinite(v)) ? null : { lines, idx, orig: vals };
+}
+async function eyeLoadPT(file){
+  let text = null, name = null;
+  if (file){ text = await file.text(); name = file.name; }
+  else {
+    const stem = cur ? cur.name.replace(/\.SH$/i, "") : "";
+    const cands = [...new Set([stem, stem.replace(/_\d+$/, "")])].filter(Boolean).map(n => n.toUpperCase() + ".PT");
+    for (const c of cands){ let u8 = dirHandle ? await readFromDir(c) : null; if (!u8) u8 = await fetchAny(["PT/" + c]); if (u8){ text = new TextDecoder("latin1").decode(u8); name = c; break; } }
+    if (!text){ $("ePtFile").click(); return; }
+  }
+  const pe = ptEye(text);
+  if (!pe){ msg(L(`${name}: eye words not found`, `${name}：找不到視點的三個數值`), true); return; }
+  EYE.pt = pe; EYE.ptName = name; [EYE.x, EYE.up, EYE.fwd] = pe.orig; eyeUpdate();
+  msg(L(`Eye from ${name}: ${pe.orig.join(", ")}`, `從 ${name} 讀入視點：${pe.orig.join(", ")}`));
+}
+$("eLoad").onclick = () => eyeLoadPT();
+$("ePtFile").onchange = e => { if (e.target.files[0]) eyeLoadPT(e.target.files[0]); e.target.value = ""; };
+$("eSave").onclick = () => {
+  if (!EYE.pt) return; const L2 = EYE.pt.lines.slice();
+  [EYE.x, EYE.up, EYE.fwd].forEach((v, k) => { const i = EYE.pt.idx[k]; L2[i] = L2[i].replace(/^(\s*word\s+)(\S+)/, (m, a) => a + v); });
+  const bytes = Uint8Array.from(L2.join("\n"), ch => ch.charCodeAt(0) & 255);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes])); a.download = EYE.ptName; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  msg(L(`Downloaded ${EYE.ptName} with eye ${EYE.x}, ${EYE.up}, ${EYE.fwd}`, `已下載 ${EYE.ptName}，視點 ${EYE.x}, ${EYE.up}, ${EYE.fwd}`));
+};
+$("eCopy").onclick = async () => { const t = `    word ${EYE.x}\n    word ${EYE.up}\n    word ${EYE.fwd}\n`;
+  try { await navigator.clipboard.writeText(t); msg(L("Copied the three PT lines", "已複製三行 PT 數值")); } catch(e){ msg(t.replace(/\n/g, " ").trim()); } };
 
 // ---------- building the scene from the model ----------
 let D = null;   // display data for the current LOD: { faces:[{f, keys}], verts: Map key -> {vid, inst, w:[x,y,z]} }
@@ -848,11 +1016,11 @@ async function openModel(name, u8, opts = {}){
   sel.clear(); undoS = []; redoS = []; dirty();
   $("lod").innerHTML = M.lods.map(l => `<option value="${l.id}">${l.id === 0 ? "0 (main)" : l.id}</option>`).join("");
   ctlUI(); placeNow();
-  loadPreset("default"); loadUI();
+  loadPreset("default"); loadUI(); EYE.pt = null;
   $("save").disabled = $("saveAs").disabled = $("ghBtn").disabled = false;
   $("stFile").innerHTML = `<b>${name}</b>${cur.handle ? L(" (folder file: Save overwrites it)", "（資料夾裡的檔案：存檔會直接覆寫）") : ""}`;
   document.title = name + " · SH Editor";
-  rebuild(false); setView("persp"); modelInfo();
+  rebuild(false); setView("persp"); modelInfo(); eyeUpdate();
   msg(cur.pic ? "" : L(`Texture ${picName} not found: showing face colours`, `找不到貼圖 ${picName}：只顯示面的色號`));
 }
 async function readFromDir(name){
@@ -1089,6 +1257,17 @@ FAI18N.register({
   "Commit to GitHub": "提交到 GitHub", "File name": "檔名", "Admin key": "管理金鑰", "Commit message": "提交說明", "Cancel": "取消", "Commit": "提交",
   "Name in SH/ on GitHub, e.g. F14.SH (the game loads F14.SH)": "GitHub 上 SH/ 裡的檔名，例如 F14.SH（遊戲讀的是 F14.SH）",
   "Level of detail": "細節層級", "Textured": "貼圖", "Flat": "單色", "Wireframe": "線框", "Edges": "邊線", "Points": "點", "All parts": "所有零件", "Gear down": "起落架放下", "Flaps": "襟翼", "Wing sweep": "可變翼後掠",
+  "👁 Viewpoint": "👁 視點", "Viewpoint": "視點", "Set the pilot's eye (the .PT viewpoint) and see what it sees, live": "調整飛行員眼睛的位置（.PT 的視點），即時看到那個視角的畫面",
+  "PT eye": "PT 視點", "The three OBJ words before ptr hudName in the .PT (FA adds them to the aircraft position: same units as SH vertices × the SH scale)": ".PT 裡 ptr hudName 前面的三個 OBJ 數值（FA 把它們加到飛機位置上：單位跟 SH 頂點 × SH 比例相同）",
+  "up": "上", "forward": "前",
+  "x = right, up, forward: the order of the three words in the .PT. Drag the yellow eye in the main view to move it (X / Y / Z keys lock an axis).": "x = 右、上、前：就是 .PT 裡三個數值的順序。在主畫面拖曳黃色的眼睛可以移動它（X / Y / Z 鍵鎖定軸向）。",
+  "Add FA's +5 up": "加上 FA 的 +5 高度", "FA adds 5 to the height in the rear view and in some cockpit modes": "FA 在後視和部分座艙模式會把高度再加 5",
+  "Zoom": "縮放", "FA steps only": "只用 FA 的段數", "FA's zoom keys only step through 100, 70, 40, 0, -17, -34, -67, -100": "FA 的縮放鍵只有 100、70、40、0、-17、-34、-67、-100 這幾段",
+  "Look ↔": "左右看", "Look ↕": "上下看", "Look ahead": "看正前方", "Look straight ahead again": "回到看正前方",
+  "Load PT…": "載入 PT…", "Read the eye from NAME.PT (opened folder, then the repository), or pick a .PT": "從 NAME.PT 讀入視點（先找開啟的資料夾，再找 repo），找不到就自己選一個 .PT",
+  "Save PT": "存 PT", "Download the .PT with these three words changed (everything else kept)": "下載只改了這三個數值的 .PT（其他內容完全不變）",
+  "Copy": "複製", "Copy the three PT lines": "複製三行 PT 數值",
+  "Drag in the small window to turn the head, wheel to zoom. FA's view zoom sets the width of the view: 0 ≈ 40°, -100 ≈ 96° wide (read from FA.EXE).": "在小視窗裡拖曳可以轉頭，滾輪縮放。FA 的 view zoom 決定視野寬度：0 約 40°，-100 約 96°（從 FA.EXE 讀出）。",
   "Flaps down, as the SH draws them (_PLleftFlap / _PLrightFlap)": "襟翼放下，照 SH 自己的畫法（_PLleftFlap / _PLrightFlap）",
   "Swing-wing position the SH reads (_PLswingWing). F-14: the red end is the parked oversweep.": "SH 讀取的可變翼位置（_PLswingWing）。F-14：紅色最右端是停機時的過度後掠。",
   "Show the faces of sub-parts that are not drawn in the current state (e.g. gear-up variants)": "也顯示目前狀態下不會畫的零件（例如收起的起落架）",
@@ -1122,7 +1301,7 @@ FAI18N.register({
 });
 $("langSlot").append(FAI18N.picker());
 FAI18N.apply();
-FAI18N.onChange(() => { if (M) ctlUI(); updateInfo(); modelInfo(); loadUI(); hud(); dirty(); if (cur) $("stFile").innerHTML = `<b>${cur.name}</b>${cur.handle ? L(" (folder file: Save overwrites it)", "（資料夾裡的檔案：存檔會直接覆寫）") : ""}`; });
+FAI18N.onChange(() => { if (M) ctlUI(); eyeUI(); updateInfo(); modelInfo(); loadUI(); hud(); dirty(); if (cur) $("stFile").innerHTML = `<b>${cur.name}</b>${cur.handle ? L(" (folder file: Save overwrites it)", "（資料夾裡的檔案：存檔會直接覆寫）") : ""}`; });
 
 // ---------- commit to GitHub (Vercel function api/pt-commit.js, site admin key, same as the PT / JT editors) ----------
 const VERCEL = "https://fashion-hawke.vercel.app", API = /vercel\.app$|^localhost$|^127\./.test(location.hostname) ? "" : VERCEL;
