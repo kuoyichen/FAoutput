@@ -42,7 +42,7 @@ BAY_UP, BAY_F0, BAY_F1 = -14, 12, 46
 # quad only (fwd 10..31; the B's bays are shorter) and turns the front keel quad (fwd 31..50, under the fan) into
 # two doors (hinges x -5 / 6) that open with the nozzle angle (|_PLvtAngle| * 4, fully open from VEC 22.5)
 BELLY = False
-BELLY_HINGES = [(-5, 6), (6, -5)]
+BELLY_HINGES = [(-5, 4), (6, -4)]   # F35B_3: door height 6 -> 4 (Kuoyi: 2/3)
 BELLY_F = (31, 50)
 
 
