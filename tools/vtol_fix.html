@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VTOL parts on every aircraft</title>
+<meta name="description" content="FAshion release #24: why the nozzles, lift-fan doors and tilting rotors of VTOL aircraft (F-35B, V-22) only animate when they are the only aircraft in a Fighters Anthology mission, and an FA.EXE (FA_BIG + realistic hit box + 1 s catapult + VTOL fix) that gives every aircraft its own angle.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb">VTOL parts fix</span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker">Release #24</div>
+  <h1 data-lang="en">VTOL parts on <b>every aircraft</b></h1>
+  <h1 data-lang="zh">每一架 VTOL 的<b>零件都會動</b></h1>
+  <p class="lead" data-lang="en">The new F-35B swivels its nozzle in three rings, opens the lift-fan door, spins the fan and opens two small doors, all driven by the vectoring angle. Alone in a mission everything worked. Put a few more aircraft in the sky and the doors stayed shut and the nozzle stayed straight, even on your own jet. This page explains the bug in FA.EXE and gives you an <code>FA.EXE</code> where every aircraft shows its own angle.</p>
+  <p class="lead" data-lang="zh">新的 F-35B 噴口分三節旋轉，升力風扇艙門會打開、風扇會轉、兩個小艙門也會開，全部由推力向量角度帶動。任務裡只有它一架時一切正常；只要天上多幾架飛機，艙門就不開、噴口也不轉，連你自己那架都一樣。這一頁說明 FA.EXE 裡的這個 bug，並提供一個讓每一架飛機都顯示自己角度的 <code>FA.EXE</code>。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/vtol_fix/FA_vtol.zip" download>⬇ <span data-lang="en">Download FA_vtol.zip</span><span data-lang="zh">下載 FA_vtol.zip</span></a>
+    <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
+    <span class="muted" style="font-size:13px">ZIP 620 KB · FA.EXE 1,319,424 B · CRC32 7EE82875 · MD5 025bbd9f…</span>
+  </div>
+  <p class="muted" style="font-size:13px" data-lang="en">One file inside: <code>FA.EXE</code> (1.02f) = <a href="fa_big.html">FA_BIG</a> limits + <a href="gun_hitbox.html">realistic gun hit box</a> + <a href="catapult.html">1 s catapult timer</a> + <b>VTOL fix</b>. The same FA.EXE is now in FA_BIG.ZIP, FA_catapult.zip and <a href="hitbox_scale.html">FAex_hitbox.zip</a>, so every page downloads the latest build.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">裡面只有一個檔案：<code>FA.EXE</code>（1.02f）＝ <a href="fa_big.html">FA_BIG</a> 放大上限 ＋ <a href="gun_hitbox.html">真實機砲判定框</a> ＋ <a href="catapult.html">1 秒彈射計時</a> ＋ <b>VTOL 修正</b>。FA_BIG.ZIP、FA_catapult.zip 和 <a href="hitbox_scale.html">FAex_hitbox.zip</a> 裡現在也是同一個 FA.EXE，每一頁下載到的都是最新版。</p>
+
+  <h2 data-lang="en">The problem</h2><h2 data-lang="zh">問題</h2>
+  <p data-lang="en">With one F-35B in the mission, pressing the vectoring keys turned the nozzle down, opened the lift-fan door and spun the fan. With several aircraft in the mission, none of it showed: every F-35B, the player's included, was drawn with the nozzle straight back and all doors closed. Gear, flaps, afterburner and control surfaces still moved correctly on every aircraft.</p>
+  <p data-lang="zh">任務裡只有一架 F-35B 時，按推力向量鍵，噴口會往下轉、升力風扇艙門會打開、風扇會轉。任務裡有好幾架飛機時，這些全都不見了：每一架 F-35B，包括玩家自己那架，都畫成噴口朝後、艙門全關。起落架、襟翼、後燃器和舵面在每一架上都還是正常的。</p>
+
+  <h2 data-lang="en">How FA tells an SH what to show</h2><h2 data-lang="zh">FA 怎麼告訴 SH 要畫什麼狀態</h2>
+  <p data-lang="en">An aircraft's moving parts are driven by <b>draw variables</b> that the SH reads while it is drawn: <code>_PLgearPos</code>, <code>_PLleftFlap</code>, <code>_PLafterBurner</code>, <code>_PLvtAngle</code> and so on. There is only one copy of each variable, shared by every model. So one SH can show many states: right before each object is drawn, FA's routine <code>0x4AB450</code> clears all the variables and fills them in again from <b>that object</b> (register <code>edi</code>). Ten F/A-18s can have ten different gear positions.</p>
+  <p data-lang="zh">飛機的活動零件由 SH 在繪製時讀取的<b>繪製變數</b>帶動：<code>_PLgearPos</code>、<code>_PLleftFlap</code>、<code>_PLafterBurner</code>、<code>_PLvtAngle</code> 等等。每個變數只有一份，所有模型共用。所以同一個 SH 可以有很多種狀態：每個物件畫之前，FA 的 <code>0x4AB450</code> 會把所有變數清 0，再從<b>這個物件</b>（暫存器 <code>edi</code>）重新填入。十架 F/A-18 可以有十種不同的起落架位置。</p>
+  <div class="flow" data-lang="en">
+    <div><b>Every other variable:</b> read from the object being drawn, for example <code>[edi+0xE3]</code>, <code>[edi+0x16F]</code>.</div>
+    <div><b><code>_PLvtAngle</code> (word <code>0x580BA0</code>):</b> read at <code>0x4AB68D</code> from <code>[0x50D076]</code>.</div>
+  </div>
+  <div class="flow" data-lang="zh">
+    <div><b>其他所有變數：</b>從正在畫的物件讀，例如 <code>[edi+0xE3]</code>、<code>[edi+0x16F]</code>。</div>
+    <div><b><code>_PLvtAngle</code>（word <code>0x580BA0</code>）：</b>在 <code>0x4AB68D</code> 從 <code>[0x50D076]</code> 讀。</div>
+  </div>
+
+  <h2 data-lang="en">The bug</h2><h2 data-lang="zh">Bug 在哪裡</h2>
+  <p data-lang="en"><code>0x50D076</code> is not part of the drawn object. It is field <code>+0x1F6</code> (the nozzle angle) of FA's <b>physics working copy</b> at <code>0x50CE80</code>: the block the flight model copies one aircraft into while it moves it. When drawing starts, that block still holds <b>whichever aircraft was moved last</b>.</p>
+  <p data-lang="zh"><code>0x50D076</code> 不屬於正在畫的物件，而是 FA <b>物理運算工作區</b>（<code>0x50CE80</code>）的 <code>+0x1F6</code> 欄位（噴口角度）。飛行模型每次算一架飛機時，會把它複製到這個工作區。開始繪製時，工作區裡放的是<b>最後被計算的那一架</b>。</p>
+  <div class="scroll"><table>
+    <tr><th data-lang="en">Mission</th><th data-lang="zh">任務</th><th data-lang="en">Working copy holds</th><th data-lang="zh">工作區裡是</th><th data-lang="en">What you see</th><th data-lang="zh">看到的結果</th></tr>
+    <tr><td><span data-lang="en">Only your VTOL aircraft</span><span data-lang="zh">只有你的 VTOL</span></td><td><span data-lang="en">you</span><span data-lang="zh">你</span></td><td class="ok"><span data-lang="en">correct</span><span data-lang="zh">正確</span></td></tr>
+    <tr><td><span data-lang="en">Several aircraft</span><span data-lang="zh">好幾架飛機</span></td><td><span data-lang="en">usually an AI aircraft (angle 0)</span><span data-lang="zh">通常是某架 AI（角度 0）</span></td><td class="bad"><span data-lang="en">every VTOL drawn with the nozzle back, doors closed</span><span data-lang="zh">每一架 VTOL 都畫成噴口朝後、艙門關閉</span></td></tr>
+  </table></div>
+  <p data-lang="en">Only the picture is wrong. The flight model itself always used the right aircraft's angle, so hovering and thrust worked; you just could not see it. A few lines above, at <code>0x4AB658</code>, the same routine already reads the correct field <code>[edi+0x1F6]</code> for another test, which suggests a slip in the original code. Stock FA has the bug too: its <b>V-22 and V-23</b> tilt their rotors with <code>_PLvtAngle</code>.</p>
+  <p data-lang="zh">錯的只有畫面。飛行模型本身一直都用正確那架的角度，所以懸停和推力都正常，只是看不到。同一段程式在上面幾行的 <code>0x4AB658</code> 已經用正確的欄位 <code>[edi+0x1F6]</code> 做另一個判斷，看起來是原作者寫錯了。原版 FA 也有這個 bug：它的 <b>V-22 和 V-23</b> 就是用 <code>_PLvtAngle</code> 轉動旋翼。</p>
+
+  <h2 data-lang="en">The fix: six bytes</h2><h2 data-lang="zh">修法：六個 byte</h2>
+  <p data-lang="en">At <code>0x4AB68D</code> (file offset <code>0xAAA8D</code>) one instruction is swapped for another of the same length, so nothing else moves:</p>
+  <p data-lang="zh">在 <code>0x4AB68D</code>（檔案偏移 <code>0xAAA8D</code>）把一條指令換成另一條一樣長的指令，其他程式碼都不用動：</p>
+  <div class="flow">
+    <div><code>8B 0D 76 D0 50 00</code> &nbsp; <code>mov ecx, [0x50D076]</code> &nbsp; <span class="bad" data-lang="en">physics working copy</span><span class="bad" data-lang="zh">物理工作區</span></div>
+    <div><code>8B 8F F6 01 00 00</code> &nbsp; <code>mov ecx, [edi+0x1F6]</code> &nbsp; <span class="ok" data-lang="en">the aircraft being drawn</span><span class="ok" data-lang="zh">正在畫的那一架</span></div>
+  </div>
+  <p data-lang="en">The value then goes through the same conversion as before (<code>0x4C6620</code>: degrees×256 → degrees×182), so every SH that reads <code>_PLvtAngle</code> works unchanged, on every aircraft, yours and the AI's. The CRC32 is forged back to 7EE82875, so the FAex launcher and other CRC checks still accept it.</p>
+  <p data-lang="zh">讀到的值照舊經過同一個換算（<code>0x4C6620</code>：角度×256 → 角度×182），所以所有讀 <code>_PLvtAngle</code> 的 SH 都不用改，在每一架飛機上都正確，包括你和 AI 的。CRC32 已改回 7EE82875，FAex 啟動器和其他會檢查 CRC 的程式照樣能用。</p>
+  <div class="note" data-lang="en">Before this fix, the other way out was to add x86 code to each VTOL SH that rewrites <code>_PLvtAngle</code> from its own object before its parts are drawn. That works with the stock FA.EXE but has to be done in every model; the EXE fix covers them all at once.</div>
+  <div class="note" data-lang="zh">在這個修正之前，另一個辦法是在每個 VTOL 的 SH 裡加一段 x86，在畫零件之前從自己的物件重寫 <code>_PLvtAngle</code>。這樣原版 FA.EXE 也能用，但每個模型都要各做一次；改 EXE 一次全部修好。</div>
+
+  <h2 id="install" data-lang="en">Install</h2><h2 data-lang="zh">安裝</h2>
+  <ol class="steps" data-lang="en">
+    <li><b>Make sure you have FA 1.02f.</b> The patch is built from the 1.02f <code>FA.EXE</code>.</li>
+    <li><b>Back up your current <code>FA.EXE</code></b> (for example rename it to <code>FA_ORIG.EXE</code>).</li>
+    <li><a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/vtol_fix/FA_vtol.zip">Download FA_vtol.zip</a> and unzip it into the game folder. It contains one file, <code>FA.EXE</code>.</li>
+    <li><b>Keep the name <code>FA.EXE</code>.</b> The game looks for <code>&lt;exe name&gt;.SMS</code> and stops with "Not enough memory" if the name is different.</li>
+    <li>Fly a mission with several VTOL aircraft (F-35B, V-22) and vector the nozzles. Each aircraft now shows its own angle.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li><b>確認你的 FA 是 1.02f 版。</b>修改是從 1.02f 的 <code>FA.EXE</code> 做的。</li>
+    <li><b>先備份目前的 <code>FA.EXE</code></b>（例如改名成 <code>FA_ORIG.EXE</code>）。</li>
+    <li><a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/vtol_fix/FA_vtol.zip">下載 FA_vtol.zip</a>，解壓到遊戲目錄。裡面只有一個檔案：<code>FA.EXE</code>。</li>
+    <li><b>檔名一定要是 <code>FA.EXE</code>。</b>遊戲會用自己的檔名去找 <code>&lt;檔名&gt;.SMS</code>，檔名不對會出現 "Not enough memory"。</li>
+    <li>飛一個有好幾架 VTOL（F-35B、V-22）的任務並轉動噴口。每一架都會顯示自己的角度。</li>
+  </ol>
+  <div class="note" data-lang="en">To undo: delete the new <code>FA.EXE</code> and rename <code>FA_ORIG.EXE</code> back. If you play online, I have not tested it with other players.</div>
+  <div class="note" data-lang="zh">要還原：刪掉新的 <code>FA.EXE</code>，再把 <code>FA_ORIG.EXE</code> 改回來。連線對戰我沒有和其他玩家測試過。</div>
+  <p class="muted" style="font-size:13px" data-lang="en">Source: <a href="https://github.com/kuoyichen/FAoutput/tree/main/FA_BIG">FA_BIG on GitHub</a> has <code>fa_vtol_fix.py</code> (<code>python fa_vtol_fix.py FA.EXE OUT.EXE</code>; works on stock 1.02f and on FA_BIG builds), next to <code>fa_patch_limits.py</code>, <code>fa_gun_hitbox.py</code> and <code>fa_cat_timeout.py</code>.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">原始碼：<a href="https://github.com/kuoyichen/FAoutput/tree/main/FA_BIG">GitHub 上的 FA_BIG 目錄</a>有 <code>fa_vtol_fix.py</code>（<code>python fa_vtol_fix.py FA.EXE OUT.EXE</code>；原版 1.02f 和 FA_BIG 版都能用），旁邊是 <code>fa_patch_limits.py</code>、<code>fa_gun_hitbox.py</code> 和 <code>fa_cat_timeout.py</code>。</p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Use the patched FA.EXE at your own risk and keep a backup of your original.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。使用修改過的 FA.EXE 請自行承擔風險，並保留原版備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁", "VTOL parts fix": "VTOL 零件修正", "Release #24": "發布 #24" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
