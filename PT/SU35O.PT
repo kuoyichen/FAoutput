@@ -129,8 +129,8 @@
     word 90
     word 90
     word 40
-    word 70
-    word 60
+    word 84
+    word 15
     word 118
     word -4
     word 4
@@ -638,9 +638,9 @@
     word 11
     word 5
     word 8
-    word 140
+    word 287
     dword 0
-    word 225
+    word 307
     dword 13000
     word 307
     dword 26000

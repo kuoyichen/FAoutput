@@ -129,7 +129,7 @@
     word 90
     word 90
     word 20
-    word 70
+    word 84
     word 15
     word 140
     word -1
@@ -403,9 +403,9 @@
     word 9
     word 4
     word 7
-    word 210
+    word 287
     dword 0
-    word 250
+    word 310
     dword 15000
     word 350
     dword 33500

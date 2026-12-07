@@ -128,9 +128,9 @@
     byte 0
     byte 0
     byte 31
-    word 1500
+    word 0
     word 3300
-    word 1
+    word 5
     word 40
     word 1000
     word 3640
