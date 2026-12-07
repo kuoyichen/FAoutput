@@ -20,7 +20,7 @@ poly, box, frustum, tquad, rect_xy = E.poly, E.box, E.frustum, E.tquad, E.rect_x
 VU = 1.052
 ZD, ZB, ZW, ZK, ZQ = 48, -6, 3, 15, 28     # 飛行甲板、船底、水線上、外伸部下緣、艉部開放甲板下緣
 F_AFT, F_FWD = -351, 355
-R_F0, R_F1, R_H, R_W = 278.0, 355.0, 8.4, 51.5      # ELIZ_3：坡長/高/級數完全照 INVINC（77 x 8.4 vu，12 級）
+R_F0, R_F1, R_H, R_W = 181.0, 355.0, 16.8, 51.5
 GREY = [0x94, 0x96, 0x98, 0x9a]
 DARK = [0x9b, 0x9c, 0x9d, 0x9e]
 BLACK = 0x9f
@@ -66,9 +66,9 @@ def levels(f):
 
 # ---------------------------------------------------------------- 船身
 def hull(detail):
-    if detail >= 2: ST = [-351, -236, -232, -120, 20, 149, 175, 204, 223, 250, 278, 297, 316, 336, 'S']
-    elif detail == 1: ST = [-351, 149, 204, 223, 278, 316, 'S']
-    else: ST = [-351, 149, 223, 278, 'S']
+    if detail >= 2: ST = [-351, -236, -232, -120, 20, 149, 175, 204, 223, 250, 280, 305, 320, 335, 345, 'S']
+    elif detail == 1: ST = [-351, 149, 204, 223, 300, 'S']
+    else: ST = [-351, 149, 223, 300, 'S']
     def Pt(i, k, s):
         f = ST[i]
         if f == 'S':
@@ -157,7 +157,7 @@ def clip(Pg, ax, v, keep_ge):
 
 CELLS = [(-351, -310, 'DECK'), (-310, -268, 'DECK'), (-268, -235, 'DECKR'), (-235, -199, 'DECK'), (-199, -163, 'LIFTA'),
          (-163, -126, 'LIFTB'), (-126, -90, 'DECK'), (-90, -40, 'DECK'), (-40, -6, 'DECKR'), (-6, 29, 'LIFTA'),
-         (29, 64, 'LIFTB'), (64, 100, 'DECKR'), (100, 140, 'DECK'), (140, 181, 'DECK'), (181, 223, 'DECK'), (223, R_F0, 'DECK')]
+         (29, 64, 'LIFTB'), (64, 100, 'DECKR'), (100, 140, 'DECK'), (140, R_F0, 'DECK'), (R_F0, 223, 'DECK')]
 DC = 0x48                 # 沒貼圖的甲板色（同 INVINC）
 
 def deck_uv(tile, fa, fb):
@@ -166,8 +166,8 @@ def deck_uv(tile, fa, fb):
 
 def flight_deck(detail):
     if detail >= 2: cells = CELLS
-    elif detail == 1: cells = [(-351, -163, None), (-163, -6, None), (-6, 100, None), (100, 223, None), (223, R_F0, None)]
-    else: cells = [(-351, 223, None), (223, R_F0, None)]
+    elif detail == 1: cells = [(-351, -163, None), (-163, -6, None), (-6, 100, None), (100, R_F0, None), (R_F0, 223, None)]
+    else: cells = [(-351, R_F0, None), (R_F0, 223, None)]
     for fa, fb, tile in cells:
         Pg = clip(clip(OUT, 1, fa, True), 1, fb, False)
         pieces = [Pg]
@@ -181,9 +181,9 @@ def flight_deck(detail):
     ski_jump(detail)
 
 def ramp_fs(detail):
-    if detail >= 2: return [R_F0, 297, 316, 336, F_FWD]
-    if detail == 1: return [R_F0, 316, F_FWD]
-    return [R_F0, F_FWD]
+    if detail >= 2: return [R_F0, 202, 223, 250, 280, 305, 320, 335, 345, F_FWD]
+    if detail == 1: return [R_F0, 223, 300, F_FWD]
+    return [R_F0, 223, 300, F_FWD]
 
 def ramp_w(f): return R_W if f <= 223 else levels(f)[3][1] if f < F_FWD else 38
 
@@ -196,7 +196,7 @@ def ski_jump(detail):
         if detail >= 2: poly(q, n, uv=deck_uv('DECK', a, b), tcol=DC)
         else: poly(q, n, col=DC)
     # 平甲板段（f 181..223）兩側的坡邊
-    for s in (-1, 1) if R_F0 < 223 else ():
+    for s in (-1, 1):
         side = [(s * R_W, f, ramp_z(f)) for f in fs if f <= 223]
         side = [(s * R_W, R_F0, ZD)] + side[1:] + [(s * R_W, 223, ZD)]
         poly(side, (s, 0, 0), GREY)
@@ -290,7 +290,7 @@ E.build = build
 # ---------------------------------------------------------------- 碰撞表
 DT = ZD * 4
 RH4 = R_H * 4                         # 滑跳甲板高（世界單位）
-NSTEP = 12
+NSTEP = 24
 def f2_table(allv):
     allv = np.array(allv, float)
     rad = int(np.sqrt((allv[:, :2] ** 2).sum(1)).max() * 4) + 8
@@ -302,27 +302,26 @@ def f2_table(allv):
     Bx = lambda i, *b: R.append(struct.pack('<BB6h', 0x80, i, *b))
     XR = int(-26 * 4)                                  # 跑道中心線
     Pt(0x13, XR - 4, XR + 4, DT, DT + 58, -704, -696)  # 垂直降落/懸停點：跑道後段
-    Pt(0x11, XR - 2, XR + 2, DT, DT, -1004, -996)      # 起飛點：跑道後段（往前滑 172 m 上滑跳甲板）
+    Pt(0x11, XR - 2, XR + 2, DT, DT, 28, 36)          # 起飛點（ELIZ_4）：到唇口的滑跑距離 = INVINC（1388 單位），出唇口速度同 INVINC
     Pt(0x23, XR, XR, DT, DT, 2400, 2400)               # 起飛方向點（艦艏前方）
     Pt(0x17, 0, 0, 0, 0, 0, 0); Pt(0x18, 0, 0, 0, 0, 0, 0)
     for i, f in zip(range(0x19, 0x1e), (-560, -680, -800, -920, -1040)): Pt(i, 292, 300, DT, DT + 12, f, f + 8)
     for i, f in zip(range(0x22, 0x1d, -1), (-560, -680, -800, -920, -1040)): Pt(i, 156, 164, DT, DT + 12, f, f + 8)
     X0, X1 = int(round(-91.5 * 4)), int(round(89.4 * 4))
     FR = int(R_F0 * 4)
-    Bx(0x10, X0, X1, 0, DT, -1350, 892)
-    Bx(0x10, -int(R_W * 4), int(R_W * 4), 0, DT, 892, F_FWD * 4)        # 窄艏平甲板（一直到艏端，滑跳盒疊在上面，同 INVINC）
+    Bx(0x10, X0, X1, 0, DT, -1350, FR)
+    Bx(0x10, int(R_W * 4), int(80 * 4), 0, DT, FR, 800)                 # 滑跳甲板右側的平甲板
     Bx(0x0F, X0 + 8, X1 - 8, 60, DT, F_AFT * 4, -1350)                   # 艉端
     W4 = int(R_W * 4)
-    for k in range(NSTEP):                                               # 滑跳甲板：12 級等長（同 INVINC：頂 = 該段中點坡高）
-        a = R_F0 + (R_F1 - R_F0) * k / NSTEP; b = R_F0 + (R_F1 - R_F0) * (k + 1) / NSTEP
-        top = int(round(ramp_z((a + b) / 2) * 4))
-        if top <= DT: continue
+    for k in range(NSTEP):                                               # 滑跳甲板：等高 24 級
+        a = R_F0 + (R_F1 - R_F0) * math.sqrt(k / NSTEP); b = R_F0 + (R_F1 - R_F0) * math.sqrt((k + 1) / NSTEP)
+        top = DT + max(1, int(round(RH4 * (k + 0.5) / NSTEP)))
         Bx(0x10, -W4, W4, 0, top, int(round(a * 4)), int(round(b * 4)))
     hdr = struct.pack('<I6h', rad * 256, -xs, xs, 0, zt, fa, fb)
     return hdr + b''.join(R)
 
 
-SKI = dict(deck_h=DT, kmax=31, H=RH4, L=(R_F1 - R_F0) * 4, sh=0, rng=0x60000)   # 抬頭表 = INVINC（H 33.6, L 308）
+SKI = dict(deck_h=DT, kmax=int(RH4) + 1, H=RH4, L=(R_F1 - R_F0) * 4, sh=1, rng=0x60000)
 
 def main(src, dst):
     d = open(src, 'rb').read()
