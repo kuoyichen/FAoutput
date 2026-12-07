@@ -40,3 +40,21 @@ python3 kaga_preview.py KAGA.SH _KAGA.PIC preview.png
 python3 kaga_overlay.py KAGA.SH ../../../SH/WASP.SH top_photo.png overlay.png
 ```
 KAGA_A.SH = copy of INVN_A.SH.
+
+## Admiral Kuznetsov 063 (KUZN.SH / _KUZN.PIC / KUZN.NT, 2026-12-07)
+Replaces the stock Kiev-like kuzn.SH (flat-texture island). Measured from Kuoyi's side + top drawing (bow right,
+305 m = 1.384 vu/px, deck z 43); shared dimensions in kuzn_geom.py. Angled deck 7.5 deg to port with 4 arresting wires
+(C0 0x12..0x15 across the landing area, 0x18 landing heading -7.5 deg), real 3D island (3 levels, glass bridge, 4 Mars-Passat
+octagons, tower + Fregat radar, funnel, strut mast), ski jump f 245..381 (16 vu, ~13 deg) = 24 equal-rise 0x10 boxes +
+inv_skijump F0 (kmax 65, sh 1, rng 0x68000, vz 80 lip lift like ELIZ_8), lip 200 inside the F2 bbox. Take-off point 0x11
+= long-run position 3 (f -135, port of centre), 0x17 heading +5 deg toward the bow. One 256x160 deck map for the whole
+deck (INV-style dither, landing-area red lines, white dashed centreline, wires, 3 yellow take-off lines, spots, lifts,
+JBDs, Granit hatches); hull number 063.
+```
+python3 kuzn_pic.py ../../../PIC/_TICON.PIC _KUZN.PIC [pic.png]
+python3 kuzn_build.py ../../../SH/WASP.SH KUZN.SH
+python3 kuzn_nt.py ../../../NT/KUZN.NT KUZN.NT       # stock $288331 (arresting + deck run) kept, 14 hardpoints moved onto the model
+python3 kuzn_preview.py KUZN.SH _KUZN.PIC preview.png
+python3 kuzn_overlay.py KUZN.SH ../../../SH/KUZN.SH drawing.png overlay.png   # old SH drawn with tools/sh_flow.js
+```
+The stock KUZN_A.SH wreck is kept.
