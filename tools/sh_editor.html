@@ -108,6 +108,7 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
   <label class="btn" title="Open .SH (you can also select its .PIC and a palette at the same time)">Open files…<input id="openFiles" type="file" multiple accept=".sh,.SH,.pic,.PIC,.pal,.PAL" hidden></label>
   <label class="btn" title="Use another .PIC file as the texture of the open SH (view only: the SH and its texture name are not changed)">Load PIC…<input id="openPic" type="file" accept=".pic,.PIC" hidden></label>
   <span id="repoCombo"><input type="text" id="repoName" placeholder="F14" autocomplete="off" spellcheck="false" title="Load an SH from the FAoutput repository (SH/ folder): type the first letters to see matching files, e.g. F14, F18G"><button id="repoDrop" title="All SH files in the repository">▾</button><div id="repoPop" hidden></div></span>
+  <label class="ck" id="wreckLbl" title="Also list the destroyed-wreck shapes (names ending _A, _B, _C, _D)"><input type="checkbox" id="showWreck">Show wrecks</label>
   <button id="repoLoad">Load from repo</button>
   <span class="sep"></span>
   <button id="save" disabled title="Write the edited SH (Ctrl+S). Opened from a folder: overwrites that file. Otherwise: download.">Save</button>
@@ -946,10 +947,13 @@ let SH_NAMES = [], popSel = -1, popItems = [];
       if (l.tree){ const set = new Set(SH_NAMES); for (const x of l.tree) if (/\.SH$/i.test(x.path)) set.add(x.path.replace(/\.SH$/i, "")); SH_NAMES = [...set].sort(); } }
   } catch(e){}
 })();
-function popShow(all){
+let popAll = false;
+function popShow(all){ popAll = all;
   const q = $("repoName").value.trim().toUpperCase().replace(/\.SH$/, ""), pop = $("repoPop");
-  let list = all || !q ? SH_NAMES : SH_NAMES.filter(n => n.toUpperCase().startsWith(q));
-  if (!all && q && list.length < 8) list = list.concat(SH_NAMES.filter(n => !n.toUpperCase().startsWith(q) && n.toUpperCase().includes(q)));
+  // wreck shapes (_A.._D) only when "Show wrecks" is on
+  const names = $("showWreck").checked ? SH_NAMES : SH_NAMES.filter(n => !/_[A-D]$/i.test(n));
+  let list = all || !q ? names : names.filter(n => n.toUpperCase().startsWith(q));
+  if (!all && q && list.length < 8) list = list.concat(names.filter(n => !n.toUpperCase().startsWith(q) && n.toUpperCase().includes(q)));
   popItems = list; popSel = -1;
   if (!SH_NAMES.length){ pop.innerHTML = `<div class="hd">${L("Loading the SH list…", "載入 SH 清單中…")}</div>`; pop.hidden = false; return; }
   if (!list.length){ pop.innerHTML = `<div class="hd">${L("No SH starts with ", "沒有 SH 開頭是 ") + esc(q)}</div>`; pop.hidden = false; return; }
@@ -964,6 +968,8 @@ function popMove(d){
   popSel = Math.max(0, Math.min(rows.length - 1, popSel + d)); rows.forEach((r, i) => r.classList.toggle("on", i === popSel)); rows[popSel].scrollIntoView({ block: "nearest" });
 }
 $("repoName").oninput = () => popShow(false);
+try { $("showWreck").checked = localStorage.getItem("fashion_sh_wrecks") === "1"; } catch(e){}
+$("showWreck").onchange = () => { try { localStorage.setItem("fashion_sh_wrecks", $("showWreck").checked ? "1" : "0"); } catch(e){} if (!$("repoPop").hidden) popShow(popAll); };
 $("repoName").onfocus = () => { if ($("repoName").value.trim()) popShow(false); };
 $("repoName").onkeydown = e => {
   if (e.key === "ArrowDown"){ e.preventDefault(); if ($("repoPop").hidden) popShow(false); popMove(1); return; }
@@ -973,7 +979,7 @@ $("repoName").onkeydown = e => {
 };
 $("repoDrop").onclick = e => { e.preventDefault(); if (!$("repoPop").hidden) return popHide(); popShow(true); const cur0 = $("repoName").value.trim().toUpperCase(), i = popItems.findIndex(n => n.toUpperCase() === cur0); if (i >= 0){ popSel = i - 1; popMove(1); } };
 $("repoPop").addEventListener("mousedown", e => { const d = e.target.closest("div[data-i]"); e.preventDefault(); if (d) popPick(popItems[+d.dataset.i]); });
-addEventListener("mousedown", e => { if (!e.target.closest("#repoCombo")) popHide(); });
+addEventListener("mousedown", e => { if (!e.target.closest("#repoCombo, #wreckLbl")) popHide(); });
 // drag and drop
 const view = $("view");
 view.addEventListener("dragover", e => { e.preventDefault(); $("drop").style.display = "grid"; });
@@ -1365,7 +1371,7 @@ FAI18N.register({
   "Pick a folder with .SH / .PIC / PALETTE.PAL; Save then writes straight back into it (Chrome / Edge)": "選一個放 .SH / .PIC / PALETTE.PAL 的資料夾；存檔會直接寫回裡面（Chrome / Edge）",
   "SH files in the opened folder": "開啟的資料夾裡的 SH 檔",
   "Open .SH (you can also select its .PIC and a palette at the same time)": "開啟 .SH（可以同時選它的 .PIC 和調色盤）", "Load PIC…": "載入 PIC…", "Use another .PIC file as the texture of the open SH (view only: the SH and its texture name are not changed)": "用另一個 .PIC 檔當目前 SH 的貼圖（只影響顯示，SH 和它記錄的貼圖檔名不會改）",
-  "Load an SH from the FAoutput repository (SH/ folder): type the first letters to see matching files, e.g. F14, F18G": "從 FAoutput repo（SH/ 資料夾）載入 SH：打開頭幾個字就會列出符合的檔案，例如 F14、F18G", "All SH files in the repository": "repo 裡所有的 SH",
+  "Load an SH from the FAoutput repository (SH/ folder): type the first letters to see matching files, e.g. F14, F18G": "從 FAoutput repo（SH/ 資料夾）載入 SH：打開頭幾個字就會列出符合的檔案，例如 F14、F18G", "All SH files in the repository": "repo 裡所有的 SH", "Show wrecks": "顯示殘骸", "Also list the destroyed-wreck shapes (names ending _A, _B, _C, _D)": "清單也列出被擊毀的殘骸模型（檔名結尾 _A、_B、_C、_D）",
   "Write the edited SH (Ctrl+S). Opened from a folder: overwrites that file. Otherwise: download.": "寫出編輯後的 SH（Ctrl+S）。從資料夾開的會直接覆寫，否則下載。",
   "Save under a new name / download a copy": "存成新檔名／下載一份",
   "☁ Commit to GitHub": "☁ 提交到 GitHub", "Write the edited SH to SH/ on GitHub (admin key required)": "把修改後的 SH 寫到 GitHub 的 SH/（需要管理金鑰）",
