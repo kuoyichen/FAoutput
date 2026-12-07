@@ -27,6 +27,11 @@ input[type=range]{padding:0;width:90px;vertical-align:middle}
 .grp>button:last-child{border-radius:0 6px 6px 0}
 label.ck{display:inline-flex;gap:4px;align-items:center;cursor:pointer;white-space:nowrap}
 .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+[hidden]{display:none!important}
+#sweep{width:120px;vertical-align:middle}
+#sweep.park{accent-color:#e33}
+#sweepOut{display:inline-block;min-width:4.5em;font-variant-numeric:tabular-nums}
+#sweepOut.park{color:#f55;font-weight:700}
 #tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 14px;background:var(--card2);border-bottom:1px solid var(--line)}
 #main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 310px;min-height:0}
 #view{position:relative;min-height:0}
@@ -97,6 +102,8 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
   <label class="ck"><input type="checkbox" id="points" checked>Points</label>
   <label class="ck" title="Show the faces of sub-parts that are not drawn in the current state (e.g. gear-up variants)"><input type="checkbox" id="allParts">All parts</label>
   <label class="ck"><input type="checkbox" id="gear" checked>Gear down</label>
+  <label class="ck" id="flapsBox" hidden title="Flaps down, as the SH draws them (_PLleftFlap / _PLrightFlap)"><input type="checkbox" id="flaps">Flaps</label>
+  <span id="sweepBox" hidden title="Swing-wing position the SH reads (_PLswingWing). F-14: the red end is the parked oversweep."><span>Wing sweep</span> <input type="range" id="sweep" min="0" max="100" step="1" value="0"> <output id="sweepOut">0%</output></span>
   <span class="sep"></span>
   <span class="grp" id="viewGrp"><button data-v="front" title="Front (1)">Front</button><button data-v="side" title="Right side (3)">Side</button><button data-v="top" title="Top (7)">Top</button><button data-v="bottom" title="Bottom (9), to see the stores">Bottom</button><button data-v="persp" title="Perspective (5)">3D</button></span>
   <label class="ck" title="Orthographic camera (O)"><input type="checkbox" id="ortho">Ortho</label>
@@ -304,13 +311,42 @@ $("loadEmpty").onclick = () => { if (M){ loadPreset("empty"); loadUI(); loadChan
 $("loadFired").onclick = () => { if (M){ loadPreset("fired"); loadUI(); loadChanged(); } };
 $("loadAll").onchange = () => { if (M) loadChanged(); };
 
+// moving parts: the control values the toolbar sets (gear, flaps, swing wing), as FA's import names
+let SW = null;   // F-14 sweep routine limits (degrees), null for other swing wings (slider in %)
+function ctlOn(){
+  const g = $("gear").checked, fl = $("flaps").checked && !$("flapsBox").hidden, v = +$("sweep").value;
+  let sw = 0, park = false;
+  if (!$("sweepBox").hidden) {
+    if (SW) { park = v > Math.round(SW.max); sw = park ? 32767 : Math.round(Math.max(0, Math.min(1, (v - SW.base) / (SW.max - SW.base))) * 32767); }
+    else sw = Math.round(v / 100 * 32767);
+  }
+  return { on: { _PLgearDown: g ? 1 : 0, _PLgearPos: g ? 0 : 32767, _PLleftFlap: fl ? -1 : 0, _PLrightFlap: fl ? -1 : 0, _PLswingWing: sw }, park };
+}
+function placeNow(){ if (!M) return; const c = ctlOn(); M.place({ gear: $("gear").checked, vars: M.ctl ? S.varsFor(M, c.on) : undefined, park: c.park ? 1 : 0 }); }
+function sweepLabel(){
+  const e = $("sweep"), v = +e.value, park = !!SW && v > Math.round(SW.max);
+  e.classList.toggle("park", park); $("sweepOut").classList.toggle("park", park);
+  $("sweepOut").textContent = !SW ? v + "%" : park ? L(`${Math.round(SW.park)}° parked`, `${Math.round(SW.park)}° 停機`) : v + "°";
+}
+// show the controls the open SH reads; the F-14 sweep routine gives the slider real degrees + a parked detent at the end
+function ctlUI(){
+  const imp = (M && M.imp) || {};
+  $("flapsBox").hidden = !("_PLleftFlap" in imp || "_PLrightFlap" in imp || (M && M.faces.some(f => f.flap)));   // F-14 flap hooks read the flag directly
+  $("sweepBox").hidden = !("_PLswingWing" in imp);
+  SW = M && !$("sweepBox").hidden ? S.sweepInfo(M) : null;
+  const e = $("sweep"), keep = e.dataset.f === (SW ? "deg" : "pct");
+  if (SW) { e.min = SW.base; e.max = Math.round(SW.max) + 1; if (!keep) e.value = SW.base; e.title = L(`Red end: parked (${Math.round(SW.park)}°)`, `紅色最右端：停機（${Math.round(SW.park)}°）`); }
+  else { e.min = 0; e.max = 100; if (!keep) e.value = 0; e.title = ""; }
+  e.dataset.f = SW ? "deg" : "pct"; sweepLabel();
+}
 function visibleFace(f){
   if (f.lod !== +$("lod").value || f.del) return false;
   if (f.store && !storeShown(f.store)) return false;
   if ($("allParts").checked) return true;
   if (f.hidden) return false;   // dead bytes: FA never reaches this face record (sh_flow.js check)
   // main LOD checked against FA's own run (sh_flow.js): drawn when FA draws that record in this gear state
-  if (f.lod === 0 && M.flowDrawn){ if (!M.flowDrawn({ _PLgearDown: $("gear").checked ? 1 : 0 }).has(f.o)) return false; if (f.flow || f.flowVis) return true; }
+  if (f.lod === 0 && M.flowDrawn){ if (!M.flowDrawn(ctlOn().on).has(f.o)) return false; if (f.flow || f.flowVis) return true; }
+  if (f.flap) { const c = ctlOn(); if ((f.flap === "down") !== (c.on._PLleftFlap !== 0 && c.on._PLswingWing === 0 && !c.park)) return false; }   // F-14: deflected flap only with flaps down + wings spread
   return f.refs.every(r => r[1] || M.bufs[M.verts[r[0]].buf].placed);
 }
 function rebuild(keepView){
@@ -811,7 +847,7 @@ async function openModel(name, u8, opts = {}){
   setPic(cur.pic);
   sel.clear(); undoS = []; redoS = []; dirty();
   $("lod").innerHTML = M.lods.map(l => `<option value="${l.id}">${l.id === 0 ? "0 (main)" : l.id}</option>`).join("");
-  M.place({ gear: $("gear").checked });
+  ctlUI(); placeNow();
   loadPreset("default"); loadUI();
   $("save").disabled = $("saveAs").disabled = $("ghBtn").disabled = false;
   $("stFile").innerHTML = `<b>${name}</b>${cur.handle ? L(" (folder file: Save overwrites it)", "（資料夾裡的檔案：存檔會直接覆寫）") : ""}`;
@@ -943,7 +979,7 @@ async function save(asNew){
   } catch(e){ msg(L("Save failed: ", "存檔失敗：") + e.name + " " + e.message, true); console.error(e); return; }
   // the saved bytes become the new baseline (normals included), edits can continue
   const keep = { lod: $("lod").value }; const name = cur.name, handle = cur.handle, pic = cur.pic;
-  M = S.parseModel(bytes); cur = { name, handle, pic, fromDir: !!handle }; M.place({ gear: $("gear").checked });
+  M = S.parseModel(bytes); cur = { name, handle, pic, fromDir: !!handle }; ctlUI(); placeNow();
   { const keepLo = loadout; loadPreset("default"); for (const [st, lo] of keepLo) if (loadout.has(st)) loadout.set(st, lo); loadUI(); }
   undoS = []; redoS = []; dirty(); sel.clear(); $("lod").value = keep.lod; rebuild(true); modelInfo();
 }
@@ -964,7 +1000,8 @@ hud();
 $("lod").onchange = () => { sel.clear(); rebuild(false); };
 for (const id of ["edges", "points", "xray"]) $(id).onchange = () => rebuild(true);
 $("allParts").onchange = () => rebuild(true);
-$("gear").onchange = () => { if (M){ M.place({ gear: $("gear").checked }); rebuild(true); } };
+$("gear").onchange = $("flaps").onchange = () => { if (M){ placeNow(); rebuild(true); } };
+$("sweep").oninput = () => { sweepLabel(); if (M){ placeNow(); rebuild(true); } };
 $("ortho").onchange = () => setOrtho($("ortho").checked);
 $("grid").oninput = hud;
 $("undo").onclick = () => undoRedo(true); $("redo").onclick = () => undoRedo(false);
@@ -1051,7 +1088,9 @@ FAI18N.register({
   "Twisted-face fix on save": "存檔時做扭面修正", "Off by default. When on, Save and Commit split long thin 4+ corner faces (can crash FA at some view angles) into triangles, after a reminder.": "預設關閉。打開後，存檔與提交時會先跳提示，再把細長的 4 角以上面（某些視角會讓 FA 當機）拆成三角形。",
   "Commit to GitHub": "提交到 GitHub", "File name": "檔名", "Admin key": "管理金鑰", "Commit message": "提交說明", "Cancel": "取消", "Commit": "提交",
   "Name in SH/ on GitHub, e.g. F14.SH (the game loads F14.SH)": "GitHub 上 SH/ 裡的檔名，例如 F14.SH（遊戲讀的是 F14.SH）",
-  "Level of detail": "細節層級", "Textured": "貼圖", "Flat": "單色", "Wireframe": "線框", "Edges": "邊線", "Points": "點", "All parts": "所有零件", "Gear down": "起落架放下",
+  "Level of detail": "細節層級", "Textured": "貼圖", "Flat": "單色", "Wireframe": "線框", "Edges": "邊線", "Points": "點", "All parts": "所有零件", "Gear down": "起落架放下", "Flaps": "襟翼", "Wing sweep": "可變翼後掠",
+  "Flaps down, as the SH draws them (_PLleftFlap / _PLrightFlap)": "襟翼放下，照 SH 自己的畫法（_PLleftFlap / _PLrightFlap）",
+  "Swing-wing position the SH reads (_PLswingWing). F-14: the red end is the parked oversweep.": "SH 讀取的可變翼位置（_PLswingWing）。F-14：紅色最右端是停機時的過度後掠。",
   "Show the faces of sub-parts that are not drawn in the current state (e.g. gear-up variants)": "也顯示目前狀態下不會畫的零件（例如收起的起落架）",
   "Front": "前視", "Side": "側視", "Top": "上視", "Front (1)": "前視（1）", "Right side (3)": "右側視（3）", "Top (7)": "上視（7）", "Bottom": "下視", "Bottom (9), to see the stores": "下視（9），看外掛用", "Perspective (5)": "透視（5）",
   "Ortho": "正投影", "Orthographic camera (O)": "正投影相機（O）", "Vertices": "點", "Faces": "面",
@@ -1083,7 +1122,7 @@ FAI18N.register({
 });
 $("langSlot").append(FAI18N.picker());
 FAI18N.apply();
-FAI18N.onChange(() => { updateInfo(); modelInfo(); loadUI(); hud(); dirty(); if (cur) $("stFile").innerHTML = `<b>${cur.name}</b>${cur.handle ? L(" (folder file: Save overwrites it)", "（資料夾裡的檔案：存檔會直接覆寫）") : ""}`; });
+FAI18N.onChange(() => { if (M) ctlUI(); updateInfo(); modelInfo(); loadUI(); hud(); dirty(); if (cur) $("stFile").innerHTML = `<b>${cur.name}</b>${cur.handle ? L(" (folder file: Save overwrites it)", "（資料夾裡的檔案：存檔會直接覆寫）") : ""}`; });
 
 // ---------- commit to GitHub (Vercel function api/pt-commit.js, site admin key, same as the PT / JT editors) ----------
 const VERCEL = "https://fashion-hawke.vercel.app", API = /vercel\.app$|^localhost$|^127\./.test(location.hostname) ? "" : VERCEL;

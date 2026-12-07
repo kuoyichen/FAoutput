@@ -140,6 +140,19 @@ function x86Run(mem, start, maxSteps = 400){
   }
   return null;
 }
+// F-14 swing-wing routine (f14_park_sweep.py / f14_sweep_limits.py): flight sweep at full swing and parked sweep, in degrees
+// (wing C4 heading 0 = 20 deg; FA angle units 182 per degree). null when the shape has no such routine.
+function sweepInfo(M){
+  const c = M.c, sig = [0x9C,0x60,0xE8,0,0,0,0,0x5B,0x0F,0xBF,0x6C,0x24,0x1C], dv = new DataView(c.buffer, c.byteOffset, c.byteLength);
+  for (let t = 0; t + 23 <= c.length; t++) {
+    if (!sig.every((x, k) => c[t + k] === x)) continue;
+    const mul = c[t + 13] === 0x69 && c[t + 14] === 0xED ? dv.getInt32(t + 15, true) : 0;
+    let over = OVERSWEEP; for (let k = t + 20; k + 7 <= Math.min(c.length, t + 0x120); k++) if (c[k] === 0xB9 && c[k + 5] === 0x29 && c[k + 6] === 0xE9) { over = dv.getInt32(k + 1, true); break; }
+    const full = mul ? (32767 * mul >> 15) : (32767 >> 2) + (32767 >> 6);
+    return { base: 20, max: 20 + full / 182, park: 20 + over / 182 };
+  }
+  return null;
+}
 function parseCtl(c, cv, subs){
   const idxOf = { get: t => { let best = null; subs.forEach((s, i) => { if (s.o >= t && s.o - t <= 16 && (best == null || s.o < subs[best].o)) best = i; }); return best ?? undefined; } };
   const blocks = [], vars = new Map();
@@ -889,6 +902,6 @@ function legacyModel(M, opts = {}) {
 // loadout stores, or faces moved behind F0 jumps (f22_camo / f22_stab): the pages' own parseSH misses those
 const needsCore = M => !!(M && M.faces.length && (M.stations && M.stations.size || M.faceJumps || M.flowFix));
 
-const API = { parseModel, polys, varsFor, needsCore, legacyModel, buildFile, placeParts, worldOf, linOf, apply, applyLin, invLin, faNormal, parsePIC, palFromBytes, readFace, peInfo, findSig };
+const API = { parseModel, polys, varsFor, sweepInfo, needsCore, legacyModel, buildFile, placeParts, worldOf, linOf, apply, applyLin, invLin, faNormal, parsePIC, palFromBytes, readFace, peInfo, findSig };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.SHCore = API;
 })(typeof self !== "undefined" ? self : this);
