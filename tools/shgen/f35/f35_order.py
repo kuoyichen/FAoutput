@@ -360,6 +360,8 @@ def add_order(d, boxes, code_of, log=print, extra=()):
     root = 0xCDB
     assert c[root] == 0x12
     ab = root + 4 + struct.unpack_from('<h', c, root + 2)[0]
+    if c[ab] == 0xF0:                  # F35B_6: PRE F0 before node N (f35_bay_ab)
+        import f35_bay_ab as BA_; ab = BA_.AT['node']
     model = ab + 20
     assert c[ab] == 0x06 and c[model] == 0x6C, (hex(ab), hex(c[model]))
     faces, f6, calls, vt = collect(c, model)
