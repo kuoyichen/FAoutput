@@ -86,6 +86,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <a href="#releases"><span class="ico">★</span>Releases</a>
   <a href="tools/board.html"><span class="ico">✉</span>Message Board</a>
   <h3>Releases</h3>
+  <a href="tools/vtol_fix.html"><span class="ico">⇵</span>VTOL parts fix</a>
   <a href="tools/landing_feel.html"><span class="ico">↘</span>Landing feel in PT</a>
   <a href="tools/catapult.html"><span class="ico">⇪</span>Catapult launch fix</a>
   <a href="tools/hitbox_scale.html"><span class="ico">◫</span>Adjustable hit boxes</a>
@@ -147,6 +148,15 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
 <main id="releases">
   <h2>Releases</h2>
   <p class="sub">New shapes and new features for FA, newest first.</p>
+  <a class="rel" href="tools/vtol_fix.html">
+    <div><time datetime="2026-12-07">Dec 7, 2026</time><span class="no">#24</span></div>
+    <div>
+      <h3>VTOL parts on every aircraft</h3>
+      <p>Fly an F-35B with a few other aircraft in the mission and its nozzle, lift-fan door and fan stop moving, even on your own jet; alone it works. FA.EXE fills every draw variable from the aircraft being drawn, except the vectoring angle, which it reads from the physics working copy of whichever aircraft was moved last. A six-byte fix reads it from the drawn aircraft, so every VTOL (F-35B, stock V-22 too) shows its own angle. One download: FA.EXE with FA_BIG, the realistic gun hit box, the 1 second catapult timer and the VTOL fix.</p>
+      <div class="chips"><span>FA.EXE</span><span>_PLvtAngle</span><span>F-35B / V-22</span><span>FA_BIG + hit box + catapult + VTOL</span></div>
+      <span class="go">Read the bug and download →</span>
+    </div>
+  </a>
   <a class="rel" href="tools/landing_feel.html">
     <div><time datetime="2026-12-06">Dec 6, 2026</time><span class="no">#23</span></div>
     <div>
@@ -362,6 +372,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
 <script>
 "use strict";
 FAI18N.register({
+  "VTOL parts fix": "VTOL 零件修正", "VTOL parts on every aircraft": "每一架 VTOL 的零件都會動", "Fly an F-35B with a few other aircraft in the mission and its nozzle, lift-fan door and fan stop moving, even on your own jet; alone it works. FA.EXE fills every draw variable from the aircraft being drawn, except the vectoring angle, which it reads from the physics working copy of whichever aircraft was moved last. A six-byte fix reads it from the drawn aircraft, so every VTOL (F-35B, stock V-22 too) shows its own angle. One download: FA.EXE with FA_BIG, the realistic gun hit box, the 1 second catapult timer and the VTOL fix.": "任務裡只要多幾架飛機，F-35B 的噴口、升力風扇艙門和風扇就不會動了，連你自己那架也一樣；只有它一架時才正常。FA.EXE 的每個繪製變數都從正在畫的那架飛機讀，只有推力向量角度是從物理工作區讀，也就是最後被計算的那一架。改六個 byte 讓它改從正在畫的那架讀，每一架 VTOL（F-35B，原版 V-22 也是）都會顯示自己的角度。一次下載：含 FA_BIG、真實機砲判定框、1 秒彈射計時和 VTOL 修正的 FA.EXE。", "F-35B / V-22": "F-35B / V-22", "FA_BIG + hit box + catapult + VTOL": "FA_BIG + 判定框 + 彈射 + VTOL", "Read the bug and download →": "看 bug 說明並下載 →",
   "Landing feel in PT": "PT 降落感", "Landing feel: touch down like a jet": "降落感：像真的噴射機一樣落地", "With its real stall speed, a FA jet floats down the runway until it is crawling at about 100 knots. FA touches down where lift reaches zero, at the 1G envelope's lowest speed, and PLANE[31] decides when the HUD flight path starts to sink below the nose. The rule: fast jets touch down at 170 kt with the sink from 220 kt; slow planes keep their real stall and sink from 1.3 times it. Includes a PT converter that runs in your browser.": "設成真實失速速度後，FA 噴射機會在跑道上方一路飄，直到慢到大約 100 節才落地。FA 在升力歸零的地方接地，也就是 1G 包線的最低速度，而 PLANE[31] 決定 HUD 飛行路徑什麼時候開始沉到機頭下方。規則：高速機 170 節接地、220 節開始下沉；低速機保留真實失速速度，從失速的 1.3 倍開始下沉。附一個在瀏覽器裡執行的 PT 轉換工具。", "PT envelope": "PT 包線", "Fast jets / slow planes": "高速機 / 低速機", "PT converter": "PT 轉換工具", "Read the rule and convert →": "看規則並轉換 →",
   "Catapult launch fix": "彈射起飛修正", "Catapult launch: stick back sooner": "彈射起飛：更早拿回操控", "A Tomcat tuned for a realistic landing speed flew straight and out of your hands for about seven seconds after a carrier launch, while the stock F/A-18 answered the stick at once. The cause is in FA.EXE: the catapult only lets go when speed reaches stall speed + 100 fps or a 4 second timer runs out, and the catapult caps speed at 293 fps. Also explained: PT envelope speeds are fps, not knots (270 fps is about 160 kt). One download: FA.EXE with FA_BIG, the realistic gun hit box and a 1 second catapult timer.": "一架為了真實降落速度調過 PT 的 Tomcat，彈射後會不受控制地直飛大約七秒，原版 F/A-18 卻馬上就能操控。原因在 FA.EXE：彈射器要等速度到失速速度 + 100 fps，或 4 秒計時到了才放手，而彈射速度最高只有 293 fps。也說明了 PT 包線的速度單位是 fps，不是節（270 fps 約 160 節）。一次下載：含 FA_BIG、真實機砲判定框和 1 秒彈射計時的 FA.EXE。", "FA_BIG + hit box + catapult": "FA_BIG + 判定框 + 彈射", "PT envelope units": "PT 包線單位", "Carrier launch": "航艦彈射", "Read the hunt and download →": "看追查過程並下載 →",
   "Adjustable hit boxes": "可調整的擊中框", "Hit boxes you can dial in": "可以自己調的擊中框", "The realistic bullet hit box from release #7 made dogfights fair, for the AI too: it could hardly hit you any more. The FAex launcher now takes two settings, hitboxScale for every aircraft you shoot at and playerHitboxScale for your own, and patches FA in memory at launch. A 3D view puts the stock, realistic and scaled boxes on the F-14 or any SH you open, with sliders to try values first. One download: FA.EXE, FAex.exe, FAex.py and the config.": "發布 #7 的真實子彈擊中框讓空戰變公平，對 AI 也一樣：它幾乎打不中你了。現在 FAex 啟動器多了兩個參數：hitboxScale 管你打的每一架飛機，playerHitboxScale 管你自己的飛機，啟動時在記憶體裡修改 FA。3D 視窗把原版、真實和縮放後的框套在 F-14 或你開啟的任何 SH 上，可以先用滑桿試數值。一次下載：FA.EXE、FAex.exe、FAex.py 和設定檔。", "FA.EXE + FAex launcher": "FA.EXE + FAex 啟動器", "Hit boxes in 3D": "3D 擊中框", "In-memory patch": "記憶體內修改", "Try the sliders and download →": "拉滑桿試試並下載 →",
