@@ -86,4 +86,4 @@ FA2 ~170 kt OK, slower FRS1 / AV-8B nearly always explode. Cause = FA's lift mod
   from ~340 fps.
 Fix tried: `inv_skijump.f0_block(vz=80, lipk=56)` sets obj+0x17B to at least 80 fps UP while the
 player's surface is on the last ramp steps (k >= lipk), i.e. the ballistic exit speed of a real ski
-jump. `ELIZ_EXP=vz=N[,lipk=K]`; default vz=0 keeps ELIZ_5 / INVINC byte-identical.
+jump. Kuoyi tested ELIZ_8 "perfect" -> now the default: ELIZ (vz 80, lipk 56) and INVINC_5 (vz 80, lipk 21 = last 3 steps). Override with `ELIZ_EXP=vz=N[,lipk=K]`.

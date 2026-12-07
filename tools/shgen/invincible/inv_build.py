@@ -348,6 +348,7 @@ def add_relocs(d, code_offs):
     return bytes(d)
 
 SKIJUMP = True
+SKI_VZ = dict(vz=80, lipk=21)   # INVINC_5（Kuoyi 2026-12-07，同 ELIZ_8）：最後約 4 階把玩家垂直速度設成至少往上 80 fps
 
 def main(src, dst):
     d = open(src, 'rb').read()
@@ -359,7 +360,7 @@ def main(src, dst):
     f0 = b''; f0_rel = []
     if SKIJUMP:     # 先佔位（長度固定），等 grow_vas 之後再填真正的位址
         import inv_skijump
-        f0, _, _ = inv_skijump.f0_block(R0, 0x1000, 0, DT)
+        f0, _, _ = inv_skijump.f0_block(R0, 0x1000, 0, DT, **SKI_VZ)
     hi, _ = E.lod_blob(2, R0 + len(f0)); allv = list(E.V)
     hi = f0 + hi
     p_end_hi = R0 + len(hi)
@@ -385,7 +386,7 @@ def main(src, dst):
         th_iat = import_va(d, b'do_start_interp')
         th = next(i for i in range(len(c) - 5) if c[i:i + 2] == b'\xff\x25' and struct.unpack_from('<I', c, i + 2)[0] == th_iat)
         th += delta if th >= R1 else 0
-        f0b, f0_rel, nxt = inv_skijump.f0_block(R0, code['va'], code['va'] + th, DT)
+        f0b, f0_rel, nxt = inv_skijump.f0_block(R0, code['va'], code['va'] + th, DT, **SKI_VZ)
         assert len(f0b) == len(f0) and nxt == R0 + len(f0)
         region = f0b + region[len(f0b):]
     nc = bytearray(c[:R0] + region + c[R1:])
