@@ -158,7 +158,7 @@ def clip(Pg, ax, v, keep_ge):
 CELLS = [(-351, -310, 'DECK'), (-310, -268, 'DECK'), (-268, -235, 'DECKR'), (-235, -199, 'DECK'), (-199, -163, 'LIFTA'),
          (-163, -126, 'LIFTB'), (-126, -90, 'DECK'), (-90, -40, 'DECK'), (-40, -6, 'DECKR'), (-6, 29, 'LIFTA'),
          (29, 64, 'LIFTB'), (64, 100, 'DECKR'), (100, 140, 'DECK'), (140, R_F0, 'DECK'), (R_F0, 223, 'DECK')]
-DC = 0x4c
+DC = 0x48                 # 沒貼圖的甲板色（同 INVINC）
 
 def deck_uv(tile, fa, fb):
     u0, u1, v0, v1 = P.TILES[tile]
