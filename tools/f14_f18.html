@@ -46,7 +46,7 @@ label.ck{display:inline-flex;gap:5px;align-items:center;cursor:pointer;font-size
 #cfg .t{font-weight:700;color:var(--accent);font-size:14px}
 #sweepBox,#stabBox{display:inline-flex;align-items:center;gap:8px;font-size:14px}
 #sweepBox input,#stabBox input{accent-color:var(--accent);width:120px}
-/* wing sweep: 20..68 deg, then a red detent at the right end = parked oversweep (75 deg) */
+/* wing sweep: 20..72 deg in flight, then a red detent at the right end = parked oversweep (76 deg) */
 #sweepBox input#sweep{width:150px;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(to right,var(--line) 0 92%,#d33 92% 100%);outline:none}
 #sweep::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
 #sweep::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
@@ -111,8 +111,8 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <div class="kicker">Release #4 · Nov 16, 2026 · updated Dec 2</div>
   <h1 data-lang="en">The new <b>F-14 Tomcat</b>, with its weapons</h1>
   <h1 data-lang="zh">全新的 <b>F-14 雄貓</b>，會畫出自己掛的武器</h1>
-  <p class="lead" data-lang="en">A replacement <code>F14.SH</code> for Fighters Anthology, plus six more Tomcats built from it. It has a rebuilt nose, draws the missiles, bombs and fuel tanks the jet really carries, lowers 3D landing gear with spinning wheels, sweeps its wings back to 75° when parked, drops its flaps with a notch in the wing, moves its all-moving horizontal tails with your stick, and lights an afterburner flame that grows. Try any loadout below, then download the files.</p>
-  <p class="lead" data-lang="zh">給 Fighters Anthology 用的替換 <code>F14.SH</code>，另外還有六架以它為基礎的雄貓。機鼻重做，會畫出飛機實際掛的飛彈、炸彈和副油箱，有會轉輪子的立體起落架，停機時主翼後掠到 75 度，襟翼放下時主翼會留出缺口，全動式水平尾翼會跟著搖桿轉動，後燃器火焰會慢慢變長。下面可以自己換掛載看看，再下載檔案。</p>
+  <p class="lead" data-lang="en">A replacement <code>F14.SH</code> for Fighters Anthology, plus six more Tomcats built from it. It has a rebuilt nose, draws the missiles, bombs and fuel tanks the jet really carries, lowers 3D landing gear with spinning wheels, sweeps its wings back to 72° in flight and 76° when parked, drops its flaps with a notch in the wing, moves its all-moving horizontal tails with your stick, and lights an afterburner flame that grows. Try any loadout below, then download the files.</p>
+  <p class="lead" data-lang="zh">給 Fighters Anthology 用的替換 <code>F14.SH</code>，另外還有六架以它為基礎的雄貓。機鼻重做，會畫出飛機實際掛的飛彈、炸彈和副油箱，有會轉輪子的立體起落架，飛行時主翼最多後掠到 72 度、停機時後掠到 76 度，襟翼放下時主翼會留出缺口，全動式水平尾翼會跟著搖桿轉動，後燃器火焰會慢慢變長。下面可以自己換掛載看看，再下載檔案。</p>
   <p class="muted" data-lang="en">Looking for the F/A-18? The whole Hornet family (F/A-18C, D, E, F, Blue Angels and EA-18G Growler) now has its own page: <a href="f18_showcase.html">F/A-18 Showcase</a>.</p>
   <p class="muted" data-lang="zh">要找 F/A-18 嗎？整個 Hornet 家族（F/A-18C、D、E、F、藍天使和 EA-18G 咆哮者）現在有自己的頁面：<a href="f18_showcase.html">F/A-18 展示</a>。</p>
 
@@ -135,7 +135,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
         <label class="ck"><input type="checkbox" id="hook"> Tailhook down</label>
         <label class="ck"><input type="checkbox" id="brake"> Speed brake open</label>
         <label class="ck"><input type="checkbox" id="ab"> Afterburner</label>
-        <span id="sweepBox"><span>Wing sweep</span> <input type="range" id="sweep" min="20" max="72" step="1" value="20" title="Red end: parked (75°)"> <output id="sweepOut">20°</output></span>
+        <span id="sweepBox"><span>Wing sweep</span> <input type="range" id="sweep" min="20" max="73" step="1" value="20" title="Red end: parked (76°)"> <output id="sweepOut">20°</output></span>
         <span id="stabBox"><span>Horizontal tail</span> <input type="range" id="stab" min="-15" max="25" step="1" value="0"> <output id="stabOut">0°</output> <span class="d" style="font-size:12px;color:var(--muted)">(+ = trailing edge up)</span></span>
         <span class="presets"><button data-p="clean">Clean</button><button data-p="trap">Carrier landing</button><button data-p="fight">Combat</button></span>
       </div>
@@ -219,7 +219,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
       <ul data-lang="en">
         <li><b>3D landing gear:</b> struts with slim braces, a nose-gear housing, piston, collar, fork block and launch-bar brace, and round wheels with an octagonal tyre (single big mains, twin small nose wheels). The struts use the factory strut texture.</li>
         <li><b>Spinning wheels:</b> still at 0 kt, faster with speed, and stopped again above 180 kt.</li>
-        <li><b>Parked wing oversweep:</b> stopped on the ground or a carrier deck with the gear down, the wings sweep back to 75° over 4 seconds, as the real F-14 parks. They spread again in 3 seconds when you move off, or at full afterburner on the catapult even though the jet is not moving yet. The ground shadow (F14_S.SH) sweeps with them.</li>
+        <li><b>Parked wing oversweep:</b> stopped on the ground or a carrier deck with the gear down, the wings sweep back to 76° over 4 seconds, as the real F-14 parks (in flight they reach 72° at most). They spread again in 3 seconds when you move off, or at full afterburner on the catapult even though the jet is not moving yet. The ground shadow (F14_S.SH) sweeps with them.</li>
         <li><b>Flaps with a wing notch:</b> with the flaps down and the wings fully spread, the trailing-edge strip of each wing drops about 33° and leaves a notch in the wing, as on the real jet. With the wings swept, the flaps still work but are not drawn.</li>
         <li><b>All-moving horizontal tails:</b> each stabilator turns as one piece about its pivot, as on the real F-14. Pull or push the stick and both tails move together (up to 25° nose-up, 15° nose-down); roll and they move in opposite directions (up to 12.5°), because the Tomcat rolls mostly with its tails. AI Tomcats move them too, from their G and their bank rate. All three detail levels move. Tested in game on all seven Tomcats (Dec 2, 2026).</li>
         <li><b>No spine smoke.</b> This release has the moving tails only; the high-G vapour smoke over the spine from the test builds is not included.</li>
@@ -227,7 +227,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
       <ul data-lang="zh">
         <li><b>立體起落架：</b>輪柱加細斜撐，前輪有筒身、活塞、套環、叉座和彈射桿斜撐；輪子是圓形輪轂加八角形輪胎（主輪是單一大輪，前輪是兩個小輪）。輪柱用原廠的輪柱貼圖。</li>
         <li><b>輪子會轉：</b>0 節不轉、愈快轉愈快、超過 180 節又停下。</li>
-        <li><b>停機時主翼後掠：</b>在地面或航艦甲板上停住、起落架放下時，主翼在 4 秒內後掠到 75 度，跟真的 F-14 停機一樣。開始移動時 3 秒內展開；在彈射器上推到全後燃器時，即使還沒動也會展開。地上的影子（F14_S.SH）也會跟著後掠。</li>
+        <li><b>停機時主翼後掠：</b>在地面或航艦甲板上停住、起落架放下時，主翼在 4 秒內後掠到 76 度，跟真的 F-14 停機一樣（飛行時最多 72 度）。開始移動時 3 秒內展開；在彈射器上推到全後燃器時，即使還沒動也會展開。地上的影子（F14_S.SH）也會跟著後掠。</li>
         <li><b>帶主翼缺口的襟翼：</b>襟翼放下而且主翼全展時，每邊主翼後緣那一條會往下轉約 33 度，主翼留下缺口，跟真機一樣。主翼後掠時襟翼照常作用，但不畫出來。</li>
         <li><b>全動式水平尾翼：</b>每片水平尾翼繞著轉軸整片轉動，跟真的 F-14 一樣。拉桿或推桿時左右一起動（抬頭最多 25 度、低頭最多 15 度）；壓桿滾轉時左右反向轉動（最多 12.5 度），因為雄貓主要靠尾翼滾轉。AI 駕駛的雄貓也會依 G 值和滾轉速率動尾翼。三個細節等級都會動。七架雄貓都已在遊戲中測試，運作正常（2026 年 12 月 2 日）。</li>
         <li><b>沒有機背煙霧。</b>這一版只加了可動尾翼，測試版本裡高 G 時機背冒出的凝結煙霧沒有放進來。</li>
@@ -396,7 +396,7 @@ const view = { yaw: 2.4, pitch: -0.45, zoom: 1 };
 
 // aircraft configuration -> FA control variables (_PLgearDown, _PLleftFlap, _PLswingWing…)
 function ctlState(m){ const vars = {}, nm = Object.fromEntries(Object.entries(m.imp || {}).map(([n, a]) => [a, n]));
-  const g = $("gear").checked, sw = Math.min(32767, Math.round((Math.min(68, +$("sweep").value) - 20) * 65536 / 360 / 0.2656));
+  const g = $("gear").checked, sw = Math.min(32767, Math.round((Math.min(72, +$("sweep").value) - 20) / 52 * 32767));   // F14 SHs since 2026-12-07: sweep = 20 + 52 x swing/32767 deg
   const on = { _PLgearDown: g ? 1 : 0, _PLgearPos: g ? 0 : 32767, _PLleftFlap: $("flaps").checked ? -1 : 0, _PLrightFlap: $("flaps").checked ? -1 : 0,
     _PLhook: $("hook").checked ? 1 : 0, _PLbrake: $("brake").checked ? 1 : 0, _PLafterBurner: $("ab").checked ? 1 : 0, _PLswingWing: sw, _PLbayOpen: 0 };
   for (const x of m.ctl ? m.ctl.vars : []) vars[x.v] = nm[x.v] ? (on[nm[x.v]] ?? 0) : x.vals.length ? x.vals[0] : 0;
@@ -428,7 +428,7 @@ function abTick(t){
 requestAnimationFrame(abTick);
 function build(){
   const C = cache[curName], M = C.M, ab = $("ab").checked;
-  M.place({ vars: ctlState(M), park: AC[curName].sweep && +$("sweep").value === 72 ? 1 : 0 });
+  M.place({ vars: ctlState(M), park: AC[curName].sweep && +$("sweep").value === 73 ? 1 : 0 });
   const faces = [], gr = ab && M.abGrow ? M.abGrow : null, g = Math.min(1, AB.grow);
   const flapShown = $("flaps").checked && AC[curName].flaps && !(AC[curName].sweep && +$("sweep").value > 20);
   // growing flame (F0 x86 in the SH): FA moves the tail points from 15 % to full length over 3 s after the burner lights
@@ -532,13 +532,13 @@ $("ldEmpty").onclick = () => { preset("empty"); loadUI(); build(); };
 // ===== Configuration =====
 for (const id of ["gear", "flaps", "hook", "brake"]) $(id).onchange = () => cur && build();
 $("ab").onchange = () => { AB.t0 = performance.now(); AB.grow = 0; cur && build(); };
-// the last stretch of the slider is one detent: the parked oversweep (75 deg, what the SH does stopped on deck with the gear down)
-function sweepUI(){ const e = $("sweep"); if (+e.value > 68) e.value = 72; const park = +e.value === 72;
-  e.classList.toggle("park", park); $("sweepOut").classList.toggle("park", park); $("sweepOut").textContent = park ? L("75° parked", "75° 停機") : e.value + "°"; }
+// the last stretch of the slider is one detent: the parked oversweep (76 deg, what the SH does stopped on deck with the gear down)
+function sweepUI(){ const e = $("sweep"); const park = +e.value === 73;
+  e.classList.toggle("park", park); $("sweepOut").classList.toggle("park", park); $("sweepOut").textContent = park ? L("76° parked", "76° 停機") : e.value + "°"; }
 $("sweep").oninput = () => { sweepUI(); cur && build(); };
 $("stab").oninput = () => { $("stabOut").textContent = $("stab").value + "°"; cur && build(); };
 $("edges").onchange = () => draw();
-const PRESETS = { clean: [0,0,0,0,0,20,0], trap: [1,1,1,0,0,20,0], fight: [0,0,0,1,1,68,20] };
+const PRESETS = { clean: [0,0,0,0,0,20,0], trap: [1,1,1,0,0,20,0], fight: [0,0,0,1,1,72,20] };
 document.querySelectorAll("#cfg .presets button").forEach(b => b.onclick = () => { const p = PRESETS[b.dataset.p];
   ["gear","flaps","hook","brake","ab"].forEach((id, k) => $(id).checked = !!p[k]); $("sweep").value = p[5]; sweepUI(); $("stab").value = p[6]; $("stabOut").textContent = p[6] + "°"; cur && build(); });
 
