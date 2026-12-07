@@ -1427,7 +1427,8 @@ def build(src_bytes, grow=0x8000, pic=None):   # F35A_23: 0x6000 -> 0x8000 for t
             ff = _flat(ctl_h, tree_faces(out))
             frepl, panel = FD.plan(ff)
             out, fold_at = FD.add_fold(out, panel, {sd: CT.AT['A' + sd] for sd in 'RL'},
-                                       {sd: ST.AT[sd + '8'] for sd in 'RL'})
+                                       {sd: ST.AT[sd + '8'] for sd in 'RL'},
+                                       {sd: CT.AT.get('A' + sd + '0') for sd in 'RL'} if CT.STATIC0 else None)
             fold_h = FD.hook(frepl)
         # 9. F35A_14: a fresh painter tree for the whole main LOD (the Yak tree no longer fits the shape)
         import f35_order as FO

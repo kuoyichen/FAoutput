@@ -105,6 +105,7 @@ def plan(faces):
             outer = _piece(F, lambda p: s * p[0] - s * h)
             repl[k] = [inner] if inner else []
             if outer:
+                outer['P0'] = list(outer['P'])       # F35C_10: exact points for the static spread path
                 # points on the hinge 1 unit inboard (overlap under the inner skin)
                 outer['P'] = [(q[0] - s * OVERLAP, q[1], q[2]) if q[0] == h else q for q in outer['P']]
                 panel[side].append(outer)
@@ -143,13 +144,15 @@ def face_bytes(F, L):
     return bytes(b)
 
 
-def wing_bytes(side, faces):
-    h = H[side]
+def wing_bytes(side, faces, static=False):
+    """static: the model frame and the exact (not overlapped) points"""
+    h, uh = (0, 0) if static else (H[side], UH)
+    if static: faces = [dict(F, P=F['P0']) for F in faces]
     order = []
     for F in faces:
         for q in F['P']:
             if tuple(q) not in order: order.append(tuple(q))
-    L = {q: (q[0] - h, q[1], q[2] - UH) for q in order}; L['order'] = order
+    L = {q: (q[0] - h, q[1], q[2] - uh) for q in order}; L['order'] = order
     b = bytearray(struct.pack('<BBHH', 0x82, 0, len(order), PSLOT * 8))
     b += b''.join(struct.pack('<hhh', *L[q]) for q in order)
     for F in faces: b += face_bytes(F, L)
@@ -242,8 +245,11 @@ def fold_x86(nx_tbl, nx_roll, neg):
     """
 
 
-def add_fold(d, panel, ail_at, store_at, log=print):
+def add_fold(d, panel, ail_at, store_at, ail_top=None, log=print):
     """panel: {side: faces}; ail_at: {side: aileron block}; store_at: {side: (pylon stub, store stub)}.
+    ail_top (F35C_10, static at rest): {side: model-frame aileron block}: while the panel is spread (roll 0) it is
+    drawn by a static path (wing faces in the model frame on the exact points + the model-frame aileron; the stores
+    still through a roll-0 C4), so the spread panel sits exactly on the inner wing (no C4 1-unit gap).
     Returns (new file, {side: block address})."""
     import keystone
     ks = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
@@ -259,6 +265,8 @@ def add_fold(d, panel, ail_at, store_at, log=print):
                           if c[i] == 0xC4 and c[i + 1] == 0) if 6 <= t < len(c) - 2 and c[t] == 0x82 and c[t + 1] == 0)
     HDR = bytes(c[hc - 6:hc])
     wings = {sd: wing_bytes(sd, panel[sd]) for sd in 'RL'}
+    swings = {sd: wing_bytes(sd, panel[sd], True) for sd in 'RL'} if ail_top else None
+    import f35_ctl
     call = lambda at, tgt: struct.pack('<BBh', 0x12, 0, tgt - (at + 4))
 
     def layout(L_guess, xl):
@@ -267,15 +275,22 @@ def add_fold(d, panel, ail_at, store_at, log=print):
         tbl = tail; blk += bytes(16 * 8)
         for sd in 'RL':
             a = tail + len(blk); at[sd] = a
-            x86_at = a + 7; nx = x86_at + 7
-            c4 = x86_at + xl[sd] + 6
+            x86_at = (a + 2) if ail_top else (a + 7); nx = x86_at + 7
+            c4 = x86_at + xl[sd] + (44 if ail_top else 6)
             c4 += c4 % 2
             part = c4 + 18 + len(HDR)
             part += part % 2
             src = fold_x86(tbl - nx, c4 + 12 - nx, sd == 'L')
             x = asm(src)
-            blk += b'\xf0\x00\x68' + struct.pack('<I', va + c4) + x + b'\x68' + struct.pack('<I', va + thunk_old + L_guess) + b'\xc3'
-            rel += [a + 3 - tail, x86_at + len(x) + 1 - tail]
+            if ail_top:
+                st = part + 20 + 4 * 2 + 2 + len(wings[sd]) + 4 + 2          # the static path after the part
+                st += st % 2
+                blk += b'\xf0\x00' + x + f35_ctl._static_g(va + c4, va + st, va + thunk_old + L_guess, field=12)
+                g = x86_at + len(x) - tail
+                rel += [g + k for k in (3, 14, 23, 28, 34, 39)]
+            else:
+                blk += b'\xf0\x00\x68' + struct.pack('<I', va + c4) + x + b'\x68' + struct.pack('<I', va + thunk_old + L_guess) + b'\xc3'
+                rel += [a + 3 - tail, x86_at + len(x) + 1 - tail]
             blk += b'\x00' * (c4 - tail - len(blk))
             roll = SGN[sd] * FOLD if FOLDED else 0
             blk += struct.pack('<BB6h', 0xC4, 0, H[sd], UH, 0, 0, 0, roll) + struct.pack('<h', part - (c4 + 16)) + b'\x00\x00'
@@ -292,6 +307,19 @@ def add_fold(d, panel, ail_at, store_at, log=print):
                 struct.pack('<hh', A - (part + 16), B - (part + 18)) + b'\x00\x00'
             blk += node + pa + pb_
             blk += b'\x00' * (len(blk) % 2)
+            if ail_top:
+                # static spread: node (model underside up UH + UNDER_LOCAL) 00 00 | A: C4 (hinge, roll 0) -> stores
+                # part, 00 00 | B: 82 + wing faces (model frame), call model-frame aileron, 00 00
+                assert tail + len(blk) == st
+                A2 = st + 20; c42 = A2; sp = c42 + 18 + len(HDR)
+                B2 = sp + 4 * 2 + 2
+                blk += struct.pack('<BB6h', 0x06, 0, 0, 0, 16384, -(UH + UNDER_LOCAL), 0, 0) + \
+                    struct.pack('<hh', A2 - (st + 16), B2 - (st + 18)) + b'\x00\x00'
+                blk += struct.pack('<BB6h', 0xC4, 0, H[sd], UH, 0, 0, 0, 0) + struct.pack('<h', sp - (c42 + 16)) + b'\x00\x00'
+                blk += HDR + call(sp, store_at[sd][0]) + call(sp + 4, store_at[sd][1]) + b'\x00\x00'
+                assert tail + len(blk) == B2
+                blk += swings[sd] + call(B2 + len(swings[sd]), ail_top[sd]) + b'\x00\x00'
+                blk += b'\x00' * (len(blk) % 2)
             xl[sd] = len(x)
         return blk, rel, at
     xl = {'R': 300, 'L': 300}
