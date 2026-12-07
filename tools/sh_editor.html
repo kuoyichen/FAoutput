@@ -55,7 +55,7 @@ label.ck{display:inline-flex;gap:4px;align-items:center;cursor:pointer;white-spa
 #stMeas.live input{border-color:var(--accent);color:var(--accent)}
 #carLbl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #carLbl span{position:absolute;transform:translate(-50%,-130%);font:600 11px system-ui;padding:0 4px;border-radius:3px;background:#000a;white-space:nowrap}
-#carLbl span.on{background:#ffd54a;color:#000}
+#carLbl span.on{background:#ffd54a;color:#000;pointer-events:auto;cursor:grab;font-size:12px;padding:1px 6px}
 #carList{max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;margin:6px 0}
 #carList div{display:flex;gap:6px;padding:2px 6px;cursor:pointer;font-size:12px;align-items:center}
 #carList div:hover{background:#ffffff10}
@@ -166,7 +166,7 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
       <div id="carList"></div>
       <div id="carEdit"></div>
       <div class="row"><button id="carAddSpot" title="Add the next parking spot (0x19, 0x1A …) beside the last one">+ Parking spot</button><button id="carDup" title="Copy the selected record">Duplicate</button><button id="carDel" title="Remove the selected record (Del)">Delete</button></div>
-      <div class="row" style="color:var(--muted);font-size:11px">Click a point or box in the view (or in the list), drag it to move it: on the deck plane, or along X / Y / Z when an axis is locked. Drag a heading arrow to turn it. Values are in feet (vertex units × the SH scale), x = right, up, fwd = toward the bow. Save writes this table in place; when it has more records than before, it moves to the end of CODE (the rest of the file is unchanged).</div>
+      <div class="row" style="color:var(--muted);font-size:11px">Click a point or box in the view (or in the list); once selected only it reacts: drag its label, point or box to move it (Esc deselects): on the deck plane, or along X / Y / Z when an axis is locked. Drag a heading arrow to turn it. Values are in feet (vertex units × the SH scale), x = right, up, fwd = toward the bow. Save writes this table in place; when it has more records than before, it moves to the end of CODE (the rest of the file is unchanged).</div>
     </div>
     <div class="box" id="loadBox" style="display:none"><h2>Loadout</h2>
       <div id="loadRows"></div>
@@ -1231,11 +1231,11 @@ $("carAddSpot").onclick = () => {
   carEditAll(() => { CT.recs.push({ flag: 0xC0, id, v }); carSel = CT.recs.length - 1; });
 };
 // picking: points / arrow tips by screen distance, boxes by ray
-function carPick(e){
-  if (!CT) return -1; const rc = cv.getBoundingClientRect(), mx = e.clientX - rc.left, my = e.clientY - rc.top;
+function carPick(e, only){
+  if (!CT) return -1; const skip = i => only != null && i !== only; const rc = cv.getBoundingClientRect(), mx = e.clientX - rc.left, my = e.clientY - rc.top;
   let best = -1, bd = 12;
   CT.recs.forEach((r, i) => {
-    if (!carShown(r, i)) return; const ro = CR.role(r);
+    if (!carShown(r, i) || skip(i)) return; const ro = CR.role(r);
     if (ro === "heading"){ const A = carArrow(r); for (const t of [0.5, 0.75, 1]){ const p = A.o.map((x, k) => x + (A.tip[k] - x) * t), s = screenOf(carV(...p)); const d = Math.hypot(s[0] - mx, s[1] - my); if (s[2] < 1 && d < bd){ bd = d; best = i; } } return; }
     if (!carIsPt(r)) return; const s = screenOf(carV(r.v[0], r.v[3], r.v[4])), d = Math.hypot(s[0] - mx, s[1] - my); if (s[2] < 1 && d < bd){ bd = d; best = i; }
   });
@@ -1243,7 +1243,7 @@ function carPick(e){
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(mx / rc.width * 2 - 1, 1 - my / rc.height * 2), camera);
   let bv = Infinity;
   CT.recs.forEach((r, i) => {
-    if (!carShown(r, i) || carIsPt(r) || CR.role(r) === "heading") return;
+    if (!carShown(r, i) || skip(i) || carIsPt(r) || CR.role(r) === "heading") return;
     const a = toW(carV(r.v[0], r.v[2], r.v[4])), b = toW(carV(r.v[1], r.v[3], r.v[5])), bx = new THREE.Box3().setFromPoints([a, b]);
     if (!ray.ray.intersectsBox(bx)) return; const sz = bx.getSize(new THREE.Vector3()), vol = Math.max(sz.x, 0.5) * Math.max(sz.y, 0.5) * Math.max(sz.z, 0.5) * (i === carSel ? 0.5 : 1);
     if (vol < bv){ bv = vol; best = i; }
@@ -1254,9 +1254,14 @@ function carRayPlane(e, plane){
   const rc = cv.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX - rc.left) / rc.width * 2 - 1, 1 - (e.clientY - rc.top) / rc.height * 2), camera);
   return ray.ray.intersectPlane(plane, new THREE.Vector3());
 }
+// with a record selected only that one reacts in the view (its point, box, arrow or label drags it);
+// boxes in front can't steal the click. Pick another one in the list, or Esc to deselect.
 function carDown(e){
+  if (carSel >= 0){ if (carPick(e, carSel) === carSel) carStart(e, carSel); return; }
   const i = carPick(e);
-  if (i < 0 || i !== carSel){ drag = { kind: "car", click: true, x: e.clientX, y: e.clientY, i }; return; }
+  drag = { kind: "car", click: true, x: e.clientX, y: e.clientY, i };
+}
+function carStart(e, i){
   const r = CT.recs[i], heading = CR.role(r) === "heading", at = heading ? carArrow(r).o : carMid(r), p0 = toW(carV(...at));
   let plane;
   if (axis === "z" && !heading){ const n = new THREE.Vector3(); camera.getWorldDirection(n); n.y = 0; if (n.lengthSq() < 1e-6) n.set(0, 0, 1); plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n.normalize(), p0); }
@@ -1287,6 +1292,10 @@ function carUp(e){
   if (d.moved && JSON.stringify(d.before) !== JSON.stringify(carClone(CT.recs))) pushUndo({ type: "car", before: d.before, after: carClone(CT.recs) });
   carDraw(); carUI();
 }
+$("carLbl").addEventListener("pointerdown", e => {
+  if (e.button !== 0 || !CT || carSel < 0 || !e.target.classList.contains("on")) return;
+  e.preventDefault(); e.stopPropagation(); carStart(e, carSel);
+});
 function carKey(k, e){
   if (k === "delete" || k === "backspace"){ e.preventDefault(); $("carDel").onclick(); return true; }
   if (k === "escape"){ carSel = -1; carDraw(); carUI(); return true; }
@@ -1350,7 +1359,7 @@ FAI18N.register({
   "In the game the SH reads what the aircraft carries. Here you pick it per station: the kind, and how many rounds are left (a pair loses the right one first). A pylon shows while its station has a weapon type, also after firing. Editing a store edits that store on every station.": "遊戲裡 SH 會讀飛機實際的掛載。這裡每個掛點自己選：掛什麼、還剩幾發（成對的先少右邊那發）。掛點有武器種類時就畫掛架，發射完也還在。修改外掛的形狀會同時改到每個掛點上的同一種外掛。", "Mouse and keys": "滑鼠和按鍵", "Carrier": "航艦設定", "Carrier setup": "航艦設定", "Deck boxes": "甲板盒子", "Solid boxes": "實體盒子", "+ Parking spot": "+ 停機位", "Duplicate": "複製",
   "Carrier setup: take-off and landing points, headings, arresting wires, parking spots and deck boxes (the SH landing table)": "航艦設定：起飛／降落點、方向、攔截索、停機位和甲板盒子（SH 的降落表）",
   "Add the next parking spot (0x19, 0x1A …) beside the last one": "在最後一個停機位旁邊加下一個（0x19、0x1A …）", "Copy the selected record": "複製選取的資料", "Remove the selected record (Del)": "刪除選取的資料（Del）",
-  "Click a point or box in the view (or in the list), drag it to move it: on the deck plane, or along X / Y / Z when an axis is locked. Drag a heading arrow to turn it. Values are in feet (vertex units × the SH scale), x = right, up, fwd = toward the bow. Save writes this table in place; when it has more records than before, it moves to the end of CODE (the rest of the file is unchanged).": "在畫面（或清單）點一個點或盒子，選到後拖曳就能移動：沿甲板平面，或鎖定 X / Y / Z 軸時沿那個軸。拖曳方向箭頭可以轉方向。數值單位是呎（頂點單位 × SH 比例），x = 右、上、前 = 往艦艏。存檔會在原位置寫回這張表；筆數比原本多時，表會搬到 CODE 的最後面（檔案其他部分不變）。", "No file": "沒有檔案"
+  "Click a point or box in the view (or in the list); once selected only it reacts: drag its label, point or box to move it (Esc deselects): on the deck plane, or along X / Y / Z when an axis is locked. Drag a heading arrow to turn it. Values are in feet (vertex units × the SH scale), x = right, up, fwd = toward the bow. Save writes this table in place; when it has more records than before, it moves to the end of CODE (the rest of the file is unchanged).": "在畫面（或清單）點一個點或盒子；選取後畫面上只有它能動，拖曳它的文字標籤、點或盒子就能移動（Esc 取消選取）：沿甲板平面，或鎖定 X / Y / Z 軸時沿那個軸。拖曳方向箭頭可以轉方向。數值單位是呎（頂點單位 × SH 比例），x = 右、上、前 = 往艦艏。存檔會在原位置寫回這張表；筆數比原本多時，表會搬到 CODE 的最後面（檔案其他部分不變）。", "No file": "沒有檔案"
 });
 $("langSlot").append(FAI18N.picker());
 FAI18N.apply();
