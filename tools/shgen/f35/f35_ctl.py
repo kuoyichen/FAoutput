@@ -36,6 +36,11 @@ SIGN = {'R': -1, 'L': 1}
 TABLE = 32
 NESTED = {}      # F35C fold: {name: (x, up, fwd) of the parent frame}: that surface is called from the wing-fold panel
 AT = {}          # block address of each surface (set by add_ctl)
+# F35B_5 (Kuoyi: "the moving surfaces show a gap against the body when neutral; find a stable fix"): FA places a C4
+# part to whole units (+-1 off the fixed wing / boom). STATIC0: when the surface's angle is ~0 (|pitch| <= STATIC_T)
+# the same faces are drawn statically in the model frame (exactly on the fixed vertices: no gap); else the C4 part.
+STATIC0 = False
+STATIC_T = 182   # 1 deg
 
 
 def _is_stab(F):
@@ -200,6 +205,11 @@ def add_ctl(d, surf, log=print):
         pos, hdg, loc, nl = _frame(nm)
         if nm in NESTED: pos = tuple(a - b for a, b in zip(pos, NESTED[nm]))
         parts[nm] = (pos, hdg, part_bytes(HDR, surf[nm], loc, nl))
+    STAT = {}
+    if STATIC0:
+        assert not NESTED
+        for nm in names:
+            STAT[nm] = part_bytes(b'', surf[nm], lambda p: p, lambda n: n)[:-1] + b'\x00\x00'
 
     def layout(tk_guess):
         blk = bytearray(); rel = []; at = {}
@@ -211,13 +221,20 @@ def add_ctl(d, surf, log=print):
             n = 0
             for _ in range(4):
                 f0 = _x86(ks, nm, va + a, va + a + n, va + tk_guess, va + tbl)
+                if STATIC0:
+                    st = a + n + 18 + len(pb) + len(pb) % 2
+                    f0 = f0[:-11] + _static_g(va + a + n, va + st, va + tk_guess)
                 if len(f0) == n: break
                 n = len(f0)
             c4 = a + n
             part_at = c4 + 16 + 2 + len(HDR)
             blk += f0 + struct.pack('<BB6h', 0xC4, 0, *pos, hdg, 0, 0) + struct.pack('<h', part_at - (c4 + 16)) + b'\x00\x00'
             rel += [a - tail + n - 10, a - tail + n - 5]
+            if STATIC0: rel += [a - tail + n - 44 + k for k in (3, 14, 23, 28)]
             blk += pb + b'\x00' * (len(pb) % 2)
+            if STATIC0:
+                assert tail + len(blk) == st
+                blk += STAT[nm] + b'\x00' * (len(STAT[nm]) % 2)
         return blk, rel, at
     blk, rel, at = layout(thunk_old)
     L = len(blk)
@@ -228,6 +245,17 @@ def add_ctl(d, surf, log=print):
     boxes = {('call', at[nm]): box(nm, surf[nm]) for nm in names if nm not in NESTED}
     log(f'ctl: {L} bytes, faces ' + ', '.join(f'{nm} {len(surf[nm])}' for nm in names))
     return out, boxes
+
+
+def _static_g(c4_va, st_va, tk):
+    """replaces the closing `push c4; push tk; ret`: |C4 pitch| <= STATIC_T -> the static faces, else the C4"""
+    a = struct.pack('<I', c4_va + 10)
+    g = b'\x66\x81\x3d' + a + struct.pack('<h', -STATIC_T) + b'\x7c\x16'
+    g += b'\x66\x81\x3d' + a + struct.pack('<h', STATIC_T) + b'\x7f\x0b'
+    g += b'\x68' + struct.pack('<I', st_va) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
+    g += b'\x68' + struct.pack('<I', c4_va) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
+    assert len(g) == 44
+    return g
 
 
 def _x86(ks, nm, at_va, c4_va, tk, tbl_va):
