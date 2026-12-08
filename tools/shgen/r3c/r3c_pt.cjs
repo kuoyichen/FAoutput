@@ -4,8 +4,11 @@
 //  * cockpit eye at the pilot's head (s 3.2 m, 2.85 m above the float keel; origin s 1.8, z 1.5 -> up 13, fwd -14)
 //  * 1G envelope: stall 117 fps (80 mph, the real landing speed range) at SL, 245 mph (359 fps) level max at SL
 //    (R3C-2, Wikipedia), ceiling about 24,000 ft; other G blocks scaled like F6F (f6f5_pt.cjs)
-//  * weights from the R3C-2 (2,135 lb empty + pilot, 2,738 lb gross), ~1,700 thrust units for the 600-700 hp V-12
-//    on the F6F_19 calibration (2.7 units per hp), roll 120 deg/s, dive limit 300 kt
+//  * weights from the R3C-2 (2,135 lb empty + pilot, 2,738 lb gross); thrust 1,900 = the R3C-3's 700 hp Packard
+//    2A-1500 on the F6F_19 calibration (2.7 units per hp); roll 120 deg/s, dive limit 300 mph
+//  * R3C_2 (Kuoyi "推力不足"): F51's drop tanks (2 x F150.GAS) and LAU-10 rocket pods removed (a racer carries no
+//    stores; they added ~3,000 lb by default and pushed the load % past 100, which raises Cd / G drag and cuts the
+//    G and roll limits); max weight 3,730 (= full internal fuel is 30 % load, like the F-51's 34 %). Gun + sensor kept.
 //  * then the slow-plane landing-feel rule (Kuoyi 2026-12-06): real stall kept, PLANE[31] = 0.3 x stall
 //    (run ../env_land_feel.cjs OUT.PT OUT.PT slow afterwards)
 // Usage: node r3c_pt.cjs PT/F51.PT OUT.PT
@@ -49,8 +52,9 @@ P.envList(pt).forEach((e, gi) => {
 });
 const S = (k, v) => { P.setF(pt, k, v); console.log(k, '=', P.getF(pt, k)); };
 S('vneSL', 300); S('vne36', 300);
-S('thrMil', 1700); S('thrAB', 0);
-S('emptyWt', 2310); S('fuel', 420); S('maxWt', 2900);
+S('thrMil', 1900); S('thrAB', 0);
+S('emptyWt', 2310); S('fuel', 420); S('maxWt', 3730);
+pt.hp = pt.hp.filter(h => !/\.GAS$|LAU10/i.test(h.type)); console.log('hardpoints', pt.hp.map(h => h.type + ' x' + h.qty).join(', '));
 P.set(pt, 'PLANE', 18, -120); P.set(pt, 'PLANE', 19, 120);
 P.set(pt, 'OBJ', 48, 22000);
 fs.writeFileSync(out, P.serialize(pt), 'latin1');
