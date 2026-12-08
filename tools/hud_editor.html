@@ -71,6 +71,7 @@ legend{color:#ff8f70;font-weight:700;padding:0 6px}
           <option value="h">640×480 (H set)</option>
           <option value="s">800×600 (S set)</option>
           <option value="faex" selected>1280×1024 FAex (S set)</option>
+          <option value="faex1080">1920×1080 FAex (S set)</option>
         </select></label>
       <label title="FAex largerHUDpic: the art is 2201 px wide with 300 px added on each side, so FAex moves it 300 px left"><input type="checkbox" id="lgChk" checked>largerHUDpic −300</label>
       <label title="Where the cockpit art comes from when both exist">Art
@@ -269,6 +270,7 @@ function screenOf() {
   if (s === "low") return { set: "low", W: 320, H: 200 };
   if (s === "h") return { set: "h", W: 640, H: 480 };
   if (s === "s") return { set: "s", W: 800, H: 600 };
+  if (s === "faex1080") return { set: "s", W: 1920, H: 1080, faex: true };
   return { set: "s", W: 1280, H: 1024, faex: true };
 }
 function picCanvas(p, cockpitPal) {
@@ -408,7 +410,7 @@ $("fileIn").onchange = e => { addFiles([...e.target.files]); e.target.value = ""
 $("factBtn").onclick = loadFactory;
 for (const id of ["setSel", "lgChk", "zoomSel", "showArt", "showPan", "showMark", "dimChk"]) $(id).onchange = () => draw(true);
 $("srcSel").onchange = () => { picCache.clear(); draw(true); };
-$("setSel").addEventListener("change", () => { $("lgChk").disabled = $("setSel").value !== "faex"; });
+$("setSel").addEventListener("change", () => { $("lgChk").disabled = !$("setSel").value.startsWith("faex"); });
 addEventListener("resize", () => { if ($("zoomSel").value === "fit") draw(); });
 addEventListener("dragover", e => { e.preventDefault(); $("drop").style.display = "flex"; });
 addEventListener("dragleave", e => { if (!e.relatedTarget) $("drop").style.display = "none"; });
@@ -420,7 +422,7 @@ FAI18N.register({
   "📂 Open files": "📂 開啟檔案", "Open .HUD, HUD .PIC or .LIB files from your disk (several at once)": "從電腦開啟 .HUD、HUD .PIC 或 .LIB 檔（可一次多個）",
   "⬇ Factory LIBs": "⬇ 原廠 LIB", "Download the factory FA_1.LIB and FA_2.LIB from the repository (about 60 MB): all 46 factory HUD files and their art": "從 repo 下載原廠 FA_1.LIB 和 FA_2.LIB（約 60 MB）：全部 46 個原廠 HUD 檔和座艙圖",
   "⬇ Save .HUD": "⬇ 儲存 .HUD", "Download the edited .HUD file": "下載修改後的 .HUD 檔", "🖼 PNG": "🖼 PNG", "Save the preview as a PNG picture": "把預覽存成 PNG 圖",
-  "Screen": "畫面", "Which screen the preview shows": "預覽顯示哪種畫面", "320×200 (low set)": "320×200（low 組）", "640×480 (H set)": "640×480（H 組）", "800×600 (S set)": "800×600（S 組）", "1280×1024 FAex (S set)": "1280×1024 FAex（S 組）",
+  "Screen": "畫面", "Which screen the preview shows": "預覽顯示哪種畫面", "320×200 (low set)": "320×200（low 組）", "640×480 (H set)": "640×480（H 組）", "800×600 (S set)": "800×600（S 組）", "1280×1024 FAex (S set)": "1280×1024 FAex（S 組）", "1920×1080 FAex (S set)": "1920×1080 FAex（S 組）",
   "largerHUDpic −300": "largerHUDpic −300", "FAex largerHUDpic: the art is 2201 px wide with 300 px added on each side, so FAex moves it 300 px left": "FAex largerHUDpic：座艙圖寬 2201 px，左右各加了 300 px，所以 FAex 會把它往左移 300 px",
   "Art": "座艙圖", "Where the cockpit art comes from when both exist": "兩邊都有時座艙圖要用哪一個", "Large (repo HUD/)": "大圖（repo HUD/）", "Factory (LIB)": "原廠（LIB）",
   "Zoom": "縮放", "Fit": "符合寬度", "Panels": "面板", "Boxes & texts": "框與文字", "Dim off-screen": "畫面外變暗",
