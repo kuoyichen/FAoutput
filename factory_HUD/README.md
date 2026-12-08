@@ -1,4 +1,4 @@
-# HUD_Factory: factory Fighters Anthology cockpit HUD files
+# factory_HUD: factory Fighters Anthology cockpit HUD files
 
 Unpacked from the factory LIBs in `Lib_factory/` (2026-12-08) so the original HUD files can be taken
 directly, without unpacking a LIB. Do not edit these: they are the reference copies.
