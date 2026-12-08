@@ -1,4 +1,4 @@
-JKP 601 (build v003)  -  library for Jane's Fighters Anthology  (2026-12-09)
+JKP 601 (build v004)  -  library for Jane's Fighters Anthology  (2026-12-09)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -32,6 +32,8 @@ New in build v003: three brand-new cockpits, F-15C (F15C.HUD), F-15SE
 Silent Eagle (F15SE.HUD) and F-35A/B/C (F35A.HUD; the F-35 has no HUD,
 so the symbology floats where a HUD would be), each with its own art,
 rear-view mirrors and MFD frame. F15.PT, F15SE.PT and F35A/B/C.PT use them.
+Build v004: the F6F cockpit gets its own MFD frame colours (~F6F_P), a
+working rear-view mirror on the canopy bow and its own low/H-res art.
 They need the FAex launcher with
 hudPatch, hudCenter, largerHUDpic and forceResolution (e.g. 1280x1024).
 Without FAex (plain 800x600) leave JKP601_H.LIB out.
@@ -44,13 +46,13 @@ JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      180 files
 JKP601_D.LIB  3D shapes (SH)                                         217 files
 JKP601_E.LIB  pictures and textures (PIC), nose art                  384 files
 JKP601_F.LIB  sound effects                                           30 files
-JKP601_H.LIB  HUD: large cockpit HUD art (29 aircraft)  NEW        76 files
+JKP601_H.LIB  HUD: large cockpit HUD art (29 aircraft)  NEW        82 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                               1,662 files
+                                                               1,668 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 146 new files, 58 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 152 new files, 58 updated files, 5 removed
 ----------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -77,14 +79,14 @@ Removed
 Other
   NOSE18.PIC nose art with a clean background, AA-10C (AA10C.JT).
   Full-length rear-view mirrors in the F/A-18, F-29 and Rafale cockpits.
-  New cockpits: F-15C, F-15SE, F-35A/B/C (build v003).
+  New cockpits: F-15C, F-15SE, F-35A/B/C (build v003); F6F mirror and MFD frame (v004).
 
 Full list of new and updated files: see the page above.
 
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001, .v002, .v003 ...) that goes up
+The zip and this README carry a build mark (.v001, .v002, .v003, .v004 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Every build gets the next number: JKP600, JKP601, JKP602 ... JKP699, JKP700.
 A higher number is always newer. Install only one JKP version at a time.
