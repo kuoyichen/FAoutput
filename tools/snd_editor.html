@@ -194,7 +194,7 @@ dialog input[type=text],dialog input[type=password]{width:250px}
   <div id="nowInfo"></div>
   <fieldset id="lib">
     <legend>Factory library</legend>
-    <div class="tabs"><button id="tabSfx" class="on">🔊 Sound effects &amp; voices</button><button id="tabMus">🎵 Music</button></div>
+    <div class="tabs"><button id="tabMus" class="on">🎵 Music</button><button id="tabSfx">🔊 Sound effects &amp; voices</button></div>
     <div id="libBody"><p class="note">Loading…</p></div>
   </fieldset>
 
@@ -788,7 +788,7 @@ document.addEventListener("click", e => {
   if (b) { e.stopPropagation(); e.preventDefault(); pvPlay(b.dataset.pv, b); return; }
   pvStop();
 }, true);
-let INFO = null, MINE = [], libTab = "sfx", libQ = "", libF = "all", curFact = "";
+let INFO = null, MINE = [], libTab = "mus", libQ = "", libF = "all", curFact = "";
 const rawUrl = p => REPO_RAW + p.split("/").map(encodeURIComponent).join("/");
 const stem = f => f.replace(/\.[^.]*$/, "").toUpperCase();
 // your own files in repo music/ that belong to a factory file: same name, or name + "_..." / "-..." / " ..."
