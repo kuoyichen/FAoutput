@@ -31,6 +31,12 @@ Pixels not covered by a run are transparent (the 3D world shows through).
 **Palette rule:** the loader copies the PIC palette over the global palette at `0x583DC0`;
 never ship more than 64 colours or the terrain/sky colours break. Each aircraft has its own
 64-colour cockpit palette; the converter keeps a table of them taken from the factory PICs.
+**Reserved palette slots 40-63 (found 2026-12-08 with the F15C test):** the corner MFD windows
+(other view, target, RWR, radar) are drawn with cockpit-palette indices, so every factory HUD PIC keeps
+40-46 = radar/RWR colours (bright green, orange, magenta, light/mid/dark green, near-black green),
+47-59 = frame grey ramp (63..0), 60 = black, 61-63 = magenta. New cockpit art may only use indices
+0-39 (mirror glass colour included) and must copy 40-63 from a factory PIC, else the MFDs turn into
+light green boxes with wrong frames.
 Mirror mask PICs like `~F29_RS.PIC` have no palette (size 0) and use the current one.
 
 ## 3. Large HUD art for high resolutions (Kuoyi's FAex workflow)
