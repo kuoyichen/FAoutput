@@ -30,26 +30,27 @@ Without FAex (plain 800x600) leave JKP601_H.LIB out.
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD   433 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD   435 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)              296 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      180 files
-JKP601_D.LIB  3D shapes (SH)                                         215 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                  381 files
+JKP601_D.LIB  3D shapes (SH)                                         217 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                  384 files
 JKP601_F.LIB  sound effects                                           30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (26 aircraft)  NEW        28 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                               1,607 files
+                                                               1,614 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 91 new files, 55 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 98 new files, 56 updated files, 5 removed
 -----------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
   F-35C, F/A-18E "Maverick" livery (F18M), F6F-5 Hellcat with its own HUD,
   KC-10 Extender tanker, SR-71 Blackbird, Space Shuttle, Su-30MKM,
   Su-57 camo (SU57A), Su-35 / Su-35B shapes, E-2C Hawkeye (real size),
-  new F-14 wrecks (F14_A..D).
+  new F-14 wrecks (F14_A..D), Macchi M.33 flying boat (M33),
+  Curtiss R3C-3 racing seaplane (R3C).
 Updated aircraft
   F-14 family (F14, F14B, F14J, F14S, F14W, FIR, FBC): 72/76 deg sweep,
   moving tails; F/A-18 family (F18, C, E, F, G, T, U) and their PTs;
@@ -58,7 +59,9 @@ New ships
   Arleigh Burke Flight III (ARLE.NT / ARLE.SH), HMS Queen Elizabeth, HMS Invincible, JS Kaga,
   USS Essex (CV-9).
 Updated ships
-  Admiral Kuznetsov (angled deck, ski jump).
+  Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
+  Every carrier and warship above now leaves a wake that grows with its
+  speed (shared texture _WAKE.PIC).
 Removed
   ASTOVL.PT, ASTOVLF.PT, ASTOVLV.PT and F22N.PT (an old F-35C stand-in):
   use F35A.PT, F35B.PT, F35C.PT; the game falls back to its own factory files. ARLEIGHB.NT (old Arleigh
