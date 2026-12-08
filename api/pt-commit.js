@@ -1,6 +1,7 @@
 // POST /api/pt-commit { adminKey, name: "F18.PT" | "AIM54C.JT" | "2S6.NT" | "F14.SH" | "A10R.SEE" | "A10.ECM", content: <base64 of the file>, message? }
 //   -> { ok, sha, commitUrl } after writing PT/<name>, JT/<name>, NT/<name>, SH/<name>, SEE/<name> or ECM/<name> on main of kuoyichen/FAoutput
 //   ("Commit to GitHub" in tools/pt_editor.html, tools/jt_editor.html, tools/nt_editor.html, tools/sh_editor.html, tools/see_editor.html and tools/ecm_editor.html).
+//   Sounds from tools/snd_editor.html: name "AIR004.11K" | "&AFTBURN.5K" | ... -> music/<name> (raw FA sound, up to 3 MB).
 // POST /api/pt-commit { check: true, adminKey } -> { admin, githubConfigured }
 // Only the site admin can commit: adminKey must equal MISSIONS_ADMIN_KEY (the key used by the missions panel and the board).
 // Needs a GitHub token with "Contents: read and write" on kuoyichen/FAoutput in the Vercel env var GITHUB_TOKEN
@@ -10,7 +11,8 @@ import { adminKey, rateLimited } from "./_missions.js";
 
 const REPO = "kuoyichen/FAoutput", BRANCH = "main";
 const NAME_RE = /^[A-Z0-9_~\-]{1,12}\.(PT|JT|NT|SH|SEE|ECM)$/;
-const MAX = { PT: 256 * 1024, JT: 256 * 1024, NT: 256 * 1024, SH: 2 * 1024 * 1024, SEE: 64 * 1024, ECM: 16 * 1024 };
+const SND_RE = /^[A-Z0-9_~\-&^$!#%@]{1,8}\.(11K|8K|5K)$/;
+const MAX = { "11K": 3 * 1024 * 1024, "8K": 3 * 1024 * 1024, "5K": 3 * 1024 * 1024,  PT: 256 * 1024, JT: 256 * 1024, NT: 256 * 1024, SH: 2 * 1024 * 1024, SEE: 64 * 1024, ECM: 16 * 1024 };
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...CORS } });
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
@@ -37,13 +39,15 @@ export async function POST(request) {
   if (!ghToken()) return json({ error: "GITHUB_TOKEN is not set in Vercel (a token with Contents read/write on kuoyichen/FAoutput)" }, 503);
 
   const name = String(body.name || "").toUpperCase();
-  if (!NAME_RE.test(name)) return json({ error: "bad file name" }, 400);
+  const snd = SND_RE.test(name);
+  if (!snd && !NAME_RE.test(name)) return json({ error: "bad file name" }, 400);
   let bytes;
   try { bytes = Buffer.from(String(body.content || ""), "base64"); } catch { return json({ error: "bad content" }, 400); }
-  const dir = name.split(".").pop();   // PT (aircraft), JT (ordnance), NT (vehicle), SH (shape, from the SH editor) SEE (seeker) or ECM (countermeasures)
-  if (!bytes.length || bytes.length > MAX[dir]) return json({ error: "bad size" }, 400);
+  const ext = name.split(".").pop(), dir = snd ? "music" : ext;   // PT (aircraft), JT (ordnance), NT (vehicle), SH (shape, from the SH editor) SEE (seeker) or ECM (countermeasures)
+  if (!bytes.length || bytes.length > MAX[ext]) return json({ error: "bad size" }, 400);
   const head = bytes.subarray(0, 40).toString("latin1");
-  if (dir === "SH") {   // an SH is a small PE file with a CODE section
+  if (snd) { /* raw 8-bit PCM (or a RIFF WAV like some factory .5K): nothing to check */ }
+  else if (dir === "SH") {   // an SH is a small PE file with a CODE section
     if (head.slice(0, 2) !== "MZ" || !bytes.subarray(0, 1024).includes(Buffer.from("CODE\0", "latin1"))) return json({ error: "not an SH file" }, 400);
   } else if (!head.startsWith("[brent's_relocatable_format]")) return json({ error: "not a PT / JT file" }, 400);
   if (dir === "PT" && !/START OF PLANE_TYPE/.test(bytes.toString("latin1"))) return json({ error: "not an aircraft PT" }, 400);

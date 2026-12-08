@@ -68,6 +68,20 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
 .pv{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#d93a2b;color:#fff;font-size:10px;cursor:pointer;vertical-align:middle;margin:0 2px;user-select:none}
 .pv:hover{background:#ff5a45}.pv.on{background:#ff8a3d}
 #nowInfo{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--accent);background:var(--card);border-radius:4px;display:none;font-size:12.5px}
+#rep{margin-top:14px}
+#repBox{position:relative;background:#0f1317;border:1px dashed var(--line);border-radius:8px;overflow:hidden;touch-action:none;margin-top:6px}
+#repBox.has{border-style:solid}
+#repWave{display:block;width:100%;height:170px;cursor:grab}
+#repWave.grab{cursor:grabbing}
+#repOver{display:block;width:100%;height:30px;border-top:1px solid var(--line);cursor:pointer}
+#repDrop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;pointer-events:none;text-align:center;padding:12px}
+#repBox.drag{outline:2px dashed var(--accent);outline-offset:-4px}
+#rep .bar input[type=number]{width:60px}
+#repInfo b{color:var(--text);font-family:ui-monospace,Consolas,monospace;font-weight:600}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;max-width:460px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog .row>label:first-child{min-width:110px}
+dialog input[type=text],dialog input[type=password]{width:250px}
 @media (max-width:600px){ header,main,#title{padding-left:10px;padding-right:10px} #wave{height:200px} }
 </style>
 <script src="fashion_i18n.js"></script>
@@ -139,6 +153,44 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
     <span><span data-lang="en">Drag to select, Shift+click to extend, wheel to zoom, drag the bottom strip to scroll.</span><span data-lang="zh">拖曳選取，Shift+點擊延伸選取，滾輪縮放，拖曳下方長條捲動。</span> <kbd>Space</kbd> <kbd>Ctrl+X/C/V/Z/Y</kbd> <kbd>Del</kbd> <kbd>Ctrl+A</kbd></span>
   </div>
 
+
+  <fieldset id="rep">
+    <legend>Replacement track: put an MP3 in place of this sound</legend>
+    <p class="note" style="margin:0 0 4px"><span data-lang="en">Drop an MP3 (or WAV / OGG / FA sound) in the strip below. The yellow window is exactly as long as the sound above: drag the MP3 left and right until the part you want sits inside the window, then save. Only the part inside the window is converted and saved, under the same length and name as the original. The orange outline inside the window is the original's loudness, to help line up the beats. Shift+drag selects a range of the MP3 for the edit buttons; without a selection they work on the window.</span><span data-lang="zh">把 MP3（或 WAV／OGG／FA 聲音檔）拖到下面的長條。黃色窗的長度和上面的原音完全相同：左右拖動 MP3，把要的片段放進窗內，再存檔。只有窗內那一段會被轉換並存檔，長度、檔名都和原檔一樣。窗內的橘色外框線是原音的音量起伏，方便對拍子。按住 Shift 拖曳可選取 MP3 的一段給編修按鈕用；沒選取時，編修按鈕作用在窗內。</span></p>
+    <div class="bar">
+      <label class="btn" title="Open an MP3, WAV, OGG or FA sound for the replacement track">📂 MP3…<input type="file" id="repIn" accept="audio/*,.11k,.5k,.8k,.mp3,.wav,.ogg,.m4a,.flac,.aac" hidden></label>
+      <button id="rPlay" disabled title="Play what is inside the window (or the Shift selection), as it will be saved">▶ Window</button>
+      <button id="rPlayO" disabled title="Play the original sound above, for comparison">▶ Original</button>
+      <button id="rStop" disabled title="Stop">■ Stop</button>
+      <label class="chk" title="Repeat, to hear how the end joins the start"><input type="checkbox" id="rLoop"> Loop</label>
+      <span class="sep"></span>
+      <button id="rUndo" disabled title="Undo an edit of the replacement track">↶ Undo</button>
+      <button id="rRedo" disabled title="Redo">↷ Redo</button>
+      <span class="sep"></span>
+      <button id="rCut" disabled title="Delete the Shift selection from the MP3">✂ Delete selection</button>
+      <button id="rSil" disabled title="Make the Shift selection silent">🔇 Silence</button>
+      <input id="rFin" type="number" value="0.5" step="0.1" min="0" title="Fade-in length at the window start, in seconds"><button id="rFinBtn" disabled title="Fade in: over the selection, or over the first seconds of the window">◢ Fade in</button>
+      <input id="rFout" type="number" value="2" step="0.1" min="0" title="Fade-out length at the window end, in seconds"><button id="rFoutBtn" disabled title="Fade out: over the selection, or over the last seconds of the window">◣ Fade out</button>
+      <button id="rNorm" disabled title="Raise the volume so the loudest point in the window (or selection) is just below full scale">⇕ Normalize</button>
+      <button id="rMatch" disabled title="Make the window as loud (RMS) as the original sound">≈ Match original loudness</button>
+      <input id="rGainDb" type="number" value="-3" step="0.5" title="Gain in dB (negative = quieter)"><span style="color:var(--muted)">dB</span>
+      <button id="rGain" disabled title="Change the volume of the selection (or the whole MP3)">🔊 Gain</button>
+    </div>
+    <div id="repBox">
+      <canvas id="repWave"></canvas>
+      <canvas id="repOver"></canvas>
+      <div id="repDrop"><div></div></div>
+    </div>
+    <div class="pos" id="repInfo"></div>
+    <div class="bar">
+      <span style="color:var(--muted)"><span data-lang="en">Save as</span><span data-lang="zh">存成</span></span>
+      <input id="rName" type="text" maxlength="8" size="9" spellcheck="false" title="File name, up to 8 characters (DOS 8.3)"><b id="rExt"></b>
+      <button id="rSave" class="prim" disabled title="Download the window as an FA sound file">⬇ Save to computer</button>
+      <button id="rRepo" disabled title="Write the window as an FA sound file to music/ on GitHub (admin key required)">☁ Save to repo music/</button>
+      <span id="rNote" class="dim"></span>
+    </div>
+  </fieldset>
+
   <div id="nowInfo"></div>
   <fieldset id="lib">
     <legend>Factory library</legend>
@@ -188,6 +240,14 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
     </fieldset>
   </div>
 </main>
+<dialog id="ghDlg">
+  <h3 style="margin:0 0 8px">Save to repo music/</h3>
+  <p class="note" id="ghWhat"></p>
+  <div class="row"><label>Admin key</label><input type="password" id="ghKey" autocomplete="current-password"></div>
+  <div class="row"><label>Commit message</label><input type="text" id="ghMsgIn"></div>
+  <p class="note" id="ghRes"></p>
+  <div class="row" style="justify-content:flex-end"><button id="ghCancel">Cancel</button><button id="ghGo" class="prim">Commit</button></div>
+</dialog>
 
 <script>
 "use strict";
@@ -530,6 +590,7 @@ function refresh() {
   $("hdrRow").style.display = wav || loops.length ? "" : "none";
   if (has && $("keepHdr").checked) $("oSize").textContent += ` + ${L("header", "檔頭")} ${hdrSize()} ${L("bytes", "位元組")}`;
   drawAll();
+  if (typeof repRefresh === "function") repRefresh();
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -874,6 +935,286 @@ FAI18N.onChange(() => { renderLib(); showNow(); });
 for (const id of ["fileIn"]) $(id).addEventListener("change", () => { curFact = ""; showNow(); renderLib(); });
 box.addEventListener("drop", () => { curFact = ""; setTimeout(() => { showNow(); renderLib(); }, 0); });
 
+// ---------------------------------------------------------------- replacement track (MP3 -> same length as the sound above)
+// The yellow window is as long as the original sound S. The MP3 (repS at repR) slides under it; only the window is saved,
+// resampled to the FA format and cut / padded to exactly the original's sample count.
+const REP_RATE = 22050;                 // MP3s are decoded straight to this rate (FA music is 11025 Hz at most)
+let repS = null, repName = "", repOff = 0, rspp = 0, repSel = null, repUndo = [], repRedo = [], repPlayer = null, repKey = null;
+const rWave = $("repWave"), rOver = $("repOver"), rBox = $("repBox");
+const repWinLen = () => S && S.length ? S.length / R * REP_RATE : 0;          // window length in repS samples
+const repOutN = () => { const f = $("fmt").value; return S ? Math.round(S.length * FA_RATES[f] / R) : 0; };
+function repGeom() {
+  const W = rWave.clientWidth || 1, wl = repWinLen();
+  if (!rspp || !isFinite(rspp)) rspp = wl / (W * 0.6);
+  rspp = Math.max(wl / (W - 20), Math.min(rspp, wl / 40));
+  const winPx = wl / rspp, x0 = (W - winPx) / 2;
+  return { W, wl, winPx, x0 };
+}
+async function repDecode(file) {
+  const buf = await file.arrayBuffer(), u8 = new Uint8Array(buf);
+  if (faExt(file.name) || parseRiff(u8)) { const r = await decodeFile(file); return resample(r.data, r.rate, REP_RATE); }
+  const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, REP_RATE);
+  let ab; try { ab = await oc.decodeAudioData(buf.slice(0)); } catch (e) { throw new Error(L("This browser cannot decode this file. Try MP3, WAV or OGG.", "瀏覽器無法解碼此檔。請改用 MP3、WAV 或 OGG。")); }
+  let d = new Float32Array(ab.length);
+  for (let c = 0; c < ab.numberOfChannels; c++) { const x = ab.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += x[i] / ab.numberOfChannels; }
+  if (ab.sampleRate !== REP_RATE) d = resample(d, ab.sampleRate, REP_RATE);
+  return d;
+}
+async function repOpen(file) {
+  if (!file) return;
+  if (!S) return msg(L("Open the sound to replace first (for example AIR004 from the library below).", "請先開啟要替換的原音（例如下方聲音庫的 AIR004）。"), true);
+  repStop(); msg(L("Decoding ", "解碼中 ") + file.name + "…");
+  try {
+    repS = await repDecode(file); repName = file.name; repOff = 0; rspp = 0; repSel = null; repUndo = []; repRedo = [];
+    msg(L("Replacement: ", "替換音軌：") + file.name);
+  } catch (e) { msg(e.message, true); }
+  repRefresh();
+}
+function repEdit(fn) {
+  repUndo.push({ repS, repSel, repOff }); if (repUndo.length > 12) repUndo.shift(); repRedo = [];
+  fn(); repRefresh();
+}
+function repDoUndo(from, to) { if (!from.length) return; repStop(); to.push({ repS, repSel, repOff }); const u = from.pop(); repS = u.repS; repSel = u.repSel; repOff = u.repOff; repRefresh(); }
+// range the edit buttons work on: the Shift selection, else the part of the MP3 inside the window
+function repRange() {
+  if (repSel && repSel.b > repSel.a) return [repSel.a, repSel.b];
+  const wl = repWinLen(); return [Math.max(0, Math.round(repOff)), Math.min(repS.length, Math.round(repOff + wl))];
+}
+function repMap(f, a, b) { repEdit(() => { const o = repS.slice(); for (let i = a; i < b; i++) o[i] = f(o[i], i - a, b - a); repS = o; }); }
+// the window as float samples at REP_RATE (silence where the window is past either end of the MP3)
+function repWindow() {
+  const wl = Math.round(repWinLen()), o = new Float32Array(wl), a = Math.round(repOff);
+  for (let i = Math.max(0, -a); i < wl && a + i < repS.length; i++) o[i] = repS[a + i];
+  return o;
+}
+function repBytes() {
+  const fmt = $("fmt").value, n = repOutN(), x = resample(repWindow(), REP_RATE, FA_RATES[fmt]);
+  const y = new Float32Array(n); y.set(x.subarray(0, n)); return toU8(y, $("ditherChk").checked);
+}
+const repOps = {
+  cut() { if (!repSel || repSel.b <= repSel.a) return; const { a, b } = repSel; repEdit(() => { repS = cat(repS.subarray(0, a), repS.subarray(b)); if (repOff > a) repOff = Math.max(a, repOff - (b - a)); repSel = null; }); },
+  silence() { if (!repSel || repSel.b <= repSel.a) return; repMap(() => 0, repSel.a, repSel.b); },
+  fadeIn() {
+    let [a, b] = repRange(); if (!(repSel && repSel.b > repSel.a)) b = Math.min(b, a + Math.round(Math.max(0, +$("rFin").value || 0) * REP_RATE));
+    if (b > a) repMap((v, i, n) => v * (n > 1 ? i / (n - 1) : 1), a, b);
+  },
+  fadeOut() {
+    let [a, b] = repRange(); if (!(repSel && repSel.b > repSel.a)) a = Math.max(a, b - Math.round(Math.max(0, +$("rFout").value || 0) * REP_RATE));
+    if (b > a) repMap((v, i, n) => v * (n > 1 ? 1 - i / (n - 1) : 1), a, b);
+  },
+  normalize() {
+    const [a, b] = repRange(); let pk = 0; for (let i = a; i < b; i++) pk = Math.max(pk, Math.abs(repS[i]));
+    if (pk < 1e-6) return msg(L("Nothing to normalize: the range is silent.", "無法正規化：範圍內是無聲。"), true);
+    const g = 0.99 / pk; repMap(v => v * g, 0, repS.length); msg(L(`Gain ${(20 * Math.log10(g)).toFixed(1)} dB`, `增益 ${(20 * Math.log10(g)).toFixed(1)} dB`));
+  },
+  match() {
+    const rms = (x, a, b) => { let s = 0; for (let i = a; i < b; i++) s += x[i] * x[i]; return b > a ? Math.sqrt(s / (b - a)) : 0; };
+    const ro = rms(S, 0, S.length), [a, b] = repRange(), rr = rms(repS, a, b);
+    if (ro < 1e-6 || rr < 1e-6) return msg(L("Cannot match: one of them is silent.", "無法對齊音量：其中一段是無聲。"), true);
+    const g = ro / rr; repMap(v => v * g, 0, repS.length); msg(L(`Gain ${(20 * Math.log10(g)).toFixed(1)} dB to match the original`, `增益 ${(20 * Math.log10(g)).toFixed(1)} dB，與原音一樣大聲`));
+  },
+  gain() { const g = Math.pow(10, (+$("rGainDb").value || 0) / 20); const [a, b] = repSel && repSel.b > repSel.a ? [repSel.a, repSel.b] : [0, repS.length]; repMap(v => v * g, a, b); },
+};
+// ---- playback
+function repStop() {
+  if (repPlayer) { try { repPlayer.src.onended = null; repPlayer.src.stop(); } catch (e) {} repPlayer = null; }
+  repButtons(); repDraw();
+}
+function repPlay(original) {
+  if (typeof pvStop === "function") pvStop(); stop(); repStop();
+  if (!S || (!original && !repS)) return;
+  const c = audio(), fmt = $("fmt").value, rate = FA_RATES[fmt], fa = $("faChk").checked, loop = $("rLoop").checked;
+  let data, srcRate, start = 0, len;
+  if (original) { data = S; srcRate = R; }
+  else if (repSel && repSel.b > repSel.a) { data = repS.subarray(repSel.a, repSel.b); srcRate = REP_RATE; start = repSel.a; }
+  else { data = repWindow(); srcRate = REP_RATE; start = Math.round(repOff); }
+  len = data.length;
+  if (fa) { data = fromU8(toU8(resample(data, srcRate, rate), $("ditherChk").checked)); srcRate = rate; }
+  let buf;
+  try { buf = c.createBuffer(1, Math.max(1, data.length), srcRate); buf.getChannelData(0).set(data); }
+  catch (e) { const up = resample(data, srcRate, c.sampleRate); buf = c.createBuffer(1, Math.max(1, up.length), c.sampleRate); buf.getChannelData(0).set(up); }
+  const src = c.createBufferSource(); src.buffer = buf; src.loop = loop; src.connect(c.destination);
+  src.onended = () => { if (repPlayer && repPlayer.src === src) { repPlayer = null; repButtons(); repDraw(); } };
+  src.start(); repPlayer = { src, t0: c.currentTime, start, len, dur: buf.duration, loop, original };
+  repButtons(); requestAnimationFrame(repTick);
+}
+function repTick() { if (!repPlayer) return; repDraw(); requestAnimationFrame(repTick); }
+function repPlayPos() {   // playhead in repS samples
+  if (!repPlayer || repPlayer.original) return null;
+  let t = ctx.currentTime - repPlayer.t0; if (repPlayer.loop) t %= repPlayer.dur; else t = Math.min(t, repPlayer.dur);
+  return repPlayer.start + t / repPlayer.dur * repPlayer.len;
+}
+// ---- drawing
+function repDraw() {
+  const [g, W, H] = fit(rWave);
+  g.fillStyle = "#0f1317"; g.fillRect(0, 0, W, H);
+  if (!S || !repS) { drawRepOver(); return; }
+  const { wl, winPx, x0 } = repGeom(), mid = H / 2, amp = H / 2 - 4, X = s => x0 + (s - repOff) / rspp;
+  // MP3 extent
+  const e0 = Math.max(0, X(0)), e1 = Math.min(W, X(repS.length)); g.fillStyle = "#141b22"; g.fillRect(e0, 0, e1 - e0, H);
+  // selection
+  if (repSel && repSel.b > repSel.a) { g.fillStyle = "rgba(95,180,255,.18)"; g.fillRect(X(repSel.a), 0, X(repSel.b) - X(repSel.a), H); }
+  // MP3 waveform
+  g.strokeStyle = "#5fb4ff"; g.beginPath();
+  for (let x = 0; x < W; x++) {
+    const a = Math.floor(repOff + (x - x0) * rspp), b = Math.min(repS.length, Math.floor(repOff + (x + 1 - x0) * rspp));
+    if (b <= 0 || a >= repS.length) continue;
+    let lo = 0, hi = 0; for (let i = Math.max(0, a); i < Math.max(a + 1, b); i++) { const v = repS[i]; if (v < lo) lo = v; else if (v > hi) hi = v; }
+    g.moveTo(x + .5, mid - hi * amp); g.lineTo(x + .5, mid - lo * amp + 1);
+  }
+  g.stroke();
+  // original's loudness outline (orange), on top, inside the window
+  g.strokeStyle = "rgba(255,150,60,.9)"; g.lineWidth = 1.2;
+  for (const sg of [1, -1]) {
+    g.beginPath(); let first = true;
+    for (let x = Math.ceil(x0); x < x0 + winPx; x++) {
+      const a = Math.floor((x - x0) / winPx * S.length), b = Math.min(S.length, Math.max(a + 1, Math.floor((x + 1 - x0) / winPx * S.length)));
+      let pk = 0; for (let i = a; i < b; i++) { const v = Math.abs(S[i]); if (v > pk) pk = v; }
+      const y = mid - sg * pk * amp; first ? g.moveTo(x, y) : g.lineTo(x, y); first = false;
+    }
+    g.stroke();
+  }
+  g.lineWidth = 1;
+  // dim outside the window, frame it
+  g.fillStyle = "rgba(10,12,15,.62)"; g.fillRect(0, 0, x0, H); g.fillRect(x0 + winPx, 0, W - x0 - winPx, H);
+  g.strokeStyle = "#ffd54a"; g.lineWidth = 2; g.strokeRect(x0, 1, winPx, H - 2); g.lineWidth = 1;
+  g.font = "10px ui-monospace,Consolas,monospace"; g.fillStyle = "#ffd54a";
+  g.fillText((repOff / REP_RATE).toFixed(2) + "s", x0 + 4, 12);
+  const endT = ((repOff + wl) / REP_RATE).toFixed(2) + "s"; g.fillText(endT, x0 + winPx - 4 - g.measureText(endT).width, 12);
+  const p = repPlayPos(); if (p != null) { g.fillStyle = "#7bd88f"; g.fillRect(Math.round(X(p)), 0, 2, H); }
+  drawRepOver();
+}
+function drawRepOver() {
+  const [g, W, H] = fit(rOver);
+  g.fillStyle = "#141a20"; g.fillRect(0, 0, W, H);
+  if (!S || !repS || !repS.length) return;
+  const per = repS.length / W, mid = H / 2;
+  g.strokeStyle = "#3d6f99"; g.beginPath();
+  for (let x = 0; x < W; x++) {
+    const a = Math.floor(x * per), b = Math.max(a + 1, Math.floor((x + 1) * per)), st = Math.max(1, ((b - a) / 64) | 0);
+    let pk = 0; for (let i = a; i < b && i < repS.length; i += st) pk = Math.max(pk, Math.abs(repS[i]));
+    g.moveTo(x + .5, mid - pk * (mid - 2)); g.lineTo(x + .5, mid + pk * (mid - 2) + 1);
+  }
+  g.stroke();
+  g.fillStyle = "rgba(255,213,74,.25)"; g.fillRect(repOff / per, 0, repWinLen() / per, H);
+  g.strokeStyle = "#ffd54a"; g.strokeRect(repOff / per + .5, .5, Math.max(2, repWinLen() / per), H - 1);
+}
+// ---- UI state
+function repButtons() {
+  const has = !!(S && repS), sel = has && repSel && repSel.b > repSel.a, ok = /^[A-Z0-9_\-&^$!#%@~]{1,8}$/.test($("rName").value);
+  for (const id of ["rPlay", "rFinBtn", "rFoutBtn", "rNorm", "rMatch", "rGain"]) $(id).disabled = !has;
+  $("rCut").disabled = $("rSil").disabled = !sel;
+  $("rPlayO").disabled = !S; $("rStop").disabled = !repPlayer;
+  $("rUndo").disabled = !repUndo.length; $("rRedo").disabled = !repRedo.length;
+  $("rSave").disabled = $("rRepo").disabled = !has || !ok;
+}
+function repRefresh() {
+  if (!$("rName")) return;
+  if (repKey !== srcName) { repKey = srcName; $("rName").value = S ? $("name").value : ""; }
+  const fmt = $("fmt").value;
+  $("rExt").textContent = "." + fmt;
+  rBox.classList.toggle("has", !!repS);
+  $("repDrop").style.display = repS && S ? "none" : "";
+  $("repDrop").firstElementChild.textContent = S ? L(`Drop an MP3 here (or use 📂 MP3…). The window will be ${(S.length / R).toFixed(3)} s, like ${srcName}.`, `把 MP3 拖到這裡（或按 📂 MP3…）。窗的長度會是 ${(S.length / R).toFixed(3)} 秒，和 ${srcName} 一樣。`)
+    : L("Open a sound above first (for example AIR004 from the library below), then drop an MP3 here.", "先在上面開啟一個聲音（例如下方聲音庫的 AIR004），再把 MP3 拖到這裡。");
+  let info = "";
+  if (S && repS) {
+    const [a, b] = [Math.round(repOff), Math.round(repOff + repWinLen())]; let pk = 0;
+    for (let i = Math.max(0, a); i < Math.min(repS.length, b); i++) pk = Math.max(pk, Math.abs(repS[i]));
+    const pad = Math.max(0, -a) + Math.max(0, b - repS.length);
+    info = `<span>${esc(repName)} · ${L("MP3 length", "MP3 長度")} <b>${(repS.length / REP_RATE).toFixed(2)} s</b></span>
+      <span>${L("Window", "窗")} <input id="rOffIn" type="number" step="0.01" value="${(repOff / REP_RATE).toFixed(2)}" title="${esc(L("Where the window starts in the MP3 (seconds)", "窗在 MP3 中的起點（秒）"))}"> – <b>${((repOff + repWinLen()) / REP_RATE).toFixed(2)} s</b> (${(S.length / R).toFixed(3)} s = ${repOutN().toLocaleString()} ${L("bytes", "位元組")} .${fmt})</span>
+      <span>${L("Peak in window", "窗內峰值")} <b>${pk > 0 ? (20 * Math.log10(pk)).toFixed(1) + " dBFS" : "−∞"}</b>${pk > 1.0001 ? ` <span class="warn">${L("clips", "會削波")}</span>` : ""}</span>
+      ${pad > 0 ? `<span class="warn">${L(`${(pad / REP_RATE).toFixed(2)} s of the window is past the end of the MP3 and will be silent`, `窗內有 ${(pad / REP_RATE).toFixed(2)} 秒超出 MP3，存檔時會是無聲`)}</span>` : ""}
+      <span>${L("Drag the MP3 to move it · Shift+drag to select · wheel to zoom · click the bottom strip to jump", "拖曳 MP3 移動 · Shift+拖曳選取 · 滾輪縮放 · 點下方長條跳到該處")}</span>`;
+  }
+  const ri = $("repInfo"); if (!(document.activeElement && document.activeElement.id === "rOffIn")) ri.innerHTML = info;
+  const oi = $("rOffIn"); if (oi) oi.onchange = () => { repOff = Math.round((+oi.value || 0) * REP_RATE); repClamp(); repRefresh(); };
+  const nm = $("rName").value, ex = MINE.find(m => m.name.toUpperCase() === `${nm}.${fmt}`);
+  $("rNote").textContent = ex ? L(`music/${nm}.${fmt} already exists: saving to the repo replaces it.`, `repo 已有 music/${nm}.${fmt}：存到 repo 會取代它。`) : "";
+  repButtons(); repDraw();
+}
+function repClamp() { const wl = repWinLen(); if (repS) repOff = Math.max(-wl * 0.95, Math.min(repOff, repS.length - wl * 0.05)); }
+// ---- mouse
+let rdrag = null;
+const repSampleAt = ev => { const r = rWave.getBoundingClientRect(), { x0 } = repGeom(); return Math.max(0, Math.min(repS.length, Math.round(repOff + (ev.clientX - r.left - x0) * rspp))); };
+rWave.addEventListener("pointerdown", ev => {
+  if (!S || !repS) return; rWave.setPointerCapture(ev.pointerId);
+  if (ev.shiftKey) { const s = repSampleAt(ev); rdrag = { sel: true, anchor: s }; repSel = { a: s, b: s }; }
+  else { rdrag = { x: ev.clientX, off: repOff, moved: false }; rWave.classList.add("grab"); }
+  repDraw();
+});
+rWave.addEventListener("pointermove", ev => {
+  if (!rdrag) return;
+  if (rdrag.sel) { const s = repSampleAt(ev); repSel = { a: Math.min(s, rdrag.anchor), b: Math.max(s, rdrag.anchor) }; repDraw(); return; }
+  if (Math.abs(ev.clientX - rdrag.x) > 2) rdrag.moved = true;
+  repOff = Math.round(rdrag.off - (ev.clientX - rdrag.x) * rspp); repClamp(); repDraw();
+});
+rWave.addEventListener("pointerup", () => {
+  if (!rdrag) return; rWave.classList.remove("grab");
+  if (!rdrag.sel && !rdrag.moved) repSel = null;     // a plain click clears the selection
+  if (rdrag.sel && repSel && repSel.b - repSel.a < 2) repSel = null;
+  rdrag = null; repRefresh();
+});
+rWave.addEventListener("wheel", ev => {
+  if (!S || !repS) return; ev.preventDefault();
+  if (ev.shiftKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) { repOff += Math.round((ev.deltaX || ev.deltaY) * rspp); repClamp(); repRefresh(); }
+  else { rspp *= ev.deltaY > 0 ? 1.25 : 0.8; repDraw(); }
+}, { passive: false });
+let rodrag = false;
+function repOverTo(ev) { const r = rOver.getBoundingClientRect(); repOff = Math.round((ev.clientX - r.left) / r.width * repS.length - repWinLen() / 2); repClamp(); repDraw(); }
+rOver.addEventListener("pointerdown", ev => { if (!S || !repS) return; rodrag = true; rOver.setPointerCapture(ev.pointerId); repOverTo(ev); });
+rOver.addEventListener("pointermove", ev => { if (rodrag) repOverTo(ev); });
+rOver.addEventListener("pointerup", () => { if (rodrag) { rodrag = false; repRefresh(); } });
+rBox.addEventListener("dragover", e => { e.preventDefault(); e.stopPropagation(); rBox.classList.add("drag"); });
+rBox.addEventListener("dragleave", () => rBox.classList.remove("drag"));
+rBox.addEventListener("drop", e => { e.preventDefault(); e.stopPropagation(); rBox.classList.remove("drag"); const f = e.dataTransfer.files[0]; if (f) repOpen(f); });
+$("repIn").onchange = e => { repOpen(e.target.files[0]); e.target.value = ""; };
+$("rPlay").onclick = () => repPlay(false); $("rPlayO").onclick = () => repPlay(true); $("rStop").onclick = repStop;
+$("rUndo").onclick = () => repDoUndo(repUndo, repRedo); $("rRedo").onclick = () => repDoUndo(repRedo, repUndo);
+$("rCut").onclick = repOps.cut; $("rSil").onclick = repOps.silence; $("rFinBtn").onclick = repOps.fadeIn; $("rFoutBtn").onclick = repOps.fadeOut;
+$("rNorm").onclick = repOps.normalize; $("rMatch").onclick = repOps.match; $("rGain").onclick = repOps.gain;
+$("rName").oninput = () => { const el = $("rName"), p = el.selectionStart, v = el.value.toUpperCase(); if (v !== el.value) { el.value = v; el.setSelectionRange(p, p); } repRefresh(); };
+addEventListener("resize", () => repDraw());
+// ---- save
+const repFile = () => `${$("rName").value}.${$("fmt").value}`;
+$("rSave").onclick = () => {
+  if (!S || !repS) return; msg(L("Converting…", "轉換中…"));
+  setTimeout(() => { const u8 = repBytes(); download(u8, repFile(), "application/octet-stream"); msg(L(`Saved ${repFile()}, ${u8.length.toLocaleString()} bytes`, `已儲存 ${repFile()}，${u8.length.toLocaleString()} 位元組`)); }, 20);
+};
+const VERCEL = "https://fashion-hawke.vercel.app";
+const API = /vercel\.app$|^localhost$|^127\./.test(location.hostname) ? "" : VERCEL;
+$("rRepo").onclick = () => {
+  if (!S || !repS) return; let key = ""; try { key = localStorage.getItem("fashion_admin_key") || ""; } catch (e) {}
+  const f = repFile();
+  $("ghKey").value = key; $("ghMsgIn").value = `Sound editor: ${f} from ${repName} (${(repOff / REP_RATE).toFixed(2)} s)`; $("ghRes").textContent = "";
+  $("ghWhat").textContent = L(`Writes music/${f} (${repOutN().toLocaleString()} bytes, the part inside the window) on the main branch of kuoyichen/FAoutput${MINE.some(m => m.name.toUpperCase() === f) ? ", replacing the file already there" : ""}. Only the site admin key can do this.`,
+    `會把 music/${f}（${repOutN().toLocaleString()} 位元組，窗內那一段）寫到 kuoyichen/FAoutput 的 main 分支${MINE.some(m => m.name.toUpperCase() === f) ? "，取代原本那個檔案" : ""}。只有網站管理金鑰可以使用。`);
+  $("ghDlg").showModal();
+  fetch(API + "/api/pt-commit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ check: true, adminKey: key }) })
+    .then(r => r.json()).then(j => { if ($("ghRes").textContent) return;
+      $("ghRes").textContent = !j.githubConfigured ? L("Server: GITHUB_TOKEN is not set in Vercel yet.", "伺服器：Vercel 尚未設定 GITHUB_TOKEN。")
+        : key && j.admin ? L("Server ready (GitHub token set, admin key OK).", "伺服器已就緒（GitHub token 已設定，管理金鑰正確）。") : L("Server ready (GitHub token set).", "伺服器已就緒（GitHub token 已設定）。"); })
+    .catch(() => {});
+};
+$("ghCancel").onclick = () => $("ghDlg").close();
+$("ghGo").onclick = async () => {
+  const key = $("ghKey").value.trim(); if (!key) { $("ghRes").textContent = L("Enter the admin key.", "請輸入管理金鑰。"); return; }
+  $("ghGo").disabled = true; $("ghRes").textContent = L("Converting and committing…", "轉換並提交中…");
+  try {
+    const f = repFile(), bytes = repBytes(); let b64 = ""; for (let i = 0; i < bytes.length; i += 8192) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    const r = await fetch(API + "/api/pt-commit", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ adminKey: key, name: f, content: btoa(b64), message: $("ghMsgIn").value.trim() }) });
+    const j = await r.json().catch(() => ({ error: "HTTP " + r.status }));
+    if (!r.ok || !j.ok) throw new Error(j.error || "HTTP " + r.status);
+    try { localStorage.setItem("fashion_admin_key", key); } catch (e) {}
+    if (!MINE.some(m => m.name.toUpperCase() === f)) { MINE.push({ name: f, path: "music/" + f }); renderLib(); }
+    $("ghRes").innerHTML = j.unchanged ? esc(L("No change: GitHub already has this exact file.", "沒有變更：GitHub 上已經是同樣的檔案。")) : `${esc(L("Committed", "已提交"))} music/${esc(f)} · <a href="${esc(j.commitUrl)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc((j.sha || "").slice(0, 7))}</a>`;
+    repRefresh();
+  } catch (e) { $("ghRes").textContent = L("Failed: ", "失敗：") + e.message; }
+  $("ghGo").disabled = false;
+};
+
 // ---------------------------------------------------------------- i18n
 FAI18N.register({
   "FAshion home": "FAshion 首頁", "Sound Editor": "聲音編輯器",
@@ -906,6 +1247,23 @@ FAI18N.register({
   "Make the selection the loop": "把選取範圍設為循環", "Select the loop": "選取循環範圍", "Remove the loop points": "移除循環點",
   "Keep the WAV header (RIFF) like the original file": "保留 WAV 檔頭（RIFF），和原檔相同",
   "Dither when converting to 8-bit": "轉成 8 位元時加入抖動（dither）", "FA sound file format": "FA 聲音檔格式",
+  "Replacement track: put an MP3 in place of this sound": "替換音軌：用 MP3 取代這個聲音",
+  "📂 MP3…": "📂 MP3…", "▶ Window": "▶ 播放窗內", "▶ Original": "▶ 播放原音", "✂ Delete selection": "✂ 刪除選取", "≈ Match original loudness": "≈ 音量對齊原音",
+  "⬇ Save to computer": "⬇ 存到本機", "☁ Save to repo music/": "☁ 存到 repo music/", "Save to repo music/": "存到 repo music/",
+  "Open an MP3, WAV, OGG or FA sound for the replacement track": "開啟 MP3、WAV、OGG 或 FA 聲音檔當替換音軌",
+  "Play what is inside the window (or the Shift selection), as it will be saved": "播放窗內（或 Shift 選取）的內容，和存檔結果一樣",
+  "Play the original sound above, for comparison": "播放上面的原音來比較", "Stop": "停止",
+  "Repeat, to hear how the end joins the start": "重複播放，聽結尾接回開頭的感覺",
+  "Undo an edit of the replacement track": "復原替換音軌的編修", "Redo": "重做",
+  "Delete the Shift selection from the MP3": "從 MP3 刪除 Shift 選取的範圍", "Make the Shift selection silent": "把 Shift 選取的範圍變成無聲",
+  "Fade-in length at the window start, in seconds": "窗起點的淡入長度（秒）", "Fade in: over the selection, or over the first seconds of the window": "淡入：作用在選取範圍，或窗內開頭幾秒",
+  "Fade-out length at the window end, in seconds": "窗終點的淡出長度（秒）", "Fade out: over the selection, or over the last seconds of the window": "淡出：作用在選取範圍，或窗內最後幾秒",
+  "Raise the volume so the loudest point in the window (or selection) is just below full scale": "提高音量，使窗內（或選取範圍）最大值剛好低於滿刻度",
+  "Make the window as loud (RMS) as the original sound": "讓窗內音量（RMS）和原音一樣大",
+  "Change the volume of the selection (or the whole MP3)": "改變選取範圍（或整段 MP3）的音量",
+  "Download the window as an FA sound file": "把窗內那段下載成 FA 聲音檔",
+  "Write the window as an FA sound file to music/ on GitHub (admin key required)": "把窗內那段存成 FA 聲音檔，寫到 GitHub 的 music/（需要管理金鑰）",
+  "Admin key": "管理金鑰", "Commit message": "提交說明", "Cancel": "取消", "Commit": "提交",
   "🏭 Factory library": "🏭 原廠聲音庫", "Jump to the factory sound and music library below": "跳到下方的原廠音效與音樂庫",
   "Factory library": "原廠聲音庫", "🔊 Sound effects & voices": "🔊 音效與語音", "🎵 Music": "🎵 音樂", "Loading…": "載入中…",
 });
