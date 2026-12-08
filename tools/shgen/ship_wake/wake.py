@@ -306,7 +306,8 @@ def ship_geometry(c):
     length = ymax - ymin
     low = P[(P[:, 2] <= zw + 3) & (P[:, 1] <= ymin + max(8, length // 20))]
     shw = int(np.abs(low[:, 0]).max()) if len(low) else int(np.abs(P[:, 0]).max() * 0.8)
-    return dict(zw=zw, stern=ymin, bow=ymax, length=length, shw=shw)
+    return dict(zw=zw, stern=ymin, bow=ymax, length=length, shw=shw,
+                halfw=int(np.abs(P[:, 0]).max()), maxf=int(np.abs(P[:, 1]).max()))
 
 
 def find_hooks(c, sig):
@@ -461,6 +462,15 @@ def build(src, U):
     if H['box'] is not None:
         q = H['box']; hx, hu, hf = struct.unpack_from('<hhh', c, q + 4)
         struct.pack_into('<hhh', c, q + 4, max(hx, R), max(hu, R), max(hf, R))
+    # CODE+8/+A/+C = 物件大小（x, 上, 前），FA 用 |眼睛| + 大小 決定 16 位元縮放（0x4D0FA4）。
+    # 尾跡超出這個大小時，近看（站在甲板上、起飛）縮放太大 → 尾跡頂點 16 位元溢位 → 亂面 → 當機。
+    # 依原本 大小/模型範圍 的比例，把 x 與前後放大到包住整條尾跡（多留 15%）。
+    hx0, hu0, hf0 = struct.unpack_from('<hhh', c, 8)
+    k = max(hx0 / max(G['halfw'], 1), hf0 / max(G['maxf'], 1))
+    ext_x = int(math.ceil(k * ao(LMAX) * 1.15))
+    ext_f = int(math.ceil(k * abs(y0 - LMAX) * 1.15))
+    assert ext_f < 12000, ext_f
+    struct.pack_into('<hhh', c, 8, max(hx0, ext_x), hu0, max(hf0, ext_f))
 
     if wasp:
         nxt = min(s['va'] for s in secs if s['va'] > code['va'])
@@ -483,7 +493,8 @@ def build(src, U):
         out = build_pe(d, new, idfn, [VA(r) for r in relocs] + [VA(thunk + 2)], dosx=d[secs[2]['ro']:secs[2]['ro'] + secs[2]['vs']])
     info = dict(UPD=UPD, EVAR=EVAR, ETBL=ETBL, WAKE=WAKE, V82=V82, TAILV=TAILV, F0=F0, ENTRY=ENTRY, NONE=NONE,
                 FULL=FULL, TAIL=TAIL, WR=WR, R=R, size=len(out), y0=y0, zw=zw, SEG=SEG, HW0=HW0, tex=tex,
-                thunk_va=thunk_va, wasp=wasp, geom=G)
+                thunk_va=thunk_va, wasp=wasp, geom=G,
+                ext=(struct.unpack_from('<hhh', d, code['ro'] + 8), (max(hx0, ext_x), hu0, max(hf0, ext_f))))
     return out, info
 
 
