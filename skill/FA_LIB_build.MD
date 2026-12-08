@@ -33,6 +33,14 @@ New `JKP601_H.LIB` holds HUD files (its rule line sits above the A and E rules):
 Page `tools/jkp601.html` (release #27). Every file name must be 8.3: the Arleigh Burke files were renamed
 for it (ARLEIGH.SH/ARLEIGH_A.SH -> ARLE.SH/ARLE_A.SH, new ARLE.NT, _ARLE.PIC/_ARLE_A.PIC).
 
+**README section required in every future JKP release (Kuoyi, 2026-12-09, tested in game without `JKPxxx_H.LIB`):**
+add a "WITHOUT JKPxxx_H.LIB" note to the README (EN; page EN + zh) saying what happens when the H LIB is
+left out and a PT's own .HUD (e.g. F6F, F15C, F15SE, F35A) is missing. The game does not crash:
+- FAex.py at high resolution: the plane falls back to the default F/A-18 cockpit; the screen looks a bit
+  messy, but with the cockpit display turned off it is fully playable.
+- Plain FA.EXE at 1024x768: no cockpit is drawn.
+- Plain FA.EXE at 800x600: the built-in (factory) cockpit is used; a plane without one gets the F/A-18 cockpit.
+
 ## 1. Rules FA.EXE imposes on a LIB (read this first)
 
 Found by testing 33 LIB sets in the game and by disassembling FA.EXE (original, `Libs\FA.EXE_org`).
