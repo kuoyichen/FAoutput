@@ -1,4 +1,4 @@
-JKP 601 (build v004)  -  library for Jane's Fighters Anthology  (2026-12-09)
+JKP 601 (build v005)  -  library for Jane's Fighters Anthology  (2026-12-09)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -37,6 +37,19 @@ working rear-view mirror on the canopy bow and its own low/H-res art.
 They need the FAex launcher with
 hudPatch, hudCenter, largerHUDpic and forceResolution (e.g. 1280x1024).
 Without FAex (plain 800x600) leave JKP601_H.LIB out.
+
+
+WITHOUT JKP601_H.LIB
+--------------------
+You can leave JKP601_H.LIB out; the game does not crash (tested). A plane
+whose PT names its own cockpit .HUD that is then missing (F6F, F-15C,
+F-15SE, F-35A/B/C) behaves like this:
+- FAex launcher at high resolution: the plane falls back to the default
+  F/A-18 cockpit. The screen looks a bit messy, but with the cockpit
+  display turned off it is fully playable.
+- Plain FA.EXE at 1024x768: no cockpit is drawn.
+- Plain FA.EXE at 800x600: the built-in (factory) cockpit is used; a plane
+  without one gets the F/A-18 cockpit.
 
 WHAT IS IN EACH LIB
 -------------------
@@ -80,13 +93,15 @@ Other
   NOSE18.PIC nose art with a clean background, AA-10C (AA10C.JT).
   Full-length rear-view mirrors in the F/A-18, F-29 and Rafale cockpits.
   New cockpits: F-15C, F-15SE, F-35A/B/C (build v003); F6F mirror and MFD frame (v004).
+  F6F Hellcat: folding wings and elevators now sit exactly on the body
+  when spread, folded or neutral, no more gaps (build v005).
 
 Full list of new and updated files: see the page above.
 
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001, .v002, .v003, .v004 ...) that goes up
+The zip and this README carry a build mark (.v001, .v002, .v003, .v004, .v005 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Every build gets the next number: JKP600, JKP601, JKP602 ... JKP699, JKP700.
 A higher number is always newer. Install only one JKP version at a time.

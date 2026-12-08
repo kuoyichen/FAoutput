@@ -3,6 +3,7 @@
 # 2026-12-08: + M33 (Macchi M.33), R3C (Curtiss R3C-3), _WAKE.PIC and the 7 ship SHs with speed-scaled wakes from OK.
 # 2026-12-09 (build v003): + new ChatGPT-route cockpit HUDs F15C, F15SE, F35A (42 HUD files in _H); F15/F15SE/F35A/F35B/F35C.PT point at them.
 # 2026-12-09 (build v004): F6F cockpit: own MFD frame ~F6F_P, top rear-view mirror (~F6F_C/CH/CS), own H/low art ~F6F/~F6FH.
+# 2026-12-09 (build v005): F6F.SH = F6F_SP2 (folding wings + elevators drawn static at rest, no gaps); only _D changed. README gets the WITHOUT JKP601_H.LIB section.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
