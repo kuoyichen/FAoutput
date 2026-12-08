@@ -42,4 +42,4 @@ for k,m in zip('LCR',hmm):
     x0,y0,x1,y1=bbox(m);b=mask_pic(m[y0:y1,x0:x1]);open('out/~'+N+'_%sH.PIC'%k,'wb').write(b);open('out/~'+N+'_%s.PIC'%k,'wb').write(b);pos['h'+k]=(x0-640,y0-240)
 print(pos)
 import json;json.dump({k:[int(v[0]),int(v[1])] for k,v in pos.items()},open('pos.json','w'))
-rgbh=pal8.astype(np.uint8)[hi];rgbh[~hm]=(255,0,255);cv2.imwrite('out/F15CH_preview.png',rgbh[...,::-1])
+rgbh=pal8.astype(np.uint8)[hi];rgbh[~hm]=(255,0,255);cv2.imwrite('out/'+N+'H_preview.png',rgbh[...,::-1])
