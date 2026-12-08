@@ -40,14 +40,14 @@
   box(0x231, "box3", "Low-altitude box", "低空框", false);
   add(0x23E, "s16", "alt3", "box", N("Show box 3 below this value (altitude/256?)", "低於此值才顯示框 3（高度/256？）"), { c: false });
   // --- side panels ----------------------------------------------------------------------------
-  add(0x138, "u32", "npanel", "panel", N("Number of panel PICs (max 3)", "面板 PIC 數量（最多 3）"));
+  add(0x138, "u32", "npanel", "panel", N("Number of rear-view mirrors (max 3)", "後照鏡數量（最多 3）"));
   const PN = ["L", "C", "R"];
   for (let si = 0; si < 3; si++) {
     const [s, res] = SETS[si];
     for (let i = 0; i < 3; i++) {
-      add(0x13C + si * 39 + i * 13, "name13", `pn_${s}${i}`, "panel", N(`Panel ${PN[i]} PIC, ${res}`, `面板 ${PN[i]} PIC，${res}`));
-      add(0x1B1 + si * 12 + i * 4, "s16", `px_${s}${i}`, "panel", N(`Panel ${PN[i]} x, ${res} (top-left from HUD centre)`, `面板 ${PN[i]} x，${res}（左上角相對 HUD 中心）`));
-      add(0x1B3 + si * 12 + i * 4, "s16", `py_${s}${i}`, "panel", N(`Panel ${PN[i]} y, ${res}`, `面板 ${PN[i]} y，${res}`));
+      add(0x13C + si * 39 + i * 13, "name13", `pn_${s}${i}`, "panel", N(`Mirror ${PN[i]} mask PIC, ${res}`, `後照鏡 ${PN[i]} 遮罩 PIC，${res}`));
+      add(0x1B1 + si * 12 + i * 4, "s16", `px_${s}${i}`, "panel", N(`Mirror ${PN[i]} x, ${res} (top-left from HUD centre)`, `後照鏡 ${PN[i]} x，${res}（左上角相對 HUD 中心）`));
+      add(0x1B3 + si * 12 + i * 4, "s16", `py_${s}${i}`, "panel", N(`Mirror ${PN[i]} y, ${res}`, `後照鏡 ${PN[i]} y，${res}`));
     }
   }
   // --- instrument blocks (tapes / scales; meaning guessed from the code shape) -----------------------

@@ -10,7 +10,7 @@ not in the repo), and a comparison with the factory files in `Lib_factory/`.
 |---|---|---|
 | `XXX.HUD` | per-aircraft HUD/cockpit layout, 4608-byte MZ/PE container like SH/PT. Names the cockpit PICs and their screen positions, plus GEAR/FLAP/BRAKE/HOOK lamps and the `winfont` | `Lib_factory/FA_2.LIB` (46 `.HUD`) |
 | `~XXXS.PIC` | the main front-view cockpit art (the picture FAex `largerHUDpic` re-centres) | `Lib_factory/FA_1.LIB` |
-| `~XXX.PIC`, `~XXXH.PIC`, `~XXX_L/C/R[H/S].PIC`, `~XXX_P/W.PIC` | other cockpit pieces (side panels for left/centre/right views, etc.) | `FA_1.LIB` |
+| `~XXX.PIC`, `~XXXH.PIC`, `~XXX_L/C/R[H/S].PIC`, `~XXX_P/W.PIC` | `_L/_C/_R` = rear-view mirror masks (see section 6); `_P` pilot picture etc. | `FA_1.LIB` |
 
 The aircraft's PT names its `.HUD` file. Find any factory piece with `grep -i "~F29" Lib_factory/INDEX.txt`,
 then `python tools/falib.py unpack Lib_factory/FA_1.LIB <outdir>`.
@@ -31,7 +31,7 @@ Pixels not covered by a run are transparent (the 3D world shows through).
 **Palette rule:** the loader copies the PIC palette over the global palette at `0x583DC0`;
 never ship more than 64 colours or the terrain/sky colours break. Each aircraft has its own
 64-colour cockpit palette; the converter keeps a table of them taken from the factory PICs.
-Side-panel PICs like `~F29_RS.PIC` have no palette (size 0) and use the current one.
+Mirror mask PICs like `~F29_RS.PIC` have no palette (size 0) and use the current one.
 
 ## 3. Large HUD art for high resolutions (Kuoyi's FAex workflow)
 
@@ -53,7 +53,7 @@ Converters (Kuoyi's, Python + Pillow):
 - `fa_hud_png2pic.py IN.png [OUT.PIC] [--dither] [--palette-from REF.PIC]`: PNG -> PIC, magenta or
   alpha < 128 = no run; colours quantised to the plane's 64-colour palette picked by file name.
 
-## 4. Factory bug fixed: F-29 right side panel
+## 4. Factory bug fixed: F-29 right mirror mask
 
 - `~F29_RS.PIC`: the factory file is wrong art (269x272). Kuoyi's fix is the left panel `~F29_LS.PIC`
   (146x241) mirrored left-to-right (checked pixel by pixel).
@@ -89,7 +89,13 @@ Full table with types: `tools/hud_core.js` (`FIELDS`); checked by `node tools/te
   8 bytes each), `0x269 / 0x26D / 0x271` are in 320x200 units, shifted left 1 when the screen is wider than 320 /
   taller than 240 (`0x47a5a0`). `0x241` message text (x, y) is not scaled.
 - `0x138` panel count (max 3); panel names `0x13C` (low), `0x163` (H), `0x18A` (S), 13 bytes each L/C/R;
-  panel (x, y) = top-left from HUD centre at `0x1B1` (low), `0x1BD` (H), `0x1C9` (S). Panels are side/top frame
+  panel (x, y) = top-left from HUD centre at `0x1B1` (low), `0x1BD` (H), `0x1C9` (S). **These "panels" are the
+  rear-view mirror masks** (FA.EXE 0x406608 loads them, 0x4075d0 draws): the game renders the rear 3D view into a
+  buffer sized to the largest mask, then blits it through each mask's run list at centre + (x, y). The mask
+  (index 0, no palette, fmt 1, runs at the next 16-byte boundary, 10-byte terminator) equals the mirror-glass
+  colour area of the art. If the art's mirror is made bigger, the mask must be remade from the new glass area
+  (and x/y changed if its top-left moves), else the new glass stays a flat colour. Done 2026-12-08 for
+  F18/F29/RAF (glass cut at the old 600-line bottom). Earlier notes wrongly called these side/top frame
   pieces seen when the view pans.
 - `0x1E1..0x230` three instrument blocks (position x/y scaled + values; meaning guessed).
 - **Weapon mode** (`0x406e24..0x406f6c` -> `[0x521694]`: 1 NAV, 2 ILS, 3 CCIP, 4 LCOS, 5 ARM, 6 HAB; labels at

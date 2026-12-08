@@ -85,7 +85,7 @@ details.grp>.body{padding:0 10px 8px}
         <select id="srcSel"><option value="repo">Large (repo HUD/)</option><option value="lib">Factory (HUD_Factory/, LIB)</option></select></label>
       <label>Zoom <select id="zoomSel"><option value="fit">Fit</option><option value="0.5">50%</option><option value="1">100%</option><option value="2">200%</option></select></label>
       <label><input type="checkbox" id="showArt" checked>Art</label>
-      <label><input type="checkbox" id="showPan" checked>Panels</label>
+      <label><input type="checkbox" id="showPan" checked>Mirrors</label>
       <label><input type="checkbox" id="showMark" checked>Boxes &amp; texts</label>
       <label><input type="checkbox" id="dimChk" checked>Dim off-screen</label>
     </div>
@@ -105,10 +105,10 @@ details.grp>.body{padding:0 10px 8px}
 <div id="about">
   <div data-lang="en">
   <h3>How to use</h3>
-  <p>Pick a HUD from the list or open your own <code>.HUD</code> (several files at once is fine: drop the HUD together with its <code>~*.PIC</code> art, or a whole <code>.LIB</code>). The preview draws the cockpit art and the panel PICs where FA.EXE puts them for the chosen screen, plus the HUD box, texts and instruments. Drag anything to move it; drag the bottom-right corner of the HUD box to resize it. Numbers on the right change as you drag, and you can type them too. <b>⬇ Save .HUD</b> writes the file back; every byte you did not change stays the same.</p>
+  <p>Pick a HUD from the list or open your own <code>.HUD</code> (several files at once is fine: drop the HUD together with its <code>~*.PIC</code> art, or a whole <code>.LIB</code>). The preview draws the cockpit art and the rear-view mirror masks where FA.EXE puts them for the chosen screen, plus the HUD box, texts and instruments. Drag anything to move it; drag the bottom-right corner of the HUD box to resize it. Numbers on the right change as you drag, and you can type them too. <b>⬇ Save .HUD</b> writes the file back; every byte you did not change stays the same.</p>
   <p>The list has the repo <code>HUD/</code> files and all 46 factory HUDs from <code>HUD_Factory/</code> (unpacked from the factory LIBs). Art lookup order: files you opened, then <code>HUD/</code> (large 2201×913 art for FAex) or <code>HUD_Factory/</code> and opened LIBs (factory size), as set by <b>Art</b>.</p>
   <h3>What is in a .HUD</h3>
-  <p>One 699-byte record that FA.EXE copies to 0x521360. Three sets of names/positions: low (320×200), H (640×480) and S (800×600; FAex at high resolution also uses S). The art is drawn with its anchor point on the HUD centre; panels (L/C/R) at HUD centre + (x, y). HUD box and text positions are in 320×200 units and doubled above 320×240. Fields marked <span class="g">?</span> are guessed. Details: <a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_HUD.MD" style="color:var(--accent)">skill/FA_HUD.MD</a>.</p>
+  <p>One 699-byte record that FA.EXE copies to 0x521360. Three sets of names/positions: low (320×200), H (640×480) and S (800×600; FAex at high resolution also uses S). The art is drawn with its anchor point on the HUD centre; rear-view mirror masks (L/C/R) at HUD centre + (x, y). HUD box and text positions are in 320×200 units and doubled above 320×240. Fields marked <span class="g">?</span> are guessed. Details: <a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_HUD.MD" style="color:var(--accent)">skill/FA_HUD.MD</a>.</p>
   </div>
   <div data-lang="zh">
   <h3>使用方式</h3>
@@ -233,7 +233,7 @@ async function addFiles(files) {
   if (firstHud) openKey("d:" + firstHud); else if (hud) draw();
 }
 // ---------------------------------------------------------------- form
-const GROUPS = [["art", "Cockpit art", "座艙圖"], ["panel", "Panel PICs (L / C / R)", "面板 PIC（L / C / R）"], ["box", "HUD boxes", "HUD 框"],
+const GROUPS = [["art", "Cockpit art", "座艙圖"], ["panel", "Rear-view mirrors (L / C / R)", "後照鏡（L / C / R）"], ["box", "HUD boxes", "HUD 框"],
   ["weapon", "Weapon modes", "武器模式"], ["text", "Texts and status words", "文字與狀態字"], ["gauge", "Instruments", "儀表"], ["font", "Fonts and colour", "字型與顏色"], ["misc", "Other bytes", "其他位元組"]];
 function renderTitle() {
   $("title").innerHTML = hud ? `${esc(hudName)}${dirty ? " *" : ""}<span>${esc(L("art", "座艙圖"))}: ${esc(hud.get("art_low"))} / ${esc(hud.get("art_h"))} / ${esc(hud.get("art_s"))}</span>` : "";
@@ -252,7 +252,7 @@ function renderForm() {
       return `<div class="row${v !== orig.get(f) ? " chg" : ""}" data-k="${f.k}"><label title="${esc(lab)}">${esc(lab)}${f.c ? "" : `<span class="g" title="${esc(L("guessed meaning", "推測的意義"))}">?</span>`}</label>` +
         `<span class="off">${f.o.toString(16).toUpperCase().padStart(3, "0")}</span>` +
         `<input ${txt ? `type="text" maxlength="${H.SIZE[f.t] - 1}"` : 'type="number"'} data-k="${f.k}" value="${esc(v)}"></div>`;
-    }).join("") + (g === "panel" ? `<p class="note">${esc(L("FA.EXE reads only the first N panels (N = count).", "FA.EXE 只讀前 N 個面板（N = 數量）。"))}</p>` : "") +
+    }).join("") + (g === "panel" ? `<p class="note">${esc(L("Each mask PIC is the shape of one mirror: FA.EXE renders the rear 3D view and draws it only inside the mask, at HUD centre + (x, y) (FA.EXE 0x4075d0). The mask must cover the mirror glass drawn in the cockpit art, or that part of the glass shows no reflection. FA.EXE reads only the first N mirrors (N = count).", "每個遮罩 PIC 就是一面後照鏡的形狀：FA.EXE 先算出後方的 3D 畫面，只在遮罩範圍內畫出來，位置在 HUD 中心 + (x, y)（FA.EXE 0x4075d0）。遮罩要蓋滿座艙圖裡畫的鏡面，不然那部分鏡面不會有反射。FA.EXE 只讀前 N 面鏡子（N = 數量）。"))}</p>` : "") +
     (g === "weapon" ? `<p class="note">${esc(L("FA.EXE has 6 HUD modes: NAV, ILS, CCIP, LCOS, ARM, HAB. The game picks the mode every frame from the selected weapon (FA.EXE 0x406e24): no usable weapon -> NAV, and NAV turns into ILS near your home runway/carrier at low altitude; gun-type weapon (JT flag 0x80) -> LCOS; bomb (JT flag 0x10) -> CCIP / HAB / ARM by the two bytes below; any other weapon (missiles, rockets) -> ARM. So NAV, ILS, LCOS and ARM have no setting in the .HUD file: only these 3 bytes change the weapon mode.", "FA.EXE 的 HUD 有 6 種模式：NAV、ILS、CCIP、LCOS、ARM、HAB。遊戲每一格畫面依目前選的武器自動決定（FA.EXE 0x406e24）：沒有可用武器 -> NAV，在自己的跑道/航艦附近低空時 NAV 變成 ILS；機砲類武器（JT 旗標 0x80）-> LCOS；炸彈（JT 旗標 0x10）-> 依下面兩個位元組決定 CCIP / HAB / ARM；其他武器（飛彈、火箭）-> ARM。所以 NAV、ILS、LCOS、ARM 在 .HUD 檔裡沒有設定欄位，會影響武器模式的只有這 3 個位元組。"))}</p>` : "") + `</div></details>`;
   }).join("");
 }
@@ -434,7 +434,7 @@ FAI18N.register({
   "Screen": "畫面", "Which screen the preview shows": "預覽顯示哪種畫面", "320×200 (low set)": "320×200（low 組）", "640×480 (H set)": "640×480（H 組）", "800×600 (S set)": "800×600（S 組）", "1280×1024 FAex (S set)": "1280×1024 FAex（S 組）", "1920×1080 FAex (S set)": "1920×1080 FAex（S 組）",
   "largerHUDpic −300": "largerHUDpic −300", "FAex largerHUDpic: the art is 2201 px wide with 300 px added on each side, so FAex moves it 300 px left": "FAex largerHUDpic：座艙圖寬 2201 px，左右各加了 300 px，所以 FAex 會把它往左移 300 px",
   "Art": "座艙圖", "Where the cockpit art comes from when both exist": "兩邊都有時座艙圖要用哪一個", "Large (repo HUD/)": "大圖（repo HUD/）", "Factory (HUD_Factory/, LIB)": "原廠（HUD_Factory/、LIB）",
-  "Zoom": "縮放", "Fit": "符合寬度", "Panels": "面板", "Boxes & texts": "框與文字", "Dim off-screen": "畫面外變暗",
+  "Zoom": "縮放", "Fit": "符合寬度", "Mirrors": "後照鏡", "Boxes & texts": "框與文字", "Dim off-screen": "畫面外變暗",
   "HUD centre": "HUD 中心", "HUD box": "HUD 框", "Box 2 / 3": "框 2 / 3", "Texts": "文字", "Instruments": "儀表", "Screen edge": "畫面邊緣",
   "Drop .HUD / .PIC / .LIB files": "放開以開啟 .HUD / .PIC / .LIB 檔", "Weapon modes": "武器模式"
 });
