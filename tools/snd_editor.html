@@ -47,6 +47,25 @@ legend{color:#ff8f70;font-weight:700;padding:0 6px}
 .help th{color:var(--muted);font-weight:600}
 .warn{color:var(--bad)}
 kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 4px;font:11px ui-monospace,Consolas,monospace}
+#lib{margin-top:14px}
+#lib .tabs{display:flex;gap:4px;margin:2px 0 8px}
+#lib .tabs button{border-radius:6px 6px 0 0;padding:5px 14px}
+#lib .tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:600}
+#lib .tools{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
+#lib .tools input[type=search]{width:220px}
+#lib .scroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+#lib table{border-collapse:collapse;width:100%;font-size:12.5px}
+#lib th{position:sticky;top:0;background:var(--card2);color:var(--muted);font-weight:600;text-align:left;padding:4px 6px;z-index:1}
+#lib td{border-top:1px solid var(--line);padding:4px 6px;vertical-align:top}
+#lib tr.pick{cursor:pointer} #lib tr.pick:hover td{background:#26303b}
+#lib tr.cur td{background:#3a3420}
+.nm{font-family:ui-monospace,Consolas,monospace;color:#ffcf8a;white-space:nowrap}
+#lib .sub,#nowInfo .sub{color:#9fd3ff} .dim{color:var(--muted)} .unused{color:var(--bad)}
+#lib .chip{display:inline-block;background:#262e38;border:1px solid var(--line);border-radius:10px;padding:0 6px;margin:1px 2px;font:11px ui-monospace,Consolas,monospace;cursor:pointer;color:var(--text);text-decoration:none}
+#lib .chip.mine{border-color:var(--ok);color:var(--ok)}
+#lib .chip:hover{border-color:var(--accent)}
+#lib .ev{color:var(--muted);font-size:11.5px;max-width:260px}
+#nowInfo{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--accent);background:var(--card);border-radius:4px;display:none;font-size:12.5px}
 @media (max-width:600px){ header,main,#title{padding-left:10px;padding-right:10px} #wave{height:200px} }
 </style>
 <script src="fashion_i18n.js"></script>
@@ -58,7 +77,7 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
   <h1>Sound Editor</h1>
   <label class="btn" title="Open an FA sound (.11K .5K .8K) or any audio file (MP3, WAV, OGG, M4A…)">📂 Open<input type="file" id="fileIn" accept="audio/*,.11k,.5k,.8k,.mp3,.wav,.ogg,.m4a,.flac,.aac" hidden></label>
   <label class="btn" title="Insert another audio file at the cursor">➕ Insert file<input type="file" id="insIn" accept="audio/*,.11k,.5k,.8k,.mp3,.wav,.ogg,.m4a,.flac,.aac" hidden></label>
-  <select id="factSel" title="Open a factory sound from the repo folder factory_sound/ (unpacked from the factory LIBs)"><option value="">🏭 Factory sound…</option></select>
+  <button id="libJump" title="Jump to the factory sound and music library below">🏭 Factory library</button>
   <span class="sep"></span>
   <select id="fmt" title="FA sound format to save">
     <option value="11K">.11K (11025 Hz)</option>
@@ -117,6 +136,13 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
     <span><span data-lang="en">Drag to select, Shift+click to extend, wheel to zoom, drag the bottom strip to scroll.</span><span data-lang="zh">拖曳選取，Shift+點擊延伸選取，滾輪縮放，拖曳下方長條捲動。</span> <kbd>Space</kbd> <kbd>Ctrl+X/C/V/Z/Y</kbd> <kbd>Del</kbd> <kbd>Ctrl+A</kbd></span>
   </div>
 
+  <div id="nowInfo"></div>
+  <fieldset id="lib">
+    <legend>Factory library</legend>
+    <div class="tabs"><button id="tabSfx" class="on">🔊 Sound effects &amp; voices</button><button id="tabMus">🎵 Music</button></div>
+    <div id="libBody"><p class="note">Loading…</p></div>
+  </fieldset>
+
   <div class="grid">
     <fieldset>
       <legend>Output</legend>
@@ -141,7 +167,7 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
           <tr><td><code>.8K</code></td><td>0xBA</td><td>8010 Hz</td></tr>
           <tr><td><code>.5K</code></td><td>0x80</td><td>5512 Hz</td></tr></table>
         <p>(Rate = 11025 × value / 256, worked out from FA.EXE at 0x4336E1 and 0x435A1D. Any other extension is not played.) File size in bytes = number of samples, so 1 second of .11K is 11,025 bytes.</p>
-        <p>Name prefixes used by the factory files: <code>&amp;</code> sound effects (<code>&amp;AFTBURN.11K</code>, <code>&amp;RWRLOCK.5K</code>), <code>^</code> voices and radio calls (<code>^EJECT.5K</code>), <code>AIR###.11K</code> music. All 1,082 factory sound and music files are unpacked in the repo folder <code>factory_sound/</code>: open any of them with <b>🏭 Factory sound…</b>. Names must be 8.3 and upper case. To put a new or replaced sound in the game, add it to a LIB with <code>tools/falib.py</code> (folder <code>11K/</code>, <code>5K/</code> or <code>8K/</code>).</p>
+        <p>Name prefixes used by the factory files: <code>&amp;</code> sound effects (<code>&amp;AFTBURN.11K</code>, <code>&amp;RWRLOCK.5K</code>), <code>^</code> voices and radio calls (<code>^EJECT.5K</code>), <code>AIR###.11K</code> music. All 1,082 factory sound and music files are unpacked in the repo folder <code>factory_sound/</code>: pick any of them in the <b>Factory library</b> below the waveform, which also shows when the game plays each one. Names must be 8.3 and upper case. To put a new or replaced sound in the game, add it to a LIB with <code>tools/falib.py</code> (folder <code>11K/</code>, <code>5K/</code> or <code>8K/</code>).</p>
         <p><b>WAV inside a sound file:</b> 15 factory <code>.5K</code> files in FA_2.LIB (<code>&amp;EXPL3</code>, <code>&amp;GUNLOOP</code>, <code>&amp;WATHIT1</code>, <code>^TOWEST</code> …) are complete RIFF WAV files (8-bit mono). FA.EXE has no WAV reader, so the game plays the 44+ header bytes as a tiny click and still uses the extension's rate; the rate in the header (5510, 11025 …) is ignored. The editor reads these files, shows their <code>smpl</code> loop points, and with "Keep the WAV header" writes the same container back (unchanged files stay byte-identical). Untick it to save plain headerless data.</p>
         <p>Converting from MP3: the sound is mixed to mono, resampled with a low-pass filter (so no aliasing), and rounded to 8 bits. Parts you have not changed in an FA file you opened stay byte-identical when saved in the same format.</p>
       </div>
@@ -152,7 +178,7 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
           <tr><td><code>.8K</code></td><td>0xBA</td><td>8010 Hz</td></tr>
           <tr><td><code>.5K</code></td><td>0x80</td><td>5512 Hz</td></tr></table>
         <p>（取樣率 = 11025 × 數值 / 256，由 FA.EXE 0x4336E1 與 0x435A1D 解出。其他副檔名不會播放。）檔案大小（位元組）= 取樣數，所以 1 秒的 .11K 是 11,025 位元組。</p>
-        <p>原廠檔名的前綴：<code>&amp;</code> 音效（<code>&amp;AFTBURN.11K</code>、<code>&amp;RWRLOCK.5K</code>），<code>^</code> 語音與無線電（<code>^EJECT.5K</code>），<code>AIR###.11K</code> 音樂。全部 1,082 個原廠聲音與音樂檔已解到 repo 的 <code>factory_sound/</code> 資料夾，可用 <b>🏭 原廠聲音…</b> 直接開啟。檔名必須是 8.3 大寫。要放進遊戲，用 <code>tools/falib.py</code> 打包進 LIB（放在 <code>11K/</code>、<code>5K/</code> 或 <code>8K/</code> 資料夾）。</p>
+        <p>原廠檔名的前綴：<code>&amp;</code> 音效（<code>&amp;AFTBURN.11K</code>、<code>&amp;RWRLOCK.5K</code>），<code>^</code> 語音與無線電（<code>^EJECT.5K</code>），<code>AIR###.11K</code> 音樂。全部 1,082 個原廠聲音與音樂檔已解到 repo 的 <code>factory_sound/</code> 資料夾，可在波形下方的<b>原廠聲音庫</b>直接開啟，並顯示遊戲何時播放每一個。檔名必須是 8.3 大寫。要放進遊戲，用 <code>tools/falib.py</code> 打包進 LIB（放在 <code>11K/</code>、<code>5K/</code> 或 <code>8K/</code> 資料夾）。</p>
         <p><b>聲音檔裡的 WAV：</b>FA_2.LIB 中有 15 個原廠 <code>.5K</code>（<code>&amp;EXPL3</code>、<code>&amp;GUNLOOP</code>、<code>&amp;WATHIT1</code>、<code>^TOWEST</code> …）是完整的 RIFF WAV（8 位元單聲道）。FA.EXE 沒有 WAV 解析，所以遊戲會把 44 位元組以上的檔頭當成聲音播出（極短的喀聲），取樣率仍由副檔名決定；檔頭裡的取樣率（5510、11025 …）被忽略。編輯器可讀取這些檔案、顯示 <code>smpl</code> 循環點，勾選「保留 WAV 檔頭」會寫回相同的容器（未修改的檔案逐位元組相同）。取消勾選則存成沒有檔頭的純資料。</p>
         <p>從 MP3 轉換時：先混成單聲道，再用低通濾波重新取樣（避免疊頻），最後轉成 8 位元。開啟的 FA 檔中沒有修改的部分，用相同格式儲存時會保持逐位元組相同。</p>
       </div>
@@ -633,34 +659,155 @@ addEventListener("keydown", e => {
 addEventListener("resize", () => { clampView(); drawAll(); });
 addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
-// ---------------------------------------------------------------- factory sounds (repo factory_sound/)
-const FACT_RAW = "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/factory_sound/";
+// ---------------------------------------------------------------- factory library (repo factory_sound/ + music/)
+const REPO_RAW = "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/";
+const FACT_RAW = REPO_RAW + "factory_sound/";
+let INFO = null, MINE = [], libTab = "sfx", libQ = "", libF = "all", curFact = "";
+const rawUrl = p => REPO_RAW + p.split("/").map(encodeURIComponent).join("/");
+const stem = f => f.replace(/\.[^.]*$/, "").toUpperCase();
+// your own files in repo music/ that belong to a factory file: same name, or name + "_..." / "-..." / " ..."
+function mineFor(fn) {
+  const s = stem(fn);
+  return MINE.filter(m => { const t = stem(m.name); return t === s || (t.startsWith(s) && /[^A-Z0-9]/.test(t[s.length])); });
+}
+async function openRepoFile(path, label) {
+  msg(L("Downloading ", "下載中 ") + label + "…");
+  try {
+    const r = await fetch(rawUrl(path)); if (!r.ok) throw new Error(r.status);
+    await openFile(new File([await r.arrayBuffer()], path.split("/").pop()));
+    curFact = path.replace(/^factory_sound\//, ""); showNow(); renderLib();
+  } catch (err) { msg(L("Could not download ", "無法下載 ") + label, true); }
+}
+const catName = c => INFO && INFO.categories[c] ? L(INFO.categories[c].en, INFO.categories[c].zh) : "";
+const moodName = { M_NORMAL: ["Normal flight", "一般飛行"], M_DECK: ["On deck / ground", "甲板／地面"], M_HOME: ["Going home", "返航"],
+  M_DANGER: ["Danger", "危險"], M_AIR: ["Air combat", "空戰"], M_LAUNCH: ["Takeoff / launch", "起飛／彈射"], M_EJECT: ["Ejected / shot down", "彈射／被擊落"],
+  M_SUCC: ["Mission success", "任務成功"], M_VALK: ["Valkyries easter egg", "女武神彩蛋"] };
+const mood = k => moodName[k] ? L(moodName[k][0], moodName[k][1]) : k;
+function whenSfx(fn, e) {
+  const out = [];
+  if (e.text && e.text.length) out.push(`<span class="sub">“${esc(e.text.join(" / "))}”</span>`);
+  if (e.cat) out.push(esc(catName(e.cat)));
+  if (e.en) out.push(esc(L(e.en, e.zh)));
+  if (e.fallback) out.push(`<span class="dim">${L("if missing, FA plays", "缺檔時改播")} ${esc(e.fallback)}</span>`);
+  for (const [k, objs] of Object.entries(e.fields || {})) {
+    const [en, zh] = k.split("|");
+    out.push(`${esc(L(en, zh))}: <span class="dim">${esc(objs.slice(0, 12).join(", "))}${objs.length > 12 ? ` (+${objs.length - 12})` : ""}</span>`);
+  }
+  if (!e.used.length) out.push(`<span class="unused">${L("Not named by FA.EXE or any factory file: probably never played.", "FA.EXE 和原廠檔案都沒有用到：遊戲應該不會播放。")}</span>`);
+  return out.join("<br>");
+}
+function evid(e) {
+  const u = e.used.filter(x => !/ (loopSound|secondSound|fireSound|engineOnSound|engineOffSound)$/.test(x));
+  const n = e.used.length - u.length;
+  return esc(u.join(", ")) + (n ? `${u.length ? ", " : ""}${n} ${L("data files", "個資料檔")}` : "");
+}
+function chipsMine(fn) {
+  return mineFor(fn).map(m => `<span class="chip mine" data-open="${esc(m.path)}" title="${esc(L("Your version in repo music/", "你在 repo music/ 的版本"))}">🎵 ${esc(m.name)}</span>`).join("");
+}
+function renderSfx() {
+  const cats = Object.keys(INFO.categories);
+  const opts = [["all", L("All", "全部")], ["effect", L("Sound effects (&)", "音效（&）")], ["voice", L("Voices / radio (^ #)", "語音／無線電（^ #）")],
+    ...cats.map(c => ["c:" + c, "· " + catName(c)]), ["intro", L("Intro movie", "片頭動畫")], ["unused", L("Not used by the game", "遊戲沒用到")]];
+  if (MINE.length) opts.push(["mine", L("Has my version (music/)", "有我的版本（music/）")]);
+  const q = libQ.trim().toUpperCase();
+  const rows = Object.entries(INFO.sfx).filter(([fn, e]) => {
+    if (libF === "effect" && e.kind !== "effect") return false;
+    if (libF === "voice" && e.kind !== "voice") return false;
+    if (libF === "intro" && e.kind !== "intro") return false;
+    if (libF === "unused" && e.used.length) return false;
+    if (libF.startsWith("c:") && e.cat !== libF.slice(2)) return false;
+    if (libF === "mine" && !mineFor(fn).length) return false;
+    if (q && !(fn + " " + (e.text || []).join(" ") + " " + (e.en || "") + " " + (e.zh || "") + " " + Object.values(e.fields || {}).flat().join(" ") + " " + e.used.join(" ")).toUpperCase().includes(q)) return false;
+    return true;
+  });
+  return `<div class="tools"><input type="search" id="libQ" placeholder="${esc(L("Search name, line, aircraft…", "搜尋檔名、台詞、機型…"))}" value="${esc(libQ)}">
+    <select id="libF">${opts.map(([v, t]) => `<option value="${v}"${v === libF ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>
+    <span class="dim">${rows.length} / ${Object.keys(INFO.sfx).length} ${L("files · click a row to open it", "個檔案 · 點一列開啟")}</span></div>
+  <div class="scroll"><table><tr><th>${L("File", "檔案")}</th><th>${L("Length", "長度")}</th><th>${L("When the game plays it", "遊戲何時播放")}</th><th>${L("Evidence", "依據")}</th></tr>
+  ${rows.map(([fn, e]) => `<tr class="pick${curFact === e.path ? " cur" : ""}" data-open="${esc(e.path)}"><td class="nm">${esc(fn)}${e.wav ? ' <span class="dim">WAV</span>' : ""}<br>${chipsMine(fn)}</td><td>${e.sec}s</td><td>${whenSfx(fn, e)}</td><td class="ev">${evid(e)}</td></tr>`).join("")}
+  </table></div>`;
+}
+function renderMus() {
+  const M = INFO.music, moods = Object.entries(INFO.moods).sort((a, b) => a[1].priority - b[1].priority);
+  const trk = n => `AIR${String(n).padStart(3, "0")}`;
+  const byTrack = {};
+  for (const [fn, e] of Object.entries(M)) { const k = e.format === "MUS" ? null : stem(fn); if (k) (byTrack[k] = byTrack[k] || {})[e.format] = [fn, e]; }
+  const chip = name => `<span class="chip" data-go="${esc(name)}">${esc(name)}</span>`;
+  let h = `<p class="note">${L("In flight FA.EXE picks a mood every moment (the highest one that applies wins) and the mood script M_*.MUS picks the tracks. Each track exists twice: MIDI (.XMI, FA_2.LIB) and digital (.11K, FA_4B.LIB); the music option in the game decides which one plays. The menu screens play their own digital tracks (FA_4D.LIB). Decoded from FA.EXE, not yet checked in the game.",
+    "飛行中 FA.EXE 隨時判斷目前的情境（符合的情境中優先順序最高的勝出），再由情境腳本 M_*.MUS 選曲。每首曲子都有兩份：MIDI（.XMI，FA_2.LIB）和數位（.11K，FA_4B.LIB），遊戲裡的音樂選項決定播哪一份。選單畫面另外播自己的數位曲目（FA_4D.LIB）。以上由 FA.EXE 解出，還沒在遊戲中實測。")}</p>
+  <div class="scroll" style="max-height:none"><table><tr><th>${L("Mood (priority)", "情境（優先順序）")}</th><th>${L("When", "何時")}</th><th>${L("Tracks it can play", "可能播放的曲目")}</th></tr>
+  ${moods.map(([k, m]) => `<tr><td class="nm">${esc(k)}.MUS<br><span class="dim">${esc(mood(k))} (${m.priority})</span></td><td>${esc(L(m.en, m.zh))}</td><td>${m.tracks.map(t => chip(m.base === "valk" ? "VALK01" : trk(t))).join("")}</td></tr>`).join("")}
+  ${INFO.menus.map((g, i) => `<tr><td class="nm">${L("Menu music", "選單音樂")} ${i}<br><span class="dim">.11K, FA_4D</span></td><td>${esc(L(g.en, g.zh))}</td><td>${[...new Set(g.tracks)].map(chip).join("")}</td></tr>`).join("")}
+  </table></div>
+  <div class="tools" style="margin-top:10px"><input type="search" id="libQ" placeholder="${esc(L("Search track…", "搜尋曲目…"))}" value="${esc(libQ)}"><span class="dim">${L("Click a digital (.11K) track to open it in the editor. MIDI (.XMI) files download.", "點數位（.11K）曲目在編輯器開啟；MIDI（.XMI）會下載。")}</span></div>
+  <div class="scroll"><table><tr><th>${L("Track", "曲目")}</th><th>${L("Digital .11K", "數位 .11K")}</th><th>MIDI .XMI</th><th>${L("When the game plays it", "遊戲何時播放")}</th><th>${L("My versions (music/)", "我的版本（music/）")}</th></tr>`;
+  const q = libQ.trim().toUpperCase();
+  for (const k of Object.keys(byTrack).sort()) {
+    const t = byTrack[k], dg = t["11K"], mx = t.XMI, e = (dg || mx)[1];
+    if (q && !k.includes(q)) continue;
+    const when = [];
+    if (e.moods && e.moods.length) when.push(e.moods.map(mood).join(", "));
+    if (e.menus) when.push(e.menus.map(i => L(INFO.menus[i].en, INFO.menus[i].zh)).join(", "));
+    if (e.en) when.push(`<span class="unused">${esc(L(e.en, e.zh))}</span>`);
+    h += `<tr id="trk_${k}"${dg && curFact === dg[1].path ? ' class="cur"' : ""}><td class="nm">${esc(k)}</td>
+      <td>${dg ? `<span class="chip" data-open="${esc(dg[1].path)}">▶ ${esc(dg[0])}</span> <span class="dim">${dg[1].sec}s · ${dg[1].lib}</span>` : "–"}</td>
+      <td>${mx ? `<a class="chip" href="${esc(rawUrl("factory_sound/" + mx[1].path))}" download>⬇ ${esc(mx[0])}</a>` : "–"}</td>
+      <td>${when.join("<br>")}</td><td>${chipsMine(k)}</td></tr>`;
+  }
+  return h + "</table></div>";
+}
+function renderLib() {
+  if (!INFO) return;
+  $("tabSfx").classList.toggle("on", libTab === "sfx"); $("tabMus").classList.toggle("on", libTab === "mus");
+  const st = $("libBody").querySelector(".scroll:last-of-type"), top = st ? st.scrollTop : 0;
+  let h = libTab === "sfx" ? renderSfx() : renderMus();
+  h += `<p class="note">${MINE.length ? L(`${MINE.length} files in repo music/ (green chips are matched to a factory file by name).`, `repo music/ 有 ${MINE.length} 個檔案（綠色標籤是依檔名對應到原廠檔案的版本）。`)
+    : L("No repo music/ folder found yet. Put your own versions there named after the factory file (e.g. AIR004.11K, AIR004_2.11K, &AFTBURN_1.11K) and they show up here in green.",
+        "repo 裡還沒有 music/ 資料夾。把自己的版本放進去，檔名用原廠檔名開頭（例如 AIR004.11K、AIR004_2.11K、&AFTBURN_1.11K），就會在這裡以綠色顯示。")}
+    ${MINE.length && MINE.some(m => !Object.keys(INFO.sfx).concat(Object.keys(INFO.music)).some(f => mineFor(f).includes(m))) ? "<br>" + L("Not matched: ", "沒對應到的：") + MINE.filter(m => !Object.keys(INFO.sfx).concat(Object.keys(INFO.music)).some(f => mineFor(f).includes(m))).map(m => `<span class="chip mine" data-open="${esc(m.path)}">🎵 ${esc(m.name)}</span>`).join("") : ""}</p>`;
+  $("libBody").innerHTML = h;
+  const st2 = $("libBody").querySelector(".scroll:last-of-type"); if (st2) st2.scrollTop = top;
+  const qi = $("libQ"); if (qi) qi.oninput = e => { libQ = e.target.value; const p = e.target.selectionStart; renderLib(); const n = $("libQ"); n.focus(); n.setSelectionRange(p, p); };
+  const fi = $("libF"); if (fi) fi.onchange = e => { libF = e.target.value; renderLib(); };
+}
+function showNow() {
+  const box = $("nowInfo"), fn = curFact.split("/").pop();
+  const e = INFO && (INFO.sfx[fn] || INFO.music[fn]);
+  if (!e || !S) { box.style.display = "none"; return; }
+  let h = `<b class="nm">${esc(fn)}</b> · `;
+  if (INFO.sfx[fn]) h += whenSfx(fn, e).replace(/<br>/g, " · ");
+  else h += (e.moods || []).map(mood).concat((e.menus || []).map(i => L(INFO.menus[i].en, INFO.menus[i].zh))).join(", ") || esc(L(e.en || "", e.zh || ""));
+  box.innerHTML = h; box.style.display = "block";
+}
+$("libBody").addEventListener("click", e => {
+  const go = e.target.closest("[data-go]");
+  if (go) { const r = document.getElementById("trk_" + go.dataset.go); if (r) { r.scrollIntoView({ block: "center" }); r.classList.add("cur"); setTimeout(() => r.classList.remove("cur"), 1500); } return; }
+  if (e.target.closest("a")) return;
+  const o = e.target.closest("[data-open]");
+  if (o) openRepoFile(o.dataset.open.startsWith("music/") ? o.dataset.open : "factory_sound/" + o.dataset.open, o.dataset.open.split("/").pop());
+});
+$("tabSfx").onclick = () => { libTab = "sfx"; libQ = ""; renderLib(); };
+$("tabMus").onclick = () => { libTab = "mus"; libQ = ""; renderLib(); };
+$("libJump").onclick = () => $("lib").scrollIntoView({ behavior: "smooth" });
+FAI18N.onChange(() => { renderLib(); showNow(); });
 (async () => {
   try {
-    const r = await fetch(FACT_RAW + "files.txt"); if (!r.ok) throw 0;
-    const rows = (await r.text()).split("\n").filter(l => l && l[0] !== "#").map(l => l.split("\t"))
-      .filter(c => /\.(11K|8K|5K)$/i.test(c[0]));
-    const groups = { sounds: [], music_digital: [] };
-    for (const c of rows) { const [dir, fn] = c[0].split("/"); if (groups[dir]) groups[dir].push([c[0], fn, c[4]]); }
-    const lab = () => ({ sounds: L("Sounds (FA_2.LIB)", "音效與語音（FA_2.LIB）"), music_digital: L("Digital music (FA_4B/4D.LIB)", "數位音樂（FA_4B/4D.LIB）") });
-    const og = [], relabel = () => { const t = lab(); for (const [g, k] of og) g.label = `${t[k]} (${groups[k].length})`; };
-    FAI18N.onChange(relabel);
-    for (const k in groups) {
-      const g = document.createElement("optgroup"); og.push([g, k]);
-      for (const [path, fn, sec] of groups[k]) { const o = document.createElement("option"); o.value = path; o.textContent = `${fn}  ${sec}s`; g.append(o); }
-      $("factSel").append(g);
+    const r = await fetch(FACT_RAW + "sound_info.json"); if (!r.ok) throw 0;
+    INFO = await r.json();
+  } catch (e) { $("libBody").innerHTML = `<p class="note warn">${L("Could not load factory_sound/sound_info.json.", "無法載入 factory_sound/sound_info.json。")}</p>`; return; }
+  try {   // your own versions: repo music/ (one level of sub-folders)
+    const ls = async p => { const r = await fetch("https://api.github.com/repos/kuoyichen/FAoutput/contents/" + p + "?ref=main"); return r.ok ? r.json() : []; };
+    const top = await ls("music");
+    for (const it of top) {
+      if (it.type === "file") MINE.push({ name: it.name, path: it.path });
+      else if (it.type === "dir") for (const s of await ls(it.path)) if (s.type === "file") MINE.push({ name: s.name, path: s.path });
     }
-    relabel();
-  } catch (e) { $("factSel").disabled = true; }
+    MINE = MINE.filter(m => !/\.(md|txt|json)$/i.test(m.name));
+  } catch (e) { MINE = []; }
+  renderLib();
 })();
-$("factSel").onchange = async e => {
-  const path = e.target.value; e.target.value = ""; if (!path) return;
-  msg(L("Downloading ", "下載中 ") + path + "…");
-  try {
-    const r = await fetch(FACT_RAW + path.split("/").map(encodeURIComponent).join("/")); if (!r.ok) throw new Error(r.status);
-    await openFile(new File([await r.arrayBuffer()], path.split("/").pop()));
-  } catch (err) { msg(L("Could not download ", "無法下載 ") + path, true); }
-};
+for (const id of ["fileIn"]) $(id).addEventListener("change", () => { curFact = ""; showNow(); renderLib(); });
+box.addEventListener("drop", () => { curFact = ""; setTimeout(() => { showNow(); renderLib(); }, 0); });
 
 // ---------------------------------------------------------------- i18n
 FAI18N.register({
@@ -694,8 +841,8 @@ FAI18N.register({
   "Make the selection the loop": "把選取範圍設為循環", "Select the loop": "選取循環範圍", "Remove the loop points": "移除循環點",
   "Keep the WAV header (RIFF) like the original file": "保留 WAV 檔頭（RIFF），和原檔相同",
   "Dither when converting to 8-bit": "轉成 8 位元時加入抖動（dither）", "FA sound file format": "FA 聲音檔格式",
-  "🏭 Factory sound…": "🏭 原廠聲音…",
-  "Open a factory sound from the repo folder factory_sound/ (unpacked from the factory LIBs)": "從 repo 的 factory_sound/ 資料夾開啟原廠聲音（從原廠 LIB 解出）",
+  "🏭 Factory library": "🏭 原廠聲音庫", "Jump to the factory sound and music library below": "跳到下方的原廠音效與音樂庫",
+  "Factory library": "原廠聲音庫", "🔊 Sound effects & voices": "🔊 音效與語音", "🎵 Music": "🎵 音樂", "Loading…": "載入中…",
 });
 $("langSlot").append(FAI18N.picker()); FAI18N.apply();
 FAI18N.onChange(refresh);
