@@ -259,6 +259,26 @@ TPX = 1.45                    # tailplane half span (m)
 # the unswept frame (s', |x|) and sheared by tp_shear()
 TP_TIP_LE = 7.80 - TPX * SWT   # Kuoyi M33_10: tip leading corner moved 3 units aft (world s 7.80)
 TP_RECT = [(6.95, 0.0), (TP_TIP_LE, TPX), (8.08, TPX), (8.08, 0.0)]
+TP_ROUND = (0.20, 0.30)        # M33_16 (Kuoyi): outer tip corners slightly rounded; r in the swept (world) frame
+
+
+def round_corners(poly, idx, r):
+    """replaces each corner poly[i] (i in idx) by a small arc, worked out in the sheared (world) frame so the
+    points stay distinct after FA's whole-unit rounding: obtuse corner -> 3 points, acute corner -> a chamfer."""
+    W = [np.array((s_ + x * SWT, x)) for s_, x in poly]
+    out = []
+    for i, p in enumerate(W):
+        if i not in idx: out.append(poly[i]); continue
+        r_ = r[idx.index(i)]
+        A, B = W[i - 1], W[(i + 1) % len(W)]
+        ua, ub = (A - p) / np.linalg.norm(A - p), (B - p) / np.linalg.norm(B - p)
+        a, b = p + r_ * ua, p + r_ * ub
+        pts = [a, b] if np.dot(ua, ub) > -0.1 else [a, (a + b) / 2 + (p - (a + b) / 2) * 0.41, b]   # <~95 deg: chamfer
+        out += [(q[0] - q[1] * SWT, q[1]) for q in pts]
+    return out
+
+
+TP_RECT = round_corners(TP_RECT, [1, 2], TP_ROUND)
 EL_TIP = 0.10                 # elevator tip sits 1 unit inside the fixed tip cap (cap 2 units wide, ctl-surface cap rule)
 
 
