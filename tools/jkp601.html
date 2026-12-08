@@ -50,6 +50,10 @@ iframe.gal{width:100%;height:400px;border:1px solid var(--line);border-radius:12
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
 @media (max-width:700px){ .two{grid-template-columns:1fr} }
+.hudgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.hudgrid figure{margin:0}
+.hudgrid img{width:100%;display:block;border-radius:10px;border:1px solid var(--line);background:linear-gradient(#5d8fc4,#a9c8e6)}
+@media (max-width:700px){ .hudgrid{grid-template-columns:1fr} }
 iframe.gal.h4{height:1200px} iframe.gal.h6{height:1790px} iframe.gal.h2{height:610px}
 @media (max-width:700px){ iframe.gal.h4,iframe.gal.h6,iframe.gal.h2{height:900px} }
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
@@ -77,6 +81,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.zip" download>⬇ <span data-lang="en">Download JKP601.zip</span><span data-lang="zh">下載 JKP601.zip</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
     <a class="btn ghost" href="#shapes"><span data-lang="en">See the shapes</span><span data-lang="zh">看模型</span></a>
+    <a class="btn ghost" href="#hud"><span data-lang="en">See the HUDs</span><span data-lang="zh">看 HUD</span></a>
     <span class="muted" style="font-size:13px">ZIP 21.3 MB · 9 LIB · 1,607 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · CRC32 1F1C68E8 · 2026-12-08</span>
   </div>
 
@@ -321,6 +326,37 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <iframe class="gal h6" src="sh_gallery.html?only=F14,F14B,F14J,F14S,F14W,FIR,FBC,F18,F18C,F18E,F18F,F18G,F18T,F18U,ATF,F5EV,SU27F,SU27G,SU35C,SU35G,PAKFA,U2DR,A47&amp;embed=1" title="Updated aircraft in JKP 601" loading="lazy"></iframe>
   <h3 data-lang="en">Ships</h3><h3 data-lang="zh">船艦</h3>
   <iframe class="gal h2" src="sh_gallery.html?only=ARLE,ELIZ,INVINC,KAGA,ESSEX,KUZN&amp;embed=1" title="New and updated ships in JKP 601" loading="lazy"></iframe>
+  <h2 id="hud" data-lang="en">The cockpit HUDs in JKP601_H</h2>
+  <h2 data-lang="zh">JKP601_H 裡的座艙 HUD</h2>
+  <p data-lang="en">The large cockpit art hawke repainted for high resolutions: the original view widened to 2201×913 with the instrument panels painted in around it (shown here cropped and scaled down; the sky is transparent in the game). <code>~F6FS.PIC</code> and <code>F6F.HUD</code> are the Hellcat's own new cockpit; <code>F29.HUD</code> + <code>~F29_RS.PIC</code> fix a wrong right-side panel of the factory F-29. Open any HUD with its panels in the <a href="hud_editor.html">HUD Editor</a>.</p>
+  <p data-lang="zh">hawke 為高解析度重新繪製的大座艙圖：原本的畫面擴大到 2201×913，周圍補畫儀表板（這裡是裁切縮小後的樣子，天空在遊戲裡是透明的）。<code>~F6FS.PIC</code> 和 <code>F6F.HUD</code> 是地獄貓新做的座艙；<code>F29.HUD</code> + <code>~F29_RS.PIC</code> 修正原版 F-29 右側面板的錯誤。想連同面板一起看，可以用 <a href="hud_editor.html">HUD 編輯器</a>打開。</p>
+  <div class="hudgrid">
+    <figure><a href="jkp601_hud/A7S.webp" target="_blank"><img src="jkp601_hud/A7S.webp" alt="~A7S.PIC" loading="lazy"></a><figcaption><code>~A7S.PIC</code> · A-7</figcaption></figure>
+    <figure><a href="jkp601_hud/AC130S.webp" target="_blank"><img src="jkp601_hud/AC130S.webp" alt="~AC130S.PIC" loading="lazy"></a><figcaption><code>~AC130S.PIC</code> · AC-130</figcaption></figure>
+    <figure><a href="jkp601_hud/ASTS.webp" target="_blank"><img src="jkp601_hud/ASTS.webp" alt="~ASTS.PIC" loading="lazy"></a><figcaption><code>~ASTS.PIC</code> · ASTOVL (F-35)</figcaption></figure>
+    <figure><a href="jkp601_hud/AV8S.webp" target="_blank"><img src="jkp601_hud/AV8S.webp" alt="~AV8S.PIC" loading="lazy"></a><figcaption><code>~AV8S.PIC</code> · AV-8B</figcaption></figure>
+    <figure><a href="jkp601_hud/B2S.webp" target="_blank"><img src="jkp601_hud/B2S.webp" alt="~B2S.PIC" loading="lazy"></a><figcaption><code>~B2S.PIC</code> · B-2</figcaption></figure>
+    <figure><a href="jkp601_hud/EF2S.webp" target="_blank"><img src="jkp601_hud/EF2S.webp" alt="~EF2S.PIC" loading="lazy"></a><figcaption><code>~EF2S.PIC</code> · Eurofighter</figcaption></figure>
+    <figure><a href="jkp601_hud/F104S.webp" target="_blank"><img src="jkp601_hud/F104S.webp" alt="~F104S.PIC" loading="lazy"></a><figcaption><code>~F104S.PIC</code> · F-104</figcaption></figure>
+    <figure><a href="jkp601_hud/F117S.webp" target="_blank"><img src="jkp601_hud/F117S.webp" alt="~F117S.PIC" loading="lazy"></a><figcaption><code>~F117S.PIC</code> · F-117</figcaption></figure>
+    <figure><a href="jkp601_hud/F14S.webp" target="_blank"><img src="jkp601_hud/F14S.webp" alt="~F14S.PIC" loading="lazy"></a><figcaption><code>~F14S.PIC</code> · F-14</figcaption></figure>
+    <figure><a href="jkp601_hud/F16S.webp" target="_blank"><img src="jkp601_hud/F16S.webp" alt="~F16S.PIC" loading="lazy"></a><figcaption><code>~F16S.PIC</code> · F-16</figcaption></figure>
+    <figure><a href="jkp601_hud/F18S.webp" target="_blank"><img src="jkp601_hud/F18S.webp" alt="~F18S.PIC" loading="lazy"></a><figcaption><code>~F18S.PIC</code> · F/A-18</figcaption></figure>
+    <figure><a href="jkp601_hud/F22S.webp" target="_blank"><img src="jkp601_hud/F22S.webp" alt="~F22S.PIC" loading="lazy"></a><figcaption><code>~F22S.PIC</code> · F-22</figcaption></figure>
+    <figure><a href="jkp601_hud/F29S.webp" target="_blank"><img src="jkp601_hud/F29S.webp" alt="~F29S.PIC" loading="lazy"></a><figcaption><code>~F29S.PIC</code> · F-29</figcaption></figure>
+    <figure><a href="jkp601_hud/F31S.webp" target="_blank"><img src="jkp601_hud/F31S.webp" alt="~F31S.PIC" loading="lazy"></a><figcaption><code>~F31S.PIC</code> · F-31</figcaption></figure>
+    <figure><a href="jkp601_hud/F4S.webp" target="_blank"><img src="jkp601_hud/F4S.webp" alt="~F4S.PIC" loading="lazy"></a><figcaption><code>~F4S.PIC</code> · F-4</figcaption></figure>
+    <figure><a href="jkp601_hud/F6FS.webp" target="_blank"><img src="jkp601_hud/F6FS.webp" alt="~F6FS.PIC" loading="lazy"></a><figcaption><code>~F6FS.PIC</code> · F6F Hellcat (new)</figcaption></figure>
+    <figure><a href="jkp601_hud/F8S.webp" target="_blank"><img src="jkp601_hud/F8S.webp" alt="~F8S.PIC" loading="lazy"></a><figcaption><code>~F8S.PIC</code> · F-8</figcaption></figure>
+    <figure><a href="jkp601_hud/GRIS.webp" target="_blank"><img src="jkp601_hud/GRIS.webp" alt="~GRIS.PIC" loading="lazy"></a><figcaption><code>~GRIS.PIC</code> · Gripen</figcaption></figure>
+    <figure><a href="jkp601_hud/M17S.webp" target="_blank"><img src="jkp601_hud/M17S.webp" alt="~M17S.PIC" loading="lazy"></a><figcaption><code>~M17S.PIC</code> · MiG-17</figcaption></figure>
+    <figure><a href="jkp601_hud/M21S.webp" target="_blank"><img src="jkp601_hud/M21S.webp" alt="~M21S.PIC" loading="lazy"></a><figcaption><code>~M21S.PIC</code> · MiG-21</figcaption></figure>
+    <figure><a href="jkp601_hud/RAFS.webp" target="_blank"><img src="jkp601_hud/RAFS.webp" alt="~RAFS.PIC" loading="lazy"></a><figcaption><code>~RAFS.PIC</code> · Rafale</figcaption></figure>
+    <figure><a href="jkp601_hud/SEAS.webp" target="_blank"><img src="jkp601_hud/SEAS.webp" alt="~SEAS.PIC" loading="lazy"></a><figcaption><code>~SEAS.PIC</code> · Sea Harrier</figcaption></figure>
+    <figure><a href="jkp601_hud/SU33S.webp" target="_blank"><img src="jkp601_hud/SU33S.webp" alt="~SU33S.PIC" loading="lazy"></a><figcaption><code>~SU33S.PIC</code> · Su-33</figcaption></figure>
+    <figure><a href="jkp601_hud/SU35S.webp" target="_blank"><img src="jkp601_hud/SU35S.webp" alt="~SU35S.PIC" loading="lazy"></a><figcaption><code>~SU35S.PIC</code> · Su-35</figcaption></figure>
+    <figure><a href="jkp601_hud/Y141S.webp" target="_blank"><img src="jkp601_hud/Y141S.webp" alt="~Y141S.PIC" loading="lazy"></a><figcaption><code>~Y141S.PIC</code> · Yak-141</figcaption></figure>
+  </div>
 </main>
 <footer data-lang="en">JKP continues JKPFA by Zephyr. Fighters Anthology is a trademark of Electronic Arts. FAshion is a fan project by <b>hawke</b>.</footer>
 <footer data-lang="zh">JKP 繼承自 Zephyr 的 JKPFA。Fighters Anthology 是 Electronic Arts 的商標。FAshion 是 hawke 的同好專案。</footer>
