@@ -361,3 +361,12 @@ Rule (Kuoyi): every ship we build gets this wake. Tool: `tools/shgen/ship_wake/w
 - CODE+4 radius and op 78 box are enlarged so the wake is not culled with the hull off screen.
 - SH without .idata (ARLE, TICON): do_start_interp import added via rotor_stop.build_pe. WASP-container carriers (ESSEX, INVINC, ELIZ, KAGA, KUZN): new code inserted at the F2 table start (signature can be past rel16 range), F2 rel at CODE+0x10 (read unsigned) bumped by the inserted length.
 - CRASH (2026-12-08, KAGA_1/_2 crashed at mission start): in WASP-container ships the do_start_interp thunk (`jmp [IAT]`) must point into the NEW .idata after grow_vas. wake.py had read CODE before grow_vas and wrote the old IAT address back. Always take CODE bytes after grow_vas. wake.py now asserts every thunk IAT lies in .idata. (Raising CODE+8..C size words was NOT the cause; SIZE_BOX is off by default.)
+
+## 可動零件一定要「靜止時固定畫」（Kuoyi 規則，2026-12-07 F35B_5，2026-12-09 F6F_SP2 再確認）
+
+以後做折翼、可動舵面（副翼、升降舵、全動尾翼、鴨翼、方向舵）、艙門、噴嘴、起落架艙門之類：**每一個會停住的姿態**
+（展開、折起、中立、關閉）都一定要用機身座標固定畫，和機身共用頂點，不經 C4；只有在動作中才走 C4。
+原因：FA 的 C4 把零件放到整數單位，靜止時會和機身差 1 單位，看得到縫或台階。一開始就做進產生器，不要事後補。
+- 產生器內建：`tools/shgen/f35/f35_ctl.py` STATIC0（F-35 系列）。
+- 已完成的 SH：一個靜止姿態用 `tools/shgen/stable_part/stable_part.py`；兩個靜止姿態、零件裡有外掛或 x86（折翼）用
+  `tools/shgen/stable_part/fold_static.py`（F6F_SP2，PR #506）。用 `verify.cjs` / `verify_fold.cjs` 檢查面沒有跑掉。

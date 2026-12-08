@@ -78,11 +78,11 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <p class="lead" data-lang="en">The next build of the <a href="jkp_lib.html">JKP library</a>. It brings in every aircraft and ship finished since JKP 600: the production F-22, all three F-35s, the F6F Hellcat with its own cockpit HUD, the Su-30MKM, the Su-57, the SR-71, the KC-10, the Space Shuttle, the Macchi M.33 flying boat, the Curtiss R3C-3 racing seaplane and five new carriers and warships (every ship now leaves a wake that grows with its speed), plus the latest F-14 and F/A-18 families. Nine LIBs now: the new <code>JKP601_H.LIB</code> holds the large cockpit HUD art of 29 aircraft for high resolutions (needs the FAex launcher with <code>largerHUDpic</code>; leave it out at plain 800x600).</p>
   <p class="lead" data-lang="zh"><a href="jkp_lib.html">JKP 資料庫</a>的下一版。JKP 600 之後完成的飛機和船艦全部收進來了：量產型 F-22、三種 F-35、有自己座艙 HUD 的 F6F 地獄貓、Su-30MKM、Su-57、SR-71、KC-10、太空梭、Macchi M.33 飛行艇、Curtiss R3C-3 競速水上飛機，以及五艘新的航艦和軍艦（每艘船現在都會拖出隨航速變長的航跡），再加上最新的 F-14 和 F/A-18 家族。現在共 9 個 LIB：新的 <code>JKP601_H.LIB</code> 放 29 架飛機的高解析度大座艙 HUD 圖（需要 FAex 啟動器並開啟 <code>largerHUDpic</code>；只用 800x600 的話不要放這個 LIB）。</p>
   <div class="dl">
-    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v004.zip" download>⬇ <span data-lang="en">Download JKP601.v004.zip</span><span data-lang="zh">下載 JKP601.v004.zip</span></a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v005.zip" download>⬇ <span data-lang="en">Download JKP601.v005.zip</span><span data-lang="zh">下載 JKP601.v005.zip</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
     <a class="btn ghost" href="#shapes"><span data-lang="en">See the shapes</span><span data-lang="zh">看模型</span></a>
     <a class="btn ghost" href="#hud"><span data-lang="en">See the HUDs</span><span data-lang="zh">看 HUD</span></a>
-    <span class="muted" style="font-size:13px">ZIP 22.6 MB · 9 LIB · 1,668 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · build v004 · CRC32 40E881FD · 2026-12-09</span>
+    <span class="muted" style="font-size:13px">ZIP 22.6 MB · 9 LIB · 1,668 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · build v005 · CRC32 C0BB54B7 · 2026-12-09</span>
   </div>
 
   <div class="grid3">
@@ -100,7 +100,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
     <li><b>F-35A</b>, <b>F-35B</b> STOVL with swivel nozzle and lift fan, <b>F-35C</b> with tailhook and wing fold. All three share a new cockpit (<code>F35A.HUD</code>, build v003): the F-35 has no HUD, so the symbology floats where a HUD would be.</li>
     <li>New cockpits for the <b>F-15C</b> (<code>F15C.HUD</code>, used by <code>F15.PT</code>) and the <b>F-15SE Silent Eagle</b> (<code>F15SE.HUD</code>), each with its own mirrors and MFD frame (build v003).</li>
     <li><b>F/A-18E “Maverick”</b> livery (<code>F18M</code>).</li>
-    <li><b>F6F-5 Hellcat</b>, the first WWII fighter in JKP, with its own cockpit HUD (<code>F6F.HUD</code> + <code>~F6FS.PIC</code> in the new <code>JKP601_H.LIB</code>).</li>
+    <li><b>F6F-5 Hellcat</b>, the first WWII fighter in JKP, with its own cockpit HUD (<code>F6F.HUD</code> + <code>~F6FS.PIC</code> in the new <code>JKP601_H.LIB</code>). Build v005: its folding wings and elevators sit exactly on the body when spread, folded or neutral, with no gaps.</li>
     <li><b>KC-10 Extender</b> tanker with air refueling, <b>SR-71 Blackbird</b>, <b>Space Shuttle</b>.</li>
     <li><b>Su-30MKM</b> two-seater, <b>Su-57</b> digital camo (<code>SU57A</code>), Su-35 / Su-35B shapes, <b>E-2C Hawkeye</b> at real size.</li>
     <li><b>Macchi M.33</b> flying boat (<code>M33</code>) and <b>Curtiss R3C-3</b> racing seaplane (<code>R3C</code>), both with real propellers that stop when the engine is off.</li>
@@ -130,7 +130,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
     <li><b>F-35A</b>、可短場起降的 <b>F-35B</b>（轉向噴嘴和升力風扇）、有尾鉤和摺翼的 <b>F-35C</b>。三型共用新的座艙（<code>F35A.HUD</code>，build v003）：F-35 沒有 HUD，所以 HUD 文字直接浮在原本 HUD 的位置。</li>
     <li><b>F-15C</b>（<code>F15C.HUD</code>，<code>F15.PT</code> 使用）和 <b>F-15SE Silent Eagle</b>（<code>F15SE.HUD</code>）的新座艙，各有自己的後照鏡和多功能顯示器外框（build v003）。</li>
     <li><b>F/A-18E「獨行俠」</b>塗裝（<code>F18M</code>）。</li>
-    <li><b>F6F-5 地獄貓</b>，JKP 的第一架二戰戰鬥機，有自己的座艙 HUD（<code>F6F.HUD</code> + <code>~F6FS.PIC</code>，放在新的 <code>JKP601_H.LIB</code>）。</li>
+    <li><b>F6F-5 地獄貓</b>，JKP 的第一架二戰戰鬥機，有自己的座艙 HUD（<code>F6F.HUD</code> + <code>~F6FS.PIC</code>，放在新的 <code>JKP601_H.LIB</code>）。build v005：折翼和升降舵在展開、折起或中立時都和機身完全貼合，沒有縫隙。</li>
     <li>可空中加油的 <b>KC-10</b> 加油機、<b>SR-71 黑鳥</b>、<b>太空梭</b>。</li>
     <li>雙座 <b>Su-30MKM</b>、數位迷彩 <b>Su-57</b>（<code>SU57A</code>）、Su-35 / Su-35B 外形、真實尺寸的 <b>E-2C 鷹眼</b>。</li>
     <li><b>Macchi M.33</b> 飛行艇（<code>M33</code>）和 <b>Curtiss R3C-3</b> 競速水上飛機（<code>R3C</code>），都有引擎關掉就會停的真實螺旋槳。</li>
@@ -376,13 +376,26 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <ol class="steps" data-lang="en">
     <li>Keep the original LIBs in your FA folder: <code>FA_1.LIB</code>, <code>FA_2.LIB</code>, <code>FA_4B.LIB</code>, <code>FA_4D.LIB</code> (and <code>_HUD.LIB</code> if you have it).</li>
     <li>Remove the <code>JKP600_*.LIB</code> files and any older JKPFA LIB (<code>FA_JKPFA54_*.LIB</code>, <code>_MAP.LIB</code>, <code>_MUSIC.LIB</code>). Two versions must never be loaded together.</li>
-    <li>Unzip <code>JKP601.v004.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
+    <li>Unzip <code>JKP601.v005.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
   </ol>
   <ol class="steps" data-lang="zh">
     <li>FA 目錄裡保留原版 LIB：<code>FA_1.LIB</code>、<code>FA_2.LIB</code>、<code>FA_4B.LIB</code>、<code>FA_4D.LIB</code>（有 <code>_HUD.LIB</code> 的話也留著）。</li>
     <li>移走 <code>JKP600_*.LIB</code> 和任何舊版 JKPFA 的 LIB（<code>FA_JKPFA54_*.LIB</code>、<code>_MAP.LIB</code>、<code>_MUSIC.LIB</code>）。兩個版本絕對不能同時載入。</li>
-    <li>解壓 <code>JKP601.v004.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
+    <li>解壓 <code>JKP601.v005.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
   </ol>
+  <h3 data-lang="en">Without JKP601_H.LIB</h3><h3 data-lang="zh">不裝 JKP601_H.LIB 的話</h3>
+  <p data-lang="en">You can leave <code>JKP601_H.LIB</code> out; the game does not crash (tested). A plane whose PT names its own cockpit <code>.HUD</code> that is then missing (F6F, F-15C, F-15SE, F-35A/B/C) behaves like this:</p>
+  <ul data-lang="en">
+    <li>FAex launcher at high resolution: the plane falls back to the default F/A-18 cockpit. The screen looks a bit messy, but with the cockpit display turned off it is fully playable.</li>
+    <li>Plain FA.EXE at 1024×768: no cockpit is drawn.</li>
+    <li>Plain FA.EXE at 800×600: the built-in (factory) cockpit is used; a plane without one gets the F/A-18 cockpit.</li>
+  </ul>
+  <p data-lang="zh">可以不裝 <code>JKP601_H.LIB</code>，遊戲不會當機（已測試）。PT 指定自己座艙 <code>.HUD</code> 的飛機（F6F、F-15C、F-15SE、F-35A/B/C）少了這個檔時會這樣：</p>
+  <ul data-lang="zh">
+    <li>用 FAex 啟動器開高解析度：改用預設的 F/A-18 座艙。畫面會有點亂，但把座艙顯示關掉就完全可以玩。</li>
+    <li>原版 FA.EXE 1024×768：不畫座艙。</li>
+    <li>原版 FA.EXE 800×600：用遊戲內建（原廠）的座艙；沒有內建座艙的飛機用 F/A-18 座艙。</li>
+  </ul>
   <p class="muted" style="font-size:13px" data-lang="en">Built with <a href="https://github.com/kuoyichen/FAoutput/blob/main/tools/falib.py">falib</a> from <a href="https://github.com/kuoyichen/FAoutput/blob/main/LIB/JKP601.txt">LIB/JKP601.txt</a>; every LIB passes <code>falib verify</code> (no read overrun, only PKWare-legal matches, contents match the sources). 9 JKP LIBs + 4 factory LIBs + <code>_HUD.LIB</code> = 14, under FA.EXE's limit of 20.</p>
   <p class="muted" style="font-size:13px" data-lang="zh">用 <a href="https://github.com/kuoyichen/FAoutput/blob/main/tools/falib.py">falib</a> 依 <a href="https://github.com/kuoyichen/FAoutput/blob/main/LIB/JKP601.txt">LIB/JKP601.txt</a> 編譯；每個 LIB 都通過 <code>falib verify</code>（沒有讀取越界、只用 PKWare 合法的比對、內容和來源一致）。9 個 JKP LIB + 4 個原版 LIB + <code>_HUD.LIB</code> = 14 個，在 FA.EXE 的 20 個上限之內。</p>
 
