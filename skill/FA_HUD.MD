@@ -70,7 +70,7 @@ Converters (Kuoyi's, Python + Pillow):
   plus the ToolKit `ITEM.DAT/PROJECT.DAT/README.TXT` of Kuoyi's old `_HUD.LIB` project.
 - `JKP601_H.LIB` (`LIB/JKP601.txt` H rule, explicit names): all 28 game files of `HUD/`. It replaces
   `_HUD.LIB`. Only use it with FAex `largerHUDpic`; at plain 800x600 leave it out.
-- Factory originals: **`HUD_Factory/`** = all factory HUD files already unpacked (46 `.HUD`, 229 `~*.PIC`, 12 HUD/window fonts; `files.txt` lists them). Everything else: `Lib_factory/` (`INDEX.txt` lists every file and its LIB).
+- Factory originals: **`factory_HUD/`** = all factory HUD files already unpacked (46 `.HUD`, 229 `~*.PIC`, 12 HUD/window fonts; `files.txt` lists them). Everything else: `Lib_factory/` (`INDEX.txt` lists every file and its LIB).
 
 ## 6. .HUD record field map (decoded from FA.EXE, 2026-12-08)
 
@@ -109,7 +109,7 @@ Full table with types: `tools/hud_core.js` (`FIELDS`); checked by `node tools/te
 
 ## 7. HUD Editor
 
-`tools/hud_editor.html` (+ `tools/hud_core.js`): opens repo `HUD/` files, the 46 factory HUDs in `HUD_Factory/`,
+`tools/hud_editor.html` (+ `tools/hud_core.js`): opens repo `HUD/` files, the 46 factory HUDs in `factory_HUD/`,
 or local `.HUD/.PIC/.LIB` files; draws the cockpit art and panel PICs at their in-game places for
 320x200 / 640x480 / 800x600 / FAex 1280x1024 (largerHUDpic -300), plus HUD boxes, texts and instruments;
 everything can be dragged or typed; saves the .HUD with only the changed bytes.
