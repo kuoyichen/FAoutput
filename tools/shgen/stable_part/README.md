@@ -43,3 +43,24 @@ node verify.cjs IN.SH OUT.SH x c4hex,c4hex         # 13 種狀態 × 4 視角，
 ATF、F22、BF109F4、F18/C/E/F/G/M/T/U、F6F（升降舵）、SU27F、SU30MKM（先用 shcompact 清死資料）、SU35B、
 A6M2B、F5EV、M33 全部通過 verify.cjs（0 個面跑掉）、.reloc 檢查與 `tools/test_sh_flow.cjs`。
 沒做：F/A-18 折翼（零件裡有外掛與副翼的 x86），F6F 折翼（零件裡有會寫 C4 位置的起落架 x86）。
+
+## 2026-12-08 F6F 折翼：展開和折起都固定畫（fold_static.py）
+
+Kuoyi：折翼也要固定。F6F 外翼零件裡有外掛種類跳表 x86 和火箭莢滑動 x86（每格寫莢 C4 的 fwd），而且有兩個靜止姿態，
+stable_part.py 做不了，所以另寫 `fold_static.py`：
+
+- 展開：零件就地換成機身座標（純平移 +HP：頂點、平面點、BSP 節點、內層外掛 C4 位置；莢滑動 x86 的常數 +HP.fwd）。
+- 折起：在 CODE 尾端放一份「機身座標的旋轉副本」（頂點/法向量/平面點/BSP 節點轉到折起角度；外掛 C4 = R·pos+HP、角度 = 折翼角；
+  火箭莢直接放在滑到底的位置；跳表另外複製一份）。四捨五入後變凹或扭曲的面拆成三角形（F6F_9 教訓：凹面會讓 FA 當機）。
+- 折疊中：W 的前 7 bytes 改成 `F0 00 E8 rel32` 到閘門；三個角度都在 0 的 ±1° → 展開靜態；都在折起角 ±1° → 折起副本；
+  否則走 C4（D = W 的副本 + 即時角度 → `HDR + C4(-HP) -> 零件`）。
+- CODE 超出 VA 空間時先 grow_vas（之後重讀 CODE）。
+
+```
+python3 fold_static.py IN.SH OUT.SH 1e76,1e88 17840 -10923      # F6F：右/左翼 C4，折起 heading/pitch（右翼正號）
+SP_FORCE=dyn python3 fold_static.py ...                          # 測試檔：閘門永遠走 C4
+node verify_fold.cjs IN.SH OUT.SH
+```
+
+F6F_SP2.SH（md5 7b7a4941，56,320 B）= F6F_SP1（F6F_15 + 升降舵固定）+ 折翼固定：verify_fold 114,324 個面 0 個跑掉
+（展開 0.0、折起 ≤0.8 單位、SP_FORCE=dyn 全部 0.0），凹面 4 個 = 原檔一樣，.reloc 全部指在映像內，test_sh_flow 與原檔相同。
