@@ -65,6 +65,8 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
 #lib .chip.mine{border-color:var(--ok);color:var(--ok)}
 #lib .chip:hover{border-color:var(--accent)}
 #lib .ev{color:var(--muted);font-size:11.5px;max-width:260px}
+.pv{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#d93a2b;color:#fff;font-size:10px;cursor:pointer;vertical-align:middle;margin:0 2px;user-select:none}
+.pv:hover{background:#ff5a45}.pv.on{background:#ff8a3d}
 #nowInfo{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--accent);background:var(--card);border-radius:4px;display:none;font-size:12.5px}
 @media (max-width:600px){ header,main,#title{padding-left:10px;padding-right:10px} #wave{height:200px} }
 </style>
@@ -394,6 +396,7 @@ function stop() {
   refresh();
 }
 function play() {
+  if (typeof pvStop === "function") pvStop();
   if (!S || !S.length) return; stop();
   const c = audio(), loop = $("loopChk").checked;
   let a = hasSel() ? selA : (cursor >= S.length ? 0 : cursor), b = hasSel() ? selB : S.length;
@@ -662,6 +665,50 @@ addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.retur
 // ---------------------------------------------------------------- factory library (repo factory_sound/ + music/)
 const REPO_RAW = "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/";
 const FACT_RAW = REPO_RAW + "factory_sound/";
+// ---- quick preview: red ▶ after each file name plays it at once; any other click stops it
+let pv = null;   // { src, key, el }
+const pvCache = new Map();
+function pvStop() {
+  if (!pv) return;
+  try { pv.src.onended = null; pv.src.stop(); } catch (e) {}
+  if (pv.el) { pv.el.textContent = "▶"; pv.el.classList.remove("on"); }
+  pv = null;
+}
+async function pvBuffer(path) {
+  if (pvCache.has(path)) return pvCache.get(path);
+  const r = await fetch(rawUrl(path)); if (!r.ok) throw new Error(r.status);
+  const ab = await r.arrayBuffer(), u = new Uint8Array(ab), ac = audio();
+  let buf;
+  const isRiff = u[0] === 0x52 && u[1] === 0x49 && u[2] === 0x46 && u[3] === 0x46;
+  const ext = (path.split(".").pop() || "").toUpperCase();
+  if (isRiff || !FA_RATES[ext]) buf = await ac.decodeAudioData(ab.slice(0));
+  else {
+    buf = ac.createBuffer(1, u.length, FA_RATES[ext]);
+    const d = buf.getChannelData(0); for (let i = 0; i < u.length; i++) d[i] = (u[i] - 128) / 128;
+  }
+  if (pvCache.size > 40) pvCache.delete(pvCache.keys().next().value);
+  pvCache.set(path, buf); return buf;
+}
+async function pvPlay(path, el) {
+  const same = pv && pv.key === path;
+  pvStop(); stop();
+  if (same) return;
+  const me = { key: path, el, src: null }; pv = me;
+  el.textContent = "■"; el.classList.add("on");
+  try {
+    const buf = await pvBuffer(path);
+    if (pv !== me) return;
+    const ac = audio(), src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
+    src.onended = () => { if (pv === me) pvStop(); };
+    me.src = src; src.start();
+  } catch (e) { if (pv === me) pvStop(); msg(L("Could not play ", "無法播放 ") + path.split("/").pop(), true); }
+}
+const pvBtn = path => `<span class="pv" data-pv="${esc(path)}" title="${esc(L("Play now (click anything else to stop)", "直接播放（按別的就停止）"))}">▶</span>`;
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-pv]");
+  if (b) { e.stopPropagation(); e.preventDefault(); pvPlay(b.dataset.pv, b); return; }
+  pvStop();
+}, true);
 let INFO = null, MINE = [], libTab = "sfx", libQ = "", libF = "all", curFact = "";
 const rawUrl = p => REPO_RAW + p.split("/").map(encodeURIComponent).join("/");
 const stem = f => f.replace(/\.[^.]*$/, "").toUpperCase();
@@ -702,7 +749,7 @@ function evid(e) {
   return esc(u.join(", ")) + (n ? `${u.length ? ", " : ""}${n} ${L("data files", "個資料檔")}` : "");
 }
 function chipsMine(fn) {
-  return mineFor(fn).map(m => `<span class="chip mine" data-open="${esc(m.path)}" title="${esc(L("Your version in repo music/", "你在 repo music/ 的版本"))}">🎵 ${esc(m.name)}</span>`).join("");
+  return mineFor(fn).map(m => `<span class="chip mine" data-open="${esc(m.path)}" title="${esc(L("Your version in repo music/: click to open in the editor", "你在 repo music/ 的版本：點一下在編輯器開啟"))}">🎵 ${esc(m.name)}</span>${pvBtn(m.path)}`).join("");
 }
 function renderSfx() {
   const cats = Object.keys(INFO.categories);
@@ -724,7 +771,7 @@ function renderSfx() {
     <select id="libF">${opts.map(([v, t]) => `<option value="${v}"${v === libF ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>
     <span class="dim">${rows.length} / ${Object.keys(INFO.sfx).length} ${L("files · click a row to open it", "個檔案 · 點一列開啟")}</span></div>
   <div class="scroll"><table><tr><th>${L("File", "檔案")}</th><th>${L("Length", "長度")}</th><th>${L("When the game plays it", "遊戲何時播放")}</th><th>${L("Evidence", "依據")}</th></tr>
-  ${rows.map(([fn, e]) => `<tr class="pick${curFact === e.path ? " cur" : ""}" data-open="${esc(e.path)}"><td class="nm">${esc(fn)}${e.wav ? ' <span class="dim">WAV</span>' : ""}<br>${chipsMine(fn)}</td><td>${e.sec}s</td><td>${whenSfx(fn, e)}</td><td class="ev">${evid(e)}</td></tr>`).join("")}
+  ${rows.map(([fn, e]) => `<tr class="pick${curFact === e.path ? " cur" : ""}" data-open="${esc(e.path)}"><td class="nm">${esc(fn)} ${pvBtn("factory_sound/" + e.path)}${e.wav ? ' <span class="dim">WAV</span>' : ""}<br>${chipsMine(fn)}</td><td>${e.sec}s</td><td>${whenSfx(fn, e)}</td><td class="ev">${evid(e)}</td></tr>`).join("")}
   </table></div>`;
 }
 function renderMus() {
@@ -750,7 +797,7 @@ function renderMus() {
     if (e.menus) when.push(e.menus.map(i => L(INFO.menus[i].en, INFO.menus[i].zh)).join(", "));
     if (e.en) when.push(`<span class="unused">${esc(L(e.en, e.zh))}</span>`);
     h += `<tr id="trk_${k}"${dg && curFact === dg[1].path ? ' class="cur"' : ""}><td class="nm">${esc(k)}</td>
-      <td>${dg ? `<span class="chip" data-open="${esc(dg[1].path)}">▶ ${esc(dg[0])}</span> <span class="dim">${dg[1].sec}s · ${dg[1].lib}</span>` : "–"}</td>
+      <td>${dg ? `<span class="chip" data-open="${esc(dg[1].path)}" title="${esc(L("Open in the editor", "在編輯器開啟"))}">${esc(dg[0])}</span>${pvBtn("factory_sound/" + dg[1].path)} <span class="dim">${dg[1].sec}s · ${dg[1].lib}</span>` : "–"}</td>
       <td>${mx ? `<a class="chip" href="${esc(rawUrl("factory_sound/" + mx[1].path))}" download>⬇ ${esc(mx[0])}</a>` : "–"}</td>
       <td>${when.join("<br>")}</td><td>${chipsMine(k)}</td></tr>`;
   }
@@ -764,7 +811,7 @@ function renderLib() {
   h += `<p class="note">${MINE.length ? L(`${MINE.length} files in repo music/ (green chips are matched to a factory file by name).`, `repo music/ 有 ${MINE.length} 個檔案（綠色標籤是依檔名對應到原廠檔案的版本）。`)
     : L("No repo music/ folder found yet. Put your own versions there named after the factory file (e.g. AIR004.11K, AIR004_2.11K, &AFTBURN_1.11K) and they show up here in green.",
         "repo 裡還沒有 music/ 資料夾。把自己的版本放進去，檔名用原廠檔名開頭（例如 AIR004.11K、AIR004_2.11K、&AFTBURN_1.11K），就會在這裡以綠色顯示。")}
-    ${MINE.length && MINE.some(m => !Object.keys(INFO.sfx).concat(Object.keys(INFO.music)).some(f => mineFor(f).includes(m))) ? "<br>" + L("Not matched: ", "沒對應到的：") + MINE.filter(m => !Object.keys(INFO.sfx).concat(Object.keys(INFO.music)).some(f => mineFor(f).includes(m))).map(m => `<span class="chip mine" data-open="${esc(m.path)}">🎵 ${esc(m.name)}</span>`).join("") : ""}</p>`;
+    ${MINE.length && MINE.some(m => !Object.keys(INFO.sfx).concat(Object.keys(INFO.music)).some(f => mineFor(f).includes(m))) ? "<br>" + L("Not matched: ", "沒對應到的：") + MINE.filter(m => !Object.keys(INFO.sfx).concat(Object.keys(INFO.music)).some(f => mineFor(f).includes(m))).map(m => `<span class="chip mine" data-open="${esc(m.path)}">🎵 ${esc(m.name)}</span>${pvBtn(m.path)}`).join("") : ""}</p>`;
   $("libBody").innerHTML = h;
   const st2 = $("libBody").querySelector(".scroll:last-of-type"); if (st2) st2.scrollTop = top;
   const qi = $("libQ"); if (qi) qi.oninput = e => { libQ = e.target.value; const p = e.target.selectionStart; renderLib(); const n = $("libQ"); n.focus(); n.setSelectionRange(p, p); };
@@ -802,7 +849,7 @@ FAI18N.onChange(() => { renderLib(); showNow(); });
       if (it.type === "file") MINE.push({ name: it.name, path: it.path });
       else if (it.type === "dir") for (const s of await ls(it.path)) if (s.type === "file") MINE.push({ name: s.name, path: s.path });
     }
-    MINE = MINE.filter(m => !/\.(md|txt|json)$/i.test(m.name));
+    MINE = MINE.filter(m => !/\.(md|txt|json|dat)$/i.test(m.name));
   } catch (e) { MINE = []; }
   renderLib();
 })();
