@@ -2,6 +2,8 @@
 import os,sys;D=os.path.dirname(os.path.abspath(__file__));R=os.path.abspath(os.path.join(D,"..",".."))
 import numpy as np,cv2,struct,sys
 sys.path.insert(0,D);import pic
+AY=int(sys.argv[1]) if len(sys.argv)>1 else 360   # canvas anchor y (ay_s)
+N=sys.argv[2].upper() if len(sys.argv)>2 else 'F15C'   # PIC base name (<=5 chars incl. ~ for 8.3)
 idx=np.load('idx.npy');op=np.load('op.npy');pal6=np.load('pal6.npy');mm=np.load('mirmasks.npy')
 pal8=np.round(pal6.astype(np.float32)*255/63)
 tmpl=open(os.path.join(R,'HUD','~F18S.PIC'),'rb').read()
@@ -25,19 +27,19 @@ def bbox(m):
     ys,xs=np.nonzero(m);return xs.min(),ys.min(),xs.max()+1,ys.max()+1
 out={};pos={}
 # S set
-open('out/~F15CS.PIC','wb').write(art_pic(idx,op))
+open('out/~'+N+'S.PIC','wb').write(art_pic(idx,op))
 for k,m in zip('LCR',mm):
-    x0,y0,x1,y1=bbox(m);open('out/~F15C_%sS.PIC'%k,'wb').write(mask_pic(m[y0:y1,x0:x1]));pos['s'+k]=(x0-1100,y0-360)
+    x0,y0,x1,y1=bbox(m);open('out/~'+N+'_%sS.PIC'%k,'wb').write(mask_pic(m[y0:y1,x0:x1]));pos['s'+k]=(x0-1100,y0-AY)
 # H set: factory region x300..1900, y0..612 scaled 0.8
-rgb=pal8.astype(np.uint8)[idx];reg=rgb[60:673,300:1901];ro=op[60:673,300:1901].astype(np.uint8)
+rgb=pal8.astype(np.uint8)[idx];reg=rgb[AY-300:AY+313,300:1901];ro=op[AY-300:AY+313,300:1901].astype(np.uint8)
 HW,HH=1281,490
 hr=cv2.resize(reg,(HW,HH),interpolation=cv2.INTER_AREA).astype(np.float32);hm=cv2.resize(ro*255,(HW,HH),interpolation=cv2.INTER_AREA)>127
 d=((hr.reshape(-1,1,3)-pal8[None,:39])**2).sum(2);hi=d.argmin(1).astype(np.uint8).reshape(HH,HW)
-hmm=[cv2.resize(m[60:673,300:1901].astype(np.uint8)*255,(HW,HH),interpolation=cv2.INTER_AREA)>160 for m in mm]
+hmm=[cv2.resize(m[AY-300:AY+313,300:1901].astype(np.uint8)*255,(HW,HH),interpolation=cv2.INTER_AREA)>160 for m in mm]
 for m in hmm: hi[m]=39;hm|=m
-open('out/~F15CH.PIC','wb').write(art_pic(hi,hm));open('out/~F15C.PIC','wb').write(art_pic(hi,hm))
+open('out/~'+N+'H.PIC','wb').write(art_pic(hi,hm));open('out/~'+N+'.PIC','wb').write(art_pic(hi,hm))
 for k,m in zip('LCR',hmm):
-    x0,y0,x1,y1=bbox(m);b=mask_pic(m[y0:y1,x0:x1]);open('out/~F15C_%sH.PIC'%k,'wb').write(b);open('out/~F15C_%s.PIC'%k,'wb').write(b);pos['h'+k]=(x0-640,y0-240)
+    x0,y0,x1,y1=bbox(m);b=mask_pic(m[y0:y1,x0:x1]);open('out/~'+N+'_%sH.PIC'%k,'wb').write(b);open('out/~'+N+'_%s.PIC'%k,'wb').write(b);pos['h'+k]=(x0-640,y0-240)
 print(pos)
 import json;json.dump({k:[int(v[0]),int(v[1])] for k,v in pos.items()},open('pos.json','w'))
 rgbh=pal8.astype(np.uint8)[hi];rgbh[~hm]=(255,0,255);cv2.imwrite('out/F15CH_preview.png',rgbh[...,::-1])
