@@ -30,6 +30,14 @@ input[type=checkbox]{accent-color:var(--accent)}
 #side{min-width:0;max-height:calc(100vh - 110px);overflow:auto;padding-right:4px}
 fieldset{border:1px solid var(--line);border-radius:8px;padding:6px 10px 8px;margin:0 0 10px;background:var(--card);min-width:0}
 legend{color:#ff8f70;font-weight:700;padding:0 6px}
+details.grp{border:1px solid var(--line);border-radius:8px;margin:0 0 8px;background:var(--card);min-width:0}
+details.grp>summary{color:#ff8f70;font-weight:700;padding:7px 10px;cursor:pointer;user-select:none;list-style:none}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:"\25B8";display:inline-block;width:1em;transition:transform .15s}
+details.grp[open]>summary::before{transform:rotate(90deg)}
+details.grp>summary .cnt{color:var(--mut,#8a93a6);font-weight:400;font-size:12px;margin-left:6px}
+details.grp>summary .cnt.chg{color:#ffd166}
+details.grp>.body{padding:0 10px 8px}
 .row{display:flex;align-items:center;gap:8px;margin:3px 0}
 .row>label{flex:1;min-width:0;font-size:12px}
 .row input[type=text]{width:130px;font-family:ui-monospace,Consolas,monospace}
@@ -234,15 +242,22 @@ function renderTitle() {
 function renderForm() {
   if (!hud) { $("side").innerHTML = ""; return; }
   const lang = FAI18N.lang;
-  $("side").innerHTML = GROUPS.map(([g, en, zh]) => `<fieldset><legend>${esc(lang === "zh" ? zh : en)}</legend>` +
-    H.FIELDS.filter(f => f.g === g).map(f => {
+  $("side").innerHTML = GROUPS.map(([g, en, zh]) => {
+    const fs = H.FIELDS.filter(f => f.g === g), nchg = fs.filter(f => hud.get(f) !== orig.get(f)).length;
+    return `<details class="grp" data-g="${g}"${openGroups.has(g) ? " open" : ""}><summary>${esc(lang === "zh" ? zh : en)}` +
+    `<span class="cnt${nchg ? " chg" : ""}">${fs.length}${nchg ? ` · ${esc(L(nchg + " changed", "改了 " + nchg))}` : ""}</span></summary><div class="body">` +
+    fs.map(f => {
       const v = hud.get(f), txt = f.t === "name13" || f.t === "char8";
       const lab = f.l[lang] || f.l.en;
       return `<div class="row${v !== orig.get(f) ? " chg" : ""}" data-k="${f.k}"><label title="${esc(lab)}">${esc(lab)}${f.c ? "" : `<span class="g" title="${esc(L("guessed meaning", "推測的意義"))}">?</span>`}</label>` +
         `<span class="off">${f.o.toString(16).toUpperCase().padStart(3, "0")}</span>` +
         `<input ${txt ? `type="text" maxlength="${H.SIZE[f.t] - 1}"` : 'type="number"'} data-k="${f.k}" value="${esc(v)}"></div>`;
-    }).join("") + (g === "panel" ? `<p class="note">${esc(L("FA.EXE reads only the first N panels (N = count).", "FA.EXE 只讀前 N 個面板（N = 數量）。"))}</p>` : "") + `</fieldset>`).join("");
+    }).join("") + (g === "panel" ? `<p class="note">${esc(L("FA.EXE reads only the first N panels (N = count).", "FA.EXE 只讀前 N 個面板（N = 數量）。"))}</p>` : "") +
+    (g === "weapon" ? `<p class="note">${esc(L("FA.EXE has 6 HUD modes: NAV, ILS, CCIP, LCOS, ARM, HAB. The game picks the mode every frame from the selected weapon (FA.EXE 0x406e24): no usable weapon -> NAV, and NAV turns into ILS near your home runway/carrier at low altitude; gun-type weapon (JT flag 0x80) -> LCOS; bomb (JT flag 0x10) -> CCIP / HAB / ARM by the two bytes below; any other weapon (missiles, rockets) -> ARM. So NAV, ILS, LCOS and ARM have no setting in the .HUD file: only these 3 bytes change the weapon mode.", "FA.EXE 的 HUD 有 6 種模式：NAV、ILS、CCIP、LCOS、ARM、HAB。遊戲每一格畫面依目前選的武器自動決定（FA.EXE 0x406e24）：沒有可用武器 -> NAV，在自己的跑道/航艦附近低空時 NAV 變成 ILS；機砲類武器（JT 旗標 0x80）-> LCOS；炸彈（JT 旗標 0x10）-> 依下面兩個位元組決定 CCIP / HAB / ARM；其他武器（飛彈、火箭）-> ARM。所以 NAV、ILS、LCOS、ARM 在 .HUD 檔裡沒有設定欄位，會影響武器模式的只有這 3 個位元組。"))}</p>` : "") + `</div></details>`;
+  }).join("");
 }
+const openGroups = new Set();
+$("side").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.g) d.open ? openGroups.add(d.dataset.g) : openGroups.delete(d.dataset.g); }, true);
 $("side").addEventListener("change", e => {
   const k = e.target.dataset.k; if (!k || !hud) return;
   try { setField(k, e.target.value); msg(""); } catch (err) { msg(err.message, true); e.target.value = hud.get(k); }
@@ -253,6 +268,8 @@ function setField(k, v, quiet) {
   dirty = true;
   const row = document.querySelector(`.row[data-k="${k}"]`);
   if (row) { row.classList.toggle("chg", hud.get(f) !== orig.get(f)); const inp = row.querySelector("input"); if (document.activeElement !== inp) inp.value = hud.get(f); }
+  const det = document.querySelector(`details.grp[data-g="${f.g}"]`);
+  if (det) { const fs = H.FIELDS.filter(x => x.g === f.g), n = fs.filter(x => hud.get(x) !== orig.get(x)).length, c = det.querySelector(".cnt"); c.className = "cnt" + (n ? " chg" : ""); c.textContent = fs.length + (n ? " · " + L(n + " changed", "改了 " + n) : ""); }
   if (!quiet) { renderTitle(); draw(); }
 }
 
