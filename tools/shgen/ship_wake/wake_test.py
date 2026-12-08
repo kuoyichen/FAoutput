@@ -34,7 +34,7 @@ def run_f0(d, info, speeds, draw_idx):
                 struct.pack_into('<I', c, off, struct.unpack_from('<I', c, off)[0] + base)
         q += bs
     mu = Uc(UC_ARCH_X86, UC_MODE_32)
-    mu.mem_map(base, 0x10000)
+    mu.mem_map(base, 0x20000)
     mu.mem_write(base + 0x1000, bytes(c))
     mu.mem_map(0x550000, 0x40000)
     objs = 0x560000
@@ -46,7 +46,7 @@ def run_f0(d, info, speeds, draw_idx):
     mu.mem_write(0x553848 + 4 * 0, struct.pack('<I', 0))   # 0 號空
     mu.mem_write(0x580BEC, struct.pack('<H', draw_idx))
     mu.mem_map(0x100000, 0x10000); mu.reg_write(UC_X86_REG_ESP, 0x10F000)
-    thunk = base + 0x1000 + info['thunk']
+    thunk = base + info['thunk_va']
     start = base + 0x1000 + info['F0'] + 2
     stop = {}
     def hk(uc, addr, size, _):
@@ -54,7 +54,7 @@ def run_f0(d, info, speeds, draw_idx):
             sp = uc.reg_read(UC_X86_REG_ESP)
             stop['ret'] = struct.unpack('<I', uc.mem_read(sp, 4))[0]; uc.emu_stop()
     mu.hook_add(UC_HOOK_CODE, hk)
-    mu.emu_start(start, base + 0x10000, count=5000)
+    mu.emu_start(start, base + 0x20000, count=5000)
     cc = bytearray(mu.mem_read(base + 0x1000, len(c)))
     return stop['ret'] - base - 0x1000, cc
 
@@ -95,7 +95,7 @@ if __name__ == '__main__':
     shp, wpic, src, spic, png = sys.argv[1:6]
     d = open(shp, 'rb').read()
     A, U = W.make_atlas()
-    _, info = W.build(src, os.path.basename(src).split('.')[0].upper(), U)
+    _, info = W.build(src, U)
     # 多艘同型船：每艘依自己的速度
     speeds = [0, 30 * KT * 256, 5 * KT * 256, 0.5 * KT * 256, 18 * KT * 256, 45 * KT * 256, -12 * KT * 256]
     for i in range(len(speeds)):
@@ -125,7 +125,9 @@ if __name__ == '__main__':
         img = np.zeros((H, Wd, 3), np.uint8); img[:] = (20, 52, 112)
         F = Wd / 2 / np.tan(fov / 2)
         for P, uv in faces: WP.raster(img, P, eye, fwd, right, up, F, wt, np.array(uv, float))
-        for P, col, nrm, pt, fl, uv in sh_view.run(bytes(c0), tuple(eye), 0x5a):
+        try: shipf = sh_view.run(bytes(c0), tuple(eye), START)
+        except Exception: shipf = []
+        for P, col, nrm, pt, fl, uv in shipf:
             if fl & 0x40 and nrm is not None:
                 n = np.array([nrm[0], nrm[2], nrm[1]], float); q = np.array([pt[0], pt[2], pt[1]], float)
                 if np.dot(n, eye - q) <= 0: continue
@@ -136,10 +138,15 @@ if __name__ == '__main__':
             else: WP.raster(img, P, eye, fwd, right, up, F, col=col)
         im = Image.fromarray(img); dr = ImageDraw.Draw(im); dr.rectangle((0, 0, 260, 26), fill=(0, 0, 0)); dr.text((8, 7), label, fill=(255, 255, 255))
         return im
-    eye, tgt = (-420, -1150, 520), (0, -330, -41)
-    ims = [render(k, eye, tgt, f'ARLE_5 wake, {k} kt') for k in (0, 10, 20, 30)]
-    ims.append(render(30, (0, -600, 3400), (0, -601, -41), '30 kt top view (whole wake)'))
-    ims.append(render(15, (900, -1500, 260), (0, -500, -41), '15 kt low side view'))
+    import re as _re
+    nm = os.path.basename(src).split('.')[0].upper()
+    START = 0x5a if not info['wasp'] else 0x6e
+    k = info['geom']['length'] / 424; zw = info['zw']
+    sc = lambda v: tuple(x * k for x in v)
+    eye, tgt = sc((-420, -1150, 520)), (0, -330 * k, zw)
+    ims = [render(kt, eye, tgt, f'{nm} wake, {kt} kt') for kt in (0, 10, 20, 30)]
+    ims.append(render(30, sc((0, -600, 3400)), (0, -601 * k, zw), '30 kt top view (whole wake)'))
+    ims.append(render(15, sc((900, -1500, 260)), (0, -500 * k, zw), '15 kt low side view'))
     g = Image.new('RGB', (760 * 2, 480 * 3))
     for k, im in enumerate(ims): g.paste(im, ((k % 2) * 760, (k // 2) * 480))
     g.save(png); print('saved', png)

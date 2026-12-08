@@ -14,34 +14,40 @@
   * 原檔沒有 .idata 時加一個只匯入 do_start_interp 的 .idata（rotor_stop.build_pe）。
 用法：python3 wake.py SH/ARLE.SH PIC/_ARLE.PIC 輸出資料夾 [版本號]
 """
-import math, os, struct, sys
+import math, os, re, struct, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from sh_subdivide import pe_sections
+from sh_subdivide import pe_sections, main_lod, insert_blocks
+import sh_scale
+from sh_scale import MD
+from f18g_growler import grow_vas
 from rotor_stop import build_pe, idata_one, asm, SIG
 from f14_nose import face_bytes
 
-# ---- 船的設定（頂點單位）-------------------------------------------------------------------------
-SHIPS = {
-    'ARLE': dict(zw=-41, stern=-208, tex='_arle.PIC',
-                 hi_e2=0x4A, hi_start=0x5A,            # 主 LOD：0x4A 的 E2 換成跳到包裝
-                 lod_refs=[(0x34, 'C8'), (0x3C, 'C8'), (0x44, 'A6')]),
-}
+# ---- 參數（configure() 依船的大小設定；預設 = ARLE）---------------------------------------------------
 KT_MAX = 30
 VMAX256 = round(KT_MAX * 1.68781 * 256)     # 30 節的速度（呎/秒×256）
 VMIN256 = 2 * 256                            # 低於 2 呎/秒（約 1.2 節）不畫
 NSEG = 8
-SEG = 132                                    # 一段長（單位）：8 段 = 1056 = 船長 2.5 倍（4 呎/單位）
+SEG = 132                                    # 一段長（單位）：8 段 = 船長 2.5 倍
 LMAX = NSEG * SEG
 TAIL_MIN = SEG // 4                          # 尾端段最短（避免太細的面）
-TAIL_OFF = SEG                               # 尾端段長 1～2 段：長長地收成尖端（Kuoyi 喜歡的樣子）
+TAIL_OFF = SEG                               # 尾端段長 1～2 段：長長地收成尖端（Kuoyi 要的樣子）
+HW0, AI0 = 26, 21                            # 船尾處：中間泡沫帶半寬、V 字浪內緣
+
+
+def configure(seg, hw0):
+    global SEG, LMAX, TAIL_MIN, TAIL_OFF, HW0, AI0
+    SEG = seg; LMAX = NSEG * SEG; TAIL_MIN = SEG // 4; TAIL_OFF = SEG; HW0 = hw0; AI0 = hw0 - 5
+
+
 FLAGS = 0x14C                                # 有法向量、u8 UV、色號 0 → 貼圖 0xFF 透明（AEGIS/A47 同款）
 FFH = 0xFF
 
 
-def hw(s): return 26 + s // 10                       # 中間泡沫帶半寬
-def ai(s): return 21 + ((s * 363) >> 10)             # V 字浪內緣（tan 19.5° ≈ 363/1024）
+def hw(s): return HW0 + s // 10                       # 中間泡沫帶半寬
+def ai(s): return AI0 + ((s * 363) >> 10)             # V 字浪內緣（tan 19.5° ≈ 363/1024）
 def ao(s): return ai(s) + 11 + ((s * 31) >> 10)      # V 字浪外緣
 
 
@@ -263,7 +269,7 @@ def update_src(rel, y0):
         xor edx, edx
         div ecx
         pop edx
-        add eax, 26
+        add eax, {HW0}
         sar eax, 3
         mov word ptr [esi + 6], ax
         neg eax
@@ -271,7 +277,7 @@ def update_src(rel, y0):
         mov eax, edi
         imul eax, eax, 363
         sar eax, 10
-        add eax, 21
+        add eax, {AI0}
         mov word ptr [esi + 24], ax
         mov ecx, eax
         neg ecx
@@ -289,37 +295,94 @@ def update_src(rel, y0):
     """
 
 
-def build(src, ship, U):
-    S = SHIPS[ship]
+def ship_geometry(c):
+    """主 LOD 的頂點：水線 = 最低點，船尾 = 最小 fwd，船長，船尾水線處的半寬。"""
+    P = []
+    for o, n, t, e in main_lod(c):
+        if t == -1: break
+        P += [struct.unpack_from('<hhh', c, o + 6 + 6 * k) for k in range(n)]
+    P = np.array(P)
+    zw = int(P[:, 2].min()); ymin, ymax = int(P[:, 1].min()), int(P[:, 1].max())
+    length = ymax - ymin
+    low = P[(P[:, 2] <= zw + 3) & (P[:, 1] <= ymin + max(8, length // 20))]
+    shw = int(np.abs(low[:, 0]).max()) if len(low) else int(np.abs(P[:, 0]).max() * 0.8)
+    return dict(zw=zw, stern=ymin, bow=ymax, length=length, shw=shw)
+
+
+def find_hooks(c, sig):
+    """LOD 入口：header 的 C8/A6（rel16）、E2+82 型主 LOD（ARLE/TICON）或 F0 push 型（WASP 容器）。"""
+    h16 = lambda p: struct.unpack_from('<h', c, p)[0]
+    ops, _, _ = sh_scale.walk(bytes(c))
+    H = dict(rel=[], e2=None, push=[], thunk=None, box=None)
+    for p in sorted(q for q in ops if q < 0x80):
+        op = ops[p]
+        if op == 'C8': H['rel'].append((p + 6, p + 8))
+        elif op == 'A6': H['rel'].append((p + 2, p + 6))
+        elif op == '78': H['box'] = p
+        elif op == 'E2' and c[p + 16] == 0x82: H['e2'] = p
+        elif op == 'F0':
+            # FA 自己的 LOD 選擇 F0：`push 位址; push do_start_interp; ret` 成對出現（反組譯會被中間的位元組碼打亂，所以直接找位元組）
+            blk = bytes(c[p:p + 0x40])
+            for k in range(len(blk) - 10):
+                if blk[k] == 0x68 and blk[k + 5] == 0x68 and blk[k + 10:k + 11] == b'\xC3':
+                    v, th = struct.unpack_from('<II', blk, k + 1)[0], struct.unpack_from('<I', blk, k + 6)[0]
+                    off, toff = v - 0x1000, th - 0x1000
+                    if not (sig <= toff < len(c) and 0 < off < sig): continue
+                    H['thunk'] = toff
+                    if c[off] == 0x48 and c[off + 1] == 0: H['rel'].append((off + 2, off + 4))
+                    else: H['push'].append((p + k + 1, off))
+    return H
+
+
+def build(src, U):
     d = open(src, 'rb').read()
     pe, opt, secs = pe_sections(d)
-    assert [s['name'] for s in secs] == ['CODE', '.reloc', '$$DOSX'], [s['name'] for s in secs]
-    assert struct.unpack_from('<II', d, pe + 24 + 96 + 40)[1] == 0, '原檔已有重定位'
+    names = [s['name'] for s in secs]
     code = secs[0]
     c = bytearray(d[code['ro']:code['ro'] + code['vs']])
-    sig = bytes(c).rfind(SIG); assert sig + 9 == len(c)
-    dosx = d[secs[2]['ro']:secs[2]['ro'] + secs[2]['vs']]
+    sig = bytes(c).rfind(SIG)
     h16 = lambda p: struct.unpack_from('<h', c, p)[0]
     VA = lambda off: 0x1000 + off
-    y0 = S['stern'] + 4; zw = S['zw']
+    tex = re.search(rb'\xe2\x00(_[A-Za-z0-9_]{1,10}\.PIC)\x00', bytes(c), re.I).group(1).decode()
+    G = ship_geometry(c)
+    configure(round(2.5 * G['length'] / NSEG), G['shw'] + 2)
+    y0 = G['stern'] + 4; zw = G['zw']
+    H = find_hooks(c, sig)
+    wasp = names == ['CODE', '.idata', '.reloc', '$$DOSX']
+    if wasp: assert H['thunk'] is not None and H['push'], H
+    else:
+        assert names == ['CODE', '.reloc', '$$DOSX'] and sig + 9 == len(c), names
+        assert struct.unpack_from('<II', d, pe + 24 + 96 + 40)[1] == 0, '原檔已有重定位'
+        assert H['e2'] is not None
+    targets = []                                        # (key, 原本的目標)
+    if H['e2'] is not None: targets.append(('e2', H['e2'] + 16))
+    for f, base in H['rel']: targets.append((('rel', f), base + h16(f)))
+    for imm, off in H['push']: targets.append((('push', imm), off))
 
     # 頂點：0..47 = 第 0..7 排，48..53 = 尾端排（x86 改）
     V = []
     for r in range(NSEG):
         V += [(x, y, zw) for x, y in row(r * SEG, y0)]
-    V += [(x, y, zw) for x, y in row(SEG, y0)]      # 尾端排的初值（之後由 x86 覆寫）
+    V += [(x, y, zw) for x, y in row(SEG, y0)]
     TAILR = NSEG * 6
 
-    # 版面：UPD | EVAR(4) | ETBL(2*NSEG) | WAKE: E2, 82, F0 | ENTRY 0..7 | NONE | FULL_i | TAIL_m | 包裝 ×(1+LOD) | SIG
+    # 插入點：沒有 .idata 的（ARLE/TICON）插在簽章；WASP 容器插在 F2 表前面（F2 的 rel16 是無號數，
+    # 包裝離 header 的 C8/A6 才在 32 KB 內：ESSEX 的簽章在 0x810E，超出範圍）
+    f2t = 0x12 + struct.unpack_from('<H', c, 0x10)[0]
+    at0 = f2t if wasp else sig
+    assert (not wasp) or f2t < sig
+    # 版面（全部插在 at0 起）：包裝 | UPD | EVAR | ETBL | WAKE: E2, F0 | 入口 | NONE | LOAD(82) | 各段
+    E2 = lambda name: b'\xE2\x00' + name.encode().ljust(14, b'\0')
+    WLEN = 4 + 16 + 4
+    p = at0
+    WR = {}
+    for key, t in targets: WR[key] = p; p += WLEN
     fake = {'NONE': 0x100, 'ETBL': 0x100, 'TAILV': 0x100, 'EVAR': 0x100}
-    ulen = len(asm(update_src(lambda k: fake[k], y0), VA(sig))) + 16
-    UPD = sig
+    ulen = len(asm(update_src(lambda k: fake[k], y0), VA(p))) + 16
+    UPD = p
     EVAR = UPD + ulen + ((-ulen) % 4)
     ETBL = EVAR + 4
     WAKE = ETBL + 2 * NSEG
-    E2 = lambda name: b'\xE2\x00' + name.encode().ljust(14, b'\0')
-    # 順序：E2 → F0（先依這艘船寫好尾端排）→ 入口 m：12 呼叫 LOAD（82 載入）+ 各段 → 00
-    # （82 若在 F0 前面，載入的會是上一艘船寫的尾端排：v3 另一艘船尾端是直的）
     p = WAKE + 16
     F0 = p; F0LEN = 2 + 2 + 5 + 2 + 6 + 5 + 1; p += F0LEN
     ENTRY = []
@@ -328,7 +391,6 @@ def build(src, ship, U):
     NONE = p; p += 2
     V82 = p; p += 6 + 6 * len(V) + 2
     TAILV = V82 + 6 + 6 * TAILR
-    # 面
     blocks = bytearray(); FULL = []; TAIL = []
     def add_seg(ra, rb, lv, kind, first, Vg=V):
         nonlocal p
@@ -339,37 +401,37 @@ def build(src, ship, U):
     for i in range(NSEG - 1):
         at, b = add_seg(6 * i, 6 * (i + 1), i, 'full', i == 0); FULL.append(at); blocks += b
     for m in range(NSEG):
-        Vg = V[:TAILR] + [(x, y, zw) for x, y in row(min(m + 1, NSEG) * SEG + (SEG // 2 if m < NSEG - 1 else 0), y0, True)]   # 繞向照實際尾端位置（在第 m 排後面）
+        Vg = V[:TAILR] + [(x, y, zw) for x, y in row(min(m + 1, NSEG) * SEG + (SEG // 2 if m < NSEG - 1 else 0), y0, True)]
         at, b = add_seg(6 * m, TAILR, m, 'tail', m == 0, Vg); TAIL.append(at); blocks += b
-    # 包裝：12 呼叫 WAKE；E2 原貼圖；48 → 原目標
-    wraps = []
-    targets = [('hi', S['hi_start'])]
-    for at_, op in S['lod_refs']:
-        t = at_ + 8 + h16(at_ + 6) if op == 'C8' else at_ + 6 + h16(at_ + 2)
-        targets.append((at_, t))
-    WR = {}
-    wbytes = bytearray()
-    for key, t in targets:
-        at = p
-        b = b'\x12\x00' + struct.pack('<h', WAKE - (at + 4)) + E2(S['tex']) + b'\x48\x00' + struct.pack('<h', t - (at + 4 + 16 + 4))
-        WR[key] = at; wbytes += b; p += len(b)
     end = p
-    thunk = end + 9 + ((-(end + 9)) % 16)
-    idfn, iat_off = idata_one()
-    idata_va = (VA(thunk + 6) + 0xFFF) // 0x1000 * 0x1000
+    L = end - at0                                       # 插入的長度
 
+    # do_start_interp 跳板的位址
+    if wasp:
+        thunk_va = VA(H['thunk'] + L)                   # 原本簽章後的跳板往後移 L
+    else:
+        thunk = end + 9 + ((-(end + 9)) % 16)
+        idfn, iat_off = idata_one()
+        idata_va = (VA(thunk + 6) + 0xFFF) // 0x1000 * 0x1000
+        thunk_va = VA(thunk)
+
+    wb = bytearray()
+    for key, t in targets:
+        at = WR[key]
+        b = b'\x12\x00' + struct.pack('<h', WAKE - (at + 4)) + E2(tex) + b'\x48\x00' + struct.pack('<h', t - (at + WLEN))
+        assert -32768 <= WAKE - (at + 4) < 32768 and -32768 <= t - (at + WLEN) < 32768
+        wb += b
     here = UPD + 5
     vals = {'NONE': NONE - here, 'ETBL': ETBL - here, 'TAILV': TAILV - here, 'EVAR': EVAR - here}
     upd = asm(update_src(lambda k: vals[k], y0), VA(UPD))
     assert len(upd) <= ulen
     upd += b'\x90' * (EVAR - UPD - len(upd))
     etbl = b''.join(struct.pack('<H', ENTRY[m] - here) for m in range(NSEG))
-
-    relocs = []
+    relocs = []                                         # CODE 偏移（新檔）
     wk = bytearray(E2('_wake.PIC'))
     f0 = bytearray(b'\xF0\x00\x9C\x60\xE8') + struct.pack('<i', UPD - (F0 + 9)) + b'\x61\x9D'
-    f0 += b'\xFF\x35'; relocs.append(VA(F0 + len(f0))); f0 += struct.pack('<I', VA(EVAR))
-    f0 += b'\x68'; relocs.append(VA(F0 + len(f0))); f0 += struct.pack('<I', VA(thunk))
+    f0 += b'\xFF\x35'; relocs.append(F0 + len(f0)); f0 += struct.pack('<I', VA(EVAR))
+    f0 += b'\x68'; relocs.append(F0 + len(f0)); f0 += struct.pack('<I', thunk_va)
     f0 += b'\xC3'
     assert len(f0) == F0LEN
     wk += f0
@@ -382,44 +444,59 @@ def build(src, ship, U):
     wk += b'\x00\x00'
     assert WAKE + len(wk) == V82
     wk += struct.pack('<HHH', 0x82, len(V), 0) + b''.join(struct.pack('<hhh', *v) for v in V) + b'\x00\x00'
-    assert WAKE + len(wk) == FULL[0], (hex(WAKE + len(wk)), hex(FULL[0]))
-    new_tail = upd + bytes(4) + etbl + wk + blocks + wbytes
-    assert UPD + len(new_tail) == end
+    assert WAKE + len(wk) == FULL[0]
+    ins = wb + upd + bytes(4) + etbl + wk + blocks
+    assert at0 + len(ins) == end
 
-    # 接上：主 LOD 的 E2 改成 48 → 包裝；C8/A6 改指包裝
-    hi = S['hi_e2']; assert c[hi] == 0xE2
-    c[hi:hi + 16] = b'\x48\x00' + struct.pack('<h', WR['hi'] - (hi + 4)) + b'\x1E' * 12
-    for at_, op in S['lod_refs']:
-        f = at_ + 6 if op == 'C8' else at_ + 2
-        base = at_ + 8 if op == 'C8' else at_ + 6
-        struct.pack_into('<h', c, f, WR[at_] - base)
+    # 接上各 LOD 入口
+    if H['e2'] is not None:
+        hi = H['e2']
+        c[hi:hi + 16] = b'\x48\x00' + struct.pack('<h', WR['e2'] - (hi + 4)) + b'\x1E' * 12
+    for f, base in H['rel']:
+        r = WR[('rel', f)] - base; assert -32768 <= r < 32768, ('rel16 out of range', hex(f))
+        struct.pack_into('<h', c, f, r)
     # 包圍球半徑與 78 範圍盒
-    far = max(math.hypot(ao(LMAX) , y0 - LMAX), 260)
-    R = int(far * 1.15)
+    R = int(max(math.hypot(ao(LMAX), y0 - LMAX), 260) * 1.15)
     struct.pack_into('<H', c, 4, max(R, struct.unpack_from('<H', c, 4)[0]))
-    for q in range(0x14, 0x5A):
-        if c[q] == 0x78 and c[q + 1] == 0:
-            hx, hu, hf = struct.unpack_from('<hhh', c, q + 4)
-            struct.pack_into('<hhh', c, q + 4, max(hx, R), max(hu, R), max(hf, R)); break
+    if H['box'] is not None:
+        q = H['box']; hx, hu, hf = struct.unpack_from('<hhh', c, q + 4)
+        struct.pack_into('<hhh', c, q + 4, max(hx, R), max(hu, R), max(hf, R))
 
-    new = bytes(c[:sig]) + new_tail + SIG
-    new += bytes(thunk - len(new)) + b'\xff\x25' + struct.pack('<I', idata_va + iat_off)
-    relocs.append(VA(thunk + 2))
-    out = build_pe(d, new, idfn, relocs, dosx)
+    if wasp:
+        nxt = min(s['va'] for s in secs if s['va'] > code['va'])
+        need = VA(len(c) + L) - nxt
+        g = 0 if need <= 0 else (need + 0xFFF) // 0x1000 * 0x1000
+        d2 = grow_vas(d, g) if g else d
+        pe2, _, secs2 = pe_sections(d2)
+        code2 = secs2[0]
+        struct.pack_into('<H', c, 0x10, struct.unpack_from('<H', c, 0x10)[0] + L)   # F2 表往後移 L
+        out = bytearray(insert_blocks(bytearray(d2), pe2, secs2, code2, c, at0, bytes(ins),
+                                      extra_relocs=[r - at0 for r in relocs]))
+        pe3, _, secs3 = pe_sections(out)
+        cro = secs3[0]['ro']
+        for imm, off in H['push']:                      # 原本 push 主 LOD 位址 → 改 push 包裝（重定位位置不變）
+            struct.pack_into('<I', out, cro + imm, VA(WR[('push', imm)]))
+        out = bytes(out)
+    else:
+        new = bytes(c[:sig]) + bytes(ins) + SIG
+        new += bytes(thunk - len(new)) + b'\xff\x25' + struct.pack('<I', idata_va + iat_off)
+        out = build_pe(d, new, idfn, [VA(r) for r in relocs] + [VA(thunk + 2)], dosx=d[secs[2]['ro']:secs[2]['ro'] + secs[2]['vs']])
     info = dict(UPD=UPD, EVAR=EVAR, ETBL=ETBL, WAKE=WAKE, V82=V82, TAILV=TAILV, F0=F0, ENTRY=ENTRY, NONE=NONE,
-                FULL=FULL, TAIL=TAIL, WR=WR, thunk=thunk, R=R, size=len(out), y0=y0)
+                FULL=FULL, TAIL=TAIL, WR=WR, R=R, size=len(out), y0=y0, zw=zw, SEG=SEG, HW0=HW0, tex=tex,
+                thunk_va=thunk_va, wasp=wasp, geom=G)
     return out, info
 
 
 if __name__ == '__main__':
-    src, pic, outdir = sys.argv[1], sys.argv[2], sys.argv[3]
-    ver = sys.argv[4] if len(sys.argv) > 4 else '1'
+    src, outdir = sys.argv[1], sys.argv[2]
+    ver = sys.argv[3] if len(sys.argv) > 3 else '1'
     ship = os.path.basename(src).split('.')[0].upper()
     A, U = make_atlas()
-    out, info = build(src, ship, U)
-    assert len(out) < 65536
+    out, info = build(src, U)
+    assert len(out) < 65536, len(out)
     os.makedirs(outdir, exist_ok=True)
-    picb = write_pic(pic, A)
-    for nm, data in ((f'{ship}_{ver}.SH', out), (f'{ship}.SH', out), (f'_WAKE_{ver}.PIC', picb), ('_WAKE.PIC', picb)):
+    picb = write_pic(os.path.join(HERE, '..', '..', '..', 'PIC', '_ARLE.PIC'), A)
+    for nm, data in ((f'{ship}_{ver}.SH', out), (f'{ship}.SH', out), ('_WAKE.PIC', picb)):
         open(os.path.join(outdir, nm), 'wb').write(data)
-    print({k: (hex(v) if isinstance(v, int) else v) for k, v in info.items()})
+    print(ship, {k: (hex(v) if isinstance(v, int) and k not in ('SEG', 'HW0', 'zw', 'y0', 'R', 'size') else v)
+                 for k, v in info.items() if k not in ('ENTRY', 'FULL', 'TAIL', 'WR')})

@@ -349,3 +349,14 @@ Read the value from the drawn object (draw variables such as `_PLvtAngle` with t
 `obj = [0x553848 + word[0x580BEC]*4]`), never from the physics working copy at 0x50CE80.
 Example: F35B_6 (tools/shgen/f35/f35_bay_ab.py, PR #437) writes the flame chain pitches and the flame/model order
 node from the PRE F0 at the start of the afterburner block; before, the nozzle F0 inside the model wrote them too late.
+
+## 船尾跡 Ship wake (speed-scaled, 2026-12-08)
+
+Rule (Kuoyi): every ship we build gets this wake. Tool: `tools/shgen/ship_wake/wake.py SH/X.SH outdir N` -> X_N.SH, X.SH, _WAKE.PIC (shared 256x256 texture). Check with `wake_test.py` (Unicorn runs the F0 at 7 speeds, renders a preview) and `node tools/test_sh_flow.cjs`.
+
+- Flat faces at the waterline (hull min z), drawn FIRST in every LOD: wrapper `12 call WAKE`, `E2 ship PIC`, `48 jump to the LOD`. Header C8/A6 targets (and WASP header F0 LOD pushes) are retargeted to the wrappers.
+- Speed: `dword [obj+0x34]` (ft/s x256), obj = `[0x553848 + word[0x580BEC]*4]`. Length L = 2.5 ship lengths x |v|/30 kt; under 2 ft/s no wake.
+- 8 segments; F0 patches the tail row (pointed tip, centre width hw/8) and picks entry m. ORDER: `E2 _WAKE`, F0, then the entry calls the 82 vertex LOAD. If 82 runs before the F0, other ships of the same type use the previous ship's tail (shared-bytes rule).
+- Texture: continuous foam density along the wake, feathered edges, Kelvin arms 19.5 deg, stern segment animated with op 40. Faces flag 0x14C colour 0 (FF transparent).
+- CODE+4 radius and op 78 box are enlarged so the wake is not culled with the hull off screen.
+- SH without .idata (ARLE, TICON): do_start_interp import added via rotor_stop.build_pe. WASP-container carriers (ESSEX, INVINC, ELIZ, KAGA, KUZN): new code inserted at the F2 table start (signature can be past rel16 range), F2 rel at CODE+0x10 (read unsigned) bumped by the inserted length.
