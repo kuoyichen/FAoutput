@@ -86,7 +86,12 @@ RAISE = 0.40                   # M33_4 (Kuoyi): wing + nacelle + struts + prop r
 WROOT_H, DIHEDRAL = 1.13 + RAISE, np.radians(2.0)
 
 
+SWEEP = np.radians(20.0)       # M33_7 (Kuoyi 2026-12-08): wing swept back 20 deg (every station sheared aft by |x| tan)
+SWT = float(np.tan(SWEEP))
+
+
 def wing_h(x): return WROOT_H + abs(x) * np.tan(DIHEDRAL)
+def sw(x): return abs(x) * SWT          # aft shift (m) of the wing at span x
 
 
 AF6 = [(0.0, 0.0, 0.0), (0.06, 0.62, -0.42), (0.25, 1.0, -0.62), (0.55, 0.78, -0.45), (0.75, 0.47, -0.27), (1.0, 0.06, -0.04)]
@@ -97,7 +102,7 @@ CTL_MAX = 20.0                 # deg, every surface
 
 def wing_sec(x):
     le, te, t = (float(np.interp(abs(x), [w[0] for w in WING], [w[k] for w in WING])) for k in (1, 2, 3))
-    return le, te, t
+    return le + sw(x), te + sw(x), t
 
 
 def wing_ring(x):
@@ -156,8 +161,7 @@ def aileron_mesh(sx):
 
 def wing_lower(x, s):
     """z of the wing's lower surface (m) at span x, chord station s (approx.)."""
-    le = np.interp(abs(x), [w[0] for w in WING], [w[1] for w in WING]); te = np.interp(abs(x), [w[0] for w in WING], [w[2] for w in WING])
-    t = np.interp(abs(x), [w[0] for w in WING], [w[3] for w in WING])
+    le, te, t = wing_sec(x)
     f = (s - le) / (te - le)
     lo = np.interp(f, [a[0] for a in geo.AF], [a[2] for a in geo.AF])
     return wing_h(x) + lo * t / 2 * 1.6
@@ -190,9 +194,11 @@ def struts(M):
     for sx in (1, -1):
         for s_top, s_bot in ((2.07, 2.63), (2.75, 3.30)):     # M33_4: front pair aft, foot just behind the wing LE
             xb = sx * 0.62
-            geo.strut(M, P(s_top, sx * 0.20, zn), P(s_bot, xb, wing_h(0.62) + 0.17), 0.45, STRUT)
-            geo.strut(M, P(s_top, sx * 0.20, zn), P(s_top + 0.05, xb, wing_h(0.62) + 0.18), 0.40, STRUT)
+            d = sw(0.62)                                       # feet follow the swept wing
+            geo.strut(M, P(s_top, sx * 0.20, zn), P(s_bot + d, xb, wing_h(0.62) + 0.17), 0.45, STRUT)
+            geo.strut(M, P(s_top, sx * 0.20, zn), P(s_top + 0.05 + d, xb, wing_h(0.62) + 0.18), 0.40, STRUT)
         for s_ in CABANE_S:                                  # cabane: hull top -> wing underside (about half the nacelle struts)
+            s_ += sw(0.40)
             geo.strut(M, P(s_, sx * 0.25, hull_top(s_, 0.25)), P(s_ + 0.04, sx * 0.40, wing_lower(0.40, s_ + 0.04) + 0.04), 0.40, STRUT)
 
 
@@ -205,13 +211,14 @@ FLOAT = [(2.08, 0.06, 0.05), (2.25, 0.14, 0.12), (2.55, 0.18, 0.15), (3.10, 0.17
 def floats(M):
     for sx in (1, -1):
         rings = [geo.ring_pts((S0 - s) * U, rt * U * 0.95, (FL_Z + rt - Z0) * U, (FL_Z - rb - Z0) * U, (FL_Z - Z0) * U, 10, 2.2, 1.6)
-                 for s, rt, rb in FLOAT]
+                 for s, rt, rb in ((s + sw(FL_X), rt, rb) for s, rt, rb in FLOAT)]
         rings = [[(sx * U * FL_X + p[0], p[1], p[2]) for p in r] for r in rings]
-        geo.loft(M, rings, 'BODY', False, P(1.98, sx * FL_X, FL_Z), P(3.72, sx * FL_X, FL_Z + 0.04))
-        for s_ in (2.45, 3.15):
+        geo.loft(M, rings, 'BODY', False, P(1.98 + sw(FL_X), sx * FL_X, FL_Z), P(3.72 + sw(FL_X), sx * FL_X, FL_Z + 0.04))
+        for s_ in (2.45 + sw(FL_X), 3.15 + sw(FL_X)):
             zt = wing_lower(FL_X, s_) + 0.02
             geo.strut(M, P(s_, sx * FL_X, FL_Z + 0.15), P(s_ - 0.06, sx * FL_X, zt), 0.45, STRUT)
-            geo.strut(M, P(s_, sx * (FL_X - 0.05), FL_Z + 0.15), P(s_, sx * (FL_X - 0.75), wing_lower(FL_X - 0.75, s_) + 0.02), 0.35, STRUT)
+            si = s_ - 0.75 * SWT
+            geo.strut(M, P(s_, sx * (FL_X - 0.05), FL_Z + 0.15), P(si, sx * (FL_X - 0.75), wing_lower(FL_X - 0.75, si) + 0.02), 0.35, STRUT)
 
 
 # ------------------------------------------------------------------ tail: zero-thickness two-sided plates (ALZ / Bf 109 style)
@@ -565,6 +572,7 @@ def top_col(s, ax, bottom=False):
         if bottom: return MAROON
         if CK_S[0] - 0.05 < s < CK_S[1] + 0.05 and ax < 0.42: return BLACK      # cockpit opening
         return RED
+    s = s - sw(ax) if ax > 0.4 else s                                 # paint in the unswept wing frame
     if 2.0 <= s <= 4.0 and ax > 0.4:                                  # wing
         if ax > 4.55: return CREAM                                    # cream wing tips (own design)
         if not bottom and any(abs(ax - p) < 0.02 for p in (1.6, 3.0)): return RED2
@@ -918,6 +926,7 @@ EDITS = {(20, 8, 2): (20, 9, 2), (35, 7, 3): (35, 8, 2), (44, 6, 3): (45, 6, 3)}
 
 
 def apply_edits(M):
+    if SWEEP: return                  # Kuoyi's M33_3 LE nudges were for the straight wing; the swept LE is a clean line
     for (x, y, z), (nx, ny, nz) in EDITS.items():
         for sx in (1, -1):
             key = np.array([sx * x, y, z + DZU]); d = [np.abs(np.array(v) - key).max() for v in M.V]
@@ -952,7 +961,7 @@ def build(outdir, name='M33'):
     out = os.path.join(outdir, name + '.SH')
     paint(os.path.join(outdir, PIC_NAME), os.path.join(outdir, 'pic_preview.png'))
     core.build(os.path.join(REPO, 'SH', 'F51.SH'), out, M, [G] + ctl_gears(), [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
-               smooth_ok=lambda c: False, grow=0x6000, ground=int(round(-Z0 * U)) + 1)
+               smooth_ok=lambda c: False, grow=0x7000, ground=int(round(-Z0 * U)) + 1)
     fix_header(out)
     return out
 

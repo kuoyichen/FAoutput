@@ -38,3 +38,6 @@ red racing livery (not the film's design or markings) with a generic pilot.
   front nacelle struts moved aft so their feet sit just behind the wing LE, 4 cabane struts hull -> wing.
   Painter: `bsp.CO_NORMAL = 0.95` (thin strut faces inside the EPS band are not treated as coplanar with a
   non-parallel split plane; that put float struts behind the hull side). Emulator painter vs z-buffer diff 2703 -> 1163 px.
+- M33_7 (Kuoyi 2026-12-08): wing swept back 20 deg (`SWEEP`): every wing station (and the ailerons, floats, float /
+  nacelle / cabane strut feet, wing paint) sheared aft by |x| tan 20; Kuoyi's M33_3 LE nudges are skipped for the
+  swept wing. CODE grew to 46 KB (grow 0x7000).
