@@ -1,4 +1,4 @@
-JKP 601  -  library for Jane's Fighters Anthology            (2026-12-08)
+JKP 601 (build v001)  -  library for Jane's Fighters Anthology  (2026-12-08)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -74,6 +74,8 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
+The zip and this README carry a build mark (.v001, .v002 ...) that goes up
+every time the same JKP version is rebuilt, so you can tell an old download.
 Every build gets the next number: JKP600, JKP601, JKP602 ... JKP699, JKP700.
 A higher number is always newer. Install only one JKP version at a time.
 
