@@ -1,0 +1,75 @@
+# One-click download pack for the homepage Download button.
+# Rebuilds FA_JKP.vNNN.zip (newest JKP LIBs + current FA.EXE + FAex.exe +
+# FAex_Config.txt) whenever one of those inputs changes on main, publishes it
+# as a GitHub release asset and commits download/latest.json, which the
+# homepage button reads to find the newest zip.
+name: FA download pack
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - download/FAex.py
+      - download/FAex_Config.txt
+      - download/build_pack.py
+      - FA_BIG/FA_BIG.ZIP
+      - lib_release/JKP*.LIB
+      - lib_release/README_JKP*.txt
+      - .github/workflows/fa_pack.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fa-pack
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Build FAex.exe
+        shell: bash
+        run: |
+          pip install pyinstaller
+          pyinstaller --onefile --console --name FAex --distpath build/dist --workpath build/work --specpath build download/FAex.py
+          ls -l build/dist/FAex.exe
+
+      - name: Build zip
+        id: pack
+        shell: bash
+        run: python download/build_pack.py build/dist/FAex.exe build/out
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "fa-pack-${{ steps.pack.outputs.tag }}" "${{ steps.pack.outputs.path }}" \
+            --repo "${{ github.repository }}" --target main \
+            --title "FAshion download pack ${{ steps.pack.outputs.tag }}" \
+            --notes "One-click pack: newest JKP LIBs, current FA.EXE, FAex.exe, FAex_Config.txt (1920x1080). Built from ${{ github.sha }}."
+
+      - name: Commit latest.json
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add download/latest.json
+          git commit -m "download pack ${{ steps.pack.outputs.tag }}: ${{ steps.pack.outputs.file }}"
+          for i in 1 2 3 4; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
