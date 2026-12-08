@@ -61,12 +61,15 @@ def run_f0(d, info, speeds, draw_idx):
 
 def walk(c, entry, v82):
     """走尾跡：載入 82（索引 0 起），從入口跑 12/40/48/FC/1E/00。回傳面 [(P, uv)]"""
-    n = struct.unpack_from('<H', c, v82 + 2)[0]
-    VT = [np.array(struct.unpack_from('<hhh', c, v82 + 6 + 6 * k), float) for k in range(n)]
+    VT = {}          # 由入口的 12 呼叫 82 載入（照 FA 順序：F0 寫完才載入）
     out = []
     def go(o):
         while True:
             op = c[o]
+            if op == 0x82:
+                n2, t2 = struct.unpack_from('<HH', c, o + 2)
+                for k in range(n2): VT[t2 // 8 + k] = np.array(struct.unpack_from('<hhh', c, o + 6 + 6 * k), float)
+                o += 6 + 6 * n2; continue
             if op == 0x12: go(o + 4 + struct.unpack_from('<h', c, o + 2)[0]); o += 4; continue
             if op == 0x48: o = o + 4 + struct.unpack_from('<h', c, o + 2)[0]; continue
             if op == 0x40:
@@ -134,7 +137,7 @@ if __name__ == '__main__':
         im = Image.fromarray(img); dr = ImageDraw.Draw(im); dr.rectangle((0, 0, 260, 26), fill=(0, 0, 0)); dr.text((8, 7), label, fill=(255, 255, 255))
         return im
     eye, tgt = (-420, -1150, 520), (0, -330, -41)
-    ims = [render(k, eye, tgt, f'ARLE_3 wake, {k} kt') for k in (0, 10, 20, 30)]
+    ims = [render(k, eye, tgt, f'ARLE_4 wake, {k} kt') for k in (0, 10, 20, 30)]
     ims.append(render(30, (0, -600, 3400), (0, -601, -41), '30 kt top view (whole wake)'))
     ims.append(render(15, (900, -1500, 260), (0, -500, -41), '15 kt low side view'))
     g = Image.new('RGB', (760 * 2, 480 * 3))

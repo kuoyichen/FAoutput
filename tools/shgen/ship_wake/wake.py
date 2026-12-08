@@ -318,14 +318,16 @@ def build(src, ship, U):
     ETBL = EVAR + 4
     WAKE = ETBL + 2 * NSEG
     E2 = lambda name: b'\xE2\x00' + name.encode().ljust(14, b'\0')
+    # 順序：E2 → F0（先依這艘船寫好尾端排）→ 入口 m：12 呼叫 LOAD（82 載入）+ 各段 → 00
+    # （82 若在 F0 前面，載入的會是上一艘船寫的尾端排：v3 另一艘船尾端是直的）
     p = WAKE + 16
-    V82 = p; p += 6 + 6 * len(V)
-    TAILV = V82 + 6 + 6 * TAILR
     F0 = p; F0LEN = 2 + 2 + 5 + 2 + 6 + 5 + 1; p += F0LEN
     ENTRY = []
     for m in range(NSEG):
-        ENTRY.append(p); p += 4 * (m + 1) + 2
+        ENTRY.append(p); p += 4 * (m + 2) + 2
     NONE = p; p += 2
+    V82 = p; p += 6 + 6 * len(V) + 2
+    TAILV = V82 + 6 + 6 * TAILR
     # 面
     blocks = bytearray(); FULL = []; TAIL = []
     def add_seg(ra, rb, lv, kind, first, Vg=V):
@@ -365,7 +367,6 @@ def build(src, ship, U):
 
     relocs = []
     wk = bytearray(E2('_wake.PIC'))
-    wk += struct.pack('<HHH', 0x82, len(V), 0) + b''.join(struct.pack('<hhh', *v) for v in V)
     f0 = bytearray(b'\xF0\x00\x9C\x60\xE8') + struct.pack('<i', UPD - (F0 + 9)) + b'\x61\x9D'
     f0 += b'\xFF\x35'; relocs.append(VA(F0 + len(f0))); f0 += struct.pack('<I', VA(EVAR))
     f0 += b'\x68'; relocs.append(VA(F0 + len(f0))); f0 += struct.pack('<I', VA(thunk))
@@ -373,12 +374,14 @@ def build(src, ship, U):
     assert len(f0) == F0LEN
     wk += f0
     for m in range(NSEG):
-        at = ENTRY[m]; b = bytearray()
+        at = ENTRY[m]; b = bytearray(b'\x12\x00' + struct.pack('<h', V82 - (at + 4)))
         for i in range(m): b += b'\x12\x00' + struct.pack('<h', FULL[i] - (at + len(b) + 4))
         b += b'\x12\x00' + struct.pack('<h', TAIL[m] - (at + len(b) + 4)) + b'\x00\x00'
-        assert len(b) == 4 * (m + 1) + 2
+        assert len(b) == 4 * (m + 2) + 2
         wk += b
     wk += b'\x00\x00'
+    assert WAKE + len(wk) == V82
+    wk += struct.pack('<HHH', 0x82, len(V), 0) + b''.join(struct.pack('<hhh', *v) for v in V) + b'\x00\x00'
     assert WAKE + len(wk) == FULL[0], (hex(WAKE + len(wk)), hex(FULL[0]))
     new_tail = upd + bytes(4) + etbl + wk + blocks + wbytes
     assert UPD + len(new_tail) == end
