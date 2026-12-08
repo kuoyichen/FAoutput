@@ -231,7 +231,15 @@ TP_OUT = [(6.95, 0.0), (7.00, 0.45), (7.08, 0.90), (7.20, 1.20), (7.36, 1.38), (
           (7.92, 1.28), (8.02, 1.00), (8.07, 0.55), (8.08, 0.0)]                                 # (s, |x|)
 TP_C = (7.55, 0.70)
 RUDDER_HINGE = 8.20           # vertical rudder hinge (s, m)
-ELEV_HINGE = 7.70             # straight elevator hinge (s, m)
+ELEV_HINGE = 7.70             # elevator hinge (unswept s', m)
+TPX = 1.45                    # tailplane half span (m)
+# M33_8 (Kuoyi): tailplane LE / TE swept like the wing (s = s' + |x| tan 20), straight tip side; outlines below are in
+# the unswept frame (s', |x|) and sheared by tp_shear()
+TP_RECT = [(6.95, 0.0), (6.95, TPX), (8.08, TPX), (8.08, 0.0)]
+EL_TIP = 0.10                 # elevator tip sits 1 unit inside the fixed tip cap (cap 2 units wide, ctl-surface cap rule)
+
+
+def tp_shear(poly): return [(s_ + x * SWT, x) for s_, x in poly]
 
 
 def clip(poly, k, val, keep_le):
@@ -248,8 +256,19 @@ def clip(poly, k, val, keep_le):
 
 
 def tp_poly(sx):
-    """closed outline of one tailplane half (s, |x|) including the root edge."""
-    return list(TP_OUT)
+    """closed outline of one tailplane half (unswept s', |x|) including the root edge."""
+    return list(TP_RECT)
+
+
+def elev_poly():
+    """elevator (unswept frame), its tip 1 unit inside the cap."""
+    return clip(clip(tp_poly(1), 0, ELEV_HINGE - EL_TIP, False), 1, TPX - EL_TIP, True)   # LE 1 unit under the fixed part:
+    # the swept hinge is rounded in the part's rotated frame, a flush joint opened a sliver gap
+
+
+def elev_cap():
+    """fixed strip along the tailplane tip behind the hinge, 2 units wide (unswept frame)."""
+    return clip(clip(tp_poly(1), 0, ELEV_HINGE - EL_TIP, False), 1, TPX - 2 * EL_TIP, False)
 
 
 def fin_fixed(): return clip(FIN_OUT, 0, RUDDER_HINGE, True)
@@ -289,9 +308,10 @@ def tail(M):
              M.add(P(bot[k + 1][0], 0.0, bot[k + 1][1])), M.add(P(bot[k][0], 0.0, bot[k][1]))]
         M.F.append((q, 'BODY', False, (1, 0, 0))); M.F.append((q[::-1], 'BODY', False, (-1, 0, 0)))
     for sx in (1, -1):
-        tp = clip(tp_poly(sx), 0, ELEV_HINGE, True); c = centroid(tp)
-        fan_plate(M, [P(s_, sx * x, TP_Z) for s_, x in tp], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
-        geo.strut(M, P(7.45, sx * 0.95, TP_Z - 0.01), P(7.25, sx * 0.20, 0.72), 0.3, STRUT)       # tailplane brace
+        for poly in (clip(tp_poly(sx), 0, ELEV_HINGE, True), elev_cap()):
+            poly = tp_shear(poly); c = centroid(poly)
+            fan_plate(M, [P(s_, sx * x, TP_Z) for s_, x in poly], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
+        geo.strut(M, P(7.45 + 0.95 * SWT, sx * 0.95, TP_Z - 0.01), P(7.25 + 0.20 * SWT, sx * 0.20, 0.72), 0.3, STRUT)   # tailplane brace
 
 
 def box_loft(M, sec):
@@ -872,11 +892,12 @@ def ctl_gears():
         g.emit_fn = make_ctl_emit(nm, 'roll', -sx, 0x0A, piv, hdg)       # + right roll: right TE up (pitch -)
         G.append(g)
     for sx, nm in ((1, 'ELR'), (-1, 'ELL')):
-        Mw = Mesh(); el = clip(tp_poly(sx), 0, ELEV_HINGE, False); c = centroid(el)
+        Mw = Mesh(); el = tp_shear(elev_poly()); c = centroid(el)
         fan_plate(Mw, [P(s_, sx * x, TP_Z) for s_, x in el], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
-        Ml, piv = part_from_world(nm, Mw, P(ELEV_HINGE, sx * 0.7, TP_Z))
+        hdg = sx * SWEEP                                                   # hinge swept like the tailplane
+        Ml, piv = part_from_world(nm, Mw, P(ELEV_HINGE + 0.7 * SWT, sx * 0.7, TP_Z), hdg)
         g = core.Gear(nm, Ml, piv, anim=False)
-        g.emit_fn = make_ctl_emit(nm, 'pitch', -1, 0x0A, piv, 0.0)        # pull: TE up
+        g.emit_fn = make_ctl_emit(nm, 'pitch', -1, 0x0A, piv, hdg)        # pull: TE up
         G.append(g)
     Mw = Mesh(); rd = fin_rudder(); c = centroid(rd)
     fan_plate(Mw, [P(s_, 0.0, z) for s_, z in rd], P(c[0], 0.0, c[1]), (1, 0, 0))
@@ -925,8 +946,17 @@ DZU = RAISE * U
 EDITS = {(20, 8, 2): (20, 9, 2), (35, 7, 3): (35, 8, 2), (44, 6, 3): (45, 6, 3)}   # Kuoyi's M33_3 wing LE fixes (unraised)
 
 
+EDITS_SW = {(47, -22, 7): (49, -24, 7), (49, -16, 8): (49, -16, 7)}    # Kuoyi's M33_8 wing tip pull (final frame)
+
+
 def apply_edits(M):
-    if SWEEP: return                  # Kuoyi's M33_3 LE nudges were for the straight wing; the swept LE is a clean line
+    if SWEEP:                         # M33_3 LE nudges were for the straight wing; M33_8 tip edits for the swept one
+        for (x, y, z), (nx, ny, nz) in EDITS_SW.items():
+            for sx in (1, -1):
+                key = np.array([sx * x, y, z]); d = [np.abs(np.array(v) - key).max() for v in M.V]
+                i = int(np.argmin(d)); assert d[i] <= 0.5 + 1e-6, (key, d[i])
+                M.V[i] = (sx * nx, ny, nz)
+        return
     for (x, y, z), (nx, ny, nz) in EDITS.items():
         for sx in (1, -1):
             key = np.array([sx * x, y, z + DZU]); d = [np.abs(np.array(v) - key).max() for v in M.V]
