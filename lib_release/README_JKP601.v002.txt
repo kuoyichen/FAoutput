@@ -1,4 +1,4 @@
-JKP 601 (build v001)  -  library for Jane's Fighters Anthology  (2026-12-08)
+JKP 601 (build v002)  -  library for Jane's Fighters Anthology  (2026-12-08)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -24,7 +24,11 @@ LARGE COCKPIT HUD ART (JKP601_H.LIB)
 The cockpit pictures (~*S.PIC) of 25 factory aircraft plus the F6F are the
 large 2201x913 versions for high resolutions: the original art in the middle
 with a painted instrument panel below. F29.HUD and ~F29_RS.PIC fix a
-position error in the factory files. They need the FAex launcher with
+position error in the factory files. The rear-view mirrors of the F/A-18,
+F-29 and Rafale are drawn full length again (they were cut at the old
+800x600 bottom); F18.HUD, F29.HUD and the new mirror masks ~F18_LS/RS,
+~F29_LS/RS and ~RAF_LS/RS make the whole glass show the view behind.
+They need the FAex launcher with
 hudPatch, hudCenter, largerHUDpic and forceResolution (e.g. 1280x1024).
 Without FAex (plain 800x600) leave JKP601_H.LIB out.
 
@@ -36,14 +40,14 @@ JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      180 files
 JKP601_D.LIB  3D shapes (SH)                                         217 files
 JKP601_E.LIB  pictures and textures (PIC), nose art                  384 files
 JKP601_F.LIB  sound effects                                           30 files
-JKP601_H.LIB  HUD: large cockpit HUD art (26 aircraft)  NEW        28 files
+JKP601_H.LIB  HUD: large cockpit HUD art (26 aircraft)  NEW        34 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                               1,614 files
+                                                               1,620 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 98 new files, 56 updated files, 5 removed
------------------------------------------------------------------------
+NEW IN JKP 601 (compared with JKP 600): 104 new files, 56 updated files, 5 removed
+----------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
   F-35C, F/A-18E "Maverick" livery (F18M), F6F-5 Hellcat with its own HUD,
@@ -68,6 +72,7 @@ Removed
   Burke; the new one is ARLE.NT).
 Other
   NOSE18.PIC nose art with a clean background, AA-10C (AA10C.JT).
+  Full-length rear-view mirrors in the F/A-18, F-29 and Rafale cockpits.
 
 Full list of new and updated files: see the page above.
 
