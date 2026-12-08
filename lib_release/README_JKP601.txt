@@ -12,12 +12,21 @@ Page with what is new, the new shapes in 3D, and the download:
 INSTALL
 -------
 1. Keep the factory LIBs in your FA folder: FA_1.LIB, FA_2.LIB, FA_4B.LIB,
-   FA_4D.LIB (and _HUD.LIB if you have it).
+   FA_4D.LIB. _HUD.LIB is no longer needed: its HUD art is in JKP601_H.
 2. Remove every older JKPFA / JKP LIB, for example JKP600_*.LIB,
    FA_JKPFA54_*.LIB, FA_JKPFA_B.LIB, _MAP.LIB, _MUSIC.LIB.
    Old and new copies must not be loaded together.
 3. Copy the 9 JKP601_*.LIB files into the FA folder.
 
+
+LARGE COCKPIT HUD ART (JKP601_H.LIB)
+------------------------------------
+The cockpit pictures (~*S.PIC) of 25 factory aircraft plus the F6F are the
+large 2201x913 versions for high resolutions: the original art in the middle
+with a painted instrument panel below. F29.HUD and ~F29_RS.PIC fix a
+position error in the factory files. They need the FAex launcher with
+hudPatch, hudCenter, largerHUDpic and forceResolution (e.g. 1280x1024).
+Without FAex (plain 800x600) leave JKP601_H.LIB out.
 
 WHAT IS IN EACH LIB
 -------------------
@@ -27,13 +36,13 @@ JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      180 files
 JKP601_D.LIB  3D shapes (SH)                                         215 files
 JKP601_E.LIB  pictures and textures (PIC), nose art                  381 files
 JKP601_F.LIB  sound effects                                           30 files
-JKP601_H.LIB  HUD: F6F Hellcat cockpit (F6F.HUD, ~F6FS.PIC)  NEW       2 files
+JKP601_H.LIB  HUD: large cockpit HUD art (26 aircraft)  NEW        28 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                               1,581 files
+                                                               1,607 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 65 new files, 55 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 91 new files, 55 updated files, 5 removed
 -----------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
