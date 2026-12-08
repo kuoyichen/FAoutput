@@ -35,6 +35,7 @@ NSEG = 8
 SEG = 132                                    # 一段長（單位）：8 段 = 1056 = 船長 2.5 倍（4 呎/單位）
 LMAX = NSEG * SEG
 TAIL_MIN = SEG // 4                          # 尾端段最短（避免太細的面）
+TAIL_OFF = SEG                               # 尾端段長 1～2 段：長長地收成尖端（Kuoyi 喜歡的樣子）
 FLAGS = 0x14C                                # 有法向量、u8 UV、色號 0 → 貼圖 0xFF 透明（AEGIS/A47 同款）
 FFH = 0xFF
 
@@ -45,7 +46,7 @@ def ao(s): return ai(s) + 11 + ((s * 31) >> 10)      # V 字浪外緣
 
 
 def row(s, y0, tail=False):
-    y = y0 - s; h = (hw(s) * 3) >> 3 if tail else hw(s)     # 尾端排：中間帶收窄到 3/8，尾巴變尖
+    y = y0 - s; h = hw(s) >> 3 if tail else hw(s)           # 尾端排：中間帶收窄到 1/8（尖端），尾巴變尖
     return [(-h, y), (h, y), (-ai(s), y), (-ao(s), y), (ai(s), y), (ao(s), y)]
 
 
@@ -93,10 +94,10 @@ def tail(t, seed):
     u = np.abs(np.linspace(-1, 1, w))
     wav = np.interp(np.arange(w), np.linspace(0, w - 1, 6), r.random(6))
     wav2 = np.interp(np.arange(w), np.linspace(0, w - 1, 15), r.random(15))
-    end = 0.98 - 0.45 * u ** 1.5 - 0.3 * wav - 0.15 * wav2          # 每一欄淡完的位置（0..1 沿尾跡）
+    end = 1.04 - 0.25 * u ** 2 - 0.12 * wav - 0.06 * wav2          # 每一欄淡完的位置（0..1 沿尾跡）
     v = np.linspace(0, 1, h)[:, None]
     clump = np.kron(r.random((h // 4 + 1, w // 4 + 1)), np.ones((4, 4)))[:h, :w]
-    k = np.clip((end[None, :] - v) / (0.85 * end[None, :]), 0, 1) ** 1.6
+    k = np.clip((end[None, :] - v) / 0.45, 0, 1)
     keep = (0.6 * r.random((h, w)) + 0.4 * clump) < k
     t = t.copy(); t[~keep] = FFH
     return t
@@ -122,7 +123,7 @@ def make_atlas():
     for m in range(NSEG):
         d0, t0 = dens(m * SEG)
         for fr in (range(3) if m == 0 else [0]):
-            t = foam_tile(d0 * (1 - 0.45 * v), t0 * (1 - 0.45 * v), TW, TH, 200 + 10 * m + fr, 0.42)
+            t = foam_tile(d0 * (1 - 0.2 * v), t0 * (1 - 0.2 * v), TW, TH, 200 + 10 * m + fr, 0.42)
             tiles.append((('ct', m, fr), tail(t, 300 + 10 * m + fr)))
     assert len(tiles) <= 20
     for k, (key, t) in enumerate(tiles):
@@ -226,16 +227,16 @@ def update_src(rel, y0):
         mov ecx, {VMAX256}
         div ecx
         mov edi, eax
-        sub eax, {TAIL_MIN}
+        sub eax, {TAIL_OFF}
         jns m0
         xor eax, eax
     m0:
         xor edx, edx
         mov ecx, {SEG}
         div ecx
-        cmp eax, {NSEG - 1}
+        cmp eax, {NSEG - 2}
         jbe m1
-        mov eax, {NSEG - 1}
+        mov eax, {NSEG - 2}
     m1:
         imul ecx, eax, {SEG}
         mov edx, edi
@@ -263,7 +264,6 @@ def update_src(rel, y0):
         div ecx
         pop edx
         add eax, 26
-        imul eax, eax, 3
         sar eax, 3
         mov word ptr [esi + 6], ax
         neg eax
@@ -339,7 +339,7 @@ def build(src, ship, U):
     for i in range(NSEG - 1):
         at, b = add_seg(6 * i, 6 * (i + 1), i, 'full', i == 0); FULL.append(at); blocks += b
     for m in range(NSEG):
-        Vg = V[:TAILR] + [(x, y, zw) for x, y in row((m + 1) * SEG, y0, True)]   # 繞向照實際尾端位置（在第 m 排後面）
+        Vg = V[:TAILR] + [(x, y, zw) for x, y in row(min(m + 1, NSEG) * SEG + (SEG // 2 if m < NSEG - 1 else 0), y0, True)]   # 繞向照實際尾端位置（在第 m 排後面）
         at, b = add_seg(6 * m, TAILR, m, 'tail', m == 0, Vg); TAIL.append(at); blocks += b
     # 包裝：12 呼叫 WAKE；E2 原貼圖；48 → 原目標
     wraps = []
