@@ -122,3 +122,18 @@ everything can be dragged or typed; saves the .HUD with only the changed bytes.
 
 ## 8. New cockpit from a real photo
 See `skill/FA_HUD_photo.MD` (F15C, tools/hud_photo/).
+
+## HUD / message colour auto switch (FAex, 2026-12-08)
+
+FA draws all HUD text and lines with one palette index, the .HUD colour byte `0x72` (`[0x5213D2]`), loaded with
+`mov cl,[0x5213D2]` at `0x406AD6`, `0x4073B5`, `0x4074C8`, `0x40A8E8` and set through `0x497680` (`0x55BE18`).
+The bottom system messages (`0x405E50`, called at the end of the HUD draw) use the same colour, so a black HUD
+makes them vanish over the cockpit art. The .HUD has no separate message colour.
+
+FAex.py fixes this in memory only (FA.EXE file unchanged), Kuoyi tested OK 2026-12-08 (FAex_6):
+- `autohudColor = true`: at `0x406AD6` (before the cockpit art, so only the 3D view is read) sample the HUD box
+  (`0x5213C2`, from HUD centre `0x521D94`) widened 2x / 1.5x; more than half the pixels bright -> black, else light
+  green. The other three loads reuse that colour, so the whole HUD stays one colour (per-string colours looked wrong).
+- `autoMsgColor = true`: the two text calls in `0x405E50` (`0x405EB7`, `0x405F1E`) pick the colour per message line
+  by the same majority vote over the pixels under the line.
+- `false` = game default. Stub sources and emulator test: `tools/faex_hudcolor/`.

@@ -4,6 +4,11 @@ kuoyichen (hawke) build 2026/06, inspired by ohyeah2389
 size for other objects / for your own aircraft, default 1.0)
 2026/12/07: textured span fix for widths > 1024 (broken striped textures from
 x=256 on carrier decks, fire, etc. at 1280x1024)
+2026/12/08: HUD message lines (the 3 system message lines at the bottom of
+the HUD) get their own colour: autoMsgColor = true picks light text over dark
+backgrounds (sea, land, cockpit) and black text over light ones (sky)
+2026/12/08: autohudColor = true does the same for the whole HUD (text and lines
+in one colour, chosen each frame by the share of bright pixels in the HUD area)
 """
 
 import ctypes
@@ -88,6 +93,77 @@ HITBOX_SCALE_MIN, HITBOX_SCALE_MAX = 0.1, 10.0
 # first for each target, picks the scale and stores it for the box stub.
 PLAYER_INDEX_ADDR = 0x00520A1C
 HITBOX_DATA_OFF   = 0x80
+
+# HUD message lines (autoMsgColor = true). 0x405E50 draws the radio/status line and the
+# message lines at the bottom of the screen after the cockpit art. It sets the
+# text colour once from the .HUD colour byte (0x5213D2 = record 0x72), so the
+# messages always have the same colour as the HUD symbology. The launcher
+# replaces both text calls (call 0x4986B0) with a stub that picks a colour for
+# each line, then jumps to the original text routine:
+#   - measures the line (0x4989F0 width, font height [[0x55BDD8]]), clips it
+#     to the view (0x55BE20/0x55BEDC x, 0x556D60/0x55C024 y),
+#   - reads the pixels already drawn under it (bitmap [0x501504]: +2 pitch,
+#     +0xA pixels; every 2nd pixel, every row), brightness 2R+5G+B through the
+#     current palette 0x583DC0 (6-bit, 8-bit detected),
+#   - more than half the pixels brighter than AUTO_BRIGHT_PCT -> dark colour,
+#     else light colour,
+#   - takes the palette entry nearest that RGB and sets it (0x497680).
+MSG_TEXT_CALLS = (0x00405EB7, 0x00405F1E)  # E8 -> call 0x4986B0
+FN_TEXT        = 0x004986B0
+MSG_STUB = bytes.fromhex(
+    "6083ec2089ce89d78b4c2448b8f0894900ffd089c5f64424440174078d4dffd1"
+    "f929cef644244402740329ee468d5c2effa120be550039c67d0289c6a1dcbe55"
+    "0039c37e0289c389742408895c240ca1d8bd55008b008d5407ffa1606d550039"
+    "c77d0289c7a124c0550039c27e0289c28954241031c0b9000300000a81bf3d58"
+    "00e2f83c3f7602b102894c241431c0890424894424048b1d041550008b430289"
+    "4424188b430a8944241c3b7c24107f5789f80faf4424180344241c8b7424083b"
+    "74240c7f3f0fb614308d14520fb69ac03d58000fb6aac13d58000fb692c23d58"
+    "008d1c5a8d6cad0001eb8a4c2414d3eb81fb333333337603ff0424ff44240483"
+    "c602ebbb47eba38b4c2404bb111111118b042401c039c87605bb22222222895c"
+    "2418c744241cffffff7f31ff31f68d147f31ed0fb682c03d58008a4c2414d3e8"
+    "0fb64c241829c80fafc001c50fb682c13d58008a4c2414d3e80fb64c241929c8"
+    "0fafc001c50fb682c23d58008a4c2414d3e80fb64c241a29c80fafc001c53b6c"
+    "241c7306896c241c89fe4781ff00010000729b89f1b880764900ffd083c42061"
+    "68b0864900c3"
+)
+MSG_LUM_MAX = 8 * 63          # 2R+5G+B with 6-bit components
+AUTO_LIGHT_RGB  = (128, 255, 128)  # light green over dark backgrounds
+AUTO_DARK_RGB   = (0, 0, 0)        # black over light backgrounds (sky)
+AUTO_BRIGHT_PCT = 50               # pixel brightness that counts as "bright"
+
+# HUD symbology (autohudColor = true). The HUD draw (0x406AD0..0x40AB00) sets the
+# HUD colour from 0x5213D2 at 0x406AD6, again at 0x4073B5/0x4074C8 and in the
+# target box routine at 0x40A8E8 (each "mov cl,[0x5213D2]"). All HUD text and
+# lines use that colour, so one choice per frame keeps the whole HUD one colour:
+#   hud_start (0x406AD6, before the cockpit art is drawn, so only the 3D view is
+#     read): samples the HUD area = HUD box (record 0x62, screen pixels at
+#     0x5213C2, from the HUD centre 0x521D94) widened to 2x its width and 1.5x
+#     its height (the side/bottom texts sit outside the box); more than half
+#     the pixels bright -> dark colour, else light colour.
+#   hud_reuse (the other loads): the colour picked at hud_start.
+# The blob is assembled relative to 0; HUD_RELOCS are dwords that get the stub
+# address added (+0x800 holds the chosen colour).
+HUD_COL_START = 0x00406AD6
+HUD_COL_REUSE = (0x004073B5, 0x004074C8, 0x0040A8E8)
+HUD_COL_LOAD  = bytes.fromhex("8A0DD2135200")  # mov cl,[0x5213D2]
+HUD_STUB = bytes.fromhex(
+    "600fbf05c61352000fbf35941d520029c68d5c46ff0fbf3d961d52000fbf05c4"
+    "13520001c70fbf05c81352008d1440d1fa8d5417ffbd03000000e81700000088"
+    "0d08080000610fb60d08080000c30fb60d08080000c383ec24896c2420a120be"
+    "550039c67d0289c6a1dcbe550039c37e0289c3a1606d550039c77d0289c7a124"
+    "c0550039c27e0289c289742408895c240c8954241031c0b9000300000a81bf3d"
+    "5800e2f83c3f7602b102894c241431c0890424894424048b1d041550008b4302"
+    "894424188b430a8944241c3b7c24107f5a89f80faf4424180344241c8b742408"
+    "3b74240c7f3f0fb614308d14520fb69ac03d58000fb6aac13d58000fb692c23d"
+    "58008d1c5a8d6cad0001eb8a4c2414d3eb81fb333333337603ff0424ff442404"
+    "83c602ebbb037c2420eba08b4c2404bb111111118b042401c039c87605bb2222"
+    "2222895c2418c744241cffffff7f31ff31f68d147f31ed0fb682c03d58008a4c"
+    "2414d3e80fb64c241829c80fafc001c50fb682c13d58008a4c2414d3e80fb64c"
+    "241929c80fafc001c50fb682c23d58008a4c2414d3e80fb64c241a29c80fafc0"
+    "01c53b6c241c7306896c241c89fe4781ff00010000729b89f183c424c3"
+)
+HUD_RELOCS = (65, 73, 81)
+HUD_SYMS = {'hud_start': 0, 'hud_reuse': 78}
 
 CREATE_SUSPENDED        = 0x00000004
 MEM_COMMIT_RESERVE      = 0x00003000
@@ -192,6 +268,8 @@ def parse_config(path):
         "resolutionHeight": 0,
         "hitboxScale": 1.0,
         "playerHitboxScale": 1.0,
+        "autohudColor": True,
+        "autoMsgColor": True,
     }
     with open(path, "r", encoding="utf-8") as f:
         for raw in f:
@@ -202,7 +280,7 @@ def parse_config(path):
                 fail(f"Config parse error: {line!r}")
             key, _, value = line.partition(" = ")
             if key in ("hudPatch", "hudCenter", "largerHUDpic",
-                       "forceResolution"):
+                       "forceResolution", "autohudColor", "autoMsgColor"):
                 if value not in ("true", "false"):
                     fail(f"Value for '{key}' must be true or false")
                 cfg[key] = value == "true"
@@ -367,6 +445,60 @@ def inject_texspan_stub(hproc):
     return patches
 
 
+def inject_msg_stub(hproc, cfg):
+    for a in MSG_TEXT_CALLS:
+        b = exe_bytes(a, 5)
+        if b[0] != 0xE8 or (a + 5 + int.from_bytes(b[1:], "little", signed=True)) \
+                & 0xFFFFFFFF != FN_TEXT:
+            fail(f"autoMsgColor: unexpected code in {EXE_NAME} at 0x{a:08X} ({b.hex()})")
+    code = MSG_STUB
+    for ph, val in color_params().items():
+        code = code.replace(ph, val)
+    stub_addr = _kernel32.VirtualAllocEx(
+        hproc, None, 0x1000, MEM_COMMIT_RESERVE, PAGE_EXECUTE_READWRITE,
+    )
+    if not stub_addr:
+        fail(f"VirtualAllocEx failed err={ctypes.get_last_error()}")
+    write_mem(hproc, stub_addr, code)
+    info(f"HUD message colour (auto) stub injected at 0x{stub_addr:08X}")
+    return [(a, b"\xE8" + ((stub_addr - (a + 5)) & 0xFFFFFFFF).to_bytes(4, "little"))
+            for a in MSG_TEXT_CALLS]
+
+
+def color_params():
+    six = lambda rgb: bytes(v >> 2 for v in rgb) + b"\x00"
+    thr = AUTO_BRIGHT_PCT * MSG_LUM_MAX // 100
+    return {b"\x11" * 4: six(AUTO_LIGHT_RGB),
+            b"\x22" * 4: six(AUTO_DARK_RGB),
+            b"\x33" * 4: thr.to_bytes(4, "little")}
+
+
+def inject_hud_color_stub(hproc, cfg):
+    for a in (HUD_COL_START,) + HUD_COL_REUSE:
+        if exe_bytes(a, 6) != HUD_COL_LOAD:
+            fail(f"autohudColor: unexpected code in {EXE_NAME} at 0x{a:08X}")
+    stub_addr = _kernel32.VirtualAllocEx(
+        hproc, None, 0x1000, MEM_COMMIT_RESERVE, PAGE_EXECUTE_READWRITE,
+    )
+    if not stub_addr:
+        fail(f"VirtualAllocEx failed err={ctypes.get_last_error()}")
+    code = bytearray(HUD_STUB)
+    for r in HUD_RELOCS:
+        v = int.from_bytes(code[r:r + 4], "little") + stub_addr
+        code[r:r + 4] = (v & 0xFFFFFFFF).to_bytes(4, "little")
+    code = bytes(code)
+    for ph, val in color_params().items():
+        code = code.replace(ph, val)
+    write_mem(hproc, stub_addr, code + b"\x00" * (0x800 - len(code)) + b"\x00" * 16)
+    info(f"HUD colour (auto) stub injected at 0x{stub_addr:08X}")
+    rel = lambda frm, to: ((to - (frm + 5)) & 0xFFFFFFFF).to_bytes(4, "little")
+    patches = []
+    patches.append((HUD_COL_START, b"\xE8" + rel(HUD_COL_START, stub_addr + HUD_SYMS["hud_start"]) + b"\x90"))
+    for a in HUD_COL_REUSE:
+        patches.append((a, b"\xE8" + rel(a, stub_addr + HUD_SYMS["hud_reuse"]) + b"\x90"))
+    return patches
+
+
 def build_patches(cfg):
     patches = []
 
@@ -445,6 +577,10 @@ def main():
             patches.append(inject_hud_stub(pi.hProcess, cfg))
         if cfg["forceResolution"] and cfg["resolutionWidth"] > 1024:
             patches += inject_texspan_stub(pi.hProcess)
+        if cfg["autoMsgColor"]:
+            patches += inject_msg_stub(pi.hProcess, cfg)
+        if cfg["autohudColor"]:
+            patches += inject_hud_color_stub(pi.hProcess, cfg)
         if cfg["hitboxScale"] != 1.0 or cfg["playerHitboxScale"] != 1.0:
             patches += inject_hitbox_stub(pi.hProcess, cfg["hitboxScale"],
                                           cfg["playerHitboxScale"])
