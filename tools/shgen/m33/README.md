@@ -53,3 +53,9 @@ red racing livery (not the film's design or markings) with a generic pilot.
 - M33_12 (Kuoyi): same as M33_11 but `ENG_CUT` 0.6 m (engine 6 units shorter, prop 6 units aft). Painter diff 905 px.
 - M33_13 (Kuoyi screenshot: red patches on the spinner top/bottom): spinner faces always use the side texture (all METAL), not the top/bottom projection. Painter diff 680 px.
 - M33_14 (Kuoyi): rear nacelle strut pair keeps only its front (near-vertical) leg; fin LE knee (7.35, 1.80) -> (7.40, 1.80) (slot 531 fwd -44 -> -45). Painter diff 677 px.
+- M33_15 (Kuoyi screenshot: cockpit deck grey): the copied F51 deck block's background index 59 (shows grey in game) is
+  painted RED, so the deck reads as red side walls with the seat / pilot / instrument pictures in the middle.
+  Static-at-rest rule now applied as the LAST pipeline step (all 5 control surfaces: ailerons, elevators, rudder):
+  `node ../stable_part/survey_json.cjs M33.SH T.json && python3 ../stable_part/stable_part.py M33.SH M33_sp.SH T.json`
+  then `node ../stable_part/verify.cjs M33.SH M33_sp.SH x 2be8,3669,370f,3da5,43bf` (ailerons deflected: 1.4 units
+  off because the swept rest heading is rounded; static in every rest state). Painter diff 677 px.
