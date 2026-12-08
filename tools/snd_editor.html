@@ -58,6 +58,7 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
   <h1>Sound Editor</h1>
   <label class="btn" title="Open an FA sound (.11K .5K .8K) or any audio file (MP3, WAV, OGG, M4A…)">📂 Open<input type="file" id="fileIn" accept="audio/*,.11k,.5k,.8k,.mp3,.wav,.ogg,.m4a,.flac,.aac" hidden></label>
   <label class="btn" title="Insert another audio file at the cursor">➕ Insert file<input type="file" id="insIn" accept="audio/*,.11k,.5k,.8k,.mp3,.wav,.ogg,.m4a,.flac,.aac" hidden></label>
+  <select id="factSel" title="Open a factory sound from the repo folder factory_sound/ (unpacked from the factory LIBs)"><option value="">🏭 Factory sound…</option></select>
   <span class="sep"></span>
   <select id="fmt" title="FA sound format to save">
     <option value="11K">.11K (11025 Hz)</option>
@@ -140,7 +141,7 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
           <tr><td><code>.8K</code></td><td>0xBA</td><td>8010 Hz</td></tr>
           <tr><td><code>.5K</code></td><td>0x80</td><td>5512 Hz</td></tr></table>
         <p>(Rate = 11025 × value / 256, worked out from FA.EXE at 0x4336E1 and 0x435A1D. Any other extension is not played.) File size in bytes = number of samples, so 1 second of .11K is 11,025 bytes.</p>
-        <p>Name prefixes used by the factory files: <code>&amp;</code> sound effects (<code>&amp;AFTBURN.11K</code>, <code>&amp;RWRLOCK.5K</code>), <code>^</code> voices and radio calls (<code>^EJECT.5K</code>), <code>AIR###.11K</code> music. Names must be 8.3 and upper case. To put a new or replaced sound in the game, add it to a LIB with <code>tools/falib.py</code> (folder <code>11K/</code>, <code>5K/</code> or <code>8K/</code>).</p>
+        <p>Name prefixes used by the factory files: <code>&amp;</code> sound effects (<code>&amp;AFTBURN.11K</code>, <code>&amp;RWRLOCK.5K</code>), <code>^</code> voices and radio calls (<code>^EJECT.5K</code>), <code>AIR###.11K</code> music. All 1,082 factory sound and music files are unpacked in the repo folder <code>factory_sound/</code>: open any of them with <b>🏭 Factory sound…</b>. Names must be 8.3 and upper case. To put a new or replaced sound in the game, add it to a LIB with <code>tools/falib.py</code> (folder <code>11K/</code>, <code>5K/</code> or <code>8K/</code>).</p>
         <p><b>WAV inside a sound file:</b> 15 factory <code>.5K</code> files in FA_2.LIB (<code>&amp;EXPL3</code>, <code>&amp;GUNLOOP</code>, <code>&amp;WATHIT1</code>, <code>^TOWEST</code> …) are complete RIFF WAV files (8-bit mono). FA.EXE has no WAV reader, so the game plays the 44+ header bytes as a tiny click and still uses the extension's rate; the rate in the header (5510, 11025 …) is ignored. The editor reads these files, shows their <code>smpl</code> loop points, and with "Keep the WAV header" writes the same container back (unchanged files stay byte-identical). Untick it to save plain headerless data.</p>
         <p>Converting from MP3: the sound is mixed to mono, resampled with a low-pass filter (so no aliasing), and rounded to 8 bits. Parts you have not changed in an FA file you opened stay byte-identical when saved in the same format.</p>
       </div>
@@ -151,7 +152,7 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
           <tr><td><code>.8K</code></td><td>0xBA</td><td>8010 Hz</td></tr>
           <tr><td><code>.5K</code></td><td>0x80</td><td>5512 Hz</td></tr></table>
         <p>（取樣率 = 11025 × 數值 / 256，由 FA.EXE 0x4336E1 與 0x435A1D 解出。其他副檔名不會播放。）檔案大小（位元組）= 取樣數，所以 1 秒的 .11K 是 11,025 位元組。</p>
-        <p>原廠檔名的前綴：<code>&amp;</code> 音效（<code>&amp;AFTBURN.11K</code>、<code>&amp;RWRLOCK.5K</code>），<code>^</code> 語音與無線電（<code>^EJECT.5K</code>），<code>AIR###.11K</code> 音樂。檔名必須是 8.3 大寫。要放進遊戲，用 <code>tools/falib.py</code> 打包進 LIB（放在 <code>11K/</code>、<code>5K/</code> 或 <code>8K/</code> 資料夾）。</p>
+        <p>原廠檔名的前綴：<code>&amp;</code> 音效（<code>&amp;AFTBURN.11K</code>、<code>&amp;RWRLOCK.5K</code>），<code>^</code> 語音與無線電（<code>^EJECT.5K</code>），<code>AIR###.11K</code> 音樂。全部 1,082 個原廠聲音與音樂檔已解到 repo 的 <code>factory_sound/</code> 資料夾，可用 <b>🏭 原廠聲音…</b> 直接開啟。檔名必須是 8.3 大寫。要放進遊戲，用 <code>tools/falib.py</code> 打包進 LIB（放在 <code>11K/</code>、<code>5K/</code> 或 <code>8K/</code> 資料夾）。</p>
         <p><b>聲音檔裡的 WAV：</b>FA_2.LIB 中有 15 個原廠 <code>.5K</code>（<code>&amp;EXPL3</code>、<code>&amp;GUNLOOP</code>、<code>&amp;WATHIT1</code>、<code>^TOWEST</code> …）是完整的 RIFF WAV（8 位元單聲道）。FA.EXE 沒有 WAV 解析，所以遊戲會把 44 位元組以上的檔頭當成聲音播出（極短的喀聲），取樣率仍由副檔名決定；檔頭裡的取樣率（5510、11025 …）被忽略。編輯器可讀取這些檔案、顯示 <code>smpl</code> 循環點，勾選「保留 WAV 檔頭」會寫回相同的容器（未修改的檔案逐位元組相同）。取消勾選則存成沒有檔頭的純資料。</p>
         <p>從 MP3 轉換時：先混成單聲道，再用低通濾波重新取樣（避免疊頻），最後轉成 8 位元。開啟的 FA 檔中沒有修改的部分，用相同格式儲存時會保持逐位元組相同。</p>
       </div>
@@ -632,6 +633,35 @@ addEventListener("keydown", e => {
 addEventListener("resize", () => { clampView(); drawAll(); });
 addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
+// ---------------------------------------------------------------- factory sounds (repo factory_sound/)
+const FACT_RAW = "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/factory_sound/";
+(async () => {
+  try {
+    const r = await fetch(FACT_RAW + "files.txt"); if (!r.ok) throw 0;
+    const rows = (await r.text()).split("\n").filter(l => l && l[0] !== "#").map(l => l.split("\t"))
+      .filter(c => /\.(11K|8K|5K)$/i.test(c[0]));
+    const groups = { sounds: [], music_digital: [] };
+    for (const c of rows) { const [dir, fn] = c[0].split("/"); if (groups[dir]) groups[dir].push([c[0], fn, c[4]]); }
+    const lab = () => ({ sounds: L("Sounds (FA_2.LIB)", "音效與語音（FA_2.LIB）"), music_digital: L("Digital music (FA_4B/4D.LIB)", "數位音樂（FA_4B/4D.LIB）") });
+    const og = [], relabel = () => { const t = lab(); for (const [g, k] of og) g.label = `${t[k]} (${groups[k].length})`; };
+    FAI18N.onChange(relabel);
+    for (const k in groups) {
+      const g = document.createElement("optgroup"); og.push([g, k]);
+      for (const [path, fn, sec] of groups[k]) { const o = document.createElement("option"); o.value = path; o.textContent = `${fn}  ${sec}s`; g.append(o); }
+      $("factSel").append(g);
+    }
+    relabel();
+  } catch (e) { $("factSel").disabled = true; }
+})();
+$("factSel").onchange = async e => {
+  const path = e.target.value; e.target.value = ""; if (!path) return;
+  msg(L("Downloading ", "下載中 ") + path + "…");
+  try {
+    const r = await fetch(FACT_RAW + path.split("/").map(encodeURIComponent).join("/")); if (!r.ok) throw new Error(r.status);
+    await openFile(new File([await r.arrayBuffer()], path.split("/").pop()));
+  } catch (err) { msg(L("Could not download ", "無法下載 ") + path, true); }
+};
+
 // ---------------------------------------------------------------- i18n
 FAI18N.register({
   "FAshion home": "FAshion 首頁", "Sound Editor": "聲音編輯器",
@@ -664,6 +694,8 @@ FAI18N.register({
   "Make the selection the loop": "把選取範圍設為循環", "Select the loop": "選取循環範圍", "Remove the loop points": "移除循環點",
   "Keep the WAV header (RIFF) like the original file": "保留 WAV 檔頭（RIFF），和原檔相同",
   "Dither when converting to 8-bit": "轉成 8 位元時加入抖動（dither）", "FA sound file format": "FA 聲音檔格式",
+  "🏭 Factory sound…": "🏭 原廠聲音…",
+  "Open a factory sound from the repo folder factory_sound/ (unpacked from the factory LIBs)": "從 repo 的 factory_sound/ 資料夾開啟原廠聲音（從原廠 LIB 解出）",
 });
 $("langSlot").append(FAI18N.picker()); FAI18N.apply();
 FAI18N.onChange(refresh);
