@@ -102,3 +102,22 @@ Delivered and approved:
 ## 7. Still to do
 - Photo route art looks like ink-wash painting; solved by the ChatGPT route (section 6).
 - F15E and others: ChatGPT route (section 6).
+
+## 8. Delivery checklist (Kuoyi, 2026-12-08, after F15C v13-v15)
+Kuoyi approved F15C v15 only after three rounds of fixes. Check every item below before any HUD goes to
+his PC. Zoom in on the finished `~xxxS.PIC` (as PNG), not the GPT input.
+1. **Background fully removed (去背去乾淨).** Magenta keying is not enough. The HUD glass in GPT images is
+   often a low-saturation lavender haze that passes `sat > 35`. `hud_gpt.py` also drops
+   `b - max(r,g) > 22` inside the glass box. Zoom on the strip just above the HUD base/glareshield. No
+   misty pixels may remain there (v14 had them).
+2. **Cockpit edge vanishing lines (座艙邊緣消失線).** Both side edges run straight down and outward along
+   the cockpit-edge line to the canopy ring (`hud_edge_fill.py`). The lower edge only goes DOWN outward.
+   - **No odd spikes (不要有奇怪的突起):** nothing sticks up above the line. v13 had a spike on the right.
+   - **No gaps:** both bottom corners must be closed. v13 had two missing patches.
+3. **Wrong inner ring:** if GPT draws a second canopy ring, remove it with the ellipse fits (section 6 step 4).
+4. **Mirrors:** the centre mirror sits over the HUD centre (x = 1100). The side mirrors are symmetric about it.
+5. **Arch top not cut:** raise `ay` and `ch` together until it fits.
+6. **Posts:** the inner gap is 261 art px. There is not too much empty space under the HUD text.
+7. **Palette:** art uses idx 0-38 (39 = mirror glass). 40-63 are untouched MFD colours. The `_P` frame is regenerated for this plane.
+8. **Names:** everything is DOS 8.3, including `~xxx_LS` etc. (base name <= 4-5 chars).
+9. Re-run the pipeline from the repo inputs and check it reproduces the delivered files byte-identically before committing.
