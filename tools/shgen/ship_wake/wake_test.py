@@ -134,7 +134,7 @@ if __name__ == '__main__':
         im = Image.fromarray(img); dr = ImageDraw.Draw(im); dr.rectangle((0, 0, 260, 26), fill=(0, 0, 0)); dr.text((8, 7), label, fill=(255, 255, 255))
         return im
     eye, tgt = (-420, -1150, 520), (0, -330, -41)
-    ims = [render(k, eye, tgt, f'ARLE_1 in-file wake, {k} kt') for k in (0, 10, 20, 30)]
+    ims = [render(k, eye, tgt, f'ARLE_2 wake, {k} kt') for k in (0, 10, 20, 30)]
     ims.append(render(30, (0, -560, 2400), (0, -561, -41), '30 kt top view'))
     ims.append(render(6, (-220, -620, 160), (0, -260, -41), '6 kt stern close'))
     g = Image.new('RGB', (760 * 2, 480 * 3))

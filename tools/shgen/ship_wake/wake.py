@@ -86,9 +86,17 @@ def foam_tile(density, turq, w, h, seed, soft, streak=True):
 
 
 def tail(t, seed):
-    r = np.random.default_rng(seed); h = t.shape[0]
-    ramp = np.linspace(1, 0, h)[:, None]
-    t = t.copy(); t[~(r.random(t.shape) < ramp ** 1.3)] = FFH
+    """尾端淡出：結尾線沿 u 不規則、兩邊先收（中間拖得較長），再以成團的雜點慢慢融入海裡。"""
+    r = np.random.default_rng(seed); h, w = t.shape
+    u = np.abs(np.linspace(-1, 1, w))
+    wav = np.interp(np.arange(w), np.linspace(0, w - 1, 6), r.random(6))
+    wav2 = np.interp(np.arange(w), np.linspace(0, w - 1, 15), r.random(15))
+    end = 0.92 - 0.45 * u ** 2 - 0.18 * wav - 0.1 * wav2          # 每一欄淡完的位置（0..1 沿尾跡）
+    v = np.linspace(0, 1, h)[:, None]
+    clump = np.kron(r.random((h // 4 + 1, w // 4 + 1)), np.ones((4, 4)))[:h, :w]
+    k = np.clip((end[None, :] - v) / 0.55, 0, 1) ** 1.4
+    keep = (0.6 * r.random((h, w)) + 0.4 * clump) < k
+    t = t.copy(); t[~keep] = FFH
     return t
 
 
