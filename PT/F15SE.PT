@@ -1061,7 +1061,7 @@
 :engineOffSound
 	string "&powerdn.5k"
 :hudName
-	string "gripen.HUD"
+	string "F15SE.HUD"
 :ctName
 	string "f.BI"
 :defaultTypeName0

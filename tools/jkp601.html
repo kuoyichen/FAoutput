@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JKP 601: the JKP library for FA</title>
-<meta name="description" content="FAshion release #27: JKP 601, the next build of the JKP library for Fighters Anthology. 104 new and 56 updated, 5 removed files: F-22, F-35A/B/C, F6F Hellcat with its own HUD, Su-30MKM, Macchi M.33, Curtiss R3C-3, five new ships with speed-scaled wakes and more, in nine LIBs.">
+<meta name="description" content="FAshion release #27: JKP 601, the next build of the JKP library for Fighters Anthology. 146 new and 58 updated, 5 removed files: F-22, F-35A/B/C, F6F Hellcat with its own HUD, Su-30MKM, Macchi M.33, Curtiss R3C-3, five new ships with speed-scaled wakes and more, in nine LIBs.">
 <style>
 :root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
 *{box-sizing:border-box}
@@ -75,19 +75,19 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <div class="kicker">Release #27 · Dec 8, 2026</div>
   <h1 data-lang="en">JKP <b>601</b>: everything since JKP 600</h1>
   <h1 data-lang="zh">JKP <b>601</b>：JKP 600 之後的全部新東西</h1>
-  <p class="lead" data-lang="en">The next build of the <a href="jkp_lib.html">JKP library</a>. It brings in every aircraft and ship finished since JKP 600: the production F-22, all three F-35s, the F6F Hellcat with its own cockpit HUD, the Su-30MKM, the Su-57, the SR-71, the KC-10, the Space Shuttle, the Macchi M.33 flying boat, the Curtiss R3C-3 racing seaplane and five new carriers and warships (every ship now leaves a wake that grows with its speed), plus the latest F-14 and F/A-18 families. Nine LIBs now: the new <code>JKP601_H.LIB</code> holds the large cockpit HUD art of 26 aircraft for high resolutions (needs the FAex launcher with <code>largerHUDpic</code>; leave it out at plain 800x600).</p>
-  <p class="lead" data-lang="zh"><a href="jkp_lib.html">JKP 資料庫</a>的下一版。JKP 600 之後完成的飛機和船艦全部收進來了：量產型 F-22、三種 F-35、有自己座艙 HUD 的 F6F 地獄貓、Su-30MKM、Su-57、SR-71、KC-10、太空梭、Macchi M.33 飛行艇、Curtiss R3C-3 競速水上飛機，以及五艘新的航艦和軍艦（每艘船現在都會拖出隨航速變長的航跡），再加上最新的 F-14 和 F/A-18 家族。現在共 9 個 LIB：新的 <code>JKP601_H.LIB</code> 放 26 架飛機的高解析度大座艙 HUD 圖（需要 FAex 啟動器並開啟 <code>largerHUDpic</code>；只用 800x600 的話不要放這個 LIB）。</p>
+  <p class="lead" data-lang="en">The next build of the <a href="jkp_lib.html">JKP library</a>. It brings in every aircraft and ship finished since JKP 600: the production F-22, all three F-35s, the F6F Hellcat with its own cockpit HUD, the Su-30MKM, the Su-57, the SR-71, the KC-10, the Space Shuttle, the Macchi M.33 flying boat, the Curtiss R3C-3 racing seaplane and five new carriers and warships (every ship now leaves a wake that grows with its speed), plus the latest F-14 and F/A-18 families. Nine LIBs now: the new <code>JKP601_H.LIB</code> holds the large cockpit HUD art of 29 aircraft for high resolutions (needs the FAex launcher with <code>largerHUDpic</code>; leave it out at plain 800x600).</p>
+  <p class="lead" data-lang="zh"><a href="jkp_lib.html">JKP 資料庫</a>的下一版。JKP 600 之後完成的飛機和船艦全部收進來了：量產型 F-22、三種 F-35、有自己座艙 HUD 的 F6F 地獄貓、Su-30MKM、Su-57、SR-71、KC-10、太空梭、Macchi M.33 飛行艇、Curtiss R3C-3 競速水上飛機，以及五艘新的航艦和軍艦（每艘船現在都會拖出隨航速變長的航跡），再加上最新的 F-14 和 F/A-18 家族。現在共 9 個 LIB：新的 <code>JKP601_H.LIB</code> 放 29 架飛機的高解析度大座艙 HUD 圖（需要 FAex 啟動器並開啟 <code>largerHUDpic</code>；只用 800x600 的話不要放這個 LIB）。</p>
   <div class="dl">
-    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v002.zip" download>⬇ <span data-lang="en">Download JKP601.v002.zip</span><span data-lang="zh">下載 JKP601.v002.zip</span></a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v003.zip" download>⬇ <span data-lang="en">Download JKP601.v003.zip</span><span data-lang="zh">下載 JKP601.v003.zip</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
     <a class="btn ghost" href="#shapes"><span data-lang="en">See the shapes</span><span data-lang="zh">看模型</span></a>
     <a class="btn ghost" href="#hud"><span data-lang="en">See the HUDs</span><span data-lang="zh">看 HUD</span></a>
-    <span class="muted" style="font-size:13px">ZIP 21.4 MB · 9 LIB · 1,620 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · build v002 · CRC32 C76F0D87 · 2026-12-08</span>
+    <span class="muted" style="font-size:13px">ZIP 22.4 MB · 9 LIB · 1,662 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · build v003 · CRC32 3BB7829A · 2026-12-09</span>
   </div>
 
   <div class="grid3">
-    <div><b>+104</b><span data-lang="en">new files</span><span data-lang="zh">個新檔</span></div>
-    <div><b>56</b><span data-lang="en">updated files</span><span data-lang="zh">個更新的檔</span></div>
+    <div><b>+146</b><span data-lang="en">new files</span><span data-lang="zh">個新檔</span></div>
+    <div><b>58</b><span data-lang="en">updated files</span><span data-lang="zh">個更新的檔</span></div>
     <div><b>9</b><span data-lang="en">LIBs (new: JKP601_H for HUD)</span><span data-lang="zh">個 LIB（新增 JKP601_H 放 HUD）</span></div>
   </div>
 
@@ -97,7 +97,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <h3>New aircraft</h3>
   <ul class="chg">
     <li><b>F-22A Raptor</b> production shape (<code>F22.SH</code>, <a href="f22.html">release #19</a>) with moving stabilators and ailerons.</li>
-    <li><b>F-35A</b>, <b>F-35B</b> STOVL with swivel nozzle and lift fan, <b>F-35C</b> with tailhook and wing fold.</li>
+    <li><b>F-35A</b>, <b>F-35B</b> STOVL with swivel nozzle and lift fan, <b>F-35C</b> with tailhook and wing fold. All three share a new cockpit (<code>F35A.HUD</code>, build v003): the F-35 has no HUD, so the symbology floats where a HUD would be.</li>
+    <li>New cockpits for the <b>F-15C</b> (<code>F15C.HUD</code>, used by <code>F15.PT</code>) and the <b>F-15SE Silent Eagle</b> (<code>F15SE.HUD</code>), each with its own mirrors and MFD frame (build v003).</li>
     <li><b>F/A-18E “Maverick”</b> livery (<code>F18M</code>).</li>
     <li><b>F6F-5 Hellcat</b>, the first WWII fighter in JKP, with its own cockpit HUD (<code>F6F.HUD</code> + <code>~F6FS.PIC</code> in the new <code>JKP601_H.LIB</code>).</li>
     <li><b>KC-10 Extender</b> tanker with air refueling, <b>SR-71 Blackbird</b>, <b>Space Shuttle</b>.</li>
@@ -126,7 +127,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <h3>新飛機</h3>
   <ul class="chg">
     <li>量產型 <b>F-22A 猛禽</b>（<code>F22.SH</code>，<a href="f22.html">發布 #19</a>），水平尾翼和副翼會動。</li>
-    <li><b>F-35A</b>、可短場起降的 <b>F-35B</b>（轉向噴嘴和升力風扇）、有尾鉤和摺翼的 <b>F-35C</b>。</li>
+    <li><b>F-35A</b>、可短場起降的 <b>F-35B</b>（轉向噴嘴和升力風扇）、有尾鉤和摺翼的 <b>F-35C</b>。三型共用新的座艙（<code>F35A.HUD</code>，build v003）：F-35 沒有 HUD，所以 HUD 文字直接浮在原本 HUD 的位置。</li>
+    <li><b>F-15C</b>（<code>F15C.HUD</code>，<code>F15.PT</code> 使用）和 <b>F-15SE Silent Eagle</b>（<code>F15SE.HUD</code>）的新座艙，各有自己的後照鏡和多功能顯示器外框（build v003）。</li>
     <li><b>F/A-18E「獨行俠」</b>塗裝（<code>F18M</code>）。</li>
     <li><b>F6F-5 地獄貓</b>，JKP 的第一架二戰戰鬥機，有自己的座艙 HUD（<code>F6F.HUD</code> + <code>~F6FS.PIC</code>，放在新的 <code>JKP601_H.LIB</code>）。</li>
     <li>可空中加油的 <b>KC-10</b> 加油機、<b>SR-71 黑鳥</b>、<b>太空梭</b>。</li>
@@ -152,7 +154,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <ul class="chg"><li><code>NOSE18.PIC</code> 機鼻圖案（骷髏與交叉飛彈）去掉灰底、<code>AA10C.JT</code>。</li></ul>
   </div>
 
-  <details><summary><span data-lang="en">All 104 new files</span><span data-lang="zh">全部 104 個新檔</span></summary>
+  <details><summary><span data-lang="en">All 146 new files</span><span data-lang="zh">全部 146 個新檔</span></summary>
   <div class="card scroll" style="padding:0 6px"><table><thead><tr><th>LIB</th><th data-lang="en">File</th><th data-lang="zh">檔名</th><th data-lang="en">Name in the game</th><th data-lang="zh">遊戲裡的名稱</th></tr></thead><tbody>
 <tr><td class="n">JKP601_A</td><td><code>F18F2.PT</code></td><td>F/A-18F</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F18M.PT</code></td><td></td></tr>
@@ -224,8 +226,11 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_E</td><td><code>_SU35B.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_SU57A.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_WAKE.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>F15C.HUD</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>F15SE.HUD</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>F18.HUD</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>F29.HUD</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>F35A.HUD</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>F6F.HUD</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~A7S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~AC130S.PIC</code></td><td></td></tr>
@@ -236,6 +241,32 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_H</td><td><code>~F104S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F117S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F14S.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15C.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15CH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15CS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15C_C.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15C_CH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15C_CS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15C_L.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15C_LH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15C_LS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15C_P.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15C_R.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15C_RH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15C_RS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15S.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15SH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15SS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15S_C.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15S_CH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15S_CS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15S_L.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15S_LH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15S_LS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15S_P.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15S_R.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15S_RH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F15S_RS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F16S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F18S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F18_LS.PIC</code></td><td></td></tr>
@@ -245,6 +276,19 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_H</td><td><code>~F29_LS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F29_RS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F31S.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35A.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35AH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35AS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35A_C.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35A_CH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35A_CS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35A_L.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35A_LH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35A_LS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35A_P.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35A_R.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35A_RH.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F35A_RS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F4S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F6FS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F8S.PIC</code></td><td></td></tr>
@@ -259,10 +303,12 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_H</td><td><code>~SU35S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~Y141S.PIC</code></td><td></td></tr>
   </tbody></table></div></details>
-  <details><summary><span data-lang="en">All 56 updated files</span><span data-lang="zh">全部 56 個更新的檔</span></summary>
+  <details><summary><span data-lang="en">All 58 updated files</span><span data-lang="zh">全部 58 個更新的檔</span></summary>
   <div class="card scroll" style="padding:0 6px"><table><thead><tr><th>LIB</th><th data-lang="en">File</th><th data-lang="zh">檔名</th><th data-lang="en">Name in the game</th><th data-lang="zh">遊戲裡的名稱</th></tr></thead><tbody>
 <tr><td class="n">JKP601_A</td><td><code>F14.PT</code></td><td>F-14A</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F14D.PT</code></td><td>F-14D</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F15.PT</code></td><td>F-15C</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>F15SE.PT</code></td><td>F-15SE</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F18.PT</code></td><td>F/A-18D</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F18A.PT</code></td><td>F/A-18A</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F18C.PT</code></td><td>F/A-18C</td></tr>
@@ -324,12 +370,12 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <ol class="steps" data-lang="en">
     <li>Keep the original LIBs in your FA folder: <code>FA_1.LIB</code>, <code>FA_2.LIB</code>, <code>FA_4B.LIB</code>, <code>FA_4D.LIB</code> (and <code>_HUD.LIB</code> if you have it).</li>
     <li>Remove the <code>JKP600_*.LIB</code> files and any older JKPFA LIB (<code>FA_JKPFA54_*.LIB</code>, <code>_MAP.LIB</code>, <code>_MUSIC.LIB</code>). Two versions must never be loaded together.</li>
-    <li>Unzip <code>JKP601.v002.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
+    <li>Unzip <code>JKP601.v003.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
   </ol>
   <ol class="steps" data-lang="zh">
     <li>FA 目錄裡保留原版 LIB：<code>FA_1.LIB</code>、<code>FA_2.LIB</code>、<code>FA_4B.LIB</code>、<code>FA_4D.LIB</code>（有 <code>_HUD.LIB</code> 的話也留著）。</li>
     <li>移走 <code>JKP600_*.LIB</code> 和任何舊版 JKPFA 的 LIB（<code>FA_JKPFA54_*.LIB</code>、<code>_MAP.LIB</code>、<code>_MUSIC.LIB</code>）。兩個版本絕對不能同時載入。</li>
-    <li>解壓 <code>JKP601.v002.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
+    <li>解壓 <code>JKP601.v003.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
   </ol>
   <p class="muted" style="font-size:13px" data-lang="en">Built with <a href="https://github.com/kuoyichen/FAoutput/blob/main/tools/falib.py">falib</a> from <a href="https://github.com/kuoyichen/FAoutput/blob/main/LIB/JKP601.txt">LIB/JKP601.txt</a>; every LIB passes <code>falib verify</code> (no read overrun, only PKWare-legal matches, contents match the sources). 9 JKP LIBs + 4 factory LIBs + <code>_HUD.LIB</code> = 14, under FA.EXE's limit of 20.</p>
   <p class="muted" style="font-size:13px" data-lang="zh">用 <a href="https://github.com/kuoyichen/FAoutput/blob/main/tools/falib.py">falib</a> 依 <a href="https://github.com/kuoyichen/FAoutput/blob/main/LIB/JKP601.txt">LIB/JKP601.txt</a> 編譯；每個 LIB 都通過 <code>falib verify</code>（沒有讀取越界、只用 PKWare 合法的比對、內容和來源一致）。9 個 JKP LIB + 4 個原版 LIB + <code>_HUD.LIB</code> = 14 個，在 FA.EXE 的 20 個上限之內。</p>
@@ -346,8 +392,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <iframe class="gal h2" src="sh_gallery.html?only=ARLE,ELIZ,INVINC,KAGA,ESSEX,KUZN,TICON&amp;embed=1" title="New and updated ships in JKP 601" loading="lazy"></iframe>
   <h2 id="hud" data-lang="en">The cockpit HUDs in JKP601_H</h2>
   <h2 data-lang="zh">JKP601_H 裡的座艙 HUD</h2>
-  <p data-lang="en">The large cockpit art hawke repainted for high resolutions: the original view widened to 2201×913 with the instrument panels painted in around it (shown here cropped and scaled down; the sky is transparent in the game). <code>~F6FS.PIC</code> and <code>F6F.HUD</code> are the Hellcat's own new cockpit; <code>F29.HUD</code> + <code>~F29_RS.PIC</code> fix the factory F-29's wrong right mirror. The rear-view mirrors of the F/A-18, F-29 and Rafale were cut off at the old 800×600 bottom edge; they are now drawn full length, and new mirror masks (<code>~F18_LS/RS</code>, <code>~F29_LS/RS</code>, <code>~RAF_LS/RS</code>, with <code>F18.HUD</code> and <code>F29.HUD</code>) make the whole glass show the view behind you (build v002). Open any HUD with its mirrors in the <a href="hud_editor.html">HUD Editor</a>.</p>
-  <p data-lang="zh">hawke 為高解析度重新繪製的大座艙圖：原本的畫面擴大到 2201×913，周圍補畫儀表板（這裡是裁切縮小後的樣子，天空在遊戲裡是透明的）。<code>~F6FS.PIC</code> 和 <code>F6F.HUD</code> 是地獄貓新做的座艙；<code>F29.HUD</code> + <code>~F29_RS.PIC</code> 修正原版 F-29 右後照鏡的錯誤。F/A-18、F-29 和 Rafale 的後照鏡原本在舊的 800×600 底邊被切掉，現在補成完整長度，並配上新的後照鏡遮罩（<code>~F18_LS/RS</code>、<code>~F29_LS/RS</code>、<code>~RAF_LS/RS</code>，以及 <code>F18.HUD</code>、<code>F29.HUD</code>），整面鏡子都會映出後方景物（build v002）。想連同後照鏡一起看，可以用 <a href="hud_editor.html">HUD 編輯器</a>打開。</p>
+  <p data-lang="en">The large cockpit art hawke repainted for high resolutions: the original view widened to 2201×913 with the instrument panels painted in around it (shown here cropped and scaled down; the sky is transparent in the game). <code>~F6FS.PIC</code> and <code>F6F.HUD</code> are the Hellcat's own new cockpit; <code>F29.HUD</code> + <code>~F29_RS.PIC</code> fix the factory F-29's wrong right mirror. The rear-view mirrors of the F/A-18, F-29 and Rafale were cut off at the old 800×600 bottom edge; they are now drawn full length, and new mirror masks (<code>~F18_LS/RS</code>, <code>~F29_LS/RS</code>, <code>~RAF_LS/RS</code>, with <code>F18.HUD</code> and <code>F29.HUD</code>) make the whole glass show the view behind you (build v002). Build v003 adds three new cockpits painted from scratch: <code>F15C.HUD</code> (F-15C), <code>F15SE.HUD</code> (F-15SE) and <code>F35A.HUD</code> (F-35A/B/C). Open any HUD with its mirrors in the <a href="hud_editor.html">HUD Editor</a>.</p>
+  <p data-lang="zh">hawke 為高解析度重新繪製的大座艙圖：原本的畫面擴大到 2201×913，周圍補畫儀表板（這裡是裁切縮小後的樣子，天空在遊戲裡是透明的）。<code>~F6FS.PIC</code> 和 <code>F6F.HUD</code> 是地獄貓新做的座艙；<code>F29.HUD</code> + <code>~F29_RS.PIC</code> 修正原版 F-29 右後照鏡的錯誤。F/A-18、F-29 和 Rafale 的後照鏡原本在舊的 800×600 底邊被切掉，現在補成完整長度，並配上新的後照鏡遮罩（<code>~F18_LS/RS</code>、<code>~F29_LS/RS</code>、<code>~RAF_LS/RS</code>，以及 <code>F18.HUD</code>、<code>F29.HUD</code>），整面鏡子都會映出後方景物（build v002）。build v003 新增三個全新繪製的座艙：<code>F15C.HUD</code>（F-15C）、<code>F15SE.HUD</code>（F-15SE）和 <code>F35A.HUD</code>（F-35A/B/C）。想連同後照鏡一起看，可以用 <a href="hud_editor.html">HUD 編輯器</a>打開。</p>
   <div class="hudgrid">
     <figure><a href="jkp601_hud/A7S.webp" target="_blank"><img src="jkp601_hud/A7S.webp" alt="~A7S.PIC" loading="lazy"></a><figcaption><code>~A7S.PIC</code> · A-7</figcaption></figure>
     <figure><a href="jkp601_hud/AC130S.webp" target="_blank"><img src="jkp601_hud/AC130S.webp" alt="~AC130S.PIC" loading="lazy"></a><figcaption><code>~AC130S.PIC</code> · AC-130</figcaption></figure>
@@ -358,11 +404,14 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
     <figure><a href="jkp601_hud/F104S.webp" target="_blank"><img src="jkp601_hud/F104S.webp" alt="~F104S.PIC" loading="lazy"></a><figcaption><code>~F104S.PIC</code> · F-104</figcaption></figure>
     <figure><a href="jkp601_hud/F117S.webp" target="_blank"><img src="jkp601_hud/F117S.webp" alt="~F117S.PIC" loading="lazy"></a><figcaption><code>~F117S.PIC</code> · F-117</figcaption></figure>
     <figure><a href="jkp601_hud/F14S.webp" target="_blank"><img src="jkp601_hud/F14S.webp" alt="~F14S.PIC" loading="lazy"></a><figcaption><code>~F14S.PIC</code> · F-14</figcaption></figure>
+    <figure><a href="jkp601_hud/F15CS.webp" target="_blank"><img src="jkp601_hud/F15CS.webp" alt="~F15CS.PIC" loading="lazy"></a><figcaption><code>~F15CS.PIC</code> · F-15C (new)</figcaption></figure>
+    <figure><a href="jkp601_hud/F15SS.webp" target="_blank"><img src="jkp601_hud/F15SS.webp" alt="~F15SS.PIC" loading="lazy"></a><figcaption><code>~F15SS.PIC</code> · F-15SE (new)</figcaption></figure>
     <figure><a href="jkp601_hud/F16S.webp" target="_blank"><img src="jkp601_hud/F16S.webp" alt="~F16S.PIC" loading="lazy"></a><figcaption><code>~F16S.PIC</code> · F-16</figcaption></figure>
     <figure><a href="jkp601_hud/F18S.webp" target="_blank"><img src="jkp601_hud/F18S.webp" alt="~F18S.PIC" loading="lazy"></a><figcaption><code>~F18S.PIC</code> · F/A-18</figcaption></figure>
     <figure><a href="jkp601_hud/F22S.webp" target="_blank"><img src="jkp601_hud/F22S.webp" alt="~F22S.PIC" loading="lazy"></a><figcaption><code>~F22S.PIC</code> · F-22</figcaption></figure>
     <figure><a href="jkp601_hud/F29S.webp" target="_blank"><img src="jkp601_hud/F29S.webp" alt="~F29S.PIC" loading="lazy"></a><figcaption><code>~F29S.PIC</code> · F-29</figcaption></figure>
     <figure><a href="jkp601_hud/F31S.webp" target="_blank"><img src="jkp601_hud/F31S.webp" alt="~F31S.PIC" loading="lazy"></a><figcaption><code>~F31S.PIC</code> · F-31</figcaption></figure>
+    <figure><a href="jkp601_hud/F35AS.webp" target="_blank"><img src="jkp601_hud/F35AS.webp" alt="~F35AS.PIC" loading="lazy"></a><figcaption><code>~F35AS.PIC</code> · F-35A/B/C (new)</figcaption></figure>
     <figure><a href="jkp601_hud/F4S.webp" target="_blank"><img src="jkp601_hud/F4S.webp" alt="~F4S.PIC" loading="lazy"></a><figcaption><code>~F4S.PIC</code> · F-4</figcaption></figure>
     <figure><a href="jkp601_hud/F6FS.webp" target="_blank"><img src="jkp601_hud/F6FS.webp" alt="~F6FS.PIC" loading="lazy"></a><figcaption><code>~F6FS.PIC</code> · F6F Hellcat (new)</figcaption></figure>
     <figure><a href="jkp601_hud/F8S.webp" target="_blank"><img src="jkp601_hud/F8S.webp" alt="~F8S.PIC" loading="lazy"></a><figcaption><code>~F8S.PIC</code> · F-8</figcaption></figure>
