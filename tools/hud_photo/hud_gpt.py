@@ -42,7 +42,7 @@ if cfg.get("inner_ring"):
 # HUD glass + symbology: keep only neutral grey frame parts, drop small leftovers
 x0g,x1g,y0g,y1g=cfg["glass"]
 sat=a.max(2)-a.min(2);rect=np.zeros_like(trans);rect[y0g:y1g,x0g:x1g+1]=True
-trans|=rect&(sat>35)
+trans|=rect&((sat>35)|(b-np.maximum(r,g)>22))   # saturated symbology + bluish/lavender glass tint
 keep=rect&~trans;kl,kn=ndimage.label(keep);ks=ndimage.sum(keep,kl,range(1,kn+1))
 trans|=np.isin(kl,[i+1 for i,v in enumerate(ks) if v<400])
 # mirrors: light grey-blue glass, 3 biggest blobs, ordered L C R
