@@ -61,8 +61,8 @@ Converters (Kuoyi's, Python + Pillow):
   (`~f29_l/c/r`, `_lh/ch/rh`, `_ls/cs/rs`) there are 9 (x, y) pairs from `0x3B1`, one per piece:
   `(-242,21) (-70,-93) (189,19) | (-578,51) (-163,-223) (457,47) | (-738,72) (-208,-278) (595,-28)`.
   The fixed value is the y of `~f29_rs` (the S set), now 73, level with `~f29_ls` (72).
-  So these pairs are most likely the screen offsets of the L/C/R pieces for each of the three sets (plain, H, S).
-  This is the start of the `.HUD` field map; the rest is not decoded yet.
+  These pairs are the top-left offsets of the L/C/R panel PICs from the HUD centre for the low, H and S sets.
+  Confirmed by FA.EXE: these are the panel (x, y) positions, see section 6.
 
 ## 5. Where things live
 
@@ -72,8 +72,35 @@ Converters (Kuoyi's, Python + Pillow):
   `_HUD.LIB`. Only use it with FAex `largerHUDpic`; at plain 800x600 leave it out.
 - Factory originals: `Lib_factory/` (`INDEX.txt` lists every file and its LIB).
 
-## 6. Next: HUD Editor
+## 6. .HUD record field map (decoded from FA.EXE, 2026-12-08)
 
-Planned web page: open both factory-size and large HUD PICs (show/add the 300 px padding, magenta
-transparency, 64-colour palette per plane, save byte-compatible PIC), and edit `.HUD` files (piece
-names and positions first, from section 4).
+FA.EXE copies the first 690 bytes of the 699-byte CODE record to `0x521360` (`0x406193`) and reads
+fields by absolute address, so "offset" below = address - 0x521360 = CODE offset (file offset = +0x200).
+Full table with types: `tools/hud_core.js` (`FIELDS`); checked by `node tools/test_hud_core.cjs`
+(all 46 factory HUDs + repo HUDs round-trip byte-identical).
+
+- Three resolution sets: **low** = 320x200 (and other sizes), **H** = 640x480, **S** = 800x600 (`0x406300`).
+  FAex `hudPatch` NOPs the 800x600 checks so higher resolutions use the S set.
+- `0x01 / 0x0E / 0x1B` cockpit art PIC name (13 bytes) for low / H / S; `0x28 / 0x2C / 0x30` (x, y) anchor =
+  the art pixel put on the HUD centre (`0x407480`: blit at centre - anchor).
+- `0x38` HUD font base name (`"%s%d%d"` -> HUD00/01/11.FNT), `0x51` HUD symbol font, `0x297` winfont, `0x72` HUD colour index.
+- `0x62` HUD box (x, y, w, h from the HUD centre), `0x6A` second box, `0x231` low-altitude box shown when
+  `0x23E` > altitude value. These and the text positions `0x265` (GEAR/FLAP/BRAKE/HOOK lines, words at `0x245`
+  8 bytes each), `0x269 / 0x26D / 0x271` are in 320x200 units, shifted left 1 when the screen is wider than 320 /
+  taller than 240 (`0x47a5a0`). `0x241` message text (x, y) is not scaled.
+- `0x138` panel count (max 3); panel names `0x13C` (low), `0x163` (H), `0x18A` (S), 13 bytes each L/C/R;
+  panel (x, y) = top-left from HUD centre at `0x1B1` (low), `0x1BD` (H), `0x1C9` (S). Panels are side/top frame
+  pieces seen when the view pans.
+- `0x1E1..0x230` three instrument blocks (position x/y scaled + values; meaning guessed).
+- **Weapon mode** (`0x406e24..0x406f6c` -> `[0x521694]`: 1 NAV, 2 ILS, 3 CCIP, 4 LCOS, 5 ARM, 6 HAB; labels at
+  `0x4ec000..`): for a bomb-type store (JT flag `0x10`), **`0x239` != 0 -> CCIP**, else **`0x23A` != 0 -> HAB**
+  (level bombing, B-2/BMBROH), else plain ARM. Factory HUDs with `0x239` = 0: B2, BMBROH, F104, F14, MIG17,
+  MIG21, SEAHAR, SU33, YAK141. That is why F6F (built on MIG17.HUD) had no bomb CCIP; F6F_1.HUD sets it to 1.
+- `0x2A8..0x2B1` misc bytes/words (unknown); `0x2B2..0x2BA` constant, not copied by the game.
+
+## 7. HUD Editor
+
+`tools/hud_editor.html` (+ `tools/hud_core.js`): opens repo `HUD/` files, local `.HUD/.PIC/.LIB` files, or
+the factory LIBs from `Lib_factory/`; draws the cockpit art and panel PICs at their in-game places for
+320x200 / 640x480 / 800x600 / FAex 1280x1024 (largerHUDpic -300), plus HUD boxes, texts and instruments;
+everything can be dragged or typed; saves the .HUD with only the changed bytes.
