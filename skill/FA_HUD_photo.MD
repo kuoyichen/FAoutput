@@ -96,8 +96,16 @@ What hud_gpt.py does:
 
 Delivered and approved:
 - **F15C** (classic F-15C panel, inner ring removed): repo `HUD/F15C.HUD` + `HUD/~F15C*.PIC`. `PT/F15.PT` hud string is `F15C.HUD` (it was `av8.HUD`).
-- **F15EX** (glass cockpit, from the 2nd GPT image): `F15EX.HUD` + `~F15X*.PIC`. Base `F15X` keeps `~F15X_LS` within DOS 8.3.
-  These are on Kuoyi's PC in `C:\Temp\FAoutput\F15EX_HUD`. There is no F-15EX PT yet.
+- **F15SE** (glass cockpit, from the 2nd GPT image; first named F15EX, renamed because F15SE.PT on `f15e.SH` is the closest F-15EX in the game): repo `HUD/F15SE.HUD` + `HUD/~F15S*.PIC` (base `F15S` keeps `~F15S_LS` within DOS 8.3); `PT/F15SE.PT` hud `gripen.HUD` -> `F15SE.HUD`.
+- **F35A** (no-HUD mode above): repo `HUD/F35A.HUD` + `HUD/~F35A*.PIC`; `PT/F35A.PT`, `F35B.PT`, `F35C.PT` use it.
+
+**Aircraft without a HUD (F-35, 2026-12-09):** Kuoyi: the F-35 has no HUD, but FA still draws the
+symbology; let it float where the HUD would be. The GPT image has no posts, no glass and no mirrors, so
+give `hud_gpt.py` `"K"` (scale) and `"hud_x"` (image x of the HUD centre) instead of `"posts"`, and leave
+`"glass"` out. F35A: K 1.3 (canopy arch about the size of F15C's), HUD centre 124 canvas px above the
+glareshield top (same gap as F15C), ay 300 / ch 913. Mirrors were drawn into the image first (3 grey-blue
+plates on the middle line of the canopy ring at 0 / +-52 deg, dark frame) so the rear view still works.
+One HUD serves F35A/B/C.PT (`ptr hudName` + `:hudName "F35A.HUD"`; the PTs had `dword 0` there = no HUD file).
 
 ## 7. Still to do
 - Photo route art looks like ink-wash painting; solved by the ChatGPT route (section 6).

@@ -6,7 +6,9 @@
 #       "glass": [x0,x1,y0,y1],       box between the posts: drop glass tint + symbology
 #       "ay": 350, "ch": 963,         canvas anchor y and height (raise both if the arch top is cut)
 #       "inner_ring": true,           GPT drew a wrong second canopy ring: remove it
-#       "ring_c": [975,760]}          rough arch centre in the image (for the ring fit)
+#       "ring_c": [975,760],
+#       "name": "F15C"}               preview name
+#  no HUD (F-35): give "K" (scale) and "hud_x" (image x of HUD centre) instead of "posts", and no "glass"          rough arch centre in the image (for the ring fit)
 # writes idx.npy op.npy pal6.npy mirmasks.npy out/F15CS_preview.png  -> then hud_photo_pic.py etc.
 import os,sys,json,struct,cv2,numpy as np
 from scipy import ndimage
@@ -40,11 +42,12 @@ if cfg.get("inner_ring"):
   op_=~trans&em(E1,-4);l2,_=ndimage.label(op_);c=l2[int(H*0.75),int(sum(cfg["posts"])/2)]
   trans|=op_&(l2!=c)
 # HUD glass + symbology: keep only neutral grey frame parts, drop small leftovers
-x0g,x1g,y0g,y1g=cfg["glass"]
-sat=a.max(2)-a.min(2);rect=np.zeros_like(trans);rect[y0g:y1g,x0g:x1g+1]=True
-trans|=rect&((sat>35)|(b-np.maximum(r,g)>22))   # saturated symbology + bluish/lavender glass tint
-keep=rect&~trans;kl,kn=ndimage.label(keep);ks=ndimage.sum(keep,kl,range(1,kn+1))
-trans|=np.isin(kl,[i+1 for i,v in enumerate(ks) if v<400])
+if "glass" in cfg:      # no glass (F-35: no HUD, symbology floats) -> leave out "glass"
+  x0g,x1g,y0g,y1g=cfg["glass"]
+  sat=a.max(2)-a.min(2);rect=np.zeros_like(trans);rect[y0g:y1g,x0g:x1g+1]=True
+  trans|=rect&((sat>35)|(b-np.maximum(r,g)>22))   # saturated symbology + bluish/lavender glass tint
+  keep=rect&~trans;kl,kn=ndimage.label(keep);ks=ndimage.sum(keep,kl,range(1,kn+1))
+  trans|=np.isin(kl,[i+1 for i,v in enumerate(ks) if v<400])
 # mirrors: light grey-blue glass, 3 biggest blobs, ordered L C R
 mir=(b>165)&(b-r>25)&(b-r<70)&(b-g>15)&(b-g<50)&(r>110)
 lab,n=ndimage.label(mir);sz=ndimage.sum(mir,lab,range(1,n+1))
@@ -52,7 +55,9 @@ mirs=[ndimage.binary_fill_holes(lab==i+1) for i in np.argsort(sz)[::-1][:3]]
 mirs.sort(key=lambda m:np.nonzero(m)[1].mean())
 _,ind=ndimage.distance_transform_edt(trans,return_indices=True);fill=a[ind[0],ind[1]].astype(np.uint8)
 # scale: post inner gap -> 261 px (F15C v10, Kuoyi-approved), HUD centre -> (1100, ay)
-p0,p1=cfg["posts"];K=261.0/(p1-p0);HCX=(p0+p1)/2;HCY=cfg["hud_y"];AX,AY=1100,cfg["ay"];CW,CH=2201,cfg["ch"]
+if "posts" in cfg: p0,p1=cfg["posts"];K=261.0/(p1-p0);HCX=(p0+p1)/2
+else: K=cfg["K"];HCX=cfg["hud_x"]          # no HUD posts: explicit scale + HUD centre x
+HCY=cfg["hud_y"];AX,AY=1100,cfg["ay"];CW,CH=2201,cfg["ch"]
 M=np.float32([[K,0,AX-HCX*K],[0,K,AY-HCY*K]])
 can=cv2.warpAffine(fill,M,(CW,CH),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
 op=cv2.warpAffine((~trans).astype(np.float32),M,(CW,CH),flags=cv2.INTER_LINEAR,borderValue=0)>0.5
@@ -72,5 +77,5 @@ for i in range(0,len(flat),200000):
   idx[i:i+200000]=((flat[i:i+200000,None,:]-pal8[None,:39,:])**2).sum(2).argmin(1)
 idx=idx.reshape(CH,CW);idx[mirall]=39
 np.save('idx.npy',idx);np.save('op.npy',op);np.save('pal6.npy',pal6)
-rgb=pal8.astype(np.uint8)[idx];rgb[~op]=(255,0,255);cv2.imwrite('out/F15CS_preview.png',rgb[...,::-1])
+rgb=pal8.astype(np.uint8)[idx];rgb[~op]=(255,0,255);cv2.imwrite('out/'+cfg.get('name','F15C')+'S_preview.png',rgb[...,::-1])
 print('K',K,'mirrors',len(mm))

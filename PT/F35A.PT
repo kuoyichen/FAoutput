@@ -74,7 +74,7 @@
     word 0
     word 25
     word 60
-    dword 0
+	ptr hudName
 
 
 
@@ -1073,6 +1073,8 @@
 	string "&powerup.5k"
 :engineOffSound
 	string "&powerdn.5k"
+:hudName
+	string "F35A.HUD"
 :ctName
 	string "f.BI"
 :defaultTypeName0
