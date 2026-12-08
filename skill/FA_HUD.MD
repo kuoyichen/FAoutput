@@ -10,7 +10,7 @@ not in the repo), and a comparison with the factory files in `Lib_factory/`.
 |---|---|---|
 | `XXX.HUD` | per-aircraft HUD/cockpit layout, 4608-byte MZ/PE container like SH/PT. Names the cockpit PICs and their screen positions, plus GEAR/FLAP/BRAKE/HOOK lamps and the `winfont` | `Lib_factory/FA_2.LIB` (46 `.HUD`) |
 | `~XXXS.PIC` | the main front-view cockpit art (the picture FAex `largerHUDpic` re-centres) | `Lib_factory/FA_1.LIB` |
-| `~XXX.PIC`, `~XXXH.PIC`, `~XXX_L/C/R[H/S].PIC`, `~XXX_P/W.PIC` | `_L/_C/_R` = rear-view mirror masks (see section 6); `_P` pilot picture etc. | `FA_1.LIB` |
+| `~XXX.PIC`, `~XXXH.PIC`, `~XXX_L/C/R[H/S].PIC`, `~XXX_P/W.PIC` | `_L/_C/_R` = rear-view mirror masks (see section 6); `_P` = 81x80 MFD (radar/RWR) frame drawn in the art palette (name at .HUD 0x275, see `skill/FA_HUD_photo.MD` sec 4) | `FA_1.LIB` |
 
 The aircraft's PT names its `.HUD` file. Find any factory piece with `grep -i "~F29" Lib_factory/INDEX.txt`,
 then `python tools/falib.py unpack Lib_factory/FA_1.LIB <outdir>`.
@@ -119,3 +119,6 @@ Full table with types: `tools/hud_core.js` (`FIELDS`); checked by `node tools/te
 or local `.HUD/.PIC/.LIB` files; draws the cockpit art and panel PICs at their in-game places for
 320x200 / 640x480 / 800x600 / FAex 1280x1024 (largerHUDpic -300), plus HUD boxes, texts and instruments;
 everything can be dragged or typed; saves the .HUD with only the changed bytes.
+
+## 8. New cockpit from a real photo
+See `skill/FA_HUD_photo.MD` (F15C, tools/hud_photo/).
