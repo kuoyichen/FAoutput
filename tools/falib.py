@@ -810,7 +810,25 @@ def _load(a):
             except FALibError as ex:
                 errors.append(str(ex))
     errors += game_limit_problems(plan)
+    errors += nt_primary_problems(datas)
     return s, plan, datas, labels, errors
+
+
+def nt_primary_problems(datas):
+    """Kuoyi rule 2026-12-09 (ESSE.NT lesson): every .NT with weapons needs at least one PRIMARY weapon
+    hardpoint (flag bit 0x2 clear), else the AI never fires. Same rule as tools/nt_check.py."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import nt_check
+    except ImportError:
+        return []
+    out = []
+    for n, d in datas.items():
+        if n.upper().endswith('.NT'):
+            pr = nt_check.problem(n.upper(), d)
+            if pr and n.upper() not in nt_check.LEGACY:
+                out.append(pr)
+    return out
 
 
 # Limits of FA.EXE that a LIB set must respect (measured on Kuoyi's PC, 2026-11-26)
