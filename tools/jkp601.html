@@ -78,11 +78,11 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <p class="lead" data-lang="en">The next build of the <a href="jkp_lib.html">JKP library</a>. It brings in every aircraft and ship finished since JKP 600: the production F-22, all three F-35s, the F6F Hellcat with its own cockpit HUD, the Su-30MKM, the Su-57, the SR-71, the KC-10, the Space Shuttle, the Macchi M.33 flying boat, the Curtiss R3C-3 racing seaplane and five new carriers and warships (every ship now leaves a wake that grows with its speed), plus the latest F-14 and F/A-18 families. Nine LIBs now: the new <code>JKP601_H.LIB</code> holds the large cockpit HUD art of 26 aircraft for high resolutions (needs the FAex launcher with <code>largerHUDpic</code>; leave it out at plain 800x600).</p>
   <p class="lead" data-lang="zh"><a href="jkp_lib.html">JKP 資料庫</a>的下一版。JKP 600 之後完成的飛機和船艦全部收進來了：量產型 F-22、三種 F-35、有自己座艙 HUD 的 F6F 地獄貓、Su-30MKM、Su-57、SR-71、KC-10、太空梭、Macchi M.33 飛行艇、Curtiss R3C-3 競速水上飛機，以及五艘新的航艦和軍艦（每艘船現在都會拖出隨航速變長的航跡），再加上最新的 F-14 和 F/A-18 家族。現在共 9 個 LIB：新的 <code>JKP601_H.LIB</code> 放 26 架飛機的高解析度大座艙 HUD 圖（需要 FAex 啟動器並開啟 <code>largerHUDpic</code>；只用 800x600 的話不要放這個 LIB）。</p>
   <div class="dl">
-    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.zip" download>⬇ <span data-lang="en">Download JKP601.zip</span><span data-lang="zh">下載 JKP601.zip</span></a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v001.zip" download>⬇ <span data-lang="en">Download JKP601.v001.zip</span><span data-lang="zh">下載 JKP601.v001.zip</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
     <a class="btn ghost" href="#shapes"><span data-lang="en">See the shapes</span><span data-lang="zh">看模型</span></a>
     <a class="btn ghost" href="#hud"><span data-lang="en">See the HUDs</span><span data-lang="zh">看 HUD</span></a>
-    <span class="muted" style="font-size:13px">ZIP 21.4 MB · 9 LIB · 1,614 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · CRC32 9451AB7E · 2026-12-08</span>
+    <span class="muted" style="font-size:13px">ZIP 21.4 MB · 9 LIB · 1,614 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · build v001 · CRC32 3B28B1F0 · 2026-12-08</span>
   </div>
 
   <div class="grid3">
@@ -318,12 +318,12 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <ol class="steps" data-lang="en">
     <li>Keep the original LIBs in your FA folder: <code>FA_1.LIB</code>, <code>FA_2.LIB</code>, <code>FA_4B.LIB</code>, <code>FA_4D.LIB</code> (and <code>_HUD.LIB</code> if you have it).</li>
     <li>Remove the <code>JKP600_*.LIB</code> files and any older JKPFA LIB (<code>FA_JKPFA54_*.LIB</code>, <code>_MAP.LIB</code>, <code>_MUSIC.LIB</code>). Two versions must never be loaded together.</li>
-    <li>Unzip <code>JKP601.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
+    <li>Unzip <code>JKP601.v001.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
   </ol>
   <ol class="steps" data-lang="zh">
     <li>FA 目錄裡保留原版 LIB：<code>FA_1.LIB</code>、<code>FA_2.LIB</code>、<code>FA_4B.LIB</code>、<code>FA_4D.LIB</code>（有 <code>_HUD.LIB</code> 的話也留著）。</li>
     <li>移走 <code>JKP600_*.LIB</code> 和任何舊版 JKPFA 的 LIB（<code>FA_JKPFA54_*.LIB</code>、<code>_MAP.LIB</code>、<code>_MUSIC.LIB</code>）。兩個版本絕對不能同時載入。</li>
-    <li>解壓 <code>JKP601.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
+    <li>解壓 <code>JKP601.v001.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
   </ol>
   <p class="muted" style="font-size:13px" data-lang="en">Built with <a href="https://github.com/kuoyichen/FAoutput/blob/main/tools/falib.py">falib</a> from <a href="https://github.com/kuoyichen/FAoutput/blob/main/LIB/JKP601.txt">LIB/JKP601.txt</a>; every LIB passes <code>falib verify</code> (no read overrun, only PKWare-legal matches, contents match the sources). 9 JKP LIBs + 4 factory LIBs + <code>_HUD.LIB</code> = 14, under FA.EXE's limit of 20.</p>
   <p class="muted" style="font-size:13px" data-lang="zh">用 <a href="https://github.com/kuoyichen/FAoutput/blob/main/tools/falib.py">falib</a> 依 <a href="https://github.com/kuoyichen/FAoutput/blob/main/LIB/JKP601.txt">LIB/JKP601.txt</a> 編譯；每個 LIB 都通過 <code>falib verify</code>（沒有讀取越界、只用 PKWare 合法的比對、內容和來源一致）。9 個 JKP LIB + 4 個原版 LIB + <code>_HUD.LIB</code> = 14 個，在 FA.EXE 的 20 個上限之內。</p>
