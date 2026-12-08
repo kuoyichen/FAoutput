@@ -45,8 +45,9 @@ red racing livery (not the film's design or markings) with a generic pilot.
   tailplane LE/TE swept 20 deg like the wing with a straight tip side (`TP_RECT` + `tp_shear`); elevator hinge swept
   (C4 heading +-20 deg), elevator LE 1 unit under the fixed tailplane (a flush swept hinge opened a rounding gap) and
   its tip 1 unit inside a fixed 2-unit tip cap (ctl-surface cap rule).
-- M33_11 (from Kuoyi's hand-edited M33_10.SH): his tailplane tip LE edit is in `TP_TIP_LE`. Engine shortened 9 units
+- M33_11 (superseded by M33_12, 6 units) (from Kuoyi's hand-edited M33_10.SH): his tailplane tip LE edit is in `TP_TIP_LE`. Engine shortened 9 units
   (`ENG_CUT` 0.9 m): the nacelle stations in the mid barrel `NAC_MID` 1.55..2.95 are squeezed by 0.9 m and everything
   ahead (nose fairing, spinner, prop plane `PROP_S`) moves 0.9 m aft; the rear fairing is unchanged. Nacelle paint
   is looked up in the original stations (`nac_s_inv`), exhaust stubs are spread over the shortened row (`EXH_S`),
   radiator moved to 2.40..3.05. Prop plane now 1.2 units ahead of the wing-root LE. Painter vs z-buffer diff 899 px.
+- M33_12 (Kuoyi): same as M33_11 but `ENG_CUT` 0.6 m (engine 6 units shorter, prop 6 units aft). Painter diff 905 px.
