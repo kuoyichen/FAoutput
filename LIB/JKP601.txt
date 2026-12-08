@@ -5,7 +5,7 @@
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
 
 [rules]
-JKP601_H.LIB  ~F6FS.PIC F6F.HUD               # HUD: F6F Hellcat cockpit HUD
+JKP601_H.LIB  F29.HUD F6F.HUD ~A7S.PIC ~AC130S.PIC ~ASTS.PIC ~AV8S.PIC ~B2S.PIC ~EF2S.PIC ~F104S.PIC ~F117S.PIC ~F14S.PIC ~F16S.PIC ~F18S.PIC ~F22S.PIC ~F29S.PIC ~F29_RS.PIC ~F31S.PIC ~F4S.PIC ~F6FS.PIC ~F8S.PIC ~GRIS.PIC ~M17S.PIC ~M21S.PIC ~RAFS.PIC ~SEAS.PIC ~SU33S.PIC ~SU35S.PIC ~Y141S.PIC   # HUD: cockpit HUD files (repo HUD/: F6F + large 1280x1024 HUD art, fixed F29)
 JKP601_A.LIB  *.PT *.ECM *.SEE *.HUD *.PTS    # aircraft: flight data, ECM, seekers, HUD
 JKP601_B.LIB  *.NT *.OT                       # ground units, ships and objects
 JKP601_C.LIB  *.JT *.GAS                      # weapons and fuel tanks
@@ -1592,6 +1592,32 @@ _SU35.PIC
 _SU35B.PIC
 _SU57A.PIC
 ~F6FS.PIC
+F29.HUD
+~A7S.PIC
+~AC130S.PIC
+~ASTS.PIC
+~AV8S.PIC
+~B2S.PIC
+~EF2S.PIC
+~F104S.PIC
+~F117S.PIC
+~F14S.PIC
+~F16S.PIC
+~F18S.PIC
+~F22S.PIC
+~F29S.PIC
+~F29_RS.PIC
+~F31S.PIC
+~F4S.PIC
+~F8S.PIC
+~GRIS.PIC
+~M17S.PIC
+~M21S.PIC
+~RAFS.PIC
+~SEAS.PIC
+~SU33S.PIC
+~SU35S.PIC
+~Y141S.PIC
 ARLE.SH
 ARLE_A.SH
 ARLE.NT

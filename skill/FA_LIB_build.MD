@@ -27,7 +27,7 @@ each file's `si_names` strings). For each new release: bump, build, verify, test
 
 **JKP 601 released (2026-12-08)**, built in the cloud from the unpacked JKP600 LIBs plus Kuoyi's
 `C:\Program Files\Fighters Anthology\OK` (newest files win): `LIB/JKP601.txt`, 9 LIBs, 1,581 files (ASTOVL/ASTOVLF/ASTOVLV.PT, F22N.PT and ARLEIGHB.NT removed; unfinished YF-23 F23.SH/_F23.PIC left out, F23.PT kept as in JKP600).
-New `JKP601_H.LIB` holds HUD files (`~F6FS.PIC`, `F6F.HUD`; its rule line sits above the A and E rules).
+New `JKP601_H.LIB` holds HUD files (its rule line sits above the A and E rules): since 2026-12-08 the whole repo `HUD/` folder, 28 files = large 2201x913 cockpit art `~*S.PIC` of 26 aircraft (original art centred + painted dashboard, for FAex `largerHUDpic` at high resolution), `F6F.HUD`, and `F29.HUD` + `~F29_RS.PIC` (factory position fix). Rebuild it with `--src` a folder holding `PIC/` and `HUD/` copies of repo `HUD/` plus the unpacked JKP601 LIBs, `--only H`. Factory originals: `Lib_factory/` (see `Lib_factory/INDEX.txt`).
 Page `tools/jkp601.html` (release #27). Every file name must be 8.3: the Arleigh Burke files were renamed
 for it (ARLEIGH.SH/ARLEIGH_A.SH -> ARLE.SH/ARLE_A.SH, new ARLE.NT, _ARLE.PIC/_ARLE_A.PIC).
 
