@@ -41,3 +41,7 @@ red racing livery (not the film's design or markings) with a generic pilot.
 - M33_7 (Kuoyi 2026-12-08): wing swept back 20 deg (`SWEEP`): every wing station (and the ailerons, floats, float /
   nacelle / cabane strut feet, wing paint) sheared aft by |x| tan 20; Kuoyi's M33_3 LE nudges are skipped for the
   swept wing. CODE grew to 46 KB (grow 0x7000).
+- M33_9 (from Kuoyi's hand-edited M33_8.SH): his wing-tip pulls (`EDITS_SW`, final-frame keys) in the generator;
+  tailplane LE/TE swept 20 deg like the wing with a straight tip side (`TP_RECT` + `tp_shear`); elevator hinge swept
+  (C4 heading +-20 deg), elevator LE 1 unit under the fixed tailplane (a flush swept hinge opened a rounding gap) and
+  its tip 1 unit inside a fixed 2-unit tip cap (ctl-surface cap rule).
