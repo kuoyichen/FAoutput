@@ -37,6 +37,9 @@ TAIL_OFF = SEG                               # 尾端段長 1～2 段：長長�
 HW0, AI0 = 26, 21                            # 船尾處：中間泡沫帶半寬、V 字浪內緣
 
 
+SIZE_BOX = False   # 2026-12-08: 放大 CODE+8..C 不是當機原因（Kuoyi：ARLE_5 甲板上近看正常），預設不改，免得近看精度變差
+
+
 def configure(seg, hw0):
     global SEG, LMAX, TAIL_MIN, TAIL_OFF, HW0, AI0
     SEG = seg; LMAX = NSEG * SEG; TAIL_MIN = SEG // 4; TAIL_OFF = SEG; HW0 = hw0; AI0 = hw0 - 5
@@ -470,7 +473,7 @@ def build(src, U):
     ext_x = int(math.ceil(k * ao(LMAX) * 1.15))
     ext_f = int(math.ceil(k * abs(y0 - LMAX) * 1.15))
     assert ext_f < 12000, ext_f
-    struct.pack_into('<hhh', c, 8, max(hx0, ext_x), hu0, max(hf0, ext_f))
+    if SIZE_BOX: struct.pack_into('<hhh', c, 8, max(hx0, ext_x), hu0, max(hf0, ext_f))
 
     if wasp:
         nxt = min(s['va'] for s in secs if s['va'] > code['va'])
@@ -479,6 +482,14 @@ def build(src, U):
         d2 = grow_vas(d, g) if g else d
         pe2, _, secs2 = pe_sections(d2)
         code2 = secs2[0]
+        # grow_vas 改了 CODE 裡指向 .idata 的值（do_start_interp 跳板的 jmp [IAT]）；c 是 grow 之前讀的，
+        # 直接用會把跳板指回舊 .idata 位址（KAGA_1/_2 一進任務就當機）。所以拿 grow 後的 CODE，再套上我們改的位元組。
+        c0 = d[code['ro']:code['ro'] + code['vs']]
+        cg = bytearray(d2[code2['ro']:code2['ro'] + code2['vs']])
+        assert len(cg) == len(c0) == len(c)
+        for i in range(len(c)):
+            if c[i] != c0[i]: cg[i] = c[i]
+        c = cg
         struct.pack_into('<H', c, 0x10, struct.unpack_from('<H', c, 0x10)[0] + L)   # F2 表往後移 L
         out = bytearray(insert_blocks(bytearray(d2), pe2, secs2, code2, c, at0, bytes(ins),
                                       extra_relocs=[r - at0 for r in relocs]))
@@ -487,6 +498,12 @@ def build(src, U):
         for imm, off in H['push']:                      # 原本 push 主 LOD 位址 → 改 push 包裝（重定位位置不變）
             struct.pack_into('<I', out, cro + imm, VA(WR[('push', imm)]))
         out = bytes(out)
+        # 檢查：跳板 jmp [IAT] 必須落在新的 .idata 裡（KAGA_1 的錯誤）
+        idv = next(s_ for s_ in secs3 if s_['name'] == '.idata')
+        for t in range(sig + L, len(c) + L - 5):
+            if out[cro + t:cro + t + 2] == b'\xff\x25':
+                iat = struct.unpack_from('<I', out, cro + t + 2)[0]
+                assert idv['va'] <= iat < idv['va'] + idv['vs'], ('thunk IAT outside .idata', hex(t), hex(iat))
     else:
         new = bytes(c[:sig]) + bytes(ins) + SIG
         new += bytes(thunk - len(new)) + b'\xff\x25' + struct.pack('<I', idata_va + iat_off)
@@ -494,7 +511,7 @@ def build(src, U):
     info = dict(UPD=UPD, EVAR=EVAR, ETBL=ETBL, WAKE=WAKE, V82=V82, TAILV=TAILV, F0=F0, ENTRY=ENTRY, NONE=NONE,
                 FULL=FULL, TAIL=TAIL, WR=WR, R=R, size=len(out), y0=y0, zw=zw, SEG=SEG, HW0=HW0, tex=tex,
                 thunk_va=thunk_va, wasp=wasp, geom=G,
-                ext=(struct.unpack_from('<hhh', d, code['ro'] + 8), (max(hx0, ext_x), hu0, max(hf0, ext_f))))
+                ext=(struct.unpack_from('<hhh', d, code['ro'] + 8), struct.unpack_from('<hhh', c, 8)))
     return out, info
 
 
