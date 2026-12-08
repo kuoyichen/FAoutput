@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JKP 601: the JKP library for FA</title>
-<meta name="description" content="FAshion release #27: JKP 601, the next build of the JKP library for Fighters Anthology. 65 new and 55 updated, 5 removed files: F-22, F-35A/B/C, F6F Hellcat with its own HUD, Su-30MKM, five new ships and more, in nine LIBs.">
+<meta name="description" content="FAshion release #27: JKP 601, the next build of the JKP library for Fighters Anthology. 98 new and 56 updated, 5 removed files: F-22, F-35A/B/C, F6F Hellcat with its own HUD, Su-30MKM, Macchi M.33, Curtiss R3C-3, five new ships with speed-scaled wakes and more, in nine LIBs.">
 <style>
 :root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
 *{box-sizing:border-box}
@@ -75,18 +75,18 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <div class="kicker">Release #27 · Dec 8, 2026</div>
   <h1 data-lang="en">JKP <b>601</b>: everything since JKP 600</h1>
   <h1 data-lang="zh">JKP <b>601</b>：JKP 600 之後的全部新東西</h1>
-  <p class="lead" data-lang="en">The next build of the <a href="jkp_lib.html">JKP library</a>. It brings in every aircraft and ship finished since JKP 600: the production F-22, all three F-35s, the F6F Hellcat with its own cockpit HUD, the Su-30MKM, the Su-57, the SR-71, the KC-10, the Space Shuttle and five new carriers and warships, plus the latest F-14 and F/A-18 families. Nine LIBs now: the new <code>JKP601_H.LIB</code> holds the large cockpit HUD art of 26 aircraft for high resolutions (needs the FAex launcher with <code>largerHUDpic</code>; leave it out at plain 800x600).</p>
-  <p class="lead" data-lang="zh"><a href="jkp_lib.html">JKP 資料庫</a>的下一版。JKP 600 之後完成的飛機和船艦全部收進來了：量產型 F-22、三種 F-35、有自己座艙 HUD 的 F6F 地獄貓、Su-30MKM、Su-57、SR-71、KC-10、太空梭，以及五艘新的航艦和軍艦，再加上最新的 F-14 和 F/A-18 家族。現在共 9 個 LIB：新的 <code>JKP601_H.LIB</code> 放 26 架飛機的高解析度大座艙 HUD 圖（需要 FAex 啟動器並開啟 <code>largerHUDpic</code>；只用 800x600 的話不要放這個 LIB）。</p>
+  <p class="lead" data-lang="en">The next build of the <a href="jkp_lib.html">JKP library</a>. It brings in every aircraft and ship finished since JKP 600: the production F-22, all three F-35s, the F6F Hellcat with its own cockpit HUD, the Su-30MKM, the Su-57, the SR-71, the KC-10, the Space Shuttle, the Macchi M.33 flying boat, the Curtiss R3C-3 racing seaplane and five new carriers and warships (every ship now leaves a wake that grows with its speed), plus the latest F-14 and F/A-18 families. Nine LIBs now: the new <code>JKP601_H.LIB</code> holds the large cockpit HUD art of 26 aircraft for high resolutions (needs the FAex launcher with <code>largerHUDpic</code>; leave it out at plain 800x600).</p>
+  <p class="lead" data-lang="zh"><a href="jkp_lib.html">JKP 資料庫</a>的下一版。JKP 600 之後完成的飛機和船艦全部收進來了：量產型 F-22、三種 F-35、有自己座艙 HUD 的 F6F 地獄貓、Su-30MKM、Su-57、SR-71、KC-10、太空梭、Macchi M.33 飛行艇、Curtiss R3C-3 競速水上飛機，以及五艘新的航艦和軍艦（每艘船現在都會拖出隨航速變長的航跡），再加上最新的 F-14 和 F/A-18 家族。現在共 9 個 LIB：新的 <code>JKP601_H.LIB</code> 放 26 架飛機的高解析度大座艙 HUD 圖（需要 FAex 啟動器並開啟 <code>largerHUDpic</code>；只用 800x600 的話不要放這個 LIB）。</p>
   <div class="dl">
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.zip" download>⬇ <span data-lang="en">Download JKP601.zip</span><span data-lang="zh">下載 JKP601.zip</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
     <a class="btn ghost" href="#shapes"><span data-lang="en">See the shapes</span><span data-lang="zh">看模型</span></a>
     <a class="btn ghost" href="#hud"><span data-lang="en">See the HUDs</span><span data-lang="zh">看 HUD</span></a>
-    <span class="muted" style="font-size:13px">ZIP 21.3 MB · 9 LIB · 1,607 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · CRC32 1F1C68E8 · 2026-12-08</span>
+    <span class="muted" style="font-size:13px">ZIP 21.4 MB · 9 LIB · 1,614 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · CRC32 9451AB7E · 2026-12-08</span>
   </div>
 
   <div class="grid3">
-    <div><b>+93</b><span data-lang="en">new files</span><span data-lang="zh">個新檔</span></div>
+    <div><b>+98</b><span data-lang="en">new files</span><span data-lang="zh">個新檔</span></div>
     <div><b>56</b><span data-lang="en">updated files</span><span data-lang="zh">個更新的檔</span></div>
     <div><b>9</b><span data-lang="en">LIBs (new: JKP601_H for HUD)</span><span data-lang="zh">個 LIB（新增 JKP601_H 放 HUD）</span></div>
   </div>
@@ -102,6 +102,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
     <li><b>F6F-5 Hellcat</b>, the first WWII fighter in JKP, with its own cockpit HUD (<code>F6F.HUD</code> + <code>~F6FS.PIC</code> in the new <code>JKP601_H.LIB</code>).</li>
     <li><b>KC-10 Extender</b> tanker with air refueling, <b>SR-71 Blackbird</b>, <b>Space Shuttle</b>.</li>
     <li><b>Su-30MKM</b> two-seater, <b>Su-57</b> digital camo (<code>SU57A</code>), Su-35 / Su-35B shapes, <b>E-2C Hawkeye</b> at real size.</li>
+    <li><b>Macchi M.33</b> flying boat (<code>M33</code>) and <b>Curtiss R3C-3</b> racing seaplane (<code>R3C</code>), both with real propellers that stop when the engine is off.</li>
     <li>New F-14 wrecks (<code>F14_A</code>…<code>F14_D</code>).</li>
   </ul>
   <h3>Updated aircraft</h3>
@@ -113,7 +114,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <h3>New and updated ships</h3>
   <ul class="chg">
     <li>New: <b>Arleigh Burke Flight III</b> (now <code>ARLE.NT</code> / <code>ARLE.SH</code> with <code>_ARLE.PIC</code>, so every name is 8.3; it replaces the old <code>ARLEIGHB.NT</code>), <b>HMS Queen Elizabeth</b>, <b>HMS Invincible</b>, <b>JS Kaga</b>, <b>USS Essex (CV-9)</b>, each with its wreck shape and NT.</li>
-    <li>Updated: <b>Admiral Kuznetsov</b> (angled deck with arresting wires, ski jump).</li>
+    <li>Updated: <b>Admiral Kuznetsov</b> (angled deck with arresting wires, ski jump) and <b>USS Ticonderoga</b>.</li>
+    <li>All seven ships above leave a wake behind the stern that grows longer and more pointed with speed (shared texture <code>_WAKE.PIC</code>).</li>
   </ul>
   <h3>Removed</h3>
   <ul class="chg"><li><code>ASTOVL.PT</code>, <code>ASTOVLF.PT</code>, <code>ASTOVLV.PT</code> and <code>F22N.PT</code> (an old F-35C stand-in): use <code>F35A.PT</code>, <code>F35B.PT</code> and <code>F35C.PT</code> instead (the game falls back to its own factory files). <code>ARLEIGHB.NT</code>: replaced by <code>ARLE.NT</code>.</li></ul>
@@ -129,6 +131,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
     <li><b>F6F-5 地獄貓</b>，JKP 的第一架二戰戰鬥機，有自己的座艙 HUD（<code>F6F.HUD</code> + <code>~F6FS.PIC</code>，放在新的 <code>JKP601_H.LIB</code>）。</li>
     <li>可空中加油的 <b>KC-10</b> 加油機、<b>SR-71 黑鳥</b>、<b>太空梭</b>。</li>
     <li>雙座 <b>Su-30MKM</b>、數位迷彩 <b>Su-57</b>（<code>SU57A</code>）、Su-35 / Su-35B 外形、真實尺寸的 <b>E-2C 鷹眼</b>。</li>
+    <li><b>Macchi M.33</b> 飛行艇（<code>M33</code>）和 <b>Curtiss R3C-3</b> 競速水上飛機（<code>R3C</code>），都有引擎關掉就會停的真實螺旋槳。</li>
     <li>新的 F-14 殘骸（<code>F14_A</code>…<code>F14_D</code>）。</li>
   </ul>
   <h3>更新的飛機</h3>
@@ -140,7 +143,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <h3>新的與更新的船艦</h3>
   <ul class="chg">
     <li>新增：<b>柏克級 Flight III</b>（改名為 <code>ARLE.NT</code> / <code>ARLE.SH</code>，貼圖 <code>_ARLE.PIC</code>，讓所有檔名都符合 8.3；取代舊的 <code>ARLEIGHB.NT</code>）、<b>伊莉莎白女王號</b>、<b>無敵號</b>、<b>加賀號</b>、<b>艾塞克斯號（CV-9）</b>，都附殘骸外形和 NT。</li>
-    <li>更新：<b>庫茲涅佐夫號</b>（斜角甲板加攔截索、滑跳甲板）。</li>
+    <li>更新：<b>庫茲涅佐夫號</b>（斜角甲板加攔截索、滑跳甲板）和<b>提康德羅加號</b>。</li>
+    <li>以上七艘船船尾都會拖出航跡，航速越快越長越尖（共用貼圖 <code>_WAKE.PIC</code>）。</li>
   </ul>
   <h3>移除</h3>
   <ul class="chg"><li><code>ASTOVL.PT</code>、<code>ASTOVLF.PT</code>、<code>ASTOVLV.PT</code> 和 <code>F22N.PT</code>（舊的 F-35C 替身）：改用 <code>F35A.PT</code>、<code>F35B.PT</code> 和 <code>F35C.PT</code>（遊戲會改用原版的檔案）。<code>ARLEIGHB.NT</code>：由 <code>ARLE.NT</code> 取代。</li></ul>
@@ -148,7 +152,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <ul class="chg"><li><code>NOSE18.PIC</code> 機鼻圖案（骷髏與交叉飛彈）去掉灰底、<code>AA10C.JT</code>。</li></ul>
   </div>
 
-  <details><summary><span data-lang="en">All 91 new files</span><span data-lang="zh">全部 91 個新檔</span></summary>
+  <details><summary><span data-lang="en">All 98 new files</span><span data-lang="zh">全部 98 個新檔</span></summary>
   <div class="card scroll" style="padding:0 6px"><table><thead><tr><th>LIB</th><th data-lang="en">File</th><th data-lang="zh">檔名</th><th data-lang="en">Name in the game</th><th data-lang="zh">遊戲裡的名稱</th></tr></thead><tbody>
 <tr><td class="n">JKP601_A</td><td><code>F18F2.PT</code></td><td>F/A-18F</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F18M.PT</code></td><td></td></tr>
@@ -157,6 +161,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_A</td><td><code>F35C.PT</code></td><td></td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F6F.PT</code></td><td></td></tr>
 <tr><td class="n">JKP601_A</td><td><code>KC10.PT</code></td><td></td></tr>
+<tr><td class="n">JKP601_A</td><td><code>M33.PT</code></td><td>M.33</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>R3C.PT</code></td><td>R3C-3</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>SHUTTLE.PT</code></td><td></td></tr>
 <tr><td class="n">JKP601_A</td><td><code>SR71.PT</code></td><td></td></tr>
 <tr><td class="n">JKP601_A</td><td><code>SU30MKM.PT</code></td><td></td></tr>
@@ -184,6 +190,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_D</td><td><code>KAGA.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>KAGA_A.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>KC10.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>M33.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>R3C.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>SHUTTLE.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>SR71.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>SU30MKM.SH</code></td><td></td></tr>
@@ -207,15 +215,17 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_E</td><td><code>_INVINC.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_KAGA.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_KC10.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_M33.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_R3C.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_SHUTTLE.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_SR71.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_SU30MKM.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_SU35.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_SU35B.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_SU57A.PIC</code></td><td></td></tr>
-<tr><td class="n">JKP601_H</td><td><code>F6F.HUD</code></td><td></td></tr>
-<tr><td class="n">JKP601_H</td><td><code>~F6FS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_WAKE.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>F29.HUD</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>F6F.HUD</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~A7S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~AC130S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~ASTS.PIC</code></td><td></td></tr>
@@ -232,6 +242,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_H</td><td><code>~F29_RS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F31S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F4S.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F6FS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F8S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~GRIS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~M17S.PIC</code></td><td></td></tr>
@@ -242,7 +253,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_H</td><td><code>~SU35S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~Y141S.PIC</code></td><td></td></tr>
   </tbody></table></div></details>
-  <details><summary><span data-lang="en">All 55 updated files</span><span data-lang="zh">全部 55 個更新的檔</span></summary>
+  <details><summary><span data-lang="en">All 56 updated files</span><span data-lang="zh">全部 56 個更新的檔</span></summary>
   <div class="card scroll" style="padding:0 6px"><table><thead><tr><th>LIB</th><th data-lang="en">File</th><th data-lang="zh">檔名</th><th data-lang="en">Name in the game</th><th data-lang="zh">遊戲裡的名稱</th></tr></thead><tbody>
 <tr><td class="n">JKP601_A</td><td><code>F14.PT</code></td><td>F-14A</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F14D.PT</code></td><td>F-14D</td></tr>
@@ -292,6 +303,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_D</td><td><code>SU27G.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>SU35C.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>SU35G.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>TICON.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>U2DR.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_ATF.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_F35A.PIC</code></td><td></td></tr>
@@ -321,11 +333,11 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <p data-lang="en">Drawn straight from the shipped SH and PIC files by the <a href="sh_gallery.html">SH gallery</a>. Drag to rotate, scroll to zoom, double-click to enlarge.</p>
   <p data-lang="zh">由 <a href="sh_gallery.html">SH gallery</a> 直接讀取發布版的 SH 和 PIC 畫出來。拖曳旋轉、滾輪縮放、雙擊放大。</p>
   <h3 data-lang="en">New aircraft</h3><h3 data-lang="zh">新飛機</h3>
-  <iframe class="gal h4" src="sh_gallery.html?only=F22,F35A,F35B,F35C,F18M,F6F,KC10,SR71,SHUTTLE,SU30MKM,SU57A,SU35,SU35B,E2C&amp;embed=1" title="New aircraft in JKP 601" loading="lazy"></iframe>
+  <iframe class="gal h4" src="sh_gallery.html?only=F22,F35A,F35B,F35C,F18M,F6F,KC10,SR71,SHUTTLE,SU30MKM,SU57A,SU35,SU35B,E2C,M33,R3C&amp;embed=1" title="New aircraft in JKP 601" loading="lazy"></iframe>
   <h3 data-lang="en">Updated aircraft</h3><h3 data-lang="zh">更新的飛機</h3>
   <iframe class="gal h6" src="sh_gallery.html?only=F14,F14B,F14J,F14S,F14W,FIR,FBC,F18,F18C,F18E,F18F,F18G,F18T,F18U,ATF,F5EV,SU27F,SU27G,SU35C,SU35G,PAKFA,U2DR,A47&amp;embed=1" title="Updated aircraft in JKP 601" loading="lazy"></iframe>
   <h3 data-lang="en">Ships</h3><h3 data-lang="zh">船艦</h3>
-  <iframe class="gal h2" src="sh_gallery.html?only=ARLE,ELIZ,INVINC,KAGA,ESSEX,KUZN&amp;embed=1" title="New and updated ships in JKP 601" loading="lazy"></iframe>
+  <iframe class="gal h2" src="sh_gallery.html?only=ARLE,ELIZ,INVINC,KAGA,ESSEX,KUZN,TICON&amp;embed=1" title="New and updated ships in JKP 601" loading="lazy"></iframe>
   <h2 id="hud" data-lang="en">The cockpit HUDs in JKP601_H</h2>
   <h2 data-lang="zh">JKP601_H 裡的座艙 HUD</h2>
   <p data-lang="en">The large cockpit art hawke repainted for high resolutions: the original view widened to 2201×913 with the instrument panels painted in around it (shown here cropped and scaled down; the sky is transparent in the game). <code>~F6FS.PIC</code> and <code>F6F.HUD</code> are the Hellcat's own new cockpit; <code>F29.HUD</code> + <code>~F29_RS.PIC</code> fix a wrong right-side panel of the factory F-29. Open any HUD with its panels in the <a href="hud_editor.html">HUD Editor</a>.</p>

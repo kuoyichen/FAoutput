@@ -1,5 +1,6 @@
 # JKP601 file set: every file that goes into the JKP601 LIBs.
 # Built from the JKP600 LIB contents + Kuoyi's C:\Program Files\Fighters Anthology\OK (newest, 2026-12-07).
+# 2026-12-08: + M33 (Macchi M.33), R3C (Curtiss R3C-3), _WAKE.PIC and the 7 ship SHs with speed-scaled wakes from OK.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -1623,3 +1624,10 @@ ARLE_A.SH
 ARLE.NT
 _ARLE.PIC
 _ARLE_A.PIC
+M33.SH
+M33.PT
+_M33.PIC
+R3C.SH
+R3C.PT
+_R3C.PIC
+_WAKE.PIC
