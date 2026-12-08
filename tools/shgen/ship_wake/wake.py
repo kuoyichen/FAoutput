@@ -44,9 +44,9 @@ def ai(s): return 21 + ((s * 363) >> 10)             # V 字浪內緣（tan 19.5
 def ao(s): return ai(s) + 11 + ((s * 31) >> 10)      # V 字浪外緣
 
 
-def row(s, y0):
-    y = y0 - s
-    return [(-hw(s), y), (hw(s), y), (-ai(s), y), (-ao(s), y), (ai(s), y), (ao(s), y)]
+def row(s, y0, tail=False):
+    y = y0 - s; h = (hw(s) * 3) >> 3 if tail else hw(s)     # 尾端排：中間帶收窄到 3/8，尾巴變尖
+    return [(-h, y), (h, y), (-ai(s), y), (-ao(s), y), (ai(s), y), (ao(s), y)]
 
 
 # ---- 貼圖 ---------------------------------------------------------------------------------------
@@ -54,7 +54,7 @@ FOAM = [175, 175, 144, 128, 129, 130]       # 白 … 淺藍（固定色，不�
 TURQ = [131, 132, 133, 134]                  # 含氣泡的藍綠色海水
 LEVEL_D = [0.62, 0.46, 0.34, 0.22]
 LEVEL_T = [0.85, 0.6, 0.4, 0.2]
-TW, TH, AW = 64, 64, 16
+TW, TH, AW = 48, 64, 16
 
 
 def feather(t, r, soft):
@@ -77,6 +77,8 @@ def foam_tile(density, turq, w, h, seed, soft, streak=True):
     if streak:
         cols = r.random(w)
         val = val * (0.6 + 0.6 * np.convolve(cols, np.ones(3) / 3, 'same'))[None, :]
+    density = np.broadcast_to(np.asarray(density, float).reshape(-1, 1), (h, 1))
+    turq = np.broadcast_to(np.asarray(turq, float).reshape(-1, 1), (h, 1))
     on = val < density
     t[on] = np.array(FOAM)[(fine[on] * len(FOAM)).astype(int).clip(0, len(FOAM) - 1)]
     fine2 = r.random((h, w)); blob = np.kron(r.random((h // 8 + 1, w // 4 + 1)), np.ones((8, 4)))[:h, :w]
@@ -91,34 +93,46 @@ def tail(t, seed):
     u = np.abs(np.linspace(-1, 1, w))
     wav = np.interp(np.arange(w), np.linspace(0, w - 1, 6), r.random(6))
     wav2 = np.interp(np.arange(w), np.linspace(0, w - 1, 15), r.random(15))
-    end = 0.92 - 0.45 * u ** 2 - 0.18 * wav - 0.1 * wav2          # 每一欄淡完的位置（0..1 沿尾跡）
+    end = 0.98 - 0.45 * u ** 1.5 - 0.3 * wav - 0.15 * wav2          # 每一欄淡完的位置（0..1 沿尾跡）
     v = np.linspace(0, 1, h)[:, None]
     clump = np.kron(r.random((h // 4 + 1, w // 4 + 1)), np.ones((4, 4)))[:h, :w]
-    k = np.clip((end[None, :] - v) / 0.55, 0, 1) ** 1.4
+    k = np.clip((end[None, :] - v) / (0.85 * end[None, :]), 0, 1) ** 1.6
     keep = (0.6 * r.random((h, w)) + 0.4 * clump) < k
     t = t.copy(); t[~keep] = FFH
     return t
 
 
+def dens(s):
+    """沿尾跡連續變化的泡沫 / 藍綠濃度（s = 距船尾單位），段與段交界不會跳一階。"""
+    f = min(1.0, s / LMAX)
+    return 0.66 - 0.44 * f ** 0.8, 0.88 - 0.68 * f ** 0.8
+
+
 def make_atlas():
-    """回傳 (256×256 貼圖, UV 表)。UV 表：('c'|'ct'|'a'|'at', level, frame) -> (u0, v0, u1, v1)"""
+    """回傳 (256×256 貼圖, UV 表)。中間帶：每段一張（48×64），v 方向濃度從段頭漸變到段尾；
+    ('c', i, fr) 完整段 i、('ct', m, fr) 尾端段（從第 m 排的濃度開始，再不規則淡出）；第 0 段 3 格動畫。
+    兩側 V 字浪：('a', 0, 0) 完整段、('at', 0, 0) 尾端段（16×64，放在右邊 240..255 欄）。"""
     A = np.full((256, 256), FFH, np.uint8); U = {}
     tiles = []
-    for kind in ('c', 'ct'):
-        for l in range(4):
-            for fr in (range(3) if l == 0 else [0]):
-                t = foam_tile(LEVEL_D[l], LEVEL_T[l], TW, TH, 100 + 10 * l + fr, 0.42)
-                if kind == 'ct': t = tail(t, 200 + 10 * l + fr)
-                tiles.append(((kind, l, fr), t))
+    v = np.linspace(0, 1, TH)
+    for i in range(NSEG - 1):
+        d0, t0 = dens(i * SEG); d1, t1 = dens((i + 1) * SEG)
+        for fr in (range(3) if i == 0 else [0]):
+            tiles.append((('c', i, fr), foam_tile(d0 + (d1 - d0) * v, t0 + (t1 - t0) * v, TW, TH, 100 + 10 * i + fr, 0.42)))
+    for m in range(NSEG):
+        d0, t0 = dens(m * SEG)
+        for fr in (range(3) if m == 0 else [0]):
+            t = foam_tile(d0 * (1 - 0.45 * v), t0 * (1 - 0.45 * v), TW, TH, 200 + 10 * m + fr, 0.42)
+            tiles.append((('ct', m, fr), tail(t, 300 + 10 * m + fr)))
+    assert len(tiles) <= 20
     for k, (key, t) in enumerate(tiles):
-        u0, v0 = (k % 4) * TW, (k // 4) * TH
+        u0, v0 = (k % 5) * TW, (k // 5) * TH
         A[v0:v0 + TH, u0:u0 + TW] = t; U[key] = (u0, v0, u0 + TW - 1, v0 + TH - 1)
     for k, kind in enumerate(('a', 'at')):
-        for l in range(4):
-            t = foam_tile(LEVEL_D[l], LEVEL_T[l] * 0.4, AW, TH, 300 + 10 * l, 0.85, streak=False)
-            if kind == 'at': t = tail(t, 400 + 10 * l)
-            u0, v0 = (k * 4 + l) * AW, 3 * TH
-            A[v0:v0 + TH, u0:u0 + AW] = t; U[(kind, l, 0)] = (u0, v0, u0 + AW - 1, v0 + TH - 1)
+        t = foam_tile(0.42, 0.18, AW, TH, 400 + k, 0.85, streak=False)
+        if kind == 'at': t = tail(t, 500)
+        u0, v0 = 240, k * TH
+        A[v0:v0 + TH, u0:u0 + AW] = t; U[(kind, 0, 0)] = (u0, v0, u0 + AW - 1, v0 + TH - 1)
     return A, U
 
 
@@ -159,7 +173,7 @@ def seg_faces(V, ra, rb, lv, kind, U, frame=0):
         return face_bytes(FLAGS, 0, ids, P, uv)
     ck = 'c' if kind == 'full' else 'ct'; ak = 'a' if kind == 'full' else 'at'
     centre = lambda fr: face([ra + 0, ra + 1, rb + 1, rb + 0], U[(ck, lv, fr)])
-    arms = face([ra + 3, ra + 2, rb + 2, rb + 3], U[(ak, lv, 0)]) + face([ra + 4, ra + 5, rb + 5, rb + 4], U[(ak, lv, 0)])
+    arms = face([ra + 3, ra + 2, rb + 2, rb + 3], U[(ak, 0, 0)]) + face([ra + 4, ra + 5, rb + 5, rb + 4], U[(ak, 0, 0)])
     return centre, arms
 
 
@@ -249,6 +263,8 @@ def update_src(rel, y0):
         div ecx
         pop edx
         add eax, 26
+        imul eax, eax, 3
+        sar eax, 3
         mov word ptr [esi + 6], ax
         neg eax
         mov word ptr [esi + 0], ax
@@ -319,10 +335,10 @@ def build(src, ship, U):
         b = (anim_block(at, [centre(f) for f in range(3)]) if first else centre(0)) + arms + b'\x1E'
         p += len(b); return at, b
     for i in range(NSEG - 1):
-        at, b = add_seg(6 * i, 6 * (i + 1), LEVEL[i], 'full', i == 0); FULL.append(at); blocks += b
+        at, b = add_seg(6 * i, 6 * (i + 1), i, 'full', i == 0); FULL.append(at); blocks += b
     for m in range(NSEG):
-        Vg = V[:TAILR] + [(x, y, zw) for x, y in row((m + 1) * SEG, y0)]   # 繞向照實際尾端位置（在第 m 排後面）
-        at, b = add_seg(6 * m, TAILR, LEVEL[m], 'tail', m == 0, Vg); TAIL.append(at); blocks += b
+        Vg = V[:TAILR] + [(x, y, zw) for x, y in row((m + 1) * SEG, y0, True)]   # 繞向照實際尾端位置（在第 m 排後面）
+        at, b = add_seg(6 * m, TAILR, m, 'tail', m == 0, Vg); TAIL.append(at); blocks += b
     # 包裝：12 呼叫 WAKE；E2 原貼圖；48 → 原目標
     wraps = []
     targets = [('hi', S['hi_start'])]
