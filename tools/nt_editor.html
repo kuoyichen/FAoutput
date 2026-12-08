@@ -24,6 +24,9 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 #title span{color:var(--muted);font-weight:400;font-size:12px;margin-left:8px}
 #wrap{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:0 14px;padding:0 16px 40px}
 #wrap.eyewide{grid-template-columns:minmax(0,1fr)} #wrap.eyewide #side{display:none}
+#hpList td.tools{white-space:nowrap}
+#hpGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,620px);gap:12px;align-items:start}
+@media (max-width:1100px){#hpGrid{grid-template-columns:minmax(0,1fr)}}
 nav#tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 0 0;border-bottom:1px solid var(--line)}
 nav#tabs button{border-radius:6px 6px 0 0;border-bottom:none;background:var(--card)}
 nav#tabs button.on{background:var(--card2);color:var(--accent);border-color:var(--accent)}
@@ -82,6 +85,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <script src="nt_core.js"></script>
 <script src="fa_sh_lib.js"></script>
 <script src="fa_eye.js"></script>
+<script src="fa_hp3d.js"></script>
 </head>
 <body>
 <header>
@@ -105,7 +109,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <section class="panel" id="p-vehicle"></section>
       <section class="panel" id="p-class"></section>
       <section class="panel" id="p-damage"></section>
-      <section class="panel" id="p-hards"></section>
+      <section class="panel" id="p-hards"><div id="hpGrid"><div id="hp3d"></div><div id="hpList"></div></div></section>
       <section class="panel" id="p-sound"></section>
       <section class="panel" id="p-ai"></section>
       <section class="panel" id="p-eye"></section>
@@ -203,7 +207,8 @@ const eyeView = FAEye.mount($("p-eye"), { kind: "NT", pal: () => PAL,
   set: v => { if (!nt) return; let ch = false; v.forEach((x, i) => { if (((P.get(nt, "OBJ", 60 + i) << 16) >> 16) !== x){ P.set(nt, "OBJ", 60 + i, x); ch = true; } }); if (ch) touch(); } });
 const eyePano = FAEye.mountPano($("p-eyepano"));
 function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab));
-  $("wrap").classList.toggle("eyewide", curTab === "eye" || curTab === "eyepano");
+  $("wrap").classList.toggle("eyewide", curTab === "eye" || curTab === "eyepano" || curTab === "hards");
+  if (curTab === "hards" && hp3d) hp3d.redraw();
   if (curTab === "eye") eyeView.redraw(); if (curTab === "eyepano") eyePano.redraw();
   if (!nt) return; if (curTab === "raw") renderRaw(); else if (curTab === "hards") renderHards(); else bindPanel($("p-" + curTab)); }
 
@@ -270,7 +275,7 @@ async function storeDesc(name){
 }
 const deg = v => Math.round(((v << 16) >> 16) / 182 * 10) / 10;
 function renderHards(){
-  const el = $("p-hards"); if (!nt){ el.innerHTML = ""; return; }
+  const el = $("hpList"); if (hp3d) hp3d.refresh(); if (!nt){ el.innerHTML = ""; return; }
   if (selHp >= nt.hp.length) selHp = nt.hp.length - 1;
   const locOpts = v => P.HP_LOC.map((n, k) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(L(n, HP_LOC_ZH[k]))}</option>`).join("") + (v >= P.HP_LOC.length ? `<option value="${v}" selected>${v}</option>` : "");
   const rows = nt.hp.map((h, k) => `<tr data-k="${k}" class="${k === selHp ? "sel" : ""}">
@@ -287,7 +292,7 @@ function renderHards(){
       <div>${[["x", "Position x (right)", "位置 x（右）"], ["up", "Position up", "位置 上"], ["fwd", "Position fwd", "位置 前"]].map(([f, en, zh]) => `<div class="row"><label>${L(en, zh)}</label><input type="number" data-hf="${f}" value="${(h[f] << 16) >> 16}"><span class="unit">SH</span></div>`).join("")}
         ${[["slewH", "Default heading", "預設方位"], ["slewP", "Default pitch", "預設俯仰"], ["limH", "Heading limit", "方位限制"], ["limP", "Pitch limit", "俯仰限制"]].map(([f, en, zh]) => `<div class="row"><label>${L(en, zh)}</label><input type="number" data-hdeg="${f}" value="${deg(h[f])}" step="any"><span class="unit">° <span class="hint">(${h[f]})</span></span></div>`).join("")}
         <div class="row"><label>${L("Max weight", "最大重量")}</label><input type="number" data-hf="wt" value="${h.wt}" min="0" max="255"><span class="unit">×100 lbs</span></div></div>
-    </div>`, L("Same 12-value hardpoint record as a PT. Angles are FA units (182 per degree; 32760 ≈ 180°, so a turret that can turn all the way round). The yellow dots on the 3D view are the hardpoints; the selected one is larger.", "與 PT 相同的 12 值掛點記錄。角度是 FA 單位（每度 182；32760 ≈ 180°，即可整圈旋轉的砲塔）。3D 圖上的黃點是掛點，選取的較大。")) : "";
+    </div>`, L("Same 12-value hardpoint record as a PT. Angles are FA units (182 per degree; 32760 ≈ 180°, so a turret that can turn all the way round). The yellow dots on the 3D view are the hardpoints; the selected one is larger.", "與 PT 相同的 12 值掛點記錄。角度是 FA 單位（每度 182；32760 ≈ 180°，即可整圈旋轉的砲塔）。3D 圖上的黃點是掛點，選取的較大。") + " " + L("In the 3D view on the left, click a store or its yellow handle to select it and drag it to move it; Shift-drag turns its default heading / pitch.", "左邊的 3D 圖中點外掛或黃色把手即可選取，拖曳移動；Shift + 拖曳改預設方位／俯仰。")) : "";
   el.innerHTML = `<fieldset><legend>${L("Hardpoints", "掛點")}</legend><div class="tbl-wrap"><table class="hpt"><tr><th></th><th>${L("Location", "位置")}</th><th>${L("Qty", "數量")}</th><th>${L("Store Type", "掛載類型")}</th><th>${L("Store Description", "掛載說明")}</th><th></th></tr>${rows}</table></div>
     <div class="row" style="justify-content:flex-start"><button id="hpAdd">＋ ${L("Add hardpoint", "新增掛點")}</button><span class="note" style="margin:0">${L("Qty 32767 = unlimited. The hardpoint count and the two type-size words are updated on save.", "數量 32767 = 無限。存檔時會更新掛點數與兩個類型大小欄位。")}</span></div></fieldset>
     <div style="margin-top:12px">${det}</div>`;
@@ -330,14 +335,18 @@ function renderRaw(){
 const cv = $("cv"), cx = cv.getContext("2d");
 const view = { yaw: 2.2, pitch: 0.35, zoom: 1 };
 let model = null, PAL = PAL_GRAY;
+// Hardpoints tab: the PT Editor's 3D hardpoint view (tools/fa_hp3d.js), world units like the NT hardpoint words
+const hp3d = FAHp3D.mount($("hp3d"), { doc: () => nt, sel: () => selHp, pal: () => PAL, fetchAny, active: () => curTab === "hards",
+  onSelect: k => { if (k < 0 || !nt) return; selHp = k; renderHards(); draw(); },
+  onEdit: final => { touch(); if (final) renderHards(); else { const h = nt.hp[selHp]; if (h) ["x", "up", "fwd"].forEach(f => { const i = document.querySelector('#hpList .hpd [data-hf="' + f + '"]'); if (i) i.value = (h[f] << 16) >> 16; }); } draw(); } });
 async function loadPreview(){
   const name = localSh || (nt ? P.ptrStr(nt, "OBJ", 6) : "").toUpperCase().replace(/\.SH$/, "");
   model = null; $("pvInfo").textContent = name ? L("Loading ", "載入 ") + name + ".SH…" : L("No 3D shape.", "沒有 3D 模型。"); draw();
   if (!name) return;
   const u8 = await fetchAny(["SH/" + name + ".SH"]);
-  if (!u8){ $("pvInfo").textContent = L("Cannot find ", "找不到 ") + name + ".SH"; eyeView.setModel(null); return; }
+  if (!u8){ $("pvInfo").textContent = L("Cannot find ", "找不到 ") + name + ".SH"; eyeView.setModel(null); if (hp3d) hp3d.setModel(null); return; }
   { let pic = null; try { const M0 = SHCore.parseModel(u8), pn = (M0.texNames[0] || "_" + name + ".PIC").toUpperCase(), pu8 = await fetchAny(["PIC/" + pn]) || (localFiles.has("SH/" + name + ".SH") && localPic ? localFiles.get(localPic) : null); if (pu8) pic = SHCore.parsePIC(pu8); } catch(e){}
-    eyeView.setModel(u8, pic, name + ".SH"); }
+    eyeView.setModel(u8, pic, name + ".SH"); if (hp3d) hp3d.setModel(u8, pic); }
   let m = null; PARSE_NO_STORES = true; try { m = parseSH(u8); } catch(e){} finally { PARSE_NO_STORES = false; }
   if (!m){ $("pvInfo").textContent = L("Cannot read ", "無法解析 ") + name + ".SH"; return; }
   // textured faces (most vehicles are textured) are drawn in a flat camouflage tone; the canvas preview has no texture mapping
@@ -349,7 +358,7 @@ async function loadPreview(){
   for (const f of faces) for (const p of f.pts) for (let k = 0; k < 3; k++){ lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
   if (!faces.length){ lo = [-10, -10, -10]; hi = [10, 10, 10]; }
   const c = lo.map((a, k) => (a + hi[k]) / 2), r = Math.max(1, ...hi.map((a, k) => a - lo[k])) / 2;
-  model = { name, faces, c, r, size: hi.map((a, k) => (a - lo[k]) * m.scale) };
+  model = { name, faces, c, r, scale: m.scale || 1, size: hi.map((a, k) => (a - lo[k]) * m.scale) };
   $("pvInfo").textContent = `${name}.SH · ${faces.length} ${L("faces", "面")} · ${L("length", "長")} ${Math.round(model.size[2])} · ${L("width", "寬")} ${Math.round(model.size[0])} ${L("(SH units)", "（SH 單位）")}`;
   draw();
 }
@@ -378,7 +387,7 @@ function draw(){
   if (nt && $("showHp").checked){
     cx.font = `${11 * d}px system-ui,sans-serif`; cx.textBaseline = "middle";
     nt.hp.forEach((hp, k) => { const xs = hp.flags & 4 && hp.x ? [1, -1] : [1];
-      for (const sg of xs){ const p = tf([sg * ((hp.x << 16) >> 16), (hp.up << 16) >> 16, (hp.fwd << 16) >> 16]), R = (k === selHp ? 6 : 4) * d;
+      for (const sg of xs){ const sc = model.scale || 1, p = tf([sg * ((hp.x << 16) >> 16) / sc, ((hp.up << 16) >> 16) / sc, ((hp.fwd << 16) >> 16) / sc]), R = (k === selHp ? 6 : 4) * d;
         cx.beginPath(); cx.arc(p[0], p[1], R, 0, 7); cx.fillStyle = k === selHp ? "#ffd54a" : "rgba(255,213,74,.7)"; cx.fill(); cx.strokeStyle = "#14181d"; cx.lineWidth = 1.5 * d; cx.stroke();
         if (sg === 1){ cx.fillStyle = "#ffd54a"; cx.fillText(String(k), p[0] + R + 3 * d, p[1]); } } });
   }
@@ -505,7 +514,7 @@ $("langSlot").append(FAI18N.picker()); FAI18N.apply();
 FAI18N.onChange(() => { renderTabs(); if (nt){ renderTitle(); renderForms(); loadPreview(); } });
 renderTabs(); showTab();
 (async () => {
-  try { const p = await loadGamePal(); if (p) PAL = p; } catch(e){}
+  try { const p = await loadGamePal(); if (p){ PAL = p; hp3d.refresh(); } } catch(e){}
   await listRepoNT();
   let start = new URLSearchParams(location.search).get("nt"); if (!start){ try { start = localStorage.getItem("nt_last"); } catch(e){} }
   start = (start || "2S6.NT").toUpperCase(); if (!/\.NT$/.test(start)) start += ".NT";
