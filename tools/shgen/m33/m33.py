@@ -656,6 +656,8 @@ def paint(path, png=None):
             else: img[v0 + y, u0 + x] = 0xFF
     f51 = readpic(os.path.join(REPO, 'PIC', '_F51.PIC'))
     for a, b, d in F51_ROWS: img[d:d + b - a + 1, :] = f51[a:b + 1, :256]
+    tub = img[F51_ROWS[1][2]:F51_ROWS[1][2] + F51_ROWS[1][1] - F51_ROWS[1][0] + 1, 180:230]
+    tub[tub == 59] = RED          # M33_15 (Kuoyi): cockpit deck background -> red side walls, instruments/seat/pilot kept
     write_pic(path, img)
     if png:
         b = open(os.path.join(REPO, 'PIC', 'PALETTE.PAL'), 'rb').read()[:768]
