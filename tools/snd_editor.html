@@ -72,6 +72,7 @@ kbd{background:#262e38;border:1px solid var(--line);border-radius:4px;padding:0 
 </style>
 <script src="fashion_i18n.js"></script>
 <script src="fashion_editors.js" defer></script>
+<script src="fa_xmi.js"></script>
 </head>
 <body>
 <header>
@@ -670,7 +671,7 @@ let pv = null;   // { src, key, el }
 const pvCache = new Map();
 function pvStop() {
   if (!pv) return;
-  try { pv.src.onended = null; pv.src.stop(); } catch (e) {}
+  try { if (pv.player) pv.player.stop(); if (pv.src) { pv.src.onended = null; pv.src.stop(); } } catch (e) {}
   if (pv.el) { pv.el.textContent = "▶"; pv.el.classList.remove("on"); }
   pv = null;
 }
@@ -696,6 +697,13 @@ async function pvPlay(path, el) {
   const me = { key: path, el, src: null }; pv = me;
   el.textContent = "■"; el.classList.add("on");
   try {
+    if (/\.XMI$/i.test(path)) {   // MIDI: play with the small built-in synth (fa_xmi.js)
+      const r = await fetch(rawUrl(path)); if (!r.ok) throw new Error(r.status);
+      const u = new Uint8Array(await r.arrayBuffer());
+      if (pv !== me) return;
+      me.player = new FAXMI.Player(audio()); me.player.play(u, () => { if (pv === me) pvStop(); });
+      return;
+    }
     const buf = await pvBuffer(path);
     if (pv !== me) return;
     const ac = audio(), src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
@@ -704,7 +712,17 @@ async function pvPlay(path, el) {
   } catch (e) { if (pv === me) pvStop(); msg(L("Could not play ", "無法播放 ") + path.split("/").pop(), true); }
 }
 const pvBtn = path => `<span class="pv" data-pv="${esc(path)}" title="${esc(L("Play now (click anything else to stop)", "直接播放（按別的就停止）"))}">▶</span>`;
+async function midDownload(path) {
+  try {
+    const r = await fetch(rawUrl(path)); if (!r.ok) throw new Error(r.status);
+    const mid = FAXMI.toMidi(new Uint8Array(await r.arrayBuffer()));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([mid], { type: "audio/midi" }));
+    a.download = path.split("/").pop().replace(/\.XMI$/i, ".MID"); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (err) { msg(L("Could not convert ", "無法轉換 ") + path.split("/").pop(), true); }
+}
 document.addEventListener("click", e => {
+  const m = e.target.closest("[data-mid]");
+  if (m) { e.stopPropagation(); e.preventDefault(); pvStop(); midDownload(m.dataset.mid); return; }
   const b = e.target.closest("[data-pv]");
   if (b) { e.stopPropagation(); e.preventDefault(); pvPlay(b.dataset.pv, b); return; }
   pvStop();
@@ -786,7 +804,7 @@ function renderMus() {
   ${moods.map(([k, m]) => `<tr><td class="nm">${esc(k)}.MUS<br><span class="dim">${esc(mood(k))} (${m.priority})</span></td><td>${esc(L(m.en, m.zh))}</td><td>${m.tracks.map(t => chip(m.base === "valk" ? "VALK01" : trk(t))).join("")}</td></tr>`).join("")}
   ${INFO.menus.map((g, i) => `<tr><td class="nm">${L("Menu music", "選單音樂")} ${i}<br><span class="dim">.11K, FA_4D</span></td><td>${esc(L(g.en, g.zh))}</td><td>${[...new Set(g.tracks)].map(chip).join("")}</td></tr>`).join("")}
   </table></div>
-  <div class="tools" style="margin-top:10px"><input type="search" id="libQ" placeholder="${esc(L("Search track…", "搜尋曲目…"))}" value="${esc(libQ)}"><span class="dim">${L("Click a digital (.11K) track to open it in the editor. MIDI (.XMI) files download.", "點數位（.11K）曲目在編輯器開啟；MIDI（.XMI）會下載。")}</span></div>
+  <div class="tools" style="margin-top:10px"><input type="search" id="libQ" placeholder="${esc(L("Search track…", "搜尋曲目…"))}" value="${esc(libQ)}"><span class="dim">${L("Red ▶ plays at once (click anything else to stop). Click a digital (.11K) name to open it in the editor. MIDI (.XMI) plays with a simple built-in synthesizer, so it sounds plainer than in the game; ⬇ .MID gives a standard MIDI file that Windows Media Player plays with real instruments.", "紅色 ▶ 直接播放（按別的就停）。點數位（.11K）檔名會在編輯器開啟。MIDI（.XMI）用網頁內建的簡易合成器播放，音色會比遊戲單純；⬇ .MID 會轉成標準 MIDI 檔，用 Windows Media Player 播就是真的樂器音色。")}</span></div>
   <div class="scroll"><table><tr><th>${L("Track", "曲目")}</th><th>${L("Digital .11K", "數位 .11K")}</th><th>MIDI .XMI</th><th>${L("When the game plays it", "遊戲何時播放")}</th><th>${L("My versions (music/)", "我的版本（music/）")}</th></tr>`;
   const q = libQ.trim().toUpperCase();
   for (const k of Object.keys(byTrack).sort()) {
@@ -798,7 +816,7 @@ function renderMus() {
     if (e.en) when.push(`<span class="unused">${esc(L(e.en, e.zh))}</span>`);
     h += `<tr id="trk_${k}"${dg && curFact === dg[1].path ? ' class="cur"' : ""}><td class="nm">${esc(k)}</td>
       <td>${dg ? `<span class="chip" data-open="${esc(dg[1].path)}" title="${esc(L("Open in the editor", "在編輯器開啟"))}">${esc(dg[0])}</span>${pvBtn("factory_sound/" + dg[1].path)} <span class="dim">${dg[1].sec}s · ${dg[1].lib}</span>` : "–"}</td>
-      <td>${mx ? `<a class="chip" href="${esc(rawUrl("factory_sound/" + mx[1].path))}" download>⬇ ${esc(mx[0])}</a>` : "–"}</td>
+      <td>${mx ? `<span class="nm">${esc(mx[0])}</span>${pvBtn("factory_sound/" + mx[1].path)}<span class="chip" data-mid="${esc("factory_sound/" + mx[1].path)}" title="${esc(L("Convert to a standard MIDI file (plays in Windows Media Player, any MIDI player or DAW)", "轉成標準 MIDI 檔（Windows Media Player、任何 MIDI 播放器或編曲軟體都能開）"))}">⬇ .MID</span><a class="chip" href="${esc(rawUrl("factory_sound/" + mx[1].path))}" download title="${esc(L("Original XMI file", "原始 XMI 檔"))}">⬇ .XMI</a>` : "–"}</td>
       <td>${when.join("<br>")}</td><td>${chipsMine(k)}</td></tr>`;
   }
   return h + "</table></div>";

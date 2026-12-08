@@ -249,3 +249,11 @@ Compressed entries are cached by content in `%LOCALAPPDATA%\falib\pk-v4`, so onl
 are compressed, on all CPU cores. On Kuoyi's PC (8 threads): all 8 JKPFA6 LIBs from cold about 2 minutes,
 again a few seconds, plus ~10-15 s for the verify after every build. Deleting the cache is always safe.
 The ToolKit took about 10 minutes for JKP54D alone.
+
+
+## Music LIB (_S) source: repo music/
+
+Kuoyi's rule (2026-12-08): `JKPxxx_S.LIB` packs every `.11K` file in repo `music/` (his edited
+`AIR###.11K` tracks; new edits go there; device copy `C:\Temp\FAoutput\MUSIC`). Skip `README.md` and the
+ToolKit `.DAT` files. JKP601_S = the 24 files in `music/` (byte-identical, checked 2026-12-08).
+Factory originals for comparison: `factory_sound/music_digital/` (see `factory_sound/README.md`).
