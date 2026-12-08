@@ -15,7 +15,7 @@
   const F = [];
   const add = (o, t, k, g, l, x = {}) => F.push(Object.assign({ o, t, k, g, l, c: true }, x));
   // --- cockpit art --------------------------------------------------------------------------
-  add(0x00, "u8", "flag0", "misc", N("Flag byte @00 (all factory files 0)", "旗標 @00（原廠都是 0）"), { c: false });
+  add(0x00, "u8", "flag0", "weapon", N("Always NAV: 1 = HUD stays in NAV/ILS, never shows weapon modes (all factory files 0)", "永遠 NAV：1 = HUD 只顯示 NAV/ILS，不顯示武器模式（原廠都是 0）"));
   const SETS = [["low", "320×200", 0x01, 0x28], ["h", "640×480", 0x0E, 0x2C], ["s", "800×600", 0x1B, 0x30]];
   for (const [s, res, no, ao] of SETS) {
     add(no, "name13", "art_" + s, "art", N(`Cockpit art PIC, ${res}`, `座艙圖 PIC，${res}`));

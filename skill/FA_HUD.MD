@@ -96,6 +96,9 @@ Full table with types: `tools/hud_core.js` (`FIELDS`); checked by `node tools/te
   `0x4ec000..`): for a bomb-type store (JT flag `0x10`), **`0x239` != 0 -> CCIP**, else **`0x23A` != 0 -> HAB**
   (level bombing, B-2/BMBROH), else plain ARM. Factory HUDs with `0x239` = 0: B2, BMBROH, F104, F14, MIG17,
   MIG21, SEAHAR, SU33, YAK141. That is why F6F (built on MIG17.HUD) had no bomb CCIP; F6F_1.HUD sets it to 1.
+  Full rule: record byte `0x000` != 0 (all factory 0) forces NAV always. Otherwise no usable weapon -> NAV, which
+  becomes ILS near the home runway/carrier at low altitude; JT flag `0x80` (gun) -> LCOS; bomb as above; any other
+  weapon -> ARM. NAV/ILS/LCOS/ARM have no .HUD setting; only `0x000`, `0x239`, `0x23A` affect the mode.
 - `0x2A8..0x2B1` misc bytes/words (unknown); `0x2B2..0x2BA` constant, not copied by the game.
 
 ## 7. HUD Editor
