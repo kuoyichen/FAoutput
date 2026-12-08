@@ -2,6 +2,8 @@
 kuoyichen (hawke) build 2026/06, inspired by ohyeah2389
 2026/12: hitboxScale / playerHitboxScale config keys (projectile hit box
 size for other objects / for your own aircraft, default 1.0)
+2026/12/07: textured span fix for widths > 1024 (broken striped textures from
+x=256 on carrier decks, fire, etc. at 1280x1024)
 """
 
 import ctypes
@@ -49,6 +51,24 @@ RES_HEIGHT_ADDR_2 = 0x0045DC46  # push imm32 height
 # scanlines > 255, causing corruption at resolutions wider/taller than 1024.
 # Patch to 66 49 (dec cx, 16-bit) to support up to 65535 scanlines.
 SCANLINE_LOOP_ADDR = 0x004C7C3C  # file offset 0x0C703C; FE C9 (dec cl) -> 66 49 (dec cx)
+
+# Textured span fillers: four copies of the same affine texture span loop
+# (0x449D.., 0x4C9D.., 0x4CA6.., 0x4CAB..) draw 4 pixels per pass and keep the
+# pass count in CL (8-bit): "shr eax,2 / mov cl,al / sub edi,4 ... dec cl /
+# jnz". A span longer than 1023 pixels has len/4 > 255, so only (len/4) mod 256
+# passes run: a full 1280-wide span draws just 256 pixels and leaves the rest
+# of the line holding the previous frame -> striped mesh from x=256. The
+# low 16 bits of ECX are free (U is kept in the top 16 bits, all steps are
+# <<16), so the launcher widens the counter to CX:
+#   mov cl,al / sub edi,4  -> call stub (mov cx,ax / sub edi,4 / ret)
+#   dec cl                 -> dec cx  (66 49)
+TEXSPAN_SITES = (  # (addr of "8A C8 83 EF 04", addr of "FE C9")
+    (0x00449DCE, 0x00449E30),
+    (0x004C9D6B, 0x004C9DD1),
+    (0x004CA67F, 0x004CA6E5),
+    (0x004CABAD, 0x004CAC13),
+)
+TEXSPAN_STUB = b"\x66\x8B\xC8\x83\xEF\x04\xC3"  # mov cx,ax; sub edi,4; ret
 
 # Projectile hit box scale (hitboxScale, default 1.0 = no change).
 # FA tests a bullet/missile segment against the target's SH F2 box in the clip
@@ -326,6 +346,27 @@ def inject_hitbox_stub(hproc, scale, player_scale):
             (HITBOX_SPHERE_ADDR, b"\xE8" + rel_s.to_bytes(4, "little") + b"\x90")]
 
 
+def inject_texspan_stub(hproc):
+    for setup, dec in TEXSPAN_SITES:
+        if exe_bytes(setup, 5) != b"\x8A\xC8\x83\xEF\x04" or \
+           exe_bytes(dec, 2) != b"\xFE\xC9":
+            fail(f"texture span fix: unexpected code in {EXE_NAME} at "
+                 f"0x{setup:08X}/0x{dec:08X}")
+    stub_addr = _kernel32.VirtualAllocEx(
+        hproc, None, 0x1000, MEM_COMMIT_RESERVE, PAGE_EXECUTE_READWRITE,
+    )
+    if not stub_addr:
+        fail(f"VirtualAllocEx failed err={ctypes.get_last_error()}")
+    write_mem(hproc, stub_addr, TEXSPAN_STUB)
+    info(f"texture span fix stub injected at 0x{stub_addr:08X}")
+    patches = []
+    for setup, dec in TEXSPAN_SITES:
+        rel = (stub_addr - (setup + 5)) & 0xFFFFFFFF
+        patches.append((setup, b"\xE8" + rel.to_bytes(4, "little")))
+        patches.append((dec, b"\x66\x49"))  # dec cl -> dec cx
+    return patches
+
+
 def build_patches(cfg):
     patches = []
 
@@ -402,6 +443,8 @@ def main():
         patches = build_patches(cfg)
         if cfg["largerHUDpic"]:
             patches.append(inject_hud_stub(pi.hProcess, cfg))
+        if cfg["forceResolution"] and cfg["resolutionWidth"] > 1024:
+            patches += inject_texspan_stub(pi.hProcess)
         if cfg["hitboxScale"] != 1.0 or cfg["playerHitboxScale"] != 1.0:
             patches += inject_hitbox_stub(pi.hProcess, cfg["hitboxScale"],
                                           cfg["playerHitboxScale"])
