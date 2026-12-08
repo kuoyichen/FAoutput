@@ -216,7 +216,8 @@ def struts(M):
         for s_top, s_bot in ((2.07, 2.63), (2.75, 3.30)):     # M33_4: front pair aft, foot just behind the wing LE
             xb = sx * 0.62
             d = sw(0.62)                                       # feet follow the swept wing
-            geo.strut(M, P(s_top, sx * 0.20, zn), P(s_bot + d, xb, wing_h(0.62) + 0.17), 0.45, STRUT)
+            if s_top < 2.5:                                    # M33_14 (Kuoyi): rear pair keeps only its front leg
+                geo.strut(M, P(s_top, sx * 0.20, zn), P(s_bot + d, xb, wing_h(0.62) + 0.17), 0.45, STRUT)
             geo.strut(M, P(s_top, sx * 0.20, zn), P(s_top + 0.05 + d, xb, wing_h(0.62) + 0.18), 0.40, STRUT)
         for s_ in CABANE_S:                                  # cabane: hull top -> wing underside (about half the nacelle struts)
             s_ += sw(0.40)
@@ -243,7 +244,7 @@ def floats(M):
 
 
 # ------------------------------------------------------------------ tail: zero-thickness two-sided plates (ALZ / Bf 109 style)
-FIN_OUT = [(6.85, 0.95), (7.10, 1.30), (7.30, 1.60), (7.35, 1.80), (7.70, 2.10), (8.00, 2.20),   # LE as Kuoyi rounded it (M33_3)
+FIN_OUT = [(6.85, 0.95), (7.10, 1.30), (7.30, 1.60), (7.40, 1.80), (7.70, 2.10), (8.00, 2.20),   # LE as Kuoyi rounded it (M33_3; M33_14 knee 7.35 -> 7.40)
            (8.20, 2.22), (8.35, 2.24), (8.48, 2.16), (8.56, 1.98), (8.58, 1.60), (8.55, 1.15), (8.45, 0.88),
            (8.20, 0.89)]      # (s, z); the top runs on smoothly over the hinge (8.20), rudder TE aft
 FIN_C = (7.95, 1.40)
