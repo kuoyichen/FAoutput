@@ -55,7 +55,6 @@ legend{color:#ff8f70;font-weight:700;padding:0 6px}
   <h1>HUD Editor</h1>
   <select id="hudList" title="HUD files you can open"><option value="">HUD file…</option></select>
   <label class="btn" title="Open .HUD, HUD .PIC or .LIB files from your disk (several at once)">📂 Open files<input type="file" id="fileIn" accept=".hud,.HUD,.pic,.PIC,.lib,.LIB" multiple hidden></label>
-  <button id="factBtn" title="Download the factory FA_1.LIB and FA_2.LIB from the repository (about 60 MB): all 46 factory HUD files and their art">⬇ Factory LIBs</button>
   <button id="saveBtn" class="prim" disabled title="Download the edited .HUD file">⬇ Save .HUD</button>
   <button id="pngBtn" disabled title="Save the preview as a PNG picture">🖼 PNG</button>
   <span id="langSlot"></span>
@@ -75,7 +74,7 @@ legend{color:#ff8f70;font-weight:700;padding:0 6px}
         </select></label>
       <label title="FAex largerHUDpic: the art is 2201 px wide with 300 px added on each side, so FAex moves it 300 px left"><input type="checkbox" id="lgChk" checked>largerHUDpic −300</label>
       <label title="Where the cockpit art comes from when both exist">Art
-        <select id="srcSel"><option value="repo">Large (repo HUD/)</option><option value="lib">Factory (LIB)</option></select></label>
+        <select id="srcSel"><option value="repo">Large (repo HUD/)</option><option value="lib">Factory (HUD_Factory/, LIB)</option></select></label>
       <label>Zoom <select id="zoomSel"><option value="fit">Fit</option><option value="0.5">50%</option><option value="1">100%</option><option value="2">200%</option></select></label>
       <label><input type="checkbox" id="showArt" checked>Art</label>
       <label><input type="checkbox" id="showPan" checked>Panels</label>
@@ -99,14 +98,14 @@ legend{color:#ff8f70;font-weight:700;padding:0 6px}
   <div data-lang="en">
   <h3>How to use</h3>
   <p>Pick a HUD from the list or open your own <code>.HUD</code> (several files at once is fine: drop the HUD together with its <code>~*.PIC</code> art, or a whole <code>.LIB</code>). The preview draws the cockpit art and the panel PICs where FA.EXE puts them for the chosen screen, plus the HUD box, texts and instruments. Drag anything to move it; drag the bottom-right corner of the HUD box to resize it. Numbers on the right change as you drag, and you can type them too. <b>⬇ Save .HUD</b> writes the file back; every byte you did not change stays the same.</p>
-  <p>Art lookup order: files you opened, then the repo <code>HUD/</code> folder (large 2201×913 art for FAex) or the loaded LIBs (factory size), as set by <b>Art</b>. <b>⬇ Factory LIBs</b> loads the factory <code>FA_1.LIB</code> + <code>FA_2.LIB</code> from <code>Lib_factory/</code> (about 60 MB) so every factory HUD can be opened.</p>
+  <p>The list has the repo <code>HUD/</code> files and all 46 factory HUDs from <code>HUD_Factory/</code> (unpacked from the factory LIBs). Art lookup order: files you opened, then <code>HUD/</code> (large 2201×913 art for FAex) or <code>HUD_Factory/</code> and opened LIBs (factory size), as set by <b>Art</b>.</p>
   <h3>What is in a .HUD</h3>
   <p>One 699-byte record that FA.EXE copies to 0x521360. Three sets of names/positions: low (320×200), H (640×480) and S (800×600; FAex at high resolution also uses S). The art is drawn with its anchor point on the HUD centre; panels (L/C/R) at HUD centre + (x, y). HUD box and text positions are in 320×200 units and doubled above 320×240. Fields marked <span class="g">?</span> are guessed. Details: <a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_HUD.MD" style="color:var(--accent)">skill/FA_HUD.MD</a>.</p>
   </div>
   <div data-lang="zh">
   <h3>使用方式</h3>
   <p>從清單挑一個 HUD，或開啟自己的 <code>.HUD</code>（可以一次開多個檔：把 HUD 和它的 <code>~*.PIC</code> 座艙圖一起拖進來，或直接拖整個 <code>.LIB</code>）。預覽會照 FA.EXE 的位置畫出座艙圖和面板 PIC，以及 HUD 框、文字和儀表位置。任何東西都可以拖動；拖 HUD 框右下角可以改大小。右邊的數字會跟著變，也可以直接輸入。<b>⬇ 儲存 .HUD</b> 會寫回檔案，沒改到的位元組都保持原樣。</p>
-  <p>座艙圖的尋找順序：你開啟的檔案，再來是 repo 的 <code>HUD/</code> 資料夾（給 FAex 用的 2201×913 大圖）或已載入的 LIB（原廠大小），由 <b>座艙圖</b> 選項決定。<b>⬇ 原廠 LIB</b> 會從 <code>Lib_factory/</code> 載入原廠 <code>FA_1.LIB</code> + <code>FA_2.LIB</code>（約 60 MB），這樣每個原廠 HUD 都能開。</p>
+  <p>清單裡有 repo <code>HUD/</code> 的檔案，以及 <code>HUD_Factory/</code> 裡全部 46 個原廠 HUD（從原廠 LIB 解出來的）。座艙圖的尋找順序：你開啟的檔案，再來是 <code>HUD/</code>（給 FAex 用的 2201×913 大圖）或 <code>HUD_Factory/</code> 和已開啟的 LIB（原廠大小），由 <b>座艙圖</b> 選項決定。</p>
   <h3>.HUD 裡有什麼</h3>
   <p>一個 699 位元組的記錄，FA.EXE 會把它複製到 0x521360。名稱和位置分三組：low（320×200）、H（640×480）和 S（800×600；FAex 高解析度也用 S）。座艙圖以錨點對準 HUD 中心；面板（L/C/R）畫在 HUD 中心 + (x, y)。HUD 框和文字位置是 320×200 的單位，超過 320×240 時乘 2。標 <span class="g">?</span> 的欄位是推測的。詳細說明：<a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_HUD.MD" style="color:var(--accent)">skill/FA_HUD.MD</a>。</p>
   </div>
@@ -131,7 +130,8 @@ const dropped = new Map();              // NAME.EXT -> Uint8Array (files the use
 const libs = [];                        // {name, u8, map: NAME.EXT -> entry}
 const repoCache = new Map();            // NAME.EXT -> Uint8Array | null
 const picCache = new Map();             // key -> parsed PIC | null
-let repoList = new Set(REPO_HUD);
+let repoList = new Set(REPO_HUD), factList = new Set();
+const factCache = new Map();             // HUD_Factory/ NAME.EXT -> Uint8Array | null
 
 // ---------------------------------------------------------------- file lookup
 const up = n => { n = String(n || "").trim().toUpperCase(); return n && !/\.[A-Z0-9]+$/.test(n) ? n + ".PIC" : n; };
@@ -147,6 +147,11 @@ async function fromRepo(n) {
   if (!repoCache.has(n)) { try { repoCache.set(n, await fetchU8(RAW + "HUD/" + encodeURIComponent(n))); } catch (e) { repoCache.set(n, null); } }
   return repoCache.get(n);
 }
+async function fromFactory(n) {
+  if (!factList.has(n)) return null;
+  if (!factCache.has(n)) { try { factCache.set(n, await fetchU8(RAW + "HUD_Factory/" + encodeURIComponent(n))); } catch (e) { factCache.set(n, null); } }
+  return factCache.get(n);
+}
 function fromLibs(n) {
   for (let i = libs.length - 1; i >= 0; i--) { const en = libs[i].map.get(n); if (en) return FALIB.entryData(libs[i].u8, en); }
   return null;
@@ -154,10 +159,10 @@ function fromLibs(n) {
 async function getFile(name) {
   const n = up(name); if (!n) return null;
   if (dropped.has(n)) return { u8: dropped.get(n), from: L("opened", "已開啟") };
-  const order = $("srcSel").value === "repo" ? ["repo", "lib"] : ["lib", "repo"];
+  const order = $("srcSel").value === "repo" ? ["repo", "fact", "lib"] : ["lib", "fact", "repo"];
   for (const s of order) {
-    const u8 = s === "repo" ? await fromRepo(n) : fromLibs(n);
-    if (u8) return { u8, from: s === "repo" ? "repo HUD/" : "LIB" };
+    const u8 = s === "repo" ? await fromRepo(n) : s === "fact" ? await fromFactory(n) : fromLibs(n);
+    if (u8) return { u8, from: s === "repo" ? "repo HUD/" : s === "fact" ? "HUD_Factory/" : "LIB" };
   }
   return null;
 }
@@ -177,6 +182,8 @@ function refreshList() {
   const dr = [...dropped.keys()].filter(n => n.endsWith(".HUD")).sort();
   if (dr.length) groups.push(`<optgroup label="${esc(L("Opened", "已開啟"))}">${dr.map(n => op("d:" + n, n)).join("")}</optgroup>`);
   groups.push(`<optgroup label="repo HUD/">${[...repoList].filter(n => n.endsWith(".HUD")).sort().map(n => op("r:" + n, n)).join("")}</optgroup>`);
+  const fh = [...factList].filter(n => n.endsWith(".HUD")).sort();
+  if (fh.length) groups.push(`<optgroup label="HUD_Factory/ (${esc(L("factory", "原廠"))})">${fh.map(n => op("f:" + n, n)).join("")}</optgroup>`);
   libs.forEach((lb, i) => {
     const hs = [...lb.map.keys()].filter(n => n.endsWith(".HUD")).sort();
     if (hs.length) groups.push(`<optgroup label="${esc(lb.name)}">${hs.map(n => op("l" + i + ":" + n, n)).join("")}</optgroup>`);
@@ -190,6 +197,7 @@ async function openKey(k) {
   let u8 = null;
   if (src === "d") u8 = dropped.get(n);
   else if (src === "r") u8 = await fromRepo(n);
+  else if (src === "f") u8 = await fromFactory(n);
   else { const lb = libs[+src.slice(1)]; if (lb) u8 = FALIB.entryData(lb.u8, lb.map.get(n)); }
   if (!u8) { msg(L("Could not load ", "無法載入 ") + n, true); return; }
   openHUD(u8, n); $("hudList").value = k;
@@ -216,20 +224,6 @@ async function addFiles(files) {
   msg(L(`Opened ${nf} file(s), ${nl} LIB(s)`, `已開啟 ${nf} 個檔、${nl} 個 LIB`));
   if (firstHud) openKey("d:" + firstHud); else if (hud) draw();
 }
-async function loadFactory() {
-  $("factBtn").disabled = true;
-  try {
-    for (const n of ["FA_1.LIB", "FA_2.LIB"]) {
-      if (libs.some(l => l.name === n)) continue;
-      const u8 = await fetchU8(RAW + "Lib_factory/" + n, (g, t) => msg(`${n}: ${(g / 1048576).toFixed(1)}${t ? " / " + (t / 1048576).toFixed(1) : ""} MB`));
-      const lb = FALIB.parseLib(u8); libs.push({ name: n, u8, map: new Map(lb.ents.map(e => [e.name.toUpperCase(), e])) });
-    }
-    picCache.clear(); refreshList();
-    msg(L("Factory LIBs loaded: pick a HUD from the list", "原廠 LIB 已載入：從清單選一個 HUD"));
-    if (hud) draw();
-  } catch (e) { msg(e.message, true); $("factBtn").disabled = false; }
-}
-
 // ---------------------------------------------------------------- form
 const GROUPS = [["art", "Cockpit art", "座艙圖"], ["panel", "Panel PICs (L / C / R)", "面板 PIC（L / C / R）"], ["box", "HUD boxes", "HUD 框"],
   ["weapon", "Weapon modes", "武器模式"], ["text", "Texts and status words", "文字與狀態字"], ["gauge", "Instruments", "儀表"], ["font", "Fonts and colour", "字型與顏色"], ["misc", "Other bytes", "其他位元組"]];
@@ -407,7 +401,6 @@ $("pngBtn").onclick = () => cv.toBlob(b => { const a = document.createElement("a
 // ---------------------------------------------------------------- wiring
 $("hudList").onchange = e => openKey(e.target.value);
 $("fileIn").onchange = e => { addFiles([...e.target.files]); e.target.value = ""; };
-$("factBtn").onclick = loadFactory;
 for (const id of ["setSel", "lgChk", "zoomSel", "showArt", "showPan", "showMark", "dimChk"]) $(id).onchange = () => draw(true);
 $("srcSel").onchange = () => { picCache.clear(); draw(true); };
 $("setSel").addEventListener("change", () => { $("lgChk").disabled = !$("setSel").value.startsWith("faex"); });
@@ -420,11 +413,10 @@ addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.retur
 FAI18N.register({
   "FAshion home": "FAshion 首頁", "HUD Editor": "HUD 編輯器", "HUD file…": "HUD 檔…", "HUD files you can open": "可以開啟的 HUD 檔",
   "📂 Open files": "📂 開啟檔案", "Open .HUD, HUD .PIC or .LIB files from your disk (several at once)": "從電腦開啟 .HUD、HUD .PIC 或 .LIB 檔（可一次多個）",
-  "⬇ Factory LIBs": "⬇ 原廠 LIB", "Download the factory FA_1.LIB and FA_2.LIB from the repository (about 60 MB): all 46 factory HUD files and their art": "從 repo 下載原廠 FA_1.LIB 和 FA_2.LIB（約 60 MB）：全部 46 個原廠 HUD 檔和座艙圖",
   "⬇ Save .HUD": "⬇ 儲存 .HUD", "Download the edited .HUD file": "下載修改後的 .HUD 檔", "🖼 PNG": "🖼 PNG", "Save the preview as a PNG picture": "把預覽存成 PNG 圖",
   "Screen": "畫面", "Which screen the preview shows": "預覽顯示哪種畫面", "320×200 (low set)": "320×200（low 組）", "640×480 (H set)": "640×480（H 組）", "800×600 (S set)": "800×600（S 組）", "1280×1024 FAex (S set)": "1280×1024 FAex（S 組）", "1920×1080 FAex (S set)": "1920×1080 FAex（S 組）",
   "largerHUDpic −300": "largerHUDpic −300", "FAex largerHUDpic: the art is 2201 px wide with 300 px added on each side, so FAex moves it 300 px left": "FAex largerHUDpic：座艙圖寬 2201 px，左右各加了 300 px，所以 FAex 會把它往左移 300 px",
-  "Art": "座艙圖", "Where the cockpit art comes from when both exist": "兩邊都有時座艙圖要用哪一個", "Large (repo HUD/)": "大圖（repo HUD/）", "Factory (LIB)": "原廠（LIB）",
+  "Art": "座艙圖", "Where the cockpit art comes from when both exist": "兩邊都有時座艙圖要用哪一個", "Large (repo HUD/)": "大圖（repo HUD/）", "Factory (HUD_Factory/, LIB)": "原廠（HUD_Factory/、LIB）",
   "Zoom": "縮放", "Fit": "符合寬度", "Panels": "面板", "Boxes & texts": "框與文字", "Dim off-screen": "畫面外變暗",
   "HUD centre": "HUD 中心", "HUD box": "HUD 框", "Box 2 / 3": "框 2 / 3", "Texts": "文字", "Instruments": "儀表", "Screen edge": "畫面邊緣",
   "Drop .HUD / .PIC / .LIB files": "放開以開啟 .HUD / .PIC / .LIB 檔", "Weapon modes": "武器模式"
@@ -433,6 +425,10 @@ $("langSlot").append(FAI18N.picker()); FAI18N.apply();
 FAI18N.onChange(() => { refreshList(); if (hud) { renderTitle(); renderForm(); draw(); } });
 (async () => {
   try { gpal = H.readPAL(await fetchU8(RAW + "PIC/PALETTE.PAL")); } catch (e) { console.warn("PALETTE.PAL", e); }
+  try {   // factory HUD files unpacked in HUD_Factory/
+    const tx = new TextDecoder().decode(await fetchU8(RAW + "HUD_Factory/files.txt"));
+    factList = new Set(tx.split(/\r?\n/).map(s => s.trim().toUpperCase()).filter(Boolean));
+  } catch (e) { console.warn("HUD_Factory/files.txt", e); }
   try {   // repo HUD/ folder listing (falls back to the built-in list)
     const r = await fetch("https://api.github.com/repos/kuoyichen/FAoutput/contents/HUD");
     if (r.ok) { const j = await r.json(); if (Array.isArray(j)) repoList = new Set(j.map(x => x.name.toUpperCase()).filter(n => /\.(HUD|PIC)$/.test(n))); }
