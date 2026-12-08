@@ -97,7 +97,7 @@
 
 :hards
 ;-------- hardpoint 0
-    word $a
+    word $8
     word 132
     word 196
     word 358
@@ -110,7 +110,7 @@
     word 32767
     byte 0
 ;-------- hardpoint 1
-    word $a
+    word $8
     word 132
     word 196
     word 252
@@ -123,7 +123,7 @@
     word 32767
     byte 0
 ;-------- hardpoint 2
-    word $a
+    word $8
     word 132
     word 196
     word -240
@@ -136,7 +136,7 @@
     word 32767
     byte 0
 ;-------- hardpoint 3
-    word $a
+    word $8
     word 132
     word 196
     word -324
@@ -149,7 +149,7 @@
     word 32767
     byte 0
 ;-------- hardpoint 4
-    word $a
+    word $8
     word -164
     word 152
     word 710
@@ -162,7 +162,7 @@
     word 32767
     byte 0
 ;-------- hardpoint 5
-    word $a
+    word $8
     word -164
     word 152
     word -1040
