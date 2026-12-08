@@ -172,7 +172,7 @@ void main(){
   <label class="row" title="${L("FA's zoom keys only step through 100, 70, 40, 0, -17, -34, -67, -100", "FA 的縮放鍵只有 100、70、40、0、-17、-34、-67、-100 這幾段")}"><input type="checkbox" data-k="snap">${L("FA steps only", "只用 FA 的段數")}</label>
   <div class="row"><b>${L("Look ↔", "左右看")}</b><input type="range" min="-180" max="180" step="1" data-k="yaw"><output data-o="yaw"></output></div>
   <div class="row"><b>${L("Look ↕", "上下看")}</b><input type="range" min="-89" max="89" step="1" data-k="pitch"><output data-o="pitch"></output></div>
-  <div class="row"><button type="button" data-k="ahead">${L("Look ahead", "看正前方")}</button><button type="button" data-k="reset" title="${L("Back to the value in the file when it was opened", "回到檔案開啟時的數值")}">${L("Reset eye", "還原視點")}</button></div>
+  <div class="row"><button type="button" data-k="ahead">${L("Look ahead", "看正前方")}</button><button type="button" data-k="behind" title="${L("FA's rear view: head turned 180° and +5 up", "FA 的後視：頭轉 180° 並加 +5 高度")}">${L("Look behind", "看正後方")}</button><button type="button" data-k="reset" title="${L("Back to the value in the file when it was opened", "回到檔案開啟時的數值")}">${L("Reset eye", "還原視點")}</button></div>
   <p class="note">${L("Drag in the big window to turn the head, wheel to zoom, double-click to look ahead. Zoom is FA's view zoom: 0 ≈ 40° wide, -100 ≈ 96° (read from FA.EXE). The window is 4:3 like FA's screen. The Viewpoint panorama tab shows the same eye in a 3D view of the whole shape.", "在大視窗拖曳可以轉頭，滾輪縮放，雙擊回到看正前方。縮放就是 FA 的 view zoom：0 約寬 40°，-100 約 96°（從 FA.EXE 讀出）。視窗是 4:3，跟 FA 的畫面一樣。「視點全景」分頁用整架模型的 3D 畫面顯示同一個視點。")}</p>
 </div>`;
       if (view) view.drop(); view = glView(q(".pv")); bind();
@@ -211,6 +211,7 @@ void main(){
       q("[data-k=pitch]").oninput = e => { G.pitch = +e.target.value; redrawAll(); };
       q("[data-k=plus5]").onchange = e => { G.plus5 = e.target.checked; redrawAll(); };
       q("[data-k=ahead]").onclick = () => { G.yaw = 0; G.pitch = 0; redrawAll(); };
+      q("[data-k=behind]").onclick = () => { G.yaw = 180; G.pitch = 0; G.plus5 = true; redrawAll(); };
       q("[data-k=reset]").onclick = () => { if (G.orig) setEye(G.orig.slice()); };
       headControls(q(".pv"));
       const ov = q(".ov"); let od = null;
@@ -269,6 +270,7 @@ void main(){
   <datalist id="faeTicks2">${ZSTEPS.map(v => `<option value="${v}">`).join("")}</datalist>
   <label title="${PLUS5_TIP()}"><input type="checkbox" data-k="plus5"> ${L("+5 up", "+5 高度")}</label>
   <button type="button" data-k="ahead">${L("Look ahead", "看正前方")}</button>
+  <button type="button" data-k="behind" title="${L("FA's rear view: head turned 180° and +5 up", "FA 的後視：頭轉 180° 並加 +5 高度")}">${L("Look behind", "看正後方")}</button>
 </div>
 <div class="stage"><canvas class="main"></canvas>
   <div class="win"><canvas></canvas><div class="wcap"></div></div>
@@ -306,6 +308,7 @@ void main(){
       q("[data-k=zoom]").oninput = e => { G.zoom = snapZoom(+e.target.value); redrawAll(); };
       q("[data-k=plus5]").onchange = e => { G.plus5 = e.target.checked; redrawAll(); };
       q("[data-k=ahead]").onclick = () => { G.yaw = 0; G.pitch = 0; redrawAll(); };
+      q("[data-k=behind]").onclick = () => { G.yaw = 180; G.pitch = 0; G.plus5 = true; redrawAll(); };
       headControls(q(".win canvas"));
       const cv = q(".main"); let dr = null;
       const nearEye = e => { const s = screenOf(eyePos(), orbitCam()), r = cv.getBoundingClientRect(); return s && Math.hypot(e.clientX - r.left - s[0], e.clientY - r.top - s[1]) < 14; };
