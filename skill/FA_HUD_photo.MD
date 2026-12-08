@@ -87,6 +87,12 @@ What hud_gpt.py does:
    top and the glareshield. Raise `ay` and `ch` together until the arch top fits (F15C: ay 350, ch 963;
    F15EX: 300/913).
 6. Palette and `_P` frame as in section 4.
+7. **Side edges (`python hud_edge_fill.py edge.json`, run after hud_gpt.py, before hud_photo_pic.py):**
+   Kuoyi: the cockpit side edge must continue along its vanishing line all the way to the canopy ring.
+   No gaps, no spikes. Give two canvas points on each clean part of the edge (F15C: `F15C_edge.json`)
+   and the ring-inner ellipse in canvas coords. Above the line, outside the clean part, the leftovers are
+   cut (F15C v13 had a spike on the right). Below the line, gaps are filled by copying the wall along the
+   line direction. Check the bottom corners of every new HUD for this.
 
 Delivered and approved:
 - **F15C** (classic F-15C panel, inner ring removed): repo `HUD/F15C.HUD` + `HUD/~F15C*.PIC`. `PT/F15.PT` hud string is `F15C.HUD` (it was `av8.HUD`).
