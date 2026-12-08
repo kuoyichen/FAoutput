@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JKP 601: the JKP library for FA</title>
-<meta name="description" content="FAshion release #27: JKP 601, the next build of the JKP library for Fighters Anthology. 98 new and 56 updated, 5 removed files: F-22, F-35A/B/C, F6F Hellcat with its own HUD, Su-30MKM, Macchi M.33, Curtiss R3C-3, five new ships with speed-scaled wakes and more, in nine LIBs.">
+<meta name="description" content="FAshion release #27: JKP 601, the next build of the JKP library for Fighters Anthology. 104 new and 56 updated, 5 removed files: F-22, F-35A/B/C, F6F Hellcat with its own HUD, Su-30MKM, Macchi M.33, Curtiss R3C-3, five new ships with speed-scaled wakes and more, in nine LIBs.">
 <style>
 :root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
 *{box-sizing:border-box}
@@ -78,15 +78,15 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <p class="lead" data-lang="en">The next build of the <a href="jkp_lib.html">JKP library</a>. It brings in every aircraft and ship finished since JKP 600: the production F-22, all three F-35s, the F6F Hellcat with its own cockpit HUD, the Su-30MKM, the Su-57, the SR-71, the KC-10, the Space Shuttle, the Macchi M.33 flying boat, the Curtiss R3C-3 racing seaplane and five new carriers and warships (every ship now leaves a wake that grows with its speed), plus the latest F-14 and F/A-18 families. Nine LIBs now: the new <code>JKP601_H.LIB</code> holds the large cockpit HUD art of 26 aircraft for high resolutions (needs the FAex launcher with <code>largerHUDpic</code>; leave it out at plain 800x600).</p>
   <p class="lead" data-lang="zh"><a href="jkp_lib.html">JKP 資料庫</a>的下一版。JKP 600 之後完成的飛機和船艦全部收進來了：量產型 F-22、三種 F-35、有自己座艙 HUD 的 F6F 地獄貓、Su-30MKM、Su-57、SR-71、KC-10、太空梭、Macchi M.33 飛行艇、Curtiss R3C-3 競速水上飛機，以及五艘新的航艦和軍艦（每艘船現在都會拖出隨航速變長的航跡），再加上最新的 F-14 和 F/A-18 家族。現在共 9 個 LIB：新的 <code>JKP601_H.LIB</code> 放 26 架飛機的高解析度大座艙 HUD 圖（需要 FAex 啟動器並開啟 <code>largerHUDpic</code>；只用 800x600 的話不要放這個 LIB）。</p>
   <div class="dl">
-    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v001.zip" download>⬇ <span data-lang="en">Download JKP601.v001.zip</span><span data-lang="zh">下載 JKP601.v001.zip</span></a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v002.zip" download>⬇ <span data-lang="en">Download JKP601.v002.zip</span><span data-lang="zh">下載 JKP601.v002.zip</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
     <a class="btn ghost" href="#shapes"><span data-lang="en">See the shapes</span><span data-lang="zh">看模型</span></a>
     <a class="btn ghost" href="#hud"><span data-lang="en">See the HUDs</span><span data-lang="zh">看 HUD</span></a>
-    <span class="muted" style="font-size:13px">ZIP 21.4 MB · 9 LIB · 1,614 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · build v001 · CRC32 3B28B1F0 · 2026-12-08</span>
+    <span class="muted" style="font-size:13px">ZIP 21.4 MB · 9 LIB · 1,620 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · build v002 · CRC32 C76F0D87 · 2026-12-08</span>
   </div>
 
   <div class="grid3">
-    <div><b>+98</b><span data-lang="en">new files</span><span data-lang="zh">個新檔</span></div>
+    <div><b>+104</b><span data-lang="en">new files</span><span data-lang="zh">個新檔</span></div>
     <div><b>56</b><span data-lang="en">updated files</span><span data-lang="zh">個更新的檔</span></div>
     <div><b>9</b><span data-lang="en">LIBs (new: JKP601_H for HUD)</span><span data-lang="zh">個 LIB（新增 JKP601_H 放 HUD）</span></div>
   </div>
@@ -152,7 +152,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <ul class="chg"><li><code>NOSE18.PIC</code> 機鼻圖案（骷髏與交叉飛彈）去掉灰底、<code>AA10C.JT</code>。</li></ul>
   </div>
 
-  <details><summary><span data-lang="en">All 98 new files</span><span data-lang="zh">全部 98 個新檔</span></summary>
+  <details><summary><span data-lang="en">All 104 new files</span><span data-lang="zh">全部 104 個新檔</span></summary>
   <div class="card scroll" style="padding:0 6px"><table><thead><tr><th>LIB</th><th data-lang="en">File</th><th data-lang="zh">檔名</th><th data-lang="en">Name in the game</th><th data-lang="zh">遊戲裡的名稱</th></tr></thead><tbody>
 <tr><td class="n">JKP601_A</td><td><code>F18F2.PT</code></td><td>F/A-18F</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F18M.PT</code></td><td></td></tr>
@@ -224,6 +224,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_E</td><td><code>_SU35B.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_SU57A.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_WAKE.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>F18.HUD</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>F29.HUD</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>F6F.HUD</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~A7S.PIC</code></td><td></td></tr>
@@ -237,8 +238,11 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_H</td><td><code>~F14S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F16S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F18S.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F18_LS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F18_RS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F22S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F29S.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~F29_LS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F29_RS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F31S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~F4S.PIC</code></td><td></td></tr>
@@ -248,6 +252,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_H</td><td><code>~M17S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~M21S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~RAFS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~RAF_LS.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_H</td><td><code>~RAF_RS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~SEAS.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~SU33S.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_H</td><td><code>~SU35S.PIC</code></td><td></td></tr>
@@ -318,12 +324,12 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <ol class="steps" data-lang="en">
     <li>Keep the original LIBs in your FA folder: <code>FA_1.LIB</code>, <code>FA_2.LIB</code>, <code>FA_4B.LIB</code>, <code>FA_4D.LIB</code> (and <code>_HUD.LIB</code> if you have it).</li>
     <li>Remove the <code>JKP600_*.LIB</code> files and any older JKPFA LIB (<code>FA_JKPFA54_*.LIB</code>, <code>_MAP.LIB</code>, <code>_MUSIC.LIB</code>). Two versions must never be loaded together.</li>
-    <li>Unzip <code>JKP601.v001.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
+    <li>Unzip <code>JKP601.v002.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
   </ol>
   <ol class="steps" data-lang="zh">
     <li>FA 目錄裡保留原版 LIB：<code>FA_1.LIB</code>、<code>FA_2.LIB</code>、<code>FA_4B.LIB</code>、<code>FA_4D.LIB</code>（有 <code>_HUD.LIB</code> 的話也留著）。</li>
     <li>移走 <code>JKP600_*.LIB</code> 和任何舊版 JKPFA 的 LIB（<code>FA_JKPFA54_*.LIB</code>、<code>_MAP.LIB</code>、<code>_MUSIC.LIB</code>）。兩個版本絕對不能同時載入。</li>
-    <li>解壓 <code>JKP601.v001.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
+    <li>解壓 <code>JKP601.v002.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
   </ol>
   <p class="muted" style="font-size:13px" data-lang="en">Built with <a href="https://github.com/kuoyichen/FAoutput/blob/main/tools/falib.py">falib</a> from <a href="https://github.com/kuoyichen/FAoutput/blob/main/LIB/JKP601.txt">LIB/JKP601.txt</a>; every LIB passes <code>falib verify</code> (no read overrun, only PKWare-legal matches, contents match the sources). 9 JKP LIBs + 4 factory LIBs + <code>_HUD.LIB</code> = 14, under FA.EXE's limit of 20.</p>
   <p class="muted" style="font-size:13px" data-lang="zh">用 <a href="https://github.com/kuoyichen/FAoutput/blob/main/tools/falib.py">falib</a> 依 <a href="https://github.com/kuoyichen/FAoutput/blob/main/LIB/JKP601.txt">LIB/JKP601.txt</a> 編譯；每個 LIB 都通過 <code>falib verify</code>（沒有讀取越界、只用 PKWare 合法的比對、內容和來源一致）。9 個 JKP LIB + 4 個原版 LIB + <code>_HUD.LIB</code> = 14 個，在 FA.EXE 的 20 個上限之內。</p>
@@ -340,8 +346,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <iframe class="gal h2" src="sh_gallery.html?only=ARLE,ELIZ,INVINC,KAGA,ESSEX,KUZN,TICON&amp;embed=1" title="New and updated ships in JKP 601" loading="lazy"></iframe>
   <h2 id="hud" data-lang="en">The cockpit HUDs in JKP601_H</h2>
   <h2 data-lang="zh">JKP601_H 裡的座艙 HUD</h2>
-  <p data-lang="en">The large cockpit art hawke repainted for high resolutions: the original view widened to 2201×913 with the instrument panels painted in around it (shown here cropped and scaled down; the sky is transparent in the game). <code>~F6FS.PIC</code> and <code>F6F.HUD</code> are the Hellcat's own new cockpit; <code>F29.HUD</code> + <code>~F29_RS.PIC</code> fix a wrong right-side panel of the factory F-29. Open any HUD with its panels in the <a href="hud_editor.html">HUD Editor</a>.</p>
-  <p data-lang="zh">hawke 為高解析度重新繪製的大座艙圖：原本的畫面擴大到 2201×913，周圍補畫儀表板（這裡是裁切縮小後的樣子，天空在遊戲裡是透明的）。<code>~F6FS.PIC</code> 和 <code>F6F.HUD</code> 是地獄貓新做的座艙；<code>F29.HUD</code> + <code>~F29_RS.PIC</code> 修正原版 F-29 右側面板的錯誤。想連同面板一起看，可以用 <a href="hud_editor.html">HUD 編輯器</a>打開。</p>
+  <p data-lang="en">The large cockpit art hawke repainted for high resolutions: the original view widened to 2201×913 with the instrument panels painted in around it (shown here cropped and scaled down; the sky is transparent in the game). <code>~F6FS.PIC</code> and <code>F6F.HUD</code> are the Hellcat's own new cockpit; <code>F29.HUD</code> + <code>~F29_RS.PIC</code> fix the factory F-29's wrong right mirror. The rear-view mirrors of the F/A-18, F-29 and Rafale were cut off at the old 800×600 bottom edge; they are now drawn full length, and new mirror masks (<code>~F18_LS/RS</code>, <code>~F29_LS/RS</code>, <code>~RAF_LS/RS</code>, with <code>F18.HUD</code> and <code>F29.HUD</code>) make the whole glass show the view behind you (build v002). Open any HUD with its mirrors in the <a href="hud_editor.html">HUD Editor</a>.</p>
+  <p data-lang="zh">hawke 為高解析度重新繪製的大座艙圖：原本的畫面擴大到 2201×913，周圍補畫儀表板（這裡是裁切縮小後的樣子，天空在遊戲裡是透明的）。<code>~F6FS.PIC</code> 和 <code>F6F.HUD</code> 是地獄貓新做的座艙；<code>F29.HUD</code> + <code>~F29_RS.PIC</code> 修正原版 F-29 右後照鏡的錯誤。F/A-18、F-29 和 Rafale 的後照鏡原本在舊的 800×600 底邊被切掉，現在補成完整長度，並配上新的後照鏡遮罩（<code>~F18_LS/RS</code>、<code>~F29_LS/RS</code>、<code>~RAF_LS/RS</code>，以及 <code>F18.HUD</code>、<code>F29.HUD</code>），整面鏡子都會映出後方景物（build v002）。想連同後照鏡一起看，可以用 <a href="hud_editor.html">HUD 編輯器</a>打開。</p>
   <div class="hudgrid">
     <figure><a href="jkp601_hud/A7S.webp" target="_blank"><img src="jkp601_hud/A7S.webp" alt="~A7S.PIC" loading="lazy"></a><figcaption><code>~A7S.PIC</code> · A-7</figcaption></figure>
     <figure><a href="jkp601_hud/AC130S.webp" target="_blank"><img src="jkp601_hud/AC130S.webp" alt="~AC130S.PIC" loading="lazy"></a><figcaption><code>~AC130S.PIC</code> · AC-130</figcaption></figure>
