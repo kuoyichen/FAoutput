@@ -30,3 +30,5 @@ python3 r3c_prev.py R3C_1.SH _R3C.PIC OUT.png       # emulator renders: flight /
 - R3C_2.PT (Kuoyi: not enough thrust): F51's default drop tanks (2 x F150.GAS, 822 lb each) and LAU-10 pods
   (503 lb each) removed: they nearly doubled the weight and put the load at ~520 %, which multiplies Cd by ~2.6 and cuts
   the G / roll limits. Max weight 3,730 (full fuel = 30 % load), thrust 1,900 (R3C-3 700 hp). Sensor + gun kept.
+- R3C_3.SH (Kuoyi: pilot out of scale): the F51 pilot picture is drawn at half size (`PILOT_K`), feet kept on the
+  seat. The PIC keeps R3C_1's dark cockpit walls (m33's M33_15 red-wall repaint is undone for the R3C).

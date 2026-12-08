@@ -273,6 +273,26 @@ def windscreen(M):
 
 
 m.windscreen = windscreen
+PILOT_K = 0.5                    # R3C_3 (Kuoyi): pilot picture half size, feet kept on the seat
+_cockpit_faces = m.cockpit_faces
+
+
+def cockpit_faces(M):
+    recs = _cockpit_faces(M)
+    P_ = [r for r in recs if r['pilot'] and not r.get('glass')]
+    V = np.array([M.V[i] for r in P_ for i in r['ids']], float)
+    anchor = np.array([0.0, V[:, 1].mean(), V[:, 2].min()])
+    new = {}
+    for r in P_:
+        ids = []
+        for i in r['ids']:
+            if i not in new: new[i] = M.add(tuple(int(round(c)) for c in anchor + (np.array(M.V[i]) - anchor) * PILOT_K))
+            ids.append(new[i])
+        r['ids'] = ids
+    return recs
+
+
+m.cockpit_faces = cockpit_faces
 
 # ------------------------------------------------------------------ texture projections
 m.KS = KS = 37.0                 # px per m along s (u = (s + S_UV) * KS)
@@ -385,6 +405,13 @@ def build(outdir, name='R3C'):
     G.emit_fn = m.make_prop_emit(hub, disc_ids, lambda: Vr, agl)
     out = os.path.join(outdir, name + '.SH')
     m.paint(os.path.join(outdir, PIC_NAME), os.path.join(outdir, 'pic_preview.png'))
+    # M33_15 turns F51's dark cockpit tub background into m.RED (M.33 body red, here the windscreen metal): the R3C
+    # keeps the dark F51 walls (as R3C_1, before M33_15)
+    pic = os.path.join(outdir, PIC_NAME); img = m.readpic(pic).copy()
+    a0, b0, d0 = m.F51_ROWS[1]
+    f51 = m.readpic(os.path.join(m.REPO, 'PIC', '_F51.PIC'))[a0:b0 + 1, 180:230]
+    tub = img[d0:d0 + b0 - a0 + 1, 180:230]; tub[f51 == 59] = 59
+    m.write_pic(pic, img)
     core.build(os.path.join(m.REPO, 'SH', 'F51.SH'), out, M, [G] + ctl_gears(), [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
                smooth_ok=lambda c: False, grow=0x7000, ground=int(round(-m.Z0 * U)) + 1)
     m.fix_header(out)
