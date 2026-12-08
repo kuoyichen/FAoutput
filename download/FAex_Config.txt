@@ -18,3 +18,7 @@ resolutionHeight = 1080
 # Missing = 1.0
 hitboxScale = 0.9
 playerHitboxScale = 1.8
+# HUD colour switches to black over sky / light green over sea, land, cockpit (false = game default)
+autohudColor = true
+# Bottom system message lines switch colour the same way, line by line (false = game default)
+autoMsgColor = true
