@@ -26,4 +26,7 @@ python3 r3c_prev.py R3C_1.SH _R3C.PIC OUT.png       # emulator renders: flight /
 - Texture: side / top / bottom projections (u = (s + 0.85) x 37 px); floats use only the side projection so the float
   bottoms (yellow below 0.30 m) do not share texels with the wing undersides. Palette: navy 143, yellow 188.
 - PT: F51.PT names / shape / eye changed, R3C-2 weights, 245 mph SL, stall 117 fps, slow-plane landing feel
-  (PLANE[31] = 0.3 x stall = 35). Hardpoints are F51's (as M33).
+  (PLANE[31] = 0.3 x stall = 35).
+- R3C_2.PT (Kuoyi: not enough thrust): F51's default drop tanks (2 x F150.GAS, 822 lb each) and LAU-10 pods
+  (503 lb each) removed: they nearly doubled the weight and put the load at ~520 %, which multiplies Cd by ~2.6 and cuts
+  the G / roll limits. Max weight 3,730 (full fuel = 30 % load), thrust 1,900 (R3C-3 700 hp). Sensor + gun kept.
