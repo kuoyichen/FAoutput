@@ -59,3 +59,4 @@ red racing livery (not the film's design or markings) with a generic pilot.
   `node ../stable_part/survey_json.cjs M33.SH T.json && python3 ../stable_part/stable_part.py M33.SH M33_sp.SH T.json`
   then `node ../stable_part/verify.cjs M33.SH M33_sp.SH x 2be8,3669,370f,3da5,43bf` (ailerons deflected: 1.4 units
   off because the swept rest heading is rounded; static in every rest state). Painter diff 677 px.
+- M33_16 (Kuoyi): both outer tailplane tip corners cut round (`TP_ROUND`, worked out in the swept frame: obtuse LE corner 3-point arc r 0.2 m, acute TE corner chamfer r 0.3 m; smaller radii collapsed to a square step after whole-unit rounding). stable_part last; verify: only deflected elevators 1.4 units off. Painter diff 677 px.
