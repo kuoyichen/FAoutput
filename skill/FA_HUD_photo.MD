@@ -1,5 +1,9 @@
 # New FA cockpit + HUD from a real cockpit photo (照片 → FA 座艙 HUD)
 
+**Kuoyi's rule (2026-12-08): from now on, every new HUD is made by the ChatGPT route in section 6.**
+Kuoyi paints the cockpit in ChatGPT; Claude cuts it out, scales and places it by the rules below, and builds the files.
+Sections 1-5 are the photo route and the rules it produced. Those rules (scale, placement, edges, colours) still apply.
+
 Status 2026-12-08. First aircraft: **F15C** (from a 536×572 F-15EX/QA cockpit photo; the F15E version comes later).
 The final version is v10. Kuoyi tested it in game and approved the scale and spacing. This file records the
 method plus every rule Kuoyi set while we iterated v1 → v10, so the next aircraft can be built in one pass.
@@ -53,6 +57,42 @@ Reproduces v10 byte-identically from `F15C_src.png`.
 - Three mirrors are drawn on the arch: housing, highlight, glass in fill colour (118,160,206) = index 39.
 - Every glass needs a matching mask PIC (`_LS/_CS/_RS`, plus H and low sets) and its position in the .HUD, or it stays flat blue. FA renders the rear view through the masks.
 
-## 6. Still to do
-- The art looks like ink-wash painting (水墨畫) because of the bilateral filter and edge ink on a small photo. Improving it is the next task. A larger source photo would also help.
-- F15E: same pipeline with its own photo, `HC`, `E` and `coam`.
+## 6. ChatGPT route (the default for every new HUD)
+
+The straight photo route looks like ink-wash painting (水墨畫). Kuoyi now paints the cockpit with his own
+ChatGPT account; there is no API key here, and he uploads the result to the thread. The image:
+- has a pure magenta (255,0,255) background where the outside world shows (canopy windows),
+- has light grey-blue mirror glass (about 150,165,195) on the canopy bow, 3 mirrors,
+- has a HUD combiner glass between two posts, with symbology drawn on it.
+
+Run `python tools/hud_photo/hud_gpt.py cfg.json` in a work dir with `out/`. Example config:
+`tools/hud_photo/F15C_gpt.json`. Then run `hud_photo_pic.py <ay> <NAME>`, `node hud_photo_hud.cjs <ay> <NAME> <NAME>.HUD`
+and `hud_frame_p.py ... out/~<NAME>_P.PIC 46`. The F15C repo files reproduce byte-identically.
+
+What hud_gpt.py does:
+1. **Key the background:** `min(r,b) - g > 30` = transparent. Transparent pixels get the colour of the nearest
+   opaque pixel before scaling, so magenta does not bleed into the edges.
+2. **Remove the HUD glass and symbology:** inside the `glass` box (between the posts' inner edges, from the
+   frame top to the glareshield), drop every saturated pixel (`max - min > 35`). Then drop the remaining
+   small pieces (< 400 px). Only the grey posts/frame stay. Kuoyi: 去掉 HUD 上的文字.
+3. **Wrong inner canopy ring (`inner_ring: true`):** GPT sometimes draws a second ring inside the canopy
+   bow (F15C image). Kuoyi: it is wrong, remove it.
+   - Fit an ellipse E1 to the outer sides of the 3 window slots between the rings (the outer ring's inner edge).
+   - Fit an ellipse E2 to the main window's top edge (the inner ring's inner edge), skipping the HUD.
+   - Clear everything between E1 (+8 px) and E2 (-25 px, which also catches lamps hanging below it), except the HUD box.
+   - Drop opaque islands inside the arch that are not connected to the cockpit.
+4. **Mirrors:** the 3 largest grey-blue blobs (holes filled), ordered L/C/R, become index 39 and the mirror masks.
+5. **Scale and place (section 2 rules):** `K = 261 / (post inner gap)`, so the posts keep the approved v10
+   clearance around the symbology. The HUD centre goes to (1100, ay). `hud_y` = midway between the glass
+   top and the glareshield. Raise `ay` and `ch` together until the arch top fits (F15C: ay 350, ch 963;
+   F15EX: 300/913).
+6. Palette and `_P` frame as in section 4.
+
+Delivered and approved:
+- **F15C** (classic F-15C panel, inner ring removed): repo `HUD/F15C.HUD` + `HUD/~F15C*.PIC`. `PT/F15.PT` hud string is `F15C.HUD` (it was `av8.HUD`).
+- **F15EX** (glass cockpit, from the 2nd GPT image): `F15EX.HUD` + `~F15X*.PIC`. Base `F15X` keeps `~F15X_LS` within DOS 8.3.
+  These are on Kuoyi's PC in `C:\Temp\FAoutput\F15EX_HUD`. There is no F-15EX PT yet.
+
+## 7. Still to do
+- Photo route art looks like ink-wash painting; solved by the ChatGPT route (section 6).
+- F15E and others: ChatGPT route (section 6).
