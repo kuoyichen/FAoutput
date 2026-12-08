@@ -517,7 +517,9 @@ def classify(M):
         n = np.array(n, float); n /= (np.linalg.norm(n) or 1)
         nx, nz = n[0], n[2]
         wingish = abs(nx) < 0.9 and 0.9 + RAISE < z < 1.5 + RAISE
-        if wingish: k = 'T' if nz >= 0 else 'B'
+        spinner = z > 1.45 + RAISE and s < nac_s(1.16) + 0.01     # M33_13: whole spinner from the side texture (all METAL)
+        if spinner: k = 'R0' if (nx > 0.03 or (abs(nx) <= 0.03 and x >= 0)) else 'L0'
+        elif wingish: k = 'T' if nz >= 0 else 'B'
         elif nz > 0.80: k = 'T'
         elif nz < -0.80: k = 'B'
         else: k = 'R0' if (nx > 0.03 or (abs(nx) <= 0.03 and x >= 0)) else 'L0'

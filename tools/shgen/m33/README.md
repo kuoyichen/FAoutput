@@ -51,3 +51,4 @@ red racing livery (not the film's design or markings) with a generic pilot.
   is looked up in the original stations (`nac_s_inv`), exhaust stubs are spread over the shortened row (`EXH_S`),
   radiator moved to 2.40..3.05. Prop plane now 1.2 units ahead of the wing-root LE. Painter vs z-buffer diff 899 px.
 - M33_12 (Kuoyi): same as M33_11 but `ENG_CUT` 0.6 m (engine 6 units shorter, prop 6 units aft). Painter diff 905 px.
+- M33_13 (Kuoyi screenshot: red patches on the spinner top/bottom): spinner faces always use the side texture (all METAL), not the top/bottom projection. Painter diff 680 px.
