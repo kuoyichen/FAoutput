@@ -1,4 +1,4 @@
-JKP 601 (build v005)  -  library for Jane's Fighters Anthology  (2026-12-09)
+JKP 601 (build v006)  -  library for Jane's Fighters Anthology  (2026-12-09)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -95,13 +95,15 @@ Other
   New cockpits: F-15C, F-15SE, F-35A/B/C (build v003); F6F mirror and MFD frame (v004).
   F6F Hellcat: folding wings and elevators now sit exactly on the body
   when spread, folded or neutral, no more gaps (build v005).
+  USS Essex and HMS Queen Elizabeth fire their guns again: their main
+  guns are primary weapons in ESSE.NT / ELIZ.NT (build v006).
 
 Full list of new and updated files: see the page above.
 
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001, .v002, .v003, .v004, .v005 ...) that goes up
+The zip and this README carry a build mark (.v001, .v002, .v003, .v004, .v005, .v006 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Every build gets the next number: JKP600, JKP601, JKP602 ... JKP699, JKP700.
 A higher number is always newer. Install only one JKP version at a time.
