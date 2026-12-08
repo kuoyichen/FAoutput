@@ -16,6 +16,8 @@ reference copies. 1,082 files, 57 MB.
 `sound_info.json` says **when the game plays each file** (built by `tools/snd_info/build_sound_info.py`
 from FA.EXE and the factory data files). The Sound Editor (`tools/snd_editor.html`) shows it in its
 **Factory library** (tabs *Sound effects & voices* and *Music*) and opens any `.11K/.8K/.5K` from here.
+Red ▶ buttons play a file at once; `.XMI` music plays through `tools/fa_xmi.js` (XMI reader, XMI -> .MID
+converter, small Web Audio synth) and **⬇ .MID** saves a standard MIDI file.
 Your own versions go in repo `music/`, named after the factory file (`AIR004_2.11K`, `&AFTBURN_1.11K`):
 the library lists them next to the factory file.
 
