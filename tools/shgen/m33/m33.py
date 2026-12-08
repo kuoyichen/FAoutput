@@ -173,7 +173,7 @@ NZ = 2.15 + RAISE              # thrust line height above the keel
 NAC = [(0.92, 0.10, 0.10, -0.10), (1.02, 0.20, 0.20, -0.20), (1.14, 0.27, 0.27, -0.27),      # spinner
        (1.20, 0.33, 0.38, -0.40), (1.55, 0.37, 0.46, -0.47), (2.30, 0.38, 0.47, -0.46),
        (2.95, 0.34, 0.42, -0.40), (3.45, 0.24, 0.29, -0.27), (3.80, 0.12, 0.14, -0.13)]
-ENG_CUT = 0.90                  # M33_11 (Kuoyi): engine 9 units shorter, prop 9 units aft; nose + tail fairings kept,
+ENG_CUT = 0.60                  # M33_12 (Kuoyi): engine 6 units shorter, prop 6 units aft; nose + tail fairings kept,
 NAC_MID = (1.55, 2.95)          # the mid barrel (s 1.55..2.95) is shortened
 
 
