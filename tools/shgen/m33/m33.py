@@ -173,8 +173,29 @@ NZ = 2.15 + RAISE              # thrust line height above the keel
 NAC = [(0.92, 0.10, 0.10, -0.10), (1.02, 0.20, 0.20, -0.20), (1.14, 0.27, 0.27, -0.27),      # spinner
        (1.20, 0.33, 0.38, -0.40), (1.55, 0.37, 0.46, -0.47), (2.30, 0.38, 0.47, -0.46),
        (2.95, 0.34, 0.42, -0.40), (3.45, 0.24, 0.29, -0.27), (3.80, 0.12, 0.14, -0.13)]
-NAC_NOSE, NAC_TAIL = 0.86, 4.02
-PROP_S, PROP_R = 0.98, 1.05     # propeller plane, radius (2.1 m)
+ENG_CUT = 0.90                  # M33_11 (Kuoyi): engine 9 units shorter, prop 9 units aft; nose + tail fairings kept,
+NAC_MID = (1.55, 2.95)          # the mid barrel (s 1.55..2.95) is shortened
+
+
+def nac_s(s):
+    """original nacelle station -> shortened one."""
+    a, b = NAC_MID
+    if s <= a: return s + ENG_CUT
+    if s <= b: return a + ENG_CUT + (s - a) * (b - a - ENG_CUT) / (b - a)
+    return s
+
+
+def nac_s_inv(s):
+    a, b = NAC_MID
+    if s <= a + ENG_CUT: return s - ENG_CUT
+    if s <= b: return a + (s - a - ENG_CUT) * (b - a) / (b - a - ENG_CUT)
+    return s
+
+
+NAC = [(nac_s(s_), w, zt, zb) for s_, w, zt, zb in NAC]
+NAC_NOSE, NAC_TAIL = nac_s(0.86), 4.02
+PROP_S, PROP_R = nac_s(0.98), 1.05     # propeller plane, radius (2.1 m)
+EXH_S = (nac_s(1.45) - 0.05, nac_s(2.75) + 0.10)   # exhaust row on the shortened engine
 
 
 def nacelle(M):
@@ -182,8 +203,8 @@ def nacelle(M):
     geo.loft(M, rings, 'BODY', False, P(NAC_NOSE, 0, NZ), P(NAC_TAIL, 0, NZ))
     # radiator under the engine
     z1 = NZ - 0.44
-    box_loft(M, [(1.50, -0.22, 0.22, z1 - 0.02, z1 + 0.05), (1.75, -0.24, 0.24, z1 - 0.16, z1 + 0.05),
-                 (2.35, -0.24, 0.24, z1 - 0.16, z1 + 0.05), (2.55, -0.20, 0.20, z1 - 0.03, z1 + 0.05)])
+    box_loft(M, [(2.40, -0.22, 0.22, z1 - 0.02, z1 + 0.05), (2.55, -0.24, 0.24, z1 - 0.16, z1 + 0.05),
+                 (2.90, -0.24, 0.24, z1 - 0.16, z1 + 0.05), (3.05, -0.20, 0.20, z1 - 0.03, z1 + 0.05)])   # M33_11: under the shorter engine
 
 
 STRUT = 157
@@ -235,7 +256,8 @@ ELEV_HINGE = 7.70             # elevator hinge (unswept s', m)
 TPX = 1.45                    # tailplane half span (m)
 # M33_8 (Kuoyi): tailplane LE / TE swept like the wing (s = s' + |x| tan 20), straight tip side; outlines below are in
 # the unswept frame (s', |x|) and sheared by tp_shear()
-TP_RECT = [(6.95, 0.0), (6.95, TPX), (8.08, TPX), (8.08, 0.0)]
+TP_TIP_LE = 7.80 - TPX * SWT   # Kuoyi M33_10: tip leading corner moved 3 units aft (world s 7.80)
+TP_RECT = [(6.95, 0.0), (TP_TIP_LE, TPX), (8.08, TPX), (8.08, 0.0)]
 EL_TIP = 0.10                 # elevator tip sits 1 unit inside the fixed tip cap (cap 2 units wide, ctl-surface cap rule)
 
 
@@ -560,11 +582,13 @@ def chine_z(s): return hull_par(s, 4) if s <= HULL[-1][0] else 0.75
 
 
 def side_col(s, z, left):
-    if z > 1.45 and s < 4.1:                                         # nacelle
+    if z > 1.45 + RAISE and s < 4.1:                                 # nacelle (paint in the original stations)
+        if z < NZ - 0.40: return DGREY                                # radiator
+        if abs(z - (NZ + 0.13)) < 0.045 and EXH_S[0] < s < EXH_S[1]:   # 6 exhaust stubs (new stations)
+            k = (s - EXH_S[0]) / ((EXH_S[1] - EXH_S[0]) / 6) % 1.0
+            return BLACK if 0.15 < k < 0.8 else RED
+        s = nac_s_inv(s)
         if s < 1.16: return METAL                                    # spinner
-        if abs(z - (NZ + 0.13)) < 0.045 and 1.45 < s < 2.75:         # 6 exhaust stubs
-            k = (s - 1.45) / (1.3 / 6) % 1.0
-            return BLACK if 0.2 < k < 0.75 else RED
         if abs(z - (NZ + 0.36)) < 0.012 and 1.2 < s < 3.4: return RED2           # cowling panel line
         if any(abs(s - p) < 0.012 for p in (1.30, 2.85)): return RED2
         if z < NZ - 0.40: return DGREY                                # radiator
