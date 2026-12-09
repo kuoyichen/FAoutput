@@ -702,8 +702,9 @@ function flowRepair(M) {
     }
   };
   seenRun(V);
-  // sanity: when most of our faces do not match, the run went somewhere else (odd stock shapes): change nothing
-  if (V.faces.length > 20 && matched.size < V.faces.length * 0.25) { M.flow = { skipped: true, matched: matched.size }; return; }
+  // sanity: when most of our faces do not match, the run went somewhere else (odd stock shapes): change nothing.
+  // Counted against the smaller side: when our pass stopped early (F35B: 179 of FA's 868 faces, all matching) FA's run is right
+  if (V.faces.length > 20 && matched.size < Math.min(V.faces.length, drawn.size) * 0.25) { M.flow = { skipped: true, matched: matched.size }; return; }
   const instKey = new Map(), bufKey = new Map();
   const instOf = T => { const k = T.m.concat(T.t).map(x => Math.round(x * 1e4)).join(); let i = instKey.get(k); if (i == null) { i = M.insts.length; M.insts.push(T); M.instMeta.push(null); (M.instInfo = M.instInfo || [])[i] = { parent: 0, pos: T.t, flow: true }; instKey.set(k, i); } return i; };
   const vidOf = (fb, k) => {
