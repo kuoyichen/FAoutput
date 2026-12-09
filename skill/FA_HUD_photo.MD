@@ -51,6 +51,15 @@ Reproduces v10 byte-identically from `F15C_src.png`.
 
 ## 4. Colours (must follow)
 - The HUD art palette has 64 colours. **Indices 40-63 are RESERVED** for the corner MFD windows (radar/RWR): 40-46 greens/orange, 47-59 grey ramp, 60 black, 61-63 magenta. Copy them unchanged from a factory art (we use `HUD/~F14S.PIC`). Art may use 0-39 only (0-38 art, 39 = mirror glass fill).
+- **MFD-safe slots inside 0-38 (Kuoyi, 2026-12-09, tested on the F6F):** FA draws some MFD elements with art
+  palette indices below 40: the TARGET CAM damage bar on the right of the screen and the MFD title text use
+  idx 15/16/23/24 (fill/text) on idx 0 (background). Factory palettes have these light/black; a palette copied
+  from the F-14 made the F6F bar dark navy on black (almost invisible), F/A-18 colours made it blue. Kuoyi wants
+  it black and white like the factory MFDs, so **idx 0 = black (0,0,0) and idx 15, 16, 23, 24 = white (63,63,63)
+  in every HUD art palette** (S, H and low sets). Art may use them as plain black/white; kmeans gets the other
+  34 slots (`hud_gpt.py` does this). Existing art: `tools/hud_photo/hud_mfd_palette.py BASE...` sets the fixed
+  slots and moves the old colours into a slot freed by merging the two closest colours (F15C/F15SE/F35A: max
+  change 8-13/255), also remaps the plane's `_P`. F6F (mostly grey art): 0-38 = greys, the four = white.
 - **MFD frame = `~xxx_P.PIC`**, named at .HUD 0x275. It is an 81×80 fmt-0 raw picture with no palette, drawn with the cockpit art's palette. A copied .HUD that still points at the donor's `_P` therefore draws a wrongly coloured frame. Always make the plane its own `_P` by recolouring the donor frame by nearest colour into the new palette. Keep the donor's screen-interior index (F18 = 46) as is. Kuoyi's F6F had the same bug and was fixed with `~F6F_P.PIC` from `~M17_P.PIC` (`C:\Temp\FAoutput\F6F_HUD_P`).
 
 ## 5. Mirrors
@@ -126,6 +135,6 @@ his PC. Zoom in on the finished `~xxxS.PIC` (as PNG), not the GPT input.
 4. **Mirrors:** the centre mirror sits over the HUD centre (x = 1100). The side mirrors are symmetric about it.
 5. **Arch top not cut:** raise `ay` and `ch` together until it fits.
 6. **Posts:** the inner gap is 261 art px. There is not too much empty space under the HUD text.
-7. **Palette:** art uses idx 0-38 (39 = mirror glass). 40-63 are untouched MFD colours. The `_P` frame is regenerated for this plane.
+7. **Palette:** art uses idx 0-38 (39 = mirror glass); idx 0 black and 15/16/23/24 white are fixed (MFD bar/title, section 4). 40-63 are untouched MFD colours. The `_P` frame is regenerated for this plane. Check the TARGET CAM bar in game: white bar on black.
 8. **Names:** everything is DOS 8.3, including `~xxx_LS` etc. (base name <= 4-5 chars).
 9. Re-run the pipeline from the repo inputs and check it reproduces the delivered files byte-identically before committing.
