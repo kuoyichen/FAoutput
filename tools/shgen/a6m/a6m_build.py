@@ -310,6 +310,26 @@ def stab_slab(sp, sx):
 PATCHES = []
 
 
+# ZERO21_2 (Kuoyi: "wing not joined to the fuselage"): the open-edge loop at the wing-root front, between the wing's
+# upper root edge (6,14,-1)..(6,20,-4) and the belly edge (2,15,-5)..(6,20,-4) (the two chains run the same way, so
+# one of the stock faces there faces inward): closed with a two-sided triangle fan from an inner point.
+ROOT_LOOP = [(6, 14, -1), (6, 17, -2), (6, 18, -2), (6, 20, -4), (5, 19, -5), (3, 18, -6), (2, 15, -5)]
+ROOT_C = (4, 17, -4)
+
+
+def root_fill(sp):
+    out = []
+    for sx in (1, -1):
+        L = [(sx * x, f, z) for x, f, z in ROOT_LOOP]; c = (sx * ROOT_C[0], ROOT_C[1], ROOT_C[2])
+        for k in range(len(L)):
+            a, b = L[k], L[(k + 1) % len(L)]
+            P = np.array([c, a, b], float)
+            if np.linalg.norm(np.cross(P[1] - P[0], P[2] - P[0])) < 1e-6: continue
+            out += poly(sp, [c, a, b], SILVER, two=True)
+    out += poly(sp, [(-3, 15, -4), (-1, 13, -6), (-2, 15, -5)], SILVER, two=True)   # belly slit (left only in the mesh)
+    return out
+
+
 def patch_faces(sp):
     out = []
     for pts, n in PATCHES:
@@ -340,6 +360,45 @@ def fan_concave(faces):
         out.append(f)
     print('fan_concave', n)
     return out
+
+
+# ZERO21_2 (Kuoyi 2026-12-09): planar repaint of the whole skin (zero_paint.py) + cockpit floor behind the seat
+Z21_PAINT = os.environ.get('Z21_PAINT', '0') == '1'
+ZR = None
+
+
+def rear_deck(sp):
+    """cockpit floor under the rear (ex-KIN second seat) glass, textured with the cockpit floor art"""
+    out = []
+    for pts, uv in REAR_FACES:
+        r = Rec(0x2cd, 158)
+        ids = [sp.add(np.array(p, float), key=('deck', p)) for p in pts]
+        P = np.array(pts, float); n = np.zeros(3)
+        for k in range(len(P)): n -= np.cross(P[k], P[(k + 1) % len(P)])
+        if n[2] < 0: ids = ids[::-1]; uv = uv[::-1]
+        r.uv = dict(zip(ids, uv)); r.fit([sp.V[i] for i in ids], uv)
+        out.append(F(sp, ids, r))
+    return out
+
+
+# the ex-KIN rear seat bay (fwd -6..-1, behind the seat) had no floor: see-through under the rear glass (Kuoyi
+# 2026-12-09). Floor = cockpit floor art (PIC 4..40 x 140..162), corners on the existing cockpit vertices.
+REAR_FACES = [([(3, -6, 6), (3, -1, 7), (-3, -1, 7), (-3, -6, 6)], [(40, 162), (40, 140), (4, 140), (4, 162)])]
+BULKHEAD_UV = [(116, 137), (116, 165), (190, 165), (190, 137)]   # cockpit side-wall art (light panel)
+
+
+def bulkhead_tex(faces):
+    """black rear cockpit bulkhead (col 160, fwd -7..-6) -> textured with the cockpit wall art"""
+    n = 0
+    for f in faces:
+        P = f.P()
+        if f.rec.col != 160 or P[:, 1].min() < -7.5 or P[:, 1].max() > -5.5 or P[:, 2].min() < 5: continue
+        r = Rec(0x2cd, 158); k = len(f.ids)
+        uv = BULKHEAD_UV if k == 4 else BULKHEAD_UV[:k]
+        # match corners by position: top (z high) -> v 137, left/right by x
+        uv = [(int(116 + (p[0] + 3) / 6 * 74), int(165 - (p[2] - 6) / 4 * 28)) for p in P]
+        r.uv = dict(zip(f.ids, uv)); r.fit(P, uv); f.rec = r; n += 1
+    return n
 
 
 def partition(static):
@@ -1438,8 +1497,16 @@ def build(src, pic_src, outdir, name):
     print('stock stab faces dropped', n0 - len(parts['static']))
     for sx in (1, -1): parts['static'] += stab_slab(M, sx)
     parts['static'] += patch_faces(M)
+    if Z21_PAINT and os.environ.get('Z21_ROOT', '1') == '1': parts['static'] += root_fill(M)
     body, wing, ail, elev = partition(parts['static'])
     for sx in (1, -1): wing[sx] += tip_panel(M, sx)
+    if Z21_PAINT:
+        import zero_paint
+        st = {}
+        for grp in [body, wing[1], wing[-1], elev, ail[1], ail[-1]]: zero_paint.retexture(grp, ZR, st)
+        body += rear_deck(M)
+        print('bulkhead textured', bulkhead_tex(body))
+        print('ZERO21_2 skin retextured', st)
     HP = {sx: np.array([sx * HINGE[0], HINGE[1], HINGE[2]], float) for sx in (1, -1)}
     # ---- spaces
     main, body = compact('main', body)
@@ -1952,8 +2019,28 @@ def free_block(pic_path, src, size, vmax=256):
     raise Exception('no free %d block' % size)
 
 
+def read_px(path):
+    d = open(path, 'rb').read(); w, h = struct.unpack_from('<II', d, 2); ro = struct.unpack_from('<I', d, 0x22)[0]
+    px = np.zeros((h, w), np.uint8)
+    for y in range(h):
+        s0 = struct.unpack_from('<I', d, ro + 4 * y)[0]; px[h - 1 - y] = np.frombuffer(d[s0:s0 + w], np.uint8)
+    return d, px
+
+
+def write_px(path, px, ref):
+    """PIC with px (rows top-down) and ref's header (hino.py write_pic)"""
+    H, W = px.shape; po = 0x40; ps = W * H; rt = po + ps
+    h_ = bytearray(ref[:0x40]); struct.pack_into('<HIIIIII', h_, 0, 0, W, H, po, ps, 0, 0); struct.pack_into('<II', h_, 0x22, rt, 4 * H)
+    body = b''.join(px[H - 1 - r].tobytes() for r in range(H)); table = b''.join(struct.pack('<I', po + r * W) for r in range(H))
+    open(path, 'wb').write(bytes(h_) + body + table)
+
+
 def main(src, pic, outdir, name):
+    global ZR
     os.makedirs(outdir, exist_ok=True)
+    if Z21_PAINT:
+        import zero_paint
+        ZR = zero_paint.regions(read_px(pic)[1].shape[0])
     mh = free_block(pic, src, 32)
     core.HUB_UV = {'main': mh, 'tail': (0, 0, 16)}
     tmp = os.path.join(outdir, '_tmp_hub.PIC'); paint_hubs(pic, tmp, [mh])
@@ -1962,7 +2049,12 @@ def main(src, pic, outdir, name):
     L = build(src, pic, outdir, name)
     pic_name = os.environ.get('A6M_PIC', '_A6M2B.PIC')      # ZERO21: A6M_PIC=_ZERO21.PIC
     labels = assemble_all(L, src, os.path.join(outdir, name + '.SH'), pic_name)
-    paint_hubs(pic, os.path.join(outdir, '_' + name + '.PIC'), [core.HUB_UV['main'], core.HUB_UV['tail']])
+    po = os.path.join(outdir, '_' + name + '.PIC')
+    paint_hubs(pic, po, [core.HUB_UV['main'], core.HUB_UV['tail']])
+    if Z21_PAINT:
+        import zero_paint
+        d, px = read_px(po)
+        write_px(po, zero_paint.paint(px, ZR), d)
     return L, labels
 
 

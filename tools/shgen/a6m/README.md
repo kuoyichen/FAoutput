@@ -49,7 +49,23 @@ SH ce91a2bd (41,472 B), PIC 62d404aa (256x443), PT 72118f7c. CODE 33.9 KB (> 32 
   (left: wing-root front below the cowling, also in stock KIN).
 - `base/static.sh`: static-at-rest rule = stable_part.py (elevators) + fold_static.py (tips, roll 16384).
 - Cockpit HUD: tools/hud_photo/ZERO21_gpt.json (no-HUD mode, reflector glass cleared with `clear`, lavender-grey
-  mirror glass with `mirror_grey`, tall canvas ay 460 / ch 1073).
-  HUD rebuild (in a work dir with out/): `hud_gpt.py ZERO21_gpt.json; hud_photo_pic.py 460 ZERO;
-  hud_frame_p.py HUD/~F35A_P.PIC HUD/~F35AS.PIC out/~ZEROS.PIC out/~ZERO_P.PIC 46; node hud_photo_hud.cjs 460 ZERO ZERO21.HUD`
+  mirror glass with `mirror_grey`, GPT image squeezed in x by 1/1.11 because its round gauges were oval (`Kx`), then x1.1 and x1.05 per Kuoyi: K 1.5015, Kx 1.3527, ay 440 / ch 973).
+  HUD rebuild (in a work dir with out/): `hud_gpt.py ZERO21_gpt.json; hud_photo_pic.py 440 ZERO;
+  hud_frame_p.py HUD/~F35A_P.PIC HUD/~F35AS.PIC out/~ZEROS.PIC out/~ZERO_P.PIC 46; node hud_photo_hud.cjs 440 ZERO ZERO21.HUD`
   (byte-identical; hud_mfd_check OK). Paused by Kuoyi before any game test.
+
+## ZERO21_2 (2026-12-09, Kuoyi after testing ZERO21_1: messy texture, see-through rear seat, wing not joined, grey patch on the cowl)
+
+`bash base/build.sh ZERO21_2` reproduces ZERO21_2.SH / _ZERO21_2.PIC / ZERO21_2.PT (any NAME other than ZERO21_1 sets
+`Z21_PAINT=1 F6F_GROW=0x8000`).
+
+- `zero_paint.py`: every skin face (colour 148/101/157) gets a planar UV (top / bottom / side / front blocks at
+  2 texels per unit, PIC grown 443 -> 1043 rows) painted from world position: light grey, black cowling (fwd > 19),
+  hinomaru on wings (top + bottom) and fuselage, red fuselage band, fabric elevators / rudder, panel lines, no tail
+  code. Rear-fuselage faces with |nx| > 0.3 (> 0.1 near the hinomaru) use the side block so the disc stays whole.
+  Red = 177 / 176 (179 showed orange in game).
+- `rear_deck` + `bulkhead_tex`: floor under the ex-KIN rear seat glass (cockpit floor art) and the black rear
+  bulkhead textured with the cockpit wall art.
+- `root_fill`: two-sided triangle fan closing the open-edge loop at the wing-root front (+ a left belly slit).
+  Holes 1,250 -> 752 px (rest = holes3d false positives framed by the prop disc, and the flap end at x 29).
+- Checks: concave 0, zcmp flight 18-81 px, verify static / fold 0 bad. CODE 45 KB (> 32 KB like F6F_15).
