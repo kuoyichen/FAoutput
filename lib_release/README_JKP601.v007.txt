@@ -1,4 +1,4 @@
-JKP 601 (build v006)  -  library for Jane's Fighters Anthology  (2026-12-09)
+JKP 601 (build v007)  -  library for Jane's Fighters Anthology  (2026-12-09)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -54,18 +54,18 @@ F-15SE, F-35A/B/C) behaves like this:
 WHAT IS IN EACH LIB
 -------------------
 JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD   435 files
-JKP601_B.LIB  ground units and ships (NT), objects (OT)              296 files
+JKP601_B.LIB  ground units and ships (NT), objects (OT)              297 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      180 files
-JKP601_D.LIB  3D shapes (SH)                                         217 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                  384 files
+JKP601_D.LIB  3D shapes (SH)                                         219 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                  385 files
 JKP601_F.LIB  sound effects                                           30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (29 aircraft)  NEW        82 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                               1,668 files
+                                                               1,672 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 152 new files, 58 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 156 new files, 59 updated files, 5 removed
 ----------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -80,11 +80,15 @@ Updated aircraft
   ATF, F-5E (F5EV), Su-27F/G, Su-35C/G, PAKFA, U-2, AC-47, KC-130 / KC-135 PT.
 New ships
   Arleigh Burke Flight III (ARLE.NT / ARLE.SH), HMS Queen Elizabeth, HMS Invincible, JS Kaga,
-  USS Essex (CV-9).
+  USS Essex (CV-9), IJN Shokaku (1942 carrier, SHOK.NT / SHOK.SH, build v007).
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
-  Every carrier and warship above now leaves a wake that grows with its
-  speed (shared texture _WAKE.PIC).
+  Every carrier and warship above now leaves a curved wake that stays on
+  the water and follows the ship's real path through turns; it grows
+  longer with speed (shared texture _WAKE.PIC, new in build v007).
+  Each ship NT has exactly one primary weapon and all other guns are
+  secondary, so with FA.EXE r09 (MT7, multi-target) the turrets engage
+  different targets at once (build v007).
 Removed
   ASTOVL.PT, ASTOVLF.PT, ASTOVLV.PT and F22N.PT (an old F-35C stand-in):
   use F35A.PT, F35B.PT, F35C.PT; the game falls back to its own factory files. ARLEIGHB.NT (old Arleigh
@@ -97,13 +101,15 @@ Other
   when spread, folded or neutral, no more gaps (build v005).
   USS Essex and HMS Queen Elizabeth fire their guns again: their main
   guns are primary weapons in ESSE.NT / ELIZ.NT (build v006).
+  F-15C, F-15SE, F-35A/B/C and F6F cockpits: MFD-safe colours, so the
+  target camera title bar and MFD text show in white (build v007).
 
 Full list of new and updated files: see the page above.
 
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001, .v002, .v003, .v004, .v005, .v006 ...) that goes up
+The zip and this README carry a build mark (.v001, .v002 ... .v006, .v007 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Every build gets the next number: JKP600, JKP601, JKP602 ... JKP699, JKP700.
 A higher number is always newer. Install only one JKP version at a time.

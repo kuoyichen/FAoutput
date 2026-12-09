@@ -5,6 +5,7 @@
 # 2026-12-09 (build v004): F6F cockpit: own MFD frame ~F6F_P, top rear-view mirror (~F6F_C/CH/CS), own H/low art ~F6F/~F6FH.
 # 2026-12-09 (build v005): F6F.SH = F6F_SP2 (folding wings + elevators drawn static at rest, no gaps); only _D changed. README gets the WITHOUT JKP601_H.LIB section.
 # 2026-12-09 (build v006): ESSE.NT (5" guns) and ELIZ.NT (Phalanx) get PRIMARY weapon hardpoints ($8) so the AI fires; only _B changed. falib now refuses any NT whose weapons are all Secondary (tools/nt_check.py).
+# 2026-12-09 (build v007): + IJN Shokaku (SHOK.SH/SHOK_A.SH/SHOK.NT/_SHOK.PIC); all 7 ship SHs = final curved wake (ARLE_9, TICON_4, INVINC_4, ELIZ_4, KAGA_4, KUZN_4, ESSEX_4) + new _WAKE.PIC; ship NTs = one primary weapon each (multi-target FA.EXE r09 MT7); HUD palette fixes (MFD-safe colours, target-cam bar).
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -21,6 +22,7 @@ JKP601_F.LIB  *.11K *.5K *.8K                 # sound effects
 JKP601_M.LIB  *.MM *.T2                       # maps (was _MAP.LIB)
 
 [files]
+SHOK.NT       IJN Shokaku
 $~BLDR.PIC
 $~MOOSE.PIC
 $272FFAR.PIC
@@ -1542,6 +1544,8 @@ ELIZ.SH
 ELIZ_A.SH
 ESSEX.SH
 ESSEX_A.SH
+SHOK.SH       IJN Shokaku 1942
+SHOK_A.SH     IJN Shokaku wreck
 F14_A.SH
 F14_B.SH
 F14_C.SH
@@ -1578,6 +1582,7 @@ SU57A.PT
 SU57A.SH
 _ELIZ.PIC
 _ESSEX.PIC
+_SHOK.PIC
 _F14_A.PIC
 _F14_B.PIC
 _F14_C.PIC
