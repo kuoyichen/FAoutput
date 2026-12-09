@@ -30,7 +30,8 @@ KT_MAX = 30
 VMAX256 = round(KT_MAX * 1.68781 * 256)     # 30 節的速度（呎/秒×256）
 VMIN256 = 2 * 256                            # 低於 2 呎/秒（約 1.2 節）不畫
 NSEG = 12                                    # 彎曲版：12 排，每排 = DT 秒前船尾的位置
-NSLOT, NSAMP = 24, 14                        # 每種船最多同時記 24 艘；每艘記 14 個樣本（每 DT 一個）
+NSLOT, NSAMP = 24, 14
+NARM = NSEG // 3                             # V 字浪只到第 NARM 排（全長 1/3）                        # 每種船最多同時記 24 艘；每艘記 14 個樣本（每 DT 一個）
 SEG = 132                                    # 一段長（單位）：8 段 = 船長 2.5 倍
 LMAX = NSEG * SEG
 TAIL_MIN = SEG // 4                          # 尾端段最短（避免太細的面）
@@ -177,14 +178,17 @@ def oriented(P, idx, uv):
 
 
 def seg_faces(V, ra, rb, lv, kind, U, frame=0):
-    """ra/rb = 前後兩排的頂點起始索引；回傳 (中間面 bytes 依動畫格, 左右浪 bytes)"""
+    """ra/rb = 前後兩排的頂點起始索引；回傳 (中間面 bytes 依動畫格, 左右浪 bytes)。
+    V 字浪只畫前 NARM 段（Kuoyi 2026-12-09：細浪太長會閃，1/3 長即可），最後一段用淡出貼圖。"""
     def face(ids, rect):
         P = [V[i] for i in ids]; uv = quad_uv(rect)
         P, ids, uv = oriented(P, ids, uv)
         return face_bytes(FLAGS, 0, ids, P, uv)
-    ck = 'c' if kind == 'full' else 'ct'; ak = 'a' if kind == 'full' else 'at'
+    ck = 'c' if kind == 'full' else 'ct'
+    ak = 'a' if kind == 'full' and lv < NARM - 1 else 'at'
     centre = lambda fr: face([ra + 0, ra + 1, rb + 1, rb + 0], U[(ck, lv, fr)])
     arms = face([ra + 3, ra + 2, rb + 2, rb + 3], U[(ak, 0, 0)]) + face([ra + 4, ra + 5, rb + 5, rb + 4], U[(ak, 0, 0)])
+    if kind != 'full' or lv >= NARM: arms = b''
     return centre, arms
 
 
