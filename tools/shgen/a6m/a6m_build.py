@@ -796,6 +796,9 @@ class MyOrder(core.DeepOrder):
             STATS['cycles'] = STATS.get('cycles', 0) + sum(len(c) for c in big)
             return ('list', [els[v] for c in comps for v in (key_order(c) if len(c) > 1 else c)])
         _, n, d = best
+        if os.environ.get('Z21_DBG'):
+            nsp = sum(f.side(n, d) == 'S' for f in faces)
+            if nsp: print('DBG depth', depth, 'faces', len(faces), 'objs', [o.name if hasattr(o, 'name') else '?' for o in objs], 'comp', len(comp), 'co', len(co), 'n', np.round(n, 2), 'd', round(float(d), 2), 'splits', nsp)
         F_, B_, coF, coB = [], [], [], []
         for f in faces:
             k = f.side(n, d)
@@ -1136,6 +1139,13 @@ KINDS = {TANK: 'TANK', B500: 'B500', B1000: 'B1000', ROCKET: 'ROCKET'}
 # store slots: (name, station, rank, default kind, side)
 PT_HP = {2: (1, -13, 9), 3: (9, -8, 9), 4: (int(os.environ.get('F6F_HP4X', '29')), -7, 12)}      # Kuoyi's F6F.PT 2026-12-06 (x, up, fwd)
 SLOTS = []      # A6M2B_1: no stores yet (Kuoyi)
+Z21_STORES = os.environ.get('Z21_STORES', '0') == '1'
+if Z21_STORES:
+    # ZERO21_6 (Kuoyi 2026-12-10, his ZERO21.PT): hp3 centre (0,-10,0) F150.GAS tank or a bomb ($701 allows both),
+    # hp4 +-8 (-10, fwd 10) MK-82 pair. Bombs and tanks only: any non-tank JT is drawn as a bomb (no rocket pod).
+    PT_HP = {3: (0, -10, 0), 4: (8, -10, 10)}
+    SLOTS = [('C', 3, 1, TANK, 0), ('4R', 4, 2, B500, 1), ('4L', 4, 1, B500, -1)]
+    if os.environ.get('Z21_SLOTSEL'): SLOTS = [SLOTS[int(c)] for c in os.environ['Z21_SLOTSEL']]
 U = lambda rev: int(round(rev * 65536))
 WMAX = U(10.0); ACC = round(WMAX / (8 * 256)); DEC = round(WMAX / (15 * 256)); SHOW = U(2.5)
 AMAX = deg(AIL_MAX); KD = max(1, round(AMAX / 32)); EUP, EDN = deg(ELEV_UP), deg(ELEV_DN)
@@ -1168,7 +1178,7 @@ def update_src(S):
         mov edx, dword ptr [edx + 5]
         test edx, edx
         jz sw{i}
-        mov al, {ROCKET}
+        mov al, {B500 if Z21_STORES else ROCKET}
         cmp dword ptr [edx], 0x382d4b4d
         jne sw{i}
         mov al, {B500}

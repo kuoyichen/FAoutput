@@ -83,3 +83,12 @@ for 1024 rows (FA.EXE 0x55C070); the 1043-row _ZERO21.PIC overflowed it, the ext
 import table and the next QueryPerformanceCounter call jumped into the PIC pixels (C000001D). RULE: every PIC must
 stay <= 1024 rows. zero_paint COMPACT (default, Z21_COMPACT=1) draws the plain FRONT block at D/2 and the black NOSE
 block at D/4 -> 256x953 PIC; regions() asserts <= 1024. `bash base/build.sh ZERO21_5` -> SH 0362dfc1, PIC 81ff0551.
+
+## ZERO21_6 (stores)
+Kuoyi's own ZERO21.PT (base/ZERO21.PT, 2026-12-10): hp3 centre (0, up -10, fwd 0) F150.GAS, flags $701 (tank or
+bomb), hp4 +-8 (up -10, fwd 10) MK-82 pair. Z21_STORES=1 sets these slots; bombs and tanks only (any non-tank JT
+is drawn as a bomb, no rocket pod); the centre slot shows a bomb when one is loaded. F6F_OSTW=20 (was 200): with 200
+the separating planes x = +-4.3 / +-11.7 between the store boxes cut ~90 body faces and the main buffer went to 902
+vertices (limit 880); with 20 it is 644 and the 12-view zcmp differences are only thin edge slivers.
+`bash base/build.sh ZERO21_6` -> SH b4f096bc, PIC = _5's 81ff0551, PT = base/ZERO21.PT.
+Kuoyi's A6M5 3-view overlay (2026-12-10): fuselage length matches when cowl front and rudder end are aligned; no stretch.
