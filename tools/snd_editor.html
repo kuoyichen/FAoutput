@@ -210,7 +210,7 @@ dialog input[type=text],dialog input[type=password]{width:250px}
 
   <fieldset id="ms">
     <legend>Music scheme: cut one long piece into every FA music track</legend>
-    <p class="note" style="margin:0 0 4px"><span data-lang="en">Drop one long piece of music (an MP3 of about 30 minutes), or several MP3s at once: they are joined in file-name order and treated as one piece, and a piece never runs from one file into the next unless nothing else fits. The page cuts it into pieces exactly as long as each factory music track, starting and ending where the music is quiet (never in the middle of a loud passage), uses as little of the same music twice as it can, and fades every piece in and out (a cut that has to fall on louder music gets a longer fade). 🎲 cuts it again in a different random way. Then save the set: to your computer (ZIP or a ready LIB) or to the repo as a new numbered folder Music_scheme/001, 002 …</span><span data-lang="zh">拖入一首長音樂（約 30 分鐘的 MP3），或一次拖好幾首 MP3：會依檔名順序接成一整首來切，而且片段不會從一首跨到下一首（除非真的放不下）。網頁會把它切成和每首原廠音樂完全一樣長的片段，切點都選在音樂較小聲的地方（不會在高潮中間突然切斷），盡量不重複使用同一段，每段都會淡入淡出（切點不得不落在較大聲處時，淡入淡出會自動加長）。按 🎲 會重新隨機切一次。最後可以存到本機（ZIP 或直接打包好的 LIB），或存到 repo 的新編號資料夾 Music_scheme/001、002 …</span></p>
+    <p class="note" style="margin:0 0 4px"><span data-lang="en">Drop one long piece of music (an MP3 of about 30 minutes), or several MP3s at once: they are joined in file-name order and treated as one piece, and a piece never runs from one file into the next unless nothing else fits. The page cuts it into pieces exactly as long as each factory music track, starting and ending where the music is quiet (never in the middle of a loud passage), uses as little of the same music twice as it can, and fades every piece in and out (a cut that has to fall on louder music gets a longer fade). Volume: "Match factory loudness" makes every piece as loud (RMS) as the factory track it replaces (about −10 dBFS, so the music is still heard over the engines in flight), with a limiter so nothing clips. 🎲 cuts it again in a different random way. Then save the set: to your computer (ZIP or a ready LIB) or to the repo as a new numbered folder Music_scheme/001, 002 …</span><span data-lang="zh">拖入一首長音樂（約 30 分鐘的 MP3），或一次拖好幾首 MP3：會依檔名順序接成一整首來切，而且片段不會從一首跨到下一首（除非真的放不下）。網頁會把它切成和每首原廠音樂完全一樣長的片段，切點都選在音樂較小聲的地方（不會在高潮中間突然切斷），盡量不重複使用同一段，每段都會淡入淡出（切點不得不落在較大聲處時，淡入淡出會自動加長）。音量：「對齊原廠音量」會讓每段和它取代的原廠曲目一樣大聲（RMS，約 −10 dBFS，飛行中才不會被引擎聲蓋過），並用限幅器避免削波。按 🎲 會重新隨機切一次。最後可以存到本機（ZIP 或直接打包好的 LIB），或存到 repo 的新編號資料夾 Music_scheme/001、002 …</span></p>
     <div class="bar">
       <label class="btn" title="Open the long music: one file, or several at once (Ctrl/Shift-click) that are joined in file-name order">📂 Long music…<input type="file" id="msIn" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" hidden></label>
       <label class="chk" title="The 77 in-flight tracks AIR###.11K (FA_4B.LIB)"><input type="checkbox" id="msFlight" checked> Flight music (77)</label>
@@ -218,7 +218,8 @@ dialog input[type=text],dialog input[type=password]{width:250px}
       <span class="sep"></span>
       <span style="color:var(--muted)">Fade in</span><input id="msFin" type="number" value="1" step="0.1" min="0" title="Fade-in length, seconds"><span style="color:var(--muted)">s</span>
       <span style="color:var(--muted)">Fade out</span><input id="msFout" type="number" value="2.5" step="0.1" min="0" title="Fade-out length, seconds"><span style="color:var(--muted)">s</span>
-      <label class="chk" title="Raise the whole long piece so its loudest point is just below full scale before cutting (8-bit sounds better loud)"><input type="checkbox" id="msNorm" checked> Normalize</label>
+      <span style="color:var(--muted)">Volume</span><select id="msVol" title="How loud the pieces are made">
+        <option value="match" selected>Match factory loudness</option><option value="peak">Normalize peak only</option><option value="none">Unchanged</option></select>
       <button id="msGo" class="prim" disabled title="Cut the long music again in a new random way">🎲 Cut</button>
     </div>
     <div id="msBox"><canvas id="msCv"></canvas><div id="msDrop"><div></div></div></div>
@@ -1272,8 +1273,10 @@ const MS_RATE = 11025, MS_FR = 1102;           // analysis frame ~0.1 s
 let msSrc = null, msSongs = [], msName = "", msQ = null, msTracks = null, msOut = null, msBusy = false;
 const msCv = $("msCv"), msBoxEl = $("msBox");
 const mmss = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+let msLoud = {};   // factory track -> RMS dBFS (factory_sound/music_loudness.json)
 async function msLoadTracks() {
   if (msTracks) return msTracks;
+  try { const r = await fetch(FACT_RAW + "music_loudness.json"); if (r.ok) msLoud = await r.json(); } catch (e) {}
   const r = await fetch(FACT_RAW + "files.txt"); if (!r.ok) throw new Error(L("Could not load factory_sound/files.txt", "無法載入 factory_sound/files.txt"));
   msTracks = (await r.text()).split(/\r?\n/).map(l => l.split("\t")).filter(c => /^music_digital\//.test(c[0]) && /\.11K$/i.test(c[0]))
     .map(c => { const name = c[0].split("/").pop().toUpperCase(); return { name, n: +c[2], flight: /^AIR\d{3}\.11K$/.test(name) }; });
@@ -1326,7 +1329,8 @@ function msCut() {
   if (!want.length) { msOut = null; msMsg(L("Tick flight and/or menu music.", "請勾選飛行音樂和／或選單音樂。"), true); msRefresh(); return; }
   const F = msQ.length, use = new Float32Array(F), U = new Float64Array(F + 1), longest = Math.max(...want.map(t => t.n));
   if (longest > msSrc.length) { msOut = null; msMsg(L(`The long music must be at least ${(longest / MS_RATE).toFixed(1)} s (the longest track).`, `長音樂至少要 ${(longest / MS_RATE).toFixed(1)} 秒（最長的一首）。`), true); msRefresh(); return; }
-  let peak = 0; if ($("msNorm").checked) for (let i = 0; i < msSrc.length; i++) { const v = Math.abs(msSrc[i]); if (v > peak) peak = v; }
+  const vol = $("msVol").value;
+  let peak = 0; if (vol === "peak") for (let i = 0; i < msSrc.length; i++) { const v = Math.abs(msSrc[i]); if (v > peak) peak = v; }
   const gain = peak > 1e-6 ? 0.97 / peak : 1;
   // longest first (hardest to place), random order among similar lengths
   const order = want.map(t => ({ t, k: t.n * (0.85 + Math.random() * 0.3) })).sort((a, b) => b.k - a.k).map(o => o.t);
@@ -1352,17 +1356,41 @@ function msCut() {
   for (const r of res) {
     // a cut that could not land on a quiet spot gets a longer fade (up to twice as long at full loudness)
     const x = msSrc.slice(r.a, r.a + r.n), fi = Math.min(Math.round(fin * (1 + Math.min(1, r.qa))), r.n >> 1), fo = Math.min(Math.round(fout * (1 + Math.min(1, r.qb))), r.n >> 1);
+    let g0 = gain;
+    if (vol === "match") {   // as loud (RMS) as the factory track it replaces; a limiter keeps the peaks in range
+      const target = Math.pow(10, (msLoud[r.name] ?? -10.5) / 20);
+      let total = 1;
+      for (let it = 0; it < 4; it++) {   // the limiter takes some loudness back, so gain + limit a few times
+        let ss = 0; for (let i = 0; i < x.length; i++) ss += x[i] * x[i];
+        const rms = Math.sqrt(ss / Math.max(1, x.length)); if (rms < 1e-5) break;
+        const g = Math.min(Math.pow(10, 30 / 20) / total, target / rms); if (Math.abs(g - 1) < 0.02) break;
+        for (let i = 0; i < x.length; i++) x[i] *= g; total *= g; msLimit(x, 0.97);
+      }
+      g0 = 1;
+    }
     for (let i = 0; i < x.length; i++) {
-      let g = gain;
+      let g = g0;
       if (i < fi) g *= 0.5 - 0.5 * Math.cos(Math.PI * i / fi);
       const j = x.length - 1 - i; if (j < fo) g *= 0.5 - 0.5 * Math.cos(Math.PI * j / fo);
       x[i] *= g;
     }
     r.data = toU8(x, dither);
+    let ss = 0; for (let i = 0; i < r.data.length; i++) { const v = (r.data[i] - 128) / 128; ss += v * v; }
+    r.db = 10 * Math.log10(ss / Math.max(1, r.data.length) + 1e-12);
   }
   let once = 0, rep = 0; for (let f = 0; f < F; f++) { if (use[f] >= 1) once++; if (use[f] > 1) rep += use[f] - 1; }
-  msOut = { res, use, once: once * MS_FR / MS_RATE, rep: rep * MS_FR / MS_RATE, total: res.reduce((s, r) => s + r.n, 0) / MS_RATE, gain, fin, fout };
+  msOut = { res, use, once: once * MS_FR / MS_RATE, rep: rep * MS_FR / MS_RATE, total: res.reduce((s, r) => s + r.n, 0) / MS_RATE, gain, vol, fin, fout };
   msMsg(L(`Cut into ${res.length} pieces.`, `已切成 ${res.length} 段。`));
+}
+// peak limiter: gain never lets |x| pass ceil; gain comes back over ~80 ms (forward pass) and goes down over ~4 ms
+// before each peak (backward pass), so no hard clipping and no clicks
+function msLimit(x, ceil) {
+  const n = x.length, g = new Float32Array(n), rel = 1 - Math.exp(-1 / (0.08 * MS_RATE)), att = 1 - Math.exp(-1 / (0.004 * MS_RATE));
+  let p = 1;
+  for (let i = 0; i < n; i++) { const a = Math.abs(x[i]), need = a > ceil ? ceil / a : 1; p = Math.min(need, p + (1 - p) * rel); g[i] = p; }
+  p = 1;
+  for (let i = n - 1; i >= 0; i--) { p = Math.min(g[i], p + (1 - p) * att); g[i] = p; }
+  for (let i = 0; i < n; i++) x[i] *= g[i];
 }
 function msMsg(t, err) { const m = $("msMsg"); m.textContent = t || ""; m.className = err ? "warn" : "dim"; }
 function msDraw() {
@@ -1395,7 +1423,7 @@ function msRefresh() {
   if (msSrc) {
     const T = msSrc.length / MS_RATE;
     info = `<span>${esc(msName)} · <b>${mmss(T)}</b></span>`;
-    if (msOut) info += `<span>${L("Pieces", "片段")} <b>${msOut.res.length}</b> · ${L("total", "總長")} <b>${mmss(msOut.total)}</b></span>
+    if (msOut) info += `<span>${L("Average volume", "平均音量")} <b>${(msOut.res.reduce((s, r) => s + r.db, 0) / msOut.res.length).toFixed(1)} dBFS</b> <span class="dim">(${L("factory flight music", "原廠飛行音樂")} −10.5)</span></span><span>${L("Pieces", "片段")} <b>${msOut.res.length}</b> · ${L("total", "總長")} <b>${mmss(msOut.total)}</b></span>
       <span>${L("Used of the long music", "長音樂用到")} <b>${(msOut.once / T * 100).toFixed(0)}%</b> · ${L("used twice or more", "重複使用")} <b>${mmss(msOut.rep)}</b>${msOut.total > T ? ` <span class="dim">(${L("more track time than music: some repeats cannot be avoided", "曲目總長比音樂長，難免有些重複")})</span>` : ""}</span>
       <span class="dim">${L("Blue = loudness; green / orange / red = used once / twice / more; yellow ticks = cuts; white lines = joins between files", "藍 = 音量；綠／橘／紅 = 用了一次／兩次／更多；黃色刻度 = 切點；白線 = 檔案之間的接點")}</span>`;
   }
@@ -1403,8 +1431,8 @@ function msRefresh() {
   const li = $("msList");
   if (msOut) {
     li.style.display = "block";
-    li.innerHTML = `<table><tr><th></th><th>${L("Track", "曲目")}</th><th>${L("Length", "長度")}</th><th>${L("From the long music", "取自長音樂")}</th><th>${L("Loudness at the cuts (start / end)", "切點音量（頭／尾）")}</th></tr>` +
-      msOut.res.map((r, i) => `<tr><td><span class="pv" data-msi="${i}" title="${esc(L("Play this piece", "播放這一段"))}">▶</span></td><td>${esc(r.name)}${r.flight ? "" : ` <span class="dim">${L("menu", "選單")}</span>`}</td><td>${(r.n / MS_RATE).toFixed(2)} s</td><td>${esc(msFrom(r))}</td><td>${Math.round(r.qa * 100)}% / ${Math.round(r.qb * 100)}%</td></tr>`).join("") + "</table>";
+    li.innerHTML = `<table><tr><th></th><th>${L("Track", "曲目")}</th><th>${L("Length", "長度")}</th><th>${L("From the long music", "取自長音樂")}</th><th>${L("Loudness at the cuts (start / end)", "切點音量（頭／尾）")}</th><th>${L("Volume (factory)", "音量（原廠）")}</th></tr>` +
+      msOut.res.map((r, i) => `<tr><td><span class="pv" data-msi="${i}" title="${esc(L("Play this piece", "播放這一段"))}">▶</span></td><td>${esc(r.name)}${r.flight ? "" : ` <span class="dim">${L("menu", "選單")}</span>`}</td><td>${(r.n / MS_RATE).toFixed(2)} s</td><td>${esc(msFrom(r))}</td><td>${Math.round(r.qa * 100)}% / ${Math.round(r.qb * 100)}%</td><td>${r.db.toFixed(1)} dB${msLoud[r.name] != null ? ` <span class="dim">(${msLoud[r.name].toFixed(1)})</span>` : ""}</td></tr>`).join("") + "</table>";
   } else li.style.display = "none";
   if (typeof msRenderFolders === "function" && msFolders) msRenderFolders();
   msDraw();
@@ -1422,7 +1450,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-msi]
 function msSchemeTxt(folder) {
   const T = msSrc.length / MS_RATE;
   return [`FA music scheme${folder ? " " + folder : ""}`, `Source: ${msName} (${mmss(T)})`, `Made: ${new Date().toISOString()} with tools/snd_editor.html (Music scheme)`,
-    `Fade in ${(msOut.fin / MS_RATE).toFixed(1)} s, fade out ${(msOut.fout / MS_RATE).toFixed(1)} s, gain ${(20 * Math.log10(msOut.gain)).toFixed(1)} dB`,
+    `Fade in ${(msOut.fin / MS_RATE).toFixed(1)} s, fade out ${(msOut.fout / MS_RATE).toFixed(1)} s, volume ${{ match: "matched to the factory tracks (RMS) + limiter", peak: `peak normalized, gain ${(20 * Math.log10(msOut.gain)).toFixed(1)} dB`, none: "unchanged" }[msOut.vol]}`,
     `Pieces ${msOut.res.length}, total ${mmss(msOut.total)}, source used ${(msOut.once / T * 100).toFixed(0)}%, reused ${mmss(msOut.rep)}`, "",
     ...(msSongs.length > 1 ? ["Source files, in order:", ...msSongs.map((sg, k) => `  ${String(k + 1).padStart(2)}. ${sg.name} (${mmss(sg.n / MS_RATE)})`), ""] : []),
     "File          Length   From source", ...msOut.res.map(r => `${r.name.padEnd(13)} ${(r.n / MS_RATE).toFixed(2).padStart(6)} s  ${msFrom(r)}`), ""].join("\r\n");
@@ -1572,7 +1600,7 @@ msBoxEl.addEventListener("dragover", e => { e.preventDefault(); e.stopPropagatio
 msBoxEl.addEventListener("dragleave", () => msBoxEl.classList.remove("drag"));
 msBoxEl.addEventListener("drop", e => { e.preventDefault(); e.stopPropagation(); msBoxEl.classList.remove("drag"); msOpen(e.dataTransfer.files); });
 $("msGo").onclick = () => { msCut(); msRefresh(); };
-$("msFlight").onchange = $("msMenu").onchange = $("msFin").onchange = $("msFout").onchange = $("msNorm").onchange = () => { if (msSrc) { msCut(); msRefresh(); } };
+$("msFlight").onchange = $("msMenu").onchange = $("msFin").onchange = $("msFout").onchange = $("msVol").onchange = () => { if (msSrc) { msCut(); msRefresh(); } };
 $("msLib").oninput = () => { const el = $("msLib"), p = el.selectionStart, v = el.value.toUpperCase(); if (v !== el.value) { el.value = v; el.setSelectionRange(p, p); } };
 addEventListener("resize", () => msDraw());
 FAI18N.onChange(() => msRefresh());
@@ -1628,7 +1656,8 @@ FAI18N.register({
   "Admin key": "管理金鑰", "Commit message": "提交說明", "Cancel": "取消", "Commit": "提交",
   "Music scheme: cut one long piece into every FA music track": "音樂方案：把一首長音樂切成 FA 的每一首音樂",
   "📂 Long music…": "📂 長音樂…", "Flight music (77)": "飛行音樂（77）", "Menu music (22)": "選單音樂（22）", "Fade in": "淡入", "Fade out": "淡出",
-  "Normalize": "正規化", "🎲 Cut": "🎲 切段", "⬇ ZIP": "⬇ ZIP", "⬇ LIB": "⬇ LIB", "☁ Save to repo Music_scheme/": "☁ 存到 repo Music_scheme/",
+  "Volume": "音量", "Match factory loudness": "對齊原廠音量", "Normalize peak only": "只正規化峰值", "Unchanged": "不變",
+  "How loud the pieces are made": "片段的音量處理方式", "🎲 Cut": "🎲 切段", "⬇ ZIP": "⬇ ZIP", "⬇ LIB": "⬇ LIB", "☁ Save to repo Music_scheme/": "☁ 存到 repo Music_scheme/",
   "Open the long music: one file, or several at once (Ctrl/Shift-click) that are joined in file-name order": "開啟長音樂：一個檔，或一次選好幾個（Ctrl／Shift 點選），會依檔名順序接成一整首",
   "The 77 in-flight tracks AIR###.11K (FA_4B.LIB)": "77 首飛行中音樂 AIR###.11K（FA_4B.LIB）",
   "The 22 menu-screen tracks AIR##A, XFI*, FINAL6 (FA_4D.LIB)": "22 首選單畫面音樂 AIR##A、XFI*、FINAL6（FA_4D.LIB）",
