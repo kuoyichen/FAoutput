@@ -1,4 +1,4 @@
-JKP 601 (build v007)  -  library for Jane's Fighters Anthology  (2026-12-09)
+JKP 601 (build v011)  -  library for Jane's Fighters Anthology  (2026-12-09)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -80,15 +80,15 @@ Updated aircraft
   ATF, F-5E (F5EV), Su-27F/G, Su-35C/G, PAKFA, U-2, AC-47, KC-130 / KC-135 PT.
 New ships
   Arleigh Burke Flight III (ARLE.NT / ARLE.SH), HMS Queen Elizabeth, HMS Invincible, JS Kaga,
-  USS Essex (CV-9), IJN Shokaku (1942 carrier, SHOK.NT / SHOK.SH, build v007).
+  USS Essex (CV-9), IJN Shokaku (1942 carrier, SHOK.NT / SHOK.SH, build v011).
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
   the water and follows the ship's real path through turns; it grows
-  longer with speed (shared texture _WAKE.PIC, new in build v007).
+  longer with speed (shared texture _WAKE.PIC, new in build v011).
   Each ship NT has exactly one primary weapon and all other guns are
   secondary, so with FA.EXE r09 (MT7, multi-target) the turrets engage
-  different targets at once (build v007).
+  different targets at once (build v011).
 Removed
   ASTOVL.PT, ASTOVLF.PT, ASTOVLV.PT and F22N.PT (an old F-35C stand-in):
   use F35A.PT, F35B.PT, F35C.PT; the game falls back to its own factory files. ARLEIGHB.NT (old Arleigh
@@ -102,15 +102,17 @@ Other
   USS Essex and HMS Queen Elizabeth fire their guns again: their main
   guns are primary weapons in ESSE.NT / ELIZ.NT (build v006).
   F-15C, F-15SE, F-35A/B/C and F6F cockpits: MFD-safe colours, so the
-  target camera title bar and MFD text show in white (build v007).
+  target camera title bar and MFD text show in white (build v011).
 
 Full list of new and updated files: see the page above.
 
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001, .v002 ... .v006, .v007 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
+Since build v011 this mark is the same number as the FAshion download
+pack (FA_JKP.v011.zip) that carries it; builds v007-v010 were skipped.
 Every build gets the next number: JKP600, JKP601, JKP602 ... JKP699, JKP700.
 A higher number is always newer. Install only one JKP version at a time.
 
