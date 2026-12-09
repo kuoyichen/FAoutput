@@ -24,7 +24,9 @@ def mask_pic(m):
     hdr=bytearray(0x40);struct.pack_into('<HIIII',hdr,0,1,w,h,0x40,len(pix));struct.pack_into('<II',hdr,0x1A,ro,len(runs))
     out=bytes(hdr)+bytes(pix);return out+bytes(ro-len(out))+bytes(runs)
 def bbox(m):
-    ys,xs=np.nonzero(m);return xs.min(),ys.min(),xs.max()+1,ys.max()+1
+    ys,xs=np.nonzero(m)
+    if len(ys)==0: return 0,0,2,2      # mirror outside this set's view (ZERO21 tall canvas: centre mirror above the H crop): empty 2x2 mask
+    return xs.min(),ys.min(),xs.max()+1,ys.max()+1
 out={};pos={}
 # S set
 open('out/~'+N+'S.PIC','wb').write(art_pic(idx,op))

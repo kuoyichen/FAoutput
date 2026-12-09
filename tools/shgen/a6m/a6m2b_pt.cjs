@@ -1,14 +1,17 @@
 // A6M2B.PT = Kuoyi's F6F.PT (F6F_14 + his HUD) turned into the A6M2b Zero Model 21 (thread "Build A6M2b Zero Model 21",
 // 2026-12-06): names / shape, no external stores (hardpoints 2-4 dropped; sensor + gun kept, gun = 20 mm, 120 rds),
-// parked pitch 11 deg, A6M2 performance.  Usage: node a6m2b_pt.cjs F6F.PT OUT.PT
+// parked pitch 11 deg, A6M2 performance.  Usage: node a6m2b_pt.cjs F6F.PT OUT.PT [BASE]
 const fs=require('fs'),vm=require('vm');const ctx={};ctx.globalThis=ctx;vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('/home/user/FAoutput/tools/pt_core.js','utf8'),ctx);const P=ctx.PTCore;
 let src=fs.readFileSync(process.argv[2],'latin1');
 const rep=(a,b)=>{ if(!src.includes(a)) throw new Error(a); src=src.replace(a,b); };
-rep('string "F6F"','string "A6M2B"');
+// ZERO21 (Kuoyi 2026-12-09): optional 3rd arg = base name (ZERO21 -> ZERO21.PT, zero21.SH, ZERO21.HUD cockpit)
+const BN=(process.argv[4]||'A6M2B').toUpperCase();
+rep('string "F6F"','string "'+BN+'"');
 rep('string "F 6F Hellcat"','string "A6M2b Zero 21"');
-rep('string "F6F.PT"','string "A6M2B.PT"');
-rep('string "f6f.SH"','string "a6m2b.SH"');
+rep('string "F6F.PT"','string "'+BN+'.PT"');
+rep('string "f6f.SH"','string "'+BN.toLowerCase()+'.SH"');
+if(BN!=='A6M2B') rep('string "F6F.HUD"','string "'+BN+'.HUD"');
 // hardpoints: keep 0 (sensor) and 1 (gun)
 src=src.replace(/byte 5(\r?\n\s*ptr hards)/,'byte 2$1');
 const a=src.indexOf(';-------- hardpoint 2'), b=src.indexOf(':env');
