@@ -7,7 +7,9 @@ Run by .github/workflows/fa_pack.yml whenever one of the inputs changes:
   - download/FAex_Config.txt             (1920x1080 defaults for most players)
   - falogger.exe                         (flight recorder, built from tools/falogger.py by PyInstaller)
 
-Usage: python download/build_pack.py <FAex.exe> <out_dir> [falogger.exe]
+  - FAexLog.exe                          (falogger + FAex in one click, built from download/FAexLog.py)
+
+Usage: python download/build_pack.py <FAex.exe> <out_dir> [falogger.exe] [FAexLog.exe]
 Writes <out_dir>/FA_JKP.vNNN.zip and updates download/latest.json (version
 bumped by one on every rebuild, Kuoyi's .vNNN rule).
 """
@@ -50,6 +52,7 @@ def fa_exe():
 def main():
     faex_exe, out_dir = sys.argv[1], sys.argv[2]
     logger_exe = sys.argv[3] if len(sys.argv) > 3 else None
+    faexlog_exe = sys.argv[4] if len(sys.argv) > 4 else None
     os.makedirs(out_dir, exist_ok=True)
     try:
         prev = json.load(open(LATEST, encoding="utf-8"))
@@ -65,6 +68,7 @@ def main():
     cfg = open(os.path.join(ROOT, "download", "FAex_Config.txt"), "rb").read()
     faex_py = open(os.path.join(ROOT, "download", "FAex.py"), "rb").read()
     logger = open(logger_exe, "rb").read() if logger_exe else None
+    faexlog = open(faexlog_exe, "rb").read() if faexlog_exe else None
     logger_py = open(os.path.join(ROOT, "tools", "falogger.py"), "rb").read()
     today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
 
@@ -76,14 +80,16 @@ def main():
   FA.EXE            current FAshion build (md5 {md5(exe)})
   FAex.exe          launcher: high resolution, centered large HUD, hit box scale
   FAex_Config.txt   launcher settings, set for 1920x1080
-  falogger.exe      flight recorder: start it, then FAex.exe; one flight_*.bin per mission,
+  falogger.exe      flight recorder: one flight_*.bin per mission,
                     play it back at https://kuoyichen.github.io/FAoutput/tools/fa_replay.html
+  FAexLog.exe       one click: starts falogger.exe's recorder first, then the game through FAex
 
 INSTALL
 1. Remove older JKP / JKPFA LIBs from the FA folder (see README_JKP{jkp}).
 2. Copy everything in this zip into the Fighters Anthology folder
    (back up your old FA.EXE first).
-3. In FA's sim options pick 1024x768, then start the game with FAex.exe.
+3. In FA's sim options pick 1024x768, then start the game with FAex.exe
+   (or FAexLog.exe to record the flight at the same time).
    Another screen size: edit resolutionWidth / resolutionHeight in
    FAex_Config.txt (e.g. 1280 x 1024).
 
@@ -93,7 +99,7 @@ FAshion 下載包 {tag}
 安裝：先移除舊的 JKP / JKPFA LIB，把本 ZIP 內所有檔案複製到 FA 資料夾
 （先備份舊的 FA.EXE），在 FA 模擬選項選 1024x768，再用 FAex.exe 啟動遊戲。
 其他解析度：修改 FAex_Config.txt 的 resolutionWidth / resolutionHeight。
-要錄飛行記錄：先開 falogger.exe，再用 FAex.exe 啟動遊戲；每場任務存一個 flight_*.bin，
+要同時錄飛行記錄：改用 FAexLog.exe 啟動（先開記錄器再開遊戲）；每場任務存一個 flight_*.bin，
 到 https://kuoyichen.github.io/FAoutput/tools/fa_replay.html 重播。
 """
     path = os.path.join(out_dir, name)
@@ -105,6 +111,8 @@ FAshion 下載包 {tag}
         z.writestr("FAex_Config.txt", cfg)
         if logger:
             z.writestr("falogger.exe", logger)
+        if faexlog:
+            z.writestr("FAexLog.exe", faexlog)
         z.writestr(f"README_FA_JKP.{tag}.txt", readme.replace("\n", "\r\n"))
 
     info = {
@@ -120,6 +128,7 @@ FAshion 下載包 {tag}
         "faex_py_md5": md5(faex_py),
         "config_md5": md5(cfg),
         "falogger_py_md5": md5(logger_py) if logger else None,
+        "faexlog_py_md5": md5(open(os.path.join(ROOT, "download", "FAexLog.py"), "rb").read()) if faexlog else None,
     }
     with open(LATEST, "w", encoding="utf-8", newline="\n") as f:
         json.dump(info, f, indent=1)
