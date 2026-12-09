@@ -158,12 +158,12 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <p data-lang="en">While mapping which music FA plays when, we found a ninth music mood next to the eight normal ones: <code>M_VALK.MUS</code>, "Ride of the Valkyries" (the helicopter attack in <i>Apocalypse Now</i>). Here is the whole story, read from <code>FA.EXE</code>:</p>
   <p data-lang="zh">在整理 FA 什麼時候播放哪首音樂時，我們在八個一般情境之外發現了第九個：<code>M_VALK.MUS</code>，也就是《女武神的騎行》（《現代啟示錄》直升機攻擊那一段）。以下是從 <code>FA.EXE</code> 讀出來的完整經過：</p>
   <div class="dl" style="align-items:center">
-    <button class="btn" id="valkPlay" type="button" style="font:inherit;cursor:pointer">▶ <span data-lang="en">Play VALK01.XMI</span><span data-lang="zh">播放 VALK01.XMI</span></button>
+    <audio controls preload="none" src="audio/VALK01.mp3" style="height:40px;max-width:100%"></audio>
     <button class="btn ghost" id="valkMid" type="button" style="font:inherit;cursor:pointer">⬇ <span data-lang="en">.MID</span><span data-lang="zh">.MID</span></button>
     <a class="btn ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/factory_sound/music_midi/VALK01.XMI" download>⬇ .XMI</a>
   </div>
-  <p class="muted" data-lang="en">This is the factory track that has sat in <code>FA_2.LIB</code> since 1996 without ever being heard. The page plays it with a simple built-in synthesizer, so it sounds plainer than through a sound card; ⬇ .MID gives a standard MIDI file that any MIDI player plays with real instruments.</p>
-  <p class="muted" data-lang="zh">這就是從 1996 年起就躺在 <code>FA_2.LIB</code> 裡、從來沒被聽過的原廠曲目。網頁用內建的簡易合成器播放，音色會比音效卡單純；⬇ .MID 會轉成標準 MIDI 檔，用任何 MIDI 播放器播就是真的樂器音色。</p>
+  <p class="muted" data-lang="en">This is the factory track that has sat in <code>FA_2.LIB</code> since 1996 without ever being heard. We rendered it to MP3 with a General MIDI sound font so you can hear it right here (2:49); ⬇ .MID gives a standard MIDI file for any MIDI player, ⬇ .XMI the original file.</p>
+  <p class="muted" data-lang="zh">這就是從 1996 年起就躺在 <code>FA_2.LIB</code> 裡、從來沒被聽過的原廠曲目。我們用 General MIDI 音色庫把它合成成 MP3，在這裡就能直接聽（2:49）；⬇ .MID 是標準 MIDI 檔，任何 MIDI 播放器都能播，⬇ .XMI 是原始檔。</p>
   <ol class="steps" data-lang="en">
     <li><b>The key.</b> In flight, FA turns every key into a code: scan code × 256 + modifier (Shift 1, Ctrl 2, Alt 4). Code <code>0x2F02</code> is <b>Ctrl+V</b>. It toggles one flag and restarts the music.</li>
     <li><b>The mood.</b> FA picks the music mood many times a second and the highest one that applies wins. With the flag on, mood 8 "Valkyries" is the highest of all, above air combat and even ejecting.</li>
@@ -204,19 +204,9 @@ document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
 <script>
 (() => {
   const URL_ = "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/factory_sound/music_midi/VALK01.XMI";
-  let ac = null, pl = null, data = null;
-  const btn = document.getElementById("valkPlay");
+  let data = null;
   const zh = () => document.documentElement.lang.startsWith("zh");
-  const label = on => btn.firstChild.textContent = on ? "■ " : "▶ ";
   async function get() { if (!data) { const r = await fetch(URL_); if (!r.ok) throw new Error(r.status); data = new Uint8Array(await r.arrayBuffer()); } return data; }
-  btn.addEventListener("click", async () => {
-    if (pl) { pl.stop(); pl = null; label(false); return; }
-    try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume();
-      const u = await get(); pl = new FAXMI.Player(ac); label(true);
-      pl.play(u, () => { pl = null; label(false); });
-    } catch (e) { pl = null; label(false); alert(zh() ? "無法播放 VALK01.XMI" : "Could not play VALK01.XMI"); }
-  });
   document.getElementById("valkMid").addEventListener("click", async () => {
     try {
       const mid = FAXMI.toMidi(await get());
