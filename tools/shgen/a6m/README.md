@@ -76,3 +76,10 @@ SH ce91a2bd (41,472 B), PIC 62d404aa (256x443), PT 72118f7c. CODE 33.9 KB (> 32 
 lines only: wing main spar, aileron outline + trim tab, flap hinge, gun-bay hatch, fuel filler cap, left wing-root
 walkway, frames over spine / belly, cowling seam + cowl flaps (dark grey on the black), longeron seam, rear access
 hatch, rudder / elevator trim tabs. SH is identical to ZERO21_2 (6cd4ce6b), only the PIC changes (8d6563a8).
+
+## ZERO21_5 (gear-down crash fix)
+Kuoyi: ZERO21_3/_4 crash the moment the gear goes down. Crash dump: FA keeps a row-pointer table per PIC with room
+for 1024 rows (FA.EXE 0x55C070); the 1043-row _ZERO21.PIC overflowed it, the extra row pointers overwrote FA.EXE's
+import table and the next QueryPerformanceCounter call jumped into the PIC pixels (C000001D). RULE: every PIC must
+stay <= 1024 rows. zero_paint COMPACT (default, Z21_COMPACT=1) draws the plain FRONT block at D/2 and the black NOSE
+block at D/4 -> 256x953 PIC; regions() asserts <= 1024. `bash base/build.sh ZERO21_5` -> SH 0362dfc1, PIC 81ff0551.

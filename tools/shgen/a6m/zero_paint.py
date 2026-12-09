@@ -7,7 +7,7 @@ blocks stay where they are):
   FRONT         (x, up)    faces whose normal is mostly fore / aft
 at D texels per unit, painted from the world position of each texel: light grey (ameiro-like) skin, black cowling,
 hinomaru on the wings (top + bottom) and fuselage sides, red fuselage band, subtle panel / control-surface lines."""
-import numpy as np, copy
+import numpy as np, copy, os
 
 D = 2.0
 X0, X1 = -60.0, 60.0              # span
@@ -17,6 +17,13 @@ W = int((X1 - X0) * D)            # 240
 HT = int((F1 - F0) * D)           # 192 rows (top / bottom)
 HS = int((Z1 - Z0) * D)           # 72 rows (side / front)
 SKIN_COLS = (148, 101, 157)
+# ZERO21_5 (gear-down crash): FA keeps a 1024-entry row-pointer table per PIC (0x55C070); a taller PIC (1043 rows in
+# _2.._4) overflows it and overwrites FA.EXE's import table -> crash the first time those faces are drawn. COMPACT
+# draws the plain-noise FRONT block at D/2 and the black NOSE block at D/4 so the PIC stays far below 1024 rows.
+COMPACT = os.environ.get('Z21_COMPACT', '1') == '1'
+SC = dict(front=0.5, nose=0.25) if COMPACT else {}
+def hb(kind): return int(round(HS * SC.get(kind, 1.0)))
+MAX_ROWS = 1024
 
 GREY, GREY_L, GREY_D, LINE = 149, 148, 150, 152      # skin + panel line
 BLACK, BLACK_D = 159, 160
@@ -87,8 +94,10 @@ def seam_side(fw, z, c):
 
 def regions(base):
     """row offsets of the 4 blocks under the stock PIC (base rows)"""
-    return dict(top=base, bottom=base + HT, side=base + 2 * HT, front=base + 2 * HT + HS, nose=base + 2 * HT + 2 * HS,
-                end=base + 2 * HT + 3 * HS)
+    R = dict(top=base, bottom=base + HT, side=base + 2 * HT, front=base + 2 * HT + HS)
+    R['nose'] = R['front'] + hb('front'); R['end'] = R['nose'] + hb('nose')
+    if COMPACT: assert R['end'] <= MAX_ROWS, R
+    return R
 
 
 def affine(kind, R):
@@ -101,8 +110,9 @@ def affine(kind, R):
         A[1, 0] = -D; A[3, 0] = F1 * D
         A[2, 1] = -D; A[3, 1] = Z1 * D + R['side']
     else:
-        A[0, 0] = D; A[3, 0] = -X0 * D
-        A[2, 1] = -D; A[3, 1] = Z1 * D + R[kind]
+        d = D * SC.get(kind, 1.0)
+        A[0, 0] = d; A[3, 0] = -X0 * d
+        A[2, 1] = -d; A[3, 1] = Z1 * d + R[kind]
     return A
 
 
@@ -177,8 +187,14 @@ def paint(px, R):
             if d < FUS_H[2]: c = RED if d < FUS_H[2] - 0.35 else RED_D
             px[R['side'] + v, u] = c
     # FRONT (x, up): wing leading / trailing edges, fin / stab edges ; NOSE: fore/aft faces of the cowling = black
-    for v in range(HS):
-        for u in range(W):
-            px[R['front'] + v, u] = skin()
-            px[R['nose'] + v, u] = BLACK if rng.random() < 0.9 else BLACK_D
+    if not COMPACT:
+        for v in range(HS):
+            for u in range(W):
+                px[R['front'] + v, u] = skin()
+                px[R['nose'] + v, u] = BLACK if rng.random() < 0.9 else BLACK_D
+    else:
+        for kind in ('front', 'nose'):
+            for v in range(hb(kind)):
+                for u in range(int(round(W * SC[kind]))):
+                    px[R[kind] + v, u] = skin() if kind == 'front' else (BLACK if rng.random() < 0.9 else BLACK_D)
     return px

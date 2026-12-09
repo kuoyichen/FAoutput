@@ -22,6 +22,7 @@ if [ "${NAME#ZERO21}" != "$NAME" ]; then
   P2=1; [ "$NAME" = "ZERO21_1" ] && P2=0
   if [ $P2 = 1 ]; then export Z21_PAINT=1 F6F_GROW=0x8000; fi
   [ "$NAME" = "ZERO21_2" ] && export Z21_SEAMS=0      # ZERO21_3+: panel seams on the skin
+  case $NAME in ZERO21_2|ZERO21_3) export Z21_COMPACT=0;; esac   # 1043-row PIC: overflows FA's 1024-row table (gear-down crash); _5+ compact
   A6M_PIC=_ZERO21.PIC python3 $R/tools/shgen/a6m/a6m_build.py f2.SH _A6M_2.PIC out ${NAME}_0
   bash $B/static.sh out/${NAME}_0.SH out/$NAME.SH; rm out/${NAME}_0.SH; mv out/_${NAME}_0.PIC out/_$NAME.PIC
   node $R/tools/shgen/a6m/a6m2b_pt.cjs ${F6FPT:-$B/F6F.PT} out/$NAME.PT ZERO21
