@@ -1,0 +1,57 @@
+# Keeps the shape / type lists the web pages use in step with the repo's SH, PIC, PT, NT, OT and JT files, so a newly
+# uploaded aircraft or ship shows up in the replay viewer, the SH gallery, both flight sims and the editors by itself.
+# Runs tools/update_indexes.py (see its header for every file it rewrites) and commits the result to main.
+name: Shape lists
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - SH/**
+      - PIC/**
+      - PT/**
+      - NT/**
+      - OT/**
+      - JT/**
+      - tools/update_indexes.py
+      - tools/mb_build/build_types.py
+      - tools/make_pt_names.cjs
+      - .github/workflows/sh_index.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sh-index
+  cancel-in-progress: false
+
+jobs:
+  lists:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Rebuild the lists
+        run: python3 tools/update_indexes.py
+      - name: Commit
+        shell: bash
+        run: |
+          if git diff --quiet; then echo "lists already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A tools
+          git commit -m "shape lists: update from SH/PIC/PT/NT/OT/JT (tools/update_indexes.py)"
+          for i in 1 2 3 4; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

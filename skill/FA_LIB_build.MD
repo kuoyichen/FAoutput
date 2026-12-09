@@ -280,3 +280,12 @@ ship that fights (FLETCH, NIMZ, KITT, WASP, IOWA...) has at least one weapon har
   check on every NT they pack and stop with `ERROR ...: all N weapon hardpoints are Secondary`.
   `nt_check.LEGACY` lists old third-party NTs that were already like that (AUST, CIM, CLEM, SA5...): warning only.
 
+
+## Web pages follow the repo SH/PIC/PT/NT folders (2026-12-09)
+The replay viewer, SH gallery, both flight sims and the editors read shapes from repo `SH/`, `PIC/`, `PT/`, `NT/`, not from the
+LIBs. So every SH/PIC/PT/NT that goes into a JKP build must also be copied into those folders (the curved-wake ships of v007
+were in JKP601_D but SH/ still had the older copies until PR "replay/sims: new shapes"). Check with:
+`for l in lib_release/JKP601_*.LIB; do python3 tools/falib.py unpack $l /tmp/jkp/$(basename $l .LIB); done` and compare
+bytes with SH/ and PIC/. After a push to main, `.github/workflows/sh_index.yml` runs `tools/update_indexes.py`, which
+refreshes every page's shape list, ship list, PT/NT -> SH table (types.json), names (pt_names.json, mission_index.json)
+and the replay's cache key. Run it by hand with `python3 tools/update_indexes.py` (`--check` only reports).
