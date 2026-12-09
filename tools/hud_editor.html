@@ -83,7 +83,7 @@ details.grp>.body{padding:0 10px 8px}
       <label title="FAex largerHUDpic: the art is 2201 px wide with 300 px added on each side, so FAex moves it 300 px left"><input type="checkbox" id="lgChk" checked>largerHUDpic −300</label>
       <label title="Where the cockpit art comes from when both exist">Art
         <select id="srcSel"><option value="repo">Large (repo HUD/)</option><option value="lib">Factory (factory_HUD/, LIB)</option></select></label>
-      <label>Zoom <select id="zoomSel"><option value="fit">Fit</option><option value="0.5">50%</option><option value="1">100%</option><option value="2">200%</option></select></label>
+      <label>Zoom <select id="zoomSel"><option value="fit">Fit</option><option value="0.5">50%</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="custom" id="zoomCustom" hidden>—</option></select></label>
       <label><input type="checkbox" id="showArt" checked>Art</label>
       <label><input type="checkbox" id="showPan" checked>Mirrors</label>
       <label><input type="checkbox" id="showMark" checked>Boxes &amp; texts</label>
@@ -106,14 +106,14 @@ details.grp>.body{padding:0 10px 8px}
 <div id="about">
   <div data-lang="en">
   <h3>How to use</h3>
-  <p>Pick a HUD from the list or open your own <code>.HUD</code> (several files at once is fine: drop the HUD together with its <code>~*.PIC</code> art, or a whole <code>.LIB</code>). The preview draws the cockpit art and the rear-view mirror masks where FA.EXE puts them for the chosen screen, plus the HUD box, texts and instruments. Drag anything to move it: texts and instruments by their labels (or the crosshair), which shows the real position; click one and use the arrow keys to move it by 1 (Shift = 10). Drag the bottom-right corner of the HUD box to resize it. <b>Lock art</b> (on by default) stops a click on the cockpit art from moving it; untick it to move the art. Numbers on the right change as you drag, and you can type them too. <b>⬇ Save .HUD</b> writes the file back; every byte you did not change stays the same.</p>
+  <p>Pick a HUD from the list or open your own <code>.HUD</code> (several files at once is fine: drop the HUD together with its <code>~*.PIC</code> art, or a whole <code>.LIB</code>). The preview draws the cockpit art and the rear-view mirror masks where FA.EXE puts them for the chosen screen, plus the HUD box, texts and instruments. Mouse wheel zooms in and out around the pointer; drag an empty spot (or the locked art) to pan. Drag anything to move it: texts and instruments by their labels (or the crosshair), which shows the real position; click one and use the arrow keys to move it by 1 (Shift = 10). Drag the bottom-right corner of the HUD box to resize it. <b>Lock art</b> (on by default) stops a click on the cockpit art from moving it; untick it to move the art. Numbers on the right change as you drag, and you can type them too. <b>⬇ Save .HUD</b> writes the file back; every byte you did not change stays the same.</p>
   <p>The list has the repo <code>HUD/</code> files and all 46 factory HUDs from <code>factory_HUD/</code> (unpacked from the factory LIBs). Art lookup order: files you opened, then <code>HUD/</code> (large 2201×913 art for FAex) or <code>factory_HUD/</code> and opened LIBs (factory size), as set by <b>Art</b>.</p>
   <h3>What is in a .HUD</h3>
   <p>One 699-byte record that FA.EXE copies to 0x521360. Three sets of names/positions: low (320×200), H (640×480) and S (800×600; FAex at high resolution also uses S). The art is drawn with its anchor point on the HUD centre; rear-view mirror masks (L/C/R) at HUD centre + (x, y). HUD box and text positions are in 320×200 units and doubled above 320×240. Fields marked <span class="g">?</span> are guessed. Details: <a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_HUD.MD" style="color:var(--accent)">skill/FA_HUD.MD</a>.</p>
   </div>
   <div data-lang="zh">
   <h3>使用方式</h3>
-  <p>從清單挑一個 HUD，或開啟自己的 <code>.HUD</code>（可以一次開多個檔：把 HUD 和它的 <code>~*.PIC</code> 座艙圖一起拖進來，或直接拖整個 <code>.LIB</code>）。預覽會照 FA.EXE 的位置畫出座艙圖和面板 PIC，以及 HUD 框、文字和儀表位置。任何東西都可以拖動：文字和儀表抓它們的標籤（或十字）拖，十字就是實際位置；點一下再用方向鍵每次移 1（按住 Shift 移 10）。拖 HUD 框右下角可以改大小。<b>鎖定座艙圖</b>（預設打開）讓點到座艙圖時不會移動它；要移座艙圖就取消勾選。右邊的數字會跟著變，也可以直接輸入。<b>⬇ 儲存 .HUD</b> 會寫回檔案，沒改到的位元組都保持原樣。</p>
+  <p>從清單挑一個 HUD，或開啟自己的 <code>.HUD</code>（可以一次開多個檔：把 HUD 和它的 <code>~*.PIC</code> 座艙圖一起拖進來，或直接拖整個 <code>.LIB</code>）。預覽會照 FA.EXE 的位置畫出座艙圖和面板 PIC，以及 HUD 框、文字和儀表位置。滑鼠滾輪以游標為中心放大縮小；拖空白處（或鎖定的座艙圖）可以平移畫面。任何東西都可以拖動：文字和儀表抓它們的標籤（或十字）拖，十字就是實際位置；點一下再用方向鍵每次移 1（按住 Shift 移 10）。拖 HUD 框右下角可以改大小。<b>鎖定座艙圖</b>（預設打開）讓點到座艙圖時不會移動它；要移座艙圖就取消勾選。右邊的數字會跟著變，也可以直接輸入。<b>⬇ 儲存 .HUD</b> 會寫回檔案，沒改到的位元組都保持原樣。</p>
   <p>清單裡有 repo <code>HUD/</code> 的檔案，以及 <code>factory_HUD/</code> 裡全部 46 個原廠 HUD（從原廠 LIB 解出來的）。座艙圖的尋找順序：你開啟的檔案，再來是 <code>HUD/</code>（給 FAex 用的 2201×913 大圖）或 <code>factory_HUD/</code> 和已開啟的 LIB（原廠大小），由 <b>座艙圖</b> 選項決定。</p>
   <h3>.HUD 裡有什麼</h3>
   <p>一個 699 位元組的記錄，FA.EXE 會把它複製到 0x521360。名稱和位置分三組：low（320×200）、H（640×480）和 S（800×600；FAex 高解析度也用 S）。座艙圖以錨點對準 HUD 中心；面板（L/C/R）畫在 HUD 中心 + (x, y)。HUD 框和文字位置是 320×200 的單位，超過 320×240 時乘 2。標 <span class="g">?</span> 的欄位是推測的。詳細說明：<a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_HUD.MD" style="color:var(--accent)">skill/FA_HUD.MD</a>。</p>
@@ -276,7 +276,7 @@ function setField(k, v, quiet) {
 
 // ---------------------------------------------------------------- preview
 const cv = $("cv"), cx = cv.getContext("2d");
-let view = null, items = [], drag = null, drawSeq = 0, selKey = null, hoverKey = null;
+let view = null, items = [], drag = null, drawSeq = 0, selKey = null, hoverKey = null, zoomFree = 1;
 function screenOf() {
   const s = $("setSel").value;
   if (s === "low") return { set: "low", W: 320, H: 200 };
@@ -309,7 +309,7 @@ async function draw(refit) {
   pans.forEach((p, i) => { if (p) { const px = C.x + hud.get(`px_${set}${i}`), py = C.y + hud.get(`py_${set}${i}`); grow(px, py, px + p.w, py + p.h); } });
   x0 -= 20; y0 -= 20; x1 += 20; y1 += 20;
   const zs = $("zoomSel").value, avail = Math.max(300, $("cvWrap").clientWidth - 4);
-  const z = zs === "fit" ? Math.min(2, avail / (x1 - x0)) : +zs;
+  const z = zs === "fit" ? Math.min(2, avail / (x1 - x0)) : zs === "custom" ? zoomFree : +zs;
   cv.width = Math.ceil((x1 - x0) * z); cv.height = Math.ceil((y1 - y0) * z);
   view = { x0, y0, z, C, kx, ky, set, sc, ax, ay, lg };
   const T = (x, y) => [(x - x0) * z, (y - y0) * z];
@@ -416,7 +416,11 @@ function hitItem(e) {
 cv.addEventListener("pointerdown", e => {
   if (!view || !hud) return;
   const h = hitItem(e);
-  if (!h) { if (selKey) { selKey = null; draw(); } return; }
+  if (!h) {   // empty space (or locked art): drag to pan the view
+    if (selKey) { selKey = null; draw(); }
+    const w = $("cvWrap"); drag = { mode: "pan", sx: e.clientX, sy: e.clientY, l: w.scrollLeft, t: w.scrollTop };
+    cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; e.preventDefault(); return;
+  }
   const it = h.it;
   h.v = h.mode === "art" ? [hud.get("ax_" + view.set), hud.get("ay_" + view.set)] : h.mode === "size" ? [hud.get(it.kw), hud.get(it.kh)] : [hud.get(it.kx), hud.get(it.ky)];
   drag = h;
@@ -435,6 +439,7 @@ cv.addEventListener("pointermove", e => {
     if (hk !== hoverKey) { hoverKey = hk; draw(); }
     return;
   }
+  if (drag.mode === "pan") { const w = $("cvWrap"); w.scrollLeft = drag.l - (e.clientX - drag.sx); w.scrollTop = drag.t - (e.clientY - drag.sy); return; }
   const dx = p.x - drag.p.x, dy = p.y - drag.p.y;
   try {
     if (drag.mode === "art") { setField("ax_" + view.set, Math.round(drag.v[0] - dx), true); setField("ay_" + view.set, Math.round(drag.v[1] - dy), true); }
@@ -443,6 +448,18 @@ cv.addEventListener("pointermove", e => {
   } catch (err) { msg(err.message, true); }
   renderTitle(); draw();
 });
+// mouse wheel: zoom about the mouse position (10%..800%)
+cv.addEventListener("wheel", async e => {
+  if (!view || !hud) return;
+  e.preventDefault();
+  const w = $("cvWrap"), r = w.getBoundingClientRect();
+  const mx = e.clientX - r.left - w.clientLeft, my = e.clientY - r.top - w.clientTop;     // mouse inside the wrap
+  const wx = (w.scrollLeft + mx) / view.z + view.x0, wy = (w.scrollTop + my) / view.z + view.y0;   // world point under it
+  zoomFree = Math.max(0.1, Math.min(8, view.z * Math.pow(1.0015, -e.deltaY)));
+  const o = $("zoomCustom"); o.hidden = false; o.textContent = Math.round(zoomFree * 100) + "%"; $("zoomSel").value = "custom";
+  await draw();
+  w.scrollLeft = (wx - view.x0) * zoomFree - mx; w.scrollTop = (wy - view.y0) * zoomFree - my;
+}, { passive: false });
 // arrow keys move the selected text / instrument by 1 unit (Shift = 10)
 cv.tabIndex = 0;
 cv.addEventListener("keydown", e => {
