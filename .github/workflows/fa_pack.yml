@@ -1,6 +1,6 @@
 # One-click download pack for the homepage Download button.
 # Rebuilds FA_JKP.vNNN.zip (newest JKP LIBs + current FA.EXE + FAex.exe +
-# FAex_Config.txt + falogger.exe) whenever one of those inputs changes on main, publishes it
+# FAex_Config.txt + falogger.exe + FAexLog.exe) whenever one of those inputs changes on main, publishes it
 # as a GitHub release asset and commits download/latest.json, which the
 # homepage button reads to find the newest zip.
 name: FA download pack
@@ -13,6 +13,7 @@ on:
       - download/FAex_Config.txt
       - download/build_pack.py
       - tools/falogger.py
+      - download/FAexLog.py
       - FA_BIG/FA_BIG.ZIP
       - lib_release/JKP*.LIB
       - lib_release/README_JKP*.txt
@@ -53,10 +54,16 @@ jobs:
           pyinstaller --onefile --console --name falogger --distpath build/dist --workpath build/work --specpath build tools/falogger.py
           ls -l build/dist/falogger.exe
 
+      - name: Build FAexLog.exe
+        shell: bash
+        run: |
+          pyinstaller --onefile --console --name FAexLog --paths download --paths tools --distpath build/dist --workpath build/work --specpath build download/FAexLog.py
+          ls -l build/dist/FAexLog.exe
+
       - name: Build zip
         id: pack
         shell: bash
-        run: python download/build_pack.py build/dist/FAex.exe build/out build/dist/falogger.exe
+        run: python download/build_pack.py build/dist/FAex.exe build/out build/dist/falogger.exe build/dist/FAexLog.exe
 
       - name: Publish release
         shell: bash
@@ -66,7 +73,7 @@ jobs:
           gh release create "fa-pack-${{ steps.pack.outputs.tag }}" "${{ steps.pack.outputs.path }}" \
             --repo "${{ github.repository }}" --target main \
             --title "FAshion download pack ${{ steps.pack.outputs.tag }}" \
-            --notes "One-click pack: newest JKP LIBs, current FA.EXE, FAex.exe, FAex_Config.txt (1920x1080), falogger.exe. Built from ${{ github.sha }}."
+            --notes "One-click pack: newest JKP LIBs, current FA.EXE, FAex.exe, FAex_Config.txt (1920x1080), falogger.exe, FAexLog.exe. Built from ${{ github.sha }}."
 
       - name: Commit latest.json
         shell: bash
