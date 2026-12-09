@@ -15,6 +15,7 @@
     ["hud_editor.html", "HUD Editor", "HUD 編輯器", "Cockpit HUD (.HUD + ~*.PIC art)", "座艙 HUD（.HUD + ~*.PIC 圖）", "◫"],
     ["pic_editor.html", "PIC Editor", "PIC 編輯器", "Textures (.PIC)",              "貼圖 (.PIC)",            "◩"],
     ["snd_editor.html", "Sound Editor", "聲音編輯器", "Sounds (.11K .8K .5K), MP3 import", "聲音 (.11K .8K .5K)、MP3 匯入", "♪"],
+    ["music_scheme.html", "Music Scheme", "音樂方案", "One long MP3 → every FA music track + LIB", "一首長 MP3 → FA 每首音樂 + LIB", "🎲"],
     ["map_editor.html", "Map Editor", "地圖編輯器", "Theater terrain heights (.T2)", "戰區地形高度 (.T2)", "⛰"],
     ["mission_builder.html", "Mission Builder", "任務編輯器", "Missions (.M .MT) on the map", "任務 (.M .MT) 地圖編輯", "⚑"],
     ["ai_editor.html",  "AI Editor",  "AI 編輯器",  "AI programs (.AI → .BI)",      "AI 程式 (.AI → .BI)",    "✈"],

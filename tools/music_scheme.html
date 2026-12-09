@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Scheme</title>
+<style>
+:root{ --bg:#14181d; --card:#1d232b; --card2:#232a33; --line:#2e3742; --text:#dde3ea; --muted:#8b96a5; --accent:#ffd54a; --bad:#ff6a50; --ok:#7bd88f; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0 8px 0 0;font-weight:600}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+button,select,input,label.btn{background:#262e38;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit}
+button,label.btn{cursor:pointer;white-space:nowrap}
+button:hover,label.btn:hover{border-color:var(--muted)}
+button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+input[type=number]{width:72px;text-align:right}
+input[type=checkbox]{accent-color:var(--accent)}
+a{color:#8fc3ff}
+main{padding:8px 16px 40px;max-width:1500px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.bar .sep{display:inline-block;width:1px;height:22px;background:var(--line);margin:0 4px}
+.bar label.chk{display:inline-flex;gap:5px;align-items:center;cursor:pointer;color:var(--muted)}
+.pos{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;color:var(--muted);font-size:12px;margin-top:6px}
+.pos b{color:var(--text);font-weight:600;font-family:ui-monospace,Consolas,monospace}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;margin:0;background:var(--card);min-width:0}
+legend{color:#ff8f70;font-weight:700;padding:0 6px}
+.row{display:flex;align-items:center;gap:8px;margin:5px 0;flex-wrap:wrap}
+.note{color:var(--muted);font-size:12px;margin:6px 0 0}
+.warn{color:var(--bad)} .dim{color:var(--muted)}
+.pv{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#d93a2b;color:#fff;font-size:10px;cursor:pointer;vertical-align:middle;margin:0 2px;user-select:none}
+.pv:hover{background:#ff5a45}.pv.on{background:#ff8a3d}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;max-width:460px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog .row>label:first-child{min-width:110px}
+dialog input[type=text],dialog input[type=password]{width:250px}
+#ms{margin-top:14px}
+#msBox{position:relative;background:#0f1317;border:1px dashed var(--line);border-radius:8px;overflow:hidden;margin-top:6px}
+#msBox.has{border-style:solid} #msBox.drag{outline:2px dashed var(--accent);outline-offset:-4px}
+#msCv{display:block;width:100%;height:90px}
+#msDrop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;pointer-events:none;text-align:center;padding:12px}
+#ms .bar input[type=number]{width:60px}
+#msList{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:6px;display:none}
+#msList table{border-collapse:collapse;width:100%;font-size:12.5px}
+#msList th{position:sticky;top:0;background:var(--card2);color:var(--muted);font-weight:600;text-align:left;padding:3px 6px}
+#msList td{border-top:1px solid var(--line);padding:3px 6px;font-family:ui-monospace,Consolas,monospace}
+#msList tr:hover td{background:#26303b}
+#msFolders table{border-collapse:collapse;width:100%;font-size:12.5px}
+#msFolders th{color:var(--muted);font-weight:600;text-align:left;padding:3px 6px;background:var(--card2)}
+#msFolders td{border-top:1px solid var(--line);padding:3px 6px;font-family:ui-monospace,Consolas,monospace}
+#msFolders button{padding:2px 6px;font-size:12px}
+@media (max-width:600px){ header,main{padding-left:10px;padding-right:10px} }
+</style>
+<script src="fashion_i18n.js"></script>
+<script src="fashion_editors.js" defer></script>
+<script src="falib_core.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <h1>Music Scheme</h1>
+  <span class="dim"><span data-lang="en">One long piece of music → every FA music track, ready to pack as a LIB.</span><span data-lang="zh">一首長音樂 → FA 的每一首音樂，可直接打包成 LIB。</span></span>
+  <a href="snd_editor.html" title="Edit single sounds and music tracks">♪ Sound Editor</a>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <fieldset id="ms" style="margin-top:10px">
+    <legend>Music scheme: cut one long piece into every FA music track</legend>
+    <p class="note" style="margin:0 0 4px"><span data-lang="en">Drop one long piece of music (an MP3 of about 30 minutes), or several MP3s at once: they are joined in file-name order and treated as one piece, and a piece never runs from one file into the next unless nothing else fits. The page cuts it into pieces exactly as long as each factory music track, starting and ending where the music is quiet (never in the middle of a loud passage), uses as little of the same music twice as it can, and fades every piece in and out (a cut that has to fall on louder music gets a longer fade). Volume: "Match factory loudness" makes every piece as loud (RMS) as the factory track it replaces (about −10 dBFS, so the music is still heard over the engines in flight), with a limiter so nothing clips. 🎲 cuts it again in a different random way. Then save the set: to your computer (ZIP or a ready LIB) or to the repo as a new numbered folder Music_scheme/001, 002 …</span><span data-lang="zh">拖入一首長音樂（約 30 分鐘的 MP3），或一次拖好幾首 MP3：會依檔名順序接成一整首來切，而且片段不會從一首跨到下一首（除非真的放不下）。網頁會把它切成和每首原廠音樂完全一樣長的片段，切點都選在音樂較小聲的地方（不會在高潮中間突然切斷），盡量不重複使用同一段，每段都會淡入淡出（切點不得不落在較大聲處時，淡入淡出會自動加長）。音量：「對齊原廠音量」會讓每段和它取代的原廠曲目一樣大聲（RMS，約 −10 dBFS，飛行中才不會被引擎聲蓋過），並用限幅器避免削波。按 🎲 會重新隨機切一次。最後可以存到本機（ZIP 或直接打包好的 LIB），或存到 repo 的新編號資料夾 Music_scheme/001、002 …</span></p>
+    <div class="bar">
+      <label class="btn" title="Open the long music: one file, or several at once (Ctrl/Shift-click) that are joined in file-name order">📂 Long music…<input type="file" id="msIn" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" hidden></label>
+      <label class="chk" title="The 77 in-flight tracks AIR###.11K (FA_4B.LIB)"><input type="checkbox" id="msFlight" checked> Flight music (77)</label>
+      <label class="chk" title="The 22 menu-screen tracks AIR##A, XFI*, FINAL6 (FA_4D.LIB)"><input type="checkbox" id="msMenu"> Menu music (22)</label>
+      <span class="sep"></span>
+      <span style="color:var(--muted)">Fade in</span><input id="msFin" type="number" value="1" step="0.1" min="0" title="Fade-in length, seconds"><span style="color:var(--muted)">s</span>
+      <span style="color:var(--muted)">Fade out</span><input id="msFout" type="number" value="2.5" step="0.1" min="0" title="Fade-out length, seconds"><span style="color:var(--muted)">s</span>
+      <span style="color:var(--muted)">Volume</span><select id="msVol" title="How loud the pieces are made">
+        <option value="match" selected>Match factory loudness</option><option value="peak">Normalize peak only</option><option value="none">Unchanged</option></select>
+      <label class="chk" title="Add a little noise when converting to 8-bit (smoother quiet passages)"><input type="checkbox" id="ditherChk" checked> Dither</label>
+      <button id="msGo" class="prim" disabled title="Cut the long music again in a new random way">🎲 Cut</button>
+    </div>
+    <div id="msBox"><canvas id="msCv"></canvas><div id="msDrop"><div></div></div></div>
+    <div class="pos" id="msInfo"></div>
+    <div id="msList"></div>
+    <div class="bar">
+      <button id="msZip" disabled title="Download every piece plus SCHEME.TXT in one ZIP">⬇ ZIP</button>
+      <input id="msLib" type="text" maxlength="12" size="13" spellcheck="false" value="MSCH001.LIB" title="LIB file name (DOS 8.3)">
+      <button id="msLibBtn" disabled title="Pack every piece into one FA LIB file (same packer as falib.py)">⬇ LIB</button>
+      <button id="msRepo" disabled title="Write every piece to a new folder Music_scheme/NNN on GitHub in one commit (admin key required)">☁ Save to repo Music_scheme/</button>
+      <span id="msMsg" class="dim"></span>
+    </div>
+    <div id="msRepoBox">
+      <div class="bar"><b style="color:#ff8f70">📁 <span data-lang="en">Schemes in the repo (Music_scheme/)</span><span data-lang="zh">repo 裡的音樂方案（Music_scheme/）</span></b>
+        <button id="msReload" title="Read the folder list again">↻</button>
+        <span class="dim"><span data-lang="en">Pick one folder to pack it into a LIB. Rename, replace and delete need the site admin key.</span><span data-lang="zh">選一個資料夾就能打包成 LIB。改名、取代、刪除需要網站管理金鑰。</span></span></div>
+      <div id="msFolders"></div>
+    </div>
+  </fieldset>
+</main>
+<dialog id="ghDlg">
+  <h3 style="margin:0 0 8px">Commit to GitHub</h3>
+  <p class="note" id="ghWhat"></p>
+  <div class="row"><label>Admin key</label><input type="password" id="ghKey" autocomplete="current-password"></div>
+  <div class="row"><label>Commit message</label><input type="text" id="ghMsgIn"></div>
+  <p class="note" id="ghRes"></p>
+  <div class="row" style="justify-content:flex-end"><button id="ghCancel">Cancel</button><button id="ghGo" class="prim">Commit</button></div>
+</dialog>
+<script>
+"use strict";
+// Music Scheme (split out of tools/snd_editor.html): FA music files are raw 8-bit unsigned mono PCM at 11025 Hz (.11K).
+const $ = id => document.getElementById(id), L = (en, zh) => FAI18N.L(en, zh);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const REPO_RAW = "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/", FACT_RAW = REPO_RAW + "factory_sound/";
+const rawUrl = p => REPO_RAW + p.split("/").map(encodeURIComponent).join("/");
+const VERCEL = "https://fashion-hawke.vercel.app";
+const API = /vercel\.app$|^localhost$|^127\./.test(location.hostname) ? "" : VERCEL;
+let ctx = null;
+function audio() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); return ctx; }
+function stop() {}
+// Windowed-sinc resampler (only used when the browser refuses an 11025 Hz buffer for preview)
+function resample(x, sr, dr) {
+  if (Math.abs(sr - dr) < 1e-9) return x.slice();
+  const ratio = dr / sr, n = Math.max(0, Math.floor(x.length * ratio)), out = new Float32Array(n);
+  const fc = Math.min(1, ratio) * 0.92, ZC = 10, hw = Math.ceil(ZC / fc), RES = 256, tab = new Float32Array(hw * RES + 2);
+  for (let i = 0; i < tab.length; i++) { const d = i / RES; if (d > hw) { tab[i] = 0; continue; } const xx = Math.PI * fc * d, s = d === 0 ? 1 : Math.sin(xx) / xx; tab[i] = fc * s * (0.42 + 0.5 * Math.cos(Math.PI * d / hw) + 0.08 * Math.cos(2 * Math.PI * d / hw)); }
+  const N = x.length;
+  for (let i = 0; i < n; i++) {
+    const t = i / ratio, k0 = Math.ceil(t - hw), k1 = Math.floor(t + hw); let acc = 0;
+    for (let k = k0 < 0 ? 0 : k0, ke = k1 >= N ? N - 1 : k1; k <= ke; k++) { let d = t - k; if (d < 0) d = -d; const p = d * RES, j = p | 0, f = p - j; acc += x[k] * (tab[j] + (tab[j + 1] - tab[j]) * f); }
+    out[i] = acc;
+  }
+  return out;
+}
+function toU8(x, dither) {
+  const o = new Uint8Array(x.length);
+  for (let i = 0; i < x.length; i++) { let v = x[i] * 128 + 128; if (dither && Math.abs(v - Math.round(v)) > 1e-4) v += Math.random() - Math.random(); v = Math.round(v); o[i] = v < 0 ? 0 : v > 255 ? 255 : v; }
+  return o;
+}
+const fromU8 = b => { const o = new Float32Array(b.length); for (let i = 0; i < b.length; i++) o[i] = (b[i] - 128) / 128; return o; };
+function cat(...parts) { let n = 0; for (const p of parts) n += p.length; const o = new Float32Array(n); let i = 0; for (const p of parts) { o.set(p, i); i += p.length; } return o; }
+function fit(cv) {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h];
+}
+function download(bytes, name, type) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+// quick preview: red ▶ plays a piece; any other click stops it
+let pv = null;
+function pvStop() {
+  if (!pv) return;
+  try { if (pv.src) { pv.src.onended = null; pv.src.stop(); } } catch (e) {}
+  if (pv.el) { pv.el.textContent = "▶"; pv.el.classList.remove("on"); }
+  pv = null;
+}
+document.addEventListener("click", e => { if (!e.target.closest("[data-msi]")) pvStop(); }, true);
+$("ghCancel").onclick = () => $("ghDlg").close();
+
+// ---------------------------------------------------------------- music scheme: one long piece -> every FA music track
+// Every factory track keeps its exact byte count. Cuts start and end where the long piece is quiet; music already used
+// costs more, so the pieces spread over the whole source before anything repeats. Cosine fades in and out.
+const MS_RATE = 11025, MS_FR = 1102;           // analysis frame ~0.1 s
+let msSrc = null, msSongs = [], msName = "", msQ = null, msTracks = null, msOut = null, msBusy = false;
+const msCv = $("msCv"), msBoxEl = $("msBox");
+const mmss = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+let msLoud = {};   // factory track -> RMS dBFS (factory_sound/music_loudness.json)
+async function msLoadTracks() {
+  if (msTracks) return msTracks;
+  try { const r = await fetch(FACT_RAW + "music_loudness.json"); if (r.ok) msLoud = await r.json(); } catch (e) {}
+  const r = await fetch(FACT_RAW + "files.txt"); if (!r.ok) throw new Error(L("Could not load factory_sound/files.txt", "無法載入 factory_sound/files.txt"));
+  msTracks = (await r.text()).split(/\r?\n/).map(l => l.split("\t")).filter(c => /^music_digital\//.test(c[0]) && /\.11K$/i.test(c[0]))
+    .map(c => { const name = c[0].split("/").pop().toUpperCase(); return { name, n: +c[2], flight: /^AIR\d{3}\.11K$/.test(name) }; });
+  return msTracks;
+}
+// one or more files: decoded in file-name order and joined end to end into one long piece (msSongs = where each starts)
+async function msOpen(files) {
+  files = [...(files || [])].filter(f => f && f.size);
+  if (!files.length || msBusy) return;
+  files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+  msBusy = true; msRefresh();
+  try {
+    const parts = [], songs = []; let n = 0;
+    for (let k = 0; k < files.length; k++) {
+      const file = files[k];
+      msMsg(L(`Decoding ${k + 1}/${files.length} ${file.name}…`, `解碼中 ${k + 1}/${files.length} ${file.name}…`));
+      const buf = await file.arrayBuffer();
+      const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, MS_RATE);
+      let ab; try { ab = await oc.decodeAudioData(buf); } catch (e) { throw new Error(file.name + ": " + L("this browser cannot decode this file. Try MP3, WAV or OGG.", "瀏覽器無法解碼此檔。請改用 MP3、WAV 或 OGG。")); }
+      const d = new Float32Array(ab.length), ch = ab.numberOfChannels;
+      for (let c = 0; c < ch; c++) { const x = ab.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += x[i] / ch; }
+      parts.push(d); songs.push({ name: file.name, a: n, n: d.length }); n += d.length;
+    }
+    msSrc = parts.length === 1 ? parts[0] : cat(...parts); msSongs = songs;
+    msName = songs.length === 1 ? songs[0].name : L(`${songs.length} files (${songs[0].name} …)`, `${songs.length} 個檔案（${songs[0].name} …）`);
+    msAnalyse();
+    await msLoadTracks(); msCut();
+  } catch (e) { msMsg(e.message, true); }
+  msBusy = false; msRefresh();
+}
+const msSongAt = a => { let k = 0; while (k + 1 < msSongs.length && msSongs[k + 1].a <= a) k++; return msSongs[k]; };
+// "song.mp3 1:23.4 - 2:00.0" (time inside that song), or several songs when a piece runs across a join
+function msFrom(r) {
+  const s0 = msSongAt(r.a), s1 = msSongAt(r.a + r.n - 1), t = x => mmss((x - s0.a) / MS_RATE);
+  if (msSongs.length === 1) return `${mmss(r.a / MS_RATE)} - ${mmss((r.a + r.n) / MS_RATE)}`;
+  return s0 === s1 ? `${s0.name} ${t(r.a)} - ${t(r.a + r.n)}` : `${s0.name} ${t(r.a)} → ${s1.name} ${mmss((r.a + r.n - s1.a) / MS_RATE)}`;
+}
+function msAnalyse() {   // q[f] = smoothed loudness per frame, 1 = loud passages (95th percentile)
+  const F = Math.floor(msSrc.length / MS_FR), rms = new Float32Array(F);
+  for (let f = 0; f < F; f++) { let s = 0; for (let i = f * MS_FR, e = i + MS_FR; i < e; i++) s += msSrc[i] * msSrc[i]; rms[f] = Math.sqrt(s / MS_FR); }
+  const q = new Float32Array(F), W = 4;
+  for (let f = 0; f < F; f++) { let s = 0, n = 0; for (let k = Math.max(0, f - W); k <= Math.min(F - 1, f + W); k++) { s += rms[k]; n++; } q[f] = s / n; }
+  const sorted = Float32Array.from(q).sort(), ref = sorted[Math.floor(F * 0.95)] || 1;
+  for (let f = 0; f < F; f++) q[f] /= ref;
+  msQ = q;
+}
+function msCut() {
+  if (!msSrc || !msTracks) return;
+  const want = msTracks.filter(t => t.flight ? $("msFlight").checked : $("msMenu").checked);
+  if (!want.length) { msOut = null; msMsg(L("Tick flight and/or menu music.", "請勾選飛行音樂和／或選單音樂。"), true); msRefresh(); return; }
+  const F = msQ.length, use = new Float32Array(F), U = new Float64Array(F + 1), longest = Math.max(...want.map(t => t.n));
+  if (longest > msSrc.length) { msOut = null; msMsg(L(`The long music must be at least ${(longest / MS_RATE).toFixed(1)} s (the longest track).`, `長音樂至少要 ${(longest / MS_RATE).toFixed(1)} 秒（最長的一首）。`), true); msRefresh(); return; }
+  const vol = $("msVol").value;
+  let peak = 0; if (vol === "peak") for (let i = 0; i < msSrc.length; i++) { const v = Math.abs(msSrc[i]); if (v > peak) peak = v; }
+  const gain = peak > 1e-6 ? 0.97 / peak : 1;
+  // longest first (hardest to place), random order among similar lengths
+  const order = want.map(t => ({ t, k: t.n * (0.85 + Math.random() * 0.3) })).sort((a, b) => b.k - a.k).map(o => o.t);
+  // song joins: a piece should not run from one song into the next (big penalty, used only when nothing else fits)
+  const C = new Int32Array(F + 3); for (const sg of msSongs.slice(1)) { const bf = Math.ceil(sg.a / MS_FR); if (bf <= F + 1) C[bf + 1]++; }
+  for (let f = 1; f < C.length; f++) C[f] += C[f - 1];   // C[f] = joins with frame < f; a piece s..e crosses a join at frame s+1 .. e+1
+  const res = [];
+  for (const t of order) {
+    U[0] = 0; for (let f = 0; f < F; f++) U[f + 1] = U[f] + use[f];
+    const L_ = Math.round(t.n / MS_FR), maxS = Math.floor((msSrc.length - t.n) / MS_FR);
+    let best = -1, bc = Infinity;
+    for (let s = 0; s <= maxS; s++) {
+      const e = Math.min(F - 1, s + L_), ov = (U[e] - U[s]) / Math.max(1, e - s);
+      const c = 2 * (msQ[s] + msQ[e]) + 2 * ov + 30 * (C[e + 2] - C[s + 1]) + Math.random() * 0.3;   // quiet cuts matter most, then avoiding repeats
+      if (c < bc) { bc = c; best = s; }
+    }
+    const e = Math.min(F, best + L_); for (let f = best; f < e; f++) use[f]++;
+    res.push({ name: t.name, n: t.n, a: best * MS_FR, qa: msQ[best], qb: msQ[Math.min(F - 1, best + L_)], flight: t.flight });
+  }
+  res.sort((a, b) => a.name < b.name ? -1 : 1);
+  // render the pieces: gain, cosine fades, 8-bit
+  const fin = Math.round(Math.max(0, +$("msFin").value || 0) * MS_RATE), fout = Math.round(Math.max(0, +$("msFout").value || 0) * MS_RATE), dither = $("ditherChk").checked;
+  for (const r of res) {
+    // a cut that could not land on a quiet spot gets a longer fade (up to twice as long at full loudness)
+    const x = msSrc.slice(r.a, r.a + r.n), fi = Math.min(Math.round(fin * (1 + Math.min(1, r.qa))), r.n >> 1), fo = Math.min(Math.round(fout * (1 + Math.min(1, r.qb))), r.n >> 1);
+    let g0 = gain;
+    if (vol === "match") {   // as loud (RMS) as the factory track it replaces; a limiter keeps the peaks in range
+      const target = Math.pow(10, (msLoud[r.name] ?? -10.5) / 20);
+      let total = 1;
+      for (let it = 0; it < 4; it++) {   // the limiter takes some loudness back, so gain + limit a few times
+        let ss = 0; for (let i = 0; i < x.length; i++) ss += x[i] * x[i];
+        const rms = Math.sqrt(ss / Math.max(1, x.length)); if (rms < 1e-5) break;
+        const g = Math.min(Math.pow(10, 30 / 20) / total, target / rms); if (Math.abs(g - 1) < 0.02) break;
+        for (let i = 0; i < x.length; i++) x[i] *= g; total *= g; msLimit(x, 0.97);
+      }
+      g0 = 1;
+    }
+    for (let i = 0; i < x.length; i++) {
+      let g = g0;
+      if (i < fi) g *= 0.5 - 0.5 * Math.cos(Math.PI * i / fi);
+      const j = x.length - 1 - i; if (j < fo) g *= 0.5 - 0.5 * Math.cos(Math.PI * j / fo);
+      x[i] *= g;
+    }
+    r.data = toU8(x, dither);
+    let ss = 0; for (let i = 0; i < r.data.length; i++) { const v = (r.data[i] - 128) / 128; ss += v * v; }
+    r.db = 10 * Math.log10(ss / Math.max(1, r.data.length) + 1e-12);
+  }
+  let once = 0, rep = 0; for (let f = 0; f < F; f++) { if (use[f] >= 1) once++; if (use[f] > 1) rep += use[f] - 1; }
+  msOut = { res, use, once: once * MS_FR / MS_RATE, rep: rep * MS_FR / MS_RATE, total: res.reduce((s, r) => s + r.n, 0) / MS_RATE, gain, vol, fin, fout };
+  msMsg(L(`Cut into ${res.length} pieces.`, `已切成 ${res.length} 段。`));
+}
+// peak limiter: gain never lets |x| pass ceil; gain comes back over ~80 ms (forward pass) and goes down over ~4 ms
+// before each peak (backward pass), so no hard clipping and no clicks
+function msLimit(x, ceil) {
+  const n = x.length, g = new Float32Array(n), rel = 1 - Math.exp(-1 / (0.08 * MS_RATE)), att = 1 - Math.exp(-1 / (0.004 * MS_RATE));
+  let p = 1;
+  for (let i = 0; i < n; i++) { const a = Math.abs(x[i]), need = a > ceil ? ceil / a : 1; p = Math.min(need, p + (1 - p) * rel); g[i] = p; }
+  p = 1;
+  for (let i = n - 1; i >= 0; i--) { p = Math.min(g[i], p + (1 - p) * att); g[i] = p; }
+  for (let i = 0; i < n; i++) x[i] *= g[i];
+}
+function msMsg(t, err) { const m = $("msMsg"); m.textContent = t || ""; m.className = err ? "warn" : "dim"; }
+function msDraw() {
+  const [g, W, H] = fit(msCv);
+  g.fillStyle = "#0f1317"; g.fillRect(0, 0, W, H);
+  if (!msQ) return;
+  const F = msQ.length, per = F / W;
+  if (msOut) for (let x = 0; x < W; x++) {   // coverage: green once, orange twice, red more
+    let u = 0; for (let f = Math.floor(x * per); f < Math.min(F, Math.floor((x + 1) * per)); f++) u = Math.max(u, msOut.use[f]);
+    if (u) { g.fillStyle = u === 1 ? "rgba(123,216,143,.22)" : u === 2 ? "rgba(255,170,60,.3)" : "rgba(255,90,70,.35)"; g.fillRect(x, 0, 1, H); }
+  }
+  g.strokeStyle = "#5fb4ff"; g.beginPath();
+  for (let x = 0; x < W; x++) {
+    let m = 0; for (let f = Math.floor(x * per); f < Math.min(F, Math.floor((x + 1) * per) + 1); f++) m = Math.max(m, msQ[f]);
+    const h = Math.min(1.2, m) / 1.2 * (H - 14); g.moveTo(x + .5, H - 1); g.lineTo(x + .5, H - 1 - h);
+  }
+  g.stroke();
+  g.fillStyle = "rgba(255,255,255,.75)"; for (const sg of msSongs.slice(1)) g.fillRect(Math.round(sg.a / MS_FR / per), 0, 1, H);
+  if (msOut) { g.fillStyle = "#ffd54a"; for (const r of msOut.res) { g.fillRect(Math.round(r.a / MS_FR / per), 0, 1, 8); g.fillRect(Math.round((r.a + r.n) / MS_FR / per), H - 8, 1, 8); } }
+  g.font = "10px ui-monospace,Consolas,monospace"; g.fillStyle = "#8b96a5";
+  const T = msSrc.length / MS_RATE; for (let m = 0; m <= T / 60; m += T > 1200 ? 5 : 1) { const x = m * 60 / T * W; g.fillRect(x, H - 4, 1, 4); g.fillText(m + "m", x + 2, H - 4); }
+}
+function msRefresh() {
+  msBoxEl.classList.toggle("has", !!msSrc);
+  $("msDrop").style.display = msSrc ? "none" : "";
+  $("msDrop").firstElementChild.textContent = L("Drop the long music here: one file, or several MP3s at once (joined in file-name order).", "把長音樂拖到這裡：一個檔，或一次拖好幾首 MP3（依檔名順序接成一整首）。");
+  $("msGo").disabled = !msSrc || msBusy;
+  $("msZip").disabled = $("msLibBtn").disabled = $("msRepo").disabled = !msOut || msBusy;
+  let info = "";
+  if (msSrc) {
+    const T = msSrc.length / MS_RATE;
+    info = `<span>${esc(msName)} · <b>${mmss(T)}</b></span>`;
+    if (msOut) info += `<span>${L("Average volume", "平均音量")} <b>${(msOut.res.reduce((s, r) => s + r.db, 0) / msOut.res.length).toFixed(1)} dBFS</b> <span class="dim">(${L("factory flight music", "原廠飛行音樂")} −10.5)</span></span><span>${L("Pieces", "片段")} <b>${msOut.res.length}</b> · ${L("total", "總長")} <b>${mmss(msOut.total)}</b></span>
+      <span>${L("Used of the long music", "長音樂用到")} <b>${(msOut.once / T * 100).toFixed(0)}%</b> · ${L("used twice or more", "重複使用")} <b>${mmss(msOut.rep)}</b>${msOut.total > T ? ` <span class="dim">(${L("more track time than music: some repeats cannot be avoided", "曲目總長比音樂長，難免有些重複")})</span>` : ""}</span>
+      <span class="dim">${L("Blue = loudness; green / orange / red = used once / twice / more; yellow ticks = cuts; white lines = joins between files", "藍 = 音量；綠／橘／紅 = 用了一次／兩次／更多；黃色刻度 = 切點；白線 = 檔案之間的接點")}</span>`;
+  }
+  $("msInfo").innerHTML = info;
+  const li = $("msList");
+  if (msOut) {
+    li.style.display = "block";
+    li.innerHTML = `<table><tr><th></th><th>${L("Track", "曲目")}</th><th>${L("Length", "長度")}</th><th>${L("From the long music", "取自長音樂")}</th><th>${L("Loudness at the cuts (start / end)", "切點音量（頭／尾）")}</th><th>${L("Volume (factory)", "音量（原廠）")}</th></tr>` +
+      msOut.res.map((r, i) => `<tr><td><span class="pv" data-msi="${i}" title="${esc(L("Play this piece", "播放這一段"))}">▶</span></td><td>${esc(r.name)}${r.flight ? "" : ` <span class="dim">${L("menu", "選單")}</span>`}</td><td>${(r.n / MS_RATE).toFixed(2)} s</td><td>${esc(msFrom(r))}</td><td>${Math.round(r.qa * 100)}% / ${Math.round(r.qb * 100)}%</td><td>${r.db.toFixed(1)} dB${msLoud[r.name] != null ? ` <span class="dim">(${msLoud[r.name].toFixed(1)})</span>` : ""}</td></tr>`).join("") + "</table>";
+  } else li.style.display = "none";
+  if (typeof msRenderFolders === "function" && msFolders) msRenderFolders();
+  msDraw();
+}
+function msPlay(i, el) {
+  const same = pv && pv.key === "ms" + i; pvStop(); stop(); if (same) return;
+  const r = msOut.res[i], ac = audio(), d = fromU8(r.data);
+  let buf; try { buf = ac.createBuffer(1, d.length, MS_RATE); buf.getChannelData(0).set(d); }
+  catch (e) { const up = resample(d, MS_RATE, ac.sampleRate); buf = ac.createBuffer(1, up.length, ac.sampleRate); buf.getChannelData(0).set(up); }
+  const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
+  const me = { key: "ms" + i, el, src }; pv = me; el.textContent = "■"; el.classList.add("on");
+  src.onended = () => { if (pv === me) pvStop(); }; src.start();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-msi]"); if (b) { e.stopPropagation(); e.preventDefault(); msPlay(+b.dataset.msi, b); } }, true);
+function msSchemeTxt(folder) {
+  const T = msSrc.length / MS_RATE;
+  return [`FA music scheme${folder ? " " + folder : ""}`, `Source: ${msName} (${mmss(T)})`, `Made: ${new Date().toISOString()} with tools/snd_editor.html (Music scheme)`,
+    `Fade in ${(msOut.fin / MS_RATE).toFixed(1)} s, fade out ${(msOut.fout / MS_RATE).toFixed(1)} s, volume ${{ match: "matched to the factory tracks (RMS) + limiter", peak: `peak normalized, gain ${(20 * Math.log10(msOut.gain)).toFixed(1)} dB`, none: "unchanged" }[msOut.vol]}`,
+    `Pieces ${msOut.res.length}, total ${mmss(msOut.total)}, source used ${(msOut.once / T * 100).toFixed(0)}%, reused ${mmss(msOut.rep)}`, "",
+    ...(msSongs.length > 1 ? ["Source files, in order:", ...msSongs.map((sg, k) => `  ${String(k + 1).padStart(2)}. ${sg.name} (${mmss(sg.n / MS_RATE)})`), ""] : []),
+    "File          Length   From source", ...msOut.res.map(r => `${r.name.padEnd(13)} ${(r.n / MS_RATE).toFixed(2).padStart(6)} s  ${msFrom(r)}`), ""].join("\r\n");
+}
+const msFiles = folder => [...msOut.res.map(r => ({ name: r.name, data: r.data })), { name: "SCHEME.TXT", data: new TextEncoder().encode(msSchemeTxt(folder)) }];
+const msBase = () => (msName.replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9_\-]+/g, "_").slice(0, 40) || "scheme");
+$("msZip").onclick = () => { if (!msOut) return; download(FALIB.makeZip(msFiles("")), `music_scheme_${msBase()}.zip`, "application/zip"); };
+$("msLibBtn").onclick = async () => {
+  if (!msOut || msBusy) return; const name = $("msLib").value.trim().toUpperCase();
+  if (!FALIB.validName(name) || !/\.LIB$/.test(name)) return msMsg(L("LIB name: DOS 8.3, e.g. MSCH001.LIB", "LIB 檔名要 DOS 8.3，例如 MSCH001.LIB"), true);
+  msBusy = true; msRefresh();
+  try {
+    const r = await FALIB.buildLib(name, msOut.res.map(x => ({ name: x.name, data: x.data })), { onProgress: async (i, n, nm) => { msMsg(L(`Packing ${i + 1}/${n} ${nm}…`, `打包中 ${i + 1}/${n} ${nm}…`)); await new Promise(z => setTimeout(z, 0)); } });
+    download(r.lib, name, "application/octet-stream"); msMsg(L(`${name}: ${r.lib.length.toLocaleString()} bytes`, `${name}：${r.lib.length.toLocaleString()} 位元組`));
+  } catch (e) { msMsg(e.message, true); }
+  msBusy = false; msRefresh();
+};
+let msNext = null;
+$("msRepo").onclick = () => {
+  if (!msOut) return; let key = ""; try { key = localStorage.getItem("fashion_admin_key") || ""; } catch (e) {}
+  $("ghGo").onclick = msCommit; msNext = null;
+  $("ghKey").value = key; $("ghMsgIn").value = `Music scheme: ${msName}`; $("ghRes").textContent = "";
+  const what = n => L(`Writes the ${msOut.res.length} pieces and SCHEME.TXT to a new folder Music_scheme/${n || "NNN"} on the main branch of kuoyichen/FAoutput, in one commit. Only the site admin key can do this.`,
+    `會把 ${msOut.res.length} 段音樂和 SCHEME.TXT 寫到 kuoyichen/FAoutput main 分支的新資料夾 Music_scheme/${n || "NNN"}，一次提交。只有網站管理金鑰可以使用。`);
+  $("ghWhat").textContent = what(); $("ghDlg").showModal();
+  fetch(API + "/api/music-scheme", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ check: true, adminKey: key }) })
+    .then(r => r.json()).then(j => { msNext = j.next || null; $("ghWhat").textContent = what(msNext); if ($("ghRes").textContent) return;
+      $("ghRes").textContent = !j.githubConfigured ? L("Server: GITHUB_TOKEN is not set in Vercel yet.", "伺服器：Vercel 尚未設定 GITHUB_TOKEN。")
+        : key && j.admin ? L("Server ready (GitHub token set, admin key OK).", "伺服器已就緒（GitHub token 已設定，管理金鑰正確）。") : L("Server ready (GitHub token set).", "伺服器已就緒（GitHub token 已設定）。"); })
+    .catch(() => { $("ghRes").textContent = L("The server does not answer yet (the new upload service may not be deployed). Use ⬇ ZIP or ⬇ LIB for now.", "伺服器沒有回應（新的上傳服務可能還沒部署）。請先用 ⬇ ZIP 或 ⬇ LIB。"); });
+};
+const msPost = async (key, b) => { const r = await fetch(API + "/api/music-scheme", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ adminKey: key, ...b }) });
+  const j = await r.json().catch(() => ({ error: "HTTP " + r.status })); if (!r.ok || j.error) throw new Error(j.error || "HTTP " + r.status); return j; };
+// upload the current cut: one blob per file, then one commit (new folder, or replace an existing one)
+async function msUpload(key, folder, replace, message, progress) {
+  const files = msFiles(folder), list = [];
+  for (let i = 0; i < files.length; i++) {
+    progress(L(`Uploading ${i + 1}/${files.length} ${files[i].name}…`, `上傳中 ${i + 1}/${files.length} ${files[i].name}…`));
+    const u = files[i].data; let b64 = ""; for (let k = 0; k < u.length; k += 8192) b64 += String.fromCharCode.apply(null, u.subarray(k, k + 8192));
+    list.push({ name: files[i].name, sha: (await msPost(key, { op: "blob", content: btoa(b64) })).sha });
+  }
+  progress(L("Committing…", "提交中…"));
+  const j = await msPost(key, { op: "commit", folder, replace, files: list, message });
+  try { localStorage.setItem("fashion_admin_key", key); } catch (e) {}
+  return j;
+}
+async function msCommit() {
+  const key = $("ghKey").value.trim(); if (!key) { $("ghRes").textContent = L("Enter the admin key.", "請輸入管理金鑰。"); return; }
+  $("ghGo").disabled = true;
+  try {
+    if (!msNext) msNext = (await msPost(key, { check: true })).next;
+    if (!msNext) throw new Error(L("Could not work out the next folder number.", "無法取得下一個資料夾編號。"));
+    const j = await msUpload(key, msNext, false, `${$("ghMsgIn").value.trim() || "Music scheme"} (${msNext})`, t => { $("ghRes").textContent = t; });
+    $("ghRes").innerHTML = `${esc(L("Committed", "已提交"))} Music_scheme/${esc(j.folder)} · <a href="${esc(j.commitUrl)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc((j.sha || "").slice(0, 7))}</a>`;
+    msMsg(L(`Saved as Music_scheme/${j.folder}`, `已存成 Music_scheme/${j.folder}`)); $("msLib").value = `MSCH${j.folder}.LIB`;
+    msLoadFolders();
+  } catch (e) { $("ghRes").textContent = L("Failed: ", "失敗：") + e.message; }
+  $("ghGo").disabled = false;
+}
+// ---- folders already in the repo: list, LIB / ZIP, rename, replace with the current cut, delete
+let msFolders = null, msFolderMsg = "";
+const msSrcLine = {};   // folder -> "Source: …" line of its SCHEME.TXT
+function msKey() {
+  let k = ""; try { k = localStorage.getItem("fashion_admin_key") || ""; } catch (e) {}
+  if (!k) k = (prompt(L("Site admin key:", "網站管理金鑰：")) || "").trim();
+  return k;
+}
+async function msLoadFolders() {
+  msFolderMsg = L("Loading…", "載入中…"); msRenderFolders();
+  try {
+    const j = await msPost("", { op: "list" }); msFolders = j.folders || []; msFolderMsg = "";
+    for (const f of msFolders) if (f.files.includes("SCHEME.TXT") && !(f.name in msSrcLine)) {
+      msSrcLine[f.name] = "";
+      fetch(rawUrl(`Music_scheme/${f.name}/SCHEME.TXT`)).then(r => r.ok ? r.text() : "").then(t => { const m = /^Source: (.*)$/m.exec(t); msSrcLine[f.name] = m ? m[1] : ""; msRenderFolders(); }).catch(() => {});
+    }
+  } catch (e) { msFolders = null; msFolderMsg = L("Could not list Music_scheme/: ", "無法列出 Music_scheme/：") + e.message; }
+  msRenderFolders();
+}
+function msRenderFolders() {
+  const box = $("msFolders"); if (!box) return;
+  let h = msFolderMsg ? `<p class="note">${esc(msFolderMsg)}</p>` : "";
+  if (msFolders && !msFolders.length) h += `<p class="note">${L("No schemes in the repo yet.", "repo 裡還沒有音樂方案。")}</p>`;
+  if (msFolders && msFolders.length) h += `<table><tr><th>${L("Folder", "資料夾")}</th><th>${L("Files", "檔案")}</th><th>${L("Source", "來源")}</th><th></th></tr>` + msFolders.map(f => `<tr><td><b>${esc(f.name)}</b></td><td>${f.count}</td><td class="dim" style="font-family:inherit">${esc(msSrcLine[f.name] || "")}</td><td style="white-space:nowrap;font-family:inherit">
+      <button data-msf="lib" data-n="${esc(f.name)}" title="${esc(L("Pack this folder into one FA LIB file", "把這個資料夾打包成一個 FA LIB 檔"))}">⬇ LIB</button>
+      <button data-msf="zip" data-n="${esc(f.name)}" title="${esc(L("Download this folder as a ZIP", "把這個資料夾下載成 ZIP"))}">⬇ ZIP</button>
+      <button data-msf="ren" data-n="${esc(f.name)}" title="${esc(L("Rename this folder", "修改這個資料夾的名稱"))}">✎ ${L("Rename", "改名")}</button>
+      <button data-msf="rep" data-n="${esc(f.name)}"${msOut ? "" : " disabled"} title="${esc(L("Replace this folder's files with the current cut above", "用上面目前切好的片段取代這個資料夾的內容"))}">⤓ ${L("Replace with current cut", "用目前切段取代")}</button>
+      <button data-msf="del" data-n="${esc(f.name)}" title="${esc(L("Delete this folder from the repo", "從 repo 刪除這個資料夾"))}">🗑 ${L("Delete", "刪除")}</button></td></tr>`).join("") + "</table>";
+  box.innerHTML = h;
+}
+async function msFolderFiles(f, withTxt) {
+  const out = [], names = f.files.filter(n => withTxt ? !/^README/i.test(n) : /\.(11K|8K|5K)$/i.test(n));
+  for (let i = 0; i < names.length; i++) {
+    msFolderMsg = L(`Downloading ${f.name}/${names[i]} (${i + 1}/${names.length})…`, `下載中 ${f.name}/${names[i]}（${i + 1}/${names.length}）…`); msRenderFolders();
+    const r = await fetch(rawUrl(`Music_scheme/${f.name}/${names[i]}`)); if (!r.ok) throw new Error(`${names[i]}: HTTP ${r.status}`);
+    out.push({ name: names[i], data: new Uint8Array(await r.arrayBuffer()) });
+  }
+  return out;
+}
+$("msFolders").addEventListener("click", async e => {
+  const b = e.target.closest("[data-msf]"); if (!b || msBusy) return;
+  const f = (msFolders || []).find(x => x.name === b.dataset.n); if (!f) return;
+  const act = b.dataset.msf; msBusy = true; msRefresh();
+  try {
+    if (act === "lib") {
+      const def = /^\d{3}/.test(f.name) ? `MSCH${f.name.slice(0, 3)}.LIB` : $("msLib").value;
+      const name = ((prompt(L("LIB file name (DOS 8.3):", "LIB 檔名（DOS 8.3）："), def) || "").trim()).toUpperCase();
+      if (name) {
+        if (!FALIB.validName(name) || !/\.LIB$/.test(name)) throw new Error(L("LIB name: DOS 8.3, e.g. MSCH001.LIB", "LIB 檔名要 DOS 8.3，例如 MSCH001.LIB"));
+        const files = await msFolderFiles(f, false);
+        const r = await FALIB.buildLib(name, files, { onProgress: async (i, n, nm) => { msFolderMsg = L(`Packing ${i + 1}/${n} ${nm}…`, `打包中 ${i + 1}/${n} ${nm}…`); msRenderFolders(); await new Promise(z => setTimeout(z, 0)); } });
+        download(r.lib, name, "application/octet-stream"); msFolderMsg = L(`${name} from Music_scheme/${f.name}: ${files.length} files, ${r.lib.length.toLocaleString()} bytes`, `${name}（Music_scheme/${f.name}）：${files.length} 個檔，${r.lib.length.toLocaleString()} 位元組`);
+      }
+    } else if (act === "zip") {
+      const files = await msFolderFiles(f, true);
+      download(FALIB.makeZip(files), `Music_scheme_${f.name}.zip`, "application/zip"); msFolderMsg = "";
+    } else if (act === "ren") {
+      const to = (prompt(L(`New name for Music_scheme/${f.name} (letters, digits, _ and -; start with 3 digits to keep it in the numbering):`, `Music_scheme/${f.name} 的新名稱（英文字母、數字、_、-；開頭保留 3 位數字就會繼續參與編號）：`), f.name) || "").trim();
+      if (to && to !== f.name) {
+        if (!/^[A-Za-z0-9_\-]{1,40}$/.test(to)) throw new Error(L("Folder names: 1-40 letters, digits, _ or -", "資料夾名稱：1 到 40 個英文字母、數字、_ 或 -"));
+        const key = msKey(); if (!key) throw new Error(L("No admin key.", "沒有管理金鑰。"));
+        msFolderMsg = L("Renaming…", "改名中…"); msRenderFolders();
+        await msPost(key, { op: "rename", from: f.name, to }); try { localStorage.setItem("fashion_admin_key", key); } catch (x) {}
+        msSrcLine[to] = msSrcLine[f.name]; await msLoadFolders(); msFolderMsg = L(`Renamed ${f.name} → ${to}`, `已改名 ${f.name} → ${to}`);
+      }
+    } else if (act === "rep") {
+      if (msOut && confirm(L(`Replace every file in Music_scheme/${f.name} with the current cut (${msOut.res.length} pieces from ${msName})?`, `用目前切好的 ${msOut.res.length} 段（來源 ${msName}）取代 Music_scheme/${f.name} 裡的所有檔案？`))) {
+        const key = msKey(); if (!key) throw new Error(L("No admin key.", "沒有管理金鑰。"));
+        await msUpload(key, f.name, true, `Music scheme ${f.name}: replaced with ${msName}`, t => { msFolderMsg = t; msRenderFolders(); });
+        delete msSrcLine[f.name]; await msLoadFolders(); msFolderMsg = L(`Music_scheme/${f.name} replaced`, `已取代 Music_scheme/${f.name}`);
+      }
+    } else if (act === "del") {
+      if (confirm(L(`Delete Music_scheme/${f.name} (${f.count} files) from the repo? (It stays in the git history.)`, `從 repo 刪除 Music_scheme/${f.name}（${f.count} 個檔）？（git 歷史裡仍找得回來。）`))) {
+        const key = msKey(); if (!key) throw new Error(L("No admin key.", "沒有管理金鑰。"));
+        msFolderMsg = L("Deleting…", "刪除中…"); msRenderFolders();
+        await msPost(key, { op: "delete", folder: f.name }); try { localStorage.setItem("fashion_admin_key", key); } catch (x) {}
+        await msLoadFolders(); msFolderMsg = L(`Deleted ${f.name}`, `已刪除 ${f.name}`);
+      }
+    }
+  } catch (err) { msFolderMsg = L("Failed: ", "失敗：") + err.message; }
+  msBusy = false; msRefresh(); msRenderFolders();
+});
+$("msReload").onclick = msLoadFolders;
+msLoadFolders();
+$("msIn").onchange = e => { msOpen(e.target.files); e.target.value = ""; };
+msBoxEl.addEventListener("dragover", e => { e.preventDefault(); e.stopPropagation(); msBoxEl.classList.add("drag"); });
+msBoxEl.addEventListener("dragleave", () => msBoxEl.classList.remove("drag"));
+msBoxEl.addEventListener("drop", e => { e.preventDefault(); e.stopPropagation(); msBoxEl.classList.remove("drag"); msOpen(e.dataTransfer.files); });
+$("msGo").onclick = () => { msCut(); msRefresh(); };
+$("msFlight").onchange = $("msMenu").onchange = $("msFin").onchange = $("msFout").onchange = $("msVol").onchange = () => { if (msSrc) { msCut(); msRefresh(); } };
+$("msLib").oninput = () => { const el = $("msLib"), p = el.selectionStart, v = el.value.toUpperCase(); if (v !== el.value) { el.value = v; el.setSelectionRange(p, p); } };
+addEventListener("resize", () => msDraw());
+FAI18N.onChange(() => msRefresh());
+
+
+FAI18N.register({
+  "FAshion home": "FAshion 首頁", "Music Scheme": "音樂方案", "♪ Sound Editor": "♪ 聲音編輯器", "Edit single sounds and music tracks": "編輯單一聲音與音樂",
+  "Dither": "抖動 (dither)", "Add a little noise when converting to 8-bit (smoother quiet passages)": "轉成 8 位元時加一點雜訊（小聲段落比較平順）",
+  "Admin key": "管理金鑰", "Commit message": "提交說明", "Cancel": "取消", "Commit": "提交",
+  "Music scheme: cut one long piece into every FA music track": "音樂方案：把一首長音樂切成 FA 的每一首音樂",
+  "📂 Long music…": "📂 長音樂…", "Flight music (77)": "飛行音樂（77）", "Menu music (22)": "選單音樂（22）", "Fade in": "淡入", "Fade out": "淡出",
+  "Volume": "音量", "Match factory loudness": "對齊原廠音量", "Normalize peak only": "只正規化峰值", "Unchanged": "不變",
+  "How loud the pieces are made": "片段的音量處理方式", "🎲 Cut": "🎲 切段", "⬇ ZIP": "⬇ ZIP", "⬇ LIB": "⬇ LIB", "☁ Save to repo Music_scheme/": "☁ 存到 repo Music_scheme/",
+  "Open the long music: one file, or several at once (Ctrl/Shift-click) that are joined in file-name order": "開啟長音樂：一個檔，或一次選好幾個（Ctrl／Shift 點選），會依檔名順序接成一整首",
+  "The 77 in-flight tracks AIR###.11K (FA_4B.LIB)": "77 首飛行中音樂 AIR###.11K（FA_4B.LIB）",
+  "The 22 menu-screen tracks AIR##A, XFI*, FINAL6 (FA_4D.LIB)": "22 首選單畫面音樂 AIR##A、XFI*、FINAL6（FA_4D.LIB）",
+  "Fade-in length, seconds": "淡入長度（秒）", "Fade-out length, seconds": "淡出長度（秒）",
+  "Raise the whole long piece so its loudest point is just below full scale before cutting (8-bit sounds better loud)": "切段前先把整首長音樂調大，使最大值剛好低於滿刻度（8 位元音量大一點比較好聽）",
+  "Cut the long music again in a new random way": "用新的隨機方式重新切一次",
+  "Download every piece plus SCHEME.TXT in one ZIP": "把所有片段和 SCHEME.TXT 下載成一個 ZIP",
+  "LIB file name (DOS 8.3)": "LIB 檔名（DOS 8.3）", "Pack every piece into one FA LIB file (same packer as falib.py)": "把所有片段打包成一個 FA LIB 檔（和 falib.py 相同的打包方式）",
+  "Write every piece to a new folder Music_scheme/NNN on GitHub in one commit (admin key required)": "把所有片段一次提交到 GitHub 的新資料夾 Music_scheme/NNN（需要管理金鑰）",
+  "Commit to GitHub": "提交到 GitHub", "Read the folder list again": "重新讀取資料夾清單",
+});
+$("langSlot").append(FAI18N.picker()); FAI18N.apply();
+msRefresh();
+</script>
+</body>
+</html>
