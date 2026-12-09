@@ -243,7 +243,7 @@
     byte 6
     word 10
     word 10
-    dword 8000
+    dword 8800
 :hards
 ;-------- hardpoint 0
     word $8
@@ -260,19 +260,6 @@
     byte 1
 ;-------- hardpoint 1
     word $c
-    word 20
-    word -2
-    word 13
-    word 0
-    word 0
-    word 0
-    word 0
-	ptr defaultTypeName1
-    byte 5
-    word 240
-    byte 2
-;-------- hardpoint 2
-    word $40e
     word 3
     word 7
     word 20
@@ -280,9 +267,22 @@
     word 0
     word 0
     word 0
-	ptr defaultTypeName2
+	ptr defaultTypeName1
     byte 2
     word 1400
+    byte 2
+;-------- hardpoint 2
+    word $40e
+    word 20
+    word -2
+    word 13
+    word 0
+    word 0
+    word 0
+    word 0
+	ptr defaultTypeName2
+    byte 6
+    word 400
     byte 2
 ;-------- hardpoint 3
     word $701
@@ -293,7 +293,7 @@
     word 0
     word 0
     word 0
-	ptr defaultTypeName3
+    dword 0
     byte 10
     word 1
     byte 0
@@ -306,8 +306,8 @@
     word 0
     word 0
     word 0
-	ptr defaultTypeName4
-    byte 13
+    dword 0
+    byte 10
     word 2
     byte 4
 :env
@@ -921,7 +921,7 @@
 
 :ot_names
 	string "ZERO21"
-	string "A6M2b Zero 21"
+	string "Zero Fighter Type 21 A6M2b"
 	string "ZERO21.PT"
 :shape
 	string "zero21.SH"
@@ -942,11 +942,7 @@
 :defaultTypeName0
 	string "VIS240.SEE"
 :defaultTypeName1
-	string "20MM_4.JT"
-:defaultTypeName2
 	string "T12_4.JT"
-:defaultTypeName3
-	string "F150.GAS"
-:defaultTypeName4
-	string "MK82.JT"
+:defaultTypeName2
+	string "20MM_4.JT"
 	end
