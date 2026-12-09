@@ -1,10 +1,10 @@
 {
- "version": 9,
- "tag": "v009",
- "file": "FA_JKP.v009.zip",
- "url": "https://github.com/kuoyichen/FAoutput/releases/download/fa-pack-v009/FA_JKP.v009.zip",
- "built": "2026-12-09T12:21:42Z",
- "size": 48925833,
+ "version": 10,
+ "tag": "v010",
+ "file": "FA_JKP.v010.zip",
+ "url": "https://github.com/kuoyichen/FAoutput/releases/download/fa-pack-v010/FA_JKP.v010.zip",
+ "built": "2026-12-09T14:09:34Z",
+ "size": 48779522,
  "jkp": "JKP601",
  "jkp_files": [
   "JKP601_A.LIB",
@@ -16,7 +16,7 @@
   "JKP601_H.LIB",
   "JKP601_M.LIB",
   "JKP601_S.LIB",
-  "README_JKP601.v006.txt"
+  "README_JKP601.v007.txt"
  ],
  "fa_exe_md5": "f35f1de160b93475bbe29a6a22a42968",
  "faex_py_md5": "f9cffbe7e188b5db2f6145fdf1e2be63",
