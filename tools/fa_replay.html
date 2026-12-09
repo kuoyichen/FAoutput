@@ -289,6 +289,10 @@ function parseFlight(dv, u8, ver){
       const n = dv.getUint16(p,true); p += 2; if (p + n*4 > u8.length) break;
       const sg = new Map(); for (let i=0;i<n;i++){ const a = dv.getUint16(p,true), b = dv.getUint16(p+2,true); p += 4; (sg.get(a) ?? sg.set(a, []).get(a)).push(b); }
       if (cur) cur.sg = sg;
+    } else if (tag === 0x53){ // S：副武器瞄準狀態（除錯用，含長度，重播不使用）
+      if (p + 2 > u8.length) break;
+      const len = dv.getUint16(p,true); p += 2; if (p + len > u8.length) break;
+      if (cur) cur.sdbg = u8.subarray(p, p + len); p += len;
     } else if (tag === 0x46){ // F：一筆影格
       const hdr = 8+3+(ver>=2?2:0)+16+2; if (p + hdr > u8.length) break;
       const t = dv.getFloat64(p,true); p += 8;
