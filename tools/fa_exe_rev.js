@@ -1,23 +1,12 @@
 // fa_exe_rev.js: FA.EXE revision history shown by the homepage "FA.exe Rev" button (newest first).
 // Every build is cumulative: it holds all the patches listed below it. Zips are release/fa_exe/FA_EXE_rNN_*.zip
 // (one FA.EXE each, CRC32 always 7EE82875). Patch scripts: FA_BIG/*.py.
-// To add a build: put its zip in release/fa_exe/, add an entry at the top, and move LATEST if it is the new default.
+// Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
+// To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r08",   // build behind "FA.EXE Latest Download" (newest build Kuoyi confirmed in game)
+  LATEST: "r08",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
-    { id: "r12", date: "2026-12-09 18:01", zip: "FA_EXE_r12_MT4.zip", md5: "7f5df2ec", test: true, pr: 521,
-      en: "MT4: turrets also spread off the mission's ordered target, so each gun picks its own",
-      zh: "MT4：砲塔不再全部被任務指定目標拉回去，每門砲各自選目標" },
-    { id: "r11", date: "2026-12-09 16:22", zip: "FA_EXE_r11_MT3.zip", md5: "2104f1fa", test: true, pr: 520,
-      en: "MT3: turrets prefer free aircraft, then aircraft already under fire, then ground targets",
-      zh: "MT3：砲塔先打沒人打的飛機，再打已有人打的飛機，最後才打地面目標" },
-    { id: "r10", date: "2026-12-09 12:27", zip: "FA_EXE_r10_MT2.zip", md5: "57504091", test: true, pr: 519,
-      en: "MT2: multi-target checks each turret's real target slot, so turrets stop doubling up",
-      zh: "MT2：多目標改比對每個砲塔真正的目標欄位，砲塔不再擠在同一目標" },
-    { id: "r09", date: "2026-12-09 10:45", zip: "FA_EXE_r09_MT1.zip", md5: "21bbc16e", test: true, pr: 512,
-      en: "MT1: secondary weapons (ship turrets, gunners) search for their own targets",
-      zh: "MT1：副武器（艦砲砲塔、機槍手）自己找目標，不再全打主目標" },
     { id: "r08", date: "2026-12-09 10:16", zip: "FA_EXE_r08_ZZ1.zip", md5: "8648f309", pr: 511,
       en: "Ships zigzag about 27° left and right in 32 s legs while attacking",
       zh: "船艦攻擊時以約 27° 左右蛇行，每段約 32 秒" },
