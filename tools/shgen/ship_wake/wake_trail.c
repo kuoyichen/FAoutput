@@ -175,3 +175,55 @@ int wake_trail(short *vb, Slot *slots) {
     }
     return NSEG - 1;
 }
+
+#ifdef SMOKE
+/* 煙囪冒煙（Kuoyi 2026-12-09，先做 Essex）：每艘船每 SINT/256 秒在煙囪口放一個 FA 煙霧粒子（smoke.SH，跟飛彈煙同一套）。
+ * 粒子是世界座標的物件：放出後留在原地 → 船越快煙越平；船停著煙往上；FA 自己把粒子的水平速度
+ * 收斂到任務的風（0x443e80 寫入目標 +0x2E/+0x32 = 風速 [0x580e30] 沿風向 [0x583db0]），所以有風時煙會斜，
+ * 而且不跟船轉。這裡只改：上升速度目標 +0x30 = SRISE 呎/秒，初速 = (風, SRISE)，壽命 SLIFE/256 秒。
+ * 參數（-D）：SFX SFU SFF（煙囪口，呎×256，船身座標 x 右、上、前）SINT SLIFE SR0 SR1 STYPE SRISE SFREE SEYE NSS
+ * 效果表 0x53DAE8（100 格 × 0x66，空格 word+4 == 0xFFFF）跟飛彈煙/爆炸共用：空格少於 SFREE 就不放；
+ * 眼睛（0x51CDAA，模型單位）離船超過 SEYE 單位也不放。 */
+typedef struct { int obj, t; } SmkSlot;
+typedef char *(__attribute__((stdcall)) *spawn_t)(int, int, int *, int, int, int, int);
+
+void ship_smoke(SmkSlot *tab) {
+    unsigned idx = G16(0x580BEC);
+    if (idx >= G16(0x553838)) return;
+    int obj = G32(0x553848 + idx * 4);
+    if (!obj) return;
+    int now = G32(0x552928);
+    SmkSlot *S = 0, *old = &tab[0];
+    int i;
+    for (i = 0; i < NSS; i++) {
+        if (tab[i].obj == obj) { S = &tab[i]; break; }
+        if (tab[i].obj == 0 || tab[i].t < old->t) old = &tab[i];
+    }
+    if (!S) { S = old; S->obj = obj; S->t = now - SINT; }
+    if (now < S->t) S->t = now - SINT;                 /* 新任務：時鐘倒退 */
+    if (now - S->t < SINT) return;
+    S->t = now;
+    {
+        int ex = *(volatile short *)0x51CDAA, eu = *(volatile short *)0x51CDAC, ef = *(volatile short *)0x51CDAE;
+        if (iabs(ex) > SEYE || iabs(eu) > SEYE || iabs(ef) > SEYE) return;
+    }
+    {
+        int nfree = 0; int a;
+        for (a = 0x53DAE8; a < 0x5402C0; a += 0x66) if (*(volatile unsigned short *)(a + 4) == 0xFFFF) nfree++;
+        if (nfree < SFREE) return;
+    }
+    unsigned ph = *(unsigned short *)(obj + 0x1D);
+    int c = fcos(ph), s = fsin(ph);                     /* Q15 */
+    int pos[3];
+    pos[0] = *(int *)(obj + 0x11) + (int)(((long long)SFX * c + (long long)SFF * s) >> 15);
+    pos[1] = *(int *)(obj + 0x15) + SFU;
+    pos[2] = *(int *)(obj + 0x19) + (int)(((long long)SFF * c - (long long)SFX * s) >> 15);
+    char *p = ((spawn_t)0x443E80)(-1, STYPE, pos, 1, SR0, SR1, 0);
+    if (!p) return;
+    *(int *)(p + 0x44) = *(int *)(p + 0x40) + SLIFE;
+    *(short *)(p + 0x30) = SRISE;
+    *(int *)(p + 0x22) = (int)*(short *)(p + 0x2E) << 8;
+    *(int *)(p + 0x26) = SRISE << 8;
+    *(int *)(p + 0x2A) = (int)*(short *)(p + 0x32) << 8;
+}
+#endif
