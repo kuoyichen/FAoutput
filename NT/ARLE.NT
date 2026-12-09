@@ -162,7 +162,7 @@
     word 8
     byte 0
 ;-------- hardpoint 5
-    word $8
+    word $a
     word 0
     word 200
     word -535

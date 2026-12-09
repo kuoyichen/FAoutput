@@ -136,7 +136,7 @@
     word 11
     byte 0
 ;-------- hardpoint 3
-    word $8
+    word $a
     word -176
     word 176
     word -1208
