@@ -16,10 +16,19 @@ Fix (code in a new PE section ".mt", RWX, appended at the end of the file):
      searching, a candidate that is the unit's main target or already the target of another
      hardpoint of this unit (entry +0xF) gets +0x02000000 (~131,000 ft) on its score for EACH
      hardpoint already on it (main weapon counts as one; at most 16), and a candidate that is
-     not an aircraft (class 4) gets +0x30000000, so turrets share the aircraft in reach evenly
+     not an air target gets +0x30000000 (see 5), so turrets share the aircraft in reach evenly
      (MT4 log: the leftovers all doubled up on the nearest one) and only then go for
      ground/sea targets. (MT2 had only a flat taken-penalty, so turrets spread onto runways and
      cities.) When there is only one enemy they all still shoot at it.
+  5. Weapon fit (same test as FA's weapon picker 0x4C52D0): a candidate whose typedef +0xD
+     has bits 0xC000 (air target) needs weapon PROJ flag 0x10000, any other target needs
+     0x20000; candidates the turret's weapon cannot attack are skipped. The +0x30000000
+     ground penalty applies only to weapons that can hit BOTH, so AA guns stay on aircraft
+     while ship-only weapons (Harpoon, big guns) spread over ships (e.g. Iowa vs destroyers).
+  4. Range: a candidate farther than the searching hardpoint's weapon Targeting max range
+     (JT PROJ22, typedef +0xD7, 24.8 ft; 0 = no limit) is skipped (-> 0x4C46B4), and the
+     0x4C4100 fallback (main target) is only kept when it is within that range too, so a
+     turret does not sit on a target it cannot reach (MT5 log: 40mm on aircraft 33-50k ft out).
   3. 0x4C45BD: the scorer takes a candidate at once, without a score, when it is the unit's
      ORDERED target (0x4644F0, e.g. the mission's attack order; flag 0x546B98) or attacks
      what the unit protects (0x546B8C). While a secondary searches, that shortcut is skipped
@@ -56,12 +65,13 @@ BASE = 0x400000 + VA
 raw = (len(d) + falign - 1) // falign * falign
 d += bytes(raw - len(d))
 RAWSZ = 0x200
-MT_ON, MT_MAIN = BASE + 0x1F0, BASE + 0x1F4
-W, FULL, PEN, BYP = BASE, BASE + 0x40, BASE + 0x60, BASE + 0x140
+MT_ON, MT_MAIN, MT_HP = BASE + 0x1F0, BASE + 0x1F4, BASE + 0x1F8
+W, FULL, PEN, BYP = BASE, BASE + 0xA0, BASE + 0xC0, BASE + 0x1A0
 
 w = asm(f"""
     cmp byte ptr [esp + 0x40], 0
     jne 0x4C4100
+    mov word ptr [{MT_HP:#x}], bp
     mov ax, word ptr [0x50CF6E]
     mov word ptr [{MT_MAIN:#x}], ax
     mov byte ptr [{MT_ON:#x}], 1
@@ -71,7 +81,46 @@ w = asm(f"""
     je fallback
     ret
 fallback:
-    jmp 0x4C4100
+    call 0x4C4100
+    test ax, ax
+    je out
+    push ecx
+    push edx
+    push ebx
+    push edi
+    movzx ebx, ax
+    push ebx
+    mov ecx, dword ptr [ebx*4 + 0x553848]
+    add ecx, 0x11
+    push ecx
+    push 0x50CE91
+    call 0x4C66CC
+    mov ebx, eax
+    movzx ecx, word ptr [{MT_HP:#x}]
+    mov edx, ecx
+    shl ecx, 4
+    add ecx, edx
+    add ecx, dword ptr [0x50CF94]
+    mov ecx, dword ptr [ecx + 0x50CE80]
+    test ecx, ecx
+    je keep
+    mov ecx, dword ptr [ecx + 0xD7]
+    test ecx, ecx
+    jle keep
+    cmp ebx, ecx
+    jle keep
+    pop eax
+    xor eax, eax
+    jmp fin
+keep:
+    pop eax
+fin:
+    pop edi
+    pop ebx
+    pop edx
+    pop ecx
+out:
+    ret
 """, W)
 full = asm("""
     sub esp, 8
@@ -84,11 +133,37 @@ pen = asm(f"""
     je done
     push ecx
     push edx
-    movzx ecx, bp
-    mov ecx, dword ptr [ecx*4 + 0x553848]
-    cmp byte ptr [ecx], 4
+    movzx ecx, word ptr [{MT_HP:#x}]
+    mov edx, ecx
+    shl ecx, 4
+    add ecx, edx
+    add ecx, dword ptr [0x50CF94]
+    mov edx, dword ptr [ecx + 0x50CE80]
+    test edx, edx
+    je air
+    mov ecx, dword ptr [edx + 0xD7]
+    test ecx, ecx
+    jle rng_ok
+    cmp dword ptr [esp + 0x1C], ecx
+    jg skip
+rng_ok:
+    mov ecx, dword ptr [edi + 5]
+    test word ptr [ecx + 0xD], 0xC000
+    je gnd
+    test dword ptr [edx + 0xA6], 0x10000
+    je skip
+    jmp air
+gnd:
+    test dword ptr [edx + 0xA6], 0x20000
+    je skip
+    test dword ptr [edx + 0xA6], 0x10000
     je air
     add esi, 0x30000000
+    jmp air
+skip:
+    pop edx
+    pop ecx
+    jmp 0x4C46B4
 air:
     cmp bp, word ptr [{MT_MAIN:#x}]
     jne nomain
@@ -123,9 +198,9 @@ byp = asm(f"""
     mov al, byte ptr [0x546B98]
     jmp 0x4C45C2
 """, BYP)
-assert len(w) <= 0x40 and len(full) <= 0x20 and len(pen) <= 0x140 - 0x60 and len(byp) <= 0x1F0 - 0x140, (len(w), len(full), len(pen), len(byp))
+assert len(w) <= 0xA0 and len(full) <= 0x20 and len(pen) <= 0x1A0 - 0xC0 and len(byp) <= 0x1F0 - 0x1A0, (len(w), len(full), len(pen), len(byp))
 sec = bytearray(RAWSZ)
-sec[0:len(w)] = w; sec[0x40:0x40+len(full)] = full; sec[0x60:0x60+len(pen)] = pen; sec[0x140:0x140+len(byp)] = byp
+sec[0:len(w)] = w; sec[0xA0:0xA0+len(full)] = full; sec[0xC0:0xC0+len(pen)] = pen; sec[0x1A0:0x1A0+len(byp)] = byp
 d += sec
 struct.pack_into('<8sIIIIIIHHI', d, sh + 40*nsec, b'.mt', 0x1000, VA, RAWSZ, raw, 0, 0, 0, 0, 0xE0000020)
 struct.pack_into('<H', d, pe + 6, nsec + 1)
