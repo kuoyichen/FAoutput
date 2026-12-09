@@ -59,6 +59,16 @@ def main():
     except (OSError, ValueError):
         prev = {}
     ver = int(prev.get("version", 0)) + 1
+    # Kuoyi 2026-12-09: one number for the pack and the JKP build mark.
+    # The JKP README build mark (README_JKPnnn.vMMM.txt) is chosen as the next
+    # pack number, so the pack never lags behind it.
+    try:
+        marks = [int(m.group(1)) for n in os.listdir(os.path.join(ROOT, "lib_release"))
+                 for m in [re.fullmatch(r"README_JKP\d+\.v(\d+)\.txt", n, re.I)] if m]
+        if marks:
+            ver = max(ver, max(marks))
+    except OSError:
+        pass
     tag = f"v{ver:03d}"
     name = f"FA_JKP.{tag}.zip"
 
