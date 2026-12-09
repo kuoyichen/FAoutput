@@ -149,10 +149,14 @@ int wake_trail(short *vb, Slot *slots) {
                     }
                     if (!bad) break;
                     int cx = P[i + 1][6][0], cz = P[i + 1][6][1];
-                    if (tries == 7) {                   /* 最後：後一排兩點都放到前一排的 a 點 → 面退化成線段 */
+                    if (tries == 7) {                   /* 最後：前一排已退化成一點 → 後一排也放在那一點（整個面是一個點） */
                         P[i + 1][a][0] = P[i + 1][b][0] = P[i][a][0]; P[i + 1][a][1] = P[i + 1][b][1] = P[i][a][1];
-                    } else if (tries == 6) {
-                        P[i + 1][a][0] = P[i + 1][b][0] = cx; P[i + 1][a][1] = P[i + 1][b][1] = cz;
+                    } else if (tries == 6) {            /* 後一排兩點收成前一排 a→b 線段後方 2 單位的一點 → 順時針三角形 */
+                        int ex = P[i][b][0] - P[i][a][0], ez = P[i][b][1] - P[i][a][1];
+                        int m = iabs(ex) > iabs(ez) ? iabs(ex) : iabs(ez);
+                        int qx = (P[i][a][0] + P[i][b][0]) >> 1, qz = (P[i][a][1] + P[i][b][1]) >> 1;
+                        if (m) { qx += ez * 2 / m; qz -= ex * 2 / m; }
+                        P[i + 1][a][0] = P[i + 1][b][0] = qx; P[i + 1][a][1] = P[i + 1][b][1] = qz;
                     } else {
                         P[i + 1][a][0] = (P[i + 1][a][0] + cx) >> 1; P[i + 1][a][1] = (P[i + 1][a][1] + cz) >> 1;
                         P[i + 1][b][0] = (P[i + 1][b][0] + cx) >> 1; P[i + 1][b][1] = (P[i + 1][b][1] + cz) >> 1;

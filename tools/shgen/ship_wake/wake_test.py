@@ -84,7 +84,7 @@ def walk(c, entry, v82):
                 # 法向量要朝上；繞向檢查（x,y 平面的 Σ 叉積 < 0）
                 assert nrm[1] > 30000, nrm
                 s = sum(P[j][0] * P[(j + 1) % k][1] - P[j][1] * P[(j + 1) % k][0] for j in range(k))
-                assert s < 0, s
+                assert s < 0 or (s == 0 and len(set(map(tuple, P))) == 1), s     # 彎曲版：退化成一點的面可以
                 out.append((P, uv)); o = p; continue
             raise RuntimeError(hex(op) + ' at ' + hex(o))
     go(entry)
