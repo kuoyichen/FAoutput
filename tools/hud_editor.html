@@ -88,6 +88,7 @@ details.grp>.body{padding:0 10px 8px}
       <label><input type="checkbox" id="showPan" checked>Mirrors</label>
       <label><input type="checkbox" id="showMark" checked>Boxes &amp; texts</label>
       <label><input type="checkbox" id="dimChk" checked>Dim off-screen</label>
+      <label title="When on, clicking the cockpit art does not move it, so texts and instruments are easy to grab"><input type="checkbox" id="lockArt" checked>Lock art</label>
     </div>
     <div id="cvWrap"><canvas id="cv" width="800" height="600"></canvas></div>
     <div id="info"></div>
@@ -105,14 +106,14 @@ details.grp>.body{padding:0 10px 8px}
 <div id="about">
   <div data-lang="en">
   <h3>How to use</h3>
-  <p>Pick a HUD from the list or open your own <code>.HUD</code> (several files at once is fine: drop the HUD together with its <code>~*.PIC</code> art, or a whole <code>.LIB</code>). The preview draws the cockpit art and the rear-view mirror masks where FA.EXE puts them for the chosen screen, plus the HUD box, texts and instruments. Drag anything to move it; drag the bottom-right corner of the HUD box to resize it. Numbers on the right change as you drag, and you can type them too. <b>⬇ Save .HUD</b> writes the file back; every byte you did not change stays the same.</p>
+  <p>Pick a HUD from the list or open your own <code>.HUD</code> (several files at once is fine: drop the HUD together with its <code>~*.PIC</code> art, or a whole <code>.LIB</code>). The preview draws the cockpit art and the rear-view mirror masks where FA.EXE puts them for the chosen screen, plus the HUD box, texts and instruments. Drag anything to move it: texts and instruments by their labels (or the crosshair), which shows the real position; click one and use the arrow keys to move it by 1 (Shift = 10). Drag the bottom-right corner of the HUD box to resize it. <b>Lock art</b> (on by default) stops a click on the cockpit art from moving it; untick it to move the art. Numbers on the right change as you drag, and you can type them too. <b>⬇ Save .HUD</b> writes the file back; every byte you did not change stays the same.</p>
   <p>The list has the repo <code>HUD/</code> files and all 46 factory HUDs from <code>factory_HUD/</code> (unpacked from the factory LIBs). Art lookup order: files you opened, then <code>HUD/</code> (large 2201×913 art for FAex) or <code>factory_HUD/</code> and opened LIBs (factory size), as set by <b>Art</b>.</p>
   <h3>What is in a .HUD</h3>
   <p>One 699-byte record that FA.EXE copies to 0x521360. Three sets of names/positions: low (320×200), H (640×480) and S (800×600; FAex at high resolution also uses S). The art is drawn with its anchor point on the HUD centre; rear-view mirror masks (L/C/R) at HUD centre + (x, y). HUD box and text positions are in 320×200 units and doubled above 320×240. Fields marked <span class="g">?</span> are guessed. Details: <a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_HUD.MD" style="color:var(--accent)">skill/FA_HUD.MD</a>.</p>
   </div>
   <div data-lang="zh">
   <h3>使用方式</h3>
-  <p>從清單挑一個 HUD，或開啟自己的 <code>.HUD</code>（可以一次開多個檔：把 HUD 和它的 <code>~*.PIC</code> 座艙圖一起拖進來，或直接拖整個 <code>.LIB</code>）。預覽會照 FA.EXE 的位置畫出座艙圖和面板 PIC，以及 HUD 框、文字和儀表位置。任何東西都可以拖動；拖 HUD 框右下角可以改大小。右邊的數字會跟著變，也可以直接輸入。<b>⬇ 儲存 .HUD</b> 會寫回檔案，沒改到的位元組都保持原樣。</p>
+  <p>從清單挑一個 HUD，或開啟自己的 <code>.HUD</code>（可以一次開多個檔：把 HUD 和它的 <code>~*.PIC</code> 座艙圖一起拖進來，或直接拖整個 <code>.LIB</code>）。預覽會照 FA.EXE 的位置畫出座艙圖和面板 PIC，以及 HUD 框、文字和儀表位置。任何東西都可以拖動：文字和儀表抓它們的標籤（或十字）拖，十字就是實際位置；點一下再用方向鍵每次移 1（按住 Shift 移 10）。拖 HUD 框右下角可以改大小。<b>鎖定座艙圖</b>（預設打開）讓點到座艙圖時不會移動它；要移座艙圖就取消勾選。右邊的數字會跟著變，也可以直接輸入。<b>⬇ 儲存 .HUD</b> 會寫回檔案，沒改到的位元組都保持原樣。</p>
   <p>清單裡有 repo <code>HUD/</code> 的檔案，以及 <code>factory_HUD/</code> 裡全部 46 個原廠 HUD（從原廠 LIB 解出來的）。座艙圖的尋找順序：你開啟的檔案，再來是 <code>HUD/</code>（給 FAex 用的 2201×913 大圖）或 <code>factory_HUD/</code> 和已開啟的 LIB（原廠大小），由 <b>座艙圖</b> 選項決定。</p>
   <h3>.HUD 裡有什麼</h3>
   <p>一個 699 位元組的記錄，FA.EXE 會把它複製到 0x521360。名稱和位置分三組：low（320×200）、H（640×480）和 S（800×600；FAex 高解析度也用 S）。座艙圖以錨點對準 HUD 中心；面板（L/C/R）畫在 HUD 中心 + (x, y)。HUD 框和文字位置是 320×200 的單位，超過 320×240 時乘 2。標 <span class="g">?</span> 的欄位是推測的。詳細說明：<a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_HUD.MD" style="color:var(--accent)">skill/FA_HUD.MD</a>。</p>
@@ -275,7 +276,7 @@ function setField(k, v, quiet) {
 
 // ---------------------------------------------------------------- preview
 const cv = $("cv"), cx = cv.getContext("2d");
-let view = null, items = [], drag = null, drawSeq = 0;
+let view = null, items = [], drag = null, drawSeq = 0, selKey = null, hoverKey = null;
 function screenOf() {
   const s = $("setSel").value;
   if (s === "low") return { set: "low", W: 320, H: 200 };
@@ -351,38 +352,77 @@ async function draw(refit) {
       if (k === "box1") cx.fillRect(a + Wd * z - 4, b + Ht * z - 4, 8, 8);
       items.push({ kind: "box", x: X, y: Y, w: Wd, h: Ht, kx: k + "_x", ky: k + "_y", kw: k + "_w", kh: k + "_h", sx: kx, sy: ky, resize: k === "box1" });
     }
+    // texts / instruments: crosshair at the real position + a labelled chip (screen pixels) that is easy to grab.
+    // Chips that would overlap are pushed down and joined to their crosshair with a thin line.
+    const chips = [];
     const mark = (kxk, kyk, sx, sy, col, lab, words) => {
       const X = C.x + hud.get(kxk) * sx, Y = C.y + hud.get(kyk) * sy, [a, b] = T(X, Y);
-      cx.strokeStyle = col; cx.beginPath(); cx.moveTo(a - 6, b); cx.lineTo(a + 6, b); cx.moveTo(a, b - 6); cx.lineTo(a, b + 6); cx.stroke();
-      cx.fillStyle = col; cx.font = "11px system-ui";
-      if (words) words.forEach((w, i) => cx.fillText(w, a + 3, b + 11 + i * 9 * ky * z)); else cx.fillText(lab, a + 5, b - 4);
-      items.push({ kind: "mark", x: X - 7, y: Y - 7, w: 14, h: 14, kx: kxk, ky: kyk, sx, sy });
+      const lines = (words ? words.filter(Boolean) : []).length ? [lab, ...words.filter(Boolean)] : [lab];
+      cx.font = "12px system-ui";
+      const xy = `${hud.get(kxk)}, ${hud.get(kyk)}`;
+      const w = Math.max(...lines.map(t => cx.measureText(t).width), cx.measureText(xy).width) + 12, h = 16 * lines.length + 14;
+      const hit = (x, y) => chips.some(c => x < c.x + c.w + 2 && x + w + 2 > c.x && y < c.y + c.h + 2 && y + h + 2 > c.y);
+      let cxp = a + 9, cyp = b - 8;   // try right, left, above, below the crosshair, then further out
+      const cand = [[9, -8], [-9 - w, -8], [9, -h - 4], [-9 - w, -h - 4], [9, 8], [-9 - w, 8], [-w / 2, -h - 12], [-w / 2, 12]];
+      const ok = cand.find(([ox, oy]) => !hit(a + ox, b + oy));
+      if (ok) { cxp = a + ok[0]; cyp = b + ok[1]; }
+      else for (let k = 0; k < 60 && hit(cxp, cyp); k++) cyp += 8;
+      const chip = { x: cxp, y: cyp, w, h }; chips.push(chip);
+      const sel = selKey === kxk, hot = hoverKey === kxk;
+      cx.strokeStyle = col; cx.lineWidth = sel ? 2 : 1;
+      cx.beginPath(); cx.moveTo(a - 7, b); cx.lineTo(a + 7, b); cx.moveTo(a, b - 7); cx.lineTo(a, b + 7); cx.stroke();
+      if (cyp > b + 12 || cyp + h < b - 12 || cxp > a + 12 || cxp + w < a - 12) { cx.beginPath(); cx.moveTo(a, b); cx.lineTo(Math.max(cxp, Math.min(a, cxp + w)), Math.max(cyp, Math.min(b, cyp + h))); cx.stroke(); }
+      cx.fillStyle = sel ? "rgba(0,0,0,.85)" : hot ? "rgba(0,0,0,.75)" : "rgba(0,0,0,.55)"; cx.fillRect(cxp, cyp, w, h);
+      cx.strokeRect(cxp + .5, cyp + .5, w, h); cx.lineWidth = 1;
+      cx.fillStyle = col; lines.forEach((t, i) => cx.fillText(t, cxp + 6, cyp + 13 + i * 16));
+      cx.fillStyle = "rgba(255,255,255,.75)"; cx.font = "10px system-ui"; cx.fillText(xy, cxp + 6, cyp + h - 4);
+      items.push({ kind: "mark", x: X - 7, y: Y - 7, w: 14, h: 14, kx: kxk, ky: kyk, sx, sy, lab, chip, ax: a, ay: b });
     };
-    mark("msg_x", "msg_y", 1, 1, "#7bd88f", L("message", "訊息"));
-    mark("lamp_x", "lamp_y", kx, ky, "#7bd88f", "", [0, 1, 2, 3].map(i => hud.get("lamp" + i)));
-    mark("t1_x", "t1_y", kx, ky, "#7bd88f", L("text 1", "文字 1"));
-    mark("t2_x", "t2_y", kx, ky, "#7bd88f", L("text 2", "文字 2"));
-    mark("t3_x", "t3_y", kx, ky, "#7bd88f", L("text 3", "文字 3"));
-    for (let g = 1; g <= 3; g++) mark(`g${g}_x`, `g${g}_y`, kx, ky, "#ff9f43", L("instrument ", "儀表 ") + g);
+    mark("msg_x", "msg_y", 1, 1, "#7bd88f", L("Messages", "訊息"));
+    mark("lamp_x", "lamp_y", kx, ky, "#7bd88f", L("Status words", "狀態文字"), [0, 1, 2, 3].map(i => hud.get("lamp" + i)));
+    mark("t1_x", "t1_y", kx, ky, "#7bd88f", L("Text 1", "文字 1"));
+    mark("t2_x", "t2_y", kx, ky, "#7bd88f", L("Text 2", "文字 2"));
+    mark("t3_x", "t3_y", kx, ky, "#7bd88f", L("Text 3", "文字 3"));
+    for (let g = 1; g <= 3; g++) mark(`g${g}_x`, `g${g}_y`, kx, ky, "#ff9f43", L("Instrument ", "儀表 ") + g);
   }
   // HUD centre
   { const [a, b] = T(C.x, C.y); cx.strokeStyle = "#ffd54a"; cx.beginPath(); cx.arc(a, b, 5, 0, 7); cx.moveTo(a - 12, b); cx.lineTo(a + 12, b); cx.moveTo(a, b - 12); cx.lineTo(a, b + 12); cx.stroke(); }
   $("info").textContent = info.join("   ") + (view.lg ? "   " + L("anchor x +300 (largerHUDpic)", "錨點 x +300（largerHUDpic）") : "");
 }
 const toWorld = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / view.z + view.x0, y: (e.clientY - r.top) / view.z + view.y0 }; };
-cv.addEventListener("pointerdown", e => {
-  if (!view || !hud) return;
-  const p = toWorld(e);
+const toScr = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function hitItem(e) {
+  const p = toWorld(e), q = toScr(e);
+  // texts / instruments first: their chip or within 10 px of the crosshair (nearest crosshair wins)
+  let best = null, bd = 1e9;
+  for (const it of items) {
+    if (it.kind !== "mark") continue;
+    const c = it.chip, inChip = q.x >= c.x && q.x <= c.x + c.w && q.y >= c.y && q.y <= c.y + c.h;
+    const d = Math.hypot(q.x - it.ax, q.y - it.ay);
+    if (inChip || d < 10) { const s = inChip ? 0 : d + 1; if (s < bd || (inChip && bd > 0)) { best = it; bd = s; } }
+  }
+  if (best) return { it: best, p, mode: "move" };
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
-    if (it.resize && Math.abs(p.x - (it.x + it.w)) * view.z < 8 && Math.abs(p.y - (it.y + it.h)) * view.z < 8) { drag = { it, p, mode: "size", v: [hud.get(it.kw), hud.get(it.kh)] }; break; }
+    if (it.kind === "mark") continue;
+    if (it.resize && Math.abs(p.x - (it.x + it.w)) * view.z < 8 && Math.abs(p.y - (it.y + it.h)) * view.z < 8) return { it, p, mode: "size" };
     if (p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h) {
-      if (it.kind === "art") drag = { it, p, mode: "art", v: [hud.get("ax_" + view.set), hud.get("ay_" + view.set)] };
-      else drag = { it, p, mode: "move", v: [hud.get(it.kx), hud.get(it.ky)] };
-      break;
+      if (it.kind === "art") { if ($("lockArt").checked) continue; return { it, p, mode: "art" }; }
+      return { it, p, mode: "move" };
     }
   }
-  if (drag) { cv.setPointerCapture(e.pointerId); e.preventDefault(); }
+  return null;
+}
+cv.addEventListener("pointerdown", e => {
+  if (!view || !hud) return;
+  const h = hitItem(e);
+  if (!h) { if (selKey) { selKey = null; draw(); } return; }
+  const it = h.it;
+  h.v = h.mode === "art" ? [hud.get("ax_" + view.set), hud.get("ay_" + view.set)] : h.mode === "size" ? [hud.get(it.kw), hud.get(it.kh)] : [hud.get(it.kx), hud.get(it.ky)];
+  drag = h;
+  if (it.kx && h.mode === "move") selKey = it.kx;
+  cv.setPointerCapture(e.pointerId); e.preventDefault(); cv.focus();
+  draw();
 });
 cv.addEventListener("pointermove", e => {
   if (!view) return;
@@ -390,7 +430,9 @@ cv.addEventListener("pointermove", e => {
   if (!drag) {
     const rx = Math.round(p.x - view.C.x), ry = Math.round(p.y - view.C.y);
     $("info").dataset.m = `${L("from HUD centre", "相對 HUD 中心")}: x ${rx}, y ${ry}  (${L("320×200 units", "320×200 單位")}: ${Math.round(rx / view.kx)}, ${Math.round(ry / view.ky)})`;
-    cv.style.cursor = items.some(i => p.x >= i.x && p.x <= i.x + i.w && p.y >= i.y && p.y <= i.y + i.h) ? "move" : "default";
+    const h = hitItem(e), hk = h && h.it.kind === "mark" ? h.it.kx : null;
+    cv.style.cursor = h ? (h.mode === "size" ? "nwse-resize" : "move") : "default";
+    if (hk !== hoverKey) { hoverKey = hk; draw(); }
     return;
   }
   const dx = p.x - drag.p.x, dy = p.y - drag.p.y;
@@ -399,6 +441,17 @@ cv.addEventListener("pointermove", e => {
     else if (drag.mode === "size") { setField(it.kw, Math.max(1, Math.round(drag.v[0] + dx / it.sx)), true); setField(it.kh, Math.max(1, Math.round(drag.v[1] + dy / it.sy)), true); }
     else { setField(it.kx, Math.round(drag.v[0] + dx / it.sx), true); setField(it.ky, Math.round(drag.v[1] + dy / it.sy), true); }
   } catch (err) { msg(err.message, true); }
+  renderTitle(); draw();
+});
+// arrow keys move the selected text / instrument by 1 unit (Shift = 10)
+cv.tabIndex = 0;
+cv.addEventListener("keydown", e => {
+  if (!hud || !selKey) return;
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!d) { if (e.key === "Escape") { selKey = null; draw(); } return; }
+  e.preventDefault();
+  const n = e.shiftKey ? 10 : 1, ky = selKey.replace(/_x$/, "_y");
+  try { setField(selKey, hud.get(selKey) + d[0] * n, true); setField(ky, hud.get(ky) + d[1] * n, true); } catch (err) { msg(err.message, true); }
   renderTitle(); draw();
 });
 const endDrag = () => { drag = null; };
@@ -418,7 +471,7 @@ $("pngBtn").onclick = () => cv.toBlob(b => { const a = document.createElement("a
 // ---------------------------------------------------------------- wiring
 $("hudList").onchange = e => openKey(e.target.value);
 $("fileIn").onchange = e => { addFiles([...e.target.files]); e.target.value = ""; };
-for (const id of ["setSel", "lgChk", "zoomSel", "showArt", "showPan", "showMark", "dimChk"]) $(id).onchange = () => draw(true);
+for (const id of ["setSel", "lgChk", "zoomSel", "showArt", "showPan", "showMark", "dimChk", "lockArt"]) $(id).onchange = () => draw(true);
 $("srcSel").onchange = () => { picCache.clear(); draw(true); };
 $("setSel").addEventListener("change", () => { $("lgChk").disabled = !$("setSel").value.startsWith("faex"); });
 addEventListener("resize", () => { if ($("zoomSel").value === "fit") draw(); });
@@ -434,7 +487,7 @@ FAI18N.register({
   "Screen": "畫面", "Which screen the preview shows": "預覽顯示哪種畫面", "320×200 (low set)": "320×200（low 組）", "640×480 (H set)": "640×480（H 組）", "800×600 (S set)": "800×600（S 組）", "1280×1024 FAex (S set)": "1280×1024 FAex（S 組）", "1920×1080 FAex (S set)": "1920×1080 FAex（S 組）",
   "largerHUDpic −300": "largerHUDpic −300", "FAex largerHUDpic: the art is 2201 px wide with 300 px added on each side, so FAex moves it 300 px left": "FAex largerHUDpic：座艙圖寬 2201 px，左右各加了 300 px，所以 FAex 會把它往左移 300 px",
   "Art": "座艙圖", "Where the cockpit art comes from when both exist": "兩邊都有時座艙圖要用哪一個", "Large (repo HUD/)": "大圖（repo HUD/）", "Factory (factory_HUD/, LIB)": "原廠（factory_HUD/、LIB）",
-  "Zoom": "縮放", "Fit": "符合寬度", "Mirrors": "後照鏡", "Boxes & texts": "框與文字", "Dim off-screen": "畫面外變暗",
+  "Zoom": "縮放", "Fit": "符合寬度", "Mirrors": "後照鏡", "Boxes & texts": "框與文字", "Dim off-screen": "畫面外變暗", "Lock art": "鎖定座艙圖", "When on, clicking the cockpit art does not move it, so texts and instruments are easy to grab": "打開時點到座艙圖不會移動它，文字和儀表比較好抓",
   "HUD centre": "HUD 中心", "HUD box": "HUD 框", "Box 2 / 3": "框 2 / 3", "Texts": "文字", "Instruments": "儀表", "Screen edge": "畫面邊緣",
   "Drop .HUD / .PIC / .LIB files": "放開以開啟 .HUD / .PIC / .LIB 檔", "Weapon modes": "武器模式"
 });
