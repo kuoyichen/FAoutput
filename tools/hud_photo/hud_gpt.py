@@ -64,11 +64,17 @@ op=cv2.warpAffine((~trans).astype(np.float32),M,(CW,CH),flags=cv2.INTER_LINEAR,b
 mm=[cv2.warpAffine(m.astype(np.float32),M,(CW,CH),flags=cv2.INTER_LINEAR,borderValue=0)>0.5 for m in mirs]
 for m in mm: op|=m
 mirall=np.any(mm,0);np.save('mirmasks.npy',np.array(mm))
-# palette: 0-38 kmeans, 39 mirror glass, 40-63 reserved (factory ~F14S)
+# palette: 0-38 kmeans (0 black, 15/16/23/24 white fixed), 39 mirror glass, 40-63 reserved (factory ~F14S)
 FILL=np.array([118,160,206],np.float32)
 Z=can[op&~mirall].reshape(-1,3).astype(np.float32)
 sel=Z[np.random.default_rng(1).choice(len(Z),min(250000,len(Z)),replace=False)]
-_,_,cent=cv2.kmeans(np.round(sel/255*63),39,None,(cv2.TERM_CRITERIA_EPS+cv2.TERM_CRITERIA_MAX_ITER,40,0.3),4,cv2.KMEANS_PP_CENTERS);cent=cent*255/63
+# MFD-safe slots (Kuoyi 2026-12-09): FA draws the target-cam bar and MFD titles with art idx 0 (black) and
+# 15/16/23/24 (white) -> fixed; kmeans fills the other 34 slots of 0-38
+FIXED={0:(0,0,0),15:(255,255,255),16:(255,255,255),23:(255,255,255),24:(255,255,255)}
+FREE=[i for i in range(39) if i not in FIXED]
+_,_,c34=cv2.kmeans(np.round(sel/255*63),len(FREE),None,(cv2.TERM_CRITERIA_EPS+cv2.TERM_CRITERIA_MAX_ITER,40,0.3),4,cv2.KMEANS_PP_CENTERS)
+cent=np.zeros((39,3),np.float32);cent[FREE]=c34*255/63
+for i,c in FIXED.items(): cent[i]=c
 d=open(os.path.join(R,'HUD','~F14S.PIC'),'rb').read();q=struct.unpack_from('<I',d,0x12)[0]
 FIX=np.frombuffer(d,np.uint8,192,q).reshape(64,3)[40:].astype(np.float32)*255/63
 pal6=np.clip(np.round(np.vstack([cent,FILL[None],FIX])/255*63),0,63).astype(np.uint8);pal8=np.round(pal6.astype(np.float32)*255/63)
