@@ -113,7 +113,7 @@ if __name__ == '__main__':
     pal = sh_view.load_pal('/home/user/FAoutput/PIC/PALETTE.PAL')
     wt = sh_view.load_tex(wpic); st = sh_view.load_tex(spic)
     _, c0 = code_of(d)
-    sys.path.insert(0, '/home/user/wake'); import wake_preview as WP
+    import wake_preview as WP
     WP.pal = pal
     def render(kt, eye, tgt, label, fov=0.85):
         e, cc = run_f0(d, info, [0, kt * KT * 256], 1)
