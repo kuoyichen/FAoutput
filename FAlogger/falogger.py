@@ -334,10 +334,11 @@ def countermeasures(h, raw):
 
 # Per-hardpoint targets (FA_MT1 multi-target EXE: secondary weapons pick their own targets).
 # FA.EXE 0x452770: hardpoint i of an object starts at obj + [obj+0x114] + i*0x11 (+0 type pointer,
-# +0xD u16 this hardpoint's own target index); the hardpoint count is typedef byte +0xB5 and typedef
+# +0xF u16 this hardpoint's own target index; +0xD is its retarget time, NOT a target - see the
+# writes at 0x4C4FD0..0x4C4FE5); the hardpoint count is typedef byte +0xB5 and typedef
 # dword +0xB6 points at the .PT/.NT :hards records (24 bytes each, byte +0 flags, bit 0x2 = Secondary).
 HP_COUNT_T, HP_FLAGS_T, HP_REC = 0xB5, 0xB6, 24
-HP_TARGET = 0xD
+HP_TARGET = 0xF
 SECONDARY = 0x2
 _sec_cache = {}
 
@@ -392,7 +393,7 @@ def cmd_flight(h, hz, out):
             b"G" u16 n, n x (u16 index, u16 target index)         - after the R blocks: who is watching / locking whom (0 = player)
             b"C" u16 n, n x (u16 index, u16 chaff, u16 flares)    - after G: countermeasures left on each aircraft with an ECM store
             b"H" u16 n, n x (u16 index, u16 target index)         - after C: targets of Secondary-weapon hardpoints (ships with
-                                                                     the FA_MT1 EXE, gunners...) that differ from the main target
+                                                                     the FA_MT1 EXE, gunners...) (also when it is the main target)
     """
     # One file per mission: close it when the game returns to the setup screens (no aircraft), open a new one when the next mission starts
     names = {}; seen = set(); tdump = set(); t0 = None; n = 0; warned = False; waiting = False; last_pi = None
@@ -463,11 +464,11 @@ def cmd_flight(h, hz, out):
                     elif not t: t = i          # 0 = no target
                     if t != i and t in live and ntg < 1024:
                         tg += struct.pack("<HH", i, t); ntg += 1
-                    main = t; done = set()
+                    done = set()
                     for t in hp_targets(h, addr, tptr):
                         if t and t == pi: t = 0
                         elif not t: continue
-                        if t != i and t != main and t in live and t not in done and nsg < 2048:
+                        if t != i and t in live and t not in done and nsg < 2048:
                             done.add(t); sg += struct.pack("<HH", i, t); nsg += 1
                 if b[0] == AIRCRAFT_CLS and nac < 32:
                     raw = read(h, addr, RAW_AIRCRAFT)
