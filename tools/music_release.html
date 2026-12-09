@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your own music in FA: Music Scheme, Sound Editor and the Valkyries easter egg</title>
+<meta name="description" content="FAshion release #29: turn your own MP3s into a full FA music LIB in the browser (Music Scheme), edit single tracks in the Sound Editor, and the story of the Valkyries easter egg that never played.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+.shot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.feat td:first-child{white-space:nowrap}
+@media (max-width:700px){ .shot{grid-template-columns:1fr} }
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb">Your own music in FA</span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker">Release #29</div>
+  <h1 data-lang="en">Your own <b>music</b> in FA</h1>
+  <h1 data-lang="zh">把你自己的<b>音樂</b>放進 FA</h1>
+  <p class="lead" data-lang="en">FA plays 99 music tracks: 77 in flight and 22 on the menu screens. With the new <b>Music Scheme</b> page you drop in your own MP3s, the page cuts them into all of those tracks at exactly the right lengths, and you download a ready LIB. Everything happens in your browser: no GitHub account, no upload, no tools to install. Put the LIB in your FA folder and fly.</p>
+  <p class="lead" data-lang="zh">FA 一共有 99 首音樂：77 首在飛行中播放，22 首在選單畫面。新的<b>音樂方案</b>網頁讓你拖入自己的 MP3，網頁會把它們切成每一首剛好的長度，直接下載成一個 LIB。全部都在你的瀏覽器裡完成：不需要 GitHub 帳號、不會上傳、不用安裝任何工具。把 LIB 放進 FA 資料夾就能飛。</p>
+  <div class="dl">
+    <a class="btn" href="music_scheme.html">🎲 <span data-lang="en">Open Music Scheme</span><span data-lang="zh">打開音樂方案</span></a>
+    <a class="btn ghost" href="snd_editor.html">♪ <span data-lang="en">Sound Editor</span><span data-lang="zh">聲音編輯器</span></a>
+    <a class="btn ghost" href="#valk">🎻 <span data-lang="en">The Valkyries easter egg</span><span data-lang="zh">女武神彩蛋</span></a>
+  </div>
+
+  <h2 id="how" data-lang="en">1. Make your own music LIB in five steps</h2><h2 id="how" data-lang="zh">1. 五個步驟做出你自己的音樂 LIB</h2>
+  <ol class="steps" data-lang="en">
+    <li>Open <a href="music_scheme.html">Music Scheme</a> (Tools menu on the homepage, or 🎲 in the Sound Editor).</li>
+    <li>Drag one long MP3 onto the strip, or several MP3s at once. Several files are joined in file-name order, so name them <code>01_…</code>, <code>02_…</code> to set the order. About 30 minutes of music is a good amount; less works too, some music is then used twice.</li>
+    <li>Tick <b>Flight music (77)</b> and, if you like, <b>Menu music (22)</b>. Leave <b>Volume</b> on <b>Match factory loudness</b> (see below why). The page cuts at once. Press 🎲 <b>Cut</b> for a different random cut, and the red ▶ in the list to hear any piece.</li>
+    <li>Type a LIB name (DOS 8.3, for example <code>MYMUSIC.LIB</code>) and press <b>⬇ LIB</b>. The LIB is packed in your browser and downloaded straight away.</li>
+    <li>Copy the LIB into your FA folder (where <code>FA.EXE</code> is) and start FA.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>打開<a href="music_scheme.html">音樂方案</a>（首頁 Tools 選單，或聲音編輯器上方的 🎲）。</li>
+    <li>把一首長 MP3 拖到長條上，或一次拖好幾首。多個檔案會依檔名順序接起來，所以可以用 <code>01_…</code>、<code>02_…</code> 開頭來排順序。大約 30 分鐘的音樂最剛好；短一點也可以，只是有些段落會重複使用。</li>
+    <li>勾選<b>飛行音樂（77）</b>，想要的話也勾<b>選單音樂（22）</b>。<b>音量</b>保持<b>對齊原廠音量</b>（原因見下方）。網頁會馬上切好。按 🎲 <b>切段</b>可以重新隨機切一次，清單裡的紅色 ▶ 可以試聽每一段。</li>
+    <li>輸入 LIB 檔名（DOS 8.3，例如 <code>MYMUSIC.LIB</code>），按 <b>⬇ LIB</b>。LIB 會在瀏覽器裡打包，直接下載。</li>
+    <li>把 LIB 複製到 FA 資料夾（<code>FA.EXE</code> 所在的地方），啟動 FA。</li>
+  </ol>
+  <figure><img data-lang="en" src="img/music/scheme_en.webp" alt="Music Scheme page after cutting three MP3s" loading="lazy"><img data-lang="zh" src="img/music/scheme_zh.webp" alt="音樂方案網頁切好三首 MP3 的畫面" loading="lazy">
+    <figcaption data-lang="en">Three MP3s joined and cut into the 77 flight tracks. Blue is loudness, green / orange / red show music used once / twice / more, yellow ticks are the cuts and white lines the joins between files.</figcaption>
+    <figcaption data-lang="zh">三首 MP3 接起來切成 77 首飛行音樂。藍色是音量，綠／橘／紅表示用了一次／兩次／更多次，黃色刻度是切點，白線是檔案之間的接點。</figcaption></figure>
+  <div class="note" data-lang="en"><b>No GitHub needed.</b> ⬇ LIB and ⬇ ZIP work for everyone and nothing leaves your computer. The ☁ <i>Save to repo</i> button and the folder list below it are only for the site owner, who keeps named schemes in the FAshion repository.</div>
+  <div class="note" data-lang="zh"><b>不需要 GitHub。</b>⬇ LIB 和 ⬇ ZIP 每個人都能用，檔案不會離開你的電腦。☁「存到 repo」按鈕和下面的資料夾清單只給網站管理者用，用來把方案存在 FAshion 的 repo 裡。</div>
+
+  <h3 data-lang="en">How the cutting works</h3><h3 data-lang="zh">切段的方式</h3>
+  <div class="flow" data-lang="en">
+    <div><b>Exact lengths.</b> Every piece is exactly as long as the factory track it replaces, to the byte (AIR004 = 394,687 bytes = 35.8 s), so FA's music changes stay in step.</div>
+    <div><b>Quiet cuts.</b> The page measures the loudness every 0.1 s and starts and ends each piece where the music is quiet, never in the middle of a loud passage. If a cut has to fall on louder music, its fade gets longer (up to twice).</div>
+    <div><b>Few repeats.</b> Music that is already used costs more, so the pieces spread over all of your music before anything repeats. A piece never runs from one of your files into the next.</div>
+    <div><b>Fades.</b> Every piece fades in (1 s) and out (2.5 s) so the track changes in the game are smooth.</div>
+  </div>
+  <div class="flow" data-lang="zh">
+    <div><b>長度完全一樣。</b>每一段都和它取代的原廠曲目一樣長，精確到位元組（AIR004 = 394,687 位元組 = 35.8 秒），所以遊戲換曲的節奏不會亂。</div>
+    <div><b>在小聲處切。</b>網頁每 0.1 秒量一次音量，每段的頭尾都選在音樂小聲的地方，不會在高潮中間切斷。切點不得不落在較大聲處時，淡入淡出會自動加長（最多兩倍）。</div>
+    <div><b>盡量不重複。</b>用過的段落成本比較高，所以會先用遍你所有的音樂才開始重複。一段音樂不會從你的一個檔案跨到下一個。</div>
+    <div><b>淡入淡出。</b>每段淡入 1 秒、淡出 2.5 秒，遊戲換曲時比較自然。</div>
+  </div>
+
+  <h3 data-lang="en">Why "Match factory loudness" matters</h3><h3 data-lang="zh">為什麼要「對齊原廠音量」</h3>
+  <p data-lang="en">The factory music is mastered very loud: the flight tracks average <b>−10.5 dBFS</b> (RMS) with peaks at full scale, the menu tracks −9.1. That is how it is heard over the engines. A normal MP3 that is only peak-normalized comes out around −20 dBFS, about a third as loud: clear on the menu screens, but in flight the propeller and jet noise drown it. <b>Match factory loudness</b> brings every piece to the loudness of the track it replaces, and a limiter keeps the peaks from clipping. The list shows each piece's volume next to the factory value.</p>
+  <p data-lang="zh">原廠音樂壓得非常大聲：飛行音樂平均 <b>−10.5 dBFS</b>（RMS），峰值頂到滿格；選單音樂約 −9.1。所以在引擎聲中還聽得到。一般 MP3 如果只做峰值正規化，大約只有 −20 dBFS，響度只有原廠的三分之一：在選單畫面很清楚，但飛行中會被螺旋槳和噴射引擎聲蓋過。<b>對齊原廠音量</b>會把每段調到和它取代的曲目一樣大聲，並用限幅器避免削波。清單裡每段都會顯示音量和原廠的值。</p>
+
+  <h3 id="install" data-lang="en">Installing and removing a music LIB</h3><h3 id="install" data-lang="zh">安裝與移除音樂 LIB</h3>
+  <p data-lang="en">When the same file name is in several LIBs, FA uses the copy from the <b>newest</b> LIB (by file date). A music LIB you just downloaded is newer than the factory LIBs and the JKP library, so its tracks play. To go back, move the LIB out of the FA folder. If you later install a newer JKP library, its music LIB (<code>JKP601_S.LIB</code>) is newer and wins; copy your music LIB in again (or touch its date) to bring it back. Music plays from these files when FA's music is set to digital; the MIDI music option uses the <code>.XMI</code> files instead.</p>
+  <p data-lang="zh">同一個檔名出現在好幾個 LIB 時，FA 會用<b>最新</b>（檔案日期）那個 LIB 裡的版本。你剛下載的音樂 LIB 比原廠 LIB 和 JKP 資料庫都新，所以播的是你的音樂。要換回來，把那個 LIB 移出 FA 資料夾就好。之後如果裝了更新的 JKP 資料庫，它的音樂 LIB（<code>JKP601_S.LIB</code>）比較新會蓋過你的；再把你的音樂 LIB 複製進去一次（或更新它的日期）就會恢復。這些檔案在 FA 的音樂設定為數位音樂時播放；選 MIDI 音樂時用的是 <code>.XMI</code> 檔。</p>
+
+  <h2 id="editor" data-lang="en">2. The Sound Editor</h2><h2 id="editor" data-lang="zh">2. 聲音編輯器</h2>
+  <p data-lang="en">The <a href="snd_editor.html">Sound Editor</a> opens and saves FA sound files: raw 8-bit unsigned mono PCM with no header, where the extension alone sets the rate (<code>.11K</code> 11025 Hz, <code>.8K</code> 8010 Hz, <code>.5K</code> 5512 Hz). It now has:</p>
+  <p data-lang="zh"><a href="snd_editor.html">聲音編輯器</a>可以開啟和儲存 FA 的聲音檔：沒有檔頭的 8 位元無號單聲道 PCM，取樣率只由副檔名決定（<code>.11K</code> 11025 Hz、<code>.8K</code> 8010 Hz、<code>.5K</code> 5512 Hz）。現在新增了：</p>
+  <div class="scroll"><table class="feat" data-lang="en">
+    <tr><th>Feature</th><th>What it does</th></tr>
+    <tr><td>🏭 Factory library</td><td>All 1,082 factory sounds and music tracks, in two tabs (Music first, then Sound effects &amp; voices), with <b>when the game plays each one</b>: music moods (normal, deck, launch, danger, air combat, going home, eject, success, Valkyries), menu screens, radio lines with their subtitles, and which aircraft, weapons and vehicles use each sound.</td></tr>
+    <tr><td>Red ▶</td><td>Plays any file at once; any other click stops it.</td></tr>
+    <tr><td>MIDI music</td><td>The <code>.XMI</code> (Miles XMIDI) versions play right in the page with a small built-in synthesizer, and ⬇ .MID turns them into standard MIDI files for any player.</td></tr>
+    <tr><td>Replacement track</td><td>Open a factory track, drop an MP3 under it and slide the MP3 until the part you want sits in a window exactly as long as the original. Only the window is saved, as an FA file with the original's length and name.</td></tr>
+    <tr><td>Editing</td><td>Cut, copy, paste, mix, trim, fades, normalize, gain, reverse, loops, undo, and "Hear as FA" to listen at the game's 8-bit quality.</td></tr>
+  </table>
+  <table class="feat" data-lang="zh">
+    <tr><th>功能</th><th>說明</th></tr>
+    <tr><td>🏭 原廠聲音庫</td><td>全部 1,082 個原廠音效與音樂，分兩個分頁（先音樂，再音效與語音），並標出<b>遊戲在什麼時候播放每一個</b>：音樂情境（一般、甲板、起飛、危險、空戰、返航、彈射、任務成功、女武神）、選單畫面、無線電台詞與字幕，以及哪些飛機、武器、車輛用到這個音效。</td></tr>
+    <tr><td>紅色 ▶</td><td>直接播放任何檔案；按別的地方就停止。</td></tr>
+    <tr><td>MIDI 音樂</td><td><code>.XMI</code>（Miles XMIDI）版本可以直接在網頁裡用內建簡易合成器播放，⬇ .MID 會轉成標準 MIDI 檔，任何播放器都能開。</td></tr>
+    <tr><td>替換音軌</td><td>開啟一首原廠曲目，把 MP3 拖到下方，左右拖動 MP3，把要的片段放進和原音一樣長的窗內。只會儲存窗內那段，存成和原檔同長度、同檔名的 FA 檔。</td></tr>
+    <tr><td>編修</td><td>剪下、複製、貼上、混音、修剪、淡入淡出、正規化、增益、反轉、循環點、復原，以及「以 FA 音質試聽」，聽遊戲裡 8 位元的效果。</td></tr>
+  </table></div>
+
+  <h2 id="valk" data-lang="en">3. The Valkyries easter egg that never played</h2><h2 id="valk" data-lang="zh">3. 從來沒響過的女武神彩蛋</h2>
+  <p data-lang="en">While mapping which music FA plays when, we found a ninth music mood next to the eight normal ones: <code>M_VALK.MUS</code>, "Ride of the Valkyries" (the helicopter attack in <i>Apocalypse Now</i>). Here is the whole story, read from <code>FA.EXE</code>:</p>
+  <p data-lang="zh">在整理 FA 什麼時候播放哪首音樂時，我們在八個一般情境之外發現了第九個：<code>M_VALK.MUS</code>，也就是《女武神的騎行》（《現代啟示錄》直升機攻擊那一段）。以下是從 <code>FA.EXE</code> 讀出來的完整經過：</p>
+  <ol class="steps" data-lang="en">
+    <li><b>The key.</b> In flight, FA turns every key into a code: scan code × 256 + modifier (Shift 1, Ctrl 2, Alt 4). Code <code>0x2F02</code> is <b>Ctrl+V</b>. It toggles one flag and restarts the music.</li>
+    <li><b>The mood.</b> FA picks the music mood many times a second and the highest one that applies wins. With the flag on, mood 8 "Valkyries" is the highest of all, above air combat and even ejecting.</li>
+    <li><b>The script.</b> <code>M_VALK.MUS</code> says: name prefix <code>valk</code>, then "100 % chance, track 1". FA builds the file name as prefix + three-digit track number, the same way <code>air</code> + <code>004</code> becomes <code>AIR004</code>. So it opens <b><code>VALK001.XMI</code></b> (MIDI music) or <b><code>VALK001.11K</code></b> (digital music).</li>
+    <li><b>The bug.</b> The factory LIB has only <b><code>VALK01.XMI</code></b>: two digits instead of three, and no <code>.11K</code> at all. FA finds nothing, so pressing Ctrl+V just stops the music. The egg has been silent since 1996.</li>
+    <li><b>The fix.</b> Add a file with the name FA looks for: a copy of <code>VALK01.XMI</code> named <code>VALK001.XMI</code> for MIDI music, and for digital music your own <code>VALK001.11K</code>. Make it in the Sound Editor from any recording of the piece (save as <code>.11K</code>, name <code>VALK001</code>) and pack it in a LIB. Then press Ctrl+V in flight.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li><b>按鍵。</b>飛行中 FA 把每個按鍵轉成一個代碼：掃描碼 × 256 + 修飾鍵（Shift 1、Ctrl 2、Alt 4）。代碼 <code>0x2F02</code> 就是 <b>Ctrl+V</b>。它會切換一個旗標，並重新開始播放音樂。</li>
+    <li><b>情境。</b>FA 每秒判斷好幾次音樂情境，符合的情境中優先順序最高的勝出。旗標打開時，第 8 號情境「女武神」是最高的，比空戰甚至彈射都高。</li>
+    <li><b>腳本。</b><code>M_VALK.MUS</code> 寫的是：檔名前綴 <code>valk</code>，然後「100% 機率，第 1 首」。FA 組檔名的方式是前綴 + 三位數曲號，就像 <code>air</code> + <code>004</code> 變成 <code>AIR004</code>。所以它要開的是 <b><code>VALK001.XMI</code></b>（MIDI 音樂）或 <b><code>VALK001.11K</code></b>（數位音樂）。</li>
+    <li><b>錯誤。</b>原廠 LIB 裡只有 <b><code>VALK01.XMI</code></b>：兩位數而不是三位數，而且完全沒有 <code>.11K</code>。FA 找不到檔案，所以按 Ctrl+V 只會讓音樂停掉。這個彩蛋從 1996 年起就一直是啞的。</li>
+    <li><b>修法。</b>補上 FA 要找的檔名：MIDI 音樂用 <code>VALK01.XMI</code> 複製一份改名為 <code>VALK001.XMI</code>；數位音樂則需要你自己的 <code>VALK001.11K</code>。可以在聲音編輯器用任何一段這首曲子的錄音製作（存成 <code>.11K</code>，檔名 <code>VALK001</code>），再打包成 LIB。然後在飛行中按 Ctrl+V。</li>
+  </ol>
+  <p class="muted" data-lang="en">Found by reading FA.EXE (key handler <code>0x415B3E</code>, mood table <code>0x4F47A0</code>, music loader <code>0x432CA0</code>); the fix has not been checked in the game yet.</p>
+  <p class="muted" data-lang="zh">以上是讀 FA.EXE 找到的（按鍵處理 <code>0x415B3E</code>、情境表 <code>0x4F47A0</code>、音樂載入 <code>0x432CA0</code>）；修法還沒在遊戲中實測。</p>
+
+  <h2 data-lang="en">4. Numbers</h2><h2 data-lang="zh">4. 數字</h2>
+  <div class="scroll"><table data-lang="en">
+    <tr><th>Factory music</th><th>Tracks</th><th>Total length</th><th>Loudness (RMS)</th></tr>
+    <tr><td>Flight, AIR###.11K (FA_4B.LIB)</td><td class="n">77</td><td class="n">52 min 48 s</td><td class="n">−10.5 dBFS</td></tr>
+    <tr><td>Menu screens, AIR##A / XFI* / FINAL6 (FA_4D.LIB)</td><td class="n">22</td><td class="n">20 min 48 s</td><td class="n">−9.1 dBFS</td></tr>
+    <tr><td>MIDI versions, .XMI (FA_2.LIB)</td><td class="n">78</td><td class="n">55 min 23 s</td><td class="n">–</td></tr>
+  </table>
+  <table data-lang="zh">
+    <tr><th>原廠音樂</th><th>曲數</th><th>總長</th><th>音量（RMS）</th></tr>
+    <tr><td>飛行，AIR###.11K（FA_4B.LIB）</td><td class="n">77</td><td class="n">52 分 48 秒</td><td class="n">−10.5 dBFS</td></tr>
+    <tr><td>選單畫面，AIR##A / XFI* / FINAL6（FA_4D.LIB）</td><td class="n">22</td><td class="n">20 分 48 秒</td><td class="n">−9.1 dBFS</td></tr>
+    <tr><td>MIDI 版本，.XMI（FA_2.LIB）</td><td class="n">78</td><td class="n">55 分 23 秒</td><td class="n">–</td></tr>
+  </table></div>
+</main>
+<footer data-lang="en">FAshion release #29 · <a href="music_scheme.html">Music Scheme</a> · <a href="snd_editor.html">Sound Editor</a> · <a href="../">FAshion home</a></footer>
+<footer data-lang="zh">FAshion 發布 #29 · <a href="music_scheme.html">音樂方案</a> · <a href="snd_editor.html">聲音編輯器</a> · <a href="../">FAshion 首頁</a></footer>
+<script>
+FAI18N.register({ "FAshion home": "FAshion 首頁", "Your own music in FA": "把你自己的音樂放進 FA" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
