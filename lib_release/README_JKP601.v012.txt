@@ -1,4 +1,4 @@
-JKP 601 (build v011)  -  library for Jane's Fighters Anthology  (2026-12-09)
+JKP 601 (build v012)  -  library for Jane's Fighters Anthology  (2026-12-09)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -32,6 +32,8 @@ New in build v003: three brand-new cockpits, F-15C (F15C.HUD), F-15SE
 Silent Eagle (F15SE.HUD) and F-35A/B/C (F35A.HUD; the F-35 has no HUD,
 so the symbology floats where a HUD would be), each with its own art,
 rear-view mirrors and MFD frame. F15.PT, F15SE.PT and F35A/B/C.PT use them.
+Build v012: the Zero (ZERO21.HUD + ~ZERO*.PIC), its own cockpit with mirrors
+and MFD frame.
 Build v004: the F6F cockpit gets its own MFD frame colours (~F6F_P), a
 working rear-view mirror on the canopy bow and its own low/H-res art.
 They need the FAex launcher with
@@ -43,7 +45,7 @@ WITHOUT JKP601_H.LIB
 --------------------
 You can leave JKP601_H.LIB out; the game does not crash (tested). A plane
 whose PT names its own cockpit .HUD that is then missing (F6F, F-15C,
-F-15SE, F-35A/B/C) behaves like this:
+F-15SE, F-35A/B/C, Zero) behaves like this:
 - FAex launcher at high resolution: the plane falls back to the default
   F/A-18 cockpit. The screen looks a bit messy, but with the cockpit
   display turned off it is fully playable.
@@ -53,19 +55,19 @@ F-15SE, F-35A/B/C) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD   435 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD   436 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)              297 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      180 files
-JKP601_D.LIB  3D shapes (SH)                                         219 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                  385 files
+JKP601_D.LIB  3D shapes (SH)                                         220 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                  386 files
 JKP601_F.LIB  sound effects                                           30 files
-JKP601_H.LIB  HUD: large cockpit HUD art (29 aircraft)  NEW        82 files
+JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW        96 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                               1,672 files
+                                                               1,689 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 156 new files, 59 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 173 new files, 59 updated files, 5 removed
 ----------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -73,7 +75,8 @@ New aircraft
   KC-10 Extender tanker, SR-71 Blackbird, Space Shuttle, Su-30MKM,
   Su-57 camo (SU57A), Su-35 / Su-35B shapes, E-2C Hawkeye (real size),
   new F-14 wrecks (F14_A..D), Macchi M.33 flying boat (M33),
-  Curtiss R3C-3 racing seaplane (R3C).
+  Curtiss R3C-3 racing seaplane (R3C), Zero Fighter Type 21 A6M2b
+  (ZERO21, with its own cockpit ZERO21.HUD, build v012).
 Updated aircraft
   F-14 family (F14, F14B, F14J, F14S, F14W, FIR, FBC): 72/76 deg sweep,
   moving tails; F/A-18 family (F18, C, E, F, G, T, U) and their PTs;
@@ -109,10 +112,10 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
-pack (FA_JKP.v011.zip) that carries it; builds v007-v010 were skipped.
+pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
 Every build gets the next number: JKP600, JKP601, JKP602 ... JKP699, JKP700.
 A higher number is always newer. Install only one JKP version at a time.
 
