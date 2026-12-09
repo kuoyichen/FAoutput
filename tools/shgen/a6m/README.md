@@ -92,3 +92,10 @@ the separating planes x = +-4.3 / +-11.7 between the store boxes cut ~90 body fa
 vertices (limit 880); with 20 it is 644 and the 12-view zcmp differences are only thin edge slivers.
 `bash base/build.sh ZERO21_6` -> SH b4f096bc, PIC = _5's 81ff0551, PT = base/ZERO21.PT.
 Kuoyi's A6M5 3-view overlay (2026-12-10): fuselage length matches when cowl front and rudder end are aligned; no stretch.
+
+## ZERO21_7 (flight model)
+Kuoyi's 2nd ZERO21.PT (base/ZERO21.PT; his 1st is base/ZERO21_6.PT) + `zero21_fm.cjs`: A6M2 envelopes whose high-G
+blocks end below Vmax (HF 3 G 0.98 .. 7 G 0.78 of Vmax): ~6.6 G at 190 kt, 4.4 G at 220 kt, ~2.5 G at top speed (SL).
+Roll 90 deg/s with roll accel 360 (FA can't lower roll with speed), G onset 10, G drag 40, empty 4,100 / fuel 830 /
+max 6,900 lb, load cuts 20 %, load Cd 15 %, landing feel slow rule PLANE[31] 35. FA model: 3,275 ft/min at 121 kt,
+239 kt SL / 280 kt at 14,930 ft. `bash base/build.sh ZERO21_7` -> PT 42ba85bb (SH/PIC = _6).
