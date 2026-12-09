@@ -75,7 +75,7 @@ Type 21 radar; two down-turned starboard funnels; 8 twin 12.7 cm mounts; 25 mm m
 ```
 python3 shok_pic.py ../../../PIC/_TICON.PIC _SHOK.PIC [pic.png]
 python3 shok_build.py ../../../SH/WASP.SH SHOK.SH                 # region must end < 32700 (rel16)
-python3 ../ship_wake/wake.py SHOK.SH outdir 1                      # speed wake (standing rule), needs _WAKE.PIC
+python3 ../ship_wake/wake_curve.py SHOK.SH outdir 2                # curved wake (final, standing rule), needs _WAKE.PIC
 python3 shok_nt.py ../../../NT/ESSE.NT SHOK.NT                     # one primary ($8 hp0), rest $a, 15 hardpoints
 python3 shok_overlay.py SHOK.SH ../../../SH/WASP.SH drawing.png overlay.png
 ```
