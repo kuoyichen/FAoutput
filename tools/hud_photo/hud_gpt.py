@@ -64,7 +64,8 @@ _,ind=ndimage.distance_transform_edt(trans,return_indices=True);fill=a[ind[0],in
 if "posts" in cfg: p0,p1=cfg["posts"];K=261.0/(p1-p0);HCX=(p0+p1)/2
 else: K=cfg["K"];HCX=cfg["hud_x"]          # no HUD posts: explicit scale + HUD centre x
 HCY=cfg["hud_y"];AX,AY=1100,cfg["ay"];CW,CH=2201,cfg["ch"]
-M=np.float32([[K,0,AX-HCX*K],[0,K,AY-HCY*K]])
+KX=cfg.get("Kx",K)   # optional x scale (ZERO21 v3: Kuoyi's GPT image was ~11 % too wide, round gauges came out oval)
+M=np.float32([[KX,0,AX-HCX*KX],[0,K,AY-HCY*K]])
 can=cv2.warpAffine(fill,M,(CW,CH),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
 op=cv2.warpAffine((~trans).astype(np.float32),M,(CW,CH),flags=cv2.INTER_LINEAR,borderValue=0)>0.5
 mm=[cv2.warpAffine(m.astype(np.float32),M,(CW,CH),flags=cv2.INTER_LINEAR,borderValue=0)>0.5 for m in mirs]
