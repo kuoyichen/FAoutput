@@ -206,9 +206,9 @@ dialog input[type=text],dialog input[type=password]{width:250px}
 
   <fieldset id="ms">
     <legend>Music scheme: cut one long piece into every FA music track</legend>
-    <p class="note" style="margin:0 0 4px"><span data-lang="en">Drop one long piece of music (an MP3 of about 30 minutes). The page cuts it into pieces exactly as long as each factory music track, starting and ending where the music is quiet (never in the middle of a loud passage), uses as little of the same music twice as it can, and fades every piece in and out (a cut that has to fall on louder music gets a longer fade). 🎲 cuts it again in a different random way. Then save the set: to your computer (ZIP or a ready LIB) or to the repo as a new numbered folder Music_scheme/001, 002 …</span><span data-lang="zh">拖入一首長音樂（約 30 分鐘的 MP3）。網頁會把它切成和每首原廠音樂完全一樣長的片段，切點都選在音樂較小聲的地方（不會在高潮中間突然切斷），盡量不重複使用同一段，每段都會淡入淡出（切點不得不落在較大聲處時，淡入淡出會自動加長）。按 🎲 會重新隨機切一次。最後可以存到本機（ZIP 或直接打包好的 LIB），或存到 repo 的新編號資料夾 Music_scheme/001、002 …</span></p>
+    <p class="note" style="margin:0 0 4px"><span data-lang="en">Drop one long piece of music (an MP3 of about 30 minutes), or several MP3s at once: they are joined in file-name order and treated as one piece, and a piece never runs from one file into the next unless nothing else fits. The page cuts it into pieces exactly as long as each factory music track, starting and ending where the music is quiet (never in the middle of a loud passage), uses as little of the same music twice as it can, and fades every piece in and out (a cut that has to fall on louder music gets a longer fade). 🎲 cuts it again in a different random way. Then save the set: to your computer (ZIP or a ready LIB) or to the repo as a new numbered folder Music_scheme/001, 002 …</span><span data-lang="zh">拖入一首長音樂（約 30 分鐘的 MP3），或一次拖好幾首 MP3：會依檔名順序接成一整首來切，而且片段不會從一首跨到下一首（除非真的放不下）。網頁會把它切成和每首原廠音樂完全一樣長的片段，切點都選在音樂較小聲的地方（不會在高潮中間突然切斷），盡量不重複使用同一段，每段都會淡入淡出（切點不得不落在較大聲處時，淡入淡出會自動加長）。按 🎲 會重新隨機切一次。最後可以存到本機（ZIP 或直接打包好的 LIB），或存到 repo 的新編號資料夾 Music_scheme/001、002 …</span></p>
     <div class="bar">
-      <label class="btn" title="Open the long music file (MP3, WAV, OGG, M4A, FLAC)">📂 Long music…<input type="file" id="msIn" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" hidden></label>
+      <label class="btn" title="Open the long music: one file, or several at once (Ctrl/Shift-click) that are joined in file-name order">📂 Long music…<input type="file" id="msIn" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" hidden></label>
       <label class="chk" title="The 77 in-flight tracks AIR###.11K (FA_4B.LIB)"><input type="checkbox" id="msFlight" checked> Flight music (77)</label>
       <label class="chk" title="The 22 menu-screen tracks AIR##A, XFI*, FINAL6 (FA_4D.LIB)"><input type="checkbox" id="msMenu"> Menu music (22)</label>
       <span class="sep"></span>
@@ -1259,7 +1259,7 @@ $("ghGo").onclick = repCommit;
 // Every factory track keeps its exact byte count. Cuts start and end where the long piece is quiet; music already used
 // costs more, so the pieces spread over the whole source before anything repeats. Cosine fades in and out.
 const MS_RATE = 11025, MS_FR = 1102;           // analysis frame ~0.1 s
-let msSrc = null, msName = "", msQ = null, msTracks = null, msOut = null, msBusy = false;
+let msSrc = null, msSongs = [], msName = "", msQ = null, msTracks = null, msOut = null, msBusy = false;
 const msCv = $("msCv"), msBoxEl = $("msBox");
 const mmss = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 async function msLoadTracks() {
@@ -1269,19 +1269,37 @@ async function msLoadTracks() {
     .map(c => { const name = c[0].split("/").pop().toUpperCase(); return { name, n: +c[2], flight: /^AIR\d{3}\.11K$/.test(name) }; });
   return msTracks;
 }
-async function msOpen(file) {
-  if (!file || msBusy) return;
-  msBusy = true; msMsg(L("Decoding ", "解碼中 ") + file.name + L("… (a long MP3 takes a few seconds)", "…（長的 MP3 要幾秒）"));
+// one or more files: decoded in file-name order and joined end to end into one long piece (msSongs = where each starts)
+async function msOpen(files) {
+  files = [...(files || [])].filter(f => f && f.size);
+  if (!files.length || msBusy) return;
+  files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+  msBusy = true; msRefresh();
   try {
-    const buf = await file.arrayBuffer();
-    const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, MS_RATE);
-    let ab; try { ab = await oc.decodeAudioData(buf); } catch (e) { throw new Error(L("This browser cannot decode this file. Try MP3, WAV or OGG.", "瀏覽器無法解碼此檔。請改用 MP3、WAV 或 OGG。")); }
-    const d = new Float32Array(ab.length), ch = ab.numberOfChannels;
-    for (let c = 0; c < ch; c++) { const x = ab.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += x[i] / ch; }
-    msSrc = d; msName = file.name; msAnalyse();
+    const parts = [], songs = []; let n = 0;
+    for (let k = 0; k < files.length; k++) {
+      const file = files[k];
+      msMsg(L(`Decoding ${k + 1}/${files.length} ${file.name}…`, `解碼中 ${k + 1}/${files.length} ${file.name}…`));
+      const buf = await file.arrayBuffer();
+      const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, MS_RATE);
+      let ab; try { ab = await oc.decodeAudioData(buf); } catch (e) { throw new Error(file.name + ": " + L("this browser cannot decode this file. Try MP3, WAV or OGG.", "瀏覽器無法解碼此檔。請改用 MP3、WAV 或 OGG。")); }
+      const d = new Float32Array(ab.length), ch = ab.numberOfChannels;
+      for (let c = 0; c < ch; c++) { const x = ab.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += x[i] / ch; }
+      parts.push(d); songs.push({ name: file.name, a: n, n: d.length }); n += d.length;
+    }
+    msSrc = parts.length === 1 ? parts[0] : cat(...parts); msSongs = songs;
+    msName = songs.length === 1 ? songs[0].name : L(`${songs.length} files (${songs[0].name} …)`, `${songs.length} 個檔案（${songs[0].name} …）`);
+    msAnalyse();
     await msLoadTracks(); msCut();
   } catch (e) { msMsg(e.message, true); }
   msBusy = false; msRefresh();
+}
+const msSongAt = a => { let k = 0; while (k + 1 < msSongs.length && msSongs[k + 1].a <= a) k++; return msSongs[k]; };
+// "song.mp3 1:23.4 - 2:00.0" (time inside that song), or several songs when a piece runs across a join
+function msFrom(r) {
+  const s0 = msSongAt(r.a), s1 = msSongAt(r.a + r.n - 1), t = x => mmss((x - s0.a) / MS_RATE);
+  if (msSongs.length === 1) return `${mmss(r.a / MS_RATE)} - ${mmss((r.a + r.n) / MS_RATE)}`;
+  return s0 === s1 ? `${s0.name} ${t(r.a)} - ${t(r.a + r.n)}` : `${s0.name} ${t(r.a)} → ${s1.name} ${mmss((r.a + r.n - s1.a) / MS_RATE)}`;
 }
 function msAnalyse() {   // q[f] = smoothed loudness per frame, 1 = loud passages (95th percentile)
   const F = Math.floor(msSrc.length / MS_FR), rms = new Float32Array(F);
@@ -1302,6 +1320,9 @@ function msCut() {
   const gain = peak > 1e-6 ? 0.97 / peak : 1;
   // longest first (hardest to place), random order among similar lengths
   const order = want.map(t => ({ t, k: t.n * (0.85 + Math.random() * 0.3) })).sort((a, b) => b.k - a.k).map(o => o.t);
+  // song joins: a piece should not run from one song into the next (big penalty, used only when nothing else fits)
+  const C = new Int32Array(F + 3); for (const sg of msSongs.slice(1)) { const bf = Math.ceil(sg.a / MS_FR); if (bf <= F + 1) C[bf + 1]++; }
+  for (let f = 1; f < C.length; f++) C[f] += C[f - 1];   // C[f] = joins with frame < f; a piece s..e crosses a join at frame s+1 .. e+1
   const res = [];
   for (const t of order) {
     U[0] = 0; for (let f = 0; f < F; f++) U[f + 1] = U[f] + use[f];
@@ -1309,7 +1330,7 @@ function msCut() {
     let best = -1, bc = Infinity;
     for (let s = 0; s <= maxS; s++) {
       const e = Math.min(F - 1, s + L_), ov = (U[e] - U[s]) / Math.max(1, e - s);
-      const c = 2 * (msQ[s] + msQ[e]) + 2 * ov + Math.random() * 0.3;   // quiet cuts matter most, then avoiding repeats
+      const c = 2 * (msQ[s] + msQ[e]) + 2 * ov + 30 * (C[e + 2] - C[s + 1]) + Math.random() * 0.3;   // quiet cuts matter most, then avoiding repeats
       if (c < bc) { bc = c; best = s; }
     }
     const e = Math.min(F, best + L_); for (let f = best; f < e; f++) use[f]++;
@@ -1349,6 +1370,7 @@ function msDraw() {
     const h = Math.min(1.2, m) / 1.2 * (H - 14); g.moveTo(x + .5, H - 1); g.lineTo(x + .5, H - 1 - h);
   }
   g.stroke();
+  g.fillStyle = "rgba(255,255,255,.75)"; for (const sg of msSongs.slice(1)) g.fillRect(Math.round(sg.a / MS_FR / per), 0, 1, H);
   if (msOut) { g.fillStyle = "#ffd54a"; for (const r of msOut.res) { g.fillRect(Math.round(r.a / MS_FR / per), 0, 1, 8); g.fillRect(Math.round((r.a + r.n) / MS_FR / per), H - 8, 1, 8); } }
   g.font = "10px ui-monospace,Consolas,monospace"; g.fillStyle = "#8b96a5";
   const T = msSrc.length / MS_RATE; for (let m = 0; m <= T / 60; m += T > 1200 ? 5 : 1) { const x = m * 60 / T * W; g.fillRect(x, H - 4, 1, 4); g.fillText(m + "m", x + 2, H - 4); }
@@ -1356,7 +1378,7 @@ function msDraw() {
 function msRefresh() {
   msBoxEl.classList.toggle("has", !!msSrc);
   $("msDrop").style.display = msSrc ? "none" : "";
-  $("msDrop").firstElementChild.textContent = L("Drop the long music here (or use 📂 Long music…).", "把長音樂拖到這裡（或按 📂 長音樂…）。");
+  $("msDrop").firstElementChild.textContent = L("Drop the long music here: one file, or several MP3s at once (joined in file-name order).", "把長音樂拖到這裡：一個檔，或一次拖好幾首 MP3（依檔名順序接成一整首）。");
   $("msGo").disabled = !msSrc || msBusy;
   $("msZip").disabled = $("msLibBtn").disabled = $("msRepo").disabled = !msOut || msBusy;
   let info = "";
@@ -1365,14 +1387,14 @@ function msRefresh() {
     info = `<span>${esc(msName)} · <b>${mmss(T)}</b></span>`;
     if (msOut) info += `<span>${L("Pieces", "片段")} <b>${msOut.res.length}</b> · ${L("total", "總長")} <b>${mmss(msOut.total)}</b></span>
       <span>${L("Used of the long music", "長音樂用到")} <b>${(msOut.once / T * 100).toFixed(0)}%</b> · ${L("used twice or more", "重複使用")} <b>${mmss(msOut.rep)}</b>${msOut.total > T ? ` <span class="dim">(${L("more track time than music: some repeats cannot be avoided", "曲目總長比音樂長，難免有些重複")})</span>` : ""}</span>
-      <span class="dim">${L("Blue = loudness; green / orange / red = used once / twice / more; yellow ticks = cuts", "藍 = 音量；綠／橘／紅 = 用了一次／兩次／更多；黃色刻度 = 切點")}</span>`;
+      <span class="dim">${L("Blue = loudness; green / orange / red = used once / twice / more; yellow ticks = cuts; white lines = joins between files", "藍 = 音量；綠／橘／紅 = 用了一次／兩次／更多；黃色刻度 = 切點；白線 = 檔案之間的接點")}</span>`;
   }
   $("msInfo").innerHTML = info;
   const li = $("msList");
   if (msOut) {
     li.style.display = "block";
     li.innerHTML = `<table><tr><th></th><th>${L("Track", "曲目")}</th><th>${L("Length", "長度")}</th><th>${L("From the long music", "取自長音樂")}</th><th>${L("Loudness at the cuts (start / end)", "切點音量（頭／尾）")}</th></tr>` +
-      msOut.res.map((r, i) => `<tr><td><span class="pv" data-msi="${i}" title="${esc(L("Play this piece", "播放這一段"))}">▶</span></td><td>${esc(r.name)}${r.flight ? "" : ` <span class="dim">${L("menu", "選單")}</span>`}</td><td>${(r.n / MS_RATE).toFixed(2)} s</td><td>${mmss(r.a / MS_RATE)} – ${mmss((r.a + r.n) / MS_RATE)}</td><td>${Math.round(r.qa * 100)}% / ${Math.round(r.qb * 100)}%</td></tr>`).join("") + "</table>";
+      msOut.res.map((r, i) => `<tr><td><span class="pv" data-msi="${i}" title="${esc(L("Play this piece", "播放這一段"))}">▶</span></td><td>${esc(r.name)}${r.flight ? "" : ` <span class="dim">${L("menu", "選單")}</span>`}</td><td>${(r.n / MS_RATE).toFixed(2)} s</td><td>${esc(msFrom(r))}</td><td>${Math.round(r.qa * 100)}% / ${Math.round(r.qb * 100)}%</td></tr>`).join("") + "</table>";
   } else li.style.display = "none";
   msDraw();
 }
@@ -1391,7 +1413,8 @@ function msSchemeTxt(folder) {
   return [`FA music scheme${folder ? " " + folder : ""}`, `Source: ${msName} (${mmss(T)})`, `Made: ${new Date().toISOString()} with tools/snd_editor.html (Music scheme)`,
     `Fade in ${(msOut.fin / MS_RATE).toFixed(1)} s, fade out ${(msOut.fout / MS_RATE).toFixed(1)} s, gain ${(20 * Math.log10(msOut.gain)).toFixed(1)} dB`,
     `Pieces ${msOut.res.length}, total ${mmss(msOut.total)}, source used ${(msOut.once / T * 100).toFixed(0)}%, reused ${mmss(msOut.rep)}`, "",
-    "File          Length   From source", ...msOut.res.map(r => `${r.name.padEnd(13)} ${(r.n / MS_RATE).toFixed(2).padStart(6)} s  ${mmss(r.a / MS_RATE)} - ${mmss((r.a + r.n) / MS_RATE)}`), ""].join("\r\n");
+    ...(msSongs.length > 1 ? ["Source files, in order:", ...msSongs.map((sg, k) => `  ${String(k + 1).padStart(2)}. ${sg.name} (${mmss(sg.n / MS_RATE)})`), ""] : []),
+    "File          Length   From source", ...msOut.res.map(r => `${r.name.padEnd(13)} ${(r.n / MS_RATE).toFixed(2).padStart(6)} s  ${msFrom(r)}`), ""].join("\r\n");
 }
 const msFiles = folder => [...msOut.res.map(r => ({ name: r.name, data: r.data })), { name: "SCHEME.TXT", data: new TextEncoder().encode(msSchemeTxt(folder)) }];
 const msBase = () => (msName.replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9_\-]+/g, "_").slice(0, 40) || "scheme");
@@ -1442,10 +1465,10 @@ async function msCommit() {
   } catch (e) { $("ghRes").textContent = L("Failed: ", "失敗：") + e.message; }
   $("ghGo").disabled = false;
 }
-$("msIn").onchange = e => { msOpen(e.target.files[0]); e.target.value = ""; };
+$("msIn").onchange = e => { msOpen(e.target.files); e.target.value = ""; };
 msBoxEl.addEventListener("dragover", e => { e.preventDefault(); e.stopPropagation(); msBoxEl.classList.add("drag"); });
 msBoxEl.addEventListener("dragleave", () => msBoxEl.classList.remove("drag"));
-msBoxEl.addEventListener("drop", e => { e.preventDefault(); e.stopPropagation(); msBoxEl.classList.remove("drag"); const f = e.dataTransfer.files[0]; if (f) msOpen(f); });
+msBoxEl.addEventListener("drop", e => { e.preventDefault(); e.stopPropagation(); msBoxEl.classList.remove("drag"); msOpen(e.dataTransfer.files); });
 $("msGo").onclick = () => { msCut(); msRefresh(); };
 $("msFlight").onchange = $("msMenu").onchange = $("msFin").onchange = $("msFout").onchange = $("msNorm").onchange = () => { if (msSrc) { msCut(); msRefresh(); } };
 $("msLib").oninput = () => { const el = $("msLib"), p = el.selectionStart, v = el.value.toUpperCase(); if (v !== el.value) { el.value = v; el.setSelectionRange(p, p); } };
@@ -1504,7 +1527,7 @@ FAI18N.register({
   "Music scheme: cut one long piece into every FA music track": "音樂方案：把一首長音樂切成 FA 的每一首音樂",
   "📂 Long music…": "📂 長音樂…", "Flight music (77)": "飛行音樂（77）", "Menu music (22)": "選單音樂（22）", "Fade in": "淡入", "Fade out": "淡出",
   "Normalize": "正規化", "🎲 Cut": "🎲 切段", "⬇ ZIP": "⬇ ZIP", "⬇ LIB": "⬇ LIB", "☁ Save to repo Music_scheme/": "☁ 存到 repo Music_scheme/",
-  "Open the long music file (MP3, WAV, OGG, M4A, FLAC)": "開啟長音樂檔（MP3、WAV、OGG、M4A、FLAC）",
+  "Open the long music: one file, or several at once (Ctrl/Shift-click) that are joined in file-name order": "開啟長音樂：一個檔，或一次選好幾個（Ctrl／Shift 點選），會依檔名順序接成一整首",
   "The 77 in-flight tracks AIR###.11K (FA_4B.LIB)": "77 首飛行中音樂 AIR###.11K（FA_4B.LIB）",
   "The 22 menu-screen tracks AIR##A, XFI*, FINAL6 (FA_4D.LIB)": "22 首選單畫面音樂 AIR##A、XFI*、FINAL6（FA_4D.LIB）",
   "Fade-in length, seconds": "淡入長度（秒）", "Fade-out length, seconds": "淡出長度（秒）",
