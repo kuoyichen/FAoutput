@@ -1,5 +1,6 @@
 """Bigger effect table (smoke puffs, missile trails, explosions): 100 -> N slots (default 300).
-usage: python3 fa_fx_table.py FA.EXE FA_FX1.EXE [N]
+usage: python3 fa_fx_table.py FA.EXE FA_FX2.EXE [N [M]]
+FA_FX1 = N 300. FA_FX2 (Kuoyi 2026-12-09: smoke now steady but short; raise slots AND the 352 draw limit) = N 1000, M 1500.
 FA keeps every effect in one table at 0x53DAE8 (100 records x 0x66 bytes, end 0x5402C0; free = word +4 == 0xFFFF).
 When it is full the spawner (0x443C60) recycles the oldest record, so ship funnel smoke (Kuoyi 2026-12-09, ESSEX_5)
 vanished in combat. The table moves to a new zeroed section .fx; all 25 references are patched:
@@ -11,6 +12,7 @@ has its own bounds check, so a very busy sky drops far items instead of crashing
 import sys, zlib, struct
 src, dst = sys.argv[1], sys.argv[2]
 N = int(sys.argv[3]) if len(sys.argv) > 3 else 300
+M = int(sys.argv[4]) if len(sys.argv) > 4 else 0      # draw list entries (0 = keep FA's 350)
 assert src.lower() != dst.lower() and 100 < N < 0x7FFF and (N * 0x66) % 4 == 0
 d = bytearray(open(src, 'rb').read()); crc0 = zlib.crc32(d)
 off = lambda va: va - 0x401000 + 0x400
@@ -28,8 +30,13 @@ assert hdr_end <= first_raw and d[sh + 40*nsec: hdr_end] == bytes(40), 'no room 
 salign = struct.unpack_from('<I', d, pe + 24 + 32)[0]
 VA = struct.unpack_from('<I', d, pe + 24 + 56)[0]          # SizeOfImage = first free RVA
 assert VA % salign == 0
-SIZE = (N * REC + salign - 1) // salign * salign
+# draw list (0x4D057C): pointer array 0x51868C..0x518C04 (350 x 4) + entry buffer 0x518C04..0x51CD74 (0x30 bytes each).
+# Only the reset at 0x4CDCC2.. and the add function use the fixed addresses; sort/draw walk [0x518680]..[0x518684].
+DREC = 0x30
+TBL = N * REC; TBL += (-TBL) % 16
+SIZE = (TBL + (M * 4 + M * DREC if M else 0) + salign - 1) // salign * salign
 NEW = 0x400000 + VA
+PTRS = NEW + TBL; DATA = PTRS + 4 * M
 struct.pack_into('<8sIIIIIIHHI', d, sh + 40*nsec, b'.fx', SIZE, VA, 0, 0, 0, 0, 0, 0, 0xC0000080)
 struct.pack_into('<H', d, pe + 6, nsec + 1)
 struct.pack_into('<I', d, pe + 24 + 56, VA + SIZE)
@@ -46,6 +53,11 @@ for va in BASE: imm(va, OLD, NEW, 7)
 for va in POS: imm(va, OLD + 6, NEW + 6, 7)
 for va in END: imm(va, OLDEND, NEW + N * REC, 6)
 imm(0x442C08, (OLDEND - OLD) // 4, N * REC // 4, 5)
+if M:
+    for va in (0x4CDCCC, 0x4CDCD6, 0x4CDCE0): imm(va, 0x51868C, PTRS, 10)
+    imm(0x4CDCC2, 0x518C04, DATA, 10)
+    imm(0x4D06A7, 0x518C04, PTRS + 4 * M, 10)          # cmp [next ptr], end of pointer array
+    imm(0x4D06BE, 0x51CD74, DATA + DREC * (M - 1), 6)  # cmp edi, last entry start (jbe)
 # every remaining dword in the old table range must be a known byte coincidence (checked by disassembly:
 # cmp imm 0x5400, call rel32 / push sequences), not a reference
 COINCIDENCE = {0x409378, 0x40956B, 0x44E4C7, 0x465A77, 0x465F3E, 0x487F47, 0x489117}
@@ -74,4 +86,4 @@ for i in range(32):
     if (m >> i) & 1: d[pos+i//8] ^= 1 << (i % 8)
 assert zlib.crc32(d) == crc0
 open(dst, 'wb').write(d)
-print(f'{dst}: effect table {N} slots at {NEW:#x} (.fx {SIZE:#x}), crc {crc0:#010x} kept')
+print(f'{dst}: effect table {N} slots at {NEW:#x}' + (f', draw list {M} at {PTRS:#x}/{DATA:#x}' if M else '') + f' (.fx {SIZE:#x}), crc {crc0:#010x} kept')
