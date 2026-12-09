@@ -65,3 +65,18 @@ FA's cockpit/rear views (camera modes 0/1/2) put the eye at the viewed object's 
 (inside the hull). The *_nt.py scripts now set it just above the top of each island so the forward and rear views
 are clear: ELIZ (268,508,552) on the S1850M, KUZN (270,604,-268) on the main tower mast, KAGA (170,460,-12)
 on the main mast, INVN (104,488,236) on the foremast. Files ELIZ_2/KUZN_2/KAGA_2.NT, INVN_5.NT.
+
+## IJN Shokaku 1942 (SHOK.SH / _SHOK.PIC / SHOK.NT, 2026-12-09)
+WWII Japanese carrier built the Essex way (WASP container, wood deck, arresting wires, ESSE.NT carrier flags). Measured from
+Kuoyi's shipbucket side + plan drawing (1100x500, bow right): 257.5 m = 1032 px, K = 0.624 vu/px, uniform scale. Flight deck
+z 35 f -312..292 with longitudinal planks, three white lines, 9 wires, 3 centreline lifts, stern red/white round-down, steel
+bow plate, 'シ' mark; forecastle z 24 and quarterdeck z 15 open under the deck; starboard island outboard of the deck edge with
+Type 21 radar; two down-turned starboard funnels; 8 twin 12.7 cm mounts; 25 mm mounts. Hull grey 0x97, red below waterline.
+```
+python3 shok_pic.py ../../../PIC/_TICON.PIC _SHOK.PIC [pic.png]
+python3 shok_build.py ../../../SH/WASP.SH SHOK.SH                 # region must end < 32700 (rel16)
+python3 ../ship_wake/wake.py SHOK.SH outdir 1                      # speed wake (standing rule), needs _WAKE.PIC
+python3 shok_nt.py ../../../NT/ESSE.NT SHOK.NT                     # one primary ($8 hp0), rest $a, 15 hardpoints
+python3 shok_overlay.py SHOK.SH ../../../SH/WASP.SH drawing.png overlay.png
+```
+SHOK_A.SH = copy of ESSE_A.SH. SH/SHOK.SH in the repo is the wake version.
