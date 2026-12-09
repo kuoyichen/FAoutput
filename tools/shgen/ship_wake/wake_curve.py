@@ -303,12 +303,17 @@ def update_src(rel, y0):
     """
 
 
-def stub_src(rel, cfn_va):
-    """F0 呼叫的 x86：wake_trail(vb, slots) → 入口 m（-1 = 不畫）→ EVAR"""
+def stub_src(rel, cfn_va, smk_va=None):
+    """F0 呼叫的 x86：[ship_smoke(smk)]；wake_trail(vb, slots) → 入口 m（-1 = 不畫）→ EVAR"""
+    sm = '' if smk_va is None else f"""
+        lea eax, [ebx + {rel('SMK')}]
+        push eax
+        call {smk_va}
+        add esp, 4"""
     return f"""
         call here
     here:
-        pop ebx
+        pop ebx{sm}
         lea eax, [ebx + {rel('SLOTS')}]
         push eax
         lea eax, [ebx + {rel('VB')}]
@@ -326,8 +331,8 @@ def stub_src(rel, cfn_va):
     """
 
 
-def compile_trail(D):
-    """wake_trail.c → (函式在 bin 裡的偏移, 機器碼)。不能有重定位或外部呼叫。"""
+def compile_trail(D, want=('wake_trail',)):
+    """wake_trail.c → (各函式在 bin 裡的偏移..., 機器碼)。不能有重定位或外部呼叫。"""
     import subprocess, tempfile
     with tempfile.TemporaryDirectory() as td:
         o = os.path.join(td, 'w.o'); b = os.path.join(td, 'w.bin')
@@ -337,10 +342,10 @@ def compile_trail(D):
         rel = subprocess.run(['objdump', '-r', o], capture_output=True, text=True).stdout
         assert 'R_386' not in rel, rel
         sym = subprocess.run(['nm', o], capture_output=True, text=True).stdout
-        off = int(next(l.split()[0] for l in sym.splitlines() if l.endswith(' wake_trail')), 16)
+        offs = [int(next(l.split()[0] for l in sym.splitlines() if l.endswith(' ' + w)), 16) for w in want]
         subprocess.run(['objcopy', '-O', 'binary', '-j', '.text', o, b], check=True)
         data = open(b, 'rb').read()
-    return off, data
+    return (*offs, data)
 
 
 def ship_geometry(c):
@@ -383,7 +388,23 @@ def find_hooks(c, sig):
     return H
 
 
-def build(src, U):
+# 煙囪冒煙（Kuoyi 2026-12-09）：smoke = dict(fx, fu, ff)（煙囪口，SH 單位：x 右、上、前），其餘用 SMOKE_DEF
+# FA 世界單位 ≈ 0.1 m（Essex 266 m = 2572 單位；SH 單位 × 2^(shift-8) = 世界單位）。半徑/上升速度都是世界單位。
+# SINT 0.31 秒一個、活 5 秒（每艘約 16 格效果表）；上升 44/秒 = FA 預設；30 節 ≈ 150/秒 → 煙約 16° 平。
+SMOKE_DEF = dict(SINT=80, SLIFE=5 * 256, SR0=30, SR1=90, STYPE=8, SRISE=44, SFREE=40, SEYE_W=60000, NSS=8)
+
+
+def parse_smoke(s):
+    """'x,up,fwd[,KEY=val...]'（煙囪口 SH 單位）→ dict"""
+    parts = s.split(',')
+    sm = dict(zip(('fx', 'fu', 'ff'), map(float, parts[:3])))
+    sm.update({kv.split('=')[0]: int(kv.split('=')[1]) for kv in parts[3:]})
+    return sm
+
+
+def build(src, U, smoke=None):
+    if smoke is None and os.environ.get('WAKE_SMOKE'):   # 測試工具（trail_test 等）用：WAKE_SMOKE=x,up,fwd
+        smoke = parse_smoke(os.environ['WAKE_SMOKE'])
     d = open(src, 'rb').read()
     pe, opt, secs = pe_sections(d)
     names = [s['name'] for s in secs]
@@ -429,14 +450,23 @@ def build(src, U):
     shift = struct.unpack_from('<H', c, 6)[0]
     unit_ft = 2.0 ** (shift - 8)
     DT = round(LMAX * unit_ft / (KT_MAX * 1.68781) / NSEG * 256)       # 30 節走完 LMAX 的時間 / NSEG（1/256 秒）
-    cfn, cbin = compile_trail(dict(NSEG=NSEG, Y0=y0, DT=DT, HW0=HW0, AI0=AI0, SEGREF=SEG, SHIFT=shift,
-                                   NSLOT=NSLOT, NSAMP=NSAMP, VMIN=VMIN256))
-    fake = {'NONE': 0x100, 'ETBL': 0x100, 'EVAR': 0x100, 'SLOTS': 0x100, 'VB': 0x100}
-    ulen = len(asm(stub_src(lambda k: fake[k], 0x2000), VA(p))) + 8
+    CD = dict(NSEG=NSEG, Y0=y0, DT=DT, HW0=HW0, AI0=AI0, SEGREF=SEG, SHIFT=shift, NSLOT=NSLOT, NSAMP=NSAMP, VMIN=VMIN256)
+    if smoke:
+        S = dict(SMOKE_DEF, **{k: v for k, v in smoke.items() if k.isupper()})
+        k256 = unit_ft * 256
+        CD.update(SMOKE=1, SFX=round(smoke['fx'] * k256), SFU=round(smoke['fu'] * k256), SFF=round(smoke['ff'] * k256),
+                  SEYE=min(32000, round(S['SEYE_W'] / unit_ft)), **{k: v for k, v in S.items() if k != 'SEYE_W'})
+        cfn, sfn, cbin = compile_trail(CD, ('wake_trail', 'ship_smoke'))
+        SMKLEN = 8 * S['NSS']
+    else:
+        cfn, cbin = compile_trail(CD); sfn = None; SMKLEN = 0
+    fake = {'NONE': 0x100, 'ETBL': 0x100, 'EVAR': 0x100, 'SLOTS': 0x100, 'VB': 0x100, 'SMK': 0x100}
+    ulen = len(asm(stub_src(lambda k: fake[k], 0x2000, None if sfn is None else 0x2000), VA(p))) + 8
     UPD = p
     CFN = UPD + ulen
     SLOTS = CFN + len(cbin); SLOTS += (-SLOTS) % 4
-    SLEN = NSLOT * (8 + 16 * NSAMP)
+    SLEN = NSLOT * (8 + 16 * NSAMP) + SMKLEN
+    SMK = SLOTS + NSLOT * (8 + 16 * NSAMP)
     EVAR = SLOTS + SLEN
     ETBL = EVAR + 4
     WAKE = ETBL + 2 * NSEG
@@ -478,8 +508,9 @@ def build(src, U):
         assert -32768 <= WAKE - (at + 4) < 32768 and -32768 <= t - (at + WLEN) < 32768
         wb += b
     here = UPD + 5
-    vals = {'NONE': NONE - here, 'ETBL': ETBL - here, 'EVAR': EVAR - here, 'SLOTS': SLOTS - here, 'VB': V82 + 6 - here}
-    upd = asm(stub_src(lambda k: vals[k], VA(CFN + cfn)), VA(UPD))
+    vals = {'NONE': NONE - here, 'ETBL': ETBL - here, 'EVAR': EVAR - here, 'SLOTS': SLOTS - here, 'VB': V82 + 6 - here,
+            'SMK': SMK - here}
+    upd = asm(stub_src(lambda k: vals[k], VA(CFN + cfn), None if sfn is None else VA(CFN + sfn)), VA(UPD))
     assert len(upd) <= ulen
     upd += b'\x90' * (CFN - UPD - len(upd))
     upd += cbin + bytes(SLOTS - CFN - len(cbin)) + bytes(SLEN)
@@ -562,7 +593,7 @@ def build(src, U):
         new = bytes(c[:sig]) + bytes(ins) + SIG
         new += bytes(thunk - len(new)) + b'\xff\x25' + struct.pack('<I', idata_va + iat_off)
         out = build_pe(d, new, idfn, [VA(r) for r in relocs] + [VA(thunk + 2)], dosx=d[secs[2]['ro']:secs[2]['ro'] + secs[2]['vs']])
-    info = dict(DT=DT, SLOTS=SLOTS, CFN=CFN, shift=shift, UPD=UPD, EVAR=EVAR, ETBL=ETBL, WAKE=WAKE, V82=V82, TAILV=TAILV, F0=F0, ENTRY=ENTRY, NONE=NONE,
+    info = dict(DT=DT, SLOTS=SLOTS, CFN=CFN, SMK=SMK, SFN=None if sfn is None else CFN + sfn, smoke=CD if smoke else None, shift=shift, UPD=UPD, EVAR=EVAR, ETBL=ETBL, WAKE=WAKE, V82=V82, TAILV=TAILV, F0=F0, ENTRY=ENTRY, NONE=NONE,
                 FULL=FULL, TAIL=TAIL, WR=WR, R=R, size=len(out), y0=y0, zw=zw, SEG=SEG, HW0=HW0, tex=tex,
                 thunk_va=thunk_va, wasp=wasp, geom=G,
                 ext=(struct.unpack_from('<hhh', d, code['ro'] + 8), struct.unpack_from('<hhh', c, 8)))
@@ -570,11 +601,15 @@ def build(src, U):
 
 
 if __name__ == '__main__':
-    src, outdir = sys.argv[1], sys.argv[2]
-    ver = sys.argv[3] if len(sys.argv) > 3 else '1'
+    args = [a for a in sys.argv[1:] if not a.startswith('--smoke=')]
+    sm = [a for a in sys.argv[1:] if a.startswith('--smoke=')]
+    src, outdir = args[0], args[1]
+    ver = args[2] if len(args) > 2 else '1'
     ship = os.path.basename(src).split('.')[0].upper()
+    smoke = None
+    if sm: smoke = parse_smoke(sm[0][8:])          # --smoke=x,up,fwd[,KEY=val...]（煙囪口 SH 單位）
     A, U = make_atlas()
-    out, info = build(src, U)
+    out, info = build(src, U, smoke)
     assert len(out) < 65536, len(out)
     os.makedirs(outdir, exist_ok=True)
     picb = write_pic(os.path.join(HERE, '..', '..', '..', 'PIC', '_ARLE.PIC'), A)
