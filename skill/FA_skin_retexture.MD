@@ -5,7 +5,7 @@ Kuoyi's standard for every new or reworked aircraft (2026-12-10, after ZERO21_3)
 2. When Kuoyi says **"貼圖重製"** (redo the texture), redo the whole skin like ZERO21_3 from the reference image he gives
    (usually a 3-view with markings):
    - every skin face gets a **planar UV**: top / bottom / side / front blocks at ~2 texels per SH unit, appended under the
-     stock PIC (the PIC grows taller; stock PICs reach 1297 rows, ZERO21 uses 1043)
+     stock PIC (the PIC grows taller, but an SH texture PIC must stay <= 1024 rows: FA.EXE has a 1024-entry row-pointer table (0x55C070); 1043 rows overflowed it into the import table and crashed FA when the gear came down (ZERO21_3/_4). ZERO21_5 = 953 rows)
    - the blocks are painted from **world position**: base colour, coloured areas (cowling...), national markings as true
      circles, bands; no tail text unless asked
    - add **some** skin seam lines from the reference (not all): spar, control-surface outlines + trim tabs, flap hinge,
