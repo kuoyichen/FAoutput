@@ -17,6 +17,30 @@ a{color:inherit}
 #bar .dl{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);background:#161c22cc;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
 #bar .dl:hover{background:var(--accent);color:#0e1216}
 #bar .dl small{font-weight:500;font-size:11px;opacity:.8}
+#bar .dl.rev{border-color:var(--cyan);color:var(--cyan);cursor:pointer;font-family:inherit}
+#bar .dl.rev:hover{background:var(--cyan);color:#0e1216}
+@media (max-width:520px){ #bar{gap:8px;padding:12px 10px} #bar .dl{padding:6px 8px;font-size:13px} #bar .dl small{display:none} }
+/* FA.EXE revision history window */
+#revWin{position:fixed;inset:0;z-index:40;display:none;align-items:flex-start;justify-content:center;background:#000a;padding:64px 12px 12px}
+#revWin.on{display:flex}
+#revBox{width:min(760px,100%);max-height:calc(100vh - 80px);overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+#revBox .top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#revBox .top b{font-size:18px}
+#revBox .x{margin-left:auto;background:none;border:0;color:var(--muted);font-size:26px;line-height:1;cursor:pointer}
+#revLatest{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--accent);border-radius:10px;margin-bottom:12px}
+#revLatest a{display:inline-flex;gap:6px;align-items:center;padding:7px 14px;border-radius:9px;background:var(--accent);color:#0e1216;font-weight:800;text-decoration:none}
+#revLatest span{color:var(--muted);font-size:13px}
+#revBox .note{color:var(--muted);font-size:13px;margin:0 0 10px}
+.rv{display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:9px 4px;border-top:1px solid var(--line)}
+.rv time{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.rv .d{font-size:14px}
+.rv .d i{font-style:normal;font-size:11px;border:1px solid #ff9f43;color:#ff9f43;border-radius:20px;padding:0 7px;margin-right:6px}
+.rv .d em{font-style:normal;font-size:11px;border:1px solid var(--accent);color:var(--accent);border-radius:20px;padding:0 7px;margin-right:6px}
+.rv .d small{color:var(--muted);margin-left:6px;font-size:11px}
+.rv .l{display:flex;gap:8px;white-space:nowrap;font-size:13px}
+.rv .l a{color:var(--cyan);text-decoration:none}
+.rv .l a:hover{text-decoration:underline}
+@media (max-width:600px){ .rv{grid-template-columns:1fr} }
 #bar .fa-lang{margin-left:auto;background:#161c22cc;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;cursor:pointer}
 #bar .fa-lang + #burger{margin-left:0}
 #burger{margin-left:auto;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:#161c22cc;cursor:pointer;display:grid;place-items:center;padding:0}
@@ -80,8 +104,15 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
 <div id="bar">
   <a class="logo" href="./">FA<b>shion</b></a>
   <a class="dl" id="dlPack" href="https://github.com/kuoyichen/FAoutput/releases/latest" title="Newest JKP LIBs + FA.EXE + FAex.exe + FAex_Config.txt in one ZIP"><span>⬇</span><span>Download</span><small id="dlVer"></small></a>
+  <button class="dl rev" id="revBtn" type="button" title="FA.EXE revision history and downloads"><span>☰</span><span>FA.exe Rev</span></button>
   <button id="burger" aria-label="Open menu" aria-expanded="false"><span></span></button>
 </div>
+<div id="revWin" role="dialog" aria-modal="true" aria-labelledby="revTitle"><div id="revBox">
+  <div class="top"><b id="revTitle">FA.EXE revision history</b><button class="x" id="revClose" aria-label="Close">×</button></div>
+  <div id="revLatest"><a id="revLatestA" href="#"><span>⬇</span><span>FA.EXE Latest Download</span></a><span id="revLatestInfo"></span></div>
+  <p class="note">Newest on top. Every build includes all the changes below it. Unzip FA.EXE into your FA folder (keep a copy of your old one).</p>
+  <div id="revList"></div>
+</div></div>
 <div id="scrim"></div>
 <nav id="menu" aria-label="Site menu">
   <div class="top"><b>FA<span style="color:var(--accent)">shion</span></b><button id="close" aria-label="Close menu">×</button></div>
@@ -420,9 +451,40 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
       .catch(() => {}));
 })();
 </script>
+<script src="tools/fa_exe_rev.js"></script>
+<script>
+"use strict";
+// FA.exe Rev button: revision history window built from tools/fa_exe_rev.js (newest first, test builds tagged).
+(function () {
+  const R = window.FA_EXE_REV, w = document.getElementById("revWin"), list = document.getElementById("revList");
+  if (!R) { document.getElementById("revBtn").style.display = "none"; return; }
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function render() {
+    const L = FAI18N.L, latest = R.revs.find(r => r.id === R.LATEST) || R.revs[0];
+    const la = document.getElementById("revLatestA"); la.href = R.BASE + latest.zip; la.setAttribute("download", latest.zip);
+    document.getElementById("revLatestInfo").textContent = latest.zip + " · " + latest.date + " · md5 " + latest.md5;
+    list.innerHTML = R.revs.map(r => '<div class="rv"><time>' + esc(r.date) + '</time><div class="d">' +
+      (r.id === latest.id ? "<em>" + L("Latest", "最新") + "</em>" : "") + (r.test ? "<i>" + L("Test build", "測試版") + "</i>" : "") +
+      esc(L(r.en, r.zh)) + "<small>" + esc(r.id) + " · md5 " + esc(r.md5) + "</small></div><div class=\"l\">" +
+      (r.page ? '<a href="' + esc(r.page) + '">' + L("Release #", "發布 #") + r.rel + "</a>" : "") +
+      (r.pr ? '<a href="https://github.com/kuoyichen/FAoutput/pull/' + r.pr + '" target="_blank" rel="noopener">PR #' + r.pr + "</a>" : "") +
+      '<a href="' + R.BASE + esc(r.zip) + '" download>⬇ ZIP</a></div></div>').join("");
+  }
+  const open = o => { w.classList.toggle("on", o); if (o) render(); };
+  document.getElementById("revBtn").onclick = () => open(true);
+  document.getElementById("revClose").onclick = () => open(false);
+  w.addEventListener("click", e => { if (e.target === w) open(false); });
+  addEventListener("keydown", e => { if (e.key === "Escape") open(false); });
+  FAI18N.onChange && FAI18N.onChange(() => w.classList.contains("on") && render());
+  if (location.hash === "#fa-exe-rev") open(true);
+})();
+</script>
 <script>
 "use strict";
 FAI18N.register({
+  "FA.exe Rev": "FA.exe 版本", "FA.EXE revision history and downloads": "FA.EXE 編修記錄與下載", "FA.EXE revision history": "FA.EXE 編修記錄",
+  "FA.EXE Latest Download": "FA.EXE 最新版下載", "Close": "關閉",
+  "Newest on top. Every build includes all the changes below it. Unzip FA.EXE into your FA folder (keep a copy of your old one).": "新的在上。每一版都包含它下面所有的修改。把 FA.EXE 解壓到你的 FA 資料夾（先備份舊的）。",
   "Download": "下載", "Newest JKP LIBs + FA.EXE + FAex.exe + FAex_Config.txt in one ZIP": "最新 JKP LIB + FA.EXE + FAex.exe + FAex_Config.txt 一個 ZIP",
   "JKP 601 library": "JKP 601 資料庫", "Dec 8, 2026": "2026 年 12 月 8 日", "JKP 601: every new aircraft and ship": "JKP 601：所有新飛機和新船艦", "The next build of the JKP library brings in everything finished since JKP 600: the production F-22, the F-35A, B and C, the F6F Hellcat with its own cockpit HUD, the Su-30MKM, the Su-57, the SR-71, the KC-10, the Space Shuttle, the Macchi M.33 and Curtiss R3C-3 seaplanes, five new carriers and warships with speed-scaled wakes, and the latest F-14 and F/A-18 families. 98 new and 56 updated files in nine LIBs, with every new shape to turn around in 3D.": "JKP 資料庫的下一版，把 JKP 600 之後完成的東西全部收進來：量產型 F-22、F-35A／B／C、有自己座艙 HUD 的 F6F 地獄貓、Su-30MKM、Su-57、SR-71、KC-10、太空梭、Macchi M.33 和 Curtiss R3C-3 水上飛機、五艘會拖出隨航速變長航跡的新航艦和軍艦，以及最新的 F-14 和 F/A-18 家族。9 個 LIB 裡有 98 個新檔、56 個更新的檔，每個新模型都能 3D 轉著看。",
   "9 LIBs": "9 個 LIB", "1,668 files": "1,668 個檔", "New HUD LIB": "新的 HUD LIB", "3D shape gallery": "3D 模型圖庫", "See what is new and download →": "看新東西並下載 →",
