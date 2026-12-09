@@ -14,11 +14,12 @@ Fix (code in a new PE section ".mt", RWX, appended at the end of the file):
      (0x4C4182; it saves/restores the main target itself). Main weapons are unchanged.
   2. 0x4C4686 (full-search scorer 0x4C4390, best score 0x58F0F8): while a secondary is
      searching, a candidate that is the unit's main target or already the target of another
-     hardpoint of this unit (entry +0xF) gets +0x08000000 on its score, and a candidate that
-     is not an aircraft (class 4) gets +0x10000000, so the order is: free aircraft, aircraft
-     already being shot at, free ground/sea targets, taken ground/sea targets. (MT2 had only
-     the first penalty, so turrets spread onto runways and cities instead of doubling up on
-     aircraft.) When there is only one enemy they all still shoot at it.
+     hardpoint of this unit (entry +0xF) gets +0x02000000 (~131,000 ft) on its score for EACH
+     hardpoint already on it (main weapon counts as one; at most 16), and a candidate that is
+     not an aircraft (class 4) gets +0x30000000, so turrets share the aircraft in reach evenly
+     (MT4 log: the leftovers all doubled up on the nearest one) and only then go for
+     ground/sea targets. (MT2 had only a flat taken-penalty, so turrets spread onto runways and
+     cities.) When there is only one enemy they all still shoot at it.
   3. 0x4C45BD: the scorer takes a candidate at once, without a score, when it is the unit's
      ORDERED target (0x4644F0, e.g. the mission's attack order; flag 0x546B98) or attacks
      what the unit protects (0x546B8C). While a secondary searches, that shortcut is skipped
@@ -87,22 +88,28 @@ pen = asm(f"""
     mov ecx, dword ptr [ecx*4 + 0x553848]
     cmp byte ptr [ecx], 4
     je air
-    add esi, 0x10000000
+    add esi, 0x30000000
 air:
     cmp bp, word ptr [{MT_MAIN:#x}]
-    je hit
+    jne nomain
+    add esi, 0x02000000
+nomain:
     movzx ecx, byte ptr [0x50D31D]
+    cmp ecx, 15
+    jbe cnt_ok
+    mov ecx, 15
+cnt_ok:
     mov edx, dword ptr [0x50CF94]
     add edx, 0x50CE8F
 lp:
     dec ecx
     js clean
     cmp bp, word ptr [edx]
-    je hit
+    jne nx
+    add esi, 0x02000000
+nx:
     add edx, 0x11
     jmp lp
-hit:
-    add esi, 0x08000000
 clean:
     pop edx
     pop ecx
