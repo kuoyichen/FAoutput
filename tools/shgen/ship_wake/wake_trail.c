@@ -187,27 +187,42 @@ int wake_trail(short *vb, Slot *slots) {
 typedef struct { int obj, t; } SmkSlot;
 typedef char *(__attribute__((stdcall)) *spawn_t)(int, int, int *, int, int, int, int);
 
+static char *puff(int *pos, int age) {
+    char *p = ((spawn_t)0x443E80)(-1, STYPE, pos, 1, SR0, SR1, 0);
+    if (!p) return 0;
+    int t0 = *(int *)(p + 0x40) - age;              /* 補畫的舊煙：出生時間往前推 → 半徑已經長大 */
+    *(int *)(p + 0x40) = t0;
+    *(int *)(p + 0x44) = t0 + SLIFE;
+    *(short *)(p + 0x30) = SRISE;
+    *(int *)(p + 0x22) = (int)*(short *)(p + 0x2E) << 8;
+    *(int *)(p + 0x26) = SRISE << 8;
+    *(int *)(p + 0x2A) = (int)*(short *)(p + 0x32) << 8;
+    return p;
+}
+
 void ship_smoke(SmkSlot *tab) {
+    /* 只在真的 FA.EXE 裡放煙：0x443E80 必須是煙霧產生函式的開頭 sub esp, 0Ch（測試工具/別的 EXE 版本 → 不放） */
+    if (*(volatile unsigned *)0x443E80 != 0x8B0CEC83u) return;
     unsigned idx = G16(0x580BEC);
     if (idx >= G16(0x553838)) return;
     int obj = G32(0x553848 + idx * 4);
     if (!obj) return;
     int now = G32(0x552928);
     SmkSlot *S = 0, *old = &tab[0];
-    int i;
+    int i, fresh = 0;
     for (i = 0; i < NSS; i++) {
         if (tab[i].obj == obj) { S = &tab[i]; break; }
         if (tab[i].obj == 0 || tab[i].t < old->t) old = &tab[i];
     }
-    if (!S) { S = old; S->obj = obj; S->t = now - SINT; }
-    if (now < S->t) S->t = now - SINT;                 /* 新任務：時鐘倒退 */
-    if (now - S->t < SINT) return;
-    S->t = now;
-    {
+    if (!S) { S = old; S->obj = obj; S->t = now; fresh = 1; }
+    else if (now < S->t || now - S->t > 4 * SINT) fresh = 1;     /* 新任務 / 好一陣子沒畫這艘船（鏡頭剛切過來） */
+    if (!fresh && now - S->t < SINT) return;
+    {   /* 太遠不放（也不記時間：之後靠近時算「剛看到」，一次補滿） */
         int ex = *(volatile short *)0x51CDAA, eu = *(volatile short *)0x51CDAC, ef = *(volatile short *)0x51CDAE;
         if (iabs(ex) > SEYE || iabs(eu) > SEYE || iabs(ef) > SEYE) return;
     }
-    {
+    S->t = now;
+    if (SFREE) {
         int nfree = 0; int a;
         /* 表的位置從 FA 自己的找空格函式 0x443C60 讀（mov eax, 表頭 / cmp eax, 表尾）：FA_FX 版把表搬走並放大 */
         int t0 = G32(0x443C62), t1 = G32(0x443C77);
@@ -221,12 +236,22 @@ void ship_smoke(SmkSlot *tab) {
     pos[0] = *(int *)(obj + 0x11) + (int)(((long long)SFX * c + (long long)SFF * s) >> 15);
     pos[1] = *(int *)(obj + 0x15) + SFU;
     pos[2] = *(int *)(obj + 0x19) + (int)(((long long)SFF * c - (long long)SFX * s) >> 15);
-    char *p = ((spawn_t)0x443E80)(-1, STYPE, pos, 1, SR0, SR1, 0);
-    if (!p) return;
-    *(int *)(p + 0x44) = *(int *)(p + 0x40) + SLIFE;
-    *(short *)(p + 0x30) = SRISE;
-    *(int *)(p + 0x22) = (int)*(short *)(p + 0x2E) << 8;
-    *(int *)(p + 0x26) = SRISE << 8;
-    *(int *)(p + 0x2A) = (int)*(short *)(p + 0x32) << 8;
+    char *p = puff(pos, 0);
+    if (!p || !fresh) return;
+    /* 補滿整條煙（Kuoyi：切換鏡頭時不要從根部重新長）：船沿目前航向等速直線往回推，每團煙依年齡 a
+       放在「a 秒前的煙囪口 + (風, 上升) × a」，跟一直在畫時的位置一樣（煙的速度一出生就等於風/上升） */
+    {
+        int v = *(int *)(obj + 0x34);                   /* 世界單位/秒 × 256 */
+        int wx = *(short *)(p + 0x2E), wz = *(short *)(p + 0x32);
+        int age;
+        for (age = SINT; age < SLIFE - SINT; age += SINT) {
+            int d = (int)(((long long)v * age) >> 8);     /* 船走的距離（×256） */
+            int q[3];
+            q[0] = pos[0] - (int)(((long long)d * s) >> 15) + wx * age;
+            q[1] = pos[1] + SRISE * age;
+            q[2] = pos[2] - (int)(((long long)d * c) >> 15) + wz * age;
+            if (!puff(q, age)) break;
+        }
+    }
 }
 #endif
