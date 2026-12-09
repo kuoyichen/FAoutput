@@ -4,7 +4,7 @@ Never touches the input file.   usage: python fa_multi_target.py FA.EXE OUT.EXE
 How FA aims weapons (msg 5 of _GVProc, 0x4736F0; same code for aircraft gunners):
   - the main weapon fires at the unit's main target (word 0x50CF6E);
   - every SECONDARY hardpoint (NT/PT hardpoint flag bit 2, e.g. $a) runs its own
-    aim/fire state machine 0x4C4700(0, ...) with its own target word (entry +0xD;
+    aim/fire state machine 0x4C4700(0, ...) with its own target word (entry +0xF; +0xD is its retarget time;
     entry i = 0x50CE80 + [0x50CF94] + i*0x11, count byte [0x50D31D]).
   - a secondary hardpoint with no target searches with 0x4C4100 (call at 0x4C49CD). That
     search returns the unit's MAIN target whenever it is valid and within 20000 ft, so every
@@ -79,7 +79,7 @@ pen = asm(f"""
     push edx
     movzx ecx, byte ptr [0x50D31D]
     mov edx, dword ptr [0x50CF94]
-    add edx, 0x50CE8D
+    add edx, 0x50CE8F
 lp:
     dec ecx
     js clean
