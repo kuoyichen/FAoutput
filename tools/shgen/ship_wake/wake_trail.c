@@ -182,7 +182,7 @@ int wake_trail(short *vb, Slot *slots) {
  * 收斂到任務的風（0x443e80 寫入目標 +0x2E/+0x32 = 風速 [0x580e30] 沿風向 [0x583db0]），所以有風時煙會斜，
  * 而且不跟船轉。這裡只改：上升速度目標 +0x30 = SRISE 呎/秒，初速 = (風, SRISE)，壽命 SLIFE/256 秒。
  * 參數（-D）：SFX SFU SFF（煙囪口，呎×256，船身座標 x 右、上、前）SINT SLIFE SR0 SR1 STYPE SRISE SFREE SEYE NSS
- * 效果表 0x53DAE8（100 格 × 0x66，空格 word+4 == 0xFFFF）跟飛彈煙/爆炸共用：空格少於 SFREE 就不放；
+ * 效果表（原版 0x53DAE8 100 格，FA_FX 版搬走放大；每格 0x66，空格 word+4 == 0xFFFF）跟飛彈煙/爆炸共用：空格少於 SFREE 就不放；
  * 眼睛（0x51CDAA，模型單位）離船超過 SEYE 單位也不放。 */
 typedef struct { int obj, t; } SmkSlot;
 typedef char *(__attribute__((stdcall)) *spawn_t)(int, int, int *, int, int, int, int);
@@ -209,7 +209,10 @@ void ship_smoke(SmkSlot *tab) {
     }
     {
         int nfree = 0; int a;
-        for (a = 0x53DAE8; a < 0x5402C0; a += 0x66) if (*(volatile unsigned short *)(a + 4) == 0xFFFF) nfree++;
+        /* 表的位置從 FA 自己的找空格函式 0x443C60 讀（mov eax, 表頭 / cmp eax, 表尾）：FA_FX 版把表搬走並放大 */
+        int t0 = G32(0x443C62), t1 = G32(0x443C77);
+        if (t1 - t0 < 0x66 || t1 - t0 > 0x66 * 4096) return;
+        for (a = t0; a < t1; a += 0x66) if (*(volatile unsigned short *)(a + 4) == 0xFFFF) nfree++;
         if (nfree < SFREE) return;
     }
     unsigned ph = *(unsigned short *)(obj + 0x1D);

@@ -37,6 +37,7 @@ class Sim:
         fa = open(FA, 'rb').read()
         mu.mem_write(0x515A48, fa[0x515A48 - 0x4EB000 + 0xE9600:][:320 * 2 + 2])
         mu.mem_map(0x100000, 0x10000)
+        mu.mem_map(0x440000, 0x10000)          # FA code page read by ship_smoke (effect table bounds); zero = no smoke
         self.thunk = base + info['thunk_va']
         self.stop = {}
         def hk(uc, addr, size, _):
