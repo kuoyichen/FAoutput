@@ -1,0 +1,46 @@
+// fa_exe_rev.js: FA.EXE revision history shown by the homepage "FA.exe Rev" button (newest first).
+// Every build is cumulative: it holds all the patches listed below it. Zips are release/fa_exe/FA_EXE_rNN_*.zip
+// (one FA.EXE each, CRC32 always 7EE82875). Patch scripts: FA_BIG/*.py.
+// To add a build: put its zip in release/fa_exe/, add an entry at the top, and move LATEST if it is the new default.
+window.FA_EXE_REV = {
+  LATEST: "r08",   // build behind "FA.EXE Latest Download" (newest build Kuoyi confirmed in game)
+  BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
+  revs: [
+    { id: "r12", date: "2026-12-09 18:01", zip: "FA_EXE_r12_MT4.zip", md5: "7f5df2ec", test: true, pr: 521,
+      en: "MT4: turrets also spread off the mission's ordered target, so each gun picks its own",
+      zh: "MT4：砲塔不再全部被任務指定目標拉回去，每門砲各自選目標" },
+    { id: "r11", date: "2026-12-09 16:22", zip: "FA_EXE_r11_MT3.zip", md5: "2104f1fa", test: true, pr: 520,
+      en: "MT3: turrets prefer free aircraft, then aircraft already under fire, then ground targets",
+      zh: "MT3：砲塔先打沒人打的飛機，再打已有人打的飛機，最後才打地面目標" },
+    { id: "r10", date: "2026-12-09 12:27", zip: "FA_EXE_r10_MT2.zip", md5: "57504091", test: true, pr: 519,
+      en: "MT2: multi-target checks each turret's real target slot, so turrets stop doubling up",
+      zh: "MT2：多目標改比對每個砲塔真正的目標欄位，砲塔不再擠在同一目標" },
+    { id: "r09", date: "2026-12-09 10:45", zip: "FA_EXE_r09_MT1.zip", md5: "21bbc16e", test: true, pr: 512,
+      en: "MT1: secondary weapons (ship turrets, gunners) search for their own targets",
+      zh: "MT1：副武器（艦砲砲塔、機槍手）自己找目標，不再全打主目標" },
+    { id: "r08", date: "2026-12-09 10:16", zip: "FA_EXE_r08_ZZ1.zip", md5: "8648f309", pr: 511,
+      en: "Ships zigzag about 27° left and right in 32 s legs while attacking",
+      zh: "船艦攻擊時以約 27° 左右蛇行，每段約 32 秒" },
+    { id: "r07", date: "2026-12-09 08:21", zip: "FA_EXE_r07_GV1.zip", md5: "ca8e4b3f", pr: 510,
+      en: "Ships and ground vehicles keep following their route while attacking",
+      zh: "船艦和地面車輛攻擊時不再停下，繼續沿航路前進" },
+    { id: "r06", date: "2026-12-07 23:46", zip: "FA_EXE_r06_VIEW.zip", md5: "ce389db4", page: "tools/view_eye.html", rel: 26, pr: 440,
+      en: "Forward view hides only your own aircraft; the ship you ride is drawn",
+      zh: "前視只隱藏你自己的飛機，你所在的船艦會畫出來" },
+    { id: "r05", date: "2026-12-07 21:35", zip: "FA_EXE_r05_TAXI.zip", md5: "d38ff2ad", page: "tools/autotaxi.html", rel: 25, pr: 429,
+      en: "Carrier auto-taxi: no slide off the deck, each ship's own spots, taxi straight",
+      zh: "航艦自動滑行：不再滑出甲板，依每艘船的停機位，直接滑到定位" },
+    { id: "r04", date: "2026-12-07 16:59", zip: "FA_EXE_r04_VTOL.zip", md5: "025bbd9f", page: "tools/vtol_fix.html", rel: 24, pr: 424,
+      en: "VTOL fix: every F-35B / V-22 shows its own nozzle and lift-fan angle",
+      zh: "VTOL 修正：每架 F-35B / V-22 都顯示自己的噴口和升力風扇角度" },
+    { id: "r03", date: "2026-12-06 01:08", zip: "FA_EXE_r03_CAT1S.zip", md5: "27e5ee75", page: "tools/catapult.html", rel: 22, pr: 346,
+      en: "Catapult lets go after 1 s instead of 4 s, so you get the stick back sooner",
+      zh: "彈射器 1 秒就放手（原本 4 秒），彈射後更快拿回操控" },
+    { id: "r02", date: "2026-11-21 12:35", zip: "FA_EXE_r02_HITBOX.zip", md5: "366eac22", page: "tools/gun_hitbox.html", rel: 7,
+      en: "Realistic gun hit box: bullets hit the shape's box, not a box 70 units bigger",
+      zh: "真實機砲判定框：子彈打外形的框，不再是大 70 單位的框" },
+    { id: "r01", date: "2026-11-16 11:36", zip: "FA_EXE_r01_FA_BIG.zip", md5: "571a4315", page: "tools/fa_big.html", rel: 3, pr: 104,
+      en: "FA_BIG: 256 LIBs, 100,000 files, 4,096 cached resources, bigger object pool",
+      zh: "FA_BIG：256 個 LIB、100,000 個檔、4,096 個快取資源、更大的物件池" },
+  ],
+};
