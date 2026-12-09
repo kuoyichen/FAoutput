@@ -53,6 +53,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
 @media (max-width:700px){ .shot{grid-template-columns:1fr} }
 </style>
 <script src="fashion_i18n.js"></script>
+<script src="fa_xmi.js"></script>
 </head>
 <body>
 <header>
@@ -68,6 +69,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <p class="lead" data-lang="zh">FA 一共有 99 首音樂：77 首在飛行中播放，22 首在選單畫面。新的<b>音樂方案</b>網頁讓你拖入自己的 MP3，網頁會把它們切成每一首剛好的長度，直接下載成一個 LIB。全部都在你的瀏覽器裡完成：不需要 GitHub 帳號、不會上傳、不用安裝任何工具。把 LIB 放進 FA 資料夾就能飛。</p>
   <div class="dl">
     <a class="btn" href="music_scheme.html">🎲 <span data-lang="en">Open Music Scheme</span><span data-lang="zh">打開音樂方案</span></a>
+    <a class="btn ghost" href="#topgun">⬇ <span data-lang="en">TOPGUN86.LIB</span><span data-lang="zh">下載 TOPGUN86.LIB</span></a>
     <a class="btn ghost" href="snd_editor.html">♪ <span data-lang="en">Sound Editor</span><span data-lang="zh">聲音編輯器</span></a>
     <a class="btn ghost" href="#valk">🎻 <span data-lang="en">The Valkyries easter egg</span><span data-lang="zh">女武神彩蛋</span></a>
   </div>
@@ -115,6 +117,23 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <p data-lang="en">When the same file name is in several LIBs, FA uses the copy from the <b>newest</b> LIB (by file date). A music LIB you just downloaded is newer than the factory LIBs and the JKP library, so its tracks play. To go back, move the LIB out of the FA folder. If you later install a newer JKP library, its music LIB (<code>JKP601_S.LIB</code>) is newer and wins; copy your music LIB in again (or touch its date) to bring it back. Music plays from these files when FA's music is set to digital; the MIDI music option uses the <code>.XMI</code> files instead.</p>
   <p data-lang="zh">同一個檔名出現在好幾個 LIB 時，FA 會用<b>最新</b>（檔案日期）那個 LIB 裡的版本。你剛下載的音樂 LIB 比原廠 LIB 和 JKP 資料庫都新，所以播的是你的音樂。要換回來，把那個 LIB 移出 FA 資料夾就好。之後如果裝了更新的 JKP 資料庫，它的音樂 LIB（<code>JKP601_S.LIB</code>）比較新會蓋過你的；再把你的音樂 LIB 複製進去一次（或更新它的日期）就會恢復。這些檔案在 FA 的音樂設定為數位音樂時播放；選 MIDI 音樂時用的是 <code>.XMI</code> 檔。</p>
 
+  <h2 id="topgun" data-lang="en">Ready to fly: TOPGUN86.LIB</h2><h2 id="topgun" data-lang="zh">直接可用：TOPGUN86.LIB</h2>
+  <p data-lang="en">Don't want to make your own yet? Here is a music LIB made with the Music Scheme page from the <i>Top Gun</i> (1986) soundtrack. It replaces all 99 tracks, the 77 flight tracks and the 22 menu tracks, each one at the exact length of the factory track and at factory loudness.</p>
+  <p data-lang="zh">還不想自己做？這是用音樂方案網頁、以 1986 年《捍衛戰士》電影原聲帶做出來的音樂 LIB。它替換全部 99 首：77 首飛行音樂和 22 首選單音樂，每一首都是原廠曲目的精確長度和原廠音量。</p>
+  <div class="dl"><a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/music/TOPGUN86.LIB" download>⬇ <span data-lang="en">Download TOPGUN86.LIB (45 MB)</span><span data-lang="zh">下載 TOPGUN86.LIB（45 MB）</span></a></div>
+  <ol data-lang="en">
+    <li>Copy <code>TOPGUN86.LIB</code> into your FA folder (the one with <code>FA.EXE</code>).</li>
+    <li>In FA's options set the music to <b>digital</b>; the LIB holds <code>.11K</code> digital tracks, not MIDI.</li>
+    <li>If you also have <code>JKP601_S.LIB</code> or another music LIB, the newest file date wins for each track. To be sure TOPGUN86 plays, take the other music LIB out of the folder. To go back to your old music, remove <code>TOPGUN86.LIB</code>.</li>
+  </ol>
+  <ol data-lang="zh">
+    <li>把 <code>TOPGUN86.LIB</code> 複製到 FA 資料夾（有 <code>FA.EXE</code> 的那個）。</li>
+    <li>在 FA 的選項把音樂設成<b>數位</b>；這個 LIB 是 <code>.11K</code> 數位音樂，不是 MIDI。</li>
+    <li>如果資料夾裡還有 <code>JKP601_S.LIB</code> 或其他音樂 LIB，同名曲目以檔案日期最新的為準。想確定播的是 TOPGUN86，就把其他音樂 LIB 移出資料夾。想換回原來的音樂，移除 <code>TOPGUN86.LIB</code> 就好。</li>
+  </ol>
+  <p class="muted" data-lang="en">99 files · 47,165,963 bytes · MD5 1020ea40b7f732485c73f06a976c2bd8</p>
+  <p class="muted" data-lang="zh">99 個檔案 · 47,165,963 位元組 · MD5 1020ea40b7f732485c73f06a976c2bd8</p>
+
   <h2 id="editor" data-lang="en">2. The Sound Editor</h2><h2 id="editor" data-lang="zh">2. 聲音編輯器</h2>
   <p data-lang="en">The <a href="snd_editor.html">Sound Editor</a> opens and saves FA sound files: raw 8-bit unsigned mono PCM with no header, where the extension alone sets the rate (<code>.11K</code> 11025 Hz, <code>.8K</code> 8010 Hz, <code>.5K</code> 5512 Hz). It now has:</p>
   <p data-lang="zh"><a href="snd_editor.html">聲音編輯器</a>可以開啟和儲存 FA 的聲音檔：沒有檔頭的 8 位元無號單聲道 PCM，取樣率只由副檔名決定（<code>.11K</code> 11025 Hz、<code>.8K</code> 8010 Hz、<code>.5K</code> 5512 Hz）。現在新增了：</p>
@@ -138,6 +157,13 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <h2 id="valk" data-lang="en">3. The Valkyries easter egg that never played</h2><h2 id="valk" data-lang="zh">3. 從來沒響過的女武神彩蛋</h2>
   <p data-lang="en">While mapping which music FA plays when, we found a ninth music mood next to the eight normal ones: <code>M_VALK.MUS</code>, "Ride of the Valkyries" (the helicopter attack in <i>Apocalypse Now</i>). Here is the whole story, read from <code>FA.EXE</code>:</p>
   <p data-lang="zh">在整理 FA 什麼時候播放哪首音樂時，我們在八個一般情境之外發現了第九個：<code>M_VALK.MUS</code>，也就是《女武神的騎行》（《現代啟示錄》直升機攻擊那一段）。以下是從 <code>FA.EXE</code> 讀出來的完整經過：</p>
+  <div class="dl" style="align-items:center">
+    <button class="btn" id="valkPlay" type="button" style="font:inherit;cursor:pointer">▶ <span data-lang="en">Play VALK01.XMI</span><span data-lang="zh">播放 VALK01.XMI</span></button>
+    <button class="btn ghost" id="valkMid" type="button" style="font:inherit;cursor:pointer">⬇ <span data-lang="en">.MID</span><span data-lang="zh">.MID</span></button>
+    <a class="btn ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/factory_sound/music_midi/VALK01.XMI" download>⬇ .XMI</a>
+  </div>
+  <p class="muted" data-lang="en">This is the factory track that has sat in <code>FA_2.LIB</code> since 1996 without ever being heard. The page plays it with a simple built-in synthesizer, so it sounds plainer than through a sound card; ⬇ .MID gives a standard MIDI file that any MIDI player plays with real instruments.</p>
+  <p class="muted" data-lang="zh">這就是從 1996 年起就躺在 <code>FA_2.LIB</code> 裡、從來沒被聽過的原廠曲目。網頁用內建的簡易合成器播放，音色會比音效卡單純；⬇ .MID 會轉成標準 MIDI 檔，用任何 MIDI 播放器播就是真的樂器音色。</p>
   <ol class="steps" data-lang="en">
     <li><b>The key.</b> In flight, FA turns every key into a code: scan code × 256 + modifier (Shift 1, Ctrl 2, Alt 4). Code <code>0x2F02</code> is <b>Ctrl+V</b>. It toggles one flag and restarts the music.</li>
     <li><b>The mood.</b> FA picks the music mood many times a second and the highest one that applies wins. With the flag on, mood 8 "Valkyries" is the highest of all, above air combat and even ejecting.</li>
@@ -174,6 +200,31 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
 <script>
 FAI18N.register({ "FAshion home": "FAshion 首頁", "Your own music in FA": "把你自己的音樂放進 FA" });
 document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+<script>
+(() => {
+  const URL_ = "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/factory_sound/music_midi/VALK01.XMI";
+  let ac = null, pl = null, data = null;
+  const btn = document.getElementById("valkPlay");
+  const zh = () => document.documentElement.lang.startsWith("zh");
+  const label = on => btn.firstChild.textContent = on ? "■ " : "▶ ";
+  async function get() { if (!data) { const r = await fetch(URL_); if (!r.ok) throw new Error(r.status); data = new Uint8Array(await r.arrayBuffer()); } return data; }
+  btn.addEventListener("click", async () => {
+    if (pl) { pl.stop(); pl = null; label(false); return; }
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume();
+      const u = await get(); pl = new FAXMI.Player(ac); label(true);
+      pl.play(u, () => { pl = null; label(false); });
+    } catch (e) { pl = null; label(false); alert(zh() ? "無法播放 VALK01.XMI" : "Could not play VALK01.XMI"); }
+  });
+  document.getElementById("valkMid").addEventListener("click", async () => {
+    try {
+      const mid = FAXMI.toMidi(await get());
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([mid], { type: "audio/midi" }));
+      a.download = "VALK01.MID"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { alert(zh() ? "無法轉換" : "Could not convert"); }
+  });
+})();
 </script>
 </body>
 </html>
