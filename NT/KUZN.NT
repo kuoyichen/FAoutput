@@ -149,7 +149,7 @@
     word 48
     byte 0
 ;-------- hardpoint 4
-    word $c
+    word $e
     word 11
     word 176
     word 911

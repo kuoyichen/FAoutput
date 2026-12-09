@@ -110,7 +110,7 @@
     word 1500
     byte 0
 ;-------- hardpoint 1
-    word $8
+    word $a
     word -312
     word 204
     word 712
@@ -123,7 +123,7 @@
     word 1500
     byte 0
 ;-------- hardpoint 2
-    word $8
+    word $a
     word 160
     word 144
     word -1432
