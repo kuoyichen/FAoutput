@@ -1399,7 +1399,7 @@ function drawDrops(n0){
     } }
 }
 // 目標連線：從注視者畫虛線箭頭到目標；指向玩家的用紅色，玩家自己的鎖定用黃色
-// 副武器連線（H 區塊）：副武器掛點各自的目標，用青色短虛線
+// 副武器連線（H 區塊）：副武器掛點各自的目標（含和主目標相同的），用青色短虛線
 const SEC_COL = "rgba(70,225,255,.85)";
 function drawTargets(live, n0){
   const at = new Map(live.map(l => [l.tr.key, l]));
@@ -1407,9 +1407,12 @@ function drawTargets(live, n0){
   if ($("o_sec").checked){ ctx.setLineDash([3, 4]); ctx.strokeStyle = SEC_COL; ctx.fillStyle = SEC_COL;
     for (const { tr, s } of live){
       if (!s.sg || (tr.killT != null && now > tr.killT)) continue;
-      for (const k of s.sg){ const tg = at.get(k); if (!tg || k === s.tg) continue;
+      for (const k of s.sg){ const tg = at.get(k); if (!tg) continue;
         const seg = clipSeg(toCam(s.x, s.y, s.z), toCam(tg.s.x, tg.s.y, tg.s.z), n0); if (!seg) continue;
         const a = proj(seg[0]), b = proj(seg[1]); ctx.lineWidth = k === playerKey ? 1.6 : 1.1;
+        // 副武器也打主目標時，主目標連線會蓋住它：往旁邊移 4 像素，兩條都看得到
+        if (k === s.tg && $("o_tgt").checked){ const ex = b[0]-a[0], ey = b[1]-a[1], el = Math.hypot(ex, ey) || 1, ox = -ey/el*4, oy = ex/el*4;
+          a[0] += ox; a[1] += oy; b[0] += ox; b[1] += oy; }
         ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
         const dx = b[0]-a[0], dy = b[1]-a[1], d = Math.hypot(dx, dy); if (d < 20) continue;
         const ux = dx/d, uy = dy/d, hx = b[0] - ux*14, hy = b[1] - uy*14;
