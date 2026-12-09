@@ -486,7 +486,7 @@ def build(src, U):
     assert UPD + len(upd) == EVAR
     etbl = b''.join(struct.pack('<H', ENTRY[NSEG - 1] - here) for m in range(NSEG))
     relocs = []                                         # CODE 偏移（新檔）
-    wk = bytearray(E2('_wake2.PIC'))
+    wk = bytearray(E2('_wake.PIC'))
     f0 = bytearray(b'\xF0\x00\x9C\x60\xE8') + struct.pack('<i', UPD - (F0 + 9)) + b'\x61\x9D'
     f0 += b'\xFF\x35'; relocs.append(F0 + len(f0)); f0 += struct.pack('<I', VA(EVAR))
     f0 += b'\x68'; relocs.append(F0 + len(f0)); f0 += struct.pack('<I', thunk_va)
@@ -578,7 +578,7 @@ if __name__ == '__main__':
     assert len(out) < 65536, len(out)
     os.makedirs(outdir, exist_ok=True)
     picb = write_pic(os.path.join(HERE, '..', '..', '..', 'PIC', '_ARLE.PIC'), A)
-    for nm, data in ((f'{ship}_{ver}.SH', out), (f'{ship}.SH', out), ('_WAKE2.PIC', picb)):
+    for nm, data in ((f'{ship}_{ver}.SH', out), (f'{ship}.SH', out), ('_WAKE.PIC', picb)):
         open(os.path.join(outdir, nm), 'wb').write(data)
     print(ship, {k: (hex(v) if isinstance(v, int) and k not in ('SEG', 'HW0', 'zw', 'y0', 'R', 'size') else v)
                  for k, v in info.items() if k not in ('ENTRY', 'FULL', 'TAIL', 'WR')})

@@ -107,7 +107,7 @@ def main():
             sx = hx / 256 + y0 * unit * math.sin(a2); sz = hz / 256 + y0 * unit * math.cos(a2)
             errs.append(math.hypot(X - sx, Z - sz))
         print(f'{k:8s} rows 0..{NS-1}: max error {max(errs):6.1f} ft (row spacing {30*KT*DT:.0f} ft at 30 kt)')
-        ok &= max(errs) < 60
+        ok &= max(errs) < 0.45 * 30 * KT * DT        # 蛇行時樣本間直線內插會切角：誤差 < 半排距
         try: faces = walk(cc, e, info['V82'])
         except AssertionError as ex: print('  face flipped/bad', ex); ok = False; faces = []
         for P, uv in faces:
