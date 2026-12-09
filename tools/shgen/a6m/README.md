@@ -49,9 +49,9 @@ SH ce91a2bd (41,472 B), PIC 62d404aa (256x443), PT 72118f7c. CODE 33.9 KB (> 32 
   (left: wing-root front below the cowling, also in stock KIN).
 - `base/static.sh`: static-at-rest rule = stable_part.py (elevators) + fold_static.py (tips, roll 16384).
 - Cockpit HUD: tools/hud_photo/ZERO21_gpt.json (no-HUD mode, reflector glass cleared with `clear`, lavender-grey
-  mirror glass with `mirror_grey`, GPT image squeezed in x by 1/1.11 because its round gauges were oval (`Kx`), then x1.1 and x1.05 per Kuoyi: K 1.5015, Kx 1.3527, ay 440 / ch 973).
-  HUD rebuild (in a work dir with out/): `hud_gpt.py ZERO21_gpt.json; hud_photo_pic.py 440 ZERO;
-  hud_frame_p.py HUD/~F35A_P.PIC HUD/~F35AS.PIC out/~ZEROS.PIC out/~ZERO_P.PIC 46; node hud_photo_hud.cjs 440 ZERO ZERO21.HUD`
+  mirror glass with `mirror_grey`, GPT image squeezed in x by 1/1.11 because its round gauges were oval (`Kx`), then x1.1 per Kuoyi (x1.05 more was tried and reverted): K 1.43, Kx 1.2883, ay 420 / ch 953).
+  HUD rebuild (in a work dir with out/): `hud_gpt.py ZERO21_gpt.json; hud_photo_pic.py 420 ZERO;
+  hud_frame_p.py HUD/~F35A_P.PIC HUD/~F35AS.PIC out/~ZEROS.PIC out/~ZERO_P.PIC 46; node hud_photo_hud.cjs 420 ZERO ZERO21.HUD`
   (byte-identical; hud_mfd_check OK). Paused by Kuoyi before any game test.
 
 ## ZERO21_2 (2026-12-09, Kuoyi after testing ZERO21_1: messy texture, see-through rear seat, wing not joined, grey patch on the cowl)
@@ -69,3 +69,10 @@ SH ce91a2bd (41,472 B), PIC 62d404aa (256x443), PT 72118f7c. CODE 33.9 KB (> 32 
 - `root_fill`: two-sided triangle fan closing the open-edge loop at the wing-root front (+ a left belly slit).
   Holes 1,250 -> 752 px (rest = holes3d false positives framed by the prop disc, and the flap end at x 29).
 - Checks: concave 0, zcmp flight 18-81 px, verify static / fold 0 bad. CODE 45 KB (> 32 KB like F6F_15).
+
+## ZERO21_3 (2026-12-10, Kuoyi: "too perfect, add some seam lines")
+
+`zero_paint.py` SEAMS (`Z21_SEAMS=1`, default; build.sh sets 0 only for ZERO21_2): from the A6M 3-view, some panel
+lines only: wing main spar, aileron outline + trim tab, flap hinge, gun-bay hatch, fuel filler cap, left wing-root
+walkway, frames over spine / belly, cowling seam + cowl flaps (dark grey on the black), longeron seam, rear access
+hatch, rudder / elevator trim tabs. SH is identical to ZERO21_2 (6cd4ce6b), only the PIC changes (8d6563a8).
