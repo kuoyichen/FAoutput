@@ -33,3 +33,23 @@ shape by overlay on Kuoyi's 3-view (2.87 px per unit, 10 units per metre: length
 ## A6M2B_1 checks
 Painter vs z-buffer (zcmp): flight 63-126 px, parked folded 52-774 px. Concave faces 2 (lower LOD, stock morph).
 SH ce91a2bd (41,472 B), PIC 62d404aa (256x443), PT 72118f7c. CODE 33.9 KB (> 32 KB like F6F_15).
+
+## ZERO21 (2026-12-09, Kuoyi: rename A6M2B -> ZERO21, build on his A6M2B_2.SH)
+
+`bash base/build.sh ZERO21_1` reproduces ZERO21_1.SH / _ZERO21_1.PIC / ZERO21_1.PT byte-identically.
+
+- His 6 vertex moves in A6M2B_2.SH = `EDITS` in a6m_build.py (load_faces). His extra triangle
+  (6,-10,-2)/(6,-7,-2)/(6,-9,-2) has zero area after his (7,-7,-2) -> (6,-7,-2) move and is not added.
+- Horizontal tail: stock KIN stab faces dropped (`is_stock_stab`), new even-thickness slab `stab_slab` (z 2..3) with
+  the 3-view planform `STAB_OUT` (rounded tips, whole-unit convex outline), root at x 0 so it runs through the tail
+  cone. The existing partition cuts the elevators at fwd -41 with the 2-unit cap at |x| 3..5.
+- `crackfill_tree`: fills the thin triangular slits between neighbouring faces that end on different rounded points.
+- `holes3d.py SH STATE_JSON [out.json]`: see-through check (z-buffer id render of the emulator draw list, 40 views,
+  background enclosed by the plane = hole, reported with its 3D place). A6M2B_2 3,502 px -> ZERO21_1 ~1,100 px
+  (left: wing-root front below the cowling, also in stock KIN).
+- `base/static.sh`: static-at-rest rule = stable_part.py (elevators) + fold_static.py (tips, roll 16384).
+- Cockpit HUD: tools/hud_photo/ZERO21_gpt.json (no-HUD mode, reflector glass cleared with `clear`, lavender-grey
+  mirror glass with `mirror_grey`, tall canvas ay 460 / ch 1073).
+  HUD rebuild (in a work dir with out/): `hud_gpt.py ZERO21_gpt.json; hud_photo_pic.py 460 ZERO;
+  hud_frame_p.py HUD/~F35A_P.PIC HUD/~F35AS.PIC out/~ZEROS.PIC out/~ZERO_P.PIC 46; node hud_photo_hud.cjs 460 ZERO ZERO21.HUD`
+  (byte-identical; hud_mfd_check OK). Paused by Kuoyi before any game test.

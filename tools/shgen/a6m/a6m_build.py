@@ -84,6 +84,13 @@ def rec_of(F_, c, cond=None):
     return Rec(fl, col, None, F_['e0'], cond), uv
 
 
+# ZERO21 (Kuoyi 2026-12-09): his hand edits in A6M2B_2.SH (main buffer, mesh x, fwd, up). His extra triangle at
+# (6,-10,-2)/(6,-7,-2)/(6,-9,-2) is not added: after the (7,-7,-2) -> (6,-7,-2) move its three corners are collinear
+# (zero area) and the move alone closes that crack.
+EDITS = {(0, 9, 13): (0, 9, 12), (0, -7, 12): (0, -7, 11), (7, -7, -2): (6, -7, -2), (0, -14, 6): (0, -14, 9),
+         (5, -6, 6): (3, -6, 6), (-5, -6, 6): (-3, -6, 6)}
+
+
 def load_faces(path):
     faces, f6, bufs = extract.run(path)
     d = open(path, 'rb').read(); pe, opt, secs = pe_sections(d)
@@ -95,6 +102,7 @@ def load_faces(path):
         if F_['e0'] is not None: continue        # Zero: KIN's wing insignia slots (FA country roundel) dropped; hinomaru is painted
         rec, uv = rec_of(F_, c)
         ids = []
+        F_['P'] = [EDITS.get(tuple(P), tuple(P)) for P in F_['P']]
         for slot, P in zip(F_['idx'], F_['P']):
             sf = f6.get(slot) if slot < 233 else None
             n = None; col = F_['col'] or 150
@@ -261,6 +269,53 @@ def tip_panel(sp, sx):
     P = [(sx * x, f, 2.0 + 0.1 * (x - HX)) for x, f in pts]
     up = np.array([-0.1 * sx, 0, 1.0])
     out = poly(sp, P, SILVER, up) + poly(sp, P, SILVER, -up)
+    return out
+
+
+# ZERO21 horizontal tail (Kuoyi 2026-12-09: the stock KIN stab was a pointed triangle whose root stopped short of the
+# fuselage). Planform traced on his 3-view (top view, 2.87 px / unit): LE (3.8,-30.0)-(20.6,-35.6), rounded tip with
+# its widest point x 23.1 at fwd -39.3, TE (19.9,-42.2)-(4.5,-44.0), hinge -40.6. Whole units (FA vertex grid), strictly
+# convex outline (collinear corners are crash suspects). The root starts at x = 0 so the two halves form one plate
+# through the tail cone (half width 2..2.6 there), i.e. the stab always meets the fuselage.
+STAB_OUT = [(0, -29), (20, -35), (22, -36), (23, -37), (23, -40), (21, -42), (0, -44)]
+STAB_Z = (2, 3)                 # bottom / top of the even-thickness slab (stock hinge level 3)
+
+
+def is_stock_stab(f):
+    P = f.P()
+    return P[:, 1].max() <= -26 and np.abs(P[:, 0]).max() >= 3.5 and P[:, 2].min() >= 1 and P[:, 2].max() <= 5
+
+
+def stab_slab(sp, sx):
+    """one half of the tailplane: top + bottom plates and the edge band all round except the root (x = 0)"""
+    z0, z1 = STAB_Z; out = []
+    O = [(sx * x, f) for x, f in STAB_OUT]
+    out += poly(sp, [(x, f, z1) for x, f in O], SILVER, (0, 0, 1.0))
+    out += poly(sp, [(x, f, z0) for x, f in O], SILVER, (0, 0, -1.0))
+    c = np.mean(np.array(O, float), 0)
+    for k in range(len(O) - 1):          # last edge = root (back to (0,-29)) stays open inside the fuselage
+        (xa, fa), (xb, fb) = O[k], O[k + 1]
+        if xa == 0 and xb == 0: continue
+        n = np.array([fb - fa, -(xb - xa), 0.0]) * (-sx)
+        mid = np.array([(xa + xb) / 2, (fa + fb) / 2]); 
+        if np.dot(n[:2], mid - c) < 0: n = -n
+        out += poly(sp, [(xa, fa, z0), (xb, fb, z0), (xb, fb, z1), (xa, fa, z1)], SILVER, n)
+    return out
+
+
+# ZERO21: hand patches for openings the hole finder showed (right side, mirrored for the left; outward normal; drawn
+# as triangle fans because some corners are collinear). Wing-root front below the belly line: the root of the wing's
+# lower skin (x 5, fwd 15..20, z -6..-4) never met the belly edge (6,3,-4)-(5,21,-3) -> sky seen through the body.
+# tried (5,15,-3)/(5,15,-5)/(5,18,-6)/(5,19,-5)/(6,20,-4)/(5,21,-3) +x: no gain (+3.5 KB of tree splits), left out
+PATCHES = []
+
+
+def patch_faces(sp):
+    out = []
+    for pts, n in PATCHES:
+        for sx in (1, -1):
+            P = [(sx * x, f, z) for x, f, z in pts]; nn = (sx * n[0], n[1], n[2])
+            for k in range(1, len(P) - 1): out += poly(sp, [P[0], P[k], P[k + 1]], SILVER, nn)
     return out
 
 
@@ -897,6 +952,98 @@ def tjfix_tree(sp, tree, tol=0.8):
     return n_ins, n_fan
 
 
+CRACK_ANG = float(os.environ.get('Z21_CRACK_ANG', '40'))     # max angle between the two open edges (deg)
+CRACK_GAP = float(os.environ.get('Z21_CRACK_GAP', '3.0'))    # max distance between their far ends
+
+
+def open_edges(faces, IP):
+    """edges (face index, k, a, b) not covered by opposite-direction edges of other faces on the same line
+    (1D interval cover on rounded positions, so T-junctions count as closed)"""
+    from collections import defaultdict
+    lines = defaultdict(list)
+    for fi, f in enumerate(faces):
+        ids = f.ids
+        for k in range(len(ids)):
+            A, B = IP[ids[k]], IP[ids[(k + 1) % len(ids)]]; e = B - A; L = float(np.linalg.norm(e))
+            if L < 1e-9: continue
+            u = e / L; s_ = next(v for v in u if abs(v) > 1e-9)
+            if s_ < 0: u = -u
+            p0 = A - (A @ u) * u
+            key = (tuple(np.round(u, 4)), tuple(np.round(p0, 2)))
+            lines[key].append((float(A @ u), float(B @ u), fi, k))
+    out = []
+    for segs in lines.values():
+        for ta, tb, fi, k in segs:
+            lo, hi, dn = min(ta, tb), max(ta, tb), ta < tb
+            cov = sorted((min(a, b), max(a, b)) for a, b, fj, _ in segs if (a < b) != dn and fj != fi and max(a, b) > lo and min(a, b) < hi)
+            x = lo; gap = 0.0
+            for l, h in cov:
+                if l > x + 0.05: gap += min(l, hi) - x
+                x = max(x, h)
+                if x >= hi: break
+            if x < hi - 0.05: gap += hi - x
+            if gap >= 0.3: out.append((fi, k))
+    return out
+
+
+def crackfill_tree(sp, tree, rounds=4):
+    """ZERO21 (Kuoyi: "many broken triangles on the fuselage"): the KIN -> Zero morph and the tree splits round
+    vertices to whole units, so two neighbouring faces often end on different points and leave a thin triangular
+    slit (s, a, b): face A has edge s->a, face B has edge b->s, a != b. Fill each such slit with the triangle
+    (a, s, b) [or (s, a, b)] using A's record (same paint / texture map), drawn right after A in A's list."""
+    lists = []
+    def w(t):
+        if t[0] == 'list': lists.append(t[1]); return
+        if t[0] == 'leaf': return
+        lists.append(t[5]); lists.append(t[6]); w(t[3]); w(t[4])
+    w(tree)
+    total = 0
+    for _ in range(rounds):
+        where = [(l, f) for l in lists for f in l if isinstance(f, Face)]
+        faces = [f for _, f in where]
+        IP = {i: np.array(ifloor(sp.V[i]), float) for f in faces for i in f.ids}
+        oe = open_edges(faces, IP)
+        byS = {}
+        for fi, k in oe:
+            ids = faces[fi].ids; a_, b_ = ids[k], ids[(k + 1) % len(ids)]
+            byS.setdefault(tuple(IP[a_]), []).append(('out', fi, a_, b_))     # edge leaves s
+            byS.setdefault(tuple(IP[b_]), []).append(('in', fi, a_, b_))      # edge arrives at s
+        used = set(); add = []
+        for s_, L in byS.items():
+            S_ = np.array(s_)
+            for d1, fi, a1, b1 in L:
+                if d1 != 'out' or (fi, a1, b1) in used: continue
+                Af = IP[b1]                                                       # A: s -> Af
+                best = None
+                for d2, fj, a2, b2 in L:
+                    if d2 != 'in' or fj == fi or (fj, a2, b2) in used: continue
+                    Bf = IP[a2]                                                   # B: Bf -> s
+                    if (Bf == Af).all(): continue
+                    u1, u2 = Af - S_, Bf - S_
+                    cs = float(u1 @ u2) / (np.linalg.norm(u1) * np.linalg.norm(u2))
+                    ang = math.degrees(math.acos(max(-1, min(1, cs))))
+                    gap = float(np.linalg.norm(Af - Bf))
+                    if ang > CRACK_ANG or gap > CRACK_GAP: continue
+                    if best is None or ang < best[0]: best = (ang, fj, a2, b2)
+                if best is None: continue
+                _, fj, a2, b2 = best
+                tri = [b1, a1, a2]                                                 # Af -> s -> Bf (reverses both open edges)
+                P = np.array([IP[i] for i in tri]); c = np.cross(P[1] - P[0], P[2] - P[0])
+                if np.linalg.norm(c) < 0.4: continue
+                fa, fb = faces[fi], faces[fj]
+                nn = fa.n + fb.n
+                if float(c @ nn) <= 0: continue                                      # would face inward
+                used.add((fi, a1, b1)); used.add((fj, a2, b2))
+                g = Face(tri, [sp.V[i] for i in tri], fa.col, nrm=fa.n)
+                g.n = fa.n; g.d = float(np.dot(g.n, g.P.mean(0)))
+                add.append((where[fi][0], fa, g))
+        if not add: break
+        for l, fa, g in add:
+            l.insert(l.index(fa) + 1, g)
+        total += len(add)
+    return total
+
+
 def tree_faces(t):
     out = []
     def w(t):
@@ -1286,6 +1433,11 @@ def flag_cond(a, sym, mask, then_fn, else_fn):
 def build(src, pic_src, outdir, name):
     os.makedirs(outdir, exist_ok=True)
     M, parts, c_old = load_faces(src)
+    n0 = len(parts['static'])
+    parts['static'] = [f for f in parts['static'] if not is_stock_stab(f)]
+    print('stock stab faces dropped', n0 - len(parts['static']))
+    for sx in (1, -1): parts['static'] += stab_slab(M, sx)
+    parts['static'] += patch_faces(M)
     body, wing, ail, elev = partition(parts['static'])
     for sx in (1, -1): wing[sx] += tip_panel(M, sx)
     HP = {sx: np.array([sx * HINGE[0], HINGE[1], HINGE[2]], float) for sx in (1, -1)}
@@ -1539,6 +1691,9 @@ def assemble_all(L, src, out, pic_name, grow=int(os.environ.get('F6F_GROW', '0x6
     if os.environ.get('F6F_TJ', '2') == '2':
         print('tjfix_tree main', tjfix_tree(main, L['main_tree']))
         for k in ('wR', 'wL', 'elev', 'elevL', 'gR', 'gT'): print('tjfix_tree', k, tjfix_tree(trees[k][0], trees[k][1]))
+    if os.environ.get('Z21_CRACK', '1') == '1':
+        print('crackfill main', crackfill_tree(main, L['main_tree']))
+        for k in ('wR', 'wL', 'elev', 'elevL'): print('crackfill', k, crackfill_tree(trees[k][0], trees[k][1]))
     elif os.environ.get('F6F_TJ', '2') == '1': print('tjfix main', tjfix(main, tree_faces(L['main_tree'])))
     def assemble(delta):
         a = Asm(R0)
@@ -1805,7 +1960,7 @@ def main(src, pic, outdir, name):
     core.HUB_UV['tail'] = free_block(tmp, src, 16); os.remove(tmp)
     print('hub UV blocks', core.HUB_UV)
     L = build(src, pic, outdir, name)
-    pic_name = '_A6M2B.PIC'
+    pic_name = os.environ.get('A6M_PIC', '_A6M2B.PIC')      # ZERO21: A6M_PIC=_ZERO21.PIC
     labels = assemble_all(L, src, os.path.join(outdir, name + '.SH'), pic_name)
     paint_hubs(pic, os.path.join(outdir, '_' + name + '.PIC'), [core.HUB_UV['main'], core.HUB_UV['tail']])
     return L, labels

@@ -14,8 +14,9 @@ heading/pitch written by the fold x86):
   * gate (x86, W's first 7 bytes become `F0 00 E8 rel32`): all angles within +-T of 0 -> P; within +-T of the folded
     angles -> twin; else D.
 
-Usage: fold_static.py IN.SH OUT.SH c4hex[,c4hex] fold_hdg_units fold_pitch_units      (hdg sign as on the RIGHT wing
-       i.e. the C4 with +x pos; the left one uses -hdg).   SP_FORCE=dyn builds a test file whose gate always moves.
+Usage: fold_static.py IN.SH OUT.SH c4hex[,c4hex] fold_hdg_units fold_pitch_units [fold_roll_units]
+       (hdg and roll signs as on the RIGHT wing i.e. the C4 with +x pos; the left one uses -hdg / -roll).
+       ZERO21 (2026-12-09): roll added for the Zero's wing tips, which fold straight up about a fwd hinge (roll 90 deg).   SP_FORCE=dyn builds a test file whose gate always moves.
 """
 import math, os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -341,7 +342,7 @@ def split_face(rec, vpos):
     return out
 
 
-def gate_src(W, D, S, TS, tk, fh, fp):
+def gate_src(W, D, S, TS, tk, fh, fp, fr=0):
     s = ['add esp, 4', 'push eax',
          f'mov eax, dword ptr [{W + 8:#x}]', f'mov dword ptr [{D + 8:#x}], eax',
          f'mov ax, word ptr [{W + 12:#x}]', f'mov word ptr [{D + 12:#x}], ax']
@@ -349,14 +350,14 @@ def gate_src(W, D, S, TS, tk, fh, fp):
         for f in (8, 10, 12):
             s += [f'mov ax, word ptr [{W + f:#x}]', f'add ax, {T}', f'cmp ax, {2 * T}', 'ja nsp']
         s += ['pop eax', f'push {S:#x}', 'jmp out', 'nsp:']
-        for f, r in ((8, fh), (10, fp), (12, 0)):
+        for f, r in ((8, fh), (10, fp), (12, fr)):
             s += [f'mov ax, word ptr [{W + f:#x}]', f'sub ax, {r & 0xFFFF}', f'add ax, {T}', f'cmp ax, {2 * T}', 'ja dyn']
         s += ['pop eax', f'push {TS:#x}', 'jmp out']
     s += ['dyn:', 'pop eax', f'push {D:#x}', 'out:', f'push {tk:#x}', 'ret']
     return '\n'.join(s)
 
 
-def run(src, dst, wings, fh, fp, log=print):
+def run(src, dst, wings, fh, fp, log=print, fr=0):
     d = bytearray(open(src, 'rb').read())
     pe, secs, code, c = SP.load(d)
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
@@ -384,7 +385,7 @@ def run(src, dst, wings, fh, fp, log=print):
         pos = struct.unpack_from('<3h', c, w + 2)
         part = w + 16 + h16(c, w + 14)
         sgn = 1 if pos[0] > 0 else -1
-        rest = (fh * sgn, fp, 0)
+        rest = (fh * sgn, fp, fr * sgn)
         log(f'  wing C4 {w:#x} pos {pos} part {part:#x} folded rot {rest}')
         nv = translate_part(c, part, pos, CB, log, tseen)
         items.append(dict(w=w, pos=pos, part=part, rest=rest, hdr=bytes(c[part - 6:part]), nv=nv))
@@ -430,7 +431,7 @@ def run(src, dst, wings, fh, fp, log=print):
             g = None
             for _ in range(2):
                 src_ = gate_src(CB + it['w'], base + lab[pf + 'D'], base + lab[pf + 'S'], base + lab[pf + 'TS'], tk,
-                                it['rest'][0], it['rest'][1])
+                                it['rest'][0], it['rest'][1], it['rest'][2])
                 g = SP.asm(src_, base + off)
             lab[pf + 'G'] = off
             rel = []
@@ -481,4 +482,4 @@ def run(src, dst, wings, fh, fp, log=print):
 
 if __name__ == '__main__':
     a = sys.argv[1:]
-    run(a[0], a[1], [int(x, 16) for x in a[2].split(',')], int(a[3]), int(a[4]))
+    run(a[0], a[1], [int(x, 16) for x in a[2].split(',')], int(a[3]), int(a[4]), fr=int(a[5]) if len(a) > 5 else 0)

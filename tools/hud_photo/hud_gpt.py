@@ -48,8 +48,14 @@ if "glass" in cfg:      # no glass (F-35: no HUD, symbology floats) -> leave out
   trans|=rect&((sat>35)|(b-np.maximum(r,g)>22))   # saturated symbology + bluish/lavender glass tint
   keep=rect&~trans;kl,kn=ndimage.label(keep);ks=ndimage.sum(keep,kl,range(1,kn+1))
   trans|=np.isin(kl,[i+1 for i,v in enumerate(ks) if v<400])
+# "clear": image boxes [x0,x1,y0,y1] made transparent (ZERO21: the reflector gunsight glass + crosshair, so FA's
+# own symbology floats on the sight like the F-35 no-HUD mode)
+for x0c,x1c,y0c,y1c in cfg.get("clear",[]): trans[y0c:y1c,x0c:x1c]=True
 # mirrors: light grey-blue glass, 3 biggest blobs, ordered L C R
-mir=(b>165)&(b-r>25)&(b-r<70)&(b-g>15)&(b-g<50)&(r>110)
+if cfg.get("mirror_grey"):   # ZERO21 GPT image: neutral lavender-grey glass (about 170,170,192), not grey-blue
+  mir=(b>178)&(b-r>=12)&(b-r<40)&(b-g>=12)&(b-g<40)&(r>145)
+else:
+  mir=(b>165)&(b-r>25)&(b-r<70)&(b-g>15)&(b-g<50)&(r>110)
 lab,n=ndimage.label(mir);sz=ndimage.sum(mir,lab,range(1,n+1))
 mirs=[ndimage.binary_fill_holes(lab==i+1) for i in np.argsort(sz)[::-1][:3]]
 mirs.sort(key=lambda m:np.nonzero(m)[1].mean())
