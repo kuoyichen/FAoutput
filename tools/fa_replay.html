@@ -206,6 +206,7 @@ button.mdl{padding:2px 7px;font-size:12px;margin:1px 2px 1px 0}
     <label><input type="checkbox" id="o_tgt" checked> 目標連線（誰在注視誰）</label>
     <label title="副武器掛點各自的目標（青色短虛線）：FA_MT1 多目標版 FA.EXE 的船艦砲塔等；需要新版 FAlogger 錄製"><input type="checkbox" id="o_sec" checked> 副武器目標連線（青色）</label>
     <label title="跟隨視角時，鏡頭移到飛機後方，讓它和它注視的目標同時留在畫面裡"><input type="checkbox" id="o_zlock" checked> 鎖定視角：跟隨時把目標也框進畫面（Z 鍵）</label>
+    <label title="砲彈、飛彈落地／落海或打中地面、船艦的位置，約 4 秒後淡出"><input type="checkbox" id="o_impact" checked> 彈著點（對地／對海）</label>
     <label><input type="checkbox" id="o_static" checked> 靜止物件（跑道、建築…）</label>
     <label title="依錄到的狀態畫出起落架、襟翼、尾鉤、減速板、後燃器和可變翼；取消就用固定的外型"><input type="checkbox" id="o_anim" checked> 顯示活動部件（起落架、襟翼、尾鉤…）</label>
     <label><input type="checkbox" id="o_vel" checked> 用移動方向決定機頭朝向</label>
@@ -289,6 +290,11 @@ function parseFlight(dv, u8, ver){
       const n = dv.getUint16(p,true); p += 2; if (p + n*4 > u8.length) break;
       const sg = new Map(); for (let i=0;i<n;i++){ const a = dv.getUint16(p,true), b = dv.getUint16(p+2,true); p += 4; (sg.get(a) ?? sg.set(a, []).get(a)).push(b); }
       if (cur) cur.sg = sg;
+    } else if (tag === 0x50){ // P：非飛機單位（船艦、防空、車輛）的生命值（+0x0E）
+      if (p + 2 > u8.length) break;
+      const n = dv.getUint16(p,true); p += 2; if (p + n*4 > u8.length) break;
+      const hm = new Map(); for (let i=0;i<n;i++){ hm.set(dv.getUint16(p,true), dv.getUint16(p+2,true)); p += 4; }
+      if (cur) cur.hpm = hm;
     } else if (tag === 0x53){ // S：副武器瞄準狀態（除錯用，含長度，重播不使用）
       if (p + 2 > u8.length) break;
       const len = dv.getUint16(p,true); p += 2; if (p + len > u8.length) break;
@@ -404,6 +410,8 @@ function builtinShape(n){
 let hasHp = false, data = null, events = [], T0 = 0, T1 = 0, now = 0, playing = false;
 const tracks = new Map();   // key -> {key, idx, name, cls, kind, pts:[...]}
 let drops = [];
+const IMPACT_ALT = 1500, IMPACT_LIFE = 4;   // 彈著點：消失高度上限（呎）、顯示秒數
+let impacts = [];
 let gunShots = [], hits = [], kills = [], selKey = null, playerKey = null, playerCls = 4;
 let viewMode = "follow";
 let cineHook = null;   // fa_cine.js（生成影片）播放時的掛勾
@@ -420,7 +428,7 @@ const natName = v => NATIONS[v & 0x7F] ?? `國別 ${v & 0x7F}`, natNameL = v => 
 const FRIEND_COL = ["#2f8cff","#22c3d6","#5b6cff","#36d39a"], ENEMY_COL = ["#ff3b2f","#ff8a1c","#e0408a","#b8321a"];
 const PALETTE = ["#ffc21a","#36c3f2","#ff4a2a","#2f9b3a","#a35bd8","#ff7aa8","#f07c1a","#e8e8e8","#1c6fd1","#93c83e"];
 const $ = id => document.getElementById(id), L = (en, zh) => FAI18N.L(en, zh);
-FAI18N.register({"FA Mission Replay": "FA 任務重播", "Speed: ": "播放：", "Follow view": "跟隨視角", "Free view": "自由視角", "Group view": "群組視角", "ID": "編號", "Altitude": "高度", "Speed": "速度", "Pitch": "俯仰", "Heading": "航向", "Nation": "國別", "Damage": "損傷", "SH shape": "SH 外型", "Colour key": "顏色代碼", "Drop flight_*.bin here, or press “Open .bin” below": "把 flight_*.bin 拖進來，或按下方「開啟 .bin」", "Player": "玩家", "Type": "機型", "Pitch / roll": "俯仰 / 滾轉", "Throttle / thrust": "油門 / 推力", "Controls": "操縱面", "Gear": "起落架", "Flaps": "襟翼", "Hook": "捕捉勾", "Brake": "煞車", "Weapon stations": "武器掛點", "Display": "顯示", "Ribbon trails": "緞帶軌跡", "Altitude drop lines": "高度垂線", "ID labels": "編號標籤", "Target lines (who is watching whom)": "目標連線（誰在注視誰）", "Secondary-weapon target lines (cyan)": "副武器目標連線（青色）", "Each secondary-weapon hardpoint's own target (short cyan dashes): ship turrets with the FA_MT1 multi-target FA.EXE, etc.; needs a recording from the new FAlogger": "副武器掛點各自的目標（青色短虛線）：FA_MT1 多目標版 FA.EXE 的船艦砲塔等；需要新版 FAlogger 錄製", "Target": "目標", "Chaff / flares": "干擾絲 / 熱焰彈", "Static objects (runways, buildings…)": "靜止物件（跑道、建築…）", "Point the nose along the direction of travel": "用移動方向決定機頭朝向", "Mirror Z axis (tick if left and right are swapped)": "鏡像 Z 軸（方向左右相反時勾選）", "Shape": "外型", "Flat (SH face colours)": "平面（SH 面的顏色）", "Textured (PIC)": "貼圖（PIC）", "SH 3D, coloured by nation": "SH 3D，依國別上色", "2D silhouette icons": "2D 剪影圖示", "Choose SH folder": "選擇 SH 資料夾", "Load .SH files": "載入 .SH 檔", "Colour by": "顏色依", "Nation (friend / foe)": "國別（敵我）", "Class code": "類別代碼", "Icon size": "圖示大小", "Trail length": "軌跡長度", "Events": "事件", "(shown after a file is loaded)": "（載入檔案後顯示）", "Open .bin": "開啟 .bin", "Nothing loaded": "尚未載入", "Reset": "重設", "Panel": "面板", "Rename this aircraft type": "改這個機型的名稱", "Throttle (light) / thrust (line)": "油門（淡）/ 推力（線）", "Play / pause": "播放 / 暫停", "Playback speed": "播放速度", "This file holds several missions; pick the one to play": "這個檔案裡錄到好幾次任務，選擇要播放哪一次", "Reset view": "重設視角", "Show / hide the side panel": "顯示 / 隱藏右側面板", "FAshion home": "FAshion 首頁", "Show moving parts (gear, flaps, hook…)": "顯示活動部件（起落架、襟翼、尾鉤…）", "Draws gear, flaps, hook, speed brake, afterburner and swing wings as recorded; untick for the fixed shape": "依錄到的狀態畫出起落架、襟翼、尾鉤、減速板、後燃器和可變翼；取消就用固定的外型", "Minimise / expand the colour key": "縮小 / 展開顏色代碼", "Close the panel": "關閉面板", "Lock-on camera: keep the target in frame in Follow view (Z key)": "鎖定視角：跟隨時把目標也框進畫面（Z 鍵）", "In Follow view the camera moves behind the aircraft so it and the aircraft it is watching stay on screen together": "跟隨視角時，鏡頭移到飛機後方，讓它和它注視的目標同時留在畫面裡"});
+FAI18N.register({"FA Mission Replay": "FA 任務重播", "Speed: ": "播放：", "Follow view": "跟隨視角", "Free view": "自由視角", "Group view": "群組視角", "ID": "編號", "Altitude": "高度", "Speed": "速度", "Pitch": "俯仰", "Heading": "航向", "Nation": "國別", "Damage": "損傷", "SH shape": "SH 外型", "Colour key": "顏色代碼", "Drop flight_*.bin here, or press “Open .bin” below": "把 flight_*.bin 拖進來，或按下方「開啟 .bin」", "Player": "玩家", "Type": "機型", "Pitch / roll": "俯仰 / 滾轉", "Throttle / thrust": "油門 / 推力", "Controls": "操縱面", "Gear": "起落架", "Flaps": "襟翼", "Hook": "捕捉勾", "Brake": "煞車", "Weapon stations": "武器掛點", "Display": "顯示", "Ribbon trails": "緞帶軌跡", "Altitude drop lines": "高度垂線", "ID labels": "編號標籤", "Target lines (who is watching whom)": "目標連線（誰在注視誰）", "Secondary-weapon target lines (cyan)": "副武器目標連線（青色）", "Impact points (ground / sea)": "彈著點（對地／對海）", "Where shells and missiles hit the ground, the sea, ground units or ships; fades after about 4 s": "砲彈、飛彈落地／落海或打中地面、船艦的位置，約 4 秒後淡出", "Each secondary-weapon hardpoint's own target (short cyan dashes): ship turrets with the FA_MT1 multi-target FA.EXE, etc.; needs a recording from the new FAlogger": "副武器掛點各自的目標（青色短虛線）：FA_MT1 多目標版 FA.EXE 的船艦砲塔等；需要新版 FAlogger 錄製", "Target": "目標", "Chaff / flares": "干擾絲 / 熱焰彈", "Static objects (runways, buildings…)": "靜止物件（跑道、建築…）", "Point the nose along the direction of travel": "用移動方向決定機頭朝向", "Mirror Z axis (tick if left and right are swapped)": "鏡像 Z 軸（方向左右相反時勾選）", "Shape": "外型", "Flat (SH face colours)": "平面（SH 面的顏色）", "Textured (PIC)": "貼圖（PIC）", "SH 3D, coloured by nation": "SH 3D，依國別上色", "2D silhouette icons": "2D 剪影圖示", "Choose SH folder": "選擇 SH 資料夾", "Load .SH files": "載入 .SH 檔", "Colour by": "顏色依", "Nation (friend / foe)": "國別（敵我）", "Class code": "類別代碼", "Icon size": "圖示大小", "Trail length": "軌跡長度", "Events": "事件", "(shown after a file is loaded)": "（載入檔案後顯示）", "Open .bin": "開啟 .bin", "Nothing loaded": "尚未載入", "Reset": "重設", "Panel": "面板", "Rename this aircraft type": "改這個機型的名稱", "Throttle (light) / thrust (line)": "油門（淡）/ 推力（線）", "Play / pause": "播放 / 暫停", "Playback speed": "播放速度", "This file holds several missions; pick the one to play": "這個檔案裡錄到好幾次任務，選擇要播放哪一次", "Reset view": "重設視角", "Show / hide the side panel": "顯示 / 隱藏右側面板", "FAshion home": "FAshion 首頁", "Show moving parts (gear, flaps, hook…)": "顯示活動部件（起落架、襟翼、尾鉤…）", "Draws gear, flaps, hook, speed brake, afterburner and swing wings as recorded; untick for the fixed shape": "依錄到的狀態畫出起落架、襟翼、尾鉤、減速板、後燃器和可變翼；取消就用固定的外型", "Minimise / expand the colour key": "縮小 / 展開顏色代碼", "Close the panel": "關閉面板", "Lock-on camera: keep the target in frame in Follow view (Z key)": "鎖定視角：跟隨時把目標也框進畫面（Z 鍵）", "In Follow view the camera moves behind the aircraft so it and the aircraft it is watching stay on screen together": "跟隨視角時，鏡頭移到飛機後方，讓它和它注視的目標同時留在畫面裡"});
 const NATIONS_EN = ["USA", "UK", "China", "France", "Germany", "Belgium", "Jordan", "Israel", "Japan", "North Korea", "Russia", "South Korea", "Syria", "Egypt (Arab)", "Egypt (Islamic)", "Estonia", "Latvia", "Lithuania", "Poland", "Belarus", "North Vietnam", "South Vietnam", "Ukraine", "Iraq", "Iran", "Kuwait", "Saudi Arabia", "Oman", "UAE", "Qatar", "Bahrain", "Libya", "Sudan", "Cuba", "Panama", "Colombia", "Pakistan", "India", "Afghanistan", "Taiwan", "Greece", "Turkey", "Italy", "Sweden", "Finland", "Norway", "Spain", "Portugal", "Austria", "Denmark", "Netherlands", "Canada", "Bulgaria", "Hungary", "Romania", "Australia", "Philippines", "Argentina", "Bosnia", "Serbia"];
 // group names stay Chinese inside (colour table, friend / foe test); G() shows them in the current language
 const GROUP_EN = { "飛彈":"Missiles", "機砲彈":"Gun rounds", "殘骸":"Debris", "跳傘飛行員":"Ejected pilots", "建築 / 跑道":"Buildings / runways", "地面單位":"Ground units" };
@@ -518,7 +526,7 @@ function buildMission(k){
     if (idx === 0 && o.x === 0 && o.y === 0 && o.z === 0){ f.objs.delete(0); continue; }   // 任務開始前玩家還沒放進場景
     const key = keyOf(o); let tr = tracks.get(key);
     if (!tr){ tr = { key, idx, name:o.name, cls:o.cls, pts:[] }; tracks.set(key, tr); }
-    const rw = f.raw?.get(idx), hp = rw && rw.length > 0x10 ? rw[HP_OFF] | rw[HP_OFF+1]<<8 : null;
+    const rw = f.raw?.get(idx), hp = rw && rw.length > 0x10 ? rw[HP_OFF] | rw[HP_OFF+1]<<8 : (f.hpm?.get(idx) ?? null);
     // 零件狀態（每架飛機的原始資料）：+0x238 起落架位置（0 = 放下，32767 = 收起），+0x1A1 可變翼後掠（0 = 展開，32767 = 全後掠），
     // +0x16F 位元 0x20 後燃器、0x40 起落架、0x80 煞車，+0x170 位元 0x01 襟翼、0x04 尾鉤
     const ps = rw && rw.length > 0x239 ? { gp: rw[0x238] | rw[0x239] << 8, sw: (rw[0x1A1] | rw[0x1A2] << 8) << 16 >> 16, c1: rw[0x16F], c2: rw[0x170] } : {};
@@ -595,6 +603,14 @@ function buildMission(k){
         prev = p.hp; } }
   }
   hits.sort((a,b)=>a.t-b.t);
+  // 彈著點：射出物在錄製結束前消失、不是打中飛機、而且消失時很低（落地／落海／打中地面或船艦）
+  impacts = [];
+  for (const tr of tracks.values()) if ((tr.kind==="bullet" || tr.kind==="missile") && tr.t1 < T1 - 0.3){
+    const e = tr.pts[tr.pts.length-1]; if (e.y > IMPACT_ALT) continue;
+    if (hits.some(h => Math.abs(h.t - e.t) < 0.3 && h.x != null && Math.hypot(h.x-e.x, h.y-e.y, h.z-e.z) < 50)) continue;
+    let air = false; for (const a of aircraft){ if (a.key===tr.shooter) continue; const s = posAt(a, e.t); if (s && dist3(s, e) < 300){ air = true; break; } }
+    if (!air) impacts.push({ t:e.t, x:e.x, y:Math.max(0, e.y), z:e.z, big: tr.kind==="missile" });
+  }
   // 擊毀：殘骸（類別 2，任務中途出現）在某架飛機旁出現；或飛機墜地
   kills = [];
   if (hasHp) for (const a of aircraft){ const z = a.pts.find((p,j) => p.hp === 0 && j > 0 && a.pts[j-1].hp > 0);
@@ -1797,7 +1813,7 @@ function drawScene(){
     }
     if (isSel){ const k = Math.max(26, L*F/c[2]*2.3); ctx.fillStyle = "rgba(255,248,235,.22)"; ctx.fillRect(ps[0]-k/2, ps[1]-k/2, k, k);
       ctx.strokeStyle = "rgba(255,250,240,.95)"; ctx.lineWidth = 2; ctx.strokeRect(ps[0]-k/2, ps[1]-k/2, k, k); }
-    if (labelOn && tr.kind==="aircraft"){
+    if (labelOn && (tr.kind==="aircraft" || (tr.hpMax && tr.cls === 2 && tr.kind !== "debris" && tr.kind !== "pilot" && (tr.kind !== "static" || (s.hp != null && s.hp < tr.hpMax))))){
       ctx.font = "600 11px system-ui"; ctx.fillStyle = dead ? "rgba(120,20,10,.95)" : "rgba(25,15,5,.9)";
       ctx.fillText(`${displayName(tr.name)} ${String(tr.idx).padStart(4,"0")}${dead?" ✕":""}`, ps[0]+10, ps[1]-10);
       if (tr.hpMax && s.hp != null){ const f = s.hp / tr.hpMax, bw = 46;
@@ -1808,6 +1824,12 @@ function drawScene(){
   }
   // 爆炸
   for (const k of kills) drawExplosion(k, size);
+  // 彈著點：水花／塵土圈，擴大後淡出
+  if ($("o_impact").checked) for (const m of impacts){ const age = now - m.t; if (age < 0 || age > IMPACT_LIFE) continue;
+    const c = toCam(m.x, m.y, m.z); if (c[2] < nearZ()) continue;
+    const p = proj(c), sc = F / c[2], a = 1 - age/IMPACT_LIFE, r = Math.max(2.5, (m.big ? 260 : 70) * sc * size * (0.35 + age*0.6));
+    ctx.strokeStyle = `rgba(255,255,255,${0.85*a})`; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(p[0], p[1], r, r*0.45, 0, 0, 7); ctx.stroke();
+    ctx.fillStyle = `rgba(255,${m.big ? 140 : 230},${m.big ? 60 : 200},${0.7*a})`; ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(1.5, r*0.18), 0, 7); ctx.fill(); }
   // 推算的機砲（舊格式）
   const seg = Math.max(40, cam.dist*0.006) * size;
   for (const g of gunShots){

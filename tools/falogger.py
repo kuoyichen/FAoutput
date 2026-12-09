@@ -401,6 +401,7 @@ def cmd_flight(h, hz, out):
             b"C" u16 n, n x (u16 index, u16 chaff, u16 flares)    - after G: countermeasures left on each aircraft with an ECM store
             b"H" u16 n, n x (u16 index, u16 target index)         - after C: targets of Secondary-weapon hardpoints (ships with
                                                                      the FA_MT1 EXE, gunners...) (also when it is the main target)
+            b"P" u16 n, n x (u16 index, u16 HP)                   - after S: HP (+0x0E) of every non-aircraft unit (ships, SAMs...)
             b"S" u16 length, payload                              - after H: debug, aim state of secondary hardpoints:
                  u16 clock quarter-s [0x5528C8], u16 clock s [0x5528E0], then per unit: u16 index, u32 obj+1 flags,
                  u16 obj+0x101, u8 n, n x (u8 hp, u8 state +0xA, u16 run time +0xB, u16 retarget +0xD, u16 target +0xF)
@@ -453,7 +454,7 @@ def cmd_flight(h, hz, out):
             end = HARD_LAST + 0xA if hb is not None else len(ext) - 2       # count field of the last hardpoint
             stn = [struct.unpack_from("<H", ext, s0 + k * STATION_STRIDE)[0] if s0 + k * STATION_STRIDE <= end else 0 for k in range(STATIONS)]
             body = bytearray(); extra = bytearray(); nac = 0
-            live = {i for i, _, _ in objs}; tg = bytearray(); ntg = 0; cms = bytearray(); ncm = 0; sg = bytearray(); nsg = 0; sdbg = bytearray()
+            live = {i for i, _, _ in objs}; tg = bytearray(); ntg = 0; cms = bytearray(); ncm = 0; sg = bytearray(); nsg = 0; sdbg = bytearray(); hpb = bytearray(); nhp = 0
             for i, addr, b in objs:
                 tptr, = struct.unpack_from("<I", b, 5)
                 nm = type_name(h, tptr)
@@ -482,6 +483,9 @@ def cmd_flight(h, hz, out):
                         elif not t: continue
                         if t != i and t in live and t not in done and nsg < 2048:
                             done.add(t); sg += struct.pack("<HH", i, t); nsg += 1
+                # +0x0E u16 = HP on every object; aircraft carry it in their R block, other units (ships, SAMs, tanks) here
+                if b[0] not in (0, 6, AIRCRAFT_CLS) and len(b) > 0x10 and nhp < 4096:
+                    hpb += struct.pack("<HH", i, struct.unpack_from("<H", b, 0x0E)[0]); nhp += 1
                 if b[0] == AIRCRAFT_CLS and nac < 32:
                     raw = read(h, addr, RAW_AIRCRAFT)
                     if raw:
@@ -489,7 +493,8 @@ def cmd_flight(h, hz, out):
                         cm = countermeasures(h, raw)
                         if cm: cms += struct.pack("<HHH", i, *cm); ncm += 1
             f.write(b"F" + struct.pack("<dBBBBB8HH", time.time() - t0, ctl[0], ctl[1], sel, thr, rpm, *stn, len(objs)) + body + extra + b"G" + struct.pack("<H", ntg) + tg + b"C" + struct.pack("<H", ncm) + cms + b"H" + struct.pack("<H", nsg) + sg
-                    + b"S" + struct.pack("<H", len(sdbg) + 4) + (read(h, 0x5528C8, 2) or bytes(2)) + (read(h, 0x5528E0, 2) or bytes(2)) + sdbg)
+                    + b"S" + struct.pack("<H", len(sdbg) + 4) + (read(h, 0x5528C8, 2) or bytes(2)) + (read(h, 0x5528E0, 2) or bytes(2)) + sdbg
+                    + b"P" + struct.pack("<H", nhp) + hpb)
             n += 1
             if n % int(hz * 5) == 0:
                 f.flush(); print(f"  {time.time() - t0:7.1f}s  {len(objs)} objects, {nac} aircraft")
