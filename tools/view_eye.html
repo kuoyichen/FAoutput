@@ -70,7 +70,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/view_eye/FA_view.zip" download>⬇ <span data-lang="en">Download FA_view.zip</span><span data-lang="zh">下載 FA_view.zip</span></a>
     <a class="btn ghost" href="#editor"><span data-lang="en">Viewpoint editors</span><span data-lang="zh">視點編輯器</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
-    <span class="muted" style="font-size:13px">ZIP 620 KB · FA.EXE 1,319,424 B · CRC32 7EE82875 · MD5 ce389db4…</span>
+    <span class="muted" style="font-size:13px">ZIP 620 KB · FA.EXE 1,320,448 B · CRC32 7EE82875 · MD5 f35f1de1…</span>
   </div>
 
   <h2 data-lang="en">Finding 1: the eye is three words in the PT or NT</h2><h2 data-lang="zh">發現一：視點是 PT 或 NT 裡的三個數字</h2>
@@ -103,8 +103,8 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <p data-lang="zh">現在跳過之前會再檢查物件類型：只有類型記錄是飛機（類型 byte <code>5</code>，PT）時才不畫。船和地面車輛（類型 <code>3</code>，NT）照樣畫出來，所以站在艦橋上往哪裡看都看得到自己的甲板。<code>0x4A7C6D</code> 的 23 個 byte 跳到程式區後面一段 60 byte 的程式（<code>0x4E8B80</code>），並放大程式區讓它能執行；CRC32 改回 7EE82875，FAex 啟動器和其他檢查 CRC 的程式照樣能用。已在遊戲裡測過。</p>
 
   <h2 data-lang="en">What this FA.EXE has</h2><h2 data-lang="zh">這個 FA.EXE 有哪些功能</h2>
-  <p data-lang="en">One build, made from FA 1.02f, with every FAshion patch so far. The same <code>FA.EXE</code> (MD5 ce389db4) is now in FA_BIG.ZIP, FA_catapult.zip, FAex_hitbox.zip, FA_vtol.zip, FA_autotaxi.zip and FA_view.zip, so every page downloads the latest build.</p>
-  <p data-lang="zh">一個版本，從 FA 1.02f 做出，包含到目前為止所有 FAshion 修改。FA_BIG.ZIP、FA_catapult.zip、FAex_hitbox.zip、FA_vtol.zip、FA_autotaxi.zip 和 FA_view.zip 裡現在都是同一個 <code>FA.EXE</code>（MD5 ce389db4），每一頁下載到的都是最新版。</p>
+  <p data-lang="en">One build, made from FA 1.02f, with every FAshion patch so far. The same <code>FA.EXE</code> (MD5 f35f1de1, updated 2026-12-09) is now in FA_BIG.ZIP, FA_catapult.zip, FAex_hitbox.zip, FA_vtol.zip, FA_autotaxi.zip, FA_view.zip and FA_ship_ai.zip, so every page downloads the latest build.</p>
+  <p data-lang="zh">一個版本，從 FA 1.02f 做出，包含到目前為止所有 FAshion 修改。FA_BIG.ZIP、FA_catapult.zip、FAex_hitbox.zip、FA_vtol.zip、FA_autotaxi.zip、FA_view.zip 和 FA_ship_ai.zip 裡現在都是同一個 <code>FA.EXE</code>（MD5 f35f1de1，2026-12-09 更新），每一頁下載到的都是最新版。</p>
   <div class="scroll"><table class="feat">
     <tr><th data-lang="en">Patch</th><th data-lang="zh">修改</th><th data-lang="en">What it does</th><th data-lang="zh">功能</th></tr>
     <tr><td><a href="fa_big.html">FA_BIG</a></td><td><span data-lang="en">Raises FA's limits so the game starts with many more .LIB and shape files (needed for big libraries such as JKP).</span><span data-lang="zh">放大 FA 的上限，遊戲能載入更多 .LIB 和模型檔（JKP 這種大型資料庫需要）。</span></td></tr>
@@ -113,6 +113,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
     <tr><td><a href="vtol_fix.html"><span data-lang="en">VTOL parts fix</span><span data-lang="zh">VTOL 零件修正</span></a> (#24)</td><td><span data-lang="en">Every VTOL aircraft (F-35B, V-22) shows its own nozzle and door angle, also with several in one mission.</span><span data-lang="zh">每一架 VTOL（F-35B、V-22）都顯示自己的噴口和艙門角度，任務裡有好幾架也正常。</span></td></tr>
     <tr><td><a href="autotaxi.html"><span data-lang="en">Carrier auto-taxi fix</span><span data-lang="zh">航艦自動滑行修正</span></a> (#25)</td><td><span data-lang="en">After an autopilot carrier landing every aircraft taxis straight to its own parking spot (up to 10 per ship), or stops if there is none.</span><span data-lang="zh">自動降落在航艦上後，每一架都直接滑到自己的停機位（每艘最多 10 個），沒有停機位就原地停住。</span></td></tr>
     <tr><td><b><span data-lang="en">Own-aircraft view fix</span><span data-lang="zh">自身視角修正</span></b> (#26)</td><td><span data-lang="en">The forward view hides only your own aircraft; ships and vehicles you ride are drawn.</span><span data-lang="zh">前視只隱藏你自己的飛機；坐在船或車輛上時照樣畫出來。</span></td></tr>
+    <tr><td><a href="ship_ai.html"><span data-lang="en">Ship AI</span><span data-lang="zh">船艦 AI</span></a> (#28)</td><td><span data-lang="en">Ships and ground vehicles keep moving while attacking, ships zigzag, and each secondary weapon picks its own target in range.</span><span data-lang="zh">船艦和地面車輛攻擊時繼續前進，船艦蛇行，每個副武器各自選射程內的目標。</span></td></tr>
   </table></div>
 
   <div id="editor"></div><h2 data-lang="en">The Viewpoint editors in the PT and NT Editors</h2><h2 data-lang="zh">PT 和 NT 編輯器裡的視點編輯器</h2>

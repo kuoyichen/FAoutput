@@ -4,13 +4,16 @@
 // Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
 // To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r08",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
+  LATEST: "r09",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
-    { id: "r08", date: "2026-12-09 10:16", zip: "FA_EXE_r08_ZZ1.zip", md5: "8648f309", pr: 511,
+    { id: "r09", date: "2026-12-09 18:35", zip: "FA_EXE_r09_MT7.zip", md5: "f35f1de1", page: "tools/ship_ai.html", rel: 28, pr: 526,
+      en: "Ship secondary weapons pick their own targets in range, spread over several aircraft or ships",
+      zh: "船艦副武器各自選射程內的目標，分散攻擊多架飛機或多艘船" },
+    { id: "r08", date: "2026-12-09 10:16", zip: "FA_EXE_r08_ZZ1.zip", md5: "8648f309", page: "tools/ship_ai.html", rel: 28, pr: 511,
       en: "Ships zigzag about 27° left and right in 32 s legs while attacking",
       zh: "船艦攻擊時以約 27° 左右蛇行，每段約 32 秒" },
-    { id: "r07", date: "2026-12-09 08:21", zip: "FA_EXE_r07_GV1.zip", md5: "ca8e4b3f", pr: 510,
+    { id: "r07", date: "2026-12-09 08:21", zip: "FA_EXE_r07_GV1.zip", md5: "ca8e4b3f", page: "tools/ship_ai.html", rel: 28, pr: 510,
       en: "Ships and ground vehicles keep following their route while attacking",
       zh: "船艦和地面車輛攻擊時不再停下，繼續沿航路前進" },
     { id: "r06", date: "2026-12-07 23:46", zip: "FA_EXE_r06_VIEW.zip", md5: "ce389db4", page: "tools/view_eye.html", rel: 26, pr: 440,
