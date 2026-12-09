@@ -82,7 +82,10 @@
   add(0x275, "name13", "pic_p", "text", N("Extra PIC 1 (e.g. ~f14_p)", "其他 PIC 1（例如 ~f14_p）"));
   add(0x282, "name13", "pic_w", "text", N("Extra PIC 2 (e.g. ~f14_w)", "其他 PIC 2（例如 ~f14_w）"));
   // --- tail -----------------------------------------------------------------------------------
-  [0x2A8, 0x2A9, 0x2AA, 0x2B1].forEach(o => add(o, "u8", "b" + o.toString(16), "misc", N(`Byte @${o.toString(16).toUpperCase()}`, `位元組 @${o.toString(16).toUpperCase()}`), { c: false }));
+  // TARGET CAM MFD colours (FA.EXE 0x521608-0x52160A): art palette indices. The damage bar (0x43abf1) uses the
+  // brightest of the three; titles/labels use them singly. Use a WHITE index (our HUDs: 15,15,15, idx 15 white).
+  [0x2A8, 0x2A9, 0x2AA].forEach((o, i) => add(o, "u8", "tc" + (i + 1), "misc", N(`Target cam colour ${i + 1} (palette idx; bar = brightest of the 3) @${o.toString(16).toUpperCase()}`, `目標視窗顏色 ${i + 1}（調色盤編號；血條用三者中最亮的）@${o.toString(16).toUpperCase()}`)));
+  [0x2B1].forEach(o => add(o, "u8", "b" + o.toString(16), "misc", N(`Byte @${o.toString(16).toUpperCase()}`, `位元組 @${o.toString(16).toUpperCase()}`), { c: false }));
   [0x2AB, 0x2AD, 0x2AF].forEach(o => add(o, "s16", "w" + o.toString(16), "misc", N(`Word @${o.toString(16).toUpperCase()}`, `字組 @${o.toString(16).toUpperCase()}`), { c: false }));
 
   const SIZE = { name13: 13, char8: 8, s16: 2, u8: 1, u32: 4, s32: 4 };

@@ -7,6 +7,7 @@ const set=(k,v)=>h.set(H.BYKEY[k],v);
 set("art_low","~"+N+"");set("art_h","~"+N+"h");set("art_s","~"+N+"s");
 set("ax_low",640);set("ay_low",240);set("ax_h",640);set("ay_h",240);set("ax_s",800);set("ay_s",AY);
 set("npanel",3);set("pic_p","~"+N+"_p");
+set("tc1",15);set("tc2",15);set("tc3",15);   // target-cam bar/titles = idx 15 (white); see hud_mfd_check.py
 ["l","c","r"].forEach((k,i)=>{const K=k.toUpperCase();
  set("pn_low"+i,"~"+N+"_"+k);set("pn_h"+i,"~"+N+"_"+k+"h");set("pn_s"+i,"~"+N+"_"+k+"s");
  set("px_low"+i,pos["h"+K][0]);set("py_low"+i,pos["h"+K][1]);

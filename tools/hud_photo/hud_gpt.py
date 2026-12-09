@@ -68,8 +68,8 @@ mirall=np.any(mm,0);np.save('mirmasks.npy',np.array(mm))
 FILL=np.array([118,160,206],np.float32)
 Z=can[op&~mirall].reshape(-1,3).astype(np.float32)
 sel=Z[np.random.default_rng(1).choice(len(Z),min(250000,len(Z)),replace=False)]
-# MFD-safe slots (Kuoyi 2026-12-09): FA draws the target-cam bar and MFD titles with art idx 0 (black) and
-# 15/16/23/24 (white) -> fixed; kmeans fills the other 34 slots of 0-38
+# Fixed slots (2026-12-09): idx 15 white is what the target-cam bar uses (.HUD bytes 0x4A8-0x4AA = 15,15,15,
+# set by hud_photo_hud.cjs); 0/16/23/24 kept fixed too (harmless). kmeans fills the other 34 slots of 0-38
 FIXED={0:(0,0,0),15:(255,255,255),16:(255,255,255),23:(255,255,255),24:(255,255,255)}
 FREE=[i for i in range(39) if i not in FIXED]
 _,_,c34=cv2.kmeans(np.round(sel/255*63),len(FREE),None,(cv2.TERM_CRITERIA_EPS+cv2.TERM_CRITERIA_MAX_ITER,40,0.3),4,cv2.KMEANS_PP_CENTERS)
