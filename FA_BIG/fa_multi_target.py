@@ -14,8 +14,11 @@ Fix (code in a new PE section ".mt", RWX, appended at the end of the file):
      (0x4C4182; it saves/restores the main target itself). Main weapons are unchanged.
   2. 0x4C4686 (full-search scorer 0x4C4390, best score 0x58F0F8): while a secondary is
      searching, a candidate that is the unit's main target or already the target of another
-     hardpoint of this unit gets +0x10000000 on its score, so each turret takes the best
-     OTHER target; when there is only one enemy they all still shoot at it. If the full
+     hardpoint of this unit (entry +0xF) gets +0x08000000 on its score, and a candidate that
+     is not an aircraft (class 4) gets +0x10000000, so the order is: free aircraft, aircraft
+     already being shot at, free ground/sea targets, taken ground/sea targets. (MT2 had only
+     the first penalty, so turrets spread onto runways and cities instead of doubling up on
+     aircraft.) When there is only one enemy they all still shoot at it. If the full
      search finds nothing (e.g. a Defend-only unit), the old 0x4C4100 result (the main
      target) is used, as before.
 The CRC32 of the output is forged back to the input's CRC (4 spare bytes after .text).
@@ -73,10 +76,16 @@ full = asm("""
 pen = asm(f"""
     cmp byte ptr [{MT_ON:#x}], 0
     je done
-    cmp bp, word ptr [{MT_MAIN:#x}]
-    je pen
     push ecx
     push edx
+    movzx ecx, bp
+    mov ecx, dword ptr [ecx*4 + 0x553848]
+    cmp byte ptr [ecx], 4
+    je air
+    add esi, 0x10000000
+air:
+    cmp bp, word ptr [{MT_MAIN:#x}]
+    je hit
     movzx ecx, byte ptr [0x50D31D]
     mov edx, dword ptr [0x50CF94]
     add edx, 0x50CE8F
@@ -88,11 +97,7 @@ lp:
     add edx, 0x11
     jmp lp
 hit:
-    pop edx
-    pop ecx
-pen:
-    add esi, 0x10000000
-    jmp done
+    add esi, 0x08000000
 clean:
     pop edx
     pop ecx
