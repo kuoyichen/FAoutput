@@ -18,7 +18,12 @@ Fix (code in a new PE section ".mt", RWX, appended at the end of the file):
      is not an aircraft (class 4) gets +0x10000000, so the order is: free aircraft, aircraft
      already being shot at, free ground/sea targets, taken ground/sea targets. (MT2 had only
      the first penalty, so turrets spread onto runways and cities instead of doubling up on
-     aircraft.) When there is only one enemy they all still shoot at it. If the full
+     aircraft.) When there is only one enemy they all still shoot at it.
+  3. 0x4C45BD: the scorer takes a candidate at once, without a score, when it is the unit's
+     ORDERED target (0x4644F0, e.g. the mission's attack order; flag 0x546B98) or attacks
+     what the unit protects (0x546B8C). While a secondary searches, that shortcut is skipped
+     so the penalties above apply (MT3's log: every turret drifted back to the ordered
+     target this way). Main weapons still use it. If the full
      search finds nothing (e.g. a Defend-only unit), the old 0x4C4100 result (the main
      target) is used, as before.
 The CRC32 of the output is forged back to the input's CRC (4 spare bytes after .text).
@@ -51,7 +56,7 @@ raw = (len(d) + falign - 1) // falign * falign
 d += bytes(raw - len(d))
 RAWSZ = 0x200
 MT_ON, MT_MAIN = BASE + 0x1F0, BASE + 0x1F4
-W, FULL, PEN = BASE, BASE + 0x40, BASE + 0x60
+W, FULL, PEN, BYP = BASE, BASE + 0x40, BASE + 0x60, BASE + 0x140
 
 w = asm(f"""
     cmp byte ptr [esp + 0x40], 0
@@ -105,9 +110,15 @@ done:
     mov eax, dword ptr [0x58F0F8]
     jmp 0x4C468B
 """, PEN)
-assert len(w) <= 0x40 and len(full) <= 0x20 and len(pen) <= 0x1F0 - 0x60, (len(w), len(full), len(pen))
+byp = asm(f"""
+    cmp byte ptr [{MT_ON:#x}], 0
+    jne 0x4C45D7
+    mov al, byte ptr [0x546B98]
+    jmp 0x4C45C2
+""", BYP)
+assert len(w) <= 0x40 and len(full) <= 0x20 and len(pen) <= 0x140 - 0x60 and len(byp) <= 0x1F0 - 0x140, (len(w), len(full), len(pen), len(byp))
 sec = bytearray(RAWSZ)
-sec[0:len(w)] = w; sec[0x40:0x40+len(full)] = full; sec[0x60:0x60+len(pen)] = pen
+sec[0:len(w)] = w; sec[0x40:0x40+len(full)] = full; sec[0x60:0x60+len(pen)] = pen; sec[0x140:0x140+len(byp)] = byp
 d += sec
 struct.pack_into('<8sIIIIIIHHI', d, sh + 40*nsec, b'.mt', 0x1000, VA, RAWSZ, raw, 0, 0, 0, 0, 0xE0000020)
 struct.pack_into('<H', d, pe + 6, nsec + 1)
@@ -120,6 +131,7 @@ def put(va, old, new):
     d[o:o+len(new)] = new
 put(0x4C49CD, 'e82ef7ffff', asm(f'call {W:#x}', 0x4C49CD))
 put(0x4C4686, 'a1f8f05800', asm(f'jmp {PEN:#x}', 0x4C4686))
+put(0x4C45BD, 'a0986b5400', asm(f'jmp {BYP:#x}', 0x4C45BD))
 
 pos = 0x400 + 0xe7b6c + 0x10
 d[pos:pos+4] = b'\0\0\0\0'
