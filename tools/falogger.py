@@ -527,11 +527,5 @@ def main():
         pass
 
 if __name__ == "__main__":
-    # When double-clicked (no arguments), pause at the end so the window doesn't close before the saved file names can be read
-    pause = len(sys.argv) == 1
-    try:
-        main()
-    finally:
-        if pause:
-            try: input("Press Enter to close this window...")
-            except (EOFError, KeyboardInterrupt): pass
+    # Ends by itself when FA.EXE exits (no "Press Enter" pause, so no black window is left behind)
+    main()
