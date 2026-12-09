@@ -51,15 +51,22 @@ Reproduces v10 byte-identically from `F15C_src.png`.
 
 ## 4. Colours (must follow)
 - The HUD art palette has 64 colours. **Indices 40-63 are RESERVED** for the corner MFD windows (radar/RWR): 40-46 greens/orange, 47-59 grey ramp, 60 black, 61-63 magenta. Copy them unchanged from a factory art (we use `HUD/~F14S.PIC`). Art may use 0-39 only (0-38 art, 39 = mirror glass fill).
-- **MFD-safe slots inside 0-38 (Kuoyi, 2026-12-09, tested on the F6F):** FA draws some MFD elements with art
-  palette indices below 40: the TARGET CAM damage bar on the right of the screen and the MFD title text use
-  idx 15/16/23/24 (fill/text) on idx 0 (background). Factory palettes have these light/black; a palette copied
-  from the F-14 made the F6F bar dark navy on black (almost invisible), F/A-18 colours made it blue. Kuoyi wants
-  it black and white like the factory MFDs, so **idx 0 = black (0,0,0) and idx 15, 16, 23, 24 = white (63,63,63)
-  in every HUD art palette** (S, H and low sets). Art may use them as plain black/white; kmeans gets the other
-  34 slots (`hud_gpt.py` does this). Existing art: `tools/hud_photo/hud_mfd_palette.py BASE...` sets the fixed
-  slots and moves the old colours into a slot freed by merging the two closest colours (F15C/F15SE/F35A: max
-  change 8-13/255), also remaps the plane's `_P`. F6F (mostly grey art): 0-38 = greys, the four = white.
+- **TARGET CAM colours (Kuoyi, 2026-12-09, proven in FA.EXE and tested on F6F/F15C/F15SE/F35A):** the
+  TARGET CAM damage bar and its titles are drawn with three art palette indices stored in the .HUD file at
+  **file offset 0x4A8, 0x4A9, 0x4AA** (record 0x2A8-0x2AA, FA.EXE 0x521608-0x52160A; HUD Editor fields
+  "Target cam colour 1-3"). The bar (0x43abf1) uses the brightest (R+G+B) of the three; titles use them singly.
+  The value comes with the donor .HUD: F18.HUD = 5,0,0 (idx 5 of the NEW palette: grey on F15C/F35A, yellow on
+  F15SE), MIG17.HUD = 15,15,15. Kuoyi wants a white bar on black, so **every new HUD: bytes 0x4A8-0x4AA =
+  15,15,15 and palette idx 15 = white (63,63,63)** (`hud_photo_hud.cjs` sets them). The earlier "palette slot"
+  theory was wrong; it only worked on the F6F because its donor already had 15,15,15. `hud_gpt.py` /
+  `hud_mfd_palette.py` still fix idx 0 black + 15/16/23/24 white (harmless, keeps idx 15 white).
+- **MFD frame `_P` (.HUD name 0x475):** 81x80 fmt-0 PIC drawn in the art's own palette. Its big centre area
+  (interior) must be black/dark in this palette (F6F bug: `~m17_p` interior idx 39 was garbage in the F6F
+  palette). Make it with `hud_frame_p.py` from an approved `_P`.
+- **Automatic check (no game test needed for these):** `python3 tools/hud_photo/hud_mfd_check.py --png OUT
+  HUD/NAME.HUD`. For the low, H and S art it checks: bar colour white, reserved 40-60 equal to a factory
+  palette, `_P` present 81x80 with a black interior and a visible frame. Writes `OUT/NAME_mfd.png` (frame +
+  bar + the three colours as drawn). Exit 1 on FAIL. It catches both old F6F bugs and the F15C/F15SE grey/yellow bar.
 - **MFD frame = `~xxx_P.PIC`**, named at .HUD 0x275. It is an 81×80 fmt-0 raw picture with no palette, drawn with the cockpit art's palette. A copied .HUD that still points at the donor's `_P` therefore draws a wrongly coloured frame. Always make the plane its own `_P` by recolouring the donor frame by nearest colour into the new palette. Keep the donor's screen-interior index (F18 = 46) as is. Kuoyi's F6F had the same bug and was fixed with `~F6F_P.PIC` from `~M17_P.PIC` (`C:\Temp\FAoutput\F6F_HUD_P`).
 
 ## 5. Mirrors
@@ -135,6 +142,6 @@ his PC. Zoom in on the finished `~xxxS.PIC` (as PNG), not the GPT input.
 4. **Mirrors:** the centre mirror sits over the HUD centre (x = 1100). The side mirrors are symmetric about it.
 5. **Arch top not cut:** raise `ay` and `ch` together until it fits.
 6. **Posts:** the inner gap is 261 art px. There is not too much empty space under the HUD text.
-7. **Palette:** art uses idx 0-38 (39 = mirror glass); idx 0 black and 15/16/23/24 white are fixed (MFD bar/title, section 4). 40-63 are untouched MFD colours. The `_P` frame is regenerated for this plane. Check the TARGET CAM bar in game: white bar on black.
+7. **Palette + MFD:** art uses idx 0-38 (39 = mirror glass); idx 15 white (and 0 black). 40-63 are untouched MFD colours. The `_P` frame is regenerated for this plane. .HUD bytes 0x4A8-0x4AA = 15,15,15. Run `hud_mfd_check.py --png` on the .HUD: must say OK, and look at the `_mfd.png` (white bar, readable frame). Only then deliver.
 8. **Names:** everything is DOS 8.3, including `~xxx_LS` etc. (base name <= 4-5 chars).
 9. Re-run the pipeline from the repo inputs and check it reproduces the delivered files byte-identically before committing.

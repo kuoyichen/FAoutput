@@ -38,8 +38,10 @@ never ship more than 64 colours or the terrain/sky colours break. Each aircraft 
 0-39 (mirror glass colour included) and must copy 40-63 from a factory PIC, else the MFDs turn into
 light green boxes with wrong frames.
 Mirror mask PICs like `~F29_RS.PIC` have no palette (size 0) and use the current one.
-Also fixed inside 0-38 (2026-12-09): idx 0 = black, idx 15/16/23/24 = white, because FA draws the TARGET CAM
-damage bar and MFD title text with them (see `skill/FA_HUD_photo.MD` section 4).
+TARGET CAM bar/title colours (2026-12-09, from FA.EXE): .HUD file bytes 0x4A8/0x4A9/0x4AA (record 0x2A8-0x2AA,
+0x521608-0x52160A) are art palette indices; the damage bar uses the brightest of the three. Our HUDs use
+15,15,15 with idx 15 = white. Check any .HUD with `tools/hud_photo/hud_mfd_check.py` (see
+`skill/FA_HUD_photo.MD` section 4).
 
 ## 3. Large HUD art for high resolutions (Kuoyi's FAex workflow)
 

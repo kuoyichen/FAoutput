@@ -1,4 +1,4 @@
-# MFD-safe palette: idx 0 = black (bar background), 15/16/23/24 = white (target-cam bar fill + MFD title text).
+# Fixed palette slots: idx 0 = black, 15/16/23/24 = white. The target-cam bar uses .HUD bytes 0x4A8-0x4AA (set to 15 = white).
 # Pixels that used those indices move to the nearest remaining colour (0-38 incl. the fixed ones, 47-60 grey ramp).
 import sys,struct,glob,os
 import numpy as np
