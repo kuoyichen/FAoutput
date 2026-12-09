@@ -187,15 +187,15 @@ int wake_trail(short *vb, Slot *slots) {
 typedef struct { int obj, t; } SmkSlot;
 typedef char *(__attribute__((stdcall)) *spawn_t)(int, int, int *, int, int, int, int);
 
-static char *puff(int *pos, int age) {
+static char *puff(int *pos, int age, int rise, int life) {
     char *p = ((spawn_t)0x443E80)(-1, STYPE, pos, 1, SR0, SR1, 0);
     if (!p) return 0;
     int t0 = *(int *)(p + 0x40) - age;              /* 補畫的舊煙：出生時間往前推 → 半徑已經長大 */
     *(int *)(p + 0x40) = t0;
-    *(int *)(p + 0x44) = t0 + SLIFE;
-    *(short *)(p + 0x30) = SRISE;
+    *(int *)(p + 0x44) = t0 + life;
+    *(short *)(p + 0x30) = rise;
     *(int *)(p + 0x22) = (int)*(short *)(p + 0x2E) << 8;
-    *(int *)(p + 0x26) = SRISE << 8;
+    *(int *)(p + 0x26) = rise << 8;
     *(int *)(p + 0x2A) = (int)*(short *)(p + 0x32) << 8;
     return p;
 }
@@ -236,21 +236,25 @@ void ship_smoke(SmkSlot *tab) {
     pos[0] = *(int *)(obj + 0x11) + (int)(((long long)SFX * c + (long long)SFF * s) >> 15);
     pos[1] = *(int *)(obj + 0x15) + SFU;
     pos[2] = *(int *)(obj + 0x19) + (int)(((long long)SFF * c - (long long)SFX * s) >> 15);
-    char *p = puff(pos, 0);
+    /* ESSEX_9（Kuoyi：30 節時煙應接近水平、至少一個船身長）：船速 v（世界單位/秒×256，30 節 = SVREF）
+       上升速度 SRISE → SRISE_MIN，壽命 SLIFE → SLIFE1（30 節 50.6 單位/秒 × 56 秒 ≈ Essex 2572 單位） */
+    int v = *(int *)(obj + 0x34); if (v < 0) v = -v; if (v > SVREF) v = SVREF;
+    int rise = SRISE - (SRISE - SRISE_MIN) * v / SVREF;
+    int life = SLIFE + (SLIFE1 - SLIFE) * v / SVREF;          /* 9216 × 12963 < 2^31 */
+    char *p = puff(pos, 0, rise, life);
     if (!p || !fresh) return;
     /* 補滿整條煙（Kuoyi：切換鏡頭時不要從根部重新長）：船沿目前航向等速直線往回推，每團煙依年齡 a
        放在「a 秒前的煙囪口 + (風, 上升) × a」，跟一直在畫時的位置一樣（煙的速度一出生就等於風/上升） */
     {
-        int v = *(int *)(obj + 0x34);                   /* 世界單位/秒 × 256 */
         int wx = *(short *)(p + 0x2E), wz = *(short *)(p + 0x32);
         int age;
-        for (age = SINT; age < SLIFE - SINT; age += SINT) {
+        for (age = SINT; age < life - SINT; age += SINT) {
             int d = (int)(((long long)v * age) >> 8);     /* 船走的距離（×256） */
             int q[3];
             q[0] = pos[0] - (int)(((long long)d * s) >> 15) + wx * age;
-            q[1] = pos[1] + SRISE * age;
+            q[1] = pos[1] + rise * age;
             q[2] = pos[2] - (int)(((long long)d * c) >> 15) + wz * age;
-            if (!puff(q, age)) break;
+            if (!puff(q, age, rise, life)) break;
         }
     }
 }
