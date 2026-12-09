@@ -391,8 +391,9 @@ def find_hooks(c, sig):
 # 煙囪冒煙（Kuoyi 2026-12-09）：smoke = dict(fx, fu, ff)（煙囪口，SH 單位：x 右、上、前），其餘用 SMOKE_DEF
 # FA 世界單位 ≈ 0.1 m（Essex 266 m = 2572 單位；SH 單位 × 2^(shift-8) = 世界單位）。半徑/上升速度都是世界單位。
 # SINT 0.31 秒一個、活 5 秒（每艘約 16 格效果表）；上升 44/秒 = FA 預設；30 節 ≈ 150/秒 → 煙約 16° 平。
+# ESSEX_8（Kuoyi：煙至少要一個船身長；切換鏡頭時不要從根部長 → 剛看到船時沿航向一次補滿整條；30 節 150/秒 × 20 秒 = 3000 單位 > Essex 2572）：活 20 秒、半徑 30→120，每艘約 64 格（FA_FX2 有 1000 格）。
 # SFREE 0（ESSEX_7，Kuoyi：艦砲大量開火後沒煙）：表滿時照放，FA 的 0x443C60 會回收最舊的效果。
-SMOKE_DEF = dict(SINT=80, SLIFE=5 * 256, SR0=30, SR1=90, STYPE=8, SRISE=44, SFREE=0, SEYE_W=60000, NSS=8)
+SMOKE_DEF = dict(SINT=80, SLIFE=20 * 256, SR0=30, SR1=120, STYPE=8, SRISE=44, SFREE=0, SEYE_W=60000, NSS=8)
 
 
 def parse_smoke(s):
