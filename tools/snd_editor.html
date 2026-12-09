@@ -93,6 +93,10 @@ dialog input[type=text],dialog input[type=password]{width:250px}
 #msList th{position:sticky;top:0;background:var(--card2);color:var(--muted);font-weight:600;text-align:left;padding:3px 6px}
 #msList td{border-top:1px solid var(--line);padding:3px 6px;font-family:ui-monospace,Consolas,monospace}
 #msList tr:hover td{background:#26303b}
+#msFolders table{border-collapse:collapse;width:100%;font-size:12.5px}
+#msFolders th{color:var(--muted);font-weight:600;text-align:left;padding:3px 6px;background:var(--card2)}
+#msFolders td{border-top:1px solid var(--line);padding:3px 6px;font-family:ui-monospace,Consolas,monospace}
+#msFolders button{padding:2px 6px;font-size:12px}
 @media (max-width:600px){ header,main,#title{padding-left:10px;padding-right:10px} #wave{height:200px} }
 </style>
 <script src="fashion_i18n.js"></script>
@@ -226,6 +230,12 @@ dialog input[type=text],dialog input[type=password]{width:250px}
       <button id="msLibBtn" disabled title="Pack every piece into one FA LIB file (same packer as falib.py)">⬇ LIB</button>
       <button id="msRepo" disabled title="Write every piece to a new folder Music_scheme/NNN on GitHub in one commit (admin key required)">☁ Save to repo Music_scheme/</button>
       <span id="msMsg" class="dim"></span>
+    </div>
+    <div id="msRepoBox">
+      <div class="bar"><b style="color:#ff8f70">📁 <span data-lang="en">Schemes in the repo (Music_scheme/)</span><span data-lang="zh">repo 裡的音樂方案（Music_scheme/）</span></b>
+        <button id="msReload" title="Read the folder list again">↻</button>
+        <span class="dim"><span data-lang="en">Pick one folder to pack it into a LIB. Rename, replace and delete need the site admin key.</span><span data-lang="zh">選一個資料夾就能打包成 LIB。改名、取代、刪除需要網站管理金鑰。</span></span></div>
+      <div id="msFolders"></div>
     </div>
   </fieldset>
 
@@ -1396,6 +1406,7 @@ function msRefresh() {
     li.innerHTML = `<table><tr><th></th><th>${L("Track", "曲目")}</th><th>${L("Length", "長度")}</th><th>${L("From the long music", "取自長音樂")}</th><th>${L("Loudness at the cuts (start / end)", "切點音量（頭／尾）")}</th></tr>` +
       msOut.res.map((r, i) => `<tr><td><span class="pv" data-msi="${i}" title="${esc(L("Play this piece", "播放這一段"))}">▶</span></td><td>${esc(r.name)}${r.flight ? "" : ` <span class="dim">${L("menu", "選單")}</span>`}</td><td>${(r.n / MS_RATE).toFixed(2)} s</td><td>${esc(msFrom(r))}</td><td>${Math.round(r.qa * 100)}% / ${Math.round(r.qb * 100)}%</td></tr>`).join("") + "</table>";
   } else li.style.display = "none";
+  if (typeof msRenderFolders === "function" && msFolders) msRenderFolders();
   msDraw();
 }
 function msPlay(i, el) {
@@ -1443,28 +1454,119 @@ $("msRepo").onclick = () => {
         : key && j.admin ? L("Server ready (GitHub token set, admin key OK).", "伺服器已就緒（GitHub token 已設定，管理金鑰正確）。") : L("Server ready (GitHub token set).", "伺服器已就緒（GitHub token 已設定）。"); })
     .catch(() => { $("ghRes").textContent = L("The server does not answer yet (the new upload service may not be deployed). Use ⬇ ZIP or ⬇ LIB for now.", "伺服器沒有回應（新的上傳服務可能還沒部署）。請先用 ⬇ ZIP 或 ⬇ LIB。"); });
 };
+const msPost = async (key, b) => { const r = await fetch(API + "/api/music-scheme", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ adminKey: key, ...b }) });
+  const j = await r.json().catch(() => ({ error: "HTTP " + r.status })); if (!r.ok || j.error) throw new Error(j.error || "HTTP " + r.status); return j; };
+// upload the current cut: one blob per file, then one commit (new folder, or replace an existing one)
+async function msUpload(key, folder, replace, message, progress) {
+  const files = msFiles(folder), list = [];
+  for (let i = 0; i < files.length; i++) {
+    progress(L(`Uploading ${i + 1}/${files.length} ${files[i].name}…`, `上傳中 ${i + 1}/${files.length} ${files[i].name}…`));
+    const u = files[i].data; let b64 = ""; for (let k = 0; k < u.length; k += 8192) b64 += String.fromCharCode.apply(null, u.subarray(k, k + 8192));
+    list.push({ name: files[i].name, sha: (await msPost(key, { op: "blob", content: btoa(b64) })).sha });
+  }
+  progress(L("Committing…", "提交中…"));
+  const j = await msPost(key, { op: "commit", folder, replace, files: list, message });
+  try { localStorage.setItem("fashion_admin_key", key); } catch (e) {}
+  return j;
+}
 async function msCommit() {
   const key = $("ghKey").value.trim(); if (!key) { $("ghRes").textContent = L("Enter the admin key.", "請輸入管理金鑰。"); return; }
-  const post = async b => { const r = await fetch(API + "/api/music-scheme", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ adminKey: key, ...b }) });
-    const j = await r.json().catch(() => ({ error: "HTTP " + r.status })); if (!r.ok || j.error) throw new Error(j.error || "HTTP " + r.status); return j; };
   $("ghGo").disabled = true;
   try {
-    if (!msNext) msNext = (await post({ check: true })).next;
+    if (!msNext) msNext = (await msPost(key, { check: true })).next;
     if (!msNext) throw new Error(L("Could not work out the next folder number.", "無法取得下一個資料夾編號。"));
-    const files = msFiles(msNext), list = [];
-    for (let i = 0; i < files.length; i++) {
-      $("ghRes").textContent = L(`Uploading ${i + 1}/${files.length} ${files[i].name}…`, `上傳中 ${i + 1}/${files.length} ${files[i].name}…`);
-      const u = files[i].data; let b64 = ""; for (let k = 0; k < u.length; k += 8192) b64 += String.fromCharCode.apply(null, u.subarray(k, k + 8192));
-      list.push({ name: files[i].name, sha: (await post({ op: "blob", content: btoa(b64) })).sha });
-    }
-    $("ghRes").textContent = L("Committing…", "提交中…");
-    const j = await post({ op: "commit", folder: msNext, files: list, message: `${$("ghMsgIn").value.trim() || "Music scheme"} (${msNext})` });
-    try { localStorage.setItem("fashion_admin_key", key); } catch (e) {}
+    const j = await msUpload(key, msNext, false, `${$("ghMsgIn").value.trim() || "Music scheme"} (${msNext})`, t => { $("ghRes").textContent = t; });
     $("ghRes").innerHTML = `${esc(L("Committed", "已提交"))} Music_scheme/${esc(j.folder)} · <a href="${esc(j.commitUrl)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc((j.sha || "").slice(0, 7))}</a>`;
     msMsg(L(`Saved as Music_scheme/${j.folder}`, `已存成 Music_scheme/${j.folder}`)); $("msLib").value = `MSCH${j.folder}.LIB`;
+    msLoadFolders();
   } catch (e) { $("ghRes").textContent = L("Failed: ", "失敗：") + e.message; }
   $("ghGo").disabled = false;
 }
+// ---- folders already in the repo: list, LIB / ZIP, rename, replace with the current cut, delete
+let msFolders = null, msFolderMsg = "";
+const msSrcLine = {};   // folder -> "Source: …" line of its SCHEME.TXT
+function msKey() {
+  let k = ""; try { k = localStorage.getItem("fashion_admin_key") || ""; } catch (e) {}
+  if (!k) k = (prompt(L("Site admin key:", "網站管理金鑰：")) || "").trim();
+  return k;
+}
+async function msLoadFolders() {
+  msFolderMsg = L("Loading…", "載入中…"); msRenderFolders();
+  try {
+    const j = await msPost("", { op: "list" }); msFolders = j.folders || []; msFolderMsg = "";
+    for (const f of msFolders) if (f.files.includes("SCHEME.TXT") && !(f.name in msSrcLine)) {
+      msSrcLine[f.name] = "";
+      fetch(rawUrl(`Music_scheme/${f.name}/SCHEME.TXT`)).then(r => r.ok ? r.text() : "").then(t => { const m = /^Source: (.*)$/m.exec(t); msSrcLine[f.name] = m ? m[1] : ""; msRenderFolders(); }).catch(() => {});
+    }
+  } catch (e) { msFolders = null; msFolderMsg = L("Could not list Music_scheme/: ", "無法列出 Music_scheme/：") + e.message; }
+  msRenderFolders();
+}
+function msRenderFolders() {
+  const box = $("msFolders"); if (!box) return;
+  let h = msFolderMsg ? `<p class="note">${esc(msFolderMsg)}</p>` : "";
+  if (msFolders && !msFolders.length) h += `<p class="note">${L("No schemes in the repo yet.", "repo 裡還沒有音樂方案。")}</p>`;
+  if (msFolders && msFolders.length) h += `<table><tr><th>${L("Folder", "資料夾")}</th><th>${L("Files", "檔案")}</th><th>${L("Source", "來源")}</th><th></th></tr>` + msFolders.map(f => `<tr><td><b>${esc(f.name)}</b></td><td>${f.count}</td><td class="dim" style="font-family:inherit">${esc(msSrcLine[f.name] || "")}</td><td style="white-space:nowrap;font-family:inherit">
+      <button data-msf="lib" data-n="${esc(f.name)}" title="${esc(L("Pack this folder into one FA LIB file", "把這個資料夾打包成一個 FA LIB 檔"))}">⬇ LIB</button>
+      <button data-msf="zip" data-n="${esc(f.name)}" title="${esc(L("Download this folder as a ZIP", "把這個資料夾下載成 ZIP"))}">⬇ ZIP</button>
+      <button data-msf="ren" data-n="${esc(f.name)}" title="${esc(L("Rename this folder", "修改這個資料夾的名稱"))}">✎ ${L("Rename", "改名")}</button>
+      <button data-msf="rep" data-n="${esc(f.name)}"${msOut ? "" : " disabled"} title="${esc(L("Replace this folder's files with the current cut above", "用上面目前切好的片段取代這個資料夾的內容"))}">⤓ ${L("Replace with current cut", "用目前切段取代")}</button>
+      <button data-msf="del" data-n="${esc(f.name)}" title="${esc(L("Delete this folder from the repo", "從 repo 刪除這個資料夾"))}">🗑 ${L("Delete", "刪除")}</button></td></tr>`).join("") + "</table>";
+  box.innerHTML = h;
+}
+async function msFolderFiles(f, withTxt) {
+  const out = [], names = f.files.filter(n => withTxt ? !/^README/i.test(n) : /\.(11K|8K|5K)$/i.test(n));
+  for (let i = 0; i < names.length; i++) {
+    msFolderMsg = L(`Downloading ${f.name}/${names[i]} (${i + 1}/${names.length})…`, `下載中 ${f.name}/${names[i]}（${i + 1}/${names.length}）…`); msRenderFolders();
+    const r = await fetch(rawUrl(`Music_scheme/${f.name}/${names[i]}`)); if (!r.ok) throw new Error(`${names[i]}: HTTP ${r.status}`);
+    out.push({ name: names[i], data: new Uint8Array(await r.arrayBuffer()) });
+  }
+  return out;
+}
+$("msFolders").addEventListener("click", async e => {
+  const b = e.target.closest("[data-msf]"); if (!b || msBusy) return;
+  const f = (msFolders || []).find(x => x.name === b.dataset.n); if (!f) return;
+  const act = b.dataset.msf; msBusy = true; msRefresh();
+  try {
+    if (act === "lib") {
+      const def = /^\d{3}/.test(f.name) ? `MSCH${f.name.slice(0, 3)}.LIB` : $("msLib").value;
+      const name = ((prompt(L("LIB file name (DOS 8.3):", "LIB 檔名（DOS 8.3）："), def) || "").trim()).toUpperCase();
+      if (name) {
+        if (!FALIB.validName(name) || !/\.LIB$/.test(name)) throw new Error(L("LIB name: DOS 8.3, e.g. MSCH001.LIB", "LIB 檔名要 DOS 8.3，例如 MSCH001.LIB"));
+        const files = await msFolderFiles(f, false);
+        const r = await FALIB.buildLib(name, files, { onProgress: async (i, n, nm) => { msFolderMsg = L(`Packing ${i + 1}/${n} ${nm}…`, `打包中 ${i + 1}/${n} ${nm}…`); msRenderFolders(); await new Promise(z => setTimeout(z, 0)); } });
+        download(r.lib, name, "application/octet-stream"); msFolderMsg = L(`${name} from Music_scheme/${f.name}: ${files.length} files, ${r.lib.length.toLocaleString()} bytes`, `${name}（Music_scheme/${f.name}）：${files.length} 個檔，${r.lib.length.toLocaleString()} 位元組`);
+      }
+    } else if (act === "zip") {
+      const files = await msFolderFiles(f, true);
+      download(FALIB.makeZip(files), `Music_scheme_${f.name}.zip`, "application/zip"); msFolderMsg = "";
+    } else if (act === "ren") {
+      const to = (prompt(L(`New name for Music_scheme/${f.name} (letters, digits, _ and -; start with 3 digits to keep it in the numbering):`, `Music_scheme/${f.name} 的新名稱（英文字母、數字、_、-；開頭保留 3 位數字就會繼續參與編號）：`), f.name) || "").trim();
+      if (to && to !== f.name) {
+        if (!/^[A-Za-z0-9_\-]{1,40}$/.test(to)) throw new Error(L("Folder names: 1-40 letters, digits, _ or -", "資料夾名稱：1 到 40 個英文字母、數字、_ 或 -"));
+        const key = msKey(); if (!key) throw new Error(L("No admin key.", "沒有管理金鑰。"));
+        msFolderMsg = L("Renaming…", "改名中…"); msRenderFolders();
+        await msPost(key, { op: "rename", from: f.name, to }); try { localStorage.setItem("fashion_admin_key", key); } catch (x) {}
+        msSrcLine[to] = msSrcLine[f.name]; await msLoadFolders(); msFolderMsg = L(`Renamed ${f.name} → ${to}`, `已改名 ${f.name} → ${to}`);
+      }
+    } else if (act === "rep") {
+      if (msOut && confirm(L(`Replace every file in Music_scheme/${f.name} with the current cut (${msOut.res.length} pieces from ${msName})?`, `用目前切好的 ${msOut.res.length} 段（來源 ${msName}）取代 Music_scheme/${f.name} 裡的所有檔案？`))) {
+        const key = msKey(); if (!key) throw new Error(L("No admin key.", "沒有管理金鑰。"));
+        await msUpload(key, f.name, true, `Music scheme ${f.name}: replaced with ${msName}`, t => { msFolderMsg = t; msRenderFolders(); });
+        delete msSrcLine[f.name]; await msLoadFolders(); msFolderMsg = L(`Music_scheme/${f.name} replaced`, `已取代 Music_scheme/${f.name}`);
+      }
+    } else if (act === "del") {
+      if (confirm(L(`Delete Music_scheme/${f.name} (${f.count} files) from the repo? (It stays in the git history.)`, `從 repo 刪除 Music_scheme/${f.name}（${f.count} 個檔）？（git 歷史裡仍找得回來。）`))) {
+        const key = msKey(); if (!key) throw new Error(L("No admin key.", "沒有管理金鑰。"));
+        msFolderMsg = L("Deleting…", "刪除中…"); msRenderFolders();
+        await msPost(key, { op: "delete", folder: f.name }); try { localStorage.setItem("fashion_admin_key", key); } catch (x) {}
+        await msLoadFolders(); msFolderMsg = L(`Deleted ${f.name}`, `已刪除 ${f.name}`);
+      }
+    }
+  } catch (err) { msFolderMsg = L("Failed: ", "失敗：") + err.message; }
+  msBusy = false; msRefresh(); msRenderFolders();
+});
+$("msReload").onclick = msLoadFolders;
+msLoadFolders();
 $("msIn").onchange = e => { msOpen(e.target.files); e.target.value = ""; };
 msBoxEl.addEventListener("dragover", e => { e.preventDefault(); e.stopPropagation(); msBoxEl.classList.add("drag"); });
 msBoxEl.addEventListener("dragleave", () => msBoxEl.classList.remove("drag"));
@@ -1536,7 +1638,7 @@ FAI18N.register({
   "Download every piece plus SCHEME.TXT in one ZIP": "把所有片段和 SCHEME.TXT 下載成一個 ZIP",
   "LIB file name (DOS 8.3)": "LIB 檔名（DOS 8.3）", "Pack every piece into one FA LIB file (same packer as falib.py)": "把所有片段打包成一個 FA LIB 檔（和 falib.py 相同的打包方式）",
   "Write every piece to a new folder Music_scheme/NNN on GitHub in one commit (admin key required)": "把所有片段一次提交到 GitHub 的新資料夾 Music_scheme/NNN（需要管理金鑰）",
-  "Commit to GitHub": "提交到 GitHub",
+  "Commit to GitHub": "提交到 GitHub", "Read the folder list again": "重新讀取資料夾清單",
   "🏭 Factory library": "🏭 原廠聲音庫", "Jump to the factory sound and music library below": "跳到下方的原廠音效與音樂庫",
   "Factory library": "原廠聲音庫", "🔊 Sound effects & voices": "🔊 音效與語音", "🎵 Music": "🎵 音樂", "Loading…": "載入中…",
 });
