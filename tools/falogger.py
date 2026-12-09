@@ -332,6 +332,38 @@ def countermeasures(h, raw):
             found = True; ch += raw[o + CHAFF_OFF]; fl += raw[o + FLARE_OFF]
     return (ch, fl) if found else None
 
+# Per-hardpoint targets (FA_MT1 multi-target EXE: secondary weapons pick their own targets).
+# FA.EXE 0x452770: hardpoint i of an object starts at obj + [obj+0x114] + i*0x11 (+0 type pointer,
+# +0xD u16 this hardpoint's own target index); the hardpoint count is typedef byte +0xB5 and typedef
+# dword +0xB6 points at the .PT/.NT :hards records (24 bytes each, byte +0 flags, bit 0x2 = Secondary).
+HP_COUNT_T, HP_FLAGS_T, HP_REC = 0xB5, 0xB6, 24
+HP_TARGET = 0xD
+SECONDARY = 0x2
+_sec_cache = {}
+
+def secondary_hps(h, tptr):
+    """Indices of the Secondary hardpoints of a type (cached); [] if none / unreadable."""
+    if tptr not in _sec_cache:
+        r = read(h, tptr + HP_COUNT_T, 5); out = []
+        if r:
+            n = r[0]; fp, = struct.unpack_from("<I", r, 1)
+            fl = read(h, fp, n * HP_REC) if 0 < n <= 64 and fp else None
+            if fl: out = [k for k in range(n) if fl[k * HP_REC] & SECONDARY]
+        _sec_cache[tptr] = out
+    return _sec_cache[tptr]
+
+def hp_targets(h, addr, tptr):
+    """Target index of each Secondary hardpoint of an object (0 = none)."""
+    sec = secondary_hps(h, tptr)
+    if not sec: return []
+    r = read(h, addr + HARD_PTR, 4)
+    if not r: return []
+    off, = struct.unpack("<I", r)
+    if not 0x100 <= off <= 0x2000: return []
+    n = sec[-1] + 1; arr = read(h, addr + off, n * STATION_STRIDE)
+    if not arr: return []
+    return [struct.unpack_from("<H", arr, k * STATION_STRIDE + HP_TARGET)[0] for k in sec]
+
 def find_player(objs, pidx=None):
     """Find the player aircraft. 0x50CE80 is only a working copy of the object being processed,
     not always the player. Tries, in order:
@@ -359,6 +391,8 @@ def cmd_flight(h, hz, out):
             b"R" u16 index, u16 length, raw bytes                 - right after F, one per aircraft (HP etc.)
             b"G" u16 n, n x (u16 index, u16 target index)         - after the R blocks: who is watching / locking whom (0 = player)
             b"C" u16 n, n x (u16 index, u16 chaff, u16 flares)    - after G: countermeasures left on each aircraft with an ECM store
+            b"H" u16 n, n x (u16 index, u16 target index)         - after C: targets of Secondary-weapon hardpoints (ships with
+                                                                     the FA_MT1 EXE, gunners...) that differ from the main target
     """
     # One file per mission: close it when the game returns to the setup screens (no aircraft), open a new one when the next mission starts
     names = {}; seen = set(); tdump = set(); t0 = None; n = 0; warned = False; waiting = False; last_pi = None
@@ -388,7 +422,7 @@ def cmd_flight(h, hz, out):
                 time.sleep(0.5); continue
             if f is None:
                 name = new_name(); files.append(name); f = open(name, "wb"); f.write(b"FAFLT3")
-                names = {}; seen = set(); tdump = set(); _name_cache.clear(); _cls_cache.clear(); t0 = time.time(); n = 0; warned = False; last_pi = None
+                names = {}; seen = set(); tdump = set(); _name_cache.clear(); _cls_cache.clear(); _sec_cache.clear(); t0 = time.time(); n = 0; warned = False; last_pi = None
                 print(f"  Mission started, recording to {name}"); waiting = False
             pr = read(h, PLAYER_IDX, 2)
             pl = find_player(objs, struct.unpack("<H", pr)[0] if pr else None)
@@ -408,7 +442,7 @@ def cmd_flight(h, hz, out):
             end = HARD_LAST + 0xA if hb is not None else len(ext) - 2       # count field of the last hardpoint
             stn = [struct.unpack_from("<H", ext, s0 + k * STATION_STRIDE)[0] if s0 + k * STATION_STRIDE <= end else 0 for k in range(STATIONS)]
             body = bytearray(); extra = bytearray(); nac = 0
-            live = {i for i, _, _ in objs}; tg = bytearray(); ntg = 0; cms = bytearray(); ncm = 0
+            live = {i for i, _, _ in objs}; tg = bytearray(); ntg = 0; cms = bytearray(); ncm = 0; sg = bytearray(); nsg = 0
             for i, addr, b in objs:
                 tptr, = struct.unpack_from("<I", b, 5)
                 nm = type_name(h, tptr)
@@ -429,13 +463,19 @@ def cmd_flight(h, hz, out):
                     elif not t: t = i          # 0 = no target
                     if t != i and t in live and ntg < 1024:
                         tg += struct.pack("<HH", i, t); ntg += 1
+                    main = t; done = set()
+                    for t in hp_targets(h, addr, tptr):
+                        if t and t == pi: t = 0
+                        elif not t: continue
+                        if t != i and t != main and t in live and t not in done and nsg < 2048:
+                            done.add(t); sg += struct.pack("<HH", i, t); nsg += 1
                 if b[0] == AIRCRAFT_CLS and nac < 32:
                     raw = read(h, addr, RAW_AIRCRAFT)
                     if raw:
                         extra += b"R" + struct.pack("<HH", i, len(raw)) + raw; nac += 1
                         cm = countermeasures(h, raw)
                         if cm: cms += struct.pack("<HHH", i, *cm); ncm += 1
-            f.write(b"F" + struct.pack("<dBBBBB8HH", time.time() - t0, ctl[0], ctl[1], sel, thr, rpm, *stn, len(objs)) + body + extra + b"G" + struct.pack("<H", ntg) + tg + b"C" + struct.pack("<H", ncm) + cms)
+            f.write(b"F" + struct.pack("<dBBBBB8HH", time.time() - t0, ctl[0], ctl[1], sel, thr, rpm, *stn, len(objs)) + body + extra + b"G" + struct.pack("<H", ntg) + tg + b"C" + struct.pack("<H", ncm) + cms + b"H" + struct.pack("<H", nsg) + sg)
             n += 1
             if n % int(hz * 5) == 0:
                 f.flush(); print(f"  {time.time() - t0:7.1f}s  {len(objs)} objects, {nac} aircraft")
