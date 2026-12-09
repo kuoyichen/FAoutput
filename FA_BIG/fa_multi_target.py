@@ -29,6 +29,10 @@ Fix (code in a new PE section ".mt", RWX, appended at the end of the file):
      (JT PROJ22, typedef +0xD7, 24.8 ft; 0 = no limit) is skipped (-> 0x4C46B4), and the
      0x4C4100 fallback (main target) is only kept when it is within that range too, so a
      turret does not sit on a target it cannot reach (MT5 log: 40mm on aircraft 33-50k ft out).
+  6. 0x4C4774 (every run of a hardpoint's aim state machine 0x4C4700, after its held target
+     passed the alive check): for a SECONDARY hardpoint whose held target is now farther than
+     its weapon's Targeting max range, the target is dropped (-> 0x4C4788, state 0), so the
+     turret searches again this run and picks something in reach.
   3. 0x4C45BD: the scorer takes a candidate at once, without a score, when it is the unit's
      ORDERED target (0x4644F0, e.g. the mission's attack order; flag 0x546B98) or attacks
      what the unit protects (0x546B8C). While a secondary searches, that shortcut is skipped
@@ -64,9 +68,9 @@ VA = (max(lva + lvs, struct.unpack_from('<I', d, pe + 24 + 56)[0]) + salign - 1)
 BASE = 0x400000 + VA
 raw = (len(d) + falign - 1) // falign * falign
 d += bytes(raw - len(d))
-RAWSZ = 0x200
+RAWSZ = 0x400
 MT_ON, MT_MAIN, MT_HP = BASE + 0x1F0, BASE + 0x1F4, BASE + 0x1F8
-W, FULL, PEN, BYP = BASE, BASE + 0xA0, BASE + 0xC0, BASE + 0x1A0
+W, FULL, PEN, BYP, HOLD = BASE, BASE + 0xA0, BASE + 0xC0, BASE + 0x1A0, BASE + 0x200
 
 w = asm(f"""
     cmp byte ptr [esp + 0x40], 0
@@ -198,9 +202,46 @@ byp = asm(f"""
     mov al, byte ptr [0x546B98]
     jmp 0x4C45C2
 """, BYP)
+hold = asm(f"""
+    cmp byte ptr [esp + 0x3C], 0
+    jne orig
+    push ecx
+    push edx
+    movzx ecx, bp
+    mov edx, ecx
+    shl ecx, 4
+    add ecx, edx
+    add ecx, dword ptr [0x50CF94]
+    mov edx, dword ptr [ecx + 0x50CE80]
+    test edx, edx
+    je ok
+    mov edx, dword ptr [edx + 0xD7]
+    test edx, edx
+    jle ok
+    push edx
+    lea ecx, [esi + 0x11]
+    push ecx
+    push 0x50CE91
+    call 0x4C66CC
+    pop edx
+    cmp eax, edx
+    jle ok
+    pop edx
+    pop ecx
+    jmp 0x4C4788
+ok:
+    pop edx
+    pop ecx
+orig:
+    mov al, byte ptr [esi]
+    cmp al, 2
+    je 0x4C477E
+    jmp 0x4C477A
+""", HOLD)
+assert len(hold) <= 0x100, len(hold)
 assert len(w) <= 0xA0 and len(full) <= 0x20 and len(pen) <= 0x1A0 - 0xC0 and len(byp) <= 0x1F0 - 0x1A0, (len(w), len(full), len(pen), len(byp))
 sec = bytearray(RAWSZ)
-sec[0:len(w)] = w; sec[0xA0:0xA0+len(full)] = full; sec[0xC0:0xC0+len(pen)] = pen; sec[0x1A0:0x1A0+len(byp)] = byp
+sec[0:len(w)] = w; sec[0xA0:0xA0+len(full)] = full; sec[0xC0:0xC0+len(pen)] = pen; sec[0x1A0:0x1A0+len(byp)] = byp; sec[0x200:0x200+len(hold)] = hold
 d += sec
 struct.pack_into('<8sIIIIIIHHI', d, sh + 40*nsec, b'.mt', 0x1000, VA, RAWSZ, raw, 0, 0, 0, 0, 0xE0000020)
 struct.pack_into('<H', d, pe + 6, nsec + 1)
@@ -214,6 +255,7 @@ def put(va, old, new):
 put(0x4C49CD, 'e82ef7ffff', asm(f'call {W:#x}', 0x4C49CD))
 put(0x4C4686, 'a1f8f05800', asm(f'jmp {PEN:#x}', 0x4C4686))
 put(0x4C45BD, 'a0986b5400', asm(f'jmp {BYP:#x}', 0x4C45BD))
+put(0x4C4774, '8a063c027404', asm(f'jmp {HOLD:#x}', 0x4C4774) + b'\x90')
 
 pos = 0x400 + 0xe7b6c + 0x10
 d[pos:pos+4] = b'\0\0\0\0'
