@@ -94,8 +94,8 @@ Kuoyi 2026-12-10 定的標準規則：**以後每一架二戰機都照這份做*
 4. **一律先檢查遮擋**（B17_21）：新加零件（引擎艙、砲塔、外掛）畫在原廠子樹前面，會被原廠零件蓋掉；需要用分割面（06 節點）決定前後，並跑 36 視角 zcmp。
 5. **座標空間不夠時的優先順序**：先移環（規則 3）→ 再加點；小於 1 單位的東西別做（會消失）；翼尖、尾翼尖的輪廓用整數單位的凸多邊形（`STAB_OUT`、`TIP_OUT`）。
 6. **大小預算一開始就算**：SH < 64 KB 會卡住大型機（B-17 因為 64 KB 上限沒辦法做完整平面重貼，A47 原貼圖的暗線還在），CODE > 32 KB、頂點 880、PIC 1024 列。四發轟炸機建議先規劃每個 LOD 用多少，或改用較小的原廠容器。
-7. **共用的二戰機工具模組**（✓ 2026-12-10 完成）：`tools/shgen/ww2/` = `ww2_geom`（fan_plate、fan_lens、slab、tip_slab、drop_flat、triangulate_nonplanar）、`ww2_meshfix`（tjfix_tree、crackfill_tree、convex）、`ww2_planar`（平面貼圖區塊、≤ 1024 列檢查）、`ww2_seams`（蒙皮線基本圖形）。零戰產生器已改用，輸出 byte-identical；Bf 109 也驗證過相同，但 Bf 109 討論串還在改 bf109.py，等定稿後再切換。下一架（P-51、Spitfire、Fw 190…）直接用。
-8. **時代標誌庫**（✓ 2026-12-10 完成）：`tools/shgen/ww2/ww2_insignia.py`：日之丸、鐵十字（早期 / 後期外框）、美軍星（1941 紅心 / 1942 / 1943 紅邊 / 1943 後藍邊）、英國圓標 A / A1 / B / C / C1 與尾翼旗、蘇聯紅星、黃色識別帶、D-Day 黑白條；給位置和尺寸就畫成真圓 / 真線。樣張 `tools/shgen/ww2/insignia.png`。零戰的日之丸已改用（Bf 109 鐵十字比例相同，定稿後切換）。
+7. **共用的二戰機工具模組**（✓ 2026-12-10 完成）：`tools/shgen/ww2/` = `ww2_geom`（fan_plate、fan_lens、slab、tip_slab、drop_flat、triangulate_nonplanar）、`ww2_meshfix`（tjfix_tree、crackfill_tree、convex）、`ww2_planar`（平面貼圖區塊、≤ 1024 列檢查）、`ww2_seams`（蒙皮線基本圖形）。零戰、Bf 109 產生器已改用，輸出 byte-identical。下一架（P-51、Spitfire、Fw 190…）直接用。
+8. **時代標誌庫**（✓ 2026-12-10 完成）：`tools/shgen/ww2/ww2_insignia.py`：日之丸、鐵十字（早期 / 後期外框）、美軍星（1941 紅心 / 1942 / 1943 紅邊 / 1943 後藍邊）、英國圓標 A / A1 / B / C / C1 與尾翼旗、蘇聯紅星、黃色識別帶、D-Day 黑白條；給位置和尺寸就畫成真圓 / 真線。樣張 `tools/shgen/ww2/insignia.png`。零戰的日之丸、Bf 109 的鐵十字已改用。
 9. **一鍵檢查腳本**（✓ 2026-12-10 完成）：`tools/shgen/ww2/ww2_check.py`（第 3 節）。交件前跑一次，結果附在交件訊息。
 10. **掛載用那個年代的武器**：機槍 .50 cal（`T12_4.JT`）、20 mm、MK-82 當 250/500 lb 炸彈替身、火箭莢；不要掛 AIM-9 之類的現代武器。
 11. **PT 先定再畫外掛**：外掛位置跟著 PT 掛點，PT 先讓 Kuoyi 改好再畫 SH，可以少一輪。
