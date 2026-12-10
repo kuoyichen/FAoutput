@@ -117,3 +117,6 @@ Kuoyi: no pylons are drawn, so the stores must sit right on the fuselage / wing;
 Kuoyi: the lower part of the fuselage-side cross was cut off. The side faces (R0 + R1) reach down only to z -0.72 ft at
 s 19.4; below that the belly faces use the bottom projection. `CROSS_UP` (default; `BF_CROSSUP=0` = old): cross centre
 z -0.05 -> 0.55 ft, half size 1.2 -> 1.05 ft; "5" centre z 0.25 -> 0.6 ft. PIC only (a3023ba3); SH = _19.
+
+## BF109F4_21 (black drop tank)
+Kuoyi: the drop tank must be black, not light blue. `TANK_COL` 158 (near-black, still shades; `BF_TANKCOL`). SH 2ee3b292; PIC = _20, PT = _19.
