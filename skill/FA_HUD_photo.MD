@@ -86,7 +86,11 @@ Run `python tools/hud_photo/hud_gpt.py cfg.json` in a work dir with `out/`. Exam
 and `hud_frame_p.py ... out/~<NAME>_P.PIC 46`. The F15C repo files reproduce byte-identically.
 
 What hud_gpt.py does:
-1. **Key the background:** `min(r,b) - g > 30` = transparent. Transparent pixels get the colour of the nearest
+1. **Key the background:** `min(r,b) - g > 30` = transparent. **RULE (Kuoyi, 2026-12-10): nothing inside the
+   instrument panel / cockpit is ever cut see-through unless Kuoyi says so.** Only the real canopy windows are
+   transparent: areas connected to the image border, or enclosed areas bigger than `min_hole` (2000 px). Smaller
+   enclosed purple/magenta areas are painted details and stay opaque (F35A v1: a purple icon above the left MFD
+   became a hole showing the terrain). Transparent pixels get the colour of the nearest
    opaque pixel before scaling, so magenta does not bleed into the edges.
 2. **Remove the HUD glass and symbology:** inside the `glass` box (between the posts' inner edges, from the
    frame top to the glareshield), drop every saturated pixel (`max - min > 35`). Then drop the remaining
@@ -143,5 +147,6 @@ his PC. Zoom in on the finished `~xxxS.PIC` (as PNG), not the GPT input.
 5. **Arch top not cut:** raise `ay` and `ch` together until it fits.
 6. **Posts:** the inner gap is 261 art px. There is not too much empty space under the HUD text.
 7. **Palette + MFD:** art uses idx 0-38 (39 = mirror glass); idx 15 white (and 0 black). 40-63 are untouched MFD colours. The `_P` frame is regenerated for this plane. .HUD bytes 0x4A8-0x4AA = 15,15,15. Run `hud_mfd_check.py --png` on the .HUD: must say OK, and look at the `_mfd.png` (white bar, readable frame). Only then deliver.
+7b. **No see-through holes inside the cockpit** (rule above): `hud_mfd_check.py` FAILs on enclosed transparent areas (20 px up to window size) in the low/H/S art.
 8. **Names:** everything is DOS 8.3, including `~xxx_LS` etc. (base name <= 4-5 chars).
 9. Re-run the pipeline from the repo inputs and check it reproduces the delivered files byte-identically before committing.
