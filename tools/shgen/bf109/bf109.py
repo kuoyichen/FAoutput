@@ -991,6 +991,7 @@ ST_OFF = ROLL_OFF + 128 * 8                           # one kind byte per slot a
 ST_SLOTS = [('C', 3, 1, ST_TANK, (0, -10, 0)), ('R', 4, 2, ST_POD, (15, -9, 2)), ('L', 4, 1, ST_POD, (-15, -9, 2))]
 BOMB_ROLL = 45                                        # fins in an X (Kuoyi's F6F rule)
 ST_F = (-13, 11)                                      # store fwd extent (tank -13..11, bomb -13..7, pod -12..10)
+TANK_COL = int(os.environ.get('BF_TANKCOL', '158'))  # near-black so the faces still shade
 POD_UV = (192, 452, 16)                               # free 16x16 PIC block under the tail-wheel hub: pod front
 
 
@@ -1042,8 +1043,8 @@ def _lathe(M, prof, n, col, zc):
 def store_mesh(kind):
     """part mesh (x right, y fwd, z up), top of the store at the origin"""
     M = Mesh()
-    if kind == ST_TANK:                               # 300 l drop tank, RLM 65 light blue like the underside
-        _lathe(M, [(11, 0), (8, 2.2), (4, 3.0), (-6, 2.8), (-12, 1.2), (-13, 0)], 8, BLUE, -3.0)
+    if kind == ST_TANK:                               # 300 l drop tank, black (Kuoyi, BF109F4_21; _18-_20 light blue)
+        _lathe(M, [(11, 0), (8, 2.2), (4, 3.0), (-6, 2.8), (-12, 1.2), (-13, 0)], 8, TANK_COL, -3.0)
     elif kind == ST_BOMB:                             # FA's own MK82.SH (top at 0), rolled 45 deg
         sys.path.insert(0, os.path.join(HERE, '..'))
         import fa_weapons
