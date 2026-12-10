@@ -8,4 +8,4 @@
   {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
   {"flags": "c", "x": 1, "up": 6, "fwd": 22, "type": "T12_4.JT", "wt": 2, "qty": 950, "loc": 2},
   {"flags": "c", "x": 6, "up": -3, "fwd": 10, "type": "20MM_4.JT", "wt": 5, "qty": 780, "loc": 2},
-  {"flags": "1701", "x": 0, "up": -6, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 1, "loc": 0}]}
+  {"flags": "1701", "x": 0, "up": -8, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 1, "loc": 0}]}

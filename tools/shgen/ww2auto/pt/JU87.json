@@ -7,5 +7,5 @@
  "hardpoints": [
   {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
   {"flags": "c", "x": 26, "up": -5, "fwd": 6, "type": "T12_4.JT", "wt": 2, "qty": 1000, "loc": 2},
-  {"flags": "1701", "x": 0, "up": -7, "fwd": 0, "type": "FAB500.JT", "wt": 16, "qty": 1, "loc": 0},
+  {"flags": "1701", "x": 0, "up": -8, "fwd": 0, "type": "FAB500.JT", "wt": 16, "qty": 1, "loc": 0},
   {"flags": "1705", "x": 26, "up": -6, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 2, "loc": 4}]}
