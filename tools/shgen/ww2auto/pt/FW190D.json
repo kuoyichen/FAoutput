@@ -1,0 +1,11 @@
+{"_src": "Fw 190 D-9 (Jumo 213A-1, 1,750 PS / 2,100 PS MW 50): length 10.19 m, span 10.50 m, wing 18.3 m2; empty 3,490 kg, loaded 4,350 kg, max 4,840 kg; 524 l + 115 l fuel; 575 km/h SL, 685 km/h at 6,600 m (MW 50 to 710 km/h at 11,000 m); climb 17 m/s (MW 50 ~20 m/s); ceiling 12,000 m; landing ~170 km/h; dive limit ~850 km/h; 2 x MG 131 (475 rpg) cowling + 2 x MG 151/20 (250 rpg) wing root; ETC 504: 300 l tank or SC 500",
+ "names": ["Fw 190D", "Fw 190D-9"], "file": "FW190D.PT", "shape": "fw190d.SH", "year": 1944,
+ "eye": [8, -19], "groundPitch": 9,
+ "emptyWt": 8150, "fuel": 1020, "maxWt": 11500, "stdWt": 9590, "engines": 1,
+ "stall": 183, "level": [[0, 524], [10000, 575], [21650, 624], [33000, 610], [39000, 520]],
+ "climb": 3600, "ceiling": 39370, "dive": 775, "gLim": 7, "roll": 150, "gDrag": 50, "vne": [460, 560],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "c", "x": 1, "up": 5, "fwd": 22, "type": "T12_4.JT", "wt": 2, "qty": 950, "loc": 2},
+  {"flags": "c", "x": 6, "up": -3, "fwd": 5, "type": "20MM_4.JT", "wt": 5, "qty": 500, "loc": 2},
+  {"flags": "1701", "x": 0, "up": -6, "fwd": 0, "type": "F150.GAS", "wt": 16, "qty": 1, "loc": 0}]}
