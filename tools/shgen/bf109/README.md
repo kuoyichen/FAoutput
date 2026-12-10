@@ -96,3 +96,11 @@ from SHCore polygon dumps (`polys()` of `tools/sh_editor_core.js`, gear down).
   speed real: FA model 283 kt SL / 342 kt at 19,700 ft, dive limit 403 kt SL / 501 kt at 19,700 ft, climb ~4,000 ft/min SL,
   ceiling 38,000 ft, stall 87 kt, empty 5,700 / fuel 670 / max 10,000 lb, thrust 2,900, G drag 55, roll 110, Vne 760/920,
   landing feel slow rule PLANE[31] 44. PT 90fce911 (from the device BF109F4.PT = _10's c10d9147).
+
+## BF109F4_18 (external stores)
+Kuoyi's BF109F4.PT (`BF109F4_18.PT`, md5 363deb33): hp3 centre (0,-10,0) F150.GAS `$1701`, hp4 pair (+-15,-9,2) LAU10.JT
+`$1705`; both already allow tanks and other stores (MK-82). `BF_STORES=1` (default) adds three store slots (`store_gears`):
+an F0 reads this object's station record (obj + [obj+0x114] + hp*0x11) and draws GAS -> 300 l drop tank, JT `MK-8..` ->
+FA's MK82.SH rolled 45 deg, any other JT -> rocket pod, nothing when empty; right wing store needs count 2, left 1.
+Store tops sit at the hardpoint. grow 0x9000 (CODE 53 KB). Then the stable_part step as in _17.
+SH 4e677a19 (59,904 B); PIC unchanged (05b14e41).

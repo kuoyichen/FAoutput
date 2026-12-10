@@ -974,6 +974,131 @@ def ctl_gears():
     return G
 
 
+# ------------------------------------------------------------------ external stores (BF109F4_18)
+# Kuoyi's BF109F4.PT (2026-12-10): hp3 centre (0, -10, 0) F150.GAS ($1701), hp4 pair (+-15, -9, 2) LAU10.JT ($1705);
+# both allow fuel tanks and other stores (MK-82).  Each slot reads this object's station record (obj + [obj+0x114]
+# + hp * 0x11: dword typedef, u16 count) and draws: GAS class 8 -> drop tank, JT "MK-8.." -> MK-82 bomb, any other
+# JT -> rocket pod; nothing when empty.  Store top at the hardpoint (FA drops the weapon from there).
+STORES = os.environ.get('BF_STORES', '1') == '1'
+ST_TANK, ST_BOMB, ST_POD = 1, 2, 3
+ST_OFF = ROLL_OFF + 128 * 8                           # one kind byte per slot after the roll table
+# (name, hp, rank, default kind, (x, up, fwd)): the right store goes when 2 are left, the left one when 1 is
+ST_SLOTS = [('C', 3, 1, ST_TANK, (0, -10, 0)), ('R', 4, 2, ST_POD, (15, -9, 2)), ('L', 4, 1, ST_POD, (-15, -9, 2))]
+BOMB_ROLL = 45                                        # fins in an X (Kuoyi's F6F rule)
+
+
+def _lathe(M, prof, n, col, zc):
+    rings = []
+    for f, r in prof:
+        rings.append([(0.0, f, zc)] if r <= 0 else
+                     [(r * np.cos(2 * np.pi * (k + 0.5) / n), f, zc + r * np.sin(2 * np.pi * (k + 0.5) / n)) for k in range(n)])
+    for A, B in zip(rings, rings[1:]):
+        for k in range(n):
+            if len(A) == 1: q = [A[0], B[(k + 1) % n], B[k]]
+            elif len(B) == 1: q = [A[k], A[(k + 1) % n], B[0]]
+            else: q = [A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]]
+            m = np.mean(q, 0); o = m - np.array([0, m[1], zc])
+            M.F.append(([M.add(v) for v in q], col, False, tuple(o / (np.linalg.norm(o) or 1))))
+    for R_, nf in ((rings[0], 1), (rings[-1], -1)):
+        if len(R_) > 1: M.F.append(([M.add(v) for v in R_], col if nf < 0 else col, False, (0, nf, 0)))
+
+
+def store_mesh(kind):
+    """part mesh (x right, y fwd, z up), top of the store at the origin"""
+    M = Mesh()
+    if kind == ST_TANK:                               # 300 l drop tank, RLM 65 light blue like the underside
+        _lathe(M, [(11, 0), (8, 2.2), (4, 3.0), (-6, 2.8), (-12, 1.2), (-13, 0)], 8, BLUE, -3.0)
+    elif kind == ST_BOMB:                             # FA's own MK82.SH (top at 0), rolled 45 deg
+        sys.path.insert(0, os.path.join(HERE, '..'))
+        import fa_weapons
+        V, FF = fa_weapons.load('MK82.SH')
+        c, s_ = np.cos(np.radians(BOMB_ROLL)), np.sin(np.radians(BOMB_ROLL)); zc = -3.0
+        V = [(v[0] * c - (v[2] - zc) * s_, v[1], v[0] * s_ + (v[2] - zc) * c + zc) for v in V]
+        for fl, col, q in FF:
+            P_ = np.array([V[i] for i in q], float)
+            n = np.cross(P_[1] - P_[0], P_[2] - P_[0]); n = n / (np.linalg.norm(n) or 1)
+            M.F.append(([M.add(V[i]) for i in q], col, False, tuple(n)))
+    else:                                             # rocket pod: 8-sided tube, dark front and rear
+        _lathe(M, [(10, 0.01), (10, 3.0), (-12, 3.0), (-12, 0.01)], 8, GREY, -3.0)
+        M.F = [(ids, BLACK if abs(n[1]) > 0.9 else col, sm, n) for ids, col, sm, n in M.F]
+    return M
+
+
+def store_x86(hp, rank, dflt):
+    stn = hp * 0x11
+    return bytes(KSA.asm(f"""
+        pushfd
+        pushad
+        mov edi, {PH}
+        mov byte ptr [edi], {dflt}
+        movzx ecx, word ptr [0x580bec]
+        test ecx, ecx
+        jz fin
+        cmp cx, word ptr [0x553838]
+        jae fin
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz fin
+        mov byte ptr [edi], 0
+        mov ebx, {stn}
+        add ebx, dword ptr [esi + 0x114]
+        add ebx, esi
+        movzx edx, word ptr [ebx + 4]
+        and edx, 0x7fff
+        cmp edx, {rank}
+        jb fin
+        mov edx, dword ptr [ebx]
+        test edx, edx
+        jz fin
+        cmp byte ptr [edx], 8
+        jne j7
+        mov byte ptr [edi], {ST_TANK}
+        jmp fin
+    j7:
+        cmp byte ptr [edx], 7
+        jne fin
+        mov byte ptr [edi], {ST_POD}
+        mov eax, dword ptr [edx + 5]
+        test eax, eax
+        jz fin
+        cmp dword ptr [eax], 0x382d4b4d
+        jne fin
+        mov byte ptr [edi], {ST_BOMB}
+    fin:
+        popad
+        popfd
+    """, 0)[0])
+
+
+def make_store_emit(si, hp, rank, dflt, pos):
+    """F0: this object's store kind for the slot -> the C4 that draws that store (or nothing)"""
+    def emit(a):
+        body = store_x86(hp, rank, dflt); ph = struct.pack('<I', PH); assert body.count(ph) == 1
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        a.abs.append((st + body.find(ph), 'SPIN_TBL', ST_OFF + si))
+        L_end = a.new('SE'); labs = []
+        for k in (ST_TANK, ST_BOMB, ST_POD):
+            L = a.new('SK'); labs.append((k, L))
+            a.emit(b'\x80\x3D'); a.abs32('SPIN_TBL', ST_OFF + si); a.emit(bytes([k]))   # cmp byte [kind], k
+            a.emit(b'\x75\x0B')                                                          # jne -> next test
+            a.f0_resume(L, 'RESUME')
+        a.f0_resume(L_end, 'RESUME')
+        for k, L in labs:
+            a.label(L); a.c4((pos[0], pos[1], pos[2]), (0, 0, 0), 'part_ST%d' % k); a.jmp(L_end)
+        a.label(L_end)
+    return emit
+
+
+def store_gears():
+    """one part per store kind; each Gear's object is one slot (box = its part at the slot)"""
+    G = []
+    for (nm, hp, rank, dflt, pos), k in zip(ST_SLOTS, (ST_TANK, ST_BOMB, ST_POD)):
+        g = core.Gear('ST%d' % k, store_mesh(k), (pos[0], pos[2], pos[1]), anim=False)
+        g.emit_fn = make_store_emit(ST_SLOTS.index((nm, hp, rank, dflt, pos)), hp, rank, dflt, pos)
+        G.append(g)
+    return G
+
+
 # ------------------------------------------------------------------ paint
 def cross(dx, dz, H):
     """Balkenkreuz: 2 black, 1 white, 3 thin black edge, 0 none; H = half size (ft)."""
@@ -1379,7 +1504,7 @@ def build(outdir, name='BF109F4'):
     if TAIL != 'lens' and FUS_SLAB[0] not in FUS:
         FUS[:] = sorted(FUS + FUS_SLAB)
     core.WHEELS.clear(); core.CAMBER.clear(); core.GROUPS.clear(); core.GROUP_PRE.clear(); core.GROUP_ZMIN.clear(); core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = TYRE
-    core.SPIN_TBL_SIZE = ROLL_OFF + 128 * 8
+    core.SPIN_TBL_SIZE = ROLL_OFF + 128 * 8 + (16 if STORES else 0)
     for k, (r, hw) in WHEELS_FT.items(): core.WHEELS[k] = (r * U, max(1, int(round(hw * U))))
     core.HUB_UV = dict(HUBS)
     M = body_mesh()
@@ -1406,8 +1531,9 @@ def build(outdir, name='BF109F4'):
     out = os.path.join(outdir, name + '.SH')
     paint(os.path.join(outdir, PIC_NAME), os.path.join(outdir, 'pic_preview.png'))
     gears = [g[2]] + ctl_gears()[::-1] + g[:2] + [Gb] if TAIL != 'lens' else g + [Gb] + ctl_gears()
+    if STORES: gears += store_gears()                                  # BF109F4_18
     core.build(os.path.join(REPO, 'SH', 'F51.SH'), out, M, gears, [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
-               smooth_ok=lambda c: False, grow=0x8000 if TAIL != 'lens' else 0x7000, ground=int(round(GZ * U)) + SINK)
+               smooth_ok=lambda c: False, grow=(0x9000 if STORES else 0x8000) if TAIL != 'lens' else (0x9000 if STORES else 0x7000), ground=int(round(GZ * U)) + SINK)
     fix_header(out)
     return out
 
