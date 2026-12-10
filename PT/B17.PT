@@ -259,7 +259,7 @@
     word 1
     byte 1
 ;-------- hardpoint 1
-    word $808
+    word $80a
     word 0
     word -12
     word 52
@@ -272,7 +272,7 @@
     word 3000
     byte 2
 ;-------- hardpoint 2
-    word $808
+    word $80a
     word -11
     word 2
     word 42
@@ -285,7 +285,7 @@
     word 3000
     byte 2
 ;-------- hardpoint 3
-    word $808
+    word $80a
     word 11
     word 2
     word 42
@@ -298,7 +298,7 @@
     word 3000
     byte 2
 ;-------- hardpoint 4
-    word $808
+    word $80a
     word 0
     word 21
     word 14
@@ -311,7 +311,7 @@
     word 3000
     byte 2
 ;-------- hardpoint 5
-    word $808
+    word $80a
     word 0
     word 16
     word -45
@@ -324,7 +324,7 @@
     word 3000
     byte 2
 ;-------- hardpoint 6
-    word $808
+    word $80a
     word 0
     word -14
     word -58
@@ -337,7 +337,7 @@
     word 3000
     byte 2
 ;-------- hardpoint 7
-    word $808
+    word $80a
     word -11
     word 4
     word -80
@@ -350,7 +350,7 @@
     word 3000
     byte 2
 ;-------- hardpoint 8
-    word $808
+    word $80a
     word 11
     word 4
     word -80
@@ -363,7 +363,7 @@
     word 3000
     byte 2
 ;-------- hardpoint 9
-    word $808
+    word $80a
     word 0
     word 3
     word -158
