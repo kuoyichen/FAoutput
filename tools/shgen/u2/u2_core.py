@@ -448,10 +448,19 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             GV = {i + base: v for i, v in enumerate(pd['PV'])}
             Tree(GV).emit(a, pd['pt'])
             a.ret()
+        def emit_wheel(k, wv):
+            a.emit(part_hdr)
+            a.label('wheel_' + k)
+            a.emit(struct.pack('<BBHH', 0x82, 0, len(wv), WBASE * 8))
+            for v in wv: a.emit(struct.pack('<hhh', *v))
+            a.emit(wheel_faces(wv, WBASE, HUB_UV[k] if isinstance(HUB_UV, dict) else HUB_UV))
+            a.ret()
         first = [k for k in part_data if k in PARTS_FIRST]
-        if first:                                   # parts referenced early in a big tree (rel16 C4 range)
+        wfirst = [k for k in WV if 'wheel_' + k in PARTS_FIRST]
+        if first or wfirst:                         # parts referenced early in a big tree (rel16 C4 range)
             LP = a.new('PF'); a.emit(b'\x38'); a.rel16(LP)
             for k in first: emit_part(k, part_data[k])
+            for k in wfirst: emit_wheel(k, WV[k])
             a.label(LP)
         Tree(V).emit(a, tree)
         a.ret()
@@ -468,12 +477,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             emit_spin_c4(a, (0, 0, 0), 'wheel_' + kind)
             a.ret()
         for k, wv in WV.items():
-            a.emit(part_hdr)
-            a.label('wheel_' + k)
-            a.emit(struct.pack('<BBHH', 0x82, 0, len(wv), WBASE * 8))
-            for v in wv: a.emit(struct.pack('<hhh', *v))
-            a.emit(wheel_faces(wv, WBASE, HUB_UV[k] if isinstance(HUB_UV, dict) else HUB_UV))
-            a.ret()
+            if 'wheel_' + k not in PARTS_FIRST: emit_wheel(k, wv)
         while a.here() % 4: a.emit(b'\x00')
         a.label('SPIN_TBL'); a.emit(bytes(SPIN_TBL_SIZE))
         out_b, rel = a.link(); labels.update(a.labels)

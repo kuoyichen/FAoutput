@@ -57,6 +57,7 @@ GZ = -5.0                      # main wheel bottoms (ft)
 SINK = 1
 LENGTH = 30.0                  # ft (nose to tail)
 GROW = 0x9000
+FORCE_X = None                 # twins: wing station + forced BSP planes at |x| = FORCE_X ft
 CRASH_FIX = False              # Kuoyi rule 2026-11-30: never unless he asks
 PICK_TIP = 'loft'
 
@@ -1162,6 +1163,51 @@ def mottle(s, a, seed=0, scale=0.9, frac=0.35):
     return v > (1.0 - 2.4 * frac)
 
 
+def wing_skin(x, s):
+    """upper / lower wing skin z (ft) at span x, station s (AF6 section as wing_ring draws it)"""
+    le, te, t, z = wing_sec(x); f = (s - le) / (te - le); tt = max(t * U, 1.2) / U
+    fr = [a[0] for a in AF6]
+    return z + np.interp(f, fr, [a[1] for a in AF6]) * tt * 0.8, z + np.interp(f, fr, [a[2] for a in AF6]) * tt * 0.8
+
+
+def nacelle(M, x, z, prof, K=8):
+    """engine nacelle that does not pass through the wing: inside the chord its ring is split into a pod above the
+    upper skin and a pod below the lower skin (no BSP splits against the wing, Bf 110 / twins)"""
+    le, te, t, zw = wing_sec(abs(x))
+    rings = []
+    for s, w, h, dz in prof:
+        r = geo.ring_pts((S0 - s) * U, w * U, (z + dz + h) * U, (z + dz - h) * U, (z + dz) * U, K, 2.0, 2.0)
+        if le + 0.15 < s < te - 0.15:
+            top, bot = wing_skin(abs(x), s)
+            q = []
+            for k, (px, py, pz) in enumerate(r):
+                c = np.cos(2 * np.pi * k / K)
+                pz = max(pz, (top + 0.04) * U) if c >= -1e-9 else min(pz, (bot - 0.04) * U)
+                q.append((px, py, pz))
+            r = q
+        rings.append([(p[0] + x * U, p[1], p[2]) for p in r])
+    a, b = prof[0], prof[-1]
+    geo.loft(M, rings, 'BODY', False, P(a[0] - 0.1, x, z + a[3]), P(b[0] + 0.2, x, z + b[3]))
+
+
+def _h01(i, j, k):
+    v = np.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453
+    return v - np.floor(v)
+
+
+def splinter(s, a, c1, c2, seed=0, cell=3.0):
+    """Luftwaffe splinter camouflage: straight-edged irregular patches (Voronoi cells of a jittered grid in the
+    (s, a) plane, a = z on the sides / |x| on top), coloured c1 / c2 per cell"""
+    i0, j0 = int(np.floor(s / cell)), int(np.floor(a / cell))
+    best, col = 1e9, c1
+    for i in range(i0 - 1, i0 + 2):
+        for j in range(j0 - 1, j0 + 2):
+            px = (i + 0.15 + 0.7 * _h01(i, j, seed)) * cell; py = (j + 0.15 + 0.7 * _h01(i, j, seed + 7)) * cell
+            d = (s - px) ** 2 + (a - py) ** 2
+            if d < best: best, col = d, (c1 if _h01(i, j, seed + 13) < 0.5 else c2)
+    return col
+
+
 def wing_cross_at(s, ax, xc, H, fn):
     sc = chord_s(xc, 0.45)
     return fn(s - sc, ax - xc, H)
@@ -1217,6 +1263,8 @@ def build(outdir, name=None):
     layout()
     core.WHEELS.clear(); core.CAMBER.clear(); core.GROUPS.clear(); core.GROUP_PRE.clear(); core.GROUP_ZMIN.clear()
     core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = 0
+    if FORCE_X:                    # twins: root planes |x| = FORCE_X split off each engine side (nacelle BSP blow-up)
+        core.FORCE[:] = [((1.0, 0.0, 0.0), FORCE_X * U), ((-1.0, 0.0, 0.0), FORCE_X * U)]
     core.SPIN_TBL_SIZE = tbl_offsets()[2] + 16
     for k, (r, hw) in WHEELS_FT.items(): core.WHEELS[k] = (r * U, max(1, int(round(hw * U))))
     core.HUB_UV = dict(HUBS)
@@ -1235,7 +1283,7 @@ def build(outdir, name=None):
         Gb = core.Gear('BLADES%d' % k, blades_mesh(pr), hub, anim=False)
         Gb.emit_fn = make_prop_emit(k, hub, ids, lambda: Vr, agl, [(0, pv, 64), (64, pv, 64), (128, pv, 64)])
         gears.append(Gb)
-    gears += ctl_gears()
+    gears = ctl_gears() + gears    # control surfaces right after the tree (C4 rel16 range; stable_part wrappers)
     if STORES: snug_slots(M); gears += store_gears()
     out = os.path.join(outdir, name + '.SH')
     paint(os.path.join(outdir, '_' + BASE + '.PIC'), os.path.join(outdir, 'pic_preview.png'))
@@ -1246,8 +1294,10 @@ def build(outdir, name=None):
                    smooth_ok=lambda c: False, grow=GROW, ground=int(round(GZ * U)) + SINK)
     except AssertionError as e:    # a part the tree reaches beyond the C4 rel16 range: rerun with it in front of the tree
         a = e.args[0] if e.args else None
-        if not (isinstance(a, tuple) and str(a[0]).startswith('part_')) or len(core.PARTS_FIRST) > 5: raise
-        pf = sorted(core.PARTS_FIRST | {a[0][5:]}); print('C4 range: rerun with parts %s in front of the tree' % pf)
+        if not (isinstance(a, tuple) and str(a[0]).startswith(('part_', 'wheel_'))) or len(core.PARTS_FIRST) > 7: raise
+        if str(a[0]).startswith(('part_AIL', 'part_EL', 'part_RUD')): raise SystemExit('C4 range: control part %s too far from the tree (stable_part needs it after the tree): cut faces' % a[0])
+        nm = a[0][5:] if a[0].startswith('part_') else a[0]
+        pf = sorted(core.PARTS_FIRST | {nm}); print('C4 range: rerun with parts %s in front of the tree' % pf)
         sys.stdout.flush(); os.environ['WW2_PARTS_FIRST'] = ','.join(pf)
         os.execv(sys.executable, [sys.executable] + sys.argv)
     fix_header(out)

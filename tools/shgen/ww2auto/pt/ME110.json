@@ -1,0 +1,12 @@
+{"_src": "Messerschmitt Bf 110 C-4 / D-3 (2 x DB 601A, 1,100 PS): length 12.07 m, span 16.25 m, wing 38.8 m2; empty 4,500 kg, gross 6,750 kg, D-3 max ~7,700 kg with 2 x 900 l tanks; 1,270 l internal; ~470 km/h SL, 560 km/h at 7,000 m; climb ~12 m/s; ceiling 10,500 m; dive limit ~750 km/h; 4 x MG 17 (1,000 rpg) + 2 x MG FF/M 20 mm (180 rpg) nose, 1 x MG 15 rear; 2 x SC 250/500 under the fuselage (Wikipedia Messerschmitt Bf 110 C-4 specifications)",
+ "names": ["Bf 110D", "Bf 110 D-3"], "file": "ME110.PT", "shape": "me110.SH", "year": 1941,
+ "eye": [9, 14], "groundPitch": 11,
+ "emptyWt": 10800, "fuel": 2010, "maxWt": 17000, "stdWt": 14880, "engines": 2,
+ "stall": 140, "level": [[0, 428], [13000, 474], [23000, 510], [30000, 483], [34000, 419]],
+ "climb": 2300, "ceiling": 34450, "dive": 683, "gLim": 6, "roll": 70, "gDrag": 55, "vne": [405, 450],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "c", "x": 3, "up": 2, "fwd": 38, "type": "T12_4.JT", "wt": 2, "qty": 4000, "loc": 2},
+  {"flags": "c", "x": 2, "up": -4, "fwd": 30, "type": "20MM_4.JT", "wt": 5, "qty": 360, "loc": 2},
+  {"flags": "1701", "x": 0, "up": -8, "fwd": 0, "type": "FAB500.JT", "wt": 16, "qty": 1, "loc": 0},
+  {"flags": "1705", "x": 40, "up": -3, "fwd": 0, "type": "F250.GAS", "wt": 16, "qty": 2, "loc": 4}]}
