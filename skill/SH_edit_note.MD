@@ -4,6 +4,8 @@
 內容來自 2026-11 用 F-14、F-15、F/A-18 系列（C/D/E/F/藍天使/EA-18G）實測成功的做法，相關工具在 `tools/shgen/`：
 第 1～7 節是基礎；第 8～13 節是 F/A-18 和 EA-18G 學到的（加大 CODE、加外掛和派龍架、遮擋、穿透、改完外形要一起改的東西）。
 
+**二戰飛機**（零戰、F6F、Bf 109、B-17 的經驗，Kuoyi 2026-12-10 標準規則）：見 [`FA_WW2_aircraft.MD`](FA_WW2_aircraft.MD)。
+
 | 工具 | 用途 |
 |---|---|
 | `sh_subdivide.py` | 把大的貼圖面 1 分 4，增加點數，貼圖照比例內插（F14X、F15X） |
@@ -373,3 +375,8 @@ Rule (Kuoyi): every ship we build gets this wake. Tool: `tools/shgen/ship_wake/w
 - 已完成的 SH：一個靜止姿態用 `tools/shgen/stable_part/stable_part.py`；兩個靜止姿態、零件裡有外掛或 x86（折翼）用
   `tools/shgen/stable_part/fold_static.py`（F6F_SP2，PR #506）。用 `verify.cjs` / `verify_fold.cjs` 檢查面沒有跑掉。
 - CURVED WAKE = FINAL (Kuoyi 2026-12-09): use `tools/shgen/ship_wake/wake_curve.py SH/X.SH outdir N` (not wake.py). Each ship's path is recorded (24 ships × 14 samples per SH type, in the SH bytes; obj+0x11 X, +0x19 Z, +0x1D heading, clock 0x552928). 12 rows, row i = where the stern was i×DT seconds ago, so turns leave a curved wake on the water. Side waves only on the first third (thin lines flicker). x86 = `wake_trail.c` compiled by gcc -m32 -ffreestanding (no relocations allowed). Faces must stay clockwise and convex: the C code shrinks bad quads to a triangle or a point. Texture `_WAKE.PIC` (new atlas). Check with `trail_test.py` (zigzag/circle/straight/stop) plus `test_sh_flow`.
+
+## 二戰飛機規則（Kuoyi 2026-12-10）
+
+每一架二戰機都照 [`FA_WW2_aircraft.MD`](FA_WW2_aircraft.MD) 做：翼尖平順、水平尾翼用雙面一片、移動環來貼合曲線、貼圖貼滿 + 蒙皮線、
+可動翼面靜止時固定畫、時代標誌取代通用國徽，以及交件前檢查清單和建議。
