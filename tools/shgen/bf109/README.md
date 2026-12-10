@@ -85,3 +85,14 @@ from SHCore polygon dumps (`polys()` of `tools/sh_editor_core.js`, gear down).
 - The outer aileron-bay end wall and the aileron's outer end cap are left out: after the cut-back they lay inside
   the tip and the painter drew them over the tip underside (tan sliver from below / behind).
 - `python3 bf109.py OUT BF109F4_15` -> SH 903f3ce7, PIC = _12/_13 05b14e41. `BF_TIP=slab` / `old` still rebuild _12 / _9.
+
+## BF109F4_17 (antenna, static control surfaces, flight model)
+- Kuoyi's BF109F4_16 (= _15 + antenna mast top lowered / leaned back) folded in as `EDITS_16` (`BF_MAST16=0` = _15 mast).
+  `python3 bf109.py OUT BF109F4_17` gives exactly his _16 vertex set.
+- Static-at-rest for ailerons, elevators and rudder (they shook in game: C4 parts sit +-1 unit off):
+  `node ../stable_part/survey_json.cjs OUT/BF109F4_17.SH T.json && python3 ../stable_part/stable_part.py OUT/BF109F4_17.SH S.SH T.json`
+  -> 5 parts (0x2918/0x376e/0x3814 tail, 0x78f6/0x80fa ailerons) static at rest; `verify.cjs` 0 bad faces. SH 5e5854c7, 50,688 B.
+- Flight model `bf109_fm.cjs IN.PT OUT.PT` (B&Z): 1 G envelope max = dive limit (FA clamps speed to it), Cd 470 makes level
+  speed real: FA model 283 kt SL / 342 kt at 19,700 ft, dive limit 403 kt SL / 501 kt at 19,700 ft, climb ~4,000 ft/min SL,
+  ceiling 38,000 ft, stall 87 kt, empty 5,700 / fuel 670 / max 10,000 lb, thrust 2,900, G drag 55, roll 110, Vne 760/920,
+  landing feel slow rule PLANE[31] 44. PT 90fce911 (from the device BF109F4.PT = _10's c10d9147).
