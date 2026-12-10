@@ -107,8 +107,14 @@ def wing_h(x): return wing_sec(x)[3]
 def wing_ring(x):
     le, te, t, z = wing_sec(x)
     af = [list(a) for a in AF6]; af[4][0] = AIL_F
-    r = geo.airfoil((S0 - le) * U, (te - le) * U, max(t * U, 1.2), z * U, [tuple(a) for a in af])
+    tt = max(t * U, 1.2)
+    r = geo.airfoil((S0 - le) * U, (te - le) * U, tt, z * U, [tuple(a) for a in af])
+    if tt < THIN_SLAB:            # rule 1: a thin outer section rounds to a ridged top at 1-unit steps -> flat slab
+        r = [(y, z * U + (0.5 * tt if 1 <= k <= 4 else -0.4 * tt if k >= 6 else 0.0)) for k, (y, h) in enumerate(r)]
     return [(x * U, y, h) for y, h in r]
+
+
+THIN_SLAB = 2.0                   # units: wing sections thinner than this are drawn as flat slabs
 
 
 def _loft(M, rings):
@@ -125,6 +131,23 @@ def _loft(M, rings):
 
 
 AIL_POS = {}
+
+
+def tip_cap(M, ring, sx):
+    """flat tip end plane: only the convex-hull corners of the rounded (fwd, up) outline (a thin tip rounds to a
+    zig-zag outline = concave polygon, FA filler crash rule); outline order kept."""
+    ids = list(ring)
+    changed = True
+    while changed and len(ids) > 3:
+        changed = False
+        Q = [np.array(tuple(int(round(c)) for c in M.V[i])[1:], float) for i in ids]
+        n = len(ids); area = sum(Q[k][0] * Q[(k + 1) % n][1] - Q[(k + 1) % n][0] * Q[k][1] for k in range(n))
+        for k in range(n):
+            a, b, c = Q[k - 1], Q[k], Q[(k + 1) % n]
+            cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+            if cr * area <= 0 or np.allclose(a, b):
+                del ids[k]; changed = True; break
+    return ids
 
 
 def wings(M):
@@ -148,7 +171,7 @@ def wings(M):
         walls = {rp(p) for x in AIL_X for p in mir([wing_ring(x)[k] for k in (4, 5, 6)])}
         AIL_POS[sx] = ({rp(p) for r in bay for p in r}, walls)
         tip = _loft(M, [mir(wing_ring(x)) for x in xs_tip])
-        M.F.append((list(tip[-1]), 'BODY', False, (sx, 0, 0)))          # rule 1: tip closed by a flat plane
+        M.F.append((tip_cap(M, tip[-1], sx), 'BODY', False, (sx, 0, 0)))  # rule 1: tip closed by a flat plane
         for x, d in ((AIL_X[0], 1), (AIL_X[1], -1)):
             r = mir(wing_ring(x))
             M.F.append(([M.add(r[4]), M.add(r[5]), M.add(r[6])], 'BODY', False, (sx * d, 0, 0)))
