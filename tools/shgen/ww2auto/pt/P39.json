@@ -1,0 +1,10 @@
+{"_src": "Bell P-39Q Airacobra (Allison V-1710-85, 1,200 hp): length 30 ft 2 in (9.19 m), span 34 ft 0 in (10.36 m), height 12 ft 5 in, wing 213 sq ft; empty 5,347 lb, gross 7,379 lb, max 8,400 lb; 120 US gal internal (720 lb) + 75 gal drop tank; max 376 mph (327 kt) at 15,000 ft, ~330 mph SL; climb ~3,750 ft/min; ceiling 35,000 ft; stall ~95 mph; dive limit ~475 mph IAS; 1 x 37 mm M4 (30 rds) + 2 x .50 M2 nose (200 rpg) + 2 x .50 under the wings (300 rpg); centreline 500 lb bomb or drop tank (Wikipedia Bell P-39 Airacobra specifications P-39Q, NMUSAF P-39Q fact sheet). FA: guns as one M2 station (cannon not modelled)",
+ "names": ["P-39Q", "P-39Q Airacobra"], "file": "P39.PT", "shape": "p39.SH", "year": 1943,
+ "eye": [6, 12], "groundPitch": 0,
+ "emptyWt": 6000, "fuel": 720, "maxWt": 8400, "stdWt": 7380, "engines": 1,
+ "stall": 139, "level": [[0, 484], [10000, 530], [15000, 551], [25000, 520], [35000, 440]],
+ "climb": 3750, "ceiling": 35000, "dive": 700, "gLim": 8, "roll": 110, "gDrag": 50, "vne": [413, 480],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "c", "x": 0, "up": 3, "fwd": 30, "type": "M2.JT", "wt": 2, "qty": 1000, "loc": 2},
+  {"flags": "1701", "x": 0, "up": -9, "fwd": 0, "type": "F150.GAS", "wt": 16, "qty": 1, "loc": 0}]}

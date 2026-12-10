@@ -164,6 +164,17 @@ class Tree:
         p = np.array(n) * d
         nn = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
         dd = [-int(round(p[0])), -int(round(p[2])), -int(round(p[1]))]
+        if TRAMP:              # big trees: B before the node, A after it, so every rel16 spans one subtree only
+            ln = a.new('T'); a.jmp(ln)
+            a.label(lb)
+            for f in coF: s.face(a, f)
+            s.emit(a, Bt); a.ret()
+            a.label(ln); a.node3(nn, dd, la, lb); a.jmp(lend)
+            a.label(la)
+            for f in coB: s.face(a, f)
+            s.emit(a, A); a.ret()
+            a.label(lend)
+            return
         a.node3(nn, dd, la, lb); a.jmp(lend)
         a.label(la)
         for f in coB: s.face(a, f)
@@ -239,6 +250,7 @@ def shift_tree(t, b):
 
 
 # ------------------------------------------------------------------ parts and discs
+TRAMP = False                # True: node skip-jumps hop over each subtree separately (big trees)
 PARTS_FIRST = set()          # part names emitted before the main tree (ww2auto: C4 rel16 range)
 
 

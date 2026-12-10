@@ -1293,11 +1293,15 @@ def build(outdir, name=None):
     paint(os.path.join(outdir, '_' + BASE + '.PIC'), os.path.join(outdir, 'pic_preview.png'))
     dump_mesh(os.path.join(outdir, 'mesh.json'), M, gears)
     core.PARTS_FIRST = set(x for x in os.environ.get('WW2_PARTS_FIRST', '').split(',') if x)
+    core.TRAMP = os.environ.get('WW2_TRAMP') == '1'
     try:
         core.build(os.path.join(REPO, 'SH', DONOR), out, M, gears, [], pic_name='_' + BASE + '.PIC',
                    smooth_ok=lambda c: False, grow=GROW, ground=int(round(GZ * U)) + SINK)
     except AssertionError as e:    # a part the tree reaches beyond the C4 rel16 range: rerun with it in front of the tree
         a = e.args[0] if e.args else None
+        if isinstance(a, tuple) and str(a[0])[:1] in 'ET' and str(a[0])[1:].isdigit() and not core.TRAMP:
+            print('tree jump out of rel16 range %r: rerun with node trampolines' % (a,)); sys.stdout.flush()
+            os.environ['WW2_TRAMP'] = '1'; os.execv(sys.executable, [sys.executable] + sys.argv)
         if not (isinstance(a, tuple) and str(a[0]).startswith(('part_', 'wheel_'))) or len(core.PARTS_FIRST) > 7: raise
         if str(a[0]).startswith(('part_AIL', 'part_EL', 'part_RUD')): raise SystemExit('C4 range: control part %s too far from the tree (stable_part needs it after the tree): cut faces' % a[0])
         nm = a[0][5:] if a[0].startswith('part_') else a[0]
