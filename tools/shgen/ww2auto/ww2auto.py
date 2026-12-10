@@ -57,8 +57,11 @@ GZ = -5.0                      # main wheel bottoms (ft)
 SINK = 1
 LENGTH = 30.0                  # ft (nose to tail)
 GROW = 0x9000
+FORCE_X = None                 # twins: wing station + forced BSP planes at |x| = FORCE_X ft
 CRASH_FIX = False              # Kuoyi rule 2026-11-30: never unless he asks
 PICK_TIP = 'loft'
+SIGNED_TB = False              # True: T / B blocks cover x -span..+span (left / right wings painted apart, PAINT gets
+                               # signed x, x < 0 = left wing): US 1943 stars upper-left / lower-right only
 
 
 def P(s, x=0.0, z=0.0): return (x * U, (S0 - s) * U, z * U)
@@ -107,8 +110,14 @@ def wing_h(x): return wing_sec(x)[3]
 def wing_ring(x):
     le, te, t, z = wing_sec(x)
     af = [list(a) for a in AF6]; af[4][0] = AIL_F
-    r = geo.airfoil((S0 - le) * U, (te - le) * U, max(t * U, 1.2), z * U, [tuple(a) for a in af])
+    tt = max(t * U, 1.2)
+    r = geo.airfoil((S0 - le) * U, (te - le) * U, tt, z * U, [tuple(a) for a in af])
+    if tt < THIN_SLAB:            # rule 1: a thin outer section rounds to a ridged top at 1-unit steps -> flat slab
+        r = [(y, z * U + (0.5 * tt if 1 <= k <= 4 else -0.4 * tt if k >= 6 else 0.0)) for k, (y, h) in enumerate(r)]
     return [(x * U, y, h) for y, h in r]
+
+
+THIN_SLAB = 2.0                   # units: wing sections thinner than this are drawn as flat slabs
 
 
 def _loft(M, rings):
@@ -125,6 +134,23 @@ def _loft(M, rings):
 
 
 AIL_POS = {}
+
+
+def tip_cap(M, ring, sx):
+    """flat tip end plane: only the convex-hull corners of the rounded (fwd, up) outline (a thin tip rounds to a
+    zig-zag outline = concave polygon, FA filler crash rule); outline order kept."""
+    ids = list(ring)
+    changed = True
+    while changed and len(ids) > 3:
+        changed = False
+        Q = [np.array(tuple(int(round(c)) for c in M.V[i])[1:], float) for i in ids]
+        n = len(ids); area = sum(Q[k][0] * Q[(k + 1) % n][1] - Q[(k + 1) % n][0] * Q[k][1] for k in range(n))
+        for k in range(n):
+            a, b, c = Q[k - 1], Q[k], Q[(k + 1) % n]
+            cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+            if cr * area <= 0 or np.allclose(a, b):
+                del ids[k]; changed = True; break
+    return ids
 
 
 def wings(M):
@@ -148,7 +174,7 @@ def wings(M):
         walls = {rp(p) for x in AIL_X for p in mir([wing_ring(x)[k] for k in (4, 5, 6)])}
         AIL_POS[sx] = ({rp(p) for r in bay for p in r}, walls)
         tip = _loft(M, [mir(wing_ring(x)) for x in xs_tip])
-        M.F.append((list(tip[-1]), 'BODY', False, (sx, 0, 0)))          # rule 1: tip closed by a flat plane
+        M.F.append((tip_cap(M, tip[-1], sx), 'BODY', False, (sx, 0, 0)))  # rule 1: tip closed by a flat plane
         for x, d in ((AIL_X[0], 1), (AIL_X[1], -1)):
             r = mir(wing_ring(x))
             M.F.append(([M.add(r[4]), M.add(r[5]), M.add(r[6])], 'BODY', False, (sx * d, 0, 0)))
@@ -298,6 +324,17 @@ def leg_mesh(pivot, axle, sx, door=True, stub=0.0, r_up=1.0, r_lo=0.75, kind='M'
 DOOR_COL = 151
 
 
+FIXED = []                        # (mesh, pos) merged into the body (fixed gear)
+
+
+def merge_fixed(M):
+    for G_, pos in FIXED:
+        ids = [M.add(tuple(np.array(v, float) + np.array(pos, float))) for v in G_.V]
+        for f in G_.F:
+            M.F.append(([ids[i] for i in f[0]],) + tuple(f[1:]))
+    FIXED.clear()
+
+
 def make_gears():
     """GEAR = dict(main=[dict(pivot=(s,x,z), axle=(s,x,z), fold='in'|'out'|'aft'|'fwd', shift=2, stub=0)] (right side;
     mirrored unless 'centre'), tail=dict(pivot=(s,z), len=ft, fixed=bool) or nose=dict(pivot, axle, fold='aft'),
@@ -322,11 +359,17 @@ def make_gears():
     if tg:
         M = Mesh(); L = tg['len'] * U; r = WHEELS_FT['T'][0]
         geo.strut(M, (0, 0.3 * U, 0), (0, 0, -L), 0.7, STRUT)
-        tyre_band(M, 0, 0, -L, 'T')
+        if tg.get('fixed'):
+            hwu = core.WHEELS['T'][1]
+            geo.prism(M, geo.ngon(r / np.cos(np.pi / core.NG), core.NG, 0, -L, np.pi / core.NG), 0, -hwu, hwu, TYRE)
+        else: tyre_band(M, 0, 0, -L, 'T')
         M.F = [(f[0], f[1], False, *f[3:]) for f in M.F]
-        g = core.Gear('T', M, P(tg['pivot'][0], 0, tg['pivot'][1]), var='GEARDOWN', anim=False)
-        g.wheels = [(0, 0, -L, 'T')]; g.first_if_up = 1
-        out.append(g)
+        if tg.get('fixed'):                      # fixed tail wheel (Ju 87, Val, Kate): part of the body, always drawn
+            FIXED.append((M, P(tg['pivot'][0], 0, tg['pivot'][1])))
+        else:
+            g = core.Gear('T', M, P(tg['pivot'][0], 0, tg['pivot'][1]), var='GEARDOWN', anim=False)
+            g.wheels = [(0, 0, -L, 'T')]; g.first_if_up = 1
+            out.append(g)
     ng = GEAR.get('nose')
     if ng:
         M, wh = leg_mesh(ng['pivot'], ng['axle'], 1, door=False, kind='T')
@@ -384,13 +427,14 @@ def cockpit_faces(M):
         ids, uv = [ids[k] for k in keep], [uv[k] for k in keep]
         if len(set(ids)) < 3: continue
         recs.append(dict(ids=ids, uv=uv, fl=f['fl'], col=f['col'], glass=glass, pilot=False))
-    for ds in CK['pilots']:                     # one pilot per crew seat (ft aft of the first seat)
+    for ds in CK['pilots']:                     # one pilot per crew seat (ft aft of the first seat, or (aft, x) side by side)
+        ds, dx = ds if isinstance(ds, (tuple, list)) else (ds, 0.0)
         for f in pil:
             ids = []
             for p in f['pts']:
-                q = ck_map(p, CK['ky']); q = (0.0, q[1] - ds * U, q[2] + CK.get('pz', 0.0) * U)
+                q = ck_map(p, CK['ky']); q = (dx * U, q[1] - ds * U, q[2] + CK.get('pz', 0.0) * U)
                 q = tuple(int(round(c)) for c in q)
-                k = ('p', ds) + q
+                k = ('p', ds, dx) + q
                 if k not in key: key[k] = M.add(q)
                 ids.append(key[k])
             uv = [ck_uv(u, v) for u, v in f['uv']]
@@ -467,15 +511,16 @@ def layout():
     if TP: span = max(span, max(x for s, x in TP['out']))
     KS = KS or 254.0 / (LENGTH + 0.5)
     side_rows = int(np.ceil((zt - zb) * KS)) + 1
-    top_rows = PIC_ROWS.get('top_rows') or int(np.ceil(span * (KX or KS))) + 1
+    sp2 = span * (2 if SIGNED_TB else 1)
+    top_rows = PIC_ROWS.get('top_rows') or int(np.ceil(sp2 * (KX or KS))) + 1
     fixed = 64 + 32 + sum(b - a + 1 for a, b in F51_ROWS)
     while 4 * side_rows + 2 * top_rows + fixed > 1024:
-        KS *= 0.95; side_rows = int(np.ceil((zt - zb) * KS)) + 1; top_rows = int(np.ceil(span * (KX or KS))) + 1
-    kx = (top_rows - 1) / span
+        KS *= 0.95; side_rows = int(np.ceil((zt - zb) * KS)) + 1; top_rows = int(np.ceil(sp2 * (KX or KS))) + 1
+    kx = (top_rows - 1) / sp2
     v = 0; R = {}
     for k in ('R0', 'R1', 'L0', 'L1'): R[k] = v; v += side_rows
     for k in ('T', 'B'): R[k] = v; v += top_rows
-    LAY.update(REG=R, side_rows=side_rows, top_rows=top_rows, KX=kx, prop=v, hub=v + 64)
+    LAY.update(SPAN=span if SIGNED_TB else 0.0, REG=R, side_rows=side_rows, top_rows=top_rows, KX=kx, prop=v, hub=v + 64)
     v += 96; f51 = []
     for a, b in F51_ROWS: f51.append(v); v += b - a + 1
     LAY['f51'] = f51; LAY['H'] = v
@@ -492,7 +537,7 @@ def uv_of(kind, v):
     if kind[0] in 'RL':
         vv = R[kind] + (ZTOP - z) * KS; hi = R[kind] + LAY['side_rows'] - 1
     else:
-        vv = R[kind] + abs(x) * LAY['KX']; hi = R[kind] + LAY['top_rows'] - 1
+        vv = R[kind] + ((x + LAY['SPAN']) if SIGNED_TB else abs(x)) * LAY['KX']; hi = R[kind] + LAY['top_rows'] - 1
     return (int(round(min(max(u, 0), 255))), int(round(min(max(vv, R[kind]), hi))))
 
 
@@ -992,7 +1037,7 @@ def paint(path, png=None):
                 if kind[0] in 'RL':
                     a = ZTOP - (r + 0.5) / KS
                 else:
-                    a = (r + 0.5) / LAY['KX']
+                    a = (r + 0.5) / LAY['KX'] - LAY['SPAN']
                 c = PAINT(kind, s, a, kind[0] == 'L')
                 if kind[0] in 'RL' and kind[1] == '1': c = darker(c, 1)
                 img[v0 + r, u] = c
@@ -1122,6 +1167,51 @@ def mottle(s, a, seed=0, scale=0.9, frac=0.35):
     return v > (1.0 - 2.4 * frac)
 
 
+def wing_skin(x, s):
+    """upper / lower wing skin z (ft) at span x, station s (AF6 section as wing_ring draws it)"""
+    le, te, t, z = wing_sec(x); f = (s - le) / (te - le); tt = max(t * U, 1.2) / U
+    fr = [a[0] for a in AF6]
+    return z + np.interp(f, fr, [a[1] for a in AF6]) * tt * 0.8, z + np.interp(f, fr, [a[2] for a in AF6]) * tt * 0.8
+
+
+def nacelle(M, x, z, prof, K=8):
+    """engine nacelle that does not pass through the wing: inside the chord its ring is split into a pod above the
+    upper skin and a pod below the lower skin (no BSP splits against the wing, Bf 110 / twins)"""
+    le, te, t, zw = wing_sec(abs(x))
+    rings = []
+    for s, w, h, dz in prof:
+        r = geo.ring_pts((S0 - s) * U, w * U, (z + dz + h) * U, (z + dz - h) * U, (z + dz) * U, K, 2.0, 2.0)
+        if le + 0.15 < s < te - 0.15:
+            top, bot = wing_skin(abs(x), s)
+            q = []
+            for k, (px, py, pz) in enumerate(r):
+                c = np.cos(2 * np.pi * k / K)
+                pz = max(pz, (top + 0.04) * U) if c >= -1e-9 else min(pz, (bot - 0.04) * U)
+                q.append((px, py, pz))
+            r = q
+        rings.append([(p[0] + x * U, p[1], p[2]) for p in r])
+    a, b = prof[0], prof[-1]
+    geo.loft(M, rings, 'BODY', False, P(a[0] - 0.1, x, z + a[3]), P(b[0] + 0.2, x, z + b[3]))
+
+
+def _h01(i, j, k):
+    v = np.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453
+    return v - np.floor(v)
+
+
+def splinter(s, a, c1, c2, seed=0, cell=3.0):
+    """Luftwaffe splinter camouflage: straight-edged irregular patches (Voronoi cells of a jittered grid in the
+    (s, a) plane, a = z on the sides / |x| on top), coloured c1 / c2 per cell"""
+    i0, j0 = int(np.floor(s / cell)), int(np.floor(a / cell))
+    best, col = 1e9, c1
+    for i in range(i0 - 1, i0 + 2):
+        for j in range(j0 - 1, j0 + 2):
+            px = (i + 0.15 + 0.7 * _h01(i, j, seed)) * cell; py = (j + 0.15 + 0.7 * _h01(i, j, seed + 7)) * cell
+            d = (s - px) ** 2 + (a - py) ** 2
+            if d < best: best, col = d, (c1 if _h01(i, j, seed + 13) < 0.5 else c2)
+    return col
+
+
 def wing_cross_at(s, ax, xc, H, fn):
     sc = chord_s(xc, 0.45)
     return fn(s - sc, ax - xc, H)
@@ -1177,6 +1267,8 @@ def build(outdir, name=None):
     layout()
     core.WHEELS.clear(); core.CAMBER.clear(); core.GROUPS.clear(); core.GROUP_PRE.clear(); core.GROUP_ZMIN.clear()
     core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = 0
+    if FORCE_X:                    # twins: root planes |x| = FORCE_X split off each engine side (nacelle BSP blow-up)
+        core.FORCE[:] = [((1.0, 0.0, 0.0), FORCE_X * U), ((-1.0, 0.0, 0.0), FORCE_X * U)]
     core.SPIN_TBL_SIZE = tbl_offsets()[2] + 16
     for k, (r, hw) in WHEELS_FT.items(): core.WHEELS[k] = (r * U, max(1, int(round(hw * U))))
     core.HUB_UV = dict(HUBS)
@@ -1187,7 +1279,7 @@ def build(outdir, name=None):
         R = pr['R'] * U
         discs.append((hub, [M.add((hub[0] + dx, hub[1], hub[2] + dz)) for dx, dz in ((-R, R), (R, R), (R, -R), (-R, -R))]))
     print('verts', len(M.V), 'faces', len(M.F))
-    gears = make_gears()
+    gears = make_gears(); merge_fixed(M)
     Vr = [tuple(int(round(x)) for x in p) for p in M.V]
     agl = int(round(-GZ * U + 8)) << 8
     pv = LAY['prop']
@@ -1195,13 +1287,31 @@ def build(outdir, name=None):
         Gb = core.Gear('BLADES%d' % k, blades_mesh(pr), hub, anim=False)
         Gb.emit_fn = make_prop_emit(k, hub, ids, lambda: Vr, agl, [(0, pv, 64), (64, pv, 64), (128, pv, 64)])
         gears.append(Gb)
-    gears += ctl_gears()
+    gears = ctl_gears() + gears    # control surfaces right after the tree (C4 rel16 range; stable_part wrappers)
     if STORES: snug_slots(M); gears += store_gears()
     out = os.path.join(outdir, name + '.SH')
     paint(os.path.join(outdir, '_' + BASE + '.PIC'), os.path.join(outdir, 'pic_preview.png'))
     dump_mesh(os.path.join(outdir, 'mesh.json'), M, gears)
-    core.build(os.path.join(REPO, 'SH', DONOR), out, M, gears, [], pic_name='_' + BASE + '.PIC',
-               smooth_ok=lambda c: False, grow=GROW, ground=int(round(GZ * U)) + SINK)
+    core.PARTS_FIRST = set(x for x in os.environ.get('WW2_PARTS_FIRST', '').split(',') if x)
+    core.TRAMP = os.environ.get('WW2_TRAMP') == '1'
+    try:
+        core.build(os.path.join(REPO, 'SH', DONOR), out, M, gears, [], pic_name='_' + BASE + '.PIC',
+                   smooth_ok=lambda c: False, grow=GROW, ground=int(round(GZ * U)) + SINK)
+    except AssertionError as e:    # a part the tree reaches beyond the C4 rel16 range: rerun with it in front of the tree
+        a = e.args[0] if e.args else None
+        if isinstance(a, tuple) and str(a[0])[:1] in 'ET' and str(a[0])[1:].isdigit() and not core.TRAMP:
+            print('tree jump out of rel16 range %r: rerun with node trampolines' % (a,)); sys.stdout.flush()
+            os.environ['WW2_TRAMP'] = '1'; os.execv(sys.executable, [sys.executable] + sys.argv)
+        if not (isinstance(a, tuple) and str(a[0]).startswith(('part_', 'wheel_'))) or len(core.PARTS_FIRST) > 7: raise
+        if str(a[0]).startswith(('part_AIL', 'part_EL', 'part_RUD')): raise SystemExit('C4 range: control part %s too far from the tree (stable_part needs it after the tree): cut faces' % a[0])
+        nm = a[0][5:] if a[0].startswith('part_') else a[0]
+        add = {nm}
+        if nm in core.PARTS_FIRST:                 # a shared wheel now too far from the parts behind the tree: move
+            add = {g.name for g in gears if g.name[:1] in 'MNT' and not g.name.startswith('BLADES')}   # all gear legs too
+            if add <= core.PARTS_FIRST: raise SystemExit('C4 range: %s still out of range in front of the tree: %r' % (nm, a))
+        pf = sorted(core.PARTS_FIRST | add); print('C4 range: rerun with parts %s in front of the tree' % pf)
+        sys.stdout.flush(); os.environ['WW2_PARTS_FIRST'] = ','.join(pf)
+        os.execv(sys.executable, [sys.executable] + sys.argv)
     fix_header(out)
     return out
 

@@ -1,0 +1,15 @@
+{"_src": "Consolidated B-24J Liberator (4 x Pratt & Whitney R-1830-65 Twin Wasp, 1,200 hp): length 67 ft 8 in (20.6 m), span 110 ft (33.5 m), height 17 ft 11 in, wing 1,048 sq ft; empty 36,500 lb, loaded 55,000 lb, max 65,000 lb; 2,364 US gal normal (14,184 lb); max 290 mph (252 kt) at 25,000 ft, ~250 mph SL, cruise 215 mph; climb ~1,025 ft/min; ceiling 28,000 ft; stall ~105 mph; 10 x .50 M2 in nose, top, ball, tail turrets + 2 waist; up to 8,000 lb of bombs internal (Wikipedia Consolidated B-24 Liberator specifications B-24J, NMUSAF B-24D fact sheet, Kuoyi's USAAF 3-view dims)",
+ "names": ["B-24J", "B-24J Liberator"], "file": "B24.PT", "shape": "b24.SH", "year": 1944,
+ "eye": [12, 55], "groundPitch": 0,
+ "emptyWt": 36500, "fuel": 14184, "maxWt": 65000, "stdWt": 55000, "engines": 4,
+ "stall": 154, "level": [[0, 367], [10000, 396], [25000, 425], [28000, 400]],
+ "climb": 1025, "ceiling": 28000, "dive": 470, "gLim": 3, "roll": 30, "gDrag": 55, "vne": [270, 300],
+ "hardpoints": [
+  {"flags": "1008", "x": 0, "up": 0, "fwd": 0, "type": "VIS300.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "80a", "x": 0, "up": 0, "fwd": 73, "slewH": 0, "slewP": 0, "limH": 10920, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 1000, "loc": 2},
+  {"flags": "80a", "x": 0, "up": 15, "fwd": 46, "slewH": 0, "slewP": 5460, "limH": 30000, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 1000, "loc": 2},
+  {"flags": "80a", "x": 0, "up": -17, "fwd": -46, "slewH": 0, "slewP": -5460, "limH": 30000, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 1000, "loc": 2},
+  {"flags": "80a", "x": -9, "up": 3, "fwd": -61, "slewH": -16384, "slewP": 0, "limH": 10920, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 500, "loc": 2},
+  {"flags": "80a", "x": 9, "up": 3, "fwd": -61, "slewH": 16384, "slewP": 0, "limH": 10920, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 500, "loc": 2},
+  {"flags": "80a", "x": 0, "up": 0, "fwd": -128, "slewH": 32767, "slewP": 0, "limH": 8190, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 1000, "loc": 2},
+  {"flags": "1701", "x": 0, "up": -10, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 16, "loc": 0}]}

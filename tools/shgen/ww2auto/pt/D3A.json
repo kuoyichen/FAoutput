@@ -1,0 +1,11 @@
+{"_src": "Aichi D3A2 Model 22 (Kinsei 54, 1,300 hp): length 10.23 m, span 14.37 m, wing 34.9 m2; empty 2,570 kg, loaded 3,800 kg, max ~4,120 kg; ~900 l fuel; ~380 km/h SL, 430 km/h at 6,200 m; climb 3,000 m in ~5.8 min; ceiling 10,500 m; dive limit ~560 km/h; 2 x Type 97 7.7 mm (cowl) + 1 x Type 92 7.7 mm rear; 250 kg centre + 2 x 60 kg wings (Wikipedia Aichi D3A specifications)",
+ "names": ["D3A2", "D3A2 Val"], "file": "D3A.PT", "shape": "d3a.SH", "year": 1942,
+ "eye": [9, -11], "groundPitch": 12,
+ "emptyWt": 6300, "fuel": 1430, "maxWt": 9100, "stdWt": 8378, "engines": 1,
+ "stall": 115, "level": [[0, 346], [10000, 369], [20300, 392], [30000, 356], [34000, 300]],
+ "climb": 1700, "ceiling": 34450, "dive": 510, "gLim": 7, "roll": 80, "gDrag": 55, "vne": [302, 360],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "c", "x": 2, "up": 6, "fwd": 20, "type": "T12_4.JT", "wt": 2, "qty": 1200, "loc": 2},
+  {"flags": "1701", "x": 0, "up": -8, "fwd": 0, "type": "FAB250.JT", "wt": 16, "qty": 1, "loc": 0},
+  {"flags": "1705", "x": 27, "up": -5, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 2, "loc": 4}]}

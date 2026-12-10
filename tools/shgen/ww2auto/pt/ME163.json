@@ -1,0 +1,9 @@
+{"_src": "Messerschmitt Me 163B-1a Komet (Walter HWK 109-509A-2 rocket, 16.7 kN / 3,750 lbf): length 5.98 m (19.6 ft), span 9.33 m (30.6 ft), height 2.75 m, wing 18.5 m2; empty 1,905 kg (4,200 lb), gross 4,310 kg (9,500 lb); propellant ~2,000 kg T-Stoff/C-Stoff (~4,400 lb, ~7.5 min powered); max 960 km/h (518 kt) at 3,000-9,000 m, ~830 km/h SL; climb ~81 m/s (~16,000 ft/min); ceiling 12,100 m (39,700 ft); landing on a skid ~160 km/h; 2 x 30 mm MK 108 (60 rpg) in the wing roots (Wikipedia Messerschmitt Me 163 Komet specifications Me 163B-1a)",
+ "names": ["Me 163B", "Me 163B Komet"], "file": "ME163.PT", "shape": "me163.SH", "year": 1944,
+ "eye": [7, 12], "groundPitch": 3,
+ "emptyWt": 4200, "fuel": 4400, "maxWt": 9500, "stdWt": 9500, "engines": 1,
+ "stall": 143, "level": [[0, 756], [10000, 840], [20000, 874], [30000, 850], [39000, 700]],
+ "climb": 16000, "ceiling": 39700, "dive": 912, "gLim": 7, "roll": 100, "gDrag": 55, "vne": [540, 560],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "c", "x": 0, "up": -1, "fwd": 8, "type": "ADEN.JT", "wt": 5, "qty": 120, "loc": 2}]}

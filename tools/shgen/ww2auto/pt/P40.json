@@ -1,0 +1,10 @@
+{"_src": "Curtiss P-40E Warhawk (Allison V-1710-39, 1,150 hp): length 31 ft 8.5 in (9.66 m), span 37 ft 4 in (11.38 m), height 12 ft 4 in, wing 236 sq ft; empty 6,350 lb, gross 8,280 lb, max ~9,200 lb; 148 US gal internal (888 lb) + 52 gal drop tank; max 362 mph (315 kt) at 15,000 ft, ~310 mph SL; climb ~2,100 ft/min; ceiling 29,000 ft; stall ~95 mph; dive limit ~480 mph IAS; 6 x .50 M2 (281 rpg) + 1 x 500 lb bomb or drop tank on the centreline (NMUSAF P-40E fact sheet nationalmuseum.af.mil, historyofwar.org P-40 performance figures, pacificwrecks.com P-40 tech)",
+ "names": ["P-40E", "P-40E Warhawk"], "file": "P40.PT", "shape": "p40.SH", "year": 1942,
+ "eye": [7, -12], "groundPitch": 14,
+ "emptyWt": 7000, "fuel": 888, "maxWt": 9200, "stdWt": 8280, "engines": 1,
+ "stall": 139, "level": [[0, 455], [10000, 505], [15000, 531], [25000, 499], [29000, 460]],
+ "climb": 2100, "ceiling": 29000, "dive": 700, "gLim": 8, "roll": 110, "gDrag": 50, "vne": [417, 490],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "c", "x": 23, "up": -6, "fwd": 4, "type": "M2.JT", "wt": 2, "qty": 1686, "loc": 2},
+  {"flags": "1701", "x": 0, "up": -9, "fwd": 0, "type": "F150.GAS", "wt": 16, "qty": 1, "loc": 0}]}

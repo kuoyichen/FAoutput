@@ -1,0 +1,10 @@
+{"_src": "Messerschmitt Me 262 A-1a Schwalbe (2 x Junkers Jumo 004B-1, 8.8 kN / 1,980 lbf each): length 10.6 m (34.8 ft), span 12.51 m (41.0 ft), height 3.5 m, wing 21.7 m2; empty 3,795 kg (8,370 lb), gross 6,473 kg (14,270 lb), max 7,130 kg (15,720 lb); fuel 2,570 l J2 (~4,500 lb); max 900 km/h (486 kt) at 6,000 m, ~830 km/h (448 kt) SL; climb 1,200 m/min (3,900 ft/min); ceiling 11,450 m (37,565 ft); landing ~175 km/h; 4 x 30 mm MK 108 (100/80 rpg) in the nose; 24 x R4M rockets or 2 x SC 250 on Wikinger racks under the nose (A-1a/A-2a) (Wikipedia Messerschmitt Me 262 specifications Me 262 A-1a)",
+ "names": ["Me 262A", "Me 262 A-1a Schwalbe"], "file": "ME262.PT", "shape": "me262.SH", "year": 1944,
+ "eye": [10, -2], "groundPitch": 0,
+ "emptyWt": 8370, "fuel": 4500, "maxWt": 15720, "stdWt": 14270, "engines": 2,
+ "stall": 177, "level": [[0, 756], [10000, 796], [19700, 820], [30000, 770], [36000, 690]],
+ "climb": 3900, "ceiling": 37565, "dive": 880, "gLim": 7, "roll": 70, "gDrag": 55, "vne": [520, 540],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "c", "x": 0, "up": 3, "fwd": 36, "type": "ADEN.JT", "wt": 5, "qty": 360, "loc": 2},
+  {"flags": "1705", "x": 4, "up": -6, "fwd": 9, "type": "FAB250.JT", "wt": 16, "qty": 2, "loc": 4}]}

@@ -164,6 +164,17 @@ class Tree:
         p = np.array(n) * d
         nn = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
         dd = [-int(round(p[0])), -int(round(p[2])), -int(round(p[1]))]
+        if TRAMP:              # big trees: B before the node, A after it, so every rel16 spans one subtree only
+            ln = a.new('T'); a.jmp(ln)
+            a.label(lb)
+            for f in coF: s.face(a, f)
+            s.emit(a, Bt); a.ret()
+            a.label(ln); a.node3(nn, dd, la, lb); a.jmp(lend)
+            a.label(la)
+            for f in coB: s.face(a, f)
+            s.emit(a, A); a.ret()
+            a.label(lend)
+            return
         a.node3(nn, dd, la, lb); a.jmp(lend)
         a.label(la)
         for f in coB: s.face(a, f)
@@ -239,6 +250,10 @@ def shift_tree(t, b):
 
 
 # ------------------------------------------------------------------ parts and discs
+TRAMP = False                # True: node skip-jumps hop over each subtree separately (big trees)
+PARTS_FIRST = set()          # part names emitted before the main tree (ww2auto: C4 rel16 range)
+
+
 class Gear:
     """A retracting gear part: mesh in its own frame (pivot at origin, x right, y fwd, z up), drawn by C4 at
     pos while _PLgearDown == 1; the C4 angle `field` (0x08 heading, 0x0A pitch, 0x0C roll) = _PLgearPos >> 1
@@ -431,14 +446,12 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             for _, o in FIRST_UP: o.emit(a)
             a.ret()
             a.label(LB)
-        Tree(V).emit(a, tree)
-        a.ret()
-        for k, pd in part_data.items():
+        def emit_part(k, pd):
             a.emit(part_hdr)
             a.label('part_' + k)
             if pd.get('flame'):
                 import sr_flame
-                sr_flame.emit_flame(sys.modules[__name__], a, *pd['G'].flame, base); continue
+                sr_flame.emit_flame(sys.modules[__name__], a, *pd['G'].flame, base); return
             a.emit(struct.pack('<BBHH', 0x82, 0, len(pd['PV']), base * 8))
             for v in pd['PV']: a.emit(struct.pack('<hhh', *v))
             for i, n in enumerate(pd['pvn']):
@@ -447,6 +460,24 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             GV = {i + base: v for i, v in enumerate(pd['PV'])}
             Tree(GV).emit(a, pd['pt'])
             a.ret()
+        def emit_wheel(k, wv):
+            a.emit(part_hdr)
+            a.label('wheel_' + k)
+            a.emit(struct.pack('<BBHH', 0x82, 0, len(wv), WBASE * 8))
+            for v in wv: a.emit(struct.pack('<hhh', *v))
+            a.emit(wheel_faces(wv, WBASE, HUB_UV[k] if isinstance(HUB_UV, dict) else HUB_UV))
+            a.ret()
+        first = [k for k in part_data if k in PARTS_FIRST]
+        wfirst = [k for k in WV if 'wheel_' + k in PARTS_FIRST]
+        if first or wfirst:                         # parts referenced early in a big tree (rel16 C4 range)
+            LP = a.new('PF'); a.emit(b'\x38'); a.rel16(LP)
+            for k in first: emit_part(k, part_data[k])
+            for k in wfirst: emit_wheel(k, WV[k])
+            a.label(LP)
+        Tree(V).emit(a, tree)
+        a.ret()
+        for k, pd in part_data.items():
+            if k not in PARTS_FIRST: emit_part(k, pd)
         for nm, kind in sorted(CAMBER.items()):
             a.emit(part_hdr)
             a.label(nm)
@@ -458,12 +489,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             emit_spin_c4(a, (0, 0, 0), 'wheel_' + kind)
             a.ret()
         for k, wv in WV.items():
-            a.emit(part_hdr)
-            a.label('wheel_' + k)
-            a.emit(struct.pack('<BBHH', 0x82, 0, len(wv), WBASE * 8))
-            for v in wv: a.emit(struct.pack('<hhh', *v))
-            a.emit(wheel_faces(wv, WBASE, HUB_UV[k] if isinstance(HUB_UV, dict) else HUB_UV))
-            a.ret()
+            if 'wheel_' + k not in PARTS_FIRST: emit_wheel(k, wv)
         while a.here() % 4: a.emit(b'\x00')
         a.label('SPIN_TBL'); a.emit(bytes(SPIN_TBL_SIZE))
         out_b, rel = a.link(); labels.update(a.labels)

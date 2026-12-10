@@ -18,6 +18,7 @@ const S={
  menu:{obj:false},
 };
 const eyes=[[4000,2500,6000],[-3000,-800,-2000],[200,3000,-500],[-60,20,-300]];
+const TOL=+(process.env.VERIFY_TOL||1.3);  // ww2auto: gull / dihedral ailerons snap up to ~1.5 units (VERIFY_TOL)
 let bad=0,tot=0;const paths={};
 for(const [k,o] of Object.entries(S)) for(const eye of eyes){
   const RA=F.run(A,{...o,eye}),RB=F.run(B,{...o,eye});
@@ -29,7 +30,7 @@ for(const [k,o] of Object.entries(S)) for(const eye of eyes){
   for(const [kk,la] of mA){const lb=mB.get(kk)||[];if(la.length!==lb.length){console.log('missing',k,kk,la.length,lb.length);bad++;continue;}
     // match each A face to the closest B face of the same record
     for(const fa of la){let best=1e9;for(const fb of lb){let m=0;fa.pts.forEach((p,i)=>{const q=fb.pts[i];if(!p||!q){m=1e9;return;}m=Math.max(m,Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]));});best=Math.min(best,m);}
-      tot++; if(best>1.3){bad++; if(bad<12) console.log('moved',k,eye.join(','),fa.o.toString(16),best.toFixed(2));}}
+      tot++; if(best>TOL){bad++; if(bad<12) console.log('moved',k,eye.join(','),fa.o.toString(16),best.toFixed(2));}}
   }
   // which path each target took in B
   const chain=i=>{const s=[];while(i>0){s.push(RB.insts[i].at);i=RB.insts[i].parent;}return s;};

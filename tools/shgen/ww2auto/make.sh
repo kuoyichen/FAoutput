@@ -9,7 +9,7 @@ O=${OUT:-/mnt/project-files/ww2auto}/$NAME/v$N; T=/tmp/ww2auto/$NAME; mkdir -p $
 python3 $H/ww2auto.py $H/specs/$NAME.py $T ${NAME}_$N > $T/build.log 2>&1 || { tail -20 $T/build.log; exit 1; }
 node $H/../stable_part/survey_json.cjs $T/${NAME}_$N.SH $T/T.json > $T/static.log 2>&1
 python3 $H/../stable_part/stable_part.py $T/${NAME}_$N.SH $O/${NAME}_$N.SH $T/T.json >> $T/static.log 2>&1
-node $H/../stable_part/verify.cjs $T/${NAME}_$N.SH $O/${NAME}_$N.SH >> $T/static.log 2>&1
+VERIFY_TOL=${VERIFY_TOL:-1.3} node $H/../stable_part/verify.cjs $T/${NAME}_$N.SH $O/${NAME}_$N.SH >> $T/static.log 2>&1
 cp $T/_$NAME.PIC $O/_${NAME}_$N.PIC
 node $H/ww2_pt.cjs $H/pt/$NAME.json $BASEPT $O/${NAME}_$N.PT > $T/pt.log
 cp $O/${NAME}_$N.SH $O/$NAME.SH; cp $O/_${NAME}_$N.PIC $O/_$NAME.PIC; cp $O/${NAME}_$N.PT $O/$NAME.PT

@@ -1,0 +1,12 @@
+{"_src": "Avro Lancaster B.I (4 x Rolls-Royce Merlin 22/24, 1,280-1,640 hp): length 69 ft 4 in (21.13 m), span 102 ft (31.09 m), height 20 ft 6 in, wing 1,297 sq ft; empty 36,828 lb, normal loaded ~55,000 lb, max 63,000 lb (72,000 lb Grand Slam); fuel 2,154 imp gal (~15,500 lb); max 282 mph (245 kt) at 15,000 ft, cruise 200 mph; ceiling 21,400 ft loaded (~24,000 light); stall ~95 mph; 8 x .303 Browning in FN5 nose, FN50 mid-upper and FN20 tail turrets; up to 14,000 lb of bombs internal (Wikipedia Avro Lancaster specifications B.I; Kuoyi's colour sheet: Aeronavale Flottille 25, 1953, 282 mph)",
+ "names": ["Lancaster", "Lancaster B.I Aeronavale"], "file": "LANCA.PT", "shape": "lanca.SH", "year": 1953,
+ "eye": [15, 15], "groundPitch": 7,
+ "emptyWt": 36830, "fuel": 15500, "maxWt": 63000, "stdWt": 55000, "engines": 4,
+ "stall": 143, "level": [[0, 371], [8000, 398], [15000, 414], [20000, 397], [23500, 338]],
+ "climb": 950, "ceiling": 23500, "dive": 470, "gLim": 3, "roll": 30, "gDrag": 55, "vne": [270, 300],
+ "hardpoints": [
+  {"flags": "1008", "x": 0, "up": 0, "fwd": 0, "type": "VIS300.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "80a", "x": 0, "up": 0, "fwd": 69, "slewH": 0, "slewP": 0, "limH": 10920, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 2000, "loc": 2},
+  {"flags": "80a", "x": 0, "up": 16, "fwd": -65, "slewH": 0, "slewP": 5460, "limH": 30000, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 2000, "loc": 2},
+  {"flags": "80a", "x": 0, "up": 5, "fwd": -140, "slewH": 32767, "slewP": 0, "limH": 10920, "limP": 8190, "type": "T12_4.JT", "wt": 2, "qty": 4000, "loc": 2},
+  {"flags": "1701", "x": 0, "up": -10, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 14, "loc": 0}]}
