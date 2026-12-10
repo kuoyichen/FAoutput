@@ -716,8 +716,11 @@ function getMesh(s, st = {}){
   const m = s.m, k = m.scale; let polys = [];
   const add = (idx, tf) => polys.push({ pts: idx.map(i => vmul(tf(m.v[i]), k)), uv: idx.uv, col: idx.col });
   if (s.M){ const fl = st.flaps ? -1 : 0;
-    polys = SHCore.polys(s.M, { scale: true, storeShown: st.lo && s === P.s && P.lo ? loShown : undefined, on: { _PLgearDown: st.gear ? 1 : 0, _PLleftFlap: fl, _PLrightFlap: fl, _PLbrake: st.brake ? 1 : 0, _PLafterBurner: st.ab ? 1 : 0, _PLswingWing: swingVal(st.sweep) }, abFrame: st.abf || 0, abGrow: st.ab ? st.abg ?? 1 : undefined, fold: st.fold || 0, park: st.fold || 0 })
-      .filter(f => st.ab || !isFlame(f, s.pic)); }
+    polys = SHCore.polys(s.M, { scale: true, storeShown: st.lo && s === P.s && P.lo ? loShown : undefined, on: { _PLgearDown: st.gear ? 1 : 0, _PLleftFlap: fl, _PLrightFlap: fl, _PLbrake: st.brake ? 1 : 0, _PLafterBurner: st.ab ? 1 : 0, _PLswingWing: swingVal(st.sweep) }, abFrame: st.abf || 0, abGrow: st.ab ? st.abg ?? 1 : undefined, fold: st.fold || 0, park: st.fold || 0 });
+    // hide afterburner flames when the burner is off: only on shapes that import _PLafterBurner, and only faces in the rear
+    // quarter of the shape (a red livery such as the M33's or a ZERO21 hinomaru is fire-coloured too and must stay)
+    if (!st.ab && s.m.imp && s.m.imp._PLafterBurner){ let y0 = 1e9, y1 = -1e9; for (const f of polys) for (const q of f.pts){ y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+      const rear = y0 + 0.25 * (y1 - y0); polys = polys.filter(f => f.pts.reduce((a, q) => a + q[1], 0) / f.pts.length > rear || !isFlame(f, s.pic)); } }
   else for (const idx of m.f) add(idx, v => v);
   if (!s.M) try { const drawn = new Set();
     for (const e of evalCtl(m, ctlVars(m, st))){ if (drawn.has(e.part)) continue; drawn.add(e.part);
