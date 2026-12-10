@@ -1,0 +1,18 @@
+// node flowdump.cjs X.SH out.json state az el [dist]   (state: flight | parked | player)
+// Runs the SH like FA.EXE (tools/sh_flow.js) for one eye and writes the drawn faces in draw order (x, fwd, up + uv).
+const fs = require("fs"), path = require("path");
+const T = path.join(__dirname, "..", "..");
+function loadUMD(file, req) { const m = { exports: {} }; new Function("module", "exports", "require", "self", fs.readFileSync(path.join(T, file), "utf8"))(m, m.exports, req || (x => { throw new Error(x); }), undefined); return m.exports; }
+const X86 = loadUMD("sh_x86.js"), Flow = loadUMD("sh_flow.js", () => X86);
+const [fn, out, state, azs, els, ds] = process.argv.slice(2);
+const u8 = new Uint8Array(fs.readFileSync(fn));
+const fl = { speed: 400, thrust: 80, g: 256, alt: 5000, agl: 5000 };
+const ST = {
+  flight: { obj: fl, vars: { _PLgearDown: 0, _PLgearPos: 0, _PLleftFlap: 0, _PLrightFlap: 0 } },
+  player: { obj: { ...fl, player: true }, vars: { _PLgearDown: 0, _PLgearPos: 0, _PLleftFlap: 0, _PLrightFlap: 0 } },
+  parked: { obj: { speed: 0, thrust: 0, g: 256, alt: 17, agl: 0 }, vars: { _PLgearDown: 1, _PLgearPos: 0, _PLleftFlap: -1, _PLrightFlap: -1 }, clock: 600000 },
+};
+const st = ST[state || "parked"], a = (+azs) * Math.PI / 180, e = (+els) * Math.PI / 180, dist = +ds || 3000;
+const ex = dist * Math.cos(e) * Math.sin(a), ef = dist * Math.cos(e) * Math.cos(a), eu = dist * Math.sin(e);
+const R = Flow.run(u8, { ...st, eye: [ex, eu, ef] });
+fs.writeFileSync(out, JSON.stringify({ error: R.error || null, eye: [ex, ef, eu], faces: R.faces.map(f => ({ col: f.col, fl: f.fl, uv: f.uv, P: f.pts, n: f.nrm })) }));

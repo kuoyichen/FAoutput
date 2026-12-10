@@ -1,0 +1,1231 @@
+#!/usr/bin/env python3
+"""ww2auto: spec-driven WWII aircraft generator (thread "Build WWII aircraft from reference pairs", 2026-12-11).
+
+Generalised from tools/shgen/bf109/bf109.py (final Bf 109F-4 pipeline, Kuoyi's WWII rules in
+skill/FA_WW2_aircraft.MD).  One spec file per aircraft (specs/<NAME>.py) sets the shape tables, gear, propellers,
+cockpit mapping, paint and stores; this module builds the SH (container SH/F51.SH, like the Bf 109), the planar PIC
+and an overlay/preview.
+
+Coordinates in the spec: feet, s = aft from the nose (spinner tip), x right, z up (thrust line / datum z 0).
+Usage: ww2auto.py SPEC.py OUTDIR [NAME]   ->  OUTDIR/NAME.SH, OUTDIR/_<BASE>.PIC, OUTDIR/pic_preview.png, OUTDIR/mesh.json
+
+What every build gets (Kuoyi's WWII rules): smooth wing tips closed by a flat end plane (rule 1), two-sided zero
+thickness fins / tailplanes or thin lenses (rule 2), ring tables measured on his line drawing (rule 3), planar skin
+texture + seam lines + period markings painted from world position (rules 5, 7), ailerons / elevators / rudders as C4
+parts with the static-at-rest post-process (stable_part, rule 6), real blades that stop when unpowered (rotor rule),
+F51's transparent canopy + pilot (cockpit rule), 3D gear with spinning wheels, PIC <= 1024 rows, SH < 64 KB."""
+import os, sys, struct, json
+HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..', '..')
+SH_DIR = os.path.join(HERE, '..')
+for p in ('shuttle', 'u2', 'b17', 'ww2', 'glb2sh', ''): sys.path.insert(0, os.path.join(SH_DIR, p))
+import numpy as np
+import u2_core as core, geo, bsp
+bsp.EPS = 1.0
+from mesh import Mesh
+import ww2_geom as G, ww2_insignia as INS
+
+# =============================================================================== defaults (spec overrides)
+NAME = 'WW2'
+BASE = 'WW2'                    # official name (PIC _BASE.PIC)
+U = 3.048                      # SH units per foot (10 units per metre, F-14 scale)
+S0 = 10.0                      # model origin (ft aft of the nose)
+DONOR = 'F51.SH'               # container (imports _PLgearDown / _PLgearPos / flaps / rudder)
+FUS = []                       # (s, w, zt, zb, n_up, n_lo): half width, top, bottom (ft), superellipse exponents
+K_FUS = 14
+FUS_ZC = None                  # fn(s, zt, zb) -> ring centre z (default (zt+zb)/2)
+WING = []                      # (x, le, te, t, z): half span station, LE / TE s, thickness, chord-line z (ft)
+WING_X0 = None                 # first ring (root, inside the fuselage); default WING[0][0]
+AIL_X = (0.0, 0.0)             # aileron span (ft)
+AIL_F = 0.75                   # hinge at this chord fraction
+FINS = []                      # dict(x=, out=[(s, z)], hinge=s, top=z cap height for the rudder) zero-thickness plates
+TP = None                      # dict(out=[(s, |x|)], z=, hinge=, x0=, lens=True, xr=root |x|)
+GEAR = {}                      # see make_gears()
+WHEELS_FT = {'M': (1.0, 0.3), 'T': (0.4, 0.15)}
+PROPS = []                     # dict(s, x, z, R, n, ccw, chord=[(r_frac, chord_ft)], col, tip)
+CK = dict(kx=0.83, ky=0.68, kz=0.62, s0=9.5, z0=1.63, pilots=[0.0], ws=0.75, snap=0.9, kyg=None)
+CTL_MAX = 20.0
+STORES = []                    # (name, hp, rank, default kind, (x, up, fwd) units)
+TANK_COL = 158
+PAINT = None                   # fn(kind, s, a, left) -> palette index (kind R0 R1 L0 L1 T B; a = z or |x|)
+PIC_ROWS = dict(side=64, top=96)
+KS = None                      # px per ft along s (default 250 / length)
+KX = None                      # px per ft across (top / bottom)
+ZTOP = None; ZBOT = None
+NACELLES = []                  # dict(x, z, s0, s1): faces inside these boxes use side projections (L/R by own centre)
+EXTRA = None                   # fn(M): more body geometry (radiators, nacelles, spats ...)
+GZ = -5.0                      # main wheel bottoms (ft)
+SINK = 1
+LENGTH = 30.0                  # ft (nose to tail)
+GROW = 0x9000
+CRASH_FIX = False              # Kuoyi rule 2026-11-30: never unless he asks
+PICK_TIP = 'loft'
+
+
+def P(s, x=0.0, z=0.0): return (x * U, (S0 - s) * U, z * U)
+def fus_w(s): return float(np.interp(s, [f[0] for f in FUS], [f[1] for f in FUS], left=0, right=0))
+def fus_zt(s): return float(np.interp(s, [f[0] for f in FUS], [f[2] for f in FUS]))
+def fus_zb(s): return float(np.interp(s, [f[0] for f in FUS], [f[3] for f in FUS]))
+
+
+def ring_c(s, zt, zb): return FUS_ZC(s, zt, zb) if FUS_ZC else (zt + zb) / 2
+
+
+def fuselage(M):
+    rings = []
+    for s, w, zt, zb, nu, nl in FUS:
+        rings.append(geo.ring_pts((S0 - s) * U, w * U, zt * U, zb * U, ring_c(s, zt, zb) * U, K_FUS, nu, nl))
+    s_a, s_b = FUS[0][0], FUS[-1][0]
+    geo.loft(M, rings, 'BODY', False, P(s_a - 0.25, 0, ring_c(s_a, FUS[0][2], FUS[0][3])),
+             P(s_b + 0.15, 0, ring_c(s_b, FUS[-1][2], FUS[-1][3])))
+
+
+def lathe_body(M, prof, x, z, K=10, nose=None, tail=None, n=2.0, col='BODY', zoff=None):
+    """round / oval body of revolution at (x, z): prof [(s, w, h)] (half width, half height); nose / tail fans."""
+    rings = []
+    for row in prof:
+        s, w, h = row[:3]; dz = row[3] if len(row) > 3 else 0.0
+        rings.append(geo.ring_pts((S0 - s) * U, w * U, (z + dz + h) * U, (z + dz - h) * U, (z + dz) * U, K, n, n))
+    rings = [[(p[0] + x * U, p[1], p[2]) for p in r] for r in rings]
+    a = prof[0]; b = prof[-1]
+    return geo.loft(M, rings, col, False,
+                    None if nose is False else P(a[0] - (nose or 0.2), x, z + (a[3] if len(a) > 3 else 0)),
+                    None if tail is False else P(b[0] + (tail or 0.2), x, z + (b[3] if len(b) > 3 else 0)))
+
+
+# =============================================================================== wings
+AF6 = [(0.0, 0.0, 0.0), (0.06, 0.62, -0.42), (0.25, 1.0, -0.62), (0.55, 0.78, -0.45), (0.75, 0.47, -0.27), (1.0, 0.06, -0.04)]
+
+
+def wing_sec(x):
+    W = WING; ax = abs(x)
+    return tuple(float(np.interp(ax, [w[0] for w in W], [w[k] for w in W])) for k in (1, 2, 3, 4))
+
+
+def wing_h(x): return wing_sec(x)[3]
+
+
+def wing_ring(x):
+    le, te, t, z = wing_sec(x)
+    af = [list(a) for a in AF6]; af[4][0] = AIL_F
+    r = geo.airfoil((S0 - le) * U, (te - le) * U, max(t * U, 1.2), z * U, [tuple(a) for a in af])
+    return [(x * U, y, h) for y, h in r]
+
+
+def _loft(M, rings):
+    ids = [[M.add(p) for p in r] for r in rings]
+    K = len(ids[0])
+    for a, b in zip(ids, ids[1:]):
+        for k in range(K):
+            f = [a[k], a[(k + 1) % K], b[(k + 1) % K], b[k]]
+            Pp = np.array([M.V[i] for i in f]); c = Pp.mean(0)
+            cl = (np.mean([M.V[i] for i in a], 0) + np.mean([M.V[i] for i in b], 0)) / 2
+            n = c - cl; n[0] = 0; n /= (np.linalg.norm(n) or 1)
+            M.F.append((f, 'BODY', False, tuple(n)))
+    return ids
+
+
+AIL_POS = {}
+
+
+def wings(M):
+    xs = [w[0] for w in WING]
+    has_ail = AIL_X[1] > AIL_X[0]
+    roots = {}
+    for sx in (1, -1):
+        mir = lambda r: [(sx * p[0], p[1], p[2]) for p in r]
+        if not has_ail:
+            ids = _loft(M, [mir(wing_ring(x)) for x in xs])
+            roots[sx] = ids[0]
+            M.F.append((list(ids[-1]), 'BODY', False, (sx, 0, 0)))
+            continue
+        xs_in = [x for x in xs if x < AIL_X[0]] + [AIL_X[0]]
+        xs_bay = [AIL_X[0]] + [x for x in xs if AIL_X[0] < x < AIL_X[1]] + [AIL_X[1]]
+        xs_tip = [AIL_X[1]] + [x for x in xs if x > AIL_X[1]]
+        roots[sx] = _loft(M, [mir(wing_ring(x)) for x in xs_in])[0]
+        bay = [mir([p for k, p in enumerate(wing_ring(x)) if k != 5]) for x in xs_bay]
+        _loft(M, bay)
+        rp = lambda p: tuple(int(round(c)) for c in p)
+        walls = {rp(p) for x in AIL_X for p in mir([wing_ring(x)[k] for k in (4, 5, 6)])}
+        AIL_POS[sx] = ({rp(p) for r in bay for p in r}, walls)
+        tip = _loft(M, [mir(wing_ring(x)) for x in xs_tip])
+        M.F.append((list(tip[-1]), 'BODY', False, (sx, 0, 0)))          # rule 1: tip closed by a flat plane
+        for x, d in ((AIL_X[0], 1), (AIL_X[1], -1)):
+            r = mir(wing_ring(x))
+            M.F.append(([M.add(r[4]), M.add(r[5]), M.add(r[6])], 'BODY', False, (sx * d, 0, 0)))
+    if WING_BELLY:
+        a, b = roots[1], roots[-1]; lo = [5, 6, 7, 8, 9, 0]
+        for i, j in zip(lo, lo[1:]):
+            f = [a[i], a[j], b[j], b[i]]
+            P_ = np.array([M.V[k] for k in f]); n = np.cross(P_[1] - P_[0], P_[3] - P_[0]); n /= (np.linalg.norm(n) or 1)
+            if n[2] > 0: f, n = f[::-1], -n
+            M.F.append((f, 'BODY', False, tuple(n)))
+
+
+WING_BELLY = True              # close the underside between the root rings (low wing under the fuselage)
+
+
+def ail_group(sx, name, h0, h1):
+    bay, walls = AIL_POS[sx]
+    e = np.array(h1, float) - np.array(h0, float); e[2] = 0
+    n = np.cross(e, (0.0, 0.0, 1.0)); n /= np.linalg.norm(n)
+    if n[1] < 0: n = -n
+    core.GROUPS.append(('AIL' + name, bay, name, tuple(n), float(np.dot(n, h0))))
+    core.GROUP_PRE['AIL' + name] = walls
+
+
+def aileron_mesh(sx):
+    M = Mesh()
+    xs = [AIL_X[0] + 0.07] + [w[0] for w in WING if AIL_X[0] < w[0] < AIL_X[1]] + [AIL_X[1] - 0.07]
+    rings = [[(sx * p[0], p[1], p[2]) for p in (r[4], r[5], r[6])] for r in (wing_ring(x) for x in xs)]
+    ids = [[M.add(p) for p in r] for r in rings]
+    for a, b in zip(ids, ids[1:]):
+        for k in range(3):
+            f = [a[k], a[(k + 1) % 3], b[(k + 1) % 3], b[k]]
+            Pp = np.array([M.V[i] for i in f]); c = Pp.mean(0)
+            cl = (np.mean([M.V[i] for i in a], 0) + np.mean([M.V[i] for i in b], 0)) / 2
+            n = c - cl; n[0] = 0; n /= (np.linalg.norm(n) or 1)
+            M.F.append((f, 'BODY', False, tuple(n)))
+    M.F.append((list(ids[0]), 'BODY', False, (-sx, 0, 0)))
+    M.F.append((list(ids[-1]), 'BODY', False, (sx, 0, 0)))
+    h0 = (np.array(rings[0][0]) + np.array(rings[0][2])) / 2; h1 = (np.array(rings[-1][0]) + np.array(rings[-1][2])) / 2
+    d = (h1 - h0) * sx
+    hdg = np.arctan2(-d[1], d[0])
+    ail_group(sx, 'AILR' if sx > 0 else 'AILL', h0, h1)
+    return M, (h0 + h1) / 2, hdg
+
+
+# =============================================================================== tail (rule 2)
+def clip2(poly, k, val, keep_le):
+    ins = lambda p: (p[k] <= val + 1e-9) if keep_le else (p[k] >= val - 1e-9)
+    out = []
+    for i in range(len(poly)):
+        a, b = poly[i - 1], poly[i]
+        if ins(b):
+            if not ins(a): t = (val - a[k]) / (b[k] - a[k]); out.append(tuple(a[j] + t * (b[j] - a[j]) for j in range(2)))
+            out.append(b)
+        elif ins(a): t = (val - a[k]) / (b[k] - a[k]); out.append(tuple(a[j] + t * (b[j] - a[j]) for j in range(2)))
+    return out
+
+
+def centroid(poly): return tuple(np.mean(np.array(poly), 0))
+
+
+def root_mid(poly2, xr):
+    r = [p for p in poly2 if abs(p[1] - xr) < 1e-6]
+    if not r: return centroid(poly2)
+    return (float(np.mean([p[0] for p in r])), xr)
+
+
+def fin_parts(fn):
+    fx = clip2(fn['out'], 0, fn['hinge'], True)
+    rd = clip2(fn['out'], 0, fn['hinge'], False)
+    if fn.get('rz0') is not None: rd = clip2(rd, 1, fn['rz0'], False)
+    if fn.get('rz1') is not None: rd = clip2(rd, 1, fn['rz1'], True)
+    # cap rule (M33_6): rudder top 1 unit under the fin outline
+    ztop = max(z for s_, z in rd)
+    rd = [(s_, z - 1.0 / U if z > ztop - 0.6 else z) for s_, z in rd]
+    return fx, rd
+
+
+def tail(M):
+    for fn in FINS:
+        fx, rd = fin_parts(fn)
+        c = centroid(fx); x = fn.get('x', 0.0)
+        G.fan_plate(M, [P(s_, x, z) for s_, z in fx], P(c[0], x, c[1]), (1, 0, 0))
+        if fn.get('fixed_rest'):                     # parts of the outline outside the rudder span (above / below)
+            for part in fn['fixed_rest']:
+                c = centroid(part); G.fan_plate(M, [P(s_, x, z) for s_, z in part], P(c[0], x, c[1]), (1, 0, 0))
+    if TP:
+        xr = TP.get('xr', 0.0)
+        for sx in (1, -1):
+            tp = clip2(TP['out'], 0, TP['hinge'], True); c = root_mid(tp, xr)
+            if TP.get('lens', True):
+                G.fan_lens(M, [P(s_, sx * x, TP['z']) for s_, x in tp], P(c[0], sx * c[1], TP['z']), (0, 0, 1), t=1.0,
+                           root_x=sx * xr * U if xr else 0.0)
+            else:
+                cc = centroid(tp); G.fan_plate(M, [P(s_, sx * x, TP['z']) for s_, x in tp], P(cc[0], sx * cc[1], TP['z']), (0, 0, 1))
+
+
+def box_loft(M, sec, cap_front=True, cap_back=True, col='BODY'):
+    rings = [[P(s, x0, z1), P(s, x1, z1), P(s, x1, z0), P(s, x0, z0)] for s, x0, x1, z0, z1 in sec]
+    ids = [[M.add(p) for p in r] for r in rings]
+    for a, b in zip(ids, ids[1:]):
+        for k in range(4):
+            f = [a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]]
+            n = [(0, 0, 1), (1, 0, 0), (0, 0, -1), (-1, 0, 0)][k]
+            M.F.append((f, col, False, n))
+    if cap_front: M.F.append((ids[0][::-1], col, False, (0, 1, 0)))
+    if cap_back: M.F.append((ids[-1], col, False, (0, -1, 0)))
+
+
+def mast(M, s0, s1, z0, z1, lean=0.3, col=159):
+    geo.plate(M, [P(s0, 0, z0), P(s1, 0, z0), P(s1 + lean, 0, z1), P(s0 + lean + 0.2, 0, z1)], (1, 0, 0), col, col)
+
+
+# =============================================================================== gear
+TYRE, STRUT = 159, 151
+HUBS = {'M': (192, 0, 32), 'T': (224, 0, 32)}
+
+
+def tyre_band(M, cx, cy, cz, kind):
+    r = WHEELS_FT[kind][0] * U
+    R = r / np.cos(np.pi / core.NG)
+    hwu = core.WHEELS[kind][1]
+    geo.prism(M, geo.ngon(R, core.NG, cy, cz, np.pi / core.NG), 0, cx - hwu, cx + hwu, TYRE)
+    del M.F[-2:]
+
+
+def leg_mesh(pivot, axle, sx, door=True, stub=0.0, r_up=1.0, r_lo=0.75, kind='M', band=True):
+    """leg in the hinge frame from the pivot (s, x, z) to the axle (s, x, z); wheel at the axle (+ stub outboard)."""
+    M = Mesh()
+    ps, px, pz = pivot; as_, ax, az = axle
+    d = np.array([sx * (ax - px), (ps - as_), az - pz]) * U
+    geo.strut(M, (0, 0, 0), tuple(d * 0.55), r_up, STRUT)
+    geo.strut(M, tuple(d * 0.5), tuple(d), r_lo, 150)
+    wc = d + np.array([sx * stub * U, 0, 0])
+    if stub: geo.strut(M, tuple(d), tuple(wc), 0.5, 150, n=4)
+    if door:
+        o = np.array([sx * 0.55, 0, 0]) * U
+        n = np.cross(d, [0, 1.0, 0]); n /= (np.linalg.norm(n) or 1)
+        hw = WHEELS_FT[kind][0] * 0.55 * U
+        q = [o + d * 0.05 + [0, hw, 0], o + d * 0.05 - [0, hw, 0], o + d * 0.62 - [0, hw, 0], o + d * 0.62 + [0, hw, 0]]
+        geo.plate(M, [tuple(p) for p in q], tuple(n * sx), DOOR_COL, DOOR_COL)
+    if band: tyre_band(M, wc[0], wc[1], wc[2], kind)
+    M.F = [(f[0], f[1], False, *f[3:]) for f in M.F]
+    return M, [(wc[0], wc[1], wc[2], kind)]
+
+
+DOOR_COL = 151
+
+
+def make_gears():
+    """GEAR = dict(main=[dict(pivot=(s,x,z), axle=(s,x,z), fold='in'|'out'|'aft'|'fwd', shift=2, stub=0)] (right side;
+    mirrored unless 'centre'), tail=dict(pivot=(s,z), len=ft, fixed=bool) or nose=dict(pivot, axle, fold='aft'),
+    fixed=True: no main gear parts (spats in EXTRA, wheels drawn there)."""
+    out = []
+    for k, mg in enumerate(GEAR.get('main', [])):
+        sides = (1,) if mg.get('centre') else (1, -1)
+        for sx in sides:
+            piv = (mg['pivot'][0], sx * mg['pivot'][1], mg['pivot'][2])
+            axl = (mg['axle'][0], sx * mg['axle'][1], mg['axle'][2])
+            M, wh = leg_mesh(mg['pivot'], mg['axle'], sx, door=mg.get('door', True), stub=mg.get('stub', 0.0),
+                             kind=mg.get('kind', 'M'), band=True)
+            fold = mg.get('fold', 'in')
+            if fold in ('in', 'out'):
+                field = 0x0C; neg = (sx < 0) if fold == 'out' else (sx > 0)
+            else:
+                field = 0x0A; neg = fold == 'aft'
+            g = core.Gear('M%d%s' % (k, 'R' if sx > 0 else 'L'), M, P(*piv[:1], piv[1], piv[2]), field=field, neg=neg,
+                          shift=mg.get('shift', 2 if field == 0x0C else 1))
+            g.wheels = wh; out.append(g)
+    tg = GEAR.get('tail')
+    if tg:
+        M = Mesh(); L = tg['len'] * U; r = WHEELS_FT['T'][0]
+        geo.strut(M, (0, 0.3 * U, 0), (0, 0, -L), 0.7, STRUT)
+        tyre_band(M, 0, 0, -L, 'T')
+        M.F = [(f[0], f[1], False, *f[3:]) for f in M.F]
+        g = core.Gear('T', M, P(tg['pivot'][0], 0, tg['pivot'][1]), var='GEARDOWN', anim=False)
+        g.wheels = [(0, 0, -L, 'T')]; g.first_if_up = 1
+        out.append(g)
+    ng = GEAR.get('nose')
+    if ng:
+        M, wh = leg_mesh(ng['pivot'], ng['axle'], 1, door=False, kind='T')
+        fold = ng.get('fold', 'aft')
+        g = core.Gear('N', M, P(ng['pivot'][0], 0, ng['pivot'][2]), field=0x0A, neg=(fold == 'aft'), shift=1)
+        g.wheels = wh; out.append(g)
+    return out
+
+
+# =============================================================================== cockpit (F51 donor, Kuoyi rule)
+F51_ROWS = [(16, 81), (150, 226)]          # source rows copied under our texture (dst rows set in layout())
+PILOT_KEEP, PILOT_DROP = (0x1650, 0x17B4), (0x18A9, 0x18CA)
+
+
+def ck_map(p, ky=None):
+    """F51 cockpit units -> mesh units: scale kx / ky / kz (mesh units per F51 unit), F51 fwd 14 -> s0 (ft),
+    F51 up 1 (its deck) -> z0 (ft)"""
+    x, y, z = p
+    return (x * CK['kx'], (S0 - CK['s0']) * U + (y - 14) * (ky or CK['ky']), CK['z0'] * U + (z - 1) * CK['kz'])
+
+
+def fus_surface(s, frac):
+    S = [f[0] for f in FUS]
+    w, zt, zb, nu = (float(np.interp(s, S, [f[k] for f in FUS])) for k in (1, 2, 3, 4))
+    zc = ring_c(s, zt, zb)
+    return zc + (zt - zc) * max(0.0, 1 - frac ** nu) ** (1 / nu), w
+
+
+def cockpit_faces(M):
+    F = json.load(open(os.path.join(HERE, 'f51_cockpit.json')))
+    key, recs = {}, []
+    ky_g = CK.get('kyg') or CK['ky']
+    pil = [f for f in F if f['o'] in PILOT_KEEP]
+    for f in F:
+        if f['o'] in PILOT_DROP or f['o'] in PILOT_KEEP: continue
+        glass = f['col'] == 0
+        ids = []
+        for p in f['pts']:
+            q = ck_map(p, ky_g if glass else CK['ky'])
+            if glass and p[2] <= 1:
+                s_ = S0 - q[1] / U
+                z, w = fus_surface(s_, CK['snap'])
+                q = (np.sign(p[0]) * CK['snap'] * w * U if p[0] else 0.0, q[1], z * U - 0.3)
+            elif glass and p[1] >= 13 and p[2] <= 2:
+                s_ = S0 - q[1] / U
+                x = np.sign(p[0]) * CK['ws'] * U
+                z, w = fus_surface(s_, min(0.95, CK['ws'] / max(fus_w(s_), 0.1)))
+                q = (x, q[1], z * U - 0.3)
+            q = tuple(int(round(c)) for c in q)
+            k = (glass,) + q
+            if k not in key: key[k] = M.add(q)
+            ids.append(key[k])
+        uv = [ck_uv(u, v) for u, v in f['uv']]
+        keep = [k for k in range(len(ids)) if ids[k] != ids[k - 1]]
+        ids, uv = [ids[k] for k in keep], [uv[k] for k in keep]
+        if len(set(ids)) < 3: continue
+        recs.append(dict(ids=ids, uv=uv, fl=f['fl'], col=f['col'], glass=glass, pilot=False))
+    for ds in CK['pilots']:                     # one pilot per crew seat (ft aft of the first seat)
+        for f in pil:
+            ids = []
+            for p in f['pts']:
+                q = ck_map(p, CK['ky']); q = (0.0, q[1] - ds * U, q[2] + CK.get('pz', 0.0) * U)
+                q = tuple(int(round(c)) for c in q)
+                k = ('p', ds) + q
+                if k not in key: key[k] = M.add(q)
+                ids.append(key[k])
+            uv = [ck_uv(u, v) for u, v in f['uv']]
+            if len(set(ids)) < 3: continue
+            recs.append(dict(ids=ids, uv=uv, fl=f['fl'], col=f['col'], glass=False, pilot=True))
+    return recs
+
+
+def ck_uv(u, v):
+    for (a, b), d in zip(F51_ROWS, LAY['f51']):
+        if a <= v <= b: return (u, v - a + d)
+    raise ValueError(('F51 uv outside the copied rows', u, v))
+
+
+def cockpit_bytes(recs, V):
+    cen = np.mean([V[i] for r in recs for i in r['ids']], 0)
+    def enc(r):
+        Pp = np.array([V[i] for i in r['ids']], float)
+        f = bsp.Face(r['ids'], Pp, 0); n = f.n
+        fl = (r['fl'] | 0x400) & ~0x300
+        c = Pp.mean(0); pt = [int(round(c[0])), int(round(c[2])), int(round(c[1]))]
+        nn = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
+        b = struct.pack('<BHH', 0xFC, fl, r['col']) + struct.pack('<3h', *nn) + struct.pack('<3h', *pt)
+        b += bytes([len(r['ids'])]) + b''.join(struct.pack('<H', i) for i in r['ids'])
+        b += b''.join(struct.pack('<HH', u, v) for u, v in r['uv'])
+        out = np.dot(n, c - cen) > 0
+        return b, out
+    groups = [[], [], [], []]
+    for r in recs:
+        b, out = enc(r)
+        if r['glass']: groups[3 if out else 0].append(b)
+        elif r['pilot']: groups[2].append(b)
+        else: groups[1].append(b)
+    return b''.join(b for g in groups for b in g)
+
+
+class CockpitOrder(core.DeepOrder):
+    pending = None
+
+    def build(s, faces, objs, depth=0):
+        if depth == 0 and CockpitOrder.pending is not None and len(s.V) > 300:
+            recs = CockpitOrder.pending; CockpitOrder.pending = None
+            P_ = np.array([s.V[i] for r in recs for i in r['ids']], float)
+            V = s.V
+            lo, hi = P_.min(0) - 0.6, P_.max(0) + 0.6
+            deck = [f for f in faces if isinstance(f.col[0], tuple) and f.n[2] > 0.3 and
+                    all(lo[0] - 0.5 <= V[i][0] <= hi[0] + 0.5 and lo[1] - 0.5 <= V[i][1] <= hi[1] + 0.5
+                        and V[i][2] >= lo[2] - 1.5 for i in f.ids)]
+            ds = set(map(id, deck)); faces = [f for f in faces if id(f) not in ds]
+            def emit_ck(a, deck=deck, recs=recs, V=V):
+                for f in deck:
+                    a.emit(core.tex_face(f.ids, V, f.n, [uv_of(f.col[0][1], V[i]) for i in f.ids]))
+                a.emit(cockpit_bytes(recs, V))
+            print('cockpit object: deck faces', len(deck))
+            objs = list(objs) + [bsp.Obj('cockpit', lo, hi, emit_ck)]
+        return super().build(faces, objs, depth)
+
+
+core.DeepOrder = CockpitOrder
+
+
+# =============================================================================== texture layout + projection
+LAY = {}
+
+
+def layout():
+    """planar blocks: R0 R1 L0 L1 (side, upper / lower facing) T B (top / bottom), then prop frames, hubs, F51 rows."""
+    global KS, KX, ZTOP, ZBOT
+    zt = max(max(f[2] for f in FUS), max((max(z for s, z in fn['out']) for fn in FINS), default=0)) + 0.3
+    zb = min(min(f[3] for f in FUS), min((w[4] - w[3] for w in WING), default=0)) - 0.3
+    for nc in NACELLES: zt = max(zt, nc['z'] + nc['r'] + 0.3); zb = min(zb, nc['z'] - nc['r'] - 0.3)
+    ZTOP, ZBOT = zt, zb
+    span = max(w[0] for w in WING)
+    if TP: span = max(span, max(x for s, x in TP['out']))
+    KS = KS or 254.0 / (LENGTH + 0.5)
+    side_rows = int(np.ceil((zt - zb) * KS)) + 1
+    top_rows = PIC_ROWS.get('top_rows') or int(np.ceil(span * (KX or KS))) + 1
+    fixed = 64 + 32 + sum(b - a + 1 for a, b in F51_ROWS)
+    while 4 * side_rows + 2 * top_rows + fixed > 1024:
+        KS *= 0.95; side_rows = int(np.ceil((zt - zb) * KS)) + 1; top_rows = int(np.ceil(span * (KX or KS))) + 1
+    kx = (top_rows - 1) / span
+    v = 0; R = {}
+    for k in ('R0', 'R1', 'L0', 'L1'): R[k] = v; v += side_rows
+    for k in ('T', 'B'): R[k] = v; v += top_rows
+    LAY.update(REG=R, side_rows=side_rows, top_rows=top_rows, KX=kx, prop=v, hub=v + 64)
+    v += 96; f51 = []
+    for a, b in F51_ROWS: f51.append(v); v += b - a + 1
+    LAY['f51'] = f51; LAY['H'] = v
+    HUBS['M'] = (192, LAY['hub'], 32); HUBS['T'] = (224, LAY['hub'], 32)
+    LAY['pod'] = (176, LAY['hub'] + 16, 16)
+    print('PIC layout: KS %.2f px/ft, KX %.2f, side %d rows, top %d rows, height %d' % (KS, kx, side_rows, top_rows, v))
+    assert v <= 1024
+
+
+def uv_of(kind, v):
+    x, s, z = v[0] / U, S0 - v[1] / U, v[2] / U
+    R = LAY['REG']
+    u = s * KS
+    if kind[0] in 'RL':
+        vv = R[kind] + (ZTOP - z) * KS; hi = R[kind] + LAY['side_rows'] - 1
+    else:
+        vv = R[kind] + abs(x) * LAY['KX']; hi = R[kind] + LAY['top_rows'] - 1
+    return (int(round(min(max(u, 0), 255))), int(round(min(max(vv, R[kind]), hi))))
+
+
+def in_nacelle(x, s, z):
+    for nc in NACELLES:
+        if abs(abs(x) - nc['x']) <= nc['r'] + 0.25 and nc['s0'] - 0.2 <= s <= nc['s1'] + 0.2 and abs(z - nc['z']) <= nc['r'] + 0.25:
+            return nc
+    return None
+
+
+def classify(M):
+    out = []
+    for ids, col, sm, n in M.F:
+        if col != 'BODY': out.append((ids, col, sm, n)); continue
+        Pm = np.array([M.V[i] for i in ids]).mean(0)
+        x, s, z = Pm[0] / U, S0 - Pm[1] / U, Pm[2] / U
+        n = np.array(n, float); n /= (np.linalg.norm(n) or 1)
+        nx, nz = n[0], n[2]
+        nc = in_nacelle(x, s, z)
+        wingish = abs(x) > fus_w(s) + 0.2 and abs(nx) < 0.9 and nc is None
+        if wingish: k = 'T' if nz >= 0 else 'B'
+        elif nz > 0.82: k = 'T'
+        elif nz < -0.82: k = 'B'
+        else:
+            if nc is not None: right = nx > 0
+            else: right = nx > 0.03 or (abs(nx) <= 0.03 and x >= 0)
+            k = ('R' if right else 'L') + ('1' if nz < -0.3 else '0')
+        out.append((ids, ('proj', k), False, tuple(n)))
+    M.F = out
+
+
+PARTS = {}
+
+
+def to_world(name, v):
+    (px, pf, pu), h = PARTS[name]
+    x, f, z = v
+    return (px + x * np.cos(h) + f * np.sin(h), pf - x * np.sin(h) + f * np.cos(h), pu + z)
+
+
+class TexTree(core.Tree):
+    def face(s, a, f):
+        col, flat = f.col
+        if isinstance(col, tuple) and col[0] == 'pod':
+            u0, v0, sz = LAY['pod']; c = (sz - 1) / 2.0
+            a.emit(core.tex_face(f.ids, s.V, f.n, [(int(round(u0 + c + s.V[i][0] * 2.5)), int(round(v0 + c - (s.V[i][2] + 3.0) * 2.5)))
+                                                    for i in f.ids]))
+            return
+        if isinstance(col, tuple) and col[0] == 'proj':
+            W = (lambda i: s.V[i]) if len(col) == 2 else (lambda i: to_world(col[2], s.V[i]))
+            a.emit(core.tex_face(f.ids, s.V, f.n, [uv_of(col[1], W(i)) for i in f.ids]))
+        else: super().face(a, f)
+
+
+core.Tree = TexTree
+_tex_face = core.tex_face
+
+
+def tex_face_t(ids, V, nrm, uv):
+    b = _tex_face(ids, V, nrm, uv)
+    if LAY and all(LAY['prop'] <= v < LAY['prop'] + 64 and u < 192 for u, v in uv):
+        b = bytearray(b); struct.pack_into('<H', b, 1, struct.unpack_from('<H', b, 1)[0] | 0x10); b = bytes(b)
+    return b
+
+
+core.tex_face = tex_face_t
+
+# =============================================================================== propellers (rotor rule, F6F_5)
+import keystone
+KSA = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
+REV = lambda r: int(round(r * 65536))
+WMAX = REV(10.0); ACC = round(WMAX / (8 * 256)); DEC = round(WMAX / (15 * 256)); SHOW = REV(2.5)
+TBL0 = 32 * 8
+TBL_N = 32
+PH, PH2 = 0x12345678, 0x23456780
+POWER_THR = 20
+
+
+def tbl_offsets():
+    """per prop k: state table at TBL0 + k * TBL_N * 16, mode byte after all tables; roll table, stores after."""
+    n = max(1, len(PROPS))
+    mode0 = TBL0 + n * TBL_N * 16
+    roll = mode0 + 16
+    st = roll + 128 * 8
+    return mode0, roll, st
+
+
+def blades_mesh(pr):
+    M = Mesh(); R = pr['R']; n = pr['n']
+    ch = pr.get('chord') or [(0.18, 0.11), (0.33, 0.16), (0.57, 0.165), (0.82, 0.13), (1.0, 0.08)]
+    st = [(f * R, c * R) for f, c in ch]
+    col = pr.get('col', 159); tipc = pr.get('tip')
+    sg = -1 if pr.get('ccw') else 1
+    for b in range(n):
+        t = np.radians(360.0 / n * b); d = np.array([np.sin(t), 0, np.cos(t)]); w = np.array([np.cos(t), 0, -np.sin(t)])
+        for j, ((r0, c0), (r1, c1)) in enumerate(zip(st, st[1:])):
+            tw0, tw1 = sg * (0.55 - 0.3 * r0 / R), sg * (0.55 - 0.3 * r1 / R)
+            q = [r0 * d - c0 / 2 * w + [0, -c0 / 2 * tw0, 0], r0 * d + c0 / 2 * w + [0, c0 / 2 * tw0, 0],
+                 r1 * d + c1 / 2 * w + [0, c1 / 2 * tw1, 0], r1 * d - c1 / 2 * w + [0, -c1 / 2 * tw1, 0]]
+            c_ = tipc if (tipc is not None and j == len(st) - 2) else col
+            geo.plate(M, [tuple(np.array(p) * U) for p in q], (0, 1, 0), c_, c_)
+    return M
+
+
+def prop_x86(c4_disp, agl, k):
+    T0 = TBL0 + k * TBL_N * 16
+    MODE = tbl_offsets()[0] + k
+    return bytes(KSA.asm(f"""
+        pushfd
+        pushad
+        call nxt
+    nxt:
+        pop ebx
+        mov edi, {PH}
+        mov byte ptr [edi + {MODE}], 0
+        movzx ecx, word ptr [0x580bec]
+        test ecx, ecx
+        jz fin
+        cmp cx, word ptr [0x553838]
+        jae fin
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz fin
+        xor edx, edx
+        mov eax, dword ptr [esi + 0x15]
+        sub eax, dword ptr [esi + 0x2f]
+        cmp eax, {agl}
+        jg prun
+        cmp word ptr [esi + 0xe], 0
+        je pstop
+        cmp dword ptr [esi + 0x1ee], {POWER_THR << 8}
+        jge prun
+        mov eax, dword ptr [esi + 0x34]
+        add eax, 0xff
+        cmp eax, 0x1fe
+        jbe pstop
+    prun:
+        inc edx
+    pstop:
+        mov eax, ecx
+        and eax, {TBL_N - 1}
+        shl eax, 4
+        add edi, eax
+        mov eax, dword ptr [0x552928]
+        cmp word ptr [edi + {T0}], cx
+        jne pinit
+        mov ebp, eax
+        sub ebp, dword ptr [edi + {T0 + 4}]
+        cmp ebp, 256
+        ja pinit
+        mov dword ptr [edi + {T0 + 4}], eax
+        mov eax, dword ptr [edi + {T0 + 12}]
+        test edx, edx
+        jz pslow
+        mov esi, ebp
+        imul esi, esi, {ACC}
+        add eax, esi
+        cmp eax, {WMAX}
+        jle pstw
+        mov eax, {WMAX}
+        jmp pstw
+    pslow:
+        mov esi, ebp
+        imul esi, esi, {DEC}
+        sub eax, esi
+        jns pstw
+        xor eax, eax
+    pstw:
+        mov dword ptr [edi + {T0 + 12}], eax
+        imul eax, ebp
+        sar eax, 8
+        add dword ptr [edi + {T0 + 8}], eax
+        jmp pout
+    pinit:
+        mov word ptr [edi + {T0}], cx
+        mov dword ptr [edi + {T0 + 4}], eax
+        mov dword ptr [edi + {T0 + 8}], {(k * 9000) & 0xffff}
+        neg edx
+        and edx, {WMAX}
+        mov dword ptr [edi + {T0 + 12}], edx
+    pout:
+        mov eax, dword ptr [edi + {T0 + 8}]
+        {'neg eax' if PROPS[k].get('ccw') else ''}
+        mov word ptr [ebx + {c4_disp}], ax
+        cmp dword ptr [edi + {T0 + 12}], {SHOW}
+        jge fin
+        mov edi, {PH}
+        mov byte ptr [edi + {MODE}], 1
+    fin:
+        popad
+        popfd
+    """, 0)[0])
+
+
+def make_prop_emit(k, hub, disc_ids, V_of, agl, frames):
+    TAIL = 7 + 2 + 11 + 11
+    def emit(a):
+        V = V_of()
+        P0 = a.here(); nb = 0
+        for _ in range(6):
+            nxt_at = P0 + 2 + 7
+            c4_at = P0 + 2 + nb + TAIL
+            body = prop_x86(c4_at + 0x0C - nxt_at, agl, k)
+            if len(body) == nb: break
+            nb = len(body)
+        else: raise SystemExit('prop x86 size did not settle')
+        ph = struct.pack('<I', PH); assert body.count(ph) == 2
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        j = -1
+        for _ in range(2):
+            j = body.find(ph, j + 1); a.abs.append((st + j, 'SPIN_TBL', 0))
+        L_bl, L_disc, L_end = a.new('PB'), a.new('PD'), a.new('PE')
+        a.emit(b'\xF6\x05'); a.abs32('SPIN_TBL', tbl_offsets()[0] + k); a.emit(b'\x01')
+        a.emit(b'\x74\x0B')
+        a.f0_resume(L_bl, 'RESUME'); a.f0_resume(L_disc, 'RESUME')
+        a.label(L_bl); assert a.here() == c4_at
+        a.c4((hub[0], hub[2], hub[1]), (0, 0, 0), 'part_BLADES%d' % k); a.jmp(L_end)
+        a.label(L_disc)
+        for sgn in (1, -1):
+            n = np.array([0, 1.0, 0]) * sgn
+            q = list(disc_ids); flip = np.dot(bsp.Face(q, [V[i] for i in q], 0).n, n) < 0
+            if flip: q = q[::-1]
+            labs = [a.new('F') for _ in frames]
+            a.emit(struct.pack('<BBH', 0x40, 0, len(frames)))
+            for L in labs: a.rel16(L, -2)
+            L_next = a.new('N')
+            for L, (u0, v0, sz) in zip(labs, frames):
+                a.label(L)
+                uv = [(u0 + sz - 1, v0), (u0, v0), (u0, v0 + sz - 1), (u0 + sz - 1, v0 + sz - 1)]
+                if flip: uv = uv[::-1]
+                a.emit(core.tex_face(q, V, n, uv))
+                a.emit(b'\x48\x00'); a.rel16(L_next)
+            a.label(L_next)
+        a.label(L_end)
+    return emit
+
+
+# =============================================================================== control surfaces (M.33 / b17_ctl)
+def part_from_world(name, Mw, pivot, hdg=0.0):
+    classify(Mw)
+    piv = tuple(int(round(c)) for c in pivot)
+    PARTS[name] = (piv, hdg)
+    c, s_ = np.cos(hdg), np.sin(hdg)
+    Ml = Mesh()
+    for v in Mw.V:
+        qx, qf, qz = v[0] - piv[0], v[1] - piv[1], v[2] - piv[2]
+        Ml.add((qx * c - qf * s_, qx * s_ + qf * c, qz))
+    Ml.F = [(ids, (col[0], col[1], name) if isinstance(col, tuple) and col[0] == 'proj' else col, sm,
+             (n[0] * c - n[1] * s_, n[0] * s_ + n[1] * c, n[2])) for ids, col, sm, n in Mw.F]
+    return Ml, piv
+
+
+def ctl_x86(kind, coef, disp):
+    from b17_ctl import calc_src
+    if kind == 'rudder':
+        get = (f"movsx eax, word ptr [{PH2:#x}]\n        cmp eax, 1\n        jle r1\n        mov eax, 1\n    r1:\n"
+               "        cmp eax, -1\n        jge r2\n        mov eax, -1\n    r2:\n        imul eax, eax, 256")
+        calc = ''
+    else:
+        get = 'call calc'
+        calc = 'calc:\n' + calc_src(kind, PH2)
+    return bytes(KSA.asm(f"""
+        pushfd
+        pushad
+        call nxt
+    nxt:
+        pop ebx
+        {get}
+        imul eax, eax, {coef}
+        sar eax, 8
+        mov word ptr [ebx + {disp}], ax
+        jmp fin
+    {calc}
+    fin:
+        popad
+        popfd
+    """, 0)[0])
+
+
+def make_ctl_emit(name, kind, sign, field, piv, hdg):
+    coef = sign * int(round(CTL_MAX * 65536 / 360))
+    rot = (int(round(hdg * 65536 / (2 * np.pi))), 0, 0)
+    def emit(a):
+        P0 = a.here(); nb = 0
+        for _ in range(6):
+            nxt_at = P0 + 2 + 7
+            c4_at = P0 + 2 + nb + 11
+            body = ctl_x86(kind, coef, c4_at + field - nxt_at)
+            if len(body) == nb: break
+            nb = len(body)
+        else: raise SystemExit('ctl x86 size did not settle')
+        ph = struct.pack('<I', PH2); assert body.count(ph) == (0 if kind == 'pitch' else 1)
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        if kind == 'rudder': a.abs.append((st + body.find(ph), 'RUDDER', 0))
+        elif kind == 'roll': a.abs.append((st + body.find(ph), 'SPIN_TBL', tbl_offsets()[1]))
+        L = a.new('CS'); a.f0_resume(L, 'RESUME'); a.label(L)
+        assert a.here() == c4_at
+        a.c4((piv[0], piv[2], piv[1]), rot, 'part_' + name)
+    return emit
+
+
+def ctl_gears():
+    out = []
+    if AIL_X[1] > AIL_X[0]:
+        for sx, nm in ((1, 'AILR'), (-1, 'AILL')):
+            Mw, pivot, hdg = aileron_mesh(sx)
+            Ml, piv = part_from_world(nm, Mw, pivot, hdg)
+            g = core.Gear(nm, Ml, piv, anim=False)
+            g.emit_fn = make_ctl_emit(nm, 'roll', -sx, 0x0A, piv, hdg)
+            out.append(g)
+    if TP:
+        for sx, nm in ((1, 'ELR'), (-1, 'ELL')):
+            Mw = Mesh(); el = clip2(clip2(TP['out'], 0, TP['hinge'], False), 1, TP.get('x0', 0.3), False)
+            if TP.get('lens', True):
+                c = root_mid(el, TP.get('x0', 0.3))
+                G.fan_lens(Mw, [P(s_, sx * x, TP['z']) for s_, x in el], P(c[0], sx * c[1], TP['z']), (0, 0, 1))
+            else:
+                c = centroid(el); G.fan_plate(Mw, [P(s_, sx * x, TP['z']) for s_, x in el], P(c[0], sx * c[1], TP['z']), (0, 0, 1))
+            Ml, piv = part_from_world(nm, Mw, P(TP['hinge'], sx * max(1.5, TP.get('x0', 0.3) + 1.0), TP['z']))
+            g = core.Gear(nm, Ml, piv, anim=False)
+            g.emit_fn = make_ctl_emit(nm, 'pitch', -1, 0x0A, piv, 0.0)
+            out.append(g)
+    for k, fn in enumerate(FINS):
+        if not fn.get('rudder', True): continue
+        Mw = Mesh(); fx, rd = fin_parts(fn); c = centroid(rd); x = fn.get('x', 0.0)
+        G.fan_plate(Mw, [P(s_, x, z) for s_, z in rd], P(c[0], x, c[1]), (1, 0, 0))
+        nm = 'RUD%d' % k
+        Ml, piv = part_from_world(nm, Mw, P(fn['hinge'], x, c[1]))
+        g = core.Gear(nm, Ml, piv, anim=False)
+        g.emit_fn = make_ctl_emit(nm, 'rudder', -1, 0x08, piv, 0.0)
+        out.append(g)
+    return out
+
+
+# =============================================================================== external stores (BF109F4_18 method)
+ST_TANK, ST_BOMB, ST_POD = 1, 2, 3
+BOMB_ROLL = 45
+ST_F = (-13, 11)
+
+
+def under_z(M, x, f):
+    zs = []
+    for ids, col, sm, n in M.F:
+        P_ = [M.V[i] for i in ids]
+        for k in range(1, len(P_) - 1):
+            a, b, c = np.array(P_[0]), np.array(P_[k]), np.array(P_[k + 1])
+            d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+            if abs(d) < 1e-9: continue
+            l1 = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (f - a[1])) / d
+            l2 = ((b[0] - a[0]) * (f - a[1]) - (x - a[0]) * (b[1] - a[1])) / d
+            if l1 < -1e-6 or l2 < -1e-6 or l1 + l2 > 1 + 1e-6: continue
+            zs.append(a[2] + l1 * (b[2] - a[2]) + l2 * (c[2] - a[2]))
+    return min(zs) if zs else None
+
+
+def snug_slots(M):
+    out = []
+    for nm, hp, rank, dflt, (x, up, f) in STORES:
+        zs = [under_z(M, x + dx, f + df) for dx in (-1.5, 0, 1.5) for df in range(ST_F[0], ST_F[1] + 1)]
+        zs = [z for z in zs if z is not None]
+        top = int(np.floor(min(zs) + 0.3)) if zs else up
+        print('store slot', nm, 'hp', hp, 'PT up', up, '-> top', top)
+        out.append((nm, hp, rank, dflt, (x, top, f)))
+    STORES[:] = out
+
+
+def _lathe(M, prof, n, col, zc):
+    rings = []
+    for f, r in prof:
+        rings.append([(0.0, f, zc)] if r <= 0 else
+                     [(r * np.cos(2 * np.pi * (k + 0.5) / n), f, zc + r * np.sin(2 * np.pi * (k + 0.5) / n)) for k in range(n)])
+    for A, B in zip(rings, rings[1:]):
+        for k in range(n):
+            if len(A) == 1: q = [A[0], B[(k + 1) % n], B[k]]
+            elif len(B) == 1: q = [A[k], A[(k + 1) % n], B[0]]
+            else: q = [A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]]
+            m = np.mean(q, 0); o = m - np.array([0, m[1], zc])
+            M.F.append(([M.add(v) for v in q], col, False, tuple(o / (np.linalg.norm(o) or 1))))
+    for R_, nf in ((rings[0], 1), (rings[-1], -1)):
+        if len(R_) > 1: M.F.append(([M.add(v) for v in R_], col, False, (0, nf, 0)))
+
+
+def store_mesh(kind):
+    M = Mesh()
+    if kind == ST_TANK:
+        _lathe(M, [(11, 0), (8, 2.2), (4, 3.0), (-6, 2.8), (-12, 1.2), (-13, 0)], 8, TANK_COL, -3.0)
+    elif kind == ST_BOMB:
+        import fa_weapons
+        V, FF = fa_weapons.load('MK82.SH')
+        c, s_ = np.cos(np.radians(BOMB_ROLL)), np.sin(np.radians(BOMB_ROLL)); zc = -3.0
+        V = [(v[0] * c - (v[2] - zc) * s_, v[1], v[0] * s_ + (v[2] - zc) * c + zc) for v in V]
+        for fl, col, q in FF:
+            P_ = np.array([V[i] for i in q], float)
+            n = np.cross(P_[1] - P_[0], P_[2] - P_[0]); n = n / (np.linalg.norm(n) or 1)
+            M.F.append(([M.add(V[i]) for i in q], col, False, tuple(n)))
+    else:
+        _lathe(M, [(10, 3.0), (-12, 3.0)], 8, 151, -3.0)
+        M.F = [(ids, ('pod',) if n[1] > 0.9 else 159 if n[1] < -0.9 else col, sm, n) for ids, col, sm, n in M.F]
+    return M
+
+
+def store_x86(hp, rank, dflt):
+    stn = hp * 0x11
+    return bytes(KSA.asm(f"""
+        pushfd
+        pushad
+        mov edi, {PH}
+        mov byte ptr [edi], {dflt}
+        movzx ecx, word ptr [0x580bec]
+        test ecx, ecx
+        jz fin
+        cmp cx, word ptr [0x553838]
+        jae fin
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz fin
+        mov byte ptr [edi], 0
+        mov ebx, {stn}
+        add ebx, dword ptr [esi + 0x114]
+        add ebx, esi
+        movzx edx, word ptr [ebx + 4]
+        and edx, 0x7fff
+        cmp edx, {rank}
+        jb fin
+        mov edx, dword ptr [ebx]
+        test edx, edx
+        jz fin
+        cmp byte ptr [edx], 8
+        jne j7
+        mov byte ptr [edi], {ST_TANK}
+        jmp fin
+    j7:
+        cmp byte ptr [edx], 7
+        jne fin
+        mov byte ptr [edi], {ST_POD}
+        mov eax, dword ptr [edx + 5]
+        test eax, eax
+        jz fin
+        cmp dword ptr [eax], 0x382d4b4d
+        jne fin
+        mov byte ptr [edi], {ST_BOMB}
+    fin:
+        popad
+        popfd
+    """, 0)[0])
+
+
+def make_store_emit(si, hp, rank, dflt, pos):
+    def emit(a):
+        body = store_x86(hp, rank, dflt); ph = struct.pack('<I', PH); assert body.count(ph) == 1
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        a.abs.append((st + body.find(ph), 'SPIN_TBL', tbl_offsets()[2] + si))
+        L_end = a.new('SE'); labs = []
+        for k in (ST_TANK, ST_BOMB, ST_POD):
+            L = a.new('SK'); labs.append((k, L))
+            a.emit(b'\x80\x3D'); a.abs32('SPIN_TBL', tbl_offsets()[2] + si); a.emit(bytes([k]))
+            a.emit(b'\x75\x0B')
+            a.f0_resume(L, 'RESUME')
+        a.f0_resume(L_end, 'RESUME')
+        for k, L in labs:
+            a.label(L); a.c4((pos[0], pos[1], pos[2]), (0, 0, 0), 'part_ST%d' % k); a.jmp(L_end)
+        a.label(L_end)
+    return emit
+
+
+def store_gears():
+    """parts ST1 (tank) ST2 (bomb) ST3 (pod) always exist; slot i (max 3) draws through the gear i's object."""
+    out = []
+    for i, k in enumerate((ST_TANK, ST_BOMB, ST_POD)):
+        if i < len(STORES):
+            nm, hp, rank, dflt, pos = STORES[i]
+            g = core.Gear('ST%d' % k, store_mesh(k), (pos[0], pos[2], pos[1]), anim=False)
+            g.emit_fn = make_store_emit(i, hp, rank, dflt, pos)
+        else:
+            g = core.Gear('ST%d' % k, store_mesh(k), (0, 0, 0), anim=False)
+            g.emit_fn = lambda a: None
+        out.append(g)
+    return out
+
+
+# =============================================================================== paint
+def darker(c, k=1):
+    if 80 <= c < 160: e = (c // 16) * 16 + 15; return min(e, c + k)
+    if 176 <= c < 192: return max(176, c - k)
+    return c
+
+
+def paint(path, png=None):
+    from PIL import Image
+    H = LAY['H']; R = LAY['REG']
+    img = np.full((H, 256), 0xFF, np.uint8)
+    for kind, v0 in R.items():
+        rows = LAY['side_rows'] if kind[0] in 'RL' else LAY['top_rows']
+        for r in range(rows):
+            for u in range(256):
+                s = (u + 0.5) / KS
+                if kind[0] in 'RL':
+                    a = ZTOP - (r + 0.5) / KS
+                else:
+                    a = (r + 0.5) / LAY['KX']
+                c = PAINT(kind, s, a, kind[0] == 'L')
+                if kind[0] in 'RL' and kind[1] == '1': c = darker(c, 1)
+                img[v0 + r, u] = c
+    pv = LAY['prop']
+    tipc = PROPS[0].get('tip') if PROPS else None
+    nb = PROPS[0]['n'] if PROPS else 3
+    for k in range(3):
+        u0 = 64 * k; c = 31.5
+        for y in range(64):
+            for x in range(64):
+                dx, dy = x - c, y - c; rr = np.hypot(dx, dy)
+                if rr > 31.5: continue
+                a = np.degrees(np.arctan2(dy, dx)) + k * 40
+                ph = a % (360.0 / nb)
+                blade = ph < 14 and rr > 4
+                tip = rr > 28.5 and ph < 14
+                if tip and tipc is not None: img[pv + y, u0 + x] = tipc
+                elif blade: img[pv + y, u0 + x] = 158 if (x + y) % 2 == 0 or ph < 8 else 0xFF
+                elif (x * 7 + y * 3 + k) % 5 == 0 and rr > 6: img[pv + y, u0 + x] = 157
+    for kind, (u0, v0, sz) in HUBS.items():
+        cc = (sz - 1) / 2.0
+        for y in range(sz):
+            for x in range(sz):
+                dx, dy = x - cc, y - cc; rr = np.hypot(dx, dy); a = np.arctan2(dy, dx)
+                if rr > cc + 0.3: col = 0xFF
+                elif rr > 0.70 * cc: col = 159 if rr < cc - 1.2 else 157
+                elif rr > 0.62 * cc: col = HUB_COL + 2
+                elif rr < 0.16 * cc: col = HUB_COL + 3
+                else:
+                    kk = (a / (2 * np.pi) * 5) % 1.0
+                    hole = abs(kk - 0.5) < 0.17 and 0.30 * cc < rr < 0.55 * cc
+                    col = 159 if hole else HUB_COL
+                img[v0 + y, u0 + x] = col
+    u0, v0, sz = LAY['pod']; cc = (sz - 1) / 2.0
+    holes = [(0, 0)] + [(3.2 * np.cos(a), 3.2 * np.sin(a)) for a in np.arange(6) * np.pi / 3] + \
+            [(5.8 * np.cos(a), 5.8 * np.sin(a)) for a in np.arange(12) * np.pi / 6 + 0.26]
+    for y in range(sz):
+        for x in range(sz):
+            rr = np.hypot(x - cc, y - cc)
+            col = 155 if rr > 6.6 else 153
+            if any(np.hypot(x - cc - hx, y - cc - hy) <= 0.95 for hx, hy in holes): col = 159
+            img[v0 + y, u0 + x] = col
+    f51 = readpic(os.path.join(REPO, 'PIC', '_F51.PIC'))
+    for (a, b), d in zip(F51_ROWS, LAY['f51']): img[d:d + b - a + 1, :] = f51[a:b + 1, :256]
+    write_pic(path, img)
+    if png:
+        b = open(os.path.join(REPO, 'PIC', 'PALETTE.PAL'), 'rb').read()[:768]
+        if max(b) < 64: b = bytes(min(255, x * 4) for x in b)
+        im = Image.fromarray(img, 'P'); im.putpalette(list(b)); im.convert('RGB').resize((256 * 3, H * 3), 0).save(png)
+
+
+HUB_COL = 133
+
+
+def readpic(path):
+    d = open(path, 'rb').read(); w, h, po = struct.unpack_from('<III', d, 2)
+    return np.frombuffer(d, np.uint8, w * h, po).reshape(h, w)[::-1]
+
+
+def write_pic(path, img):
+    H, W = img.shape
+    ref = open(os.path.join(REPO, 'PIC', '_F86.PIC'), 'rb').read()
+    px = img.tobytes()
+    po = 0x40; ps = W * H; rt = po + ps; pal = rt + 4 * H
+    hdr_ = bytearray(ref[:0x40])
+    struct.pack_into('<HIIIIII', hdr_, 0, 0, W, H, po, ps, pal, 768)
+    struct.pack_into('<II', hdr_, 0x22, rt, 4 * H)
+    body = b''.join(px[(H - 1 - r) * W:(H - r) * W] for r in range(H))
+    table = b''.join(struct.pack('<I', po + r * W) for r in range(H))
+    palb = ref[struct.unpack_from('<I', ref, 18)[0]:][:768]
+    open(path, 'wb').write(bytes(hdr_) + body + table + palb)
+
+
+# ---- paint helpers for specs
+def on(a, b, h): return abs(a - b) < h
+
+
+def chord_s(x, f):
+    le, te, t, z = wing_sec(x); return le + f * (te - le)
+
+
+def seam_wing_generic(s, ax, bottom, hs=0.07, hx=0.11, panels=(), flap=True):
+    """generic WWII wing seams: aileron + flap hinge line at AIL_F chord, aileron ends, spar at 40 %, chordwise panels."""
+    le, te, t, z = wing_sec(ax)
+    if not (le - 0.01 <= s <= te + 0.01) or ax < fus_w(s) + 0.1: return None
+    f = (s - le) / max(te - le, 0.1)
+    if AIL_X[0] - 0.05 < ax < AIL_X[1] + 0.05 and on(s, chord_s(ax, AIL_F), hs): return 'L'
+    if flap and ax < AIL_X[0] and on(s, chord_s(ax, AIL_F), hs) and ax > fus_w(s) + 0.3: return 'L'
+    if f > AIL_F and any(on(ax, p, hx) for p in AIL_X): return 'L'
+    if on(s, chord_s(ax, 0.40), hs) and ax < WING[-1][0] - 0.6: return 'F'
+    if f < AIL_F and any(on(ax, p, hx) for p in panels): return 'F'
+    return None
+
+
+def seam_col(base, k, light=None):
+    if not k: return base
+    return darker(base, 2 if k == 'L' else 1)
+
+
+_GLYPHS = {}
+
+
+def text_at(txt, ds, dz, H, edge=0.06, font='DejaVuSans-Bold.ttf'):
+    """white-on-edge text test: (ds, dz) ft from the text centre, H = glyph height (ft).  1 fill, 3 edge, 0 none."""
+    key = (txt, H, font)
+    if key not in _GLYPHS:
+        from PIL import Image, ImageDraw, ImageFont
+        px = 40
+        f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/' + font, int(H * px * 1.35))
+        im = Image.new('L', (int(H * px * 1.2 * max(1, len(txt)) + 20), int(H * px * 1.8)), 0)
+        ImageDraw.Draw(im).text((0, 0), txt, fill=255, font=f)
+        m = np.array(im) > 127; ys, xs = np.nonzero(m)
+        _GLYPHS[key] = (m[ys.min():ys.max() + 1, xs.min():xs.max() + 1], px)
+    m, px = _GLYPHS[key]; h, w = m.shape; k = h / H
+    def at(a, b):
+        i, j = int((H / 2 - b) * k), int((a + w / k / 2) * k)
+        return 0 <= i < h and 0 <= j < w and m[i, j]
+    if at(ds, dz): return 1
+    if edge and any(at(ds + p_, dz + q) for p_, q in ((edge, 0), (-edge, 0), (0, edge), (0, -edge))): return 3
+    return 0
+
+
+def mottle(s, a, seed=0, scale=0.9, frac=0.35):
+    """soft blotch pattern (0/1) from a few sine waves (camouflage mottle / splinter without randomness)"""
+    v = (np.sin(s / scale * 1.7 + seed) * np.sin(a / scale * 2.3 + 1.3 * seed) + 0.6 * np.sin((s + a) / scale * 1.1 + 2 * seed)
+         + 0.4 * np.sin((s - 1.7 * a) / scale * 2.9 + seed * 0.7))
+    return v > (1.0 - 2.4 * frac)
+
+
+def wing_cross_at(s, ax, xc, H, fn):
+    sc = chord_s(xc, 0.45)
+    return fn(s - sc, ax - xc, H)
+
+
+# =============================================================================== build
+def dedupe(M):
+    key, remap, V = {}, [], []
+    for v in M.V:
+        k = tuple(int(round(x)) for x in v)
+        if k not in key: key[k] = len(V); V.append(v)
+        remap.append(key[k])
+    F = []
+    for ids, col, sm, n in M.F:
+        q = [remap[i] for i in ids]
+        q = [q[k] for k in range(len(q)) if q[k] != q[k - 1]]
+        if len(set(q)) >= 3: F.append((q, col, sm, n))
+    M.V, M.F = V, F
+    return M
+
+
+def body_mesh():
+    M = Mesh()
+    fuselage(M); wings(M); tail(M)
+    if EXTRA: EXTRA(M)
+    classify(M)
+    dedupe(M)
+    G.triangulate_nonplanar(M, 0.25)
+    G.drop_flat(M)
+    CockpitOrder.pending = cockpit_faces(M)
+    return M
+
+
+def dump_mesh(path, M, gears):
+    """world-space polygons for the overlay / preview (main mesh + parts at rest)"""
+    polys = [[list(M.V[i]) for i in f[0]] for f in M.F if not (isinstance(f[1], int) and f[1] == 0)]
+    for g in gears:
+        if g.name.startswith('ST') or g.name.startswith('BLADES'): continue
+        px, py, pz = g.pos; h = PARTS.get(g.name, (None, 0.0))[1]
+        c, s_ = np.cos(h), np.sin(h)
+        for f in g.M.F:
+            pl = []
+            for i in f[0]:
+                x, y, z = g.M.V[i]
+                pl.append([px + x * c + y * s_, py - x * s_ + y * c, pz + z])
+            polys.append(pl)
+    json.dump(dict(U=U, S0=S0, polys=polys), open(path, 'w'))
+
+
+def build(outdir, name=None):
+    name = name or NAME
+    os.makedirs(outdir, exist_ok=True)
+    layout()
+    core.WHEELS.clear(); core.CAMBER.clear(); core.GROUPS.clear(); core.GROUP_PRE.clear(); core.GROUP_ZMIN.clear()
+    core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = 0
+    core.SPIN_TBL_SIZE = tbl_offsets()[2] + 16
+    for k, (r, hw) in WHEELS_FT.items(): core.WHEELS[k] = (r * U, max(1, int(round(hw * U))))
+    core.HUB_UV = dict(HUBS)
+    M = body_mesh()
+    discs = []
+    for pr in PROPS:
+        hub = tuple(int(round(c)) for c in P(pr['s'], pr['x'], pr['z']))
+        R = pr['R'] * U
+        discs.append((hub, [M.add((hub[0] + dx, hub[1], hub[2] + dz)) for dx, dz in ((-R, R), (R, R), (R, -R), (-R, -R))]))
+    print('verts', len(M.V), 'faces', len(M.F))
+    gears = make_gears()
+    Vr = [tuple(int(round(x)) for x in p) for p in M.V]
+    agl = int(round(-GZ * U + 8)) << 8
+    pv = LAY['prop']
+    for k, (pr, (hub, ids)) in enumerate(zip(PROPS, discs)):
+        Gb = core.Gear('BLADES%d' % k, blades_mesh(pr), hub, anim=False)
+        Gb.emit_fn = make_prop_emit(k, hub, ids, lambda: Vr, agl, [(0, pv, 64), (64, pv, 64), (128, pv, 64)])
+        gears.append(Gb)
+    gears += ctl_gears()
+    if STORES: snug_slots(M); gears += store_gears()
+    out = os.path.join(outdir, name + '.SH')
+    paint(os.path.join(outdir, '_' + BASE + '.PIC'), os.path.join(outdir, 'pic_preview.png'))
+    dump_mesh(os.path.join(outdir, 'mesh.json'), M, gears)
+    core.build(os.path.join(REPO, 'SH', DONOR), out, M, gears, [], pic_name='_' + BASE + '.PIC',
+               smooth_ok=lambda c: False, grow=GROW, ground=int(round(GZ * U)) + SINK)
+    fix_header(out)
+    return out
+
+
+def fix_header(path):
+    from sh_subdivide import pe_sections
+    d = bytearray(open(path, 'rb').read())
+    pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
+    c0 = code['ro']
+    R = struct.unpack_from('<H', d, c0 + 4)[0]
+    p78 = d.find(b'\x78\x00', c0 + 0x40, c0 + 0x60)
+    if p78 >= 0: struct.pack_into('<3h', d, p78 + 4, R, R, R)
+    T = 0x12 + struct.unpack_from('<h', d, c0 + 0x10)[0]
+    assert d[c0 + T - 3] == 0x38, 'F2 must point at the trailer copy'
+    struct.pack_into('<i', d, c0 + T, R << 8)
+    open(path, 'wb').write(d)
+    print('header: radius', R, 'trailer', R << 8)
+
+
+def load_spec(path):
+    g = globals()
+    exec(compile(open(path).read(), path, 'exec'), g)
+
+
+if __name__ == '__main__':
+    load_spec(sys.argv[1])
+    build(sys.argv[2], *(sys.argv[3:4]))
