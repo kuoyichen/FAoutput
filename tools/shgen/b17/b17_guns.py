@@ -16,6 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from sh_subdivide import pe_sections, insert_blocks
 from f18g_growler import grow_vas
+from f14_nose import face_bytes
+import numpy as np
 
 SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 STOCK_F0 = 0x134d
@@ -29,10 +31,37 @@ GUNS = [('chin', (0, -10, 53), 0, -20, True, (0, -1, 0.4)),
         ('cheekR', (10, 2, 42), 30, 0, False, (1, 0, 0)),
         ('top', (0, 19, 14), 0, 30, True, (0, 1, 0)),
         ('radio', (0, 16, -45), 180, 30, False, (0, 1, 0)),
-        ('ball', (0, -14, -58), 0, -45, True, (0, -1, 0)),
+        ('ball', (0, -13, -58), 0, -45, True, (0, -1, 0)),
         ('waistL', (-11, 4, -80), -90, 0, False, (-1, 0, 0)),
         ('waistR', (11, 4, -80), 90, 0, False, (1, 0, 0)),
         ('tail', (0, 3, -158), 180, 0, True, (0, 0, -1))]
+
+
+BALL_R = 5                            # ball turret: sphere at the ball mount (Kuoyi 2026-12-10: barrels were not joined)
+BALL_RINGS = [(-10, 4), (-13, 5), (-16.5, 3.5)]   # (up, radius); bottom pole up -18; rim -10 sits inside the belly
+BALL_POLE = -18
+BALL_SEG = 8
+GREY = 0x97
+FL_BALL = 0x261                       # flat colour, normal (byte point), back-face culled, no Gouraud
+
+
+def ball():
+    """sphere vertices (x, up, fwd) and faces (index lists, outward checked later)"""
+    m = [g for g in GUNS if g[0] == 'ball'][0][1]
+    V = []
+    for u, r in BALL_RINGS:
+        for k in range(BALL_SEG):
+            a = 2 * math.pi * (k + 0.5) / BALL_SEG
+            V.append((round(r * math.sin(a)), u, m[2] + round(r * math.cos(a))))
+    V.append((0, BALL_POLE, m[2]))
+    F = []
+    for i in range(len(BALL_RINGS) - 1):
+        for k in range(BALL_SEG):
+            a, b = i * BALL_SEG + k, i * BALL_SEG + (k + 1) % BALL_SEG
+            F.append([a, b, b + BALL_SEG, a + BALL_SEG])
+    p = len(V) - 1; i = (len(BALL_RINGS) - 1) * BALL_SEG
+    for k in range(BALL_SEG): F.append([i + k, i + (k + 1) % BALL_SEG, p])
+    return V, F
 
 
 def lines():
@@ -42,9 +71,10 @@ def lines():
         dv = (math.sin(hr) * math.cos(pr), math.sin(pr), math.cos(hr) * math.cos(pr))     # x, up, fwd
         side = (math.cos(hr), 0, -math.sin(hr))                                           # horizontal, across
         offs = (-1, 1) if twin else (0,)
+        st = BALL_R if name == 'ball' else 0
         ll = []
         for o in offs:
-            a = tuple(m[j] + o * side[j] for j in range(3))
+            a = tuple(m[j] + o * side[j] + st * dv[j] for j in range(3))
             b = tuple(a[j] + LEN * dv[j] for j in range(3))
             ll.append((len(V), len(V) + 1)); V += [a, b]
         L.append(ll)
@@ -64,6 +94,16 @@ def main():
     old_wrap = struct.unpack_from('<I', c, TR0 + 3)[0]
     assert 0x1000 <= old_wrap < 0x1000 + tail
     V, L = lines()
+    BV, BF = ball(); b0 = len(V); V = V + BV
+    ballb = bytearray()
+    cen = np.array([0, -13, [g for g in GUNS if g[0] == 'ball'][0][1][2]], float)    # (x, up, fwd)
+    for q in BF:
+        Q = [tuple(int(round(t)) for t in (BV[i][0], BV[i][2], BV[i][1])) for i in q]     # (x, fwd, up)
+        nn_ = np.zeros(3)
+        for k in range(len(Q)): nn_ += np.cross(Q[k], Q[(k + 1) % len(Q)])
+        out = np.mean(Q, 0) - np.array([cen[0], cen[2], cen[1]])
+        if np.dot(nn_, out) > 0: q = q[::-1]; Q = Q[::-1]
+        ballb += face_bytes(FL_BALL, GREY, [SLOT + b0 + i for i in q], Q)
     base_va = 0x1000 + tail
     # layout: [82 load] [node_0 .. node_8, each followed by 1E] [LINE_k: BC 96.. 1E] [GOTO old wrap]
     blk = bytearray(); relocs = []
@@ -72,13 +112,13 @@ def main():
     # pass 1 sizes: node 18 + 1E = 19 each
     n0 = len(blk); nn = len(GUNS)
     lines_at = n0 + 19 * nn
-    lsz = [sum(2 + 6 for _ in ll) + 1 for ll in L]
+    lsz = [sum(2 + 6 for _ in ll) + 1 + (len(ballb) if GUNS[k][0] == 'ball' else 0) for k, ll in enumerate(L)]
     line_off = [lines_at + sum(lsz[:k]) for k in range(nn)]
     goto_off = lines_at + sum(lsz)
     node_off = [n0 + 19 * k for k in range(nn)]
     for k, (name, m, h, p, twin, n) in enumerate(GUNS):
         Ln = math.sqrt(sum(t * t for t in n)); nv = [int(round(t * 32000 / Ln)) for t in n]
-        dd = [-m[0], -m[1], -m[2]]
+        dd = [-m[0], -m[1], -m[2]] if name != 'ball' else [0, 11, -m[2]]     # ball: belly plane u -11
         po = len(blk); assert po == node_off[k]
         A = node_off[k + 1] if k + 1 < nn else goto_off           # rest of the model
         B = line_off[k]
@@ -86,6 +126,7 @@ def main():
         blk += struct.pack('<hh', A - (po + 16), B - (po + 18)) + b'\x1e'
     for k, ll in enumerate(L):
         assert len(blk) == line_off[k]
+        if GUNS[k][0] == 'ball': blk += ballb                     # turret first, barrels over it
         for a, b in ll: blk += bytes([0xBC, COL]) + struct.pack('<BBHH', 0x96, 0, (SLOT + a) * 8, (SLOT + b) * 8)
         blk += b'\x1e'
     assert len(blk) == goto_off
