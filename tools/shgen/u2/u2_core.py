@@ -239,6 +239,9 @@ def shift_tree(t, b):
 
 
 # ------------------------------------------------------------------ parts and discs
+PARTS_FIRST = set()          # part names emitted before the main tree (ww2auto: C4 rel16 range)
+
+
 class Gear:
     """A retracting gear part: mesh in its own frame (pivot at origin, x right, y fwd, z up), drawn by C4 at
     pos while _PLgearDown == 1; the C4 angle `field` (0x08 heading, 0x0A pitch, 0x0C roll) = _PLgearPos >> 1
@@ -431,14 +434,12 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             for _, o in FIRST_UP: o.emit(a)
             a.ret()
             a.label(LB)
-        Tree(V).emit(a, tree)
-        a.ret()
-        for k, pd in part_data.items():
+        def emit_part(k, pd):
             a.emit(part_hdr)
             a.label('part_' + k)
             if pd.get('flame'):
                 import sr_flame
-                sr_flame.emit_flame(sys.modules[__name__], a, *pd['G'].flame, base); continue
+                sr_flame.emit_flame(sys.modules[__name__], a, *pd['G'].flame, base); return
             a.emit(struct.pack('<BBHH', 0x82, 0, len(pd['PV']), base * 8))
             for v in pd['PV']: a.emit(struct.pack('<hhh', *v))
             for i, n in enumerate(pd['pvn']):
@@ -447,6 +448,15 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             GV = {i + base: v for i, v in enumerate(pd['PV'])}
             Tree(GV).emit(a, pd['pt'])
             a.ret()
+        first = [k for k in part_data if k in PARTS_FIRST]
+        if first:                                   # parts referenced early in a big tree (rel16 C4 range)
+            LP = a.new('PF'); a.emit(b'\x38'); a.rel16(LP)
+            for k in first: emit_part(k, part_data[k])
+            a.label(LP)
+        Tree(V).emit(a, tree)
+        a.ret()
+        for k, pd in part_data.items():
+            if k not in PARTS_FIRST: emit_part(k, pd)
         for nm, kind in sorted(CAMBER.items()):
             a.emit(part_hdr)
             a.label(nm)

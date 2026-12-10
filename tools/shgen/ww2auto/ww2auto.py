@@ -321,6 +321,17 @@ def leg_mesh(pivot, axle, sx, door=True, stub=0.0, r_up=1.0, r_lo=0.75, kind='M'
 DOOR_COL = 151
 
 
+FIXED = []                        # (mesh, pos) merged into the body (fixed gear)
+
+
+def merge_fixed(M):
+    for G_, pos in FIXED:
+        ids = [M.add(tuple(np.array(v, float) + np.array(pos, float))) for v in G_.V]
+        for f in G_.F:
+            M.F.append(([ids[i] for i in f[0]],) + tuple(f[1:]))
+    FIXED.clear()
+
+
 def make_gears():
     """GEAR = dict(main=[dict(pivot=(s,x,z), axle=(s,x,z), fold='in'|'out'|'aft'|'fwd', shift=2, stub=0)] (right side;
     mirrored unless 'centre'), tail=dict(pivot=(s,z), len=ft, fixed=bool) or nose=dict(pivot, axle, fold='aft'),
@@ -345,11 +356,17 @@ def make_gears():
     if tg:
         M = Mesh(); L = tg['len'] * U; r = WHEELS_FT['T'][0]
         geo.strut(M, (0, 0.3 * U, 0), (0, 0, -L), 0.7, STRUT)
-        tyre_band(M, 0, 0, -L, 'T')
+        if tg.get('fixed'):
+            hwu = core.WHEELS['T'][1]
+            geo.prism(M, geo.ngon(r / np.cos(np.pi / core.NG), core.NG, 0, -L, np.pi / core.NG), 0, -hwu, hwu, TYRE)
+        else: tyre_band(M, 0, 0, -L, 'T')
         M.F = [(f[0], f[1], False, *f[3:]) for f in M.F]
-        g = core.Gear('T', M, P(tg['pivot'][0], 0, tg['pivot'][1]), var='GEARDOWN', anim=False)
-        g.wheels = [(0, 0, -L, 'T')]; g.first_if_up = 1
-        out.append(g)
+        if tg.get('fixed'):                      # fixed tail wheel (Ju 87, Val, Kate): part of the body, always drawn
+            FIXED.append((M, P(tg['pivot'][0], 0, tg['pivot'][1])))
+        else:
+            g = core.Gear('T', M, P(tg['pivot'][0], 0, tg['pivot'][1]), var='GEARDOWN', anim=False)
+            g.wheels = [(0, 0, -L, 'T')]; g.first_if_up = 1
+            out.append(g)
     ng = GEAR.get('nose')
     if ng:
         M, wh = leg_mesh(ng['pivot'], ng['axle'], 1, door=False, kind='T')
@@ -1210,7 +1227,7 @@ def build(outdir, name=None):
         R = pr['R'] * U
         discs.append((hub, [M.add((hub[0] + dx, hub[1], hub[2] + dz)) for dx, dz in ((-R, R), (R, R), (R, -R), (-R, -R))]))
     print('verts', len(M.V), 'faces', len(M.F))
-    gears = make_gears()
+    gears = make_gears(); merge_fixed(M)
     Vr = [tuple(int(round(x)) for x in p) for p in M.V]
     agl = int(round(-GZ * U + 8)) << 8
     pv = LAY['prop']
@@ -1223,8 +1240,16 @@ def build(outdir, name=None):
     out = os.path.join(outdir, name + '.SH')
     paint(os.path.join(outdir, '_' + BASE + '.PIC'), os.path.join(outdir, 'pic_preview.png'))
     dump_mesh(os.path.join(outdir, 'mesh.json'), M, gears)
-    core.build(os.path.join(REPO, 'SH', DONOR), out, M, gears, [], pic_name='_' + BASE + '.PIC',
-               smooth_ok=lambda c: False, grow=GROW, ground=int(round(GZ * U)) + SINK)
+    core.PARTS_FIRST = set(x for x in os.environ.get('WW2_PARTS_FIRST', '').split(',') if x)
+    try:
+        core.build(os.path.join(REPO, 'SH', DONOR), out, M, gears, [], pic_name='_' + BASE + '.PIC',
+                   smooth_ok=lambda c: False, grow=GROW, ground=int(round(GZ * U)) + SINK)
+    except AssertionError as e:    # a part the tree reaches beyond the C4 rel16 range: rerun with it in front of the tree
+        a = e.args[0] if e.args else None
+        if not (isinstance(a, tuple) and str(a[0]).startswith('part_')) or len(core.PARTS_FIRST) > 5: raise
+        pf = sorted(core.PARTS_FIRST | {a[0][5:]}); print('C4 range: rerun with parts %s in front of the tree' % pf)
+        sys.stdout.flush(); os.environ['WW2_PARTS_FIRST'] = ','.join(pf)
+        os.execv(sys.executable, [sys.executable] + sys.argv)
     fix_header(out)
     return out
 
