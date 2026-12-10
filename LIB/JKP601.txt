@@ -7,6 +7,7 @@
 # 2026-12-09 (build v006): ESSE.NT (5" guns) and ELIZ.NT (Phalanx) get PRIMARY weapon hardpoints ($8) so the AI fires; only _B changed. falib now refuses any NT whose weapons are all Secondary (tools/nt_check.py).
 # 2026-12-09 (build v007): + IJN Shokaku (SHOK.SH/SHOK_A.SH/SHOK.NT/_SHOK.PIC); all 7 ship SHs = final curved wake (ARLE_9, TICON_4, INVINC_4, ELIZ_4, KAGA_4, KUZN_4, ESSEX_4) + new _WAKE.PIC; ship NTs = one primary weapon each (multi-target FA.EXE r09 MT7); HUD palette fixes (MFD-safe colours, target-cam bar).
 # 2026-12-09 (build v012): + Zero Fighter Type 21 A6M2b (ZERO21.PT/SH, _ZERO21.PIC) with its own cockpit ZERO21.HUD + 13 ~ZERO*.PIC in _H (Kuoyi's hand-tuned files from OK).
+# 2026-12-10 (build v013): F35A cockpit ~F35A/~F35AH/~F35AS.PIC: see-through hole above the left MFD filled (GPT icon keyed as background); only _H changed.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
