@@ -2,11 +2,8 @@
 
 Kuoyi 2026-12-10: shared tools for every future WWII aircraft (rules: `skill/FA_WW2_aircraft.MD`).
 Moved out of the Zero / Bf 109 builders. `a6m/a6m_build.py` + `a6m/zero_paint.py` import from here and rebuild
-ZERO21_2, _3, _5, _7 byte-identically. `bf109/bf109.py` was switched and checked byte-identical too (BF109F4_19 default,
-`BF_TAIL=slab`, `BF_TIP=slab`, crosses from `balkenkreuz`), but the Bf 109 thread is still editing that file (_20, _21),
-so it keeps its own copies for now: switch it (replace its `fan_plate` / `fan_lens` / `slab` / `tip_slab` /
-`drop_flat` / `triangulate_nonplanar` bodies with calls to `ww2_geom`, `cross` with `ww2_insignia.balkenkreuz`) when
-that aircraft is final, and compare md5 before / after.
+ZERO21_2, _3, _5, _7 byte-identically. `bf109/bf109.py` (final BF109F4, PR #591) uses `ww2_geom` and `ww2_insignia.balkenkreuz` and rebuilds
+byte-identically (default SH 200b3f79 / PIC a3023ba3, `BF_TAIL=slab`, `BF_TIP=slab`).
 
 | File | What |
 |---|---|

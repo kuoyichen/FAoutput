@@ -16,6 +16,8 @@ import numpy as np
 import u2_core as core, geo, bsp
 bsp.EPS = float(os.environ.get('EPS', '1.0'))
 from mesh import Mesh
+sys.path.append(os.path.join(HERE, '..', 'ww2'))
+import ww2_geom as G, ww2_insignia as INS           # WWII shared code (tools/shgen/ww2)
 
 U = 3.06
 S0 = 10.0                      # model origin 10 ft aft of the spinner tip (about the wing quarter chord / CG)
@@ -185,41 +187,8 @@ def tip_ring(sx):
 
 
 def tip_slab(M, sx, ring):
-    """ring = ids of the 14.5 ft ring (LE, upper x4, TE, lower x4).  Flat top / bottom fans + vertical walls."""
-    zt, zb = TIP_Z
-    x0 = abs(M.V[ring[0]][0])
-    le, te = M.V[ring[0]], M.V[ring[5]]
-    up = [ring[k] for k in range(6)]                       # LE .. TE on the top plane
-    lo = [ring[0]] + [ring[k] for k in (9, 8, 7, 6)] + [ring[5]]   # LE, lower .06 .. .75, TE (lower plane)
-    leb = M.add((le[0], le[1], zb)); teb = M.add((te[0], te[1], zb))
-    lo[0], lo[-1] = leb, teb
-    ot = [M.add((sx * x, f, zt)) for x, f in TIP_OUT]
-    ob = [M.add((sx * x, f, zb)) for x, f in TIP_OUT]
-    T = [up[0]] + ot + [up[-1]] + up[-2:0:-1]              # top outline loop: LE, tip outline, TE, ring back to LE
-    B = [lo[0]] + ob + [lo[-1]] + lo[-2:0:-1]
-    ctr = np.mean([M.V[i] for i in ot], 0)
-    ct = M.add((ctr[0], ctr[1], zt)); cb = M.add((ctr[0], ctr[1], zb))
-    for L, c, nz in ((T, ct, 1), (B, cb, -1)):
-        for a, b in zip(L, L[1:] + L[:1]):
-            f = [c, a, b]
-            P_ = np.array([M.V[i] for i in f]); n = np.cross(P_[1] - P_[0], P_[2] - P_[0])
-            if np.linalg.norm(n) < 1e-6: continue
-            if n[2] * nz < 0: f = f[::-1]
-            M.F.append((f, ('proj', 'T' if nz > 0 else 'B'), False, (0, 0, nz)))
-    wt = [up[0]] + ot + [up[-1]]; wb = [lo[0]] + ob + [lo[-1]]
-    for k in range(len(wt) - 1):                             # vertical walls (top colour)
-        q = [wt[k], wt[k + 1], wb[k + 1], wb[k]]
-        P_ = np.array([M.V[i] for i in q]); e = P_[1] - P_[0]; n = np.array([e[1], -e[0], 0.0]) * sx
-        n /= (np.linalg.norm(n) or 1)
-        if np.dot(n, P_.mean(0) - np.array([ctr[0], ctr[1], P_[0][2]])) < 0: n = -n
-        if np.dot(np.cross(P_[1] - P_[0], P_[2] - P_[0]), n) < 0: q = q[::-1]
-        M.F.append((q, ('proj', 'T'), False, tuple(n)))
-    for a, b, c in ((ring[0], leb, ring[9]), (ring[5], teb, ring[6])):   # closing triangles in the ring plane
-        for f in ([a, b, c], [a, c, b]):
-            P_ = np.array([M.V[i] for i in f]); n = np.cross(P_[1] - P_[0], P_[2] - P_[0])
-            if np.linalg.norm(n) < 1e-6: break
-            M.F.append((f, ('proj', 'T'), False, tuple(n / np.linalg.norm(n))))
-
+    """flat tip (BF109F4_12): shared ww2.geom.tip_slab with TIP_OUT / TIP_Z (ring: LE, upper x4, TE, lower x4)."""
+    G.tip_slab(M, sx, ring, TIP_OUT, TIP_Z, n_upper=6)
 
 AIL_GROUP = NEW          # BF109F4_12 painter fix (off for the _9 / _10 rebuilds)
 AIL_POS = {}
@@ -279,60 +248,19 @@ TP_OUT = [(25.05, 0.0), (25.15, 1.40), (25.28, 2.40), (25.45, 3.20), (25.70, 3.8
 TP_C, TP_Z = (26.5, 2.0), 2.25
 
 
-def fan_plate(M, pts3, c3, nrm):
-    """two-sided fan: triangles (centre, p_k, p_k+1) on both faces."""
-    ids = [M.add(p) for p in pts3]; c = M.add(c3); n = np.array(nrm, float)
-    for k in range(len(ids)):                   # BF109F4_4: closed outline (the root segment made the triangle holes)
-        t = [c, ids[k], ids[(k + 1) % len(ids)]]
-        M.F.append((t, 'BODY', False, tuple(n))); M.F.append((t[::-1], 'BODY', False, tuple(-n)))
-
+def fan_plate(M, pts3, c3, nrm): G.fan_plate(M, pts3, c3, nrm)       # ww2_geom (BF109F4_3/_4)
 
 LENS_T = 1.0      # BF109F4_9: half thickness (units) of the tail surfaces at their centre (0 at the outline)
 
 
-def fan_lens(M, pts3, c3, nrm, t=None, root_x=None):
-    """thin closed surface: the outline (zero thickness) joined to an apex t units above and below c3.
-    Kuoyi (BF109F4_8): the zero-thickness tailplanes looked like a jumble from the side (fin and tailplanes one flat
-    shade, no edges).  Triangles are always flat (no twisted faces).  root_x: the outline edges lying on x = root_x
-    (against the fin) are left open, as they would sit in the fin plane."""
-    t = LENS_T if t is None else t
-    ids = [M.add(p) for p in pts3]; n = np.array(nrm, float)
-    for sg in (1, -1):
-        c = M.add(tuple(np.array(c3, float) + sg * t * n))
-        for k in range(len(ids)):
-            e = [ids[k], ids[(k + 1) % len(ids)]]
-            if root_x is not None and all(abs(M.V[i][0] - root_x) < 1e-6 for i in e): continue
-            tri = [c] + e
-            P_ = np.array([M.V[i] for i in tri], float)
-            g = np.cross(P_[1] - P_[0], P_[2] - P_[0]); g /= (np.linalg.norm(g) or 1)
-            if np.dot(g, n) * sg < 0: g = -g
-            M.F.append((tri, 'BODY', False, tuple(g)))
-
+def fan_lens(M, pts3, c3, nrm, t=None, root_x=None):                    # ww2_geom (BF109F4_9)
+    G.fan_lens(M, pts3, c3, nrm, t=LENS_T if t is None else t, root_x=root_x)
 
 SLAB_H = 1.0      # BF109F4_10: half thickness (units) of every tail surface (Kuoyi: one even thickness)
 
 
-def slab(M, pts3, c3, nrm, h=None, open_edge=None):
-    """BF109F4_10: tail surface of even thickness: the outline moved +-h along nrm (top/bottom = fans of flat
-    triangles from c3) closed by flat side walls.  open_edge(p, q) -> True leaves that wall out (it sits inside
-    another surface)."""
-    h = SLAB_H if h is None else h
-    n = np.array(nrm, float); c = np.array(c3, float)
-    P0 = [np.array(p, float) for p in pts3]
-    top = [M.add(tuple(p + h * n)) for p in P0]; bot = [M.add(tuple(p - h * n)) for p in P0]
-    ct, cb = M.add(tuple(c + h * n)), M.add(tuple(c - h * n))
-    pos = {tuple(int(round(x)) for x in M.V[i]) for i in top + bot + [ct, cb]}
-    K = len(P0)
-    for k in range(K):
-        j = (k + 1) % K
-        M.F.append(([ct, top[k], top[j]], 'BODY', False, tuple(n)))
-        M.F.append(([cb, bot[j], bot[k]], 'BODY', False, tuple(-n)))
-        if open_edge is not None and open_edge(P0[k], P0[j]): continue
-        e = P0[j] - P0[k]; w = np.cross(e, n); w /= (np.linalg.norm(w) or 1)
-        if np.dot(w, (P0[k] + P0[j]) / 2 - c) < 0: w = -w
-        M.F.append(([top[k], bot[k], bot[j], top[j]], 'BODY', False, tuple(w)))
-    return pos
-
+def slab(M, pts3, c3, nrm, h=None, open_edge=None):                       # ww2_geom (BF109F4_10)
+    return G.slab(M, pts3, c3, nrm, h=SLAB_H if h is None else h, open_edge=open_edge)
 
 def root_mid(poly2, xr):
     """centre of the root chord (points with |x| == xr) of a 2D (s, x) outline."""
@@ -1139,14 +1067,8 @@ def store_gears():
 
 # ------------------------------------------------------------------ paint
 def cross(dx, dz, H):
-    """Balkenkreuz: 2 black, 1 white, 3 thin black edge, 0 none; H = half size (ft)."""
-    a, b = abs(dx), abs(dz)
-    def inc(w, L): return (a <= w and b <= L) or (b <= w and a <= L)
-    if inc(0.19 * H, H): return 2
-    if inc(0.37 * H, H): return 1
-    if inc(0.42 * H, H * 1.0): return 3
-    return 0
-
+    """Balkenkreuz colour (ww2_insignia.balkenkreuz early style: black core, white arms, thin black edge) or None."""
+    return INS.balkenkreuz(dx, dz, H, C=dict(white=WHITE, black=BLACK))
 
 def glyph_mask(ch, h_ft, px_per_ft):
     from PIL import Image, ImageDraw, ImageFont
@@ -1213,7 +1135,7 @@ def side_col(s, z, left):
     # z -0.72 at s 19.4 (below that the belly faces take the bottom projection), so the cross and the "5" go up
     sc, zc, ch = (19.4, 0.55, 1.05) if CROSS_UP else (19.4, -0.05, 1.2)   # fuselage cross
     c = cross(s - sc, z - zc, ch)
-    if c: return {1: WHITE, 2: BLACK, 3: BLACK}[c]
+    if c is not None: return c
     f = five(s - 16.85, z - (0.6 if CROSS_UP else 0.25))
     if f: return {1: WHITE, 3: BLACK}[f]
     base = SAND if z > demarc(s) else BLUE
@@ -1323,7 +1245,7 @@ def top_col(s, ax, bottom=False):
     if ax > TIP_X and s < 14: return seam_col(YEL, seam_wing(s, ax, bottom)) if SEAMS else YEL
     if s < 14:
         c = wing_cross(s, ax, not bottom)
-        if c: return {1: WHITE, 2: BLACK, 3: BLACK}[c]
+        if c is not None: return c
     if SEAMS:
         k = seam_wing(s, ax, bottom) if s < 14.5 else seam_tail(s, ax)
         return seam_col(BLUE if bottom else SAND, k)
@@ -1498,43 +1420,9 @@ def part_edits(name, Ml):
     if E: print('Kuoyi part edits', name, n, 'of', len(E))
 
 
-def drop_flat(M):
-    """BF109F4_15: faces of zero area at rounded positions (his _14 moves put the tip end cap and two corner faces on
-    a line); FA gets a face with no normal direction from them."""
-    out = []
-    for f in M.F:
-        ids = list(f[0]); changed = True
-        while changed and len(ids) > 3:              # back-tracking corners (v on the line prev-next, reversing)
-            changed = False
-            for k in range(len(ids)):
-                a_, b_, c_ = (np.round(np.array(M.V[ids[(k + j) % len(ids)]], float)) for j in (-1, 0, 1))
-                u, w = b_ - a_, c_ - b_
-                if np.linalg.norm(np.cross(u, w)) < 1e-6 and np.dot(u, w) < 0:
-                    del ids[k]; changed = True; break
-        f = (ids,) + tuple(f[1:])
-        Pp = np.round(np.array([M.V[i] for i in f[0]], float)); c = Pp[0]
-        nn = sum((np.cross(Pp[k] - c, Pp[k + 1] - c) for k in range(1, len(Pp) - 1)), np.zeros(3))
-        if np.linalg.norm(nn) > 1e-6: out.append(f)
-    print('zero-area faces dropped:', len(M.F) - len(out)); M.F = out
+def drop_flat(M): G.drop_flat(M)                                       # ww2_geom (BF109F4_15)
 
-
-def triangulate_nonplanar(M, tol=0.25):
-    """split polygons that are not flat (FA culls a whole face by one normal: a twisted face vanishes from some
-    angles).  Rounded positions are used, as in the SH."""
-    out, n = [], 0
-    for ids, col, sm, nh in M.F:
-        if len(ids) > 3:
-            Pp = np.round(np.array([M.V[i] for i in ids], float)); c = Pp.mean(0)
-            nn = np.zeros(3)
-            for k in range(len(ids)): nn += np.cross(Pp[k] - c, Pp[(k + 1) % len(ids)] - c)
-            nn /= (np.linalg.norm(nn) or 1)
-            if np.abs((Pp - c) @ nn).max() > tol:
-                for k in range(1, len(ids) - 1): out.append(([ids[0], ids[k], ids[k + 1]], col, sm, nh))
-                n += 1; continue
-        out.append((ids, col, sm, nh))
-    M.F = out
-    print('non-planar faces triangulated:', n)
-
+def triangulate_nonplanar(M, tol=0.25): G.triangulate_nonplanar(M, tol)   # ww2_geom
 
 def body_mesh():
     M = Mesh()

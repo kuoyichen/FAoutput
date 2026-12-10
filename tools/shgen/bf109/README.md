@@ -123,3 +123,7 @@ Kuoyi: the drop tank must be black, not light blue. `TANK_COL` 158 (near-black, 
 
 ## FINAL (2026-12-10, Kuoyi 定稿)
 OK folder: BF109F4.SH = _21 (2ee3b292), _BF109F4.PIC = _20 (a3023ba3), BF109F4.PT = his edit (b96f3bf0: hp3/hp4 up back to -10/-9, hp4 no default store). Copied to repo SH/ PIC/ PT/ and `BF109F4_final.PT` here.
+
+Shared WWII code (2026-12-10, after the final): `fan_plate`, `fan_lens`, `slab`, `tip_slab`, `drop_flat`,
+`triangulate_nonplanar` call `../ww2/ww2_geom.py` and the crosses come from `../ww2/ww2_insignia.py` (`balkenkreuz`);
+output byte-identical (SH 200b3f79, PIC a3023ba3).
