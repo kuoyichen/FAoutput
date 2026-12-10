@@ -1271,6 +1271,9 @@ EDITS_11_TIP = {(49, 5, 0): (49, 6, 0), (50, 3, 0): (50, 4, 0)}     # his _11 ti
 # then-current positions (several land on one point: (43,8,-1) and (44,7,-1) both -> (43,9,-1))
 EDITS_14 = {(43, 8, -1): (43, 9, -1), (43, -2, -1): (41, -3, 0), (44, 8, 0): (45, 8, 0), (44, 7, -1): (43, 9, -1),
             (49, 4, -1): (47, 4, -1), (50, 3, -1): (50, 3, 0)}
+# BF109F4_17: Kuoyi's BF109F4_16 (hand-edited _15): antenna mast top lowered / leaned back (after EDITS_14)
+MAST_16 = os.environ.get('BF_MAST16', '1') == '1'
+EDITS_16 = {(0, -15, 12): (0, -15, 11), (0, -14, 12): (0, -15, 11), (0, -13, 10): (0, -14, 10)}
 if TIP_SLAB:                    # the tip outboard of 14.5 ft is new (tip_slab): only Kuoyi's inboard edits stay
     EDITS = {k: v for k, v in EDITS.items() if k[0] < 44}
     EDITS.update(EDITS_11)
@@ -1300,7 +1303,7 @@ def apply_edits(M):
                 for i, v in enumerate(V1):
                     if np.abs(v - key).max() < 0.5: M.V[i] = (sx * new[0], new[1], new[2]); n += 1
         V2 = [np.round(v) for v in M.V]
-        for (x, y, z), new in EDITS_14.items():
+        for (x, y, z), new in list(EDITS_14.items()) + [(k, v) for k, v in EDITS_16.items() if MAST_16]:
             for sx in (1, -1):
                 key = np.array([sx * x, y, z], float)
                 for i, v in enumerate(V2):
