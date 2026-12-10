@@ -37,12 +37,21 @@ GUNS = [('chin', (0, -10, 53), 0, -20, True, (0, -1, 0.4)),
         ('tail', (0, 3, -158), 180, 0, True, (0, 0, -1))]
 
 
-BALL_R = 5                            # ball turret: sphere at the ball mount (Kuoyi 2026-12-10: barrels were not joined)
-BALL_RINGS = [(-10, 4), (-13, 5), (-16.5, 3.5)]   # (up, radius); bottom pole up -18; rim -10 sits inside the belly
-BALL_POLE = -18
+BALL_R = 4.5                          # barrels start this far from the ball centre (on the lower band)
+BALL_C_U = -13                        # ball centre height
+# Kuoyi 2026-12-10 (B17_17): top layer removed; the top ring sits on the belly surface (rounded up into the skin)
+BALL_RINGS = [(None, 5), (-15.5, 3.5)]   # (up, radius); None = on the belly
+BALL_POLE = -17
 BALL_SEG = 8
 GREY = 0x97
 FL_BALL = 0x261                       # flat colour, normal (byte point), back-face culled, no Gouraud
+
+
+def belly_u(x, f):
+    """belly skin height of the main-LOD bottom quad (0,-42,-13) (9,-42,-9) (9,-95,-6) (0,-95,-9)"""
+    t = (f + 42) / -53.0
+    u0 = -13 + 4 * t; u9 = -9 + 3 * t
+    return u0 + (u9 - u0) * abs(x) / 9
 
 
 def ball():
@@ -52,13 +61,15 @@ def ball():
     for u, r in BALL_RINGS:
         for k in range(BALL_SEG):
             a = 2 * math.pi * (k + 0.5) / BALL_SEG
-            V.append((round(r * math.sin(a)), u, m[2] + round(r * math.cos(a))))
+            x, f = round(r * math.sin(a)), m[2] + round(r * math.cos(a))
+            V.append((x, math.ceil(belly_u(x, f)) if u is None else u, f))
     V.append((0, BALL_POLE, m[2]))
     F = []
     for i in range(len(BALL_RINGS) - 1):
         for k in range(BALL_SEG):
             a, b = i * BALL_SEG + k, i * BALL_SEG + (k + 1) % BALL_SEG
-            F.append([a, b, b + BALL_SEG, a + BALL_SEG])
+            F.append([a, b, b + BALL_SEG])
+            F.append([a, b + BALL_SEG, a + BALL_SEG])      # triangles: the top ring is not level
     p = len(V) - 1; i = (len(BALL_RINGS) - 1) * BALL_SEG
     for k in range(BALL_SEG): F.append([i + k, i + (k + 1) % BALL_SEG, p])
     return V, F
