@@ -104,3 +104,11 @@ an F0 reads this object's station record (obj + [obj+0x114] + hp*0x11) and draws
 FA's MK82.SH rolled 45 deg, any other JT -> rocket pod, nothing when empty; right wing store needs count 2, left 1.
 Store tops sit at the hardpoint. grow 0x9000 (CODE 53 KB). Then the stable_part step as in _17.
 SH 4e677a19 (59,904 B); PIC unchanged (05b14e41).
+
+## BF109F4_19 (stores snug, pod front)
+Kuoyi: no pylons are drawn, so the stores must sit right on the fuselage / wing; the rocket pod front had no texture.
+- `snug_slots`: store top = lowest body skin over the footprint (x +-1.5, fwd -13..11), floor: centre -10 -> -6,
+  wings -9 -> -5. `BF109F4_19.PT` = his PT with hp3 / hp4 `up` moved to match (weapons leave from where they are drawn).
+- Pod: plain caps (the tiny 0.01-radius end rings had made radial back-facing fans), front textured from POD_UV
+  (192, 452, 16): grey disc with 19 tube mouths. PIC 6b8ea7c7.
+- SH 9ded4c27 (58,880 B, after stable_part).
