@@ -687,6 +687,11 @@ def to_world(name, v):
 class TexTree(core.Tree):
     def face(s, a, f):
         col, flat = f.col
+        if isinstance(col, tuple) and col[0] == 'pod':        # BF109F4_19 rocket pod front (part-local x, z)
+            u0, v0, sz = POD_UV; c = (sz - 1) / 2.0
+            a.emit(core.tex_face(f.ids, s.V, f.n, [(int(round(u0 + c + s.V[i][0] * 2.5)), int(round(v0 + c - (s.V[i][2] + 3.0) * 2.5)))
+                                                    for i in f.ids]))
+            return
         if isinstance(col, tuple) and col[0] == 'proj':
             W = (lambda i: s.V[i]) if len(col) == 2 else (lambda i: to_world(col[2], s.V[i]))
             a.emit(core.tex_face(f.ids, s.V, f.n, [uv_of(col[1], W(i)) for i in f.ids]))
@@ -985,6 +990,37 @@ ST_OFF = ROLL_OFF + 128 * 8                           # one kind byte per slot a
 # (name, hp, rank, default kind, (x, up, fwd)): the right store goes when 2 are left, the left one when 1 is
 ST_SLOTS = [('C', 3, 1, ST_TANK, (0, -10, 0)), ('R', 4, 2, ST_POD, (15, -9, 2)), ('L', 4, 1, ST_POD, (-15, -9, 2))]
 BOMB_ROLL = 45                                        # fins in an X (Kuoyi's F6F rule)
+ST_F = (-13, 11)                                      # store fwd extent (tank -13..11, bomb -13..7, pod -12..10)
+POD_UV = (192, 452, 16)                               # free 16x16 PIC block under the tail-wheel hub: pod front
+
+
+def under_z(M, x, f):
+    """lowest skin of the body mesh on the vertical line (x, f) (None if none)"""
+    zs = []
+    for ids, col, sm, n in M.F:
+        P_ = [M.V[i] for i in ids]
+        for k in range(1, len(P_) - 1):
+            a, b, c = np.array(P_[0]), np.array(P_[k]), np.array(P_[k + 1])
+            d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+            if abs(d) < 1e-9: continue
+            l1 = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (f - a[1])) / d
+            l2 = ((b[0] - a[0]) * (f - a[1]) - (x - a[0]) * (b[1] - a[1])) / d
+            if l1 < -1e-6 or l2 < -1e-6 or l1 + l2 > 1 + 1e-6: continue
+            zs.append(a[2] + l1 * (b[2] - a[2]) + l2 * (c[2] - a[2]))
+    return min(zs) if zs else None
+
+
+def snug_slots(M):
+    """BF109F4_19 (Kuoyi: no pylons drawn, so the stores must sit right on the fuselage / wing): store top = the
+    lowest skin over the store's footprint (x +-1.5, fwd ST_F), whole units"""
+    out = []
+    for nm, hp, rank, dflt, (x, up, f) in ST_SLOTS:
+        zs = [under_z(M, x + dx, f + df) for dx in (-1.5, 0, 1.5) for df in range(ST_F[0], ST_F[1] + 1)]
+        zs = [z for z in zs if z is not None]
+        top = int(np.floor(min(zs) + 0.3))
+        print('store slot', nm, 'hp', hp, 'PT up', up, '-> top', top, '(skin %.2f)' % min(zs))
+        out.append((nm, hp, rank, dflt, (x, top, f)))
+    ST_SLOTS[:] = out
 
 
 def _lathe(M, prof, n, col, zc):
@@ -1019,8 +1055,9 @@ def store_mesh(kind):
             n = np.cross(P_[1] - P_[0], P_[2] - P_[0]); n = n / (np.linalg.norm(n) or 1)
             M.F.append(([M.add(V[i]) for i in q], col, False, tuple(n)))
     else:                                             # rocket pod: 8-sided tube, dark front and rear
-        _lathe(M, [(10, 0.01), (10, 3.0), (-12, 3.0), (-12, 0.01)], 8, GREY, -3.0)
-        M.F = [(ids, BLACK if abs(n[1]) > 0.9 else col, sm, n) for ids, col, sm, n in M.F]
+        _lathe(M, [(10, 3.0), (-12, 3.0)], 8, GREY, -3.0)
+        # front: textured with the tube mouths (POD_UV), rear: dark
+        M.F = [(ids, ('pod',) if n[1] > 0.9 else BLACK if n[1] < -0.9 else col, sm, n) for ids, col, sm, n in M.F]
     return M
 
 
@@ -1333,6 +1370,16 @@ def paint(path, png=None):
                     hole = abs(kk - 0.5) < 0.17 and 0.30 * cc < rr < 0.55 * cc
                     col = 159 if hole else 133
                 img[v0 + y, u0 + x] = col
+    if STORES:                     # BF109F4_19: rocket pod front, grey disc with 19 dark tube mouths (F6F pod style)
+        u0, v0, sz = POD_UV; cc = (sz - 1) / 2.0
+        holes = [(0, 0)] + [(3.2 * np.cos(a), 3.2 * np.sin(a)) for a in np.arange(6) * np.pi / 3] + \
+                [(5.8 * np.cos(a), 5.8 * np.sin(a)) for a in np.arange(12) * np.pi / 6 + 0.26]
+        for y in range(sz):
+            for x in range(sz):
+                rr = np.hypot(x - cc, y - cc)
+                col = 155 if rr > 6.6 else 153
+                if any(np.hypot(x - cc - hx, y - cc - hy) <= 0.95 for hx, hy in holes): col = 159
+                img[v0 + y, u0 + x] = col
     f51 = readpic(os.path.join(REPO, 'PIC', '_F51.PIC'))
     for a, b, d in F51_ROWS: img[d:d + b - a + 1, :] = f51[a:b + 1, :256]
     write_pic(path, img)
@@ -1531,7 +1578,7 @@ def build(outdir, name='BF109F4'):
     out = os.path.join(outdir, name + '.SH')
     paint(os.path.join(outdir, PIC_NAME), os.path.join(outdir, 'pic_preview.png'))
     gears = [g[2]] + ctl_gears()[::-1] + g[:2] + [Gb] if TAIL != 'lens' else g + [Gb] + ctl_gears()
-    if STORES: gears += store_gears()                                  # BF109F4_18
+    if STORES: snug_slots(M); gears += store_gears()                   # BF109F4_18 / _19
     core.build(os.path.join(REPO, 'SH', 'F51.SH'), out, M, gears, [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
                smooth_ok=lambda c: False, grow=(0x9000 if STORES else 0x8000) if TAIL != 'lens' else (0x9000 if STORES else 0x7000), ground=int(round(GZ * U)) + SINK)
     fix_header(out)
