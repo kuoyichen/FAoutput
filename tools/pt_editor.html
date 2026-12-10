@@ -64,6 +64,13 @@ legend{color:#ff8f70;font-weight:700;padding:0 6px}
 #hpTable td{padding:2px 3px;border-top:1px solid var(--line)}
 #hpTable tr.sel td{background:var(--sel)}
 #hpTable tr{cursor:pointer}
+#hpTable td.hpNum{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;color:var(--muted)}
+#hpTable td.hpNum .grip{opacity:.55;margin-right:3px}
+#hpTable td.hpNum:hover .grip{opacity:1}
+#hpTable.dragging, #hpTable.dragging *{cursor:grabbing!important;user-select:none}
+#hpTable tr.dragSrc td{opacity:.45}
+#hpTable tr.dropB td{box-shadow:inset 0 3px 0 #ff8f70}
+#hpTable tr.dropA td{box-shadow:inset 0 -3px 0 #ff8f70}
 #hpTable input{width:100%;padding:2px 4px}
 #hpTable input.q{width:46px;text-align:right}
 #hpTable select{padding:2px;width:100%}
@@ -171,6 +178,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
           <div class="row" style="margin-top:0"><span class="small" id="hpCount"></span><span style="flex:1"></span>
             <button id="hpAdd" title="Add a hardpoint at the end">＋ Add</button><button id="hpDup" title="Copy the selected hardpoint">⧉ Copy</button><button id="hpDel" title="Delete the selected hardpoint">✕ Delete</button></div>
           <div class="row small" style="margin-top:4px"><label class="chk small" title="When a store, its quantity or Symmetrical Loading changes, set the hardpoint's Max Weight and raise the aircraft's Maximum Weight so it is never overweight. Checked again before Save."><input type="checkbox" id="autoWt" checked> Auto weight</label><span id="wtSum" style="flex:1"></span></div>
+          <div class="small" style="margin-top:4px;color:var(--muted)"><span data-lang="en">Drag the numbers (#) to reorder the hardpoints</span><span data-lang="zh">拖曳號碼（#）可改變掛點順序</span></div>
           <table id="hpTable"><thead><tr><th>#</th><th>Location</th><th>Qty</th><th>Store Type</th><th>Store Description</th></tr></thead><tbody></tbody></table>
         </fieldset>
         <fieldset id="hpEdit"><legend id="hpEditTitle">Edit Hardpoint</legend><div id="hpForm"></div></fieldset>
@@ -1048,12 +1056,51 @@ function renderHpTable(){
   if (!pt) return;
   pt.hp.forEach((h, k) => {
     const tr = document.createElement("tr"); if (k === selHp) tr.className = "sel";
-    tr.innerHTML = `<td>${k}</td><td>${locSelect(h.loc)}</td><td><input class="q" type="number" data-f="qty" value="${h.qty}"></td><td><input list="storeList" data-f="type" value="${esc(h.type)}" spellcheck="false"></td><td class="desc">${esc(descOf(h.type))}</td>`;
-    tr.onclick = ev => { if (selHp !== k) selectHp(k); };
+    tr.innerHTML = `<td class="hpNum" title="${esc(L("Drag the number to change the hardpoint order", "拖曳號碼可改變掛點順序"))}"><span class="grip">⠿</span>${k}</td><td>${locSelect(h.loc)}</td><td><input class="q" type="number" data-f="qty" value="${h.qty}"></td><td><input list="storeList" data-f="type" value="${esc(h.type)}" spellcheck="false"></td><td class="desc">${esc(descOf(h.type))}</td>`;
+    tr.onclick = ev => { if (Date.now() - hpDragEnd < 400) return; if (selHp !== k) selectHp(k); };
     tr.querySelectorAll("[data-f]").forEach(el => el.onchange = () => { const f = el.dataset.f; h[f] = f === "type" ? el.value.trim().toUpperCase() : +el.value; el.value = h[f]; tr.querySelector(".desc").textContent = descOf(h.type); hpChanged(true, true); if (f === "type") jtInfo(h.type).then(i => { if (i){ jtDone.set(h.type, i); renderHpRow(k); buildScene(false); } }); });
+    tr.querySelector(".hpNum").onpointerdown = ev => hpDragStart(ev, k);
     tb.appendChild(tr);
   });
   $("hpCount").textContent = L(`${pt.hp.length} hardpoints`, `${pt.hp.length} 個掛點`);
+}
+// drag a hardpoint's number to a new place in the list (mouse, pen and touch): the others shift, e.g. 4 dropped after 1 -> 0 1 4 2 3
+let hpDragEnd = 0;
+function moveHp(from, to){
+  if (!pt || from === to || from < 0 || to < 0 || from >= pt.hp.length || to >= pt.hp.length) return;
+  const [h] = pt.hp.splice(from, 1); pt.hp.splice(to, 0, h);
+  renderHpTable(); selectHp(to); hpChanged(true);
+}
+function hpDragStart(ev, from){
+  if (ev.button > 0 || !pt) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const tb = $("hpTable").querySelector("tbody"), rows = [...tb.rows], y0 = ev.clientY;
+  let ins = -1, started = false, raf = 0, lastY = y0;
+  const clear = () => rows.forEach(r => r.classList.remove("dropB", "dropA"));
+  // insertion slot 0..n from the pointer height (row midpoints)
+  const slot = y => { let i = 0; for (const r of rows){ const b = r.getBoundingClientRect(); if (y < b.top + b.height / 2) return i; i++; } return rows.length; };
+  const mark = y => {
+    ins = slot(y); clear();
+    if (ins === from || ins === from + 1) return;            // no change
+    if (ins < rows.length) rows[ins].classList.add("dropB"); else rows[rows.length - 1].classList.add("dropA");
+  };
+  // scroll the page when the pointer is near the top / bottom edge
+  const scroll = () => { raf = 0; if (!started) return; const m = 40, v = lastY < m ? -(m - lastY) : lastY > innerHeight - m ? lastY - (innerHeight - m) : 0;
+    if (v){ scrollBy(0, v / 2); mark(lastY); raf = requestAnimationFrame(scroll); } };
+  const move = e => {
+    if (e.pointerId !== ev.pointerId) return; lastY = e.clientY;
+    if (!started){ if (Math.abs(e.clientY - y0) < 4) return; started = true; rows[from].classList.add("dragSrc"); $("hpTable").classList.add("dragging"); }
+    e.preventDefault(); mark(e.clientY); if (!raf) raf = requestAnimationFrame(scroll);
+  };
+  const end = e => {
+    if (e.pointerId !== ev.pointerId) return;
+    removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
+    cancelAnimationFrame(raf); raf = 0; clear(); rows[from]?.classList.remove("dragSrc"); $("hpTable").classList.remove("dragging");
+    if (!started){ if (selHp !== from) selectHp(from); return; }
+    hpDragEnd = Date.now();  // a plain tap selects
+    if (e.type === "pointerup" && ins >= 0 && ins !== from && ins !== from + 1) moveHp(from, ins > from ? ins - 1 : ins);
+  };
+  addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
 function renderHpRow(k){
   const tr = document.querySelectorAll("#hpTable tbody tr")[k], h = pt?.hp[k]; if (!tr || !h) return;
