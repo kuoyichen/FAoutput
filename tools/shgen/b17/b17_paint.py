@@ -50,6 +50,42 @@ def panel_lines(W, Wu, Wv, P):
     return A(fx, 14, 5) | A(chord, 10, 0.18) | A(chord, 10, 0.66)                  # wing
 
 
+# B17_15 (Kuoyi 2026-12-10 "比照零戰作法，把部分蒙皮線放上去貼圖"): SOME seams from his B-17G three-view instead of
+# the regular grid (B17_SEAMS=0 = old grid).  Model coords (10 u/m): ref f ~ model f, ref wing f + 3.2 aft, span x1.056
+SEAMS = os.environ.get('B17_SEAMS', '1') == '1'
+FRAMES = [22, 1, -17, -41, -62, -82, -99, -115]             # fuselage frames (side view)
+WING_RIB = [38.5, 64, 95, 152]                              # chordwise joints (top view)
+WING_SPAN_F = [(-10.9, 95), (-18.8, 160)]                   # constant-f lines (f, out to |x|)
+FLAP_C, AIL_C, AIL_X = 8.4, 5.0, (95, 152)                  # flap / aileron chord behind the hinge line
+
+
+def seam_lines(W, Wu, Wv, P):
+    cx = np.abs(P[:, 0]).mean(); cf = P[:, 1].mean()
+    def at(fn, val, m=None):
+        a, b, c = fn(W) - val, fn(Wu) - val, fn(Wv) - val
+        r = (np.sign(a) != np.sign(b)) | (np.sign(a) != np.sign(c))
+        return r if m is None else r & m(W)
+    fx = lambda w: np.abs(w[:, 0]); ff = lambda w: w[:, 1]; fu = lambda w: w[:, 2]
+    z = np.zeros(len(W), bool)
+    if cx < 3:                                                 # fin: one rib + one spar line
+        return at(fu, 30, lambda w: w[:, 1] < -112) | at(ff, -124, lambda w: w[:, 2] > 16)
+    if cf < -95 and np.ptp(P[:, 2]) < 4:                       # stabs: two ribs
+        return at(fx, 20) | at(fx, 40)
+    if cx < 14:                                                # fuselage: frames + one longeron along the side
+        r = z.copy()
+        for f in FRAMES: r |= at(ff, f)
+        lon = lambda w: w[:, 2] - (5.5 - (w[:, 1] + 50) * 0.03)
+        return r | at(lon, 0, lambda w: (w[:, 1] < 20) & (np.abs(w[:, 0]) > 6))
+    X = lambda w: np.abs(w[:, 0]); TE = lambda w: TE_N(X(w))
+    r = z.copy()
+    for xr in WING_RIB: r |= at(fx, xr)
+    for f, xo in WING_SPAN_F: r |= at(ff, f, lambda w, xo=xo: X(w) < xo)
+    r |= at(lambda w: w[:, 1] - TE(w), FLAP_C, lambda w: X(w) < AIL_X[0])                         # flap hinge
+    r |= at(lambda w: w[:, 1] - TE(w), AIL_C, lambda w: (X(w) > AIL_X[0]) & (X(w) < AIL_X[1]))    # aileron hinge
+    r |= at(lambda w: LE_N(X(w)) - w[:, 1], 2.5)                                                  # LE panel
+    return r
+
+
 def is_grey(pos, nup):
     x, f, u = pos
     if nup < -0.3: return True
@@ -89,7 +125,7 @@ def main():
             if col != 108 or abs(nup) > 0.5 or abs(P[:, 0].mean()) < 3: nacm[vv, uu] = True   # black stays only on fuselage sides (windows)
             Wu = np.c_[uu + 1.5, vv + .5, np.ones(len(uu))] @ Mx
             Wv = np.c_[uu + .5, vv + 1.5, np.ones(len(uu))] @ Mx
-            lm = panel_lines(W, Wu, Wv, P)
+            lm = (seam_lines if SEAMS else panel_lines)(W, Wu, Wv, P)
             lines[vv[lm], uu[lm]] = True
             for (x_, f_, u_), a, b in zip(W, vv, uu):
                 vote[a, b, 1 if is_grey((x_, f_, u_), nup) else 0] += 1
