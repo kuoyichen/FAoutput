@@ -70,7 +70,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/ship_ai/FA_ship_ai.zip" download>⬇ <span data-lang="en">Download FA_ship_ai.zip</span><span data-lang="zh">下載 FA_ship_ai.zip</span></a>
     <a class="btn ghost" href="#nt"><span data-lang="en">NT rule</span><span data-lang="zh">NT 規則</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
-    <span class="muted" style="font-size:13px">ZIP 620 KB · FA.EXE 1,320,448 B · CRC32 7EE82875 · MD5 f35f1de1…</span>
+    <span class="muted" style="font-size:13px">ZIP 620 KB · FA.EXE 1,320,448 B · CRC32 7EE82875 · MD5 d91f4cb8…</span>
   </div>
 
   <h2 data-lang="en">1. Why ships stopped</h2><h2 data-lang="zh">1. 船為什麼會停</h2>
@@ -104,8 +104,8 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <p data-lang="zh">NT 裡武器掛點旗標 <code>$8</code>／<code>$c</code> 是主武器，<code>$a</code>（bit 0x2）是副武器。完全沒有主武器的船永遠不會開火。有好幾個主武器的船，主武器全部打主目標。所以每艘船的 NT 應該只有一個主武器，其他武器都設成副武器。<a href="https://github.com/kuoyichen/FAoutput/tree/main/NT">GitHub NT 目錄</a>裡的新船 NT（勃克級、提康德羅加級、加賀、伊莉莎白女王、庫茲涅佐夫、艾塞克斯）已經這樣設好；其他船可以用 <code>tools/nt_one_primary.py IN OUT HP</code> 轉換，用 <code>tools/nt_check.py</code> 檢查。</p>
 
   <h2 data-lang="en">What this FA.EXE has</h2><h2 data-lang="zh">這個 FA.EXE 有哪些功能</h2>
-  <p data-lang="en">One build, made from FA 1.02f, with every FAshion patch so far. The same <code>FA.EXE</code> (MD5 f35f1de1) is in FA_BIG.ZIP, FA_catapult.zip, FAex_hitbox.zip, FA_vtol.zip, FA_autotaxi.zip, FA_view.zip and FA_ship_ai.zip, and is the Latest in the homepage <a href="../#fa-exe-rev">FA.exe Rev</a> list. The multi-target code sits in a new section <code>.mt</code>, so the file is 1,024 bytes bigger; CRC32 is kept at 7EE82875.</p>
-  <p data-lang="zh">一個版本，從 FA 1.02f 做出，包含到目前為止所有 FAshion 修改。FA_BIG.ZIP、FA_catapult.zip、FAex_hitbox.zip、FA_vtol.zip、FA_autotaxi.zip、FA_view.zip 和 FA_ship_ai.zip 裡都是同一個 <code>FA.EXE</code>（MD5 f35f1de1），也是首頁 <a href="../#fa-exe-rev">FA.exe 版本</a>清單的最新版。多目標程式放在新的 <code>.mt</code> 區段，所以檔案大了 1,024 byte；CRC32 維持 7EE82875。</p>
+  <p data-lang="en">One build, made from FA 1.02f, with every FAshion patch so far. The same <code>FA.EXE</code> (MD5 d91f4cb8, r10 MT8) is in FA_BIG.ZIP, FA_catapult.zip, FAex_hitbox.zip, FA_vtol.zip, FA_autotaxi.zip, FA_view.zip and FA_ship_ai.zip, and is the Latest in the homepage <a href="../#fa-exe-rev">FA.exe Rev</a> list. The multi-target code sits in a new section <code>.mt</code>, so the file is 1,024 bytes bigger; CRC32 is kept at 7EE82875.</p>
+  <p data-lang="zh">一個版本，從 FA 1.02f 做出，包含到目前為止所有 FAshion 修改。FA_BIG.ZIP、FA_catapult.zip、FAex_hitbox.zip、FA_vtol.zip、FA_autotaxi.zip、FA_view.zip 和 FA_ship_ai.zip 裡都是同一個 <code>FA.EXE</code>（MD5 d91f4cb8，r10 MT8），也是首頁 <a href="../#fa-exe-rev">FA.exe 版本</a>清單的最新版。多目標程式放在新的 <code>.mt</code> 區段，所以檔案大了 1,024 byte；CRC32 維持 7EE82875。</p>
   <div class="scroll"><table class="feat">
     <tr><th data-lang="en">Patch</th><th data-lang="zh">修改</th><th data-lang="en">What it does</th><th data-lang="zh">功能</th></tr>
     <tr><td><a href="fa_big.html">FA_BIG</a></td><td><span data-lang="en">Raises FA's limits so the game starts with many more .LIB and shape files (needed for big libraries such as JKP).</span><span data-lang="zh">放大 FA 的上限，遊戲能載入更多 .LIB 和模型檔（JKP 這種大型資料庫需要）。</span></td></tr>
@@ -114,8 +114,12 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
     <tr><td><a href="vtol_fix.html"><span data-lang="en">VTOL parts fix</span><span data-lang="zh">VTOL 零件修正</span></a> (#24)</td><td><span data-lang="en">Every VTOL aircraft (F-35B, V-22) shows its own nozzle and door angle, also with several in one mission.</span><span data-lang="zh">每一架 VTOL（F-35B、V-22）都顯示自己的噴口和艙門角度，任務裡有好幾架也正常。</span></td></tr>
     <tr><td><a href="autotaxi.html"><span data-lang="en">Carrier auto-taxi fix</span><span data-lang="zh">航艦自動滑行修正</span></a> (#25)</td><td><span data-lang="en">After an autopilot carrier landing every aircraft taxis straight to its own parking spot (up to 10 per ship), or stops if there is none.</span><span data-lang="zh">自動降落在航艦上後，每一架都直接滑到自己的停機位（每艘最多 10 個），沒有停機位就原地停住。</span></td></tr>
     <tr><td><a href="view_eye.html"><span data-lang="en">Own-aircraft view fix</span><span data-lang="zh">自身視角修正</span></a> (#26)</td><td><span data-lang="en">The forward view hides only your own aircraft; ships and vehicles you ride are drawn.</span><span data-lang="zh">前視只隱藏你自己的飛機；坐在船或車輛上時照樣畫出來。</span></td></tr>
-    <tr><td><b><span data-lang="en">Ship AI</span><span data-lang="zh">船艦 AI</span></b> (#28)</td><td><span data-lang="en">Ships and ground vehicles keep moving while attacking, ships zigzag, and each secondary weapon picks its own target in range.</span><span data-lang="zh">船艦和地面車輛攻擊時繼續前進，船艦蛇行，每個副武器各自選射程內的目標。</span></td></tr>
+    <tr><td><b><span data-lang="en">Ship AI</span><span data-lang="zh">船艦 AI</span></b> (#28)</td><td><span data-lang="en">Ships and ground vehicles keep moving while attacking, ships zigzag, and each secondary weapon picks its own target in range. r10 (MT8): aircraft gunners too.</span><span data-lang="zh">船艦和地面車輛攻擊時繼續前進，船艦蛇行，每個副武器各自選射程內的目標。r10（MT8）：飛機槍手也一樣。</span></td></tr>
   </table></div>
+
+  <div id="gunners"></div><h2 data-lang="en">Aircraft gunners (MT8)</h2><h2 data-lang="zh">飛機槍手（MT8）</h2>
+  <p data-lang="en">Build r10 (MT8, 2026-12-11) does the same for aircraft. In stock FA a plane only fires its selected weapon at its one main target, so the hardpoint flags in a PT did nothing for gunners. Now every secondary weapon hardpoint (<code>$a</code>, e.g. <code>$80a</code>) of an AI aircraft runs the same target search as a ship's secondary guns, so a bomber's gunners each pick their own attacker in range. The <a href="jkp601.html">B-17G in JKP601</a> (build v015) has its nine gun positions set this way. Ship code is unchanged.</p>
+  <p data-lang="zh">r10（MT8，2026-12-11）把同樣的功能用在飛機上。原版 FA 的飛機只會用選定的武器打唯一的主目標，PT 裡的掛點旗標對槍手沒有作用。現在 AI 飛機的每個副武器掛點（<code>$a</code>，例如 <code>$80a</code>）都跑和船艦副砲一樣的目標搜尋，轟炸機的每個槍手會各自挑射程內的敵機。<a href="jkp601.html">JKP601 裡的 B-17G</a>（build v015）九個機槍位置已經這樣設好。船艦的程式沒有改。</p>
 
   <div id="install"></div><h2 data-lang="en">Install</h2><h2 data-lang="zh">安裝</h2>
   <ol class="steps" data-lang="en">
@@ -134,8 +138,8 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   </ol>
   <div class="note" data-lang="en">To undo: delete the new <code>FA.EXE</code> and rename <code>FA_ORIG.EXE</code> back. If you play online, I have not tested it with other players.</div>
   <div class="note" data-lang="zh">要還原：刪掉新的 <code>FA.EXE</code>，再把 <code>FA_ORIG.EXE</code> 改回來。連線對戰我沒有和其他玩家測試過。</div>
-  <p class="muted" style="font-size:13px" data-lang="en">Source: <a href="https://github.com/kuoyichen/FAoutput/tree/main/FA_BIG">FA_BIG on GitHub</a>. Applied in order on the release #26 build: <code>fa_gv_attack_move.py</code> (GV1), <code>fa_ship_zigzag.py</code> (ZZ1), <code>fa_multi_target.py</code> (MT7), each run as <code>python script.py FA.EXE OUT.EXE</code>. Ships in your own NTs need the NT rule above to spread their fire.</p>
-  <p class="muted" style="font-size:13px" data-lang="zh">原始碼：<a href="https://github.com/kuoyichen/FAoutput/tree/main/FA_BIG">GitHub 上的 FA_BIG 目錄</a>。在發布 #26 的版本上依序套用：<code>fa_gv_attack_move.py</code>（GV1）、<code>fa_ship_zigzag.py</code>（ZZ1）、<code>fa_multi_target.py</code>（MT7），用法都是 <code>python script.py FA.EXE OUT.EXE</code>。你自己的 NT 裡的船要照上面的 NT 規則設定，火力才會分散。</p>
+  <p class="muted" style="font-size:13px" data-lang="en">Source: <a href="https://github.com/kuoyichen/FAoutput/tree/main/FA_BIG">FA_BIG on GitHub</a>. Applied in order on the release #26 build: <code>fa_gv_attack_move.py</code> (GV1), <code>fa_ship_zigzag.py</code> (ZZ1), <code>fa_multi_target.py</code> (MT7), <code>fa_plane_gunners.py</code> (MT8), each run as <code>python script.py FA.EXE OUT.EXE</code>. Ships in your own NTs need the NT rule above to spread their fire.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">原始碼：<a href="https://github.com/kuoyichen/FAoutput/tree/main/FA_BIG">GitHub 上的 FA_BIG 目錄</a>。在發布 #26 的版本上依序套用：<code>fa_gv_attack_move.py</code>（GV1）、<code>fa_ship_zigzag.py</code>（ZZ1）、<code>fa_multi_target.py</code>（MT7）、<code>fa_plane_gunners.py</code>（MT8），用法都是 <code>python script.py FA.EXE OUT.EXE</code>。你自己的 NT 裡的船要照上面的 NT 規則設定，火力才會分散。</p>
 <footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Use the patched FA.EXE at your own risk and keep a backup of your original.</footer>
 <footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。使用修改過的 FA.EXE 請自行承擔風險，並保留原版備份。</footer>
 <script>

@@ -4,9 +4,12 @@
 // Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
 // To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r09",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
+  LATEST: "r10",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
+    { id: "r10", date: "2026-12-11 00:17", zip: "FA_EXE_r10_MT8.zip", md5: "d91f4cb8", page: "tools/ship_ai.html#gunners", rel: 28, pr: 595,
+      en: "Aircraft gunners: each secondary hardpoint of an AI plane (e.g. B-17 guns) picks its own target",
+      zh: "飛機槍手：AI 飛機的每個副武器掛點（例如 B-17 機槍）各自選目標" },
     { id: "r09", date: "2026-12-09 18:35", zip: "FA_EXE_r09_MT7.zip", md5: "f35f1de1", page: "tools/ship_ai.html", rel: 28, pr: 526,
       en: "Ship secondary weapons pick their own targets in range, spread over several aircraft or ships",
       zh: "船艦副武器各自選射程內的目標，分散攻擊多架飛機或多艘船" },
