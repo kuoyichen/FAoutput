@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JKP 601: the JKP library for FA</title>
-<meta name="description" content="FAshion release #27: JKP 601, the next build of the JKP library for Fighters Anthology. 173 new and 59 updated, 5 removed files: F-22, F-35A/B/C, F6F Hellcat with its own HUD, Su-30MKM, Macchi M.33, Curtiss R3C-3, six new ships with curved wakes and more, in nine LIBs.">
+<meta name="description" content="FAshion release #27: JKP 601, the next build of the JKP library for Fighters Anthology. 179 new and 59 updated, 5 removed files: F-22, F-35A/B/C, F6F Hellcat with its own HUD, Su-30MKM, Macchi M.33, Curtiss R3C-3, six new ships with curved wakes and more, in nine LIBs.">
 <style>
 :root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
 *{box-sizing:border-box}
@@ -78,15 +78,15 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <p class="lead" data-lang="en">The next build of the <a href="jkp_lib.html">JKP library</a>. It brings in every aircraft and ship finished since JKP 600: the production F-22, all three F-35s, the F6F Hellcat with its own cockpit HUD, the Su-30MKM, the Su-57, the SR-71, the KC-10, the Space Shuttle, the Macchi M.33 flying boat, the Curtiss R3C-3 racing seaplane, the A6M2b Zero and six new carriers and warships (every ship now leaves a curved wake that follows its path and grows with its speed), plus the latest F-14 and F/A-18 families. Nine LIBs now: the new <code>JKP601_H.LIB</code> holds the large cockpit HUD art of 30 aircraft for high resolutions (needs the FAex launcher with <code>largerHUDpic</code>; leave it out at plain 800x600).</p>
   <p class="lead" data-lang="zh"><a href="jkp_lib.html">JKP 資料庫</a>的下一版。JKP 600 之後完成的飛機和船艦全部收進來了：量產型 F-22、三種 F-35、有自己座艙 HUD 的 F6F 地獄貓、Su-30MKM、Su-57、SR-71、KC-10、太空梭、Macchi M.33 飛行艇、Curtiss R3C-3 競速水上飛機、零戰二一型，以及六艘新的航艦和軍艦（每艘船現在都會拖出跟著航線彎曲、隨航速變長的航跡），再加上最新的 F-14 和 F/A-18 家族。現在共 9 個 LIB：新的 <code>JKP601_H.LIB</code> 放 30 架飛機的高解析度大座艙 HUD 圖（需要 FAex 啟動器並開啟 <code>largerHUDpic</code>；只用 800x600 的話不要放這個 LIB）。</p>
   <div class="dl">
-    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v014.zip" download>⬇ <span data-lang="en">Download JKP601.v014.zip</span><span data-lang="zh">下載 JKP601.v014.zip</span></a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v015.zip" download>⬇ <span data-lang="en">Download JKP601.v015.zip</span><span data-lang="zh">下載 JKP601.v015.zip</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
     <a class="btn ghost" href="#shapes"><span data-lang="en">See the shapes</span><span data-lang="zh">看模型</span></a>
     <a class="btn ghost" href="#hud"><span data-lang="en">See the HUDs</span><span data-lang="zh">看 HUD</span></a>
-    <span class="muted" style="font-size:13px">ZIP 22.8 MB · 9 LIB · 1,689 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · build v014 · CRC32 90CD2AFA · 2026-12-10</span>
+    <span class="muted" style="font-size:13px">ZIP 22.9 MB · 9 LIB · 1,695 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · build v015 · CRC32 7BC65708 · 2026-12-11</span>
   </div>
 
   <div class="grid3">
-    <div><b>+173</b><span data-lang="en">new files</span><span data-lang="zh">個新檔</span></div>
+    <div><b>+179</b><span data-lang="en">new files</span><span data-lang="zh">個新檔</span></div>
     <div><b>59</b><span data-lang="en">updated files</span><span data-lang="zh">個更新的檔</span></div>
     <div><b>9</b><span data-lang="en">LIBs (new: JKP601_H for HUD)</span><span data-lang="zh">個 LIB（新增 JKP601_H 放 HUD）</span></div>
   </div>
@@ -104,6 +104,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
     <li><b>KC-10 Extender</b> tanker with air refueling, <b>SR-71 Blackbird</b>, <b>Space Shuttle</b>.</li>
     <li><b>Su-30MKM</b> two-seater, <b>Su-57</b> digital camo (<code>SU57A</code>), Su-35 / Su-35B shapes, <b>E-2C Hawkeye</b> at real size.</li>
     <li><b>Zero Fighter Type 21 (A6M2b)</b> (<code>ZERO21</code>, build v012), with its own cockpit (<code>ZERO21.HUD</code> + <code>~ZERO*.PIC</code> in <code>JKP601_H.LIB</code>), rear-view mirrors and MFD frame.</li>
+    <li><b>Bf 109F-4/Trop</b> desert fighter (<code>BF109F4</code>, build v015) and <b>B-17G Flying Fortress</b> (<code>B17</code>, build v015): real propellers that stop when the engine is off, control surfaces that sit flush at rest, and on the B-17 nine gun positions that, with <a href="../#fa-exe-rev">FA.EXE r10 (MT8)</a>, each pick their own target.</li>
     <li><b>Macchi M.33</b> flying boat (<code>M33</code>) and <b>Curtiss R3C-3</b> racing seaplane (<code>R3C</code>), both with real propellers that stop when the engine is off.</li>
     <li>New F-14 wrecks (<code>F14_A</code>…<code>F14_D</code>).</li>
   </ul>
@@ -126,7 +127,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <ul class="chg"><li><code>NOSE18.PIC</code> nose art (skull and crossed missiles) with a clean background, <code>AA10C.JT</code>.</li>
     <li>Build v007: the F-15C, F-15SE, F-35A/B/C and F6F cockpits use MFD-safe colours, so the target camera title bar and the MFD text show in white.</li>
     <li>Build v013: the F-35A/B/C cockpit no longer has a small see-through hole above the left MFD.</li>
-    <li>Build v014: the Zero (ZERO21) and F6F Hellcat shapes have their thin and bent faces split into triangles, which fixes a rare crash in outside views.</li></ul>
+    <li>Build v014: the Zero (ZERO21) and F6F Hellcat shapes have their thin and bent faces split into triangles, which fixes a rare crash in outside views.</li>
+    <li>Build v015: the F6F Hellcat wears US 1942 stars (white star on a blue disc) on the wings and both fuselage sides instead of FA's generic national insignia.</li></ul>
   </div>
   <div data-lang="zh">
   <h3>新飛機</h3>
@@ -139,6 +141,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
     <li>可空中加油的 <b>KC-10</b> 加油機、<b>SR-71 黑鳥</b>、<b>太空梭</b>。</li>
     <li>雙座 <b>Su-30MKM</b>、數位迷彩 <b>Su-57</b>（<code>SU57A</code>）、Su-35 / Su-35B 外形、真實尺寸的 <b>E-2C 鷹眼</b>。</li>
     <li><b>零式艦上戰鬥機二一型（A6M2b）</b>（<code>ZERO21</code>，build v012），有自己的座艙（<code>ZERO21.HUD</code> + <code>~ZERO*.PIC</code>，放在 <code>JKP601_H.LIB</code>）、後照鏡和多功能顯示器外框。</li>
+    <li><b>Bf 109F-4/Trop</b> 沙漠塗裝戰鬥機（<code>BF109F4</code>，build v015）和 <b>B-17G 空中堡壘</b>（<code>B17</code>，build v015）：引擎關掉就會停的真實螺旋槳、靜止時和機身貼合的舵面；B-17 有九個機槍位置，搭配 <a href="../#fa-exe-rev">FA.EXE r10（MT8）</a>每個槍手會各自選目標。</li>
     <li><b>Macchi M.33</b> 飛行艇（<code>M33</code>）和 <b>Curtiss R3C-3</b> 競速水上飛機（<code>R3C</code>），都有引擎關掉就會停的真實螺旋槳。</li>
     <li>新的 F-14 殘骸（<code>F14_A</code>…<code>F14_D</code>）。</li>
   </ul>
@@ -161,11 +164,14 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <ul class="chg"><li><code>NOSE18.PIC</code> 機鼻圖案（骷髏與交叉飛彈）去掉灰底、<code>AA10C.JT</code>。</li>
     <li>build v011：F-15C、F-15SE、F-35A/B/C 和 F6F 座艙改用多功能顯示器安全色，目標攝影機標題列和多功能顯示器文字都是白色。</li>
     <li>build v013：F-35A/B/C 座艙左邊多功能顯示器上方一個會透出外面的小破洞補起來了。</li>
-    <li>build v014：零戰（ZERO21）和 F6F 地獄貓的細長、扭曲的面拆成三角形，修正外部視角偶爾當機的問題。</li></ul>
+    <li>build v014：零戰（ZERO21）和 F6F 地獄貓的細長、扭曲的面拆成三角形，修正外部視角偶爾當機的問題。</li>
+    <li>build v015：F6F 地獄貓的機翼和機身兩側改成 1942 年美軍星徽（藍色圓底白星），不再用 FA 共用的國徽貼圖。</li></ul>
   </div>
 
-  <details><summary><span data-lang="en">All 173 new files</span><span data-lang="zh">全部 173 個新檔</span></summary>
+  <details><summary><span data-lang="en">All 179 new files</span><span data-lang="zh">全部 179 個新檔</span></summary>
   <div class="card scroll" style="padding:0 6px"><table><thead><tr><th>LIB</th><th data-lang="en">File</th><th data-lang="zh">檔名</th><th data-lang="en">Name in the game</th><th data-lang="zh">遊戲裡的名稱</th></tr></thead><tbody>
+<tr><td class="n">JKP601_A</td><td><code>B17.PT</code></td><td>B-17G</td></tr>
+<tr><td class="n">JKP601_A</td><td><code>BF109F4.PT</code></td><td>Bf 109F</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F18F2.PT</code></td><td>F/A-18F</td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F18M.PT</code></td><td></td></tr>
 <tr><td class="n">JKP601_A</td><td><code>F35A.PT</code></td><td>F-35A</td></tr>
@@ -185,6 +191,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_B</td><td><code>SHOK.NT</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>ARLE.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>ARLE_A.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>B17.SH</code></td><td></td></tr>
+<tr><td class="n">JKP601_D</td><td><code>BF109F4.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>E2C.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>ELIZ.SH</code></td><td></td></tr>
 <tr><td class="n">JKP601_D</td><td><code>ELIZ_A.SH</code></td><td></td></tr>
@@ -218,6 +226,8 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
 <tr><td class="n">JKP601_E</td><td><code>NOSE18.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_ARLE.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_ARLE_A.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_B17.PIC</code></td><td></td></tr>
+<tr><td class="n">JKP601_E</td><td><code>_BF109F4.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_ELIZ.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_ESSEX.PIC</code></td><td></td></tr>
 <tr><td class="n">JKP601_E</td><td><code>_F14_A.PIC</code></td><td></td></tr>
@@ -408,12 +418,12 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <ol class="steps" data-lang="en">
     <li>Keep the original LIBs in your FA folder: <code>FA_1.LIB</code>, <code>FA_2.LIB</code>, <code>FA_4B.LIB</code>, <code>FA_4D.LIB</code> (and <code>_HUD.LIB</code> if you have it).</li>
     <li>Remove the <code>JKP600_*.LIB</code> files and any older JKPFA LIB (<code>FA_JKPFA54_*.LIB</code>, <code>_MAP.LIB</code>, <code>_MUSIC.LIB</code>). Two versions must never be loaded together.</li>
-    <li>Unzip <code>JKP601.v014.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
+    <li>Unzip <code>JKP601.v015.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
   </ol>
   <ol class="steps" data-lang="zh">
     <li>FA 目錄裡保留原版 LIB：<code>FA_1.LIB</code>、<code>FA_2.LIB</code>、<code>FA_4B.LIB</code>、<code>FA_4D.LIB</code>（有 <code>_HUD.LIB</code> 的話也留著）。</li>
     <li>移走 <code>JKP600_*.LIB</code> 和任何舊版 JKPFA 的 LIB（<code>FA_JKPFA54_*.LIB</code>、<code>_MAP.LIB</code>、<code>_MUSIC.LIB</code>）。兩個版本絕對不能同時載入。</li>
-    <li>解壓 <code>JKP601.v014.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
+    <li>解壓 <code>JKP601.v015.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
   </ol>
   <h3 data-lang="en">Without JKP601_H.LIB</h3><h3 data-lang="zh">不裝 JKP601_H.LIB 的話</h3>
   <p data-lang="en">You can leave <code>JKP601_H.LIB</code> out; the game does not crash (tested). A plane whose PT names its own cockpit <code>.HUD</code> that is then missing (F6F, F-15C, F-15SE, F-35A/B/C, Zero) behaves like this:</p>
@@ -436,7 +446,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <p data-lang="en">Drawn straight from the shipped SH and PIC files by the <a href="sh_gallery.html">SH gallery</a>. Drag to rotate, scroll to zoom, double-click to enlarge.</p>
   <p data-lang="zh">由 <a href="sh_gallery.html">SH gallery</a> 直接讀取發布版的 SH 和 PIC 畫出來。拖曳旋轉、滾輪縮放、雙擊放大。</p>
   <h3 data-lang="en">New aircraft</h3><h3 data-lang="zh">新飛機</h3>
-  <iframe class="gal h4" src="sh_gallery.html?only=F22,F35A,F35B,F35C,F18M,F6F,KC10,SR71,SHUTTLE,SU30MKM,SU57A,SU35,SU35B,E2C,M33,R3C,ZERO21&amp;embed=1" title="New aircraft in JKP 601" loading="lazy"></iframe>
+  <iframe class="gal h4" src="sh_gallery.html?only=F22,F35A,F35B,F35C,F18M,F6F,KC10,SR71,SHUTTLE,SU30MKM,SU57A,SU35,SU35B,E2C,M33,R3C,ZERO21,BF109F4,B17&amp;embed=1" title="New aircraft in JKP 601" loading="lazy"></iframe>
   <h3 data-lang="en">Updated aircraft</h3><h3 data-lang="zh">更新的飛機</h3>
   <iframe class="gal h6" src="sh_gallery.html?only=F14,F14B,F14J,F14S,F14W,FIR,FBC,F18,F18C,F18E,F18F,F18G,F18T,F18U,ATF,F5EV,SU27F,SU27G,SU35C,SU35G,PAKFA,U2DR,A47&amp;embed=1" title="Updated aircraft in JKP 601" loading="lazy"></iframe>
   <h3 data-lang="en">Ships</h3><h3 data-lang="zh">船艦</h3>

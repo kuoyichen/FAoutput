@@ -8,6 +8,7 @@
 # 2026-12-09 (build v007): + IJN Shokaku (SHOK.SH/SHOK_A.SH/SHOK.NT/_SHOK.PIC); all 7 ship SHs = final curved wake (ARLE_9, TICON_4, INVINC_4, ELIZ_4, KAGA_4, KUZN_4, ESSEX_4) + new _WAKE.PIC; ship NTs = one primary weapon each (multi-target FA.EXE r09 MT7); HUD palette fixes (MFD-safe colours, target-cam bar).
 # 2026-12-09 (build v012): + Zero Fighter Type 21 A6M2b (ZERO21.PT/SH, _ZERO21.PIC) with its own cockpit ZERO21.HUD + 13 ~ZERO*.PIC in _H (Kuoyi's hand-tuned files from OK).
 # 2026-12-10 (build v013): F35A cockpit ~F35A/~F35AH/~F35AS.PIC: see-through hole above the left MFD filled (GPT icon keyed as background); only _H changed.
+# 2026-12-11 (build v015): + Bf 109F-4/Trop (BF109F4.PT/SH, _BF109F4.PIC) and B-17G (B17.PT/SH, _B17.PIC; 9 gunner hardpoints are Secondary so FA.EXE r10 MT8 gunners pick their own targets); F6F.SH/_F6F.PIC = F6F_23 (US 1942 stars instead of FA's national insignia). FA.EXE in the pack = r10 MT8.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -24,6 +25,12 @@ JKP601_F.LIB  *.11K *.5K *.8K                 # sound effects
 JKP601_M.LIB  *.MM *.T2                       # maps (was _MAP.LIB)
 
 [files]
+BF109F4.PT    Bf 109F-4/Trop
+BF109F4.SH
+_BF109F4.PIC
+B17.PT        B-17G Flying Fortress
+B17.SH
+_B17.PIC
 ZERO21.PT     Zero Fighter Type 21 A6M2b
 ZERO21.SH
 _ZERO21.PIC

@@ -1,4 +1,4 @@
-JKP 601 (build v014)  -  library for Jane's Fighters Anthology  (2026-12-10)
+JKP 601 (build v015)  -  library for Jane's Fighters Anthology  (2026-12-11)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,19 +55,19 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD   436 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD   438 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)              297 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      180 files
-JKP601_D.LIB  3D shapes (SH)                                         220 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                  386 files
+JKP601_D.LIB  3D shapes (SH)                                         222 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                  388 files
 JKP601_F.LIB  sound effects                                           30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW        96 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                               1,689 files
+                                                               1,695 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 173 new files, 59 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 179 new files, 59 updated files, 5 removed
 ----------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -76,7 +76,9 @@ New aircraft
   Su-57 camo (SU57A), Su-35 / Su-35B shapes, E-2C Hawkeye (real size),
   new F-14 wrecks (F14_A..D), Macchi M.33 flying boat (M33),
   Curtiss R3C-3 racing seaplane (R3C), Zero Fighter Type 21 A6M2b
-  (ZERO21, with its own cockpit ZERO21.HUD, build v012).
+  (ZERO21, with its own cockpit ZERO21.HUD, build v012),
+  Bf 109F-4/Trop desert fighter (BF109F4) and B-17G Flying Fortress
+  (B17, nine gun positions) (build v015).
 Updated aircraft
   F-14 family (F14, F14B, F14J, F14S, F14W, FIR, FBC): 72/76 deg sweep,
   moving tails; F/A-18 family (F18, C, E, F, G, T, U) and their PTs;
@@ -110,13 +112,17 @@ Other
   closed (build v013).
   Zero (ZERO21) and F6F Hellcat: thin and bent faces split into triangles,
   which fixes a rare crash in outside views (build v014).
+  F6F Hellcat: US 1942 stars (white star on a blue disc) on the wings and
+  both fuselage sides instead of FA's generic national insignia (build v015).
+  B-17G: the nine gun positions are secondary weapons, so with FA.EXE r10
+  (MT8, aircraft multi-target) each gunner picks its own target (build v015).
 
 Full list of new and updated files: see the page above.
 
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
