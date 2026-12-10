@@ -126,6 +126,9 @@ def main():
         g = len(blk); blk += b'\xf0\x00\x68' + struct.pack('<I', VA(p0 + BACK)) + b'\x68' + b'\0\0\0\0' + b'\xc3'
         in_rel += [g + 3, g + 8]; gotos.append(g + 8)
         tf = len(blk)
+        # TF may run before TR (eye behind the LE): load the cut vertices here too, else its faces read the
+        # previous aircraft's slots (several B-17s = long streaks, 2026-12-10)
+        blk += b'\x82\x00' + struct.pack('<HH', len(cut_v), (slot - len(cut_v)) * 8) + b''.join(struct.pack('<3h', *v) for v in cut_v)
         for f in front: blk += face_bytes(f)
         blk += b'\x1e'
         patches.append((p0, lay, A, B, tr, tf, r['end']))
