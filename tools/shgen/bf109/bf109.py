@@ -162,7 +162,11 @@ def wings(M):
 # BF109F4_12 (Kuoyi: wing tips uneven, make them like the Zero's tailplane tips): outboard of the 14.5 ft ring the tip
 # is a flat slab, top z = TIP_Z[0], bottom TIP_Z[1] (whole units, Kuoyi flattened the tips to these in _5/_11), with a
 # rounded convex planform of whole-unit points (TIP_OUT, LE -> tip -> TE, x >= 45) and vertical side walls.
-TIP_SLAB = os.environ.get('BF_TIP', 'slab') == 'slab'
+# BF_TIP: k11 (default, BF109F4_13: Kuoyi's _11 tip loft + his edits, with the _12 fixes and seams), slab (_12 flat
+# Zero-style tip; Kuoyi 2026-12-10: did not suit the main wing), old (plain _9 / _10 rebuilds)
+TIP_MODE = os.environ.get('BF_TIP', 'k11')
+TIP_SLAB = TIP_MODE == 'slab'
+NEW = TIP_MODE != 'old'                 # _11 edits, aileron painter fix, seams
 TIP_X0 = 14.5                  # ft: last loft ring
 TIP_Z = (0, -1)
 TIP_OUT = [(46, 8), (47, 7), (48, 7), (49, 6), (50, 4), (50, 2), (49, 0), (48, -1), (46, -2)]
@@ -214,7 +218,7 @@ def tip_slab(M, sx, ring):
             M.F.append((f, ('proj', 'T'), False, tuple(n / np.linalg.norm(n))))
 
 
-AIL_GROUP = TIP_SLAB          # BF109F4_12 painter fix (off for the _9 / _10 rebuilds)
+AIL_GROUP = NEW          # BF109F4_12 painter fix (off for the _9 / _10 rebuilds)
 AIL_POS = {}
 
 
@@ -1047,7 +1051,7 @@ def side_col(s, z, left):
 # BF109F4_12 (Kuoyi: "add some skin lines like the Zero, from the drawing"): ZERO21_3 rule, some panel lines only,
 # 1 texel wide: LINE (darker) = control-surface / flap / slat / gear-well outlines and cowling seams, FAINT = spar,
 # panels, fuselage frames and longerons.  No lines through the crosses / the "5" (they are drawn first).
-SEAMS = os.environ.get('BF_SEAMS', '1') == '1' and TIP_SLAB
+SEAMS = os.environ.get('BF_SEAMS', '1') == '1' and NEW
 SEAM_C = {'L': {SAND: 90, BLUE: 136, YEL: 186}, 'F': {SAND: 88, BLUE: 134, YEL: 186}}
 HS, HX = 0.06, 0.10            # half texel along s (side and top) and across x (top)
 
@@ -1254,10 +1258,13 @@ EDITS_11 = {(37, 8, -1): (37, 9, -1), (37, 7, 0): (37, 8, 0), (43, 5, 1): (43, 5
 PART_EDITS_11 = {'ELR': {(8, 0, 0): (9, 0, 0), (7, -1, 0): (7, -2, 0), (5, -2, 0): (5, -3, 0), (-4, -3, 0): (-3, -3, 0)},
                  'RUD': {(0, 0, 5): (0, 0, 6), (0, -2, 4): (0, -2, 5), (0, -4, 0): (0, -5, 0)}}
 PART_EDITS_11['ELL'] = {(-x, y, z): (-a, b, c) for (x, y, z), (a, b, c) in PART_EDITS_11['ELR'].items()}
+EDITS_11_TIP = {(49, 5, 0): (49, 6, 0), (50, 3, 0): (50, 4, 0)}     # his _11 tip moves (after the _5 edits)
 if TIP_SLAB:                    # the tip outboard of 14.5 ft is new (tip_slab): only Kuoyi's inboard edits stay
     EDITS = {k: v for k, v in EDITS.items() if k[0] < 44}
     EDITS.update(EDITS_11)
-PART_EDITS = PART_EDITS_11 if TIP_SLAB else {}
+elif NEW:                       # BF109F4_13: _11 tip = old loft + _5 edits, then his _11 moves
+    EDITS.update(EDITS_11)
+PART_EDITS = PART_EDITS_11 if NEW else {}
 # BF109F4_8: (44,5,1) went to -1 in _5 (onto the lower point of the new 6-point ring: upper skin dipped under the
 # lower one -> triangle hole at the tip LE); now 0.  Edited points are no longer merged (dedupe), so upper and lower
 # skins keep their own vertices where they touch.
@@ -1273,6 +1280,13 @@ def apply_edits(M):
             for i, v in enumerate(V0):
                 if np.abs(v - key).max() < 0.5:
                     M.V[i] = (sx * new[0], new[1], new[2]); n += 1
+    if NEW and not TIP_SLAB:        # BF109F4_13: his _11 tip moves act on the edited (_5) positions
+        V1 = [np.round(v) for v in M.V]
+        for (x, y, z), new in EDITS_11_TIP.items():
+            for sx in (1, -1):
+                key = np.array([sx * x, y, z], float)
+                for i, v in enumerate(V1):
+                    if np.abs(v - key).max() < 0.5: M.V[i] = (sx * new[0], new[1], new[2]); n += 1
     print('Kuoyi edits applied to', n, 'vertices')
     # no dedupe here (BF109F4_8): coinciding upper/lower tip points stay separate
 
