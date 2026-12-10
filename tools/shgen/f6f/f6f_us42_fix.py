@@ -21,7 +21,10 @@ import f6f_us42 as U
 from f6f_us42 import flow_faces, used_map, place, INS, C42, WING_R, load, face, loadpic
 
 FD = 3.0                     # texels per unit on the new wing block
-CTR = (-40.5, 8.0)           # upper decal centre (x, fwd) = where the old decal star was
+CTR = (-44.3, 8.8)           # upper star centre (x, fwd).  F6F_22 used the old decal centre (-40.5, 8.0): in game the
+                             # skin triangles 0x8ec0/0x8ee1 ((-35,6)(-35,14)(-41,14)) still drew as a plain block over the
+                             # disc (FA did not texture them), so F6F_23 keeps the disc 0.7 unit clear of them
+UPPER_R = 5.0                # radius (LE at x -44 is fwd ~14.1)
 FUS_BLOCK = (10, 0, 78, 34)  # f6f_us42 fuselage block (u, v, w, h)
 DEC_BLOCK = (88, 0, 44, 40)  # f6f_us42 wing decal block
 BODY = 143
@@ -59,7 +62,7 @@ def main(sh, pic, osh, opic):
         for k in range(Fc['k']): c[Fc['uvAt'] + 2 * k] = fu; c[Fc['uvAt'] + 2 * k + 1] = fv
     print('upper decal faces -> transparent:', len(dec))
     # ---- 1b. upper-left wing skin around the star
-    r = WING_R + 1.0
+    r = UPPER_R + 1.0
     def upper_left(f): return f['uv'] and None not in f['pts'] and f['o'] not in dec and f['nrm'][1] > 0
     sel = {}
     for f in fl:
@@ -115,7 +118,7 @@ def main(sh, pic, osh, opic):
     for j in range(bh):
         for i in range(bw):
             x = hi[0] - (i + 0.5 - 1) / FD; fw = hi[1] - (j + 0.5 - 1) / FD
-            col = INS.us_star(x - CTR[0], fw - CTR[1], WING_R, '1942', C=C42)
+            col = INS.us_star(x - CTR[0], fw - CTR[1], UPPER_R, '1942', C=C42)
             if col is not None: px[bv + j, bu + i] = col
             elif not filled[j, i]: px[bv + j, bu + i] = bg
     def set_uv(o, S):
