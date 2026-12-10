@@ -15,7 +15,7 @@ walk() 一個面都看不到（2026-12-10 檢查：兩架都回報 0 個有風�
 用法：
   python3 sh_crashfix_emu.py IN.SH            只列出有風險的面
   python3 sh_crashfix_emu.py IN.SH OUT.SH     修正
-選項：--t 2（門檻）、--flat（只修沒貼圖的面）、--fast（少一點視角）
+選項：--t 2（門檻）、--flat（只修沒貼圖的面）、--fast（少一點視角）、--e2（從 E2 指令開始跑：ww2auto / u2_core 產生的 SH）
 """
 import os, sys, math, struct
 import numpy as np
@@ -25,6 +25,18 @@ import emu
 from unicorn import UC_HOOK_MEM_WRITE
 from sh_crashfix import metric, find_thunk, SIG, MAX_FILE
 from sh_subdivide import pe_sections, insert_blocks, parse_face
+
+if '--e2' in sys.argv:                  # generated SHs (ww2auto / u2_core): run from the E2 op, not 0x48
+    sys.path.insert(0, os.path.join(HERE, 'shuttle')); import hdr
+    _E2 = {}
+    def _go_e2(s, eye, frame):
+        s.eye = np.array([eye[0], eye[2], eye[1]], float); s.slots = {}; s.frame = frame
+        for k_, v_ in enumerate(s.eye): s.w(0x51cdaa + 2 * k_, '<h', int(max(-32768, min(32767, round(v_)))))
+        s.exec(_E2[s.path], (np.zeros(3), np.eye(3)))
+    _init0 = emu.SH.__init__
+    def _init_e2(s, path, *a, **k):
+        _init0(s, path, *a, **k); s.path = path; _E2[path] = hdr.parse(path)[0]['e2']
+    emu.SH.__init__ = _init_e2; emu.SH._go = _go_e2
 
 STATES = [
     dict(vars={'_PLgearDown': 0, '_PLgearPos': 0, '_PLleftFlap': 0, '_PLrightFlap': 0}, speed=300, thrust=80, player=1,

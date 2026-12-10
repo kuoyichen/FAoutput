@@ -403,16 +403,29 @@ def cockpit_faces(M):
     key, recs = {}, []
     ky_g = CK.get('kyg') or CK['ky']
     pil = [f for f in F if f['o'] in PILOT_KEEP]
+    # F51 is a two-seater: its top frame rails (glass z >= 6, x +-3) read as a wide canopy; single seaters pull them
+    # toward the centre line (Kuoyi 2026-12-11), side-by-side crews keep them
+    solo = all(not isinstance(d, (tuple, list)) or d[1] == 0 for d in CK['pilots'])
+    rail = CK.get('rail', 0.55 if solo else 1.0)
     for f in F:
         if f['o'] in PILOT_DROP or f['o'] in PILOT_KEEP: continue
         glass = f['col'] == 0
         ids = []
         for p in f['pts']:
+            if glass and p[2] >= 6: p = (p[0] * rail, p[1], p[2])
             q = ck_map(p, ky_g if glass else CK['ky'])
             if glass and p[2] <= 1:
                 s_ = S0 - q[1] / U
                 z, w = fus_surface(s_, CK['snap'])
                 q = (np.sign(p[0]) * CK['snap'] * w * U if p[0] else 0.0, q[1], z * U - 0.3)
+            elif glass and CK.get('rear', -4) is not None and p[1] <= CK.get('rear', -4):
+                # canopy rear: F51's glass ends in mid air above its raised spine; most WWII bodies have no such lip,
+                # so the rear verts sit on the fuselage surface (closed, sloping rear glass; Kuoyi 2026-12-11)
+                s_ = S0 - q[1] / U
+                fz, w = fus_surface(s_, 0.0)
+                ax = min(abs(q[0]) / U, CK['snap'] * w) if p[2] > 2 else CK['snap'] * w
+                z, _ = fus_surface(s_, ax / max(w, 0.1))
+                q = (np.sign(p[0]) * ax * U if p[0] else 0.0, q[1], z * U - 0.3)
             elif glass and p[1] >= 13 and p[2] <= 2:
                 s_ = S0 - q[1] / U
                 x = np.sign(p[0]) * CK['ws'] * U
