@@ -112,3 +112,8 @@ Kuoyi: no pylons are drawn, so the stores must sit right on the fuselage / wing;
 - Pod: plain caps (the tiny 0.01-radius end rings had made radial back-facing fans), front textured from POD_UV
   (192, 452, 16): grey disc with 19 tube mouths. PIC 6b8ea7c7.
 - SH 9ded4c27 (58,880 B, after stable_part).
+
+## BF109F4_20 (side cross)
+Kuoyi: the lower part of the fuselage-side cross was cut off. The side faces (R0 + R1) reach down only to z -0.72 ft at
+s 19.4; below that the belly faces use the bottom projection. `CROSS_UP` (default; `BF_CROSSUP=0` = old): cross centre
+z -0.05 -> 0.55 ft, half size 1.2 -> 1.05 ft; "5" centre z 0.25 -> 0.6 ft. PIC only (a3023ba3); SH = _19.

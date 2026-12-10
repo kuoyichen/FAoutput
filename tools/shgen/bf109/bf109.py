@@ -1183,6 +1183,9 @@ def demarc(s):
 def hinge(z): return 27.75 - 0.12 * (z - 1.3)
 
 
+CROSS_UP = os.environ.get('BF_CROSSUP', '1') == '1'
+
+
 def side_col(s, z, left):
     # spinner
     if s < 0.95: return WHITE
@@ -1205,10 +1208,12 @@ def side_col(s, z, left):
         if r < 0.48: return BLACK if r > 0.40 or (r < 0.2 and dz > -0.05) else WHITE
         if s < 1.6: return GREEN
         return YEL
-    sc, zc = 19.4, -0.05                                          # fuselage cross
-    c = cross(s - sc, z - zc, 1.2)
+    # BF109F4_20 (Kuoyi: the lower part of the side cross was cut off): the side faces (R0 + R1) only reach down to
+    # z -0.72 at s 19.4 (below that the belly faces take the bottom projection), so the cross and the "5" go up
+    sc, zc, ch = (19.4, 0.55, 1.05) if CROSS_UP else (19.4, -0.05, 1.2)   # fuselage cross
+    c = cross(s - sc, z - zc, ch)
     if c: return {1: WHITE, 2: BLACK, 3: BLACK}[c]
-    f = five(s - 16.85, z - 0.25)
+    f = five(s - 16.85, z - (0.6 if CROSS_UP else 0.25))
     if f: return {1: WHITE, 3: BLACK}[f]
     base = SAND if z > demarc(s) else BLUE
     if SEAMS: return seam_col(base, seam_side(s, z, left))
