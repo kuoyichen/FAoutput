@@ -135,3 +135,6 @@ hardpoint edits kept. PT e3ce4de8.
 `python3 f6f_us42_fix.py SH/F6F.SH PIC/_F6F.PIC OUT.SH OUT.PIC` on F6F_21. Upper-left wing star moved from the floating
 decal faces (wing skin 0x8ec0/0x8ee1 was drawn over them = dark block) onto the wing skin itself (planar u16 block at PIC
 row 395, spread + folded copies); upper decal faces made transparent. Light strip above the fuselage stars -> body blue 143.
+F6F_23 (2026-12-11): in game the skin triangles 0x8ec0/0x8ee1 still showed as a plain block over the star even with the
+new UVs (FA does not draw the block texture on them). Upper star moved to (-44.3, 8.8) r 5.0, clear of them. Script input
+is F6F_21 (`f6f_us42_fix.py F6F_21.SH _F6F_21.PIC ...`).
