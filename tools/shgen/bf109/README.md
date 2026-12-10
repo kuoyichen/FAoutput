@@ -69,3 +69,10 @@ from SHCore polygon dumps (`polys()` of `tools/sh_editor_core.js`, gear down).
   radio hatch (left), rudder and elevator hinges. `BF_TIP=old` / `BF_TAIL=slab` turn them off for old rebuilds.
 - `python3 bf109.py OUT BF109F4_12` -> SH 784865c0, PIC 05b14e41; `BF_TIP=old python3 bf109.py OUT BF109F4_9`
   is still byte-identical to _9, `BF_TAIL=slab BF_TIP=old` to _10.
+
+## BF109F4_13 (Kuoyi 2026-12-10: _12 good except the main wing tips; tips back to _11)
+- `BF_TIP` now picks the tip: `k11` (default) = the old tip loft + the _5 edits + his _11 tip moves (`EDITS_11_TIP`,
+  applied after the other edits because they act on edited points), `slab` = the _12 Zero-style tip (did not suit
+  the main wing), `old` = plain _9 / _10 rebuilds. The _11 edits, aileron painter fix and seams stay on for k11/slab.
+- `python3 bf109.py OUT BF109F4_13` -> SH 3010f56b (tip vertices identical to his _11), PIC 05b14e41 (= _12);
+  `BF_TIP=slab` -> _12, `BF_TIP=old` -> _9. Painter vs z-buffer 37,409 px (_12 37,608), concave 0.
