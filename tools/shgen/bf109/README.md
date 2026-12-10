@@ -120,3 +120,6 @@ z -0.05 -> 0.55 ft, half size 1.2 -> 1.05 ft; "5" centre z 0.25 -> 0.6 ft. PIC o
 
 ## BF109F4_21 (black drop tank)
 Kuoyi: the drop tank must be black, not light blue. `TANK_COL` 158 (near-black, still shades; `BF_TANKCOL`). SH 2ee3b292; PIC = _20, PT = _19.
+
+## FINAL (2026-12-10, Kuoyi 定稿)
+OK folder: BF109F4.SH = _21 (2ee3b292), _BF109F4.PIC = _20 (a3023ba3), BF109F4.PT = his edit (b96f3bf0: hp3/hp4 up back to -10/-9, hp4 no default store). Copied to repo SH/ PIC/ PT/ and `BF109F4_final.PT` here.
