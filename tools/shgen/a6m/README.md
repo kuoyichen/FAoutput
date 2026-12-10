@@ -99,3 +99,6 @@ blocks end below Vmax (HF 3 G 0.98 .. 7 G 0.78 of Vmax): ~6.6 G at 190 kt, 4.4 G
 Roll 90 deg/s with roll accel 360 (FA can't lower roll with speed), G onset 10, G drag 40, empty 4,100 / fuel 830 /
 max 6,900 lb, load cuts 20 %, load Cd 15 %, landing feel slow rule PLANE[31] 35. FA model: 3,275 ft/min at 121 kt,
 239 kt SL / 280 kt at 14,930 ft. `bash base/build.sh ZERO21_7` -> PT 42ba85bb (SH/PIC = _6).
+
+Shared WWII code (2026-12-10): `crackfill_tree`, `tjfix_tree`, `convex`, `open_edges` now live in `../ww2/ww2_meshfix.py`;
+`zero_paint.py` uses `../ww2/ww2_planar.py` (blocks) and `../ww2/ww2_insignia.py` (hinomaru). ZERO21_2/_3/_5/_7 rebuild byte-identically.
