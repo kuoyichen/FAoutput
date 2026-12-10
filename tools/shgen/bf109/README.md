@@ -54,3 +54,18 @@ from SHCore polygon dumps (`polys()` of `tools/sh_editor_core.js`, gear down).
   hinge plane (`u2_core.FORCE`); rudder + cap are one object (`GROUPS`), elevator order boxes are clipped aft of their
   hinge (`oclip`).  Fuselage rings were added at both hinge stations so the planes split nothing there.
 - CODE grew to ~49 KB (grow 0x8000).
+
+## BF109F4_12 (Kuoyi 2026-12-10: base = his hand-edited BF109F4_11; fix occlusion, Zero-style wing tips, seams)
+- His _11 is _9 plus point moves, so the _9 tail (plate fin/rudder, lens tailplanes/elevators) is the default again
+  (`BF_TAIL=slab` rebuilds _10). His moves are `EDITS_11` (12 ft ring LE, 14.2 ft ring flat top, bigger tailplane
+  tips) and `PART_EDITS_11` (elevator / rudder part points); `apply_edits` now matches on the original positions.
+- Wing tips (`tip_slab`, ZERO21 tailplane method): outboard of the 14.5 ft ring a flat slab, top z 0 / bottom z -1,
+  rounded convex whole-unit planform `TIP_OUT`, vertical walls, flat top/bottom fans (`BF_TIP=old` = old loft).
+- Painter: each aileron bay and its aileron are one object split by the vertical hinge plane (`ail_group`,
+  `u2_core.GROUP_PRE` draws the bay end walls before the part). The aileron front face / bay hinge wall showed
+  through the wing as a grey patch. Painter vs z-buffer (60 views, 2 px opening) 54,252 -> 37,608 px.
+- Skin seams (`SEAMS`, ZERO21_3 rule, some lines only): aileron/flap hinge + aileron ends, LE slats, spar,
+  chordwise panels, wheel wells + leg slots and access panels underneath, cowling seams, fuselage frames, longeron,
+  radio hatch (left), rudder and elevator hinges. `BF_TIP=old` / `BF_TAIL=slab` turn them off for old rebuilds.
+- `python3 bf109.py OUT BF109F4_12` -> SH 784865c0, PIC 05b14e41; `BF_TIP=old python3 bf109.py OUT BF109F4_9`
+  is still byte-identical to _9, `BF_TAIL=slab BF_TIP=old` to _10.
