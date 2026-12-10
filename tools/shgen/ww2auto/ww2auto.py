@@ -60,6 +60,8 @@ GROW = 0x9000
 FORCE_X = None                 # twins: wing station + forced BSP planes at |x| = FORCE_X ft
 CRASH_FIX = False              # Kuoyi rule 2026-11-30: never unless he asks
 PICK_TIP = 'loft'
+SIGNED_TB = False              # True: T / B blocks cover x -span..+span (left / right wings painted apart, PAINT gets
+                               # signed x, x < 0 = left wing): US 1943 stars upper-left / lower-right only
 
 
 def P(s, x=0.0, z=0.0): return (x * U, (S0 - s) * U, z * U)
@@ -509,15 +511,16 @@ def layout():
     if TP: span = max(span, max(x for s, x in TP['out']))
     KS = KS or 254.0 / (LENGTH + 0.5)
     side_rows = int(np.ceil((zt - zb) * KS)) + 1
-    top_rows = PIC_ROWS.get('top_rows') or int(np.ceil(span * (KX or KS))) + 1
+    sp2 = span * (2 if SIGNED_TB else 1)
+    top_rows = PIC_ROWS.get('top_rows') or int(np.ceil(sp2 * (KX or KS))) + 1
     fixed = 64 + 32 + sum(b - a + 1 for a, b in F51_ROWS)
     while 4 * side_rows + 2 * top_rows + fixed > 1024:
-        KS *= 0.95; side_rows = int(np.ceil((zt - zb) * KS)) + 1; top_rows = int(np.ceil(span * (KX or KS))) + 1
-    kx = (top_rows - 1) / span
+        KS *= 0.95; side_rows = int(np.ceil((zt - zb) * KS)) + 1; top_rows = int(np.ceil(sp2 * (KX or KS))) + 1
+    kx = (top_rows - 1) / sp2
     v = 0; R = {}
     for k in ('R0', 'R1', 'L0', 'L1'): R[k] = v; v += side_rows
     for k in ('T', 'B'): R[k] = v; v += top_rows
-    LAY.update(REG=R, side_rows=side_rows, top_rows=top_rows, KX=kx, prop=v, hub=v + 64)
+    LAY.update(SPAN=span if SIGNED_TB else 0.0, REG=R, side_rows=side_rows, top_rows=top_rows, KX=kx, prop=v, hub=v + 64)
     v += 96; f51 = []
     for a, b in F51_ROWS: f51.append(v); v += b - a + 1
     LAY['f51'] = f51; LAY['H'] = v
@@ -534,7 +537,7 @@ def uv_of(kind, v):
     if kind[0] in 'RL':
         vv = R[kind] + (ZTOP - z) * KS; hi = R[kind] + LAY['side_rows'] - 1
     else:
-        vv = R[kind] + abs(x) * LAY['KX']; hi = R[kind] + LAY['top_rows'] - 1
+        vv = R[kind] + ((x + LAY['SPAN']) if SIGNED_TB else abs(x)) * LAY['KX']; hi = R[kind] + LAY['top_rows'] - 1
     return (int(round(min(max(u, 0), 255))), int(round(min(max(vv, R[kind]), hi))))
 
 
@@ -1034,7 +1037,7 @@ def paint(path, png=None):
                 if kind[0] in 'RL':
                     a = ZTOP - (r + 0.5) / KS
                 else:
-                    a = (r + 0.5) / LAY['KX']
+                    a = (r + 0.5) / LAY['KX'] - LAY['SPAN']
                 c = PAINT(kind, s, a, kind[0] == 'L')
                 if kind[0] in 'RL' and kind[1] == '1': c = darker(c, 1)
                 img[v0 + r, u] = c
@@ -1298,7 +1301,11 @@ def build(outdir, name=None):
         if not (isinstance(a, tuple) and str(a[0]).startswith(('part_', 'wheel_'))) or len(core.PARTS_FIRST) > 7: raise
         if str(a[0]).startswith(('part_AIL', 'part_EL', 'part_RUD')): raise SystemExit('C4 range: control part %s too far from the tree (stable_part needs it after the tree): cut faces' % a[0])
         nm = a[0][5:] if a[0].startswith('part_') else a[0]
-        pf = sorted(core.PARTS_FIRST | {nm}); print('C4 range: rerun with parts %s in front of the tree' % pf)
+        add = {nm}
+        if nm in core.PARTS_FIRST:                 # a shared wheel now too far from the parts behind the tree: move
+            add = {g.name for g in gears if g.name[:1] in 'MNT' and not g.name.startswith('BLADES')}   # all gear legs too
+            if add <= core.PARTS_FIRST: raise SystemExit('C4 range: %s still out of range in front of the tree: %r' % (nm, a))
+        pf = sorted(core.PARTS_FIRST | add); print('C4 range: rerun with parts %s in front of the tree' % pf)
         sys.stdout.flush(); os.environ['WW2_PARTS_FIRST'] = ','.join(pf)
         os.execv(sys.executable, [sys.executable] + sys.argv)
     fix_header(out)
