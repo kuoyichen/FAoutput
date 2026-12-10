@@ -1,4 +1,4 @@
-JKP 601 (build v013)  -  library for Jane's Fighters Anthology  (2026-12-10)
+JKP 601 (build v014)  -  library for Jane's Fighters Anthology  (2026-12-10)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -108,13 +108,15 @@ Other
   target camera title bar and MFD text show in white (build v011).
   F-35A/B/C cockpit: a small see-through hole above the left MFD is
   closed (build v013).
+  Zero (ZERO21) and F6F Hellcat: thin and bent faces split into triangles,
+  which fixes a rare crash in outside views (build v014).
 
 Full list of new and updated files: see the page above.
 
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
