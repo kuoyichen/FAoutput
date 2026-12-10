@@ -130,3 +130,8 @@ apply it whenever a real envelope is tuned. `node stall270.cjs in.PT F14.PT out.
 1G low side raised to 270 at 0 ft, rising with altitude to the unchanged peak (F6F: 270/276/292/314/331, peak
 400 @ 37,300). Other G envelopes untouched (F14.PT also has 2G low < 1G low). His thrust 7800 / max wt 17400 /
 hardpoint edits kept. PT e3ce4de8.
+
+## F6F_22 (2026-12-11): insignia fixes
+`python3 f6f_us42_fix.py SH/F6F.SH PIC/_F6F.PIC OUT.SH OUT.PIC` on F6F_21. Upper-left wing star moved from the floating
+decal faces (wing skin 0x8ec0/0x8ee1 was drawn over them = dark block) onto the wing skin itself (planar u16 block at PIC
+row 395, spread + folded copies); upper decal faces made transparent. Light strip above the fuselage stars -> body blue 143.
