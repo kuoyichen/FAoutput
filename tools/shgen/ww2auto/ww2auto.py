@@ -425,13 +425,14 @@ def cockpit_faces(M):
         ids, uv = [ids[k] for k in keep], [uv[k] for k in keep]
         if len(set(ids)) < 3: continue
         recs.append(dict(ids=ids, uv=uv, fl=f['fl'], col=f['col'], glass=glass, pilot=False))
-    for ds in CK['pilots']:                     # one pilot per crew seat (ft aft of the first seat)
+    for ds in CK['pilots']:                     # one pilot per crew seat (ft aft of the first seat, or (aft, x) side by side)
+        ds, dx = ds if isinstance(ds, (tuple, list)) else (ds, 0.0)
         for f in pil:
             ids = []
             for p in f['pts']:
-                q = ck_map(p, CK['ky']); q = (0.0, q[1] - ds * U, q[2] + CK.get('pz', 0.0) * U)
+                q = ck_map(p, CK['ky']); q = (dx * U, q[1] - ds * U, q[2] + CK.get('pz', 0.0) * U)
                 q = tuple(int(round(c)) for c in q)
-                k = ('p', ds) + q
+                k = ('p', ds, dx) + q
                 if k not in key: key[k] = M.add(q)
                 ids.append(key[k])
             uv = [ck_uv(u, v) for u, v in f['uv']]
