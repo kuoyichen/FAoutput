@@ -148,6 +148,9 @@ def wings(M):
             M.F.append((list(tip[-1]), 'BODY', False, (sx, 0, 0)))
         for x, d in ((AIL_X[0], 1), (AIL_X[1], -1)):                     # side walls of the aileron bay
             r = mir(wing_ring(x))
+            # BF109F4_15: his _14 pulled the outer bay's TE corner in to the aileron's cut-back end; that end wall
+            # then lay open on the tip underside and was drawn over it (tan sliver from below-behind): left out
+            if x == AIL_X[1] and NEW and not TIP_SLAB: continue
             M.F.append(([M.add(r[4]), M.add(r[5]), M.add(r[6])], 'BODY', False, (sx * d, 0, 0)))
     # BF109F4_4: the root ring (x 1.2) hangs 0.06 ft under the belly and was open -> holes seen from below.
     # Close the underside across the belly: the root rings' lower airfoil points joined right to left.
@@ -255,7 +258,9 @@ def aileron_mesh(sx):
             cl = (np.mean([M.V[i] for i in a], 0) + np.mean([M.V[i] for i in b], 0)) / 2
             n = c - cl; n[0] = 0; n /= (np.linalg.norm(n) or 1)
             M.F.append((f, 'BODY', False, tuple(n)))
-    M.F.append((list(ids[0]), 'BODY', False, (-sx, 0, 0))); M.F.append((list(ids[-1]), 'BODY', False, (sx, 0, 0)))
+    M.F.append((list(ids[0]), 'BODY', False, (-sx, 0, 0)))
+    if not (NEW and not TIP_SLAB):          # BF109F4_15: the cut-back outer end sits inside the tip (painted over it)
+        M.F.append((list(ids[-1]), 'BODY', False, (sx, 0, 0)))
     h0 = (np.array(rings[0][0]) + np.array(rings[0][2])) / 2; h1 = (np.array(rings[-1][0]) + np.array(rings[-1][2])) / 2
     d = (h1 - h0) * sx
     hdg = np.arctan2(-d[1], d[0])
@@ -942,6 +947,7 @@ def ctl_gears():
     for sx, nm in ((1, 'AILR'), (-1, 'AILL')):
         Mw, pivot, hdg = aileron_mesh(sx)
         Ml, piv = part_from_world(nm, Mw, pivot, hdg)
+        if not TIP_SLAB: part_edits(nm, Ml)                          # BF109F4_15 (his _14 aileron corner)
         g = core.Gear(nm, Ml, piv, anim=False)
         g.emit_fn = make_ctl_emit(nm, 'roll', -sx, 0x0A, piv, hdg)       # + right roll: right TE up (pitch -)
         G.append(g)
@@ -1257,8 +1263,14 @@ EDITS_11 = {(37, 8, -1): (37, 9, -1), (37, 7, 0): (37, 8, 0), (43, 5, 1): (43, 5
             (14, -51, 7): (14, -52, 7), (13, -52, 7): (14, -52, 7)}
 PART_EDITS_11 = {'ELR': {(8, 0, 0): (9, 0, 0), (7, -1, 0): (7, -2, 0), (5, -2, 0): (5, -3, 0), (-4, -3, 0): (-3, -3, 0)},
                  'RUD': {(0, 0, 5): (0, 0, 6), (0, -2, 4): (0, -2, 5), (0, -4, 0): (0, -5, 0)}}
+PART_EDITS_11['AILR'] = {(8, -3, 0): (6, -3, 1)}                  # BF109F4_14: aileron outer TE corner
+PART_EDITS_11['AILL'] = {(-8, -3, 0): (-6, -3, 1)}
 PART_EDITS_11['ELL'] = {(-x, y, z): (-a, b, c) for (x, y, z), (a, b, c) in PART_EDITS_11['ELR'].items()}
 EDITS_11_TIP = {(49, 5, 0): (49, 6, 0), (50, 3, 0): (50, 4, 0)}     # his _11 tip moves (after the _5 edits)
+# BF109F4_15: Kuoyi's BF109F4_14 (hand-edited _13): wing tip / aileron-end points, applied after EDITS_11_TIP on the
+# then-current positions (several land on one point: (43,8,-1) and (44,7,-1) both -> (43,9,-1))
+EDITS_14 = {(43, 8, -1): (43, 9, -1), (43, -2, -1): (41, -3, 0), (44, 8, 0): (45, 8, 0), (44, 7, -1): (43, 9, -1),
+            (49, 4, -1): (47, 4, -1), (50, 3, -1): (50, 3, 0)}
 if TIP_SLAB:                    # the tip outboard of 14.5 ft is new (tip_slab): only Kuoyi's inboard edits stay
     EDITS = {k: v for k, v in EDITS.items() if k[0] < 44}
     EDITS.update(EDITS_11)
@@ -1287,6 +1299,12 @@ def apply_edits(M):
                 key = np.array([sx * x, y, z], float)
                 for i, v in enumerate(V1):
                     if np.abs(v - key).max() < 0.5: M.V[i] = (sx * new[0], new[1], new[2]); n += 1
+        V2 = [np.round(v) for v in M.V]
+        for (x, y, z), new in EDITS_14.items():
+            for sx in (1, -1):
+                key = np.array([sx * x, y, z], float)
+                for i, v in enumerate(V2):
+                    if np.abs(v - key).max() < 0.5: M.V[i] = (sx * new[0], new[1], new[2]); n += 1
     print('Kuoyi edits applied to', n, 'vertices')
     # no dedupe here (BF109F4_8): coinciding upper/lower tip points stay separate
 
@@ -1297,6 +1315,26 @@ def part_edits(name, Ml):
         k = tuple(int(round(c)) for c in v)
         if k in E: Ml.V[i] = E[k]; n += 1
     if E: print('Kuoyi part edits', name, n, 'of', len(E))
+
+
+def drop_flat(M):
+    """BF109F4_15: faces of zero area at rounded positions (his _14 moves put the tip end cap and two corner faces on
+    a line); FA gets a face with no normal direction from them."""
+    out = []
+    for f in M.F:
+        ids = list(f[0]); changed = True
+        while changed and len(ids) > 3:              # back-tracking corners (v on the line prev-next, reversing)
+            changed = False
+            for k in range(len(ids)):
+                a_, b_, c_ = (np.round(np.array(M.V[ids[(k + j) % len(ids)]], float)) for j in (-1, 0, 1))
+                u, w = b_ - a_, c_ - b_
+                if np.linalg.norm(np.cross(u, w)) < 1e-6 and np.dot(u, w) < 0:
+                    del ids[k]; changed = True; break
+        f = (ids,) + tuple(f[1:])
+        Pp = np.round(np.array([M.V[i] for i in f[0]], float)); c = Pp[0]
+        nn = sum((np.cross(Pp[k] - c, Pp[k + 1] - c) for k in range(1, len(Pp) - 1)), np.zeros(3))
+        if np.linalg.norm(nn) > 1e-6: out.append(f)
+    print('zero-area faces dropped:', len(M.F) - len(out)); M.F = out
 
 
 def triangulate_nonplanar(M, tol=0.25):
@@ -1324,6 +1362,7 @@ def body_mesh():
     dedupe(M)
     apply_edits(M)
     triangulate_nonplanar(M)
+    if NEW and not TIP_SLAB: drop_flat(M)
     CockpitOrder.pending = cockpit_faces(M)
     return M
 

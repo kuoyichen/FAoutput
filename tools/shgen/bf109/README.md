@@ -76,3 +76,12 @@ from SHCore polygon dumps (`polys()` of `tools/sh_editor_core.js`, gear down).
   the main wing), `old` = plain _9 / _10 rebuilds. The _11 edits, aileron painter fix and seams stay on for k11/slab.
 - `python3 bf109.py OUT BF109F4_13` -> SH 3010f56b (tip vertices identical to his _11), PIC 05b14e41 (= _12);
   `BF_TIP=slab` -> _12, `BF_TIP=old` -> _9. Painter vs z-buffer 37,409 px (_12 37,608), concave 0.
+
+## BF109F4_15 (Kuoyi 2026-12-10: his hand-edited BF109F4_14, fix occlusion at his changes)
+- His _14 moves (wing tip / outer aileron-bay corner, aileron outer TE corner) are `EDITS_14` (applied after
+  `EDITS_11_TIP` on the current positions) and `PART_EDITS_11['AILR'/'AILL']`.
+- `drop_flat`: zero-area faces and back-tracking corners left by the moves are removed (_14 had 6 zero-area faces
+  and 2 concave ones at the tip; now concave 0).
+- The outer aileron-bay end wall and the aileron's outer end cap are left out: after the cut-back they lay inside
+  the tip and the painter drew them over the tip underside (tan sliver from below / behind).
+- `python3 bf109.py OUT BF109F4_15` -> SH 903f3ce7, PIC = _12/_13 05b14e41. `BF_TIP=slab` / `old` still rebuild _12 / _9.
