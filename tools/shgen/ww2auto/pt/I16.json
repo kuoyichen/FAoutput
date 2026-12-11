@@ -1,0 +1,10 @@
+{"_src": "Polikarpov I-16 type 29 (Shvetsov M-63, 1,100 hp): length 6.13 m (20.1 ft), span 9.0 m (29.5 ft), height 3.25 m, wing 14.54 m2; empty 1,490 kg (3,285 lb), gross 1,941 kg (4,279 lb), max ~2,095 kg (4,620 lb); 255 l internal (~420 lb) + 2 x 100 l drop tanks; max 462 km/h SL, 489 km/h (264 kt) at 4,400 m; climb ~14.7 m/s (2,900 ft/min); ceiling 9,700 m (31,800 ft); landing ~130 km/h; 2 x 7.62 mm ShKAS + 1 x 12.7 mm UBS; 6 x RS-82 rockets or 2 x 100 kg bombs (Wikipedia Polikarpov I-16 specifications type 24/29, Gordon 'Soviet Air Power in WWII')",
+ "names": ["I-16 type 29", "I-16 Ishak"], "file": "I16.PT", "shape": "i16.SH", "year": 1940,
+ "eye": [6, -8], "groundPitch": 14,
+ "emptyWt": 3290, "fuel": 420, "maxWt": 4620, "stdWt": 4280, "engines": 1,
+ "stall": 110, "level": [[0, 421], [14400, 446], [25000, 410], [31000, 330]],
+ "climb": 2900, "ceiling": 31800, "dive": 560, "gLim": 8, "roll": 140, "gDrag": 50, "vne": [330, 380],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "c", "x": 0, "up": 4, "fwd": 8, "type": "M2.JT", "wt": 1, "qty": 1500, "loc": 2},
+  {"flags": "1705", "x": 12, "up": -5, "fwd": 0, "type": "FAB250.JT", "wt": 16, "qty": 2, "loc": 4}]}

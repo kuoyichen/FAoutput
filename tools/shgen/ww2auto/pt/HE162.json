@@ -1,0 +1,9 @@
+{"_src": "Heinkel He 162 A-2 Spatz (BMW 109-003E-1, 7.85 kN / 1,764 lbf, 920 kp short boost): length 9.05 m (29.7 ft), span 7.2 m (23.6 ft), height 2.6 m, wing 11.16 m2; empty 1,660 kg (3,660 lb), gross 2,800 kg (6,180 lb); 695 l J2 (~1,230 lb); max 790 km/h (427 kt) at 6,000 m, ~750 km/h SL; climb 1,405 m/min (4,615 ft/min); ceiling 12,010 m (39,400 ft); landing ~165 km/h; 2 x 20 mm MG 151/20 (120 rpg); no external stores (Wikipedia Heinkel He 162 specifications He 162 A-2)",
+ "names": ["He 162A", "He 162 A-2 Spatz"], "file": "HE162.PT", "shape": "he162.SH", "year": 1945,
+ "eye": [11, -1], "groundPitch": 0,
+ "emptyWt": 3660, "fuel": 1230, "maxWt": 6180, "stdWt": 6180, "engines": 1,
+ "stall": 165, "level": [[0, 684], [10000, 702], [19700, 721], [30000, 680], [39000, 560]],
+ "climb": 4615, "ceiling": 39400, "dive": 820, "gLim": 7, "roll": 90, "gDrag": 50, "vne": [480, 500],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "c", "x": 0, "up": -5, "fwd": 20, "type": "ADEN.JT", "wt": 2, "qty": 240, "loc": 2}]}

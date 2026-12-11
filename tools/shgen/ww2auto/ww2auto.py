@@ -178,6 +178,8 @@ def wings(M):
         for x, d in ((AIL_X[0], 1), (AIL_X[1], -1)):
             r = mir(wing_ring(x))
             M.F.append(([M.add(r[4]), M.add(r[5]), M.add(r[6])], 'BODY', False, (sx * d, 0, 0)))
+    if ROOT_COLLAR:
+        for sx in (1, -1): root_collar(M, roots[sx], sx)
     if WING_BELLY:
         a, b = roots[1], roots[-1]; lo = [5, 6, 7, 8, 9, 0]
         for i, j in zip(lo, lo[1:]):
@@ -188,6 +190,52 @@ def wings(M):
 
 
 WING_BELLY = True              # close the underside between the root rings (low wing under the fuselage)
+ROOT_COLLAR = True             # Kuoyi 2026-12-11 (B-24 wing floated over the fuselage, others had slits at the root):
+                               # every root-ring point outside the fuselage gets a horizontal collar face in to the
+                               # fuselage skin (or to the centre plane above the top / below the belly)
+
+
+def fus_x(s, z):
+    """fuselage half width (ft) at station s, height z (the FUS superellipse ring as drawn)"""
+    S = [f[0] for f in FUS]
+    if s <= S[0] or s >= S[-1]: return 0.0
+    w, zt, zb, nu, nl = (float(np.interp(s, S, [f[k] for f in FUS])) for k in (1, 2, 3, 4, 5))
+    zc = ring_c(s, zt, zb)
+    t, n = ((z - zc) / max(zt - zc, 1e-6), nu) if z >= zc else ((zc - z) / max(zc - zb, 1e-6), nl)
+    if t >= 1: return 0.0
+    # the K_FUS polygon is inside the curve: use the chord-reduced width (cos(pi / K))
+    return w * (1 - t ** n) ** (1 / n) * np.cos(np.pi / max(K_FUS, 4))
+
+
+def root_collar(M, ids, sx, inset=0.12):
+    V = [np.array(M.V[i], float) for i in ids]
+    Q = []
+    for k, p in enumerate(V):
+        s_, z_, x_ = S0 - p[1] / U, p[2] / U, abs(p[0]) / U
+        fx = max(0.0, fus_x(s_, z_) - inset)
+        if x_ - fx < 0.06: Q.append(None); continue
+        w = fus_w(s_)
+        if k in (0, 5, 6, 7, 8, 9) and x_ < w * 0.98:
+            zs = fus_surface(s_, x_ / w)[0]
+            if z_ > zs:                                   # above the skin: vertical skirt down to it (high wing)
+                Q.append((p[0], p[1], (zs - inset) * U)); continue
+        Q.append((sx * fx * U, p[1], p[2]))                # horizontal in to the skin / the centre plane
+    c = np.mean(V, axis=0)
+    n_ = len(ids); skip = set()
+    if WING_BELLY: skip = {(5, 6), (6, 7), (7, 8), (8, 9), (9, 0)}
+    for i in range(n_):
+        j = (i + 1) % n_
+        if (i, j) in skip or (Q[i] is None and Q[j] is None): continue
+        f = [ids[i], ids[j]]
+        f += [M.add(Q[j])] if Q[j] is not None else []
+        f += [M.add(Q[i])] if Q[i] is not None else []
+        if len(set(f)) < 3: continue
+        P_ = np.array([M.V[k] for k in f], float)
+        nrm = np.cross(P_[1] - P_[0], P_[-1] - P_[0]); L = np.linalg.norm(nrm)
+        if L < 1e-6: continue
+        nrm /= L; m = P_.mean(axis=0)
+        if nrm[1] * (m[1] - c[1]) + nrm[2] * (m[2] - c[2]) < 0: f, nrm = f[::-1], -nrm
+        M.F.append((f, 'BODY', False, tuple(nrm)))
 
 
 def ail_group(sx, name, h0, h1):
@@ -1246,6 +1294,26 @@ def dedupe(M):
     return M
 
 
+THIN_TRI = 2.0                 # Kuoyi 2026-12-11 (LANCA / P51D / P40 crashed in the external view): split every 4+ corner
+                               # body face with a corner < THIN_TRI units off its neighbours' line (FA's eye-space rounding
+                               # makes it concave -> flat filler 0x4C6ECC crash) into triangles here, so the emulator
+                               # crash fix afterwards has few faces left; 0 = off (old bytes)
+
+
+def thin_tri(M, T):
+    from sh_crashfix import metric, triangulate
+    out, n = [], 0
+    for ids, col, sm, nh in M.F:
+        if len(ids) > 3:
+            V = np.round(np.array([M.V[i] for i in ids], float))
+            if metric(V) < T:
+                for a, b, c in triangulate(V): out.append(([ids[a], ids[b], ids[c]], col, sm, nh))
+                n += 1; continue
+        out.append((ids, col, sm, nh))
+    M.F = out
+    print('thin faces triangulated (crash fix):', n)
+
+
 def body_mesh():
     M = Mesh()
     fuselage(M); wings(M); tail(M)
@@ -1307,6 +1375,7 @@ def build(outdir, name=None):
     dump_mesh(os.path.join(outdir, 'mesh.json'), M, gears)
     core.PARTS_FIRST = set(x for x in os.environ.get('WW2_PARTS_FIRST', '').split(',') if x)
     core.TRAMP = os.environ.get('WW2_TRAMP') == '1'
+    core.THIN_T = float(os.environ.get("WW2_THIN", THIN_TRI))
     try:
         core.build(os.path.join(REPO, 'SH', DONOR), out, M, gears, [], pic_name='_' + BASE + '.PIC',
                    smooth_ok=lambda c: False, grow=GROW, ground=int(round(GZ * U)) + SINK)
@@ -1347,6 +1416,8 @@ def fix_header(path):
 def load_spec(path):
     g = globals()
     exec(compile(open(path).read(), path, 'exec'), g)
+    if os.environ.get('WW2_KFUS'):     # lighter fuselage when the crash-fix triangles don't fit (rebuild_fix.sh)
+        g['K_FUS'] = max(6, g['K_FUS'] - int(os.environ['WW2_KFUS'])); print('K_FUS lowered to', g['K_FUS'])
 
 
 if __name__ == '__main__':

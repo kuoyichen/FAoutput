@@ -1,0 +1,10 @@
+{"_src": "Mitsubishi A5M4 Type 96 Carrier Fighter (Nakajima Kotobuki 41, 710 hp): length 7.565 m (24.8 ft), span 11.0 m (36.1 ft), height 3.2 m, wing 17.8 m2; empty 1,216 kg (2,681 lb), gross 1,705 kg (3,759 lb), max ~1,822 kg (4,017 lb); 330 l internal (~520 lb) + 160 l belly tank; max 440 km/h (237 kt) at 3,000 m, ~400 km/h SL; climb 3,000 m in 3 min 35 s (~2,750 ft/min); ceiling 9,800 m (32,150 ft); stall ~110 km/h; 2 x 7.7 mm Type 89 MG (500 rpg); 2 x 30 kg bombs (Wikipedia Mitsubishi A5M specifications A5M4, Francillon 'Japanese Aircraft of the Pacific War')",
+ "names": ["A5M4", "A5M4 Claude"], "file": "A5M4.PT", "shape": "a5m4.SH", "year": 1937,
+ "eye": [6, -8], "groundPitch": 12,
+ "emptyWt": 2900, "fuel": 520, "maxWt": 4020, "stdWt": 3760, "engines": 1,
+ "stall": 100, "level": [[0, 365], [9800, 401], [20000, 380], [32000, 300]],
+ "climb": 2750, "ceiling": 32150, "dive": 560, "gLim": 8, "roll": 110, "gDrag": 45, "vne": [330, 360],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "c", "x": 0, "up": 5, "fwd": 10, "type": "M2.JT", "wt": 1, "qty": 1000, "loc": 2},
+  {"flags": "1701", "x": 0, "up": -6, "fwd": 0, "type": "F150.GAS", "wt": 16, "qty": 1, "loc": 0}]}

@@ -95,7 +95,7 @@ def _top(s, ax, bottom):
         k = 'F' if any(on(s, p, 0.06) for p in FRAMES) else None
         return seam_col(base, k)
     if s > 22:
-        base = GREY76 if bottom else (GREY75 if (int((s + ax * 0.8) / 1.6) % 2) else GREY74)
+        base = GREY76 if bottom else splinter(s, ax, GREY74, GREY75, seed=4, cell=2.0)
         return seam_col(base, 'L' if on(s, TP['hinge'], 0.07) and ax > 0.45 else None)
     if bottom:
         c = INS.balkenkreuz(s - chord_s(11.0, 0.45), ax - 11.0, 1.15, 'early')
@@ -105,7 +105,7 @@ def _top(s, ax, bottom):
         c = INS.balkenkreuz(s - chord_s(10.8, 0.45), ax - 10.8, 1.1, 'early')
         if c is not None: return c
         # splinter: straight-edged polygons
-        base = GREY74 if (int((s * 0.9 + ax * 0.55) / 2.6) + int((ax - s * 0.3) / 3.1)) % 2 else GREY75
+        base = splinter(s, ax, GREY74, GREY75, seed=5, cell=2.4)
     return seam_col(base, seam_wing_generic(s, ax, bottom, panels=(4.6, 7.6, 12.8)))
 
 

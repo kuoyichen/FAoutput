@@ -81,7 +81,7 @@ G70, G71, B65, YEL, BLK, WHT = 110, 107, 130, 187, 159, 144
 FRAMES = (2.25, 6.9, 9.6, 20.4, 24.0, 28.0)
 
 
-def _splinter(s, a): return G70 if (int((s * 0.9 + a * 0.55) / 2.9) + int((a - s * 0.35) / 3.4)) % 2 else G71
+def _splinter(s, a): return splinter(s, a, G70, G71, seed=5, cell=2.8)
 
 
 def _side(s, z, left):
