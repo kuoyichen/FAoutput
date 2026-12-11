@@ -1,8 +1,8 @@
 # Messerschmitt Me 163B-1a Komet (Kuoyi's ME163_line = Me 163B 3-view, ME163_color = LF Models M7237 camouflage
 # mask sheet: RLM 70 black green / 71 dark green soft-edged pattern on top, RLM 65 light blue sides and under).
 # Built NEW with ww2auto: tailless rocket interceptor, short teardrop fuselage, swept wing with elevons (AIL_X over
-# the whole trailing edge, no tailplane), tall fin + rudder, small bubble canopy, 2-blade nose generator prop, take-off
-# dolly drawn as the main gear (folds inward) + tail wheel.  Balkenkreuze added (period markings rule).
+# the whole trailing edge, no tailplane), tall fin + rudder, small bubble canopy, 2-blade nose generator prop, retractable
+# landing skid (no wheels).  Balkenkreuze added (period markings rule).
 # Measured on ME163_line.jpg: side nose LEFT, nose (6, 74) 12.84 px/ft; top view nose LEFT, centre y 314,
 # 12.84 px/ft (span 393 px = 30.6 ft).
 # Real: length 5.98 m (19.6 ft), span 9.33 m (30.6 ft), height 2.75 m.
@@ -38,11 +38,14 @@ TP = None
 FORCE_X = None
 NACELLES = []
 WHEELS_FT = {'M': (1.15, 0.40), 'T': (0.49, 0.18)}
-GEAR = dict(main=[dict(pivot=(6.5, 1.0, -1.3), axle=(6.5, 1.7, -2.45), fold='in', door=False)],
-            tail=dict(pivot=(18.8, -0.9), len=1.6))
-GZ = -3.6
+# Kuoyi 2026-12-11: the Komet lands on a retractable skid, no wheels (take-off dolly / tail wheel not drawn)
+GEAR = dict(skid=dict(pivot=(5.6, -1.72), hw=0.36, t=0.12, col=129,
+                      line=[(4.5, -1.85), (5.0, -2.25), (5.6, -2.42), (10.0, -2.42), (10.4, -2.30)],
+                      struts=[(5.6, 0.22, -1.72, 5.6), (8.6, 0.0, -1.74, 8.6), (7.2, 0.0, -1.74, 8.6)]))
+GZ = -2.42
 PROPS = [dict(s=0.05, x=0.0, z=0.0, R=0.65, n=2, col=158)]          # wind-driven generator
-CK = dict(kx=0.85, ky=0.8, kyg=0.8, kz=0.55, s0=3.0, z0=2.0, pilots=[0.0], ws=0.8, snap=0.9, pz=0.0)
+CK = dict(kx=0.85, ky=0.8, kyg=0.8, kz=0.55, s0=3.0, z0=2.0, pilots=[0.0], ws=0.8, snap=0.9, pz=0.0,
+          rail=0.3, glint=5)   # Kuoyi 2026-12-11: top rails + white glints further in (canopy looked too wide)
 STORES = []
 
 OVL = dict(img='/mnt/project-files/ww2auto/ME163/ref/ME163_line.jpg',
