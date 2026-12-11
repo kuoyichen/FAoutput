@@ -95,3 +95,6 @@ def _top(s, ax, bottom):
 def PAINT(kind, s, a, left):
     if kind[0] in 'RL': return _side(s, a, left)
     return _top(s, a, kind == 'B')
+
+# carrier arrestor hook (Kuoyi 2026-12-11): drawn while lowered (H key)
+HOOK = dict(s=30.3)

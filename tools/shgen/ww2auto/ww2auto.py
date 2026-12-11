@@ -372,6 +372,46 @@ def leg_mesh(pivot, axle, sx, door=True, stub=0.0, r_up=1.0, r_lo=0.75, kind='M'
 DOOR_COL = 151
 
 
+HOOK = None                    # carrier arrestor hook: dict(s=hinge ft, z=hinge z ft or None = fuselage bottom,
+                               # len=ft, deg=down angle) -> part drawn only while the hook is lowered (H key)
+
+
+def hook_cond(a, then_fn):
+    """if the drawn aircraft's hook is down (obj+0x16F word bit 0x400 = FA player flags 0x50CFEF hook bit, the same
+    word as gear 0x40 / brake 0x80 / flaps 0x100): then_fn bytecode.  F51 container has no _PLhook import."""
+    L_then, L_else, L_end = a.new(), a.new(), a.new()
+    a.emit(b'\xF0\x00')
+    a.emit(core._x86("""
+        push ecx
+        movzx ecx, word ptr [0x580bec]
+        mov ecx, dword ptr [ecx*4 + 0x553848]
+        test word ptr [ecx + 0x16F], 0x400
+        pop ecx
+    """))
+    a.emit(b'\x0F\x84'); a.rel32_to(L_else)                       # je else (pop keeps the flags)
+    a.f0_resume(L_then, 'RESUME')
+    a.label(L_then); then_fn()
+    a.emit(b'\xF0\x00'); a.label(L_else); a.f0_resume(L_end, 'RESUME')
+    a.label(L_end)
+
+
+def hook_gear(hk):
+    """Kuoyi 2026-12-11 (carrier types): lowered tail hook = shank + hook tip, hinged under the rear fuselage."""
+    s_ = hk['s']; L = hk.get('len', 0.13 * LENGTH) * U; a_ = np.radians(hk.get('deg', 30))
+    z_ = hk.get('z')
+    if z_ is None: z_ = np.interp(s_, [f[0] for f in FUS], [f[3] for f in FUS]) + 0.1
+    M = Mesh()
+    tip = np.array([0.0, -L * np.cos(a_), -L * np.sin(a_)])          # aft and down (y = fwd)
+    geo.strut(M, (0, 0, 0), tuple(tip), 0.9, 150)
+    geo.strut(M, tuple(tip), tuple(tip + [0, 0.3 * U, -0.4 * U]), 0.8, 159)   # the hook itself
+    M.F = [(f[0], f[1], False, *f[3:]) for f in M.F]
+    g = core.Gear('HK', M, P(s_, 0, z_), var='GEARDOWN', anim=False)
+    g.wheels = []
+    pos = g.pos
+    g.emit_fn = lambda a, pos=pos: hook_cond(a, lambda: a.c4((pos[0], pos[2], pos[1]), (0, 0, 0), 'part_HK'))
+    return g
+
+
 def skid_gear(sk):
     """skid=dict(pivot=(s, z), line=[(s, z)...] skid bottom from nose curl aft, hw=ft half width, t=ft thickness,
     struts=[(s_body, x, z_body, s_skid)], shift=3, col).  One centre gear part pivoting at `pivot`: it swings its
@@ -444,6 +484,7 @@ def make_gears():
             g = core.Gear('T', M, P(tg['pivot'][0], 0, tg['pivot'][1]), var='GEARDOWN', anim=False)
             g.wheels = [(0, 0, -L, 'T')]; g.first_if_up = 1
             out.append(g)
+    if HOOK: out.append(hook_gear(HOOK))
     sk = GEAR.get('skid')
     if sk:                                       # Me 163 retractable landing skid (Kuoyi 2026-12-11): no wheels
         out.append(skid_gear(sk))
