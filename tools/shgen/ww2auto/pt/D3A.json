@@ -106,5 +106,6 @@
    "loc": 2
   }
  ],
- "armament": "2 x 7.7 mm Type 97 + 1 x 7.7 mm Type 92 rear | 250 kg centre (Mk-82) + 2 x 60 kg wings"
+ "armament": "2 x 7.7 mm Type 97 + 1 x 7.7 mm Type 92 rear | 250 kg centre (Mk-82) + 2 x 60 kg wings",
+ "fixedGear": true
 }

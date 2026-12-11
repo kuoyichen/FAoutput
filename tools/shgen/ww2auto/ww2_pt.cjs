@@ -67,6 +67,9 @@ const climb = S.climb / 60;
 const Thr = Math.round(climb * S.stdWt * 4 / (Vmax0 * r));
 F('thrMil', Thr); F('thrAB', 0);
 PL(83, Cd); PL(84, S.gDrag || 50);
+// fixed landing gear (Kuoyi 2026-12-11, A5M4): PLANE[88] = gear-down drag; 0 makes FA ignore the G key and keep the
+// gear down from every start (0x451c9d / 0x451953), like the stock helicopters and the blimp
+if (S.fixedGear) PL(88, 0);
 PL(18, -(S.roll || 90)); PL(19, S.roll || 90);
 if (S.vne) { F('vneSL', S.vne[0]); F('vne36', S.vne[1]); }
 PL(31, Math.round(0.3 * S.stall));     // slow-plane landing feel (FA_flight_model.MD 10.3)

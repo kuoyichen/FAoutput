@@ -78,5 +78,6 @@
    "loc": 0
   }
  ],
- "armament": "2 x 7.7 mm Type 89 | 160 l tank"
+ "armament": "2 x 7.7 mm Type 89 | 160 l tank",
+ "fixedGear": true
 }
