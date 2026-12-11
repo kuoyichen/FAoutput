@@ -39,6 +39,8 @@ TAIL_OFF = SEG                               # 尾端段長 1～2 段：長長�
 HW0, AI0 = 26, 21                            # 船尾處：中間泡沫帶半寬、V 字浪內緣
 
 
+SUB = False       # --sub（潛艇）：wake_trail.c 加 -DSUBSTATE，中間帶 WDIV 40（細）
+WDIV = 10
 SIZE_BOX = False   # 2026-12-08: 放大 CODE+8..C 不是當機原因（Kuoyi：ARLE_5 甲板上近看正常），預設不改，免得近看精度變差
 
 
@@ -51,7 +53,7 @@ FLAGS = 0x14C                                # 有法向量、u8 UV、色號 0 �
 FFH = 0xFF
 
 
-def hw(s): return HW0 + s // 10                       # 中間泡沫帶半寬
+def hw(s): return HW0 + s // WDIV                       # 中間泡沫帶半寬
 def ai(s): return AI0 + ((s * 363) >> 10)             # V 字浪內緣（tan 19.5° ≈ 363/1024）
 def ao(s): return ai(s) + 11 + ((s * 31) >> 10)      # V 字浪外緣
 
@@ -455,6 +457,8 @@ def build(src, U, smoke=None):
     unit_ft = 2.0 ** (shift - 8)
     DT = round(LMAX * unit_ft / (KT_MAX * 1.68781) / NSEG * 256)       # 30 節走完 LMAX 的時間 / NSEG（1/256 秒）
     CD = dict(NSEG=NSEG, Y0=y0, DT=DT, HW0=HW0, AI0=AI0, SEGREF=SEG, SHIFT=shift, NSLOT=NSLOT, NSAMP=NSAMP, VMIN=VMIN256)
+    CD['WDIV'] = WDIV
+    if SUB: CD['SUBSTATE'] = 1                         # --sub：潛艇，只有浮航（攻擊狀態）才畫尾跡
     if smoke:
         S = dict(SMOKE_DEF, **{k: v for k, v in smoke.items() if k.isupper()})
         k256 = unit_ft * 256
@@ -605,7 +609,9 @@ def build(src, U, smoke=None):
 
 
 if __name__ == '__main__':
-    args = [a for a in sys.argv[1:] if not a.startswith('--smoke=')]
+    SUB = '--sub' in sys.argv
+    if SUB: WDIV = 40
+    args = [a for a in sys.argv[1:] if not a.startswith('--smoke=') and a != '--sub']
     sm = [a for a in sys.argv[1:] if a.startswith('--smoke=')]
     src, outdir = args[0], args[1]
     ver = args[2] if len(args) > 2 else '1'

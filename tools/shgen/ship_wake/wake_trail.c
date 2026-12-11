@@ -4,6 +4,9 @@
  * 呼叫：int wake_trail(short *vb, Slot *slots)；回傳 -1 = 不畫，否則 = 入口 m。
  * FA 物件：pos X = obj+0x11、Z = obj+0x19（呎×256），heading = obj+0x1D（65536 = 一圈），速度 = obj+0x34（呎/秒×256）。
  * 遊戲時鐘 0x552928（1/256 秒，暫停會停）。sin 表 0x515A48（Q15，256 格 + 64）。 */
+#ifndef WDIV
+#define WDIV 10   /* 中間泡沫帶每 WDIV 單位加寬 1（潛艇用 40：細） */
+#endif
 typedef struct { int x, z, t; unsigned short h; short pad; } Samp;
 typedef struct { int obj, n; Samp s[NSAMP]; } Slot;
 
@@ -76,6 +79,10 @@ int wake_trail(short *vb, Slot *slots) {
         if (S->n < NSAMP) S->n++;
     }
 
+#ifdef SUBSTATE
+    /* 潛艇（BALAO 等，2026-12-11）：只有浮航（AI 攻擊狀態 obj+0xE3 = 0x20）才畫尾跡；路線照樣記錄 */
+    if (*(volatile unsigned char *)(obj + 0xE3) != 0x20) return -1;
+#endif
     int c = fcos(ph), s = fsin(ph);
     /* 每一排：age = i*DT；第 NSEG 排 = 尾端（尖） */
     int prevx = 0, prevz = 0; unsigned prevh = ph;
@@ -102,7 +109,7 @@ int wake_trail(short *vb, Slot *slots) {
             cd = fcos(dm); sd = fsin(dm);
         }
         int si = i * SEGREF;
-        int hw = HW0 + si / 10, ai = AI0 + ((si * 363) >> 10), ao = ai + 11 + ((si * 31) >> 10);
+        int hw = HW0 + si / WDIV, ai = AI0 + ((si * 363) >> 10), ao = ai + 11 + ((si * 31) >> 10);
         if (i == NSEG) hw >>= 3;
         /* 轉彎：側向寬度不超過 0.75 × 轉彎半徑（避免內側的排互相交叉） */
         {
