@@ -4,9 +4,12 @@
 // Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
 // To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r10",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
+  LATEST: "r11",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
+    { id: "r11", date: "2026-12-11 22:10", zip: "FA_EXE_r11_MT9.zip", md5: "143dfaba", page: "tools/ship_ai.html#bullets", rel: 28, pr: 604,
+      en: "No more vanishing bullets: 350 projectile slots, 150 per side with 20 kept for the player, stock slot-leak bug fixed",
+      zh: "子彈不再消失：350 個彈藥槽位，每方 150 個並保留 20 個給玩家，修好原廠漏算槽位的 bug" },
     { id: "r10", date: "2026-12-11 00:17", zip: "FA_EXE_r10_MT8.zip", md5: "d91f4cb8", page: "tools/ship_ai.html#gunners", rel: 28, pr: 595,
       en: "Aircraft gunners: each secondary hardpoint of an AI plane (e.g. B-17 guns) picks its own target",
       zh: "飛機槍手：AI 飛機的每個副武器掛點（例如 B-17 機槍）各自選目標" },
