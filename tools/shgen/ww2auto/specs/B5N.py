@@ -49,7 +49,7 @@ GEAR = dict(main=[dict(pivot=(8.6, 5.4, -1.85), axle=(8.1, 5.9, -5.85), fold='in
             tail=dict(pivot=(32.0, -0.6), len=0.9))
 GZ = -6.9
 PROPS = [dict(s=0.93, x=0.0, z=0.0, R=5.25, n=3, col=151, tip=177)]
-CK = dict(kx=0.73, ky=0.85, kyg=1.73, kz=0.635, s0=6.7, z0=2.0, pilots=[0.0, 4.0, 7.6], ws=0.9, snap=0.9, pz=0.15)
+CK = dict(kx=0.73, ky=0.85, kyg=1.73, kz=0.635, s0=6.7, z0=2.0, pilots=[0.0, 4.0, 7.6], ws=0.9, snap=0.9, pz=0.15, frames=True, back=[2])
 STORES = [('C', 3, 1, ST_BOMB, (0, -9, 0)), ('R', 4, 2, ST_BOMB, (25, -5, 0)), ('L', 4, 1, ST_BOMB, (-25, -5, 0))]
 
 OVL = dict(img='/mnt/project-files/ww2auto/B5N/ref/B5N_line.jpg',

@@ -55,7 +55,7 @@ WHEELS_FT = {'M': (1.38, 0.40), 'T': (0.42, 0.16)}
 GEAR = dict(tail=dict(pivot=(33.0, -0.45), len=1.25, fixed=True))    # main gear fixed: spats in EXTRA
 GZ = -7.6
 PROPS = [dict(s=1.6, x=0.0, z=0.0, R=5.58, n=3, col=110)]          # Junkers VS 5, 3.4 m
-CK = dict(kx=0.67, ky=0.85, kyg=1.2, kz=1.02, s0=11.15, z0=1.75, pilots=[0.0, 3.6], ws=0.75, snap=0.9, pz=0.1)
+CK = dict(kx=0.67, ky=0.85, kyg=1.2, kz=1.02, s0=11.15, z0=1.75, pilots=[0.0, 3.6], ws=0.75, snap=0.9, pz=0.1, frames=True, back=[1])
 STORES = [('C', 3, 1, ST_BOMB, (0, -7, 0)), ('R', 4, 2, ST_BOMB, (26, -6, 0)), ('L', 4, 1, ST_BOMB, (-26, -6, 0))]
 
 OVL = dict(img='/mnt/project-files/ww2auto/JU87/ref/JU87_line.png',

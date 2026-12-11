@@ -50,7 +50,7 @@ WHEELS_FT = {'M': (1.0, 0.30), 'T': (0.35, 0.13)}
 GEAR = dict(tail=dict(pivot=(30.6, -0.3), len=0.9, fixed=True))     # main gear fixed: spats in EXTRA
 GZ = -6.6
 PROPS = [dict(s=1.2, x=0.0, z=0.0, R=5.25, n=3, col=151)]           # Sumitomo 3-blade, 3.2 m
-CK = dict(kx=0.67, ky=0.9, kyg=1.34, kz=0.73, s0=9.1, z0=1.8, pilots=[0.0, 4.2], ws=0.9, snap=0.9, pz=0.1)
+CK = dict(kx=0.67, ky=0.9, kyg=1.34, kz=0.73, s0=9.1, z0=1.8, pilots=[0.0, 4.2], ws=0.9, snap=0.9, pz=0.1, frames=True, back=[1])
 STORES = [('C', 3, 1, ST_BOMB, (0, -7, 0)), ('R', 4, 2, ST_BOMB, (27, -5, 0)), ('L', 4, 1, ST_BOMB, (-27, -5, 0))]
 
 OVL = dict(img='/mnt/project-files/ww2auto/D3A/ref/D3A_line.jpg',

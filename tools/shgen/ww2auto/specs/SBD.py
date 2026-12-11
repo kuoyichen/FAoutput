@@ -42,7 +42,7 @@ GEAR = dict(main=[dict(pivot=(8.5, 6.0, -2.3), axle=(8.0, 6.2, -5.8), fold='in',
             tail=dict(pivot=(31.0, -0.2), len=1.4, fixed=True))
 GZ = -7.0
 PROPS = [dict(s=1.0, x=0.0, z=0.0, R=5.4, n=3, col=159, tip=187)]       # Hamilton Standard 10 ft 10 in
-CK = dict(kx=0.9, ky=0.95, kyg=1.75, kz=0.65, s0=6.2, z0=3.1, pilots=[0.0, 7.0], ws=0.95, snap=0.9, pz=0.15)
+CK = dict(kx=0.9, ky=0.95, kyg=1.75, kz=0.65, s0=6.2, z0=3.1, pilots=[0.0, 7.0], ws=0.95, snap=0.9, pz=0.15, frames=True, back=[1])
 STORES = [('C', 3, 1, ST_BOMB, (0, -9, 0)), ('R', 4, 2, ST_BOMB, (22, -7, 0)), ('L', 4, 1, ST_BOMB, (-22, -7, 0))]
 SIGNED_TB = True
 
