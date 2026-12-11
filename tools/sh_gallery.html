@@ -535,7 +535,10 @@ function matrix(w, h, fr, view){
   const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
   const R = [cy, sy*sp, -sy*cp, 0,  0, cp, sp, 0,  sy, -cy*sp, cy*cp, 0,  0, 0, 0, 1];
   const T = [1,0,0,0, 0,1,0,0, 0,0,1,0, -fr.c[0], -fr.c[1], -fr.c[2], 1];
-  return mul(P, mul([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-dist,1], mul(R, T)));
+  // geometry is (x right, up, fwd); GL is right-handed with +z toward the viewer, so x must be negated or every shape
+  // shows as its mirror image (carrier islands on the port side, text reversed)
+  const S = [-1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+  return mul(P, mul([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-dist,1], mul(R, mul(S, T))));
 }
 let MODE = "tex"; try { const s = localStorage.getItem("fa_gallery_mode"); if (["wire","solid","flat","tex"].includes(s)) MODE = s; } catch(e){}
 function bindAttrs(buf){ gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -585,7 +588,7 @@ function attachControls(cv, getIt, redraw){
 // ===== Groups: main list, destroyed wreckage (_A.._D), shadows (_S) =====
 let flags = new Set(); try { flags = new Set(JSON.parse(localStorage.getItem("fa_sh_flags") || "[]")); } catch(e){}
 const saveFlags = () => { try { localStorage.setItem("fa_sh_flags", JSON.stringify([...flags])); } catch(e){} renderFlags(); };
-const VIEW0 = () => ({ yaw: -0.7, pitch: 0.4, zoom: 1 });
+const VIEW0 = () => ({ yaw: 0.7, pitch: 0.4, zoom: 1 });   // front-right three-quarter view, nose to the lower right
 const items = [], byKey = new Map();
 // ?only=KC135,KC10,KC130 shows just those shapes; ?embed=1 hides the toolbar (for pages that frame the gallery); ?q= fills the search
 const PRM = new URLSearchParams(location.search), ONLY = (PRM.get("only") || "").toUpperCase().split(/[\s,]+/).filter(Boolean);
