@@ -23,6 +23,9 @@ const strs = L.map((l, i) => [i, (/string "([^"]*)"/.exec(l) || [])[1]]).filter(
 // first three strings = short name, long name, PT file; the .SH string that is not *_s.SH = shape
 setS(strs[0][1], S.names[0]); setS(strs[1][1], S.names[1]); setS(strs[2][1], S.file);
 const shp = strs.find(x => /\.SH$/i.test(x[1]) && !/_s\.SH$/i.test(x[1])); setS(shp[1], S.shape);
+// own shadow NAME_s.SH (shadow_sh.py, Kuoyi 2026-12-11) instead of the base PT's borrowed stock shadow
+const shd = strs.find(x => /_s\.SH$/i.test(x[1]));
+if (shd && S.shadow !== false) setS(shd[1], S.shadow || S.shape.replace(/\.SH$/i, '').toLowerCase() + '_s.SH');
 // ---- weights, engine
 const F = (k, v) => { P.setF(pt, k, v); };
 const PL = (i, v) => P.set(pt, 'PLANE', i, v);
