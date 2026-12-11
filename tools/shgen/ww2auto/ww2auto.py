@@ -1418,6 +1418,27 @@ def load_spec(path):
     exec(compile(open(path).read(), path, 'exec'), g)
     if os.environ.get('WW2_KFUS'):     # lighter fuselage when the crash-fix triangles don't fit (rebuild_fix.sh)
         g['K_FUS'] = max(6, g['K_FUS'] - int(os.environ['WW2_KFUS'])); print('K_FUS lowered to', g['K_FUS'])
+    map_store_hps(os.path.join(os.path.dirname(os.path.abspath(path)), '..', 'pt', g['NAME'] + '.json'))
+
+
+def map_store_hps(ptjson):
+    """Kuoyi 2026-12-11 (two different WWII planes in one mission crashed in store_x86): the slot's hp MUST be the
+    PT hardpoint index (store_x86 reads obj + [obj+0x114] + hp * 0x11).  An index past the PT's last hardpoint reads
+    another object's memory -> garbage typedef pointer -> c0000005.  Centre slots ('C') take the first loc-0 store
+    hardpoint, wing pairs ('R'/'L') the first loc-4 one; a slot with no such hardpoint is dropped."""
+    if not STORES or not os.path.exists(ptjson): return
+    hps = json.load(open(ptjson))['hardpoints']
+    def find(loc):
+        for i, h in enumerate(hps):
+            if h['loc'] == loc and h['flags'] not in ('8', 'c') and not h['type'].upper().endswith('.SEE'): return i
+        return None
+    out = []
+    for nm, hp, rank, dflt, pos in STORES:
+        i = find(0 if nm == 'C' else 4)
+        if i is None: print('store slot', nm, 'dropped: no PT hardpoint for it'); continue
+        if i != hp: print('store slot', nm, 'hp', hp, '->', i, '(PT index)')
+        out.append((nm, i, rank, dflt, pos))
+    STORES[:] = out
 
 
 if __name__ == '__main__':
