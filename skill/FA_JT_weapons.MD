@@ -34,7 +34,7 @@ Before assigning ANY weapon in a PT (hardpoint `string "XXX.JT"`), look the JT u
 | 100/250/500 lb 炸彈 | `MK82.JT`、`FAB250.JT`、`FAB500.JT`、`RBK500.JT`（= FAB-100 x6） | | 美/英機用 MK82，德/日/蘇機用 FAB |
 | 1000/2000 lb 炸彈 | `MK84.JT`、`FAB1000.JT` | | |
 | 火箭（HVAR、R4M、RS-82） | `LAU10.JT`（Zuni）、`B8.JT`、`B13.JT`（= UB-16 S-5 57 mm）、`B32.JT` | | 都是現代火箭莢，當替身 |
-| 魚雷 | `MK46.JT`（Mk-46）、`APSET95.JT` | | **沒有二戰魚雷**；Mk-46 用的是 STARS 外形（看不到） |
+| 魚雷 | `MK46.JT`（Mk-46）、`APSET95.JT` | | `JT/` 裡**沒有二戰魚雷**；Mk-46 用的是 STARS 外形（看不到）。二戰 Mk 13（飛機投放）/ Mk 14（潛艦）由 `tools/shgen/torpedo/torp_jt.cjs` 產生（PR #608，`FA_submarine_torpedo.MD`），測試 OK 進 `JT/` 後改用 `MK13.JT` |
 
 **二戰機不要用**：`M2.JT`（Durandal）、`T20_1.JT`（Kh-38M）、`T23_1.JT`（S-300 SAM）、`GSH30.JT`（M61A1）、`MK12.JT`（AIM-120D）、`C_25.JT`（M230）。
 
