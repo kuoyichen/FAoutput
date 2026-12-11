@@ -1,11 +1,110 @@
-{"_src": "Ju 87 B-2 (Jumo 211Da, 1,200 PS): length 11.0 m, span 13.8 m, wing 31.9 m2; empty 2,760 kg, loaded 4,250 kg, max ~5,000 kg (SC 1000); 480 l fuel; ~340 km/h SL, 390 km/h at 4,400 m; climb ~7.5 m/s loaded; ceiling 8,200 m; dive limit 600 km/h; stall ~120 km/h loaded; 2 x MG 17 (500 rpg) + 1 x MG 15 rear; SC 500 centre (trapeze) + 4 x SC 50 wings (Wikipedia Junkers Ju 87, B-2 specifications)",
- "names": ["Ju 87B", "Ju 87 B-2 Stuka"], "file": "JU87.PT", "shape": "ju87.SH", "year": 1940,
- "eye": [10, -2], "groundPitch": 13,
- "emptyWt": 6700, "fuel": 760, "maxWt": 11000, "stdWt": 9370, "engines": 1,
- "stall": 120, "level": [[0, 310], [7000, 335], [14400, 355], [20000, 335], [26250, 270]],
- "climb": 1500, "ceiling": 26900, "dive": 547, "gLim": 6, "roll": 60, "gDrag": 60, "vne": [324, 380],
+{
+ "_src": "Ju 87 B-2 (Jumo 211Da, 1,200 PS): length 11.0 m, span 13.8 m, wing 31.9 m2; empty 2,760 kg, loaded 4,250 kg, max ~5,000 kg (SC 1000); 480 l fuel; ~340 km/h SL, 390 km/h at 4,400 m; climb ~7.5 m/s loaded; ceiling 8,200 m; dive limit 600 km/h; stall ~120 km/h loaded; 2 x MG 17 (500 rpg) + 1 x MG 15 rear; SC 500 centre (trapeze) + 4 x SC 50 wings (Wikipedia Junkers Ju 87, B-2 specifications)",
+ "names": [
+  "Ju 87B",
+  "Ju 87 B-2 Stuka"
+ ],
+ "file": "JU87.PT",
+ "shape": "ju87.SH",
+ "year": 1940,
+ "eye": [
+  10,
+  -2
+ ],
+ "groundPitch": 13,
+ "emptyWt": 6700,
+ "fuel": 760,
+ "maxWt": 11000,
+ "stdWt": 9370,
+ "engines": 1,
+ "stall": 120,
+ "level": [
+  [
+   0,
+   310
+  ],
+  [
+   7000,
+   335
+  ],
+  [
+   14400,
+   355
+  ],
+  [
+   20000,
+   335
+  ],
+  [
+   26250,
+   270
+  ]
+ ],
+ "climb": 1500,
+ "ceiling": 26900,
+ "dive": 547,
+ "gLim": 6,
+ "roll": 60,
+ "gDrag": 60,
+ "vne": [
+  324,
+  380
+ ],
  "hardpoints": [
-  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "c", "x": 26, "up": -5, "fwd": 6, "type": "T12_4.JT", "wt": 2, "qty": 1000, "loc": 2},
-  {"flags": "1701", "x": 0, "up": -8, "fwd": 0, "type": "FAB500.JT", "wt": 16, "qty": 1, "loc": 0},
-  {"flags": "1705", "x": 26, "up": -6, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 2, "loc": 4}]}
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 26,
+   "up": -5,
+   "fwd": 6,
+   "type": "T30_1.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -8,
+   "fwd": 0,
+   "type": "FAB500.JT",
+   "wt": 16,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "1705",
+   "x": 26,
+   "up": -6,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 16,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 8,
+   "fwd": -14,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "T30_1.JT",
+   "wt": 1,
+   "qty": 900,
+   "loc": 2
+  }
+ ],
+ "armament": "2 x 7.92 mm MG 17 wings (GAU-2B 7.62 stand-in) + 1 x MG 15 rear | SC 500 trapeze (FAB-500) + 4 x SC 50 (Mk-82 pair stand-in)"
+}

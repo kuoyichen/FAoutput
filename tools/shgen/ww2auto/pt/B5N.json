@@ -1,11 +1,96 @@
-{"_src": "Nakajima B5N2 Model 12 (Sakae 11, 1,000 hp): length 10.30 m, span 15.52 m, wing 37.7 m2; empty 2,279 kg, loaded 3,800 kg, max 4,100 kg; ~1,100 l fuel; ~330 km/h SL, 378 km/h at 3,600 m; climb 3,000 m in 7.7 min; ceiling 8,260 m; 1 x Type 92 7.7 mm rear (+1 x 7.7 mm forward on some); 1 x Type 91 torpedo (800 kg) or 800 kg / 3 x 250 kg / 6 x 60 kg bombs (Wikipedia Nakajima B5N specifications)",
- "names": ["B5N2", "B5N2 Kate"], "file": "B5N.PT", "shape": "b5n.SH", "year": 1941,
- "eye": [9, 1], "groundPitch": 12,
- "emptyWt": 5820, "fuel": 1750, "maxWt": 9040, "stdWt": 8378, "engines": 1,
- "stall": 108, "level": [[0, 300], [11800, 344], [20000, 328], [27000, 260]],
- "climb": 1280, "ceiling": 27100, "dive": 460, "gLim": 6, "roll": 70, "gDrag": 55, "vne": [270, 330],
+{
+ "_src": "Nakajima B5N2 Model 12 (Sakae 11, 1,000 hp): length 10.30 m, span 15.52 m, wing 37.7 m2; empty 2,279 kg, loaded 3,800 kg, max 4,100 kg; ~1,100 l fuel; ~330 km/h SL, 378 km/h at 3,600 m; climb 3,000 m in 7.7 min; ceiling 8,260 m; 1 x Type 92 7.7 mm rear (+1 x 7.7 mm forward on some); 1 x Type 91 torpedo (800 kg) or 800 kg / 3 x 250 kg / 6 x 60 kg bombs (Wikipedia Nakajima B5N specifications)",
+ "names": [
+  "B5N2",
+  "B5N2 Kate"
+ ],
+ "file": "B5N.PT",
+ "shape": "b5n.SH",
+ "year": 1941,
+ "eye": [
+  9,
+  1
+ ],
+ "groundPitch": 12,
+ "emptyWt": 5820,
+ "fuel": 1750,
+ "maxWt": 9040,
+ "stdWt": 8378,
+ "engines": 1,
+ "stall": 108,
+ "level": [
+  [
+   0,
+   300
+  ],
+  [
+   11800,
+   344
+  ],
+  [
+   20000,
+   328
+  ],
+  [
+   27000,
+   260
+  ]
+ ],
+ "climb": 1280,
+ "ceiling": 27100,
+ "dive": 460,
+ "gLim": 6,
+ "roll": 70,
+ "gDrag": 55,
+ "vne": [
+  270,
+  330
+ ],
  "hardpoints": [
-  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "c", "x": 2, "up": 6, "fwd": 18, "type": "T12_4.JT", "wt": 2, "qty": 600, "loc": 2},
-  {"flags": "1701", "x": 0, "up": -9, "fwd": 0, "type": "FAB500.JT", "wt": 16, "qty": 1, "loc": 0},
-  {"flags": "1705", "x": 25, "up": -5, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 2, "loc": 4}]}
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 8,
+   "fwd": -16,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "T30_1.JT",
+   "wt": 1,
+   "qty": 600,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -9,
+   "fwd": 0,
+   "type": "MK46.JT",
+   "wt": 16,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "1705",
+   "x": 25,
+   "up": -5,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 16,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "1 x 7.7 mm Type 92 rear | Type 91 torpedo (Mk-46 stand-in) or 800 kg | 250 kg wing bombs (Mk-82)"
+}

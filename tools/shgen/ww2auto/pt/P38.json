@@ -1,11 +1,106 @@
-{"_src": "Lockheed P-38J/L Lightning (2 x Allison V-1710-89/91, 1,425 hp, 1,600 hp WEP): length 37 ft 10 in (11.53 m), span 52 ft (15.85 m), wing 328 sq ft; empty 12,800 lb, gross 17,500 lb, max 21,600 lb; internal fuel 410 US gal (2,460 lb), 2 x 165/300 gal drop tanks; max 414 mph at 25,000 ft, ~345 mph SL; climb 4,750 ft/min; ceiling 44,000 ft; stall ~105 mph; dive limit M 0.68 (dive flaps on the L); 1 x 20 mm Hispano M2 (150 rds) + 4 x .50 M2 (500 rpg) in the nose; 2 x 1,000/2,000 lb bombs or tanks on the inner wing pylons, 10 x 5 in HVAR on the L (Wikipedia Lockheed P-38 Lightning specifications P-38L, warbirdsresourcegroup.org)",
- "names": ["P-38J", "P-38J Lightning"], "file": "P38.PT", "shape": "p38.SH", "year": 1944,
- "eye": [7, 5], "groundPitch": 0,
- "emptyWt": 12800, "fuel": 2460, "maxWt": 21600, "stdWt": 17500, "engines": 2,
- "stall": 154, "level": [[0, 506], [10000, 557], [25000, 607], [35000, 574], [42000, 506]],
- "climb": 4750, "ceiling": 44000, "dive": 660, "gLim": 7, "roll": 75, "gDrag": 55, "vne": [390, 430],
+{
+ "_src": "Lockheed P-38J/L Lightning (2 x Allison V-1710-89/91, 1,425 hp, 1,600 hp WEP): length 37 ft 10 in (11.53 m), span 52 ft (15.85 m), wing 328 sq ft; empty 12,800 lb, gross 17,500 lb, max 21,600 lb; internal fuel 410 US gal (2,460 lb), 2 x 165/300 gal drop tanks; max 414 mph at 25,000 ft, ~345 mph SL; climb 4,750 ft/min; ceiling 44,000 ft; stall ~105 mph; dive limit M 0.68 (dive flaps on the L); 1 x 20 mm Hispano M2 (150 rds) + 4 x .50 M2 (500 rpg) in the nose; 2 x 1,000/2,000 lb bombs or tanks on the inner wing pylons, 10 x 5 in HVAR on the L (Wikipedia Lockheed P-38 Lightning specifications P-38L, warbirdsresourcegroup.org)",
+ "names": [
+  "P-38J",
+  "P-38J Lightning"
+ ],
+ "file": "P38.PT",
+ "shape": "p38.SH",
+ "year": 1944,
+ "eye": [
+  7,
+  5
+ ],
+ "groundPitch": 0,
+ "emptyWt": 12800,
+ "fuel": 2460,
+ "maxWt": 21600,
+ "stdWt": 17500,
+ "engines": 2,
+ "stall": 154,
+ "level": [
+  [
+   0,
+   506
+  ],
+  [
+   10000,
+   557
+  ],
+  [
+   25000,
+   607
+  ],
+  [
+   35000,
+   574
+  ],
+  [
+   42000,
+   506
+  ]
+ ],
+ "climb": 4750,
+ "ceiling": 44000,
+ "dive": 660,
+ "gLim": 7,
+ "roll": 75,
+ "gDrag": 55,
+ "vne": [
+  390,
+  430
+ ],
  "hardpoints": [
-  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "c", "x": 1, "up": 1, "fwd": 36, "type": "M2.JT", "wt": 2, "qty": 2000, "loc": 2},
-  {"flags": "c", "x": 0, "up": -1, "fwd": 34, "type": "20MM_4.JT", "wt": 5, "qty": 150, "loc": 2},
-  {"flags": "1705", "x": 14, "up": -3, "fwd": 0, "type": "F150.GAS", "wt": 16, "qty": 2, "loc": 4}]}
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 1,
+   "up": 1,
+   "fwd": 36,
+   "type": "T12_4.JT",
+   "wt": 2,
+   "qty": 2000,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -1,
+   "fwd": 34,
+   "type": "20MM_4.JT",
+   "wt": 5,
+   "qty": 150,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 14,
+   "up": -3,
+   "fwd": 0,
+   "type": "F150.GAS",
+   "wt": 16,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 24,
+   "up": -3,
+   "fwd": 0,
+   "type": "LAU10.JT",
+   "wt": 16,
+   "qty": 10,
+   "loc": 4
+  }
+ ],
+ "armament": "4 x .50 M2 + 1 x 20 mm Hispano | 2 x tanks or 1,000/2,000 lb bombs | 10 x HVAR (P-38L, LAU-10 stand-in)"
+}

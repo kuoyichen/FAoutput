@@ -1,12 +1,110 @@
-{"_src": "Douglas SBD-3 Dauntless (Wright R-1820-52 Cyclone, 1,000 hp): length 33 ft 1.25 in (10.09 m), span 41 ft 6.25 in (12.66 m), height 13 ft 7 in, wing 325 sq ft; empty 6,345 lb, gross 9,407 lb, max 10,400 lb; 260 US gal internal (~1,560 lb); max 250 mph (217 kt) at 16,000 ft, ~231 mph SL; climb 1,190 ft/min; ceiling 26,100 ft; stall ~78 mph; 2 x .50 cowl guns (360 rpg) + 2 x .30 flexible (rear); 1 x 1,000 lb centre bomb + 2 x 100 lb wing bombs (Wikipedia Douglas SBD Dauntless specifications SBD-3, NMUSAF SBD fact sheet)",
- "names": ["SBD-3", "SBD-3 Dauntless"], "file": "SBD.PT", "shape": "sbd.SH", "year": 1942,
- "eye": [10, 4], "groundPitch": 13,
- "emptyWt": 6350, "fuel": 1560, "maxWt": 10400, "stdWt": 9410, "engines": 1,
- "stall": 115, "level": [[0, 339], [10000, 355], [16000, 367], [22000, 345], [26000, 290]],
- "climb": 1190, "ceiling": 26100, "dive": 480, "gLim": 7, "roll": 70, "gDrag": 55, "vne": [300, 340],
+{
+ "_src": "Douglas SBD-3 Dauntless (Wright R-1820-52 Cyclone, 1,000 hp): length 33 ft 1.25 in (10.09 m), span 41 ft 6.25 in (12.66 m), height 13 ft 7 in, wing 325 sq ft; empty 6,345 lb, gross 9,407 lb, max 10,400 lb; 260 US gal internal (~1,560 lb); max 250 mph (217 kt) at 16,000 ft, ~231 mph SL; climb 1,190 ft/min; ceiling 26,100 ft; stall ~78 mph; 2 x .50 cowl guns (360 rpg) + 2 x .30 flexible (rear); 1 x 1,000 lb centre bomb + 2 x 100 lb wing bombs (Wikipedia Douglas SBD Dauntless specifications SBD-3, NMUSAF SBD fact sheet)",
+ "names": [
+  "SBD-3",
+  "SBD-3 Dauntless"
+ ],
+ "file": "SBD.PT",
+ "shape": "sbd.SH",
+ "year": 1942,
+ "eye": [
+  10,
+  4
+ ],
+ "groundPitch": 13,
+ "emptyWt": 6350,
+ "fuel": 1560,
+ "maxWt": 10400,
+ "stdWt": 9410,
+ "engines": 1,
+ "stall": 115,
+ "level": [
+  [
+   0,
+   339
+  ],
+  [
+   10000,
+   355
+  ],
+  [
+   16000,
+   367
+  ],
+  [
+   22000,
+   345
+  ],
+  [
+   26000,
+   290
+  ]
+ ],
+ "climb": 1190,
+ "ceiling": 26100,
+ "dive": 480,
+ "gLim": 7,
+ "roll": 70,
+ "gDrag": 55,
+ "vne": [
+  300,
+  340
+ ],
  "hardpoints": [
-  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "c", "x": 3, "up": 7, "fwd": 18, "type": "M2.JT", "wt": 2, "qty": 720, "loc": 2},
-  {"flags": "80a", "x": 0, "up": 10, "fwd": -18, "slewH": 32767, "slewP": 2730, "limH": 10920, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 1000, "loc": 2},
-  {"flags": "1701", "x": 0, "up": -9, "fwd": 0, "type": "FAB500.JT", "wt": 16, "qty": 1, "loc": 0},
-  {"flags": "1705", "x": 22, "up": -7, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 2, "loc": 4}]}
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 3,
+   "up": 7,
+   "fwd": 18,
+   "type": "T12_4.JT",
+   "wt": 2,
+   "qty": 720,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 10,
+   "fwd": -18,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "T30_1.JT",
+   "wt": 1,
+   "qty": 2000,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -9,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 16,
+   "qty": 2,
+   "loc": 0
+  },
+  {
+   "flags": "1705",
+   "x": 22,
+   "up": -7,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 16,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "2 x .50 M2 + 2 x .30 rear | 1,000 lb centre (2 x Mk-82) + 2 x 100 lb"
+}

@@ -1,14 +1,146 @@
-{"_src": "Mitsubishi G4M1 Model 11 (2 x Mitsubishi Kasei 11, 1,530 hp take-off): length 19.97 m (65.5 ft), span 24.89 m (81.7 ft), height 6.0 m, wing 78.1 m2; empty 6,741 kg (14,860 lb), gross 9,500 kg (20,940 lb), max 12,860 kg (28,350 lb); fuel 4,780 l (~7,590 lb); max 428 km/h (231 kt) at 4,200 m, ~205 kt SL; climb 7,000 m in ~30 min (~1,800 ft/min initial); ceiling 8,500 m (27,900 ft); landing ~130 km/h; 1 x 20 mm Type 99 tail, 4 x 7.7 mm Type 92 (nose, dorsal, 2 waist); 800 kg Type 91 torpedo or 1,000 kg bombs (4 x 250 kg) internal (Wikipedia Mitsubishi G4M specifications G4M1, warbirdsresourcegroup.org/IJARG/g4mbetty.htm, airpages.ru/eng/jp/g4m.shtml)",
- "names": ["G4M1", "G4M1 Betty"], "file": "G4M1.PT", "shape": "g4m1.SH", "year": 1941,
- "eye": [13, 30], "groundPitch": 7,
- "emptyWt": 14860, "fuel": 7590, "maxWt": 28350, "stdWt": 20940, "engines": 2,
- "stall": 127, "level": [[0, 346], [8000, 375], [13800, 390], [20000, 371], [26000, 321]],
- "climb": 1800, "ceiling": 27900, "dive": 470, "gLim": 4, "roll": 40, "gDrag": 55, "vne": [270, 300],
+{
+ "_src": "Mitsubishi G4M1 Model 11 (2 x Mitsubishi Kasei 11, 1,530 hp take-off): length 19.97 m (65.5 ft), span 24.89 m (81.7 ft), height 6.0 m, wing 78.1 m2; empty 6,741 kg (14,860 lb), gross 9,500 kg (20,940 lb), max 12,860 kg (28,350 lb); fuel 4,780 l (~7,590 lb); max 428 km/h (231 kt) at 4,200 m, ~205 kt SL; climb 7,000 m in ~30 min (~1,800 ft/min initial); ceiling 8,500 m (27,900 ft); landing ~130 km/h; 1 x 20 mm Type 99 tail, 4 x 7.7 mm Type 92 (nose, dorsal, 2 waist); 800 kg Type 91 torpedo or 1,000 kg bombs (4 x 250 kg) internal (Wikipedia Mitsubishi G4M specifications G4M1, warbirdsresourcegroup.org/IJARG/g4mbetty.htm, airpages.ru/eng/jp/g4m.shtml)",
+ "names": [
+  "G4M1",
+  "G4M1 Betty"
+ ],
+ "file": "G4M1.PT",
+ "shape": "g4m1.SH",
+ "year": 1941,
+ "eye": [
+  13,
+  30
+ ],
+ "groundPitch": 7,
+ "emptyWt": 14860,
+ "fuel": 7590,
+ "maxWt": 28350,
+ "stdWt": 20940,
+ "engines": 2,
+ "stall": 127,
+ "level": [
+  [
+   0,
+   346
+  ],
+  [
+   8000,
+   375
+  ],
+  [
+   13800,
+   390
+  ],
+  [
+   20000,
+   371
+  ],
+  [
+   26000,
+   321
+  ]
+ ],
+ "climb": 1800,
+ "ceiling": 27900,
+ "dive": 470,
+ "gLim": 4,
+ "roll": 40,
+ "gDrag": 55,
+ "vne": [
+  270,
+  300
+ ],
  "hardpoints": [
-  {"flags": "1008", "x": 0, "up": 0, "fwd": 0, "type": "VIS300.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "80a", "x": 0, "up": 0, "fwd": 66, "slewH": 0, "slewP": 0, "limH": 5460, "limP": 5460, "type": "T12_4.JT", "wt": 1, "qty": 1000, "loc": 2},
-  {"flags": "80a", "x": 0, "up": 14, "fwd": -18, "slewH": 0, "slewP": 5460, "limH": 30000, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 1000, "loc": 2},
-  {"flags": "80a", "x": -9, "up": 3, "fwd": -50, "slewH": -16384, "slewP": 0, "limH": 10920, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 1000, "loc": 2},
-  {"flags": "80a", "x": 9, "up": 3, "fwd": -50, "slewH": 16384, "slewP": 0, "limH": 10920, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 1000, "loc": 2},
-  {"flags": "80a", "x": 0, "up": 1, "fwd": -132, "slewH": 32767, "slewP": 0, "limH": 8190, "limP": 8190, "type": "T20_1.JT", "wt": 2, "qty": 400, "loc": 2},
-  {"flags": "1701", "x": 0, "up": -8, "fwd": 0, "type": "FAB250.JT", "wt": 16, "qty": 4, "loc": 0}]}
+  {
+   "flags": "1008",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS300.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 0,
+   "fwd": 66,
+   "slewH": 0,
+   "slewP": 0,
+   "limH": 5460,
+   "limP": 5460,
+   "type": "T30_1.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 14,
+   "fwd": -18,
+   "slewH": 0,
+   "slewP": 5460,
+   "limH": 30000,
+   "limP": 8190,
+   "type": "T30_1.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": -9,
+   "up": 3,
+   "fwd": -50,
+   "slewH": -16384,
+   "slewP": 0,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "T30_1.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 9,
+   "up": 3,
+   "fwd": -50,
+   "slewH": 16384,
+   "slewP": 0,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "T30_1.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 1,
+   "fwd": -132,
+   "slewH": 32767,
+   "slewP": 0,
+   "limH": 8190,
+   "limP": 8190,
+   "type": "20MM_4.JT",
+   "wt": 5,
+   "qty": 400,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -8,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 16,
+   "qty": 4,
+   "loc": 0
+  }
+ ],
+ "armament": "7.7 mm Type 92 nose, dorsal, 2 waist + 20 mm Type 99 tail | 4 x 250 kg (Mk-82) or 800 kg torpedo"
+}

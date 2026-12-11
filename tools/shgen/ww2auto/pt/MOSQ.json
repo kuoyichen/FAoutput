@@ -1,12 +1,120 @@
-{"_src": "de Havilland Mosquito FB.VI (2 x Rolls-Royce Merlin 25, 1,635 hp): length 41 ft 6 in (12.65 m), span 54 ft 2 in (16.52 m), height 15 ft 3 in, wing 454 sq ft; empty ~14,300 lb, gross ~20,000 lb, max 22,300 lb; internal fuel ~547 imp gal (3,940 lb), 2 x 50/100 gal drop tanks; max ~380 mph at 13-14,000 ft, ~330 mph SL; climb ~2,850 ft/min; ceiling ~33,000 ft; stall ~115 mph; dive limit 420 mph IAS; 4 x 20 mm Hispano (150 rpg) + 4 x .303 Browning (750 rpg) in the nose; 2 x 500 lb in the bomb bay + 2 x 500 lb under the wings, or 8 x RP-3 (Wikipedia de Havilland Mosquito / FB VI specs, historyofwar.org/articles/weapons_mosquito_stats.html, dehavillandmuseum.co.uk)",
- "names": ["Mosquito", "Mosquito FB.VI"], "file": "MOSQ.PT", "shape": "mosq.SH", "year": 1943,
- "eye": [9, 11], "groundPitch": 12,
- "emptyWt": 14300, "fuel": 3940, "maxWt": 22300, "stdWt": 20000, "engines": 2,
- "stall": 169, "level": [[0, 486], [6000, 515], [13000, 557], [21000, 537], [28000, 489], [31000, 430]],
- "climb": 2850, "ceiling": 33000, "dive": 616, "gLim": 6, "roll": 80, "gDrag": 55, "vne": [365, 420],
+{
+ "_src": "de Havilland Mosquito FB.VI (2 x Rolls-Royce Merlin 25, 1,635 hp): length 41 ft 6 in (12.65 m), span 54 ft 2 in (16.52 m), height 15 ft 3 in, wing 454 sq ft; empty ~14,300 lb, gross ~20,000 lb, max 22,300 lb; internal fuel ~547 imp gal (3,940 lb), 2 x 50/100 gal drop tanks; max ~380 mph at 13-14,000 ft, ~330 mph SL; climb ~2,850 ft/min; ceiling ~33,000 ft; stall ~115 mph; dive limit 420 mph IAS; 4 x 20 mm Hispano (150 rpg) + 4 x .303 Browning (750 rpg) in the nose; 2 x 500 lb in the bomb bay + 2 x 500 lb under the wings, or 8 x RP-3 (Wikipedia de Havilland Mosquito / FB VI specs, historyofwar.org/articles/weapons_mosquito_stats.html, dehavillandmuseum.co.uk)",
+ "names": [
+  "Mosquito",
+  "Mosquito FB.VI"
+ ],
+ "file": "MOSQ.PT",
+ "shape": "mosq.SH",
+ "year": 1943,
+ "eye": [
+  9,
+  11
+ ],
+ "groundPitch": 12,
+ "emptyWt": 14300,
+ "fuel": 3940,
+ "maxWt": 22300,
+ "stdWt": 20000,
+ "engines": 2,
+ "stall": 169,
+ "level": [
+  [
+   0,
+   486
+  ],
+  [
+   6000,
+   515
+  ],
+  [
+   13000,
+   557
+  ],
+  [
+   21000,
+   537
+  ],
+  [
+   28000,
+   489
+  ],
+  [
+   31000,
+   430
+  ]
+ ],
+ "climb": 2850,
+ "ceiling": 33000,
+ "dive": 616,
+ "gLim": 6,
+ "roll": 80,
+ "gDrag": 55,
+ "vne": [
+  365,
+  420
+ ],
  "hardpoints": [
-  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "c", "x": 2, "up": 3, "fwd": 34, "type": "M2.JT", "wt": 2, "qty": 3000, "loc": 2},
-  {"flags": "c", "x": 0, "up": -5, "fwd": 26, "type": "20MM_4.JT", "wt": 5, "qty": 600, "loc": 2},
-  {"flags": "1701", "x": 0, "up": -3, "fwd": -6, "type": "MK82.JT", "wt": 16, "qty": 2, "loc": 0},
-  {"flags": "1705", "x": 42, "up": -3, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 2, "loc": 4}]}
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 2,
+   "up": 3,
+   "fwd": 34,
+   "type": "T30_1.JT",
+   "wt": 1,
+   "qty": 3000,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -5,
+   "fwd": 26,
+   "type": "20MM_4.JT",
+   "wt": 5,
+   "qty": 600,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -3,
+   "fwd": -6,
+   "type": "MK82.JT",
+   "wt": 16,
+   "qty": 2,
+   "loc": 0
+  },
+  {
+   "flags": "1705",
+   "x": 42,
+   "up": -3,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 16,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 50,
+   "up": -3,
+   "fwd": 2,
+   "type": "LAU10.JT",
+   "wt": 16,
+   "qty": 8,
+   "loc": 4
+  }
+ ],
+ "armament": "4 x .303 Browning + 4 x 20 mm Hispano | 2 x 500 lb bay + 2 x 500 lb wings | 8 x RP-3 (LAU-10 stand-in)"
+}
