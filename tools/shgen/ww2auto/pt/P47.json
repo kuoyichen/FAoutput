@@ -1,0 +1,11 @@
+{"_src": "Republic P-47D-25 Thunderbolt (Pratt & Whitney R-2800-59, 2,000 hp, 2,535 hp WEP): length 36 ft 1 in (11.0 m), span 40 ft 9 in (12.42 m), height 14 ft 8 in, wing 300 sq ft; empty 10,000 lb, gross 14,000 lb, max 17,500 lb; 370 US gal internal (2,220 lb); max 426 mph (370 kt) at 30,000 ft, ~350 mph SL; climb 3,120 ft/min; ceiling 43,000 ft; stall ~104 mph; dive limit ~500 mph IAS; 8 x .50 M2 (3,400 rds); up to 2,500 lb bombs or 10 x 5 in HVAR, drop tanks (Wikipedia Republic P-47 Thunderbolt specifications P-47D-25, NMUSAF P-47D fact sheet)",
+ "names": ["P-47D", "P-47D Thunderbolt"], "file": "P47.PT", "shape": "p47.SH", "year": 1944,
+ "eye": [10, -14], "groundPitch": 13,
+ "emptyWt": 10700, "fuel": 2220, "maxWt": 17500, "stdWt": 14000, "engines": 1,
+ "stall": 153, "level": [[0, 513], [10000, 550], [20000, 595], [30000, 625], [40000, 560]],
+ "climb": 3120, "ceiling": 43000, "dive": 735, "gLim": 8, "roll": 85, "gDrag": 50, "vne": [434, 520],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "c", "x": 26, "up": -4, "fwd": 5, "type": "M2.JT", "wt": 2, "qty": 3400, "loc": 2},
+  {"flags": "1701", "x": 0, "up": -12, "fwd": 0, "type": "F150.GAS", "wt": 16, "qty": 1, "loc": 0},
+  {"flags": "1705", "x": 22, "up": -9, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 2, "loc": 4}]}

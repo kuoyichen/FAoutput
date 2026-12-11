@@ -210,13 +210,21 @@ def mesh_faces(M, V, smooth_ok=lambda col: True):
         parts = [ids]
         if len(ids) > 3 and np.abs(np.array([V[i] for i in ids], float) @ f.n - f.d).max() > 0.25:
             parts = [[ids[0], ids[k], ids[k + 1]] for k in range(1, len(ids) - 1)]
+        elif THIN_T and len(ids) > 3:     # crash fix at build time: thin corners go concave after FA's rounding
+            from sh_crashfix import metric, triangulate
+            Pq = np.array([V[i] for i in ids], float)
+            if metric(Pq) < THIN_T: parts = [[ids[a_], ids[b_], ids[c_]] for a_, b_, c_ in triangulate(Pq)]
+        uvm = dict(zip(ids, col[1])) if isinstance(col, tuple) and col[0] == 'tex' and len(parts) > 1 else None
         for pid in parts:
+            if uvm is not None: col = ('tex', [uvm[i] for i in pid])
             if len(set(V[i] for i in pid)) < 3: continue
             try: g = Face(pid, [V[i] for i in pid], (col, flat), nrm)
             except Exception: continue
             if not np.isfinite(g.n).all(): continue
             if nrm is not None and np.dot(g.n, nrm) < 0:
-                pid = pid[::-1]; g = Face(pid, [V[i] for i in pid], (col, flat), nrm)
+                pid = pid[::-1]
+                if uvm is not None: col = ('tex', [uvm[i] for i in pid])
+                g = Face(pid, [V[i] for i in pid], (col, flat), nrm)
             g.smooth = smooth
             faces.append(g)
     return faces
@@ -250,6 +258,7 @@ def shift_tree(t, b):
 
 
 # ------------------------------------------------------------------ parts and discs
+THIN_T = 0.0                 # > 0: triangulate 4+ corner faces with a corner < THIN_T units off its neighbours' line
 TRAMP = False                # True: node skip-jumps hop over each subtree separately (big trees)
 PARTS_FIRST = set()          # part names emitted before the main tree (ww2auto: C4 rel16 range)
 
