@@ -45,7 +45,7 @@ GEAR = dict(skid=dict(pivot=(5.6, -1.72), hw=0.36, t=0.12, col=129,
 GZ = -2.42
 PROPS = [dict(s=0.05, x=0.0, z=0.0, R=0.65, n=2, col=158)]          # wind-driven generator
 CK = dict(kx=0.85, ky=0.8, kyg=0.8, kz=0.55, s0=3.0, z0=2.0, pilots=[0.0], ws=0.8, snap=0.9, pz=0.0,
-          rail=0.3, glint=5)   # Kuoyi 2026-12-11: top rails + white glints further in (canopy looked too wide)
+          rail=0.3)   # Kuoyi 2026-12-11: rails in; glints moved in (glint=5) then back to original at his ask
 STORES = []
 
 OVL = dict(img='/mnt/project-files/ww2auto/ME163/ref/ME163_line.jpg',
