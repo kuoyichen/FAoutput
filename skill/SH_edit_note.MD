@@ -6,6 +6,8 @@
 
 **二戰飛機**（零戰、F6F、Bf 109、B-17 的經驗，Kuoyi 2026-12-10 標準規則）：見 [`FA_WW2_aircraft.MD`](FA_WW2_aircraft.MD)。
 
+**飛機掛載**：PT 掛武器前先查 [`FA_JT_weapons.MD`](FA_JT_weapons.MD)（JT 檔名 → 真實武器對照表，Kuoyi 2026-12-11 規則）。
+
 | 工具 | 用途 |
 |---|---|
 | `sh_subdivide.py` | 把大的貼圖面 1 分 4，增加點數，貼圖照比例內插（F14X、F15X） |
@@ -380,3 +382,7 @@ Rule (Kuoyi): every ship we build gets this wake. Tool: `tools/shgen/ship_wake/w
 
 每一架二戰機都照 [`FA_WW2_aircraft.MD`](FA_WW2_aircraft.MD) 做：翼尖平順、水平尾翼用雙面一片、移動環來貼合曲線、貼圖貼滿 + 蒙皮線、
 可動翼面靜止時固定畫、時代標誌取代通用國徽，以及交件前檢查清單和建議。
+
+## 飛機掛載要先查 JT 對照表（Kuoyi STANDING RULE 2026-12-11）
+
+設計任何飛機的 PT 掛載（hardpoint `string "XXX.JT"`）前，先查 [`FA_JT_weapons.MD`](FA_JT_weapons.MD)：repo `JT/` 181 個檔裡有 61 個檔名跟內容是完全不同的武器（例 `M2.JT` = BLU-107 Durandal、`T20_1.JT` = Kh-38M、`GSH30.JT` = M61A1）。以 JT 內 `ot_names` 為準；新增/修改 JT 後重跑 `node tools/jt_weapons_table.cjs`。
