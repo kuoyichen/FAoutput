@@ -819,7 +819,7 @@ if (gl) setTex(picTex, 1, 1, gl.LUMINANCE, new Uint8Array([0]));
 
 let ac = null, acScale = 1;               // aircraft: { name, m, pic, faces }
 let scene = null;                         // { faces, tris, n, center, radius }
-const view = { yaw: 0.8, pitch: 0.45, zoom: 1.25 };
+const view = { yaw: -0.8, pitch: 0.45, zoom: 1.25 };
 let selHp = -1, dragMode = "move", axisLock = "";
 
 function texNames(u8){ const names = new Set();
@@ -911,7 +911,8 @@ function camera(){
   const R = [cy, sy*sp, -sy*cp, 0,  0, cp, sp, 0,  sy, -cy*sp, cy*cp, 0,  0, 0, 0, 1];
   const T = [1,0,0,0, 0,1,0,0, 0,0,1,0, -scene.center[0], -scene.center[1], -scene.center[2], 1];
   const V = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-dist,1];
-  return { M: mul(P, mul(V, mul(R, T))), R, dist, f };
+  const S = [-1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];   // SH x is right but GL +z faces the viewer: negate x or the shape is drawn mirrored
+  return { M: mul(P, mul(V, mul(R, mul(S, T)))), R, dist, f };
 }
 function resize(){ const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; } }
 function bindAttrs(buf){ gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -1005,7 +1006,7 @@ function pick(mx, my){   // nearest face under the pointer: { face, i }
     const h = pt.hp[selHp]; if (!h) return;
     if (drag.kind === "move"){
       const { R, dist, f } = camera(), upp = 2 * dist / f / cv.clientHeight;   // world units per CSS pixel at the model's distance
-      const right = [R[0], R[4], R[8]], up = [R[1], R[5], R[9]];
+      const right = [-R[0], R[4], R[8]], up = [-R[1], R[5], R[9]];   // x negated: see S in camera()
       for (let k = 0; k < 3; k++) drag.acc[k] += (dx * right[k] - dy * up[k]) * upp;
       const d = drag.acc.map(v => Math.round(v)); if (axisLock !== "") for (let k = 0; k < 3; k++) if (String(k) !== axisLock) d[k] = 0;
       h.x = drag.start.x + d[0] * drag.side; h.up = drag.start.up + d[1]; h.fwd = drag.start.fwd + d[2];
@@ -1030,7 +1031,7 @@ function pick(mx, my){   // nearest face under the pointer: { face, i }
     if (!k) return; e.preventDefault(); h[k[0]] += k[1] * s; hpChanged(true);
   });
 }
-const VIEWS = { iso: [0.8, 0.45], top: [Math.PI, 1.55], bottom: [Math.PI, -1.55], side: [Math.PI/2, 0], front: [0, 0], rear: [Math.PI, 0] };
+const VIEWS = { iso: [-0.8, 0.45], top: [Math.PI, 1.55], bottom: [Math.PI, -1.55], side: [-Math.PI/2, 0], front: [0, 0], rear: [Math.PI, 0] };
 document.querySelectorAll("#vbar [data-v]").forEach(b => b.onclick = () => { [view.yaw, view.pitch] = VIEWS[b.dataset.v]; draw(); });
 $("mMove").onclick = () => { dragMode = "move"; $("mMove").classList.add("on"); $("mRot").classList.remove("on"); };
 $("mRot").onclick = () => { dragMode = "rot"; $("mRot").classList.add("on"); $("mMove").classList.remove("on"); };

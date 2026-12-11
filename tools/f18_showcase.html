@@ -719,7 +719,7 @@ setTex(picTex, 1, 1, gl.LUMINANCE, new Uint8Array([0]));
 
 // ===== Current model =====
 let cur = null;   // { name, m, pic, picName, faces:[{pts, uv, col, fl}], tris(Float32Array), n, center, radius }
-const view = { yaw: -0.7, pitch: 0.35, zoom: 1 };
+const view = { yaw: 0.7, pitch: 0.35, zoom: 1 };
 let sel = -1;
 
 function shTexName(u8){   // SH op E2 00 + 14-byte file name: select the texture ("_f14.PIC" in F14.SH)
@@ -799,7 +799,8 @@ function matrix(){
   const R = [cy, sy*sp, -sy*cp, 0,  0, cp, sp, 0,  sy, -cy*sp, cy*cp, 0,  0, 0, 0, 1];
   const T = [1,0,0,0, 0,1,0,0, 0,0,1,0, -cur.center[0], -cur.center[1], -cur.center[2], 1];
   const V = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-dist,1];
-  return mul(P, mul(V, mul(R, T)));
+  const S = [-1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];   // SH x is right but GL +z faces the viewer: negate x or the shape is drawn mirrored
+  return mul(P, mul(V, mul(R, mul(S, T))));
 }
 function resize(){ const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; } }
 function bindAttrs(buf){ gl.bindBuffer(gl.ARRAY_BUFFER, buf); const st = 40;
@@ -965,7 +966,7 @@ $("dlall").onclick = async ev => {
   } catch(e){ $("msg").textContent = e.message; }
   a.textContent = label;
 };
-const VIEWS = { iso: [0.8, -0.45], top: [Math.PI, 1.55], side: [Math.PI/2, 0], front: [0, 0] };
+const VIEWS = { iso: [-0.8, -0.45], top: [Math.PI, 1.55], side: [-Math.PI/2, 0], front: [0, 0] };
 document.querySelectorAll(".views button").forEach(b => b.onclick = () => { const [y, p] = VIEWS[b.dataset.v]; view.yaw = y; view.pitch = p; $("spin").checked = false; draw(); });
 { let last = 0; const tick = t => { if ($("spin").checked && cur && last) { view.yaw += (t - last) * 0.0004; draw(); } last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 cv.addEventListener("pointerdown", () => { $("spin").checked = false; });
@@ -974,7 +975,7 @@ cv.addEventListener("pointerdown", () => { $("spin").checked = false; });
   if (q.get("embed") === "1") { document.body.classList.add("embed"); const h = document.querySelector("header h1");
     const setH = () => { h.innerHTML = `${v0.name} <span style="color:var(--muted);font-weight:normal">· ${L(v0.sub, v0.subZh)} · <a href="f18_showcase.html?v=${v0.sh}" target="_top" style="color:var(--accent)">${L("Full page", "完整頁面")}</a></span>`; };
     setH(); FAI18N.onChange && FAI18N.onChange(setH); }
-  await loadGamePal(); showSpec(v0); view.yaw = 0.8; view.pitch = document.body.classList.contains("embed") ? 0.45 : -0.45; await load(v0.sh); })();
+  await loadGamePal(); showSpec(v0); view.yaw = -0.8; view.pitch = document.body.classList.contains("embed") ? 0.45 : -0.45; await load(v0.sh); })();
 </script>
 </body>
 </html>
