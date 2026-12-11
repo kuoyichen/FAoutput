@@ -394,7 +394,7 @@ setTex(picTex, 1, 1, gl.LUMINANCE, new Uint8Array([0]));
 { const g = new Uint8Array(768); for (let i = 0; i < 256; i++) g[3*i] = g[3*i+1] = g[3*i+2] = i; setTex(palTex, 256, 1, gl.RGB, g); }
 
 let cur = null, curName = null;   // cur = { faces, n, en, center, radius }
-const view = { yaw: 2.4, pitch: -0.45, zoom: 1 };
+const view = { yaw: -2.4, pitch: -0.45, zoom: 1 };
 
 // aircraft configuration -> FA control variables (_PLgearDown, _PLleftFlap, _PLswingWing…)
 function ctlState(m){ const vars = {}, nm = Object.fromEntries(Object.entries(m.imp || {}).map(([n, a]) => [a, n]));
@@ -474,7 +474,8 @@ function matrix(){
   const R = [cy, sy*sp, -sy*cp, 0,  0, cp, sp, 0,  sy, -cy*sp, cy*cp, 0,  0, 0, 0, 1];
   const T = [1,0,0,0, 0,1,0,0, 0,0,1,0, -cur.center[0], -cur.center[1], -cur.center[2], 1];
   const V = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-dist,1];
-  return mul(P, mul(V, mul(R, T)));
+  const S = [-1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];   // SH x is right but GL +z faces the viewer: negate x or the shape is drawn mirrored
+  return mul(P, mul(V, mul(R, mul(S, T))));
 }
 function resize(){ const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; } }
 function bindAttrs(buf){ gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (const [n, sz, off] of [["aP",3,0],["aUV",2,12],["aN",3,20],["aC",2,32]]){ const l = A(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 40, off); } }
@@ -505,7 +506,7 @@ function draw(){
   cv.addEventListener("wheel", e => { e.preventDefault(); view.zoom = Math.max(0.4, Math.min(8, view.zoom * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
   addEventListener("resize", () => cur && draw());
 }
-const VIEWS = { iso: [2.4, 0.4], under: [2.3, -0.8], side: [Math.PI/2, 0], top: [Math.PI, 1.55], front: [Math.PI, 0] };
+const VIEWS = { iso: [-2.4, 0.4], under: [-2.3, -0.8], side: [-Math.PI/2, 0], top: [Math.PI, 1.55], front: [Math.PI, 0] };
 document.querySelectorAll(".views button").forEach(b => b.onclick = () => { const [y, p] = VIEWS[b.dataset.v]; view.yaw = y; view.pitch = p; view.zoom = 1; $("spin").checked = false; draw(); });
 { let last = 0; const tick = t => { if ($("spin").checked && cur && last){ view.yaw += (t - last) * 0.0003; draw(); } last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 

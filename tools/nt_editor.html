@@ -333,7 +333,7 @@ function renderRaw(){
 // 3D preview of the vehicle shape, with the hardpoints as dots
 // ======================================================================================================
 const cv = $("cv"), cx = cv.getContext("2d");
-const view = { yaw: 2.2, pitch: 0.35, zoom: 1 };
+const view = { yaw: -2.2, pitch: 0.35, zoom: 1 };
 let model = null, PAL = PAL_GRAY;
 // Hardpoints tab: the PT Editor's 3D hardpoint view (tools/fa_hp3d.js), world units like the NT hardpoint words
 const hp3d = FAHp3D.mount($("hp3d"), { doc: () => nt, sel: () => selHp, pal: () => PAL, fetchAny, active: () => curTab === "hards",
@@ -368,7 +368,8 @@ function draw(){
   cx.clearRect(0, 0, w, h); if (!model) return;
   const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
   const s = Math.min(w, h) * 0.46 / model.r * view.zoom;
-  const tf = p => { const x = p[0] - model.c[0], y = p[1] - model.c[1], z = p[2] - model.c[2];
+  const tf = p => { const x = model.c[0] - p[0],   // x negated: screen x is right while depth faces the viewer, else mirrored
+    y = p[1] - model.c[1], z = p[2] - model.c[2];
     const x1 = x*cy - z*sy, z1 = x*sy + z*cy, y2 = y*cp - z1*sp, z2 = y*sp + z1*cp; return [w/2 + x1*s, h/2 - y2*s, z2]; };
   const wire = $("wire").checked, light = [0.35, 0.85, 0.4], ll = Math.hypot(...light);
   const list = model.faces.map(f => { const q = f.pts.map(tf); let z = 0; for (const p of q) z += p[2];
@@ -398,7 +399,7 @@ function draw(){
   cv.onpointerup = cv.onpointercancel = () => { drag = null; };
   cv.onwheel = e => { e.preventDefault(); view.zoom = Math.max(0.3, Math.min(6, view.zoom * Math.exp(-e.deltaY * 0.001))); draw(); };
   const setV = (y, p) => { view.yaw = y; view.pitch = p; $("spin").checked = false; draw(); };
-  $("vSide").onclick = () => setV(Math.PI / 2, 0); $("vTop").onclick = () => setV(Math.PI / 2, 1.55); $("vIso").onclick = () => setV(2.2, 0.35);
+  $("vSide").onclick = () => setV(-Math.PI / 2, 0); $("vTop").onclick = () => setV(-Math.PI / 2, 1.55); $("vIso").onclick = () => setV(-2.2, 0.35);
   $("wire").onchange = draw; $("showHp").onchange = draw; addEventListener("resize", draw);
   let last = 0; const tick = t => { if ($("spin").checked && model && !document.hidden){ view.yaw += Math.min(50, t - last) * 0.0006; draw(); } last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
 }
