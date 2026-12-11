@@ -32,18 +32,21 @@ make("MK14.JT", "Mk-14 Torpedo (WWII)", {
 // Mk 13（TBF Avenger 等）：33 節、5.7 km、TNT 270 kg
 make("MK13.JT", "Mk-13 Aerial Torpedo (WWII)", {
   objFlags: 0x37, hp: 25, year: 1935, weight: 2216, minSpd: 0, cornerSpd: 33, maxSpd: 33, finalSpd: 33,
-  turnPow: 2, turnUnpow: 2, rFovH: 10, tFovH: 10, rMin: 0.3, rMax: 3, tMin: 0.3, tMax: 3, rMaxAlt: 0.01, tMaxAlt: 0.01, fuelTime: 3500, removal: 3500, cr1Dist: 0, cr1Alt: 0, cr2Dist: 0, cr2Alt: 0,
+  turnPow: 2, turnUnpow: 2, rFovH: 10, tFovH: 10, rMin: 0.3, rMax: 3, tMin: 0.3, tMax: 3, rMaxAlt: 0.01, tMaxAlt: 0.01, fuelTime: 3500, removal: 3500, cr1Dist: 0, cr1Alt: 0, cr2Dist: 0, cr2Alt: 0, ignition: 6,
   dmgShip: 1300, dmgPlane: 0, dmgStruct: 600, dmgArmor: 600, dmgOther: 600, collRadius: 300, collPct: 80
 });
 
 // 巡航（FA 0x4C1660，有目標且 PROJ bit 0x20 才跑）：距離 < cr2Dist×256 ft → 直接追目標（0x4C1630，三維直線斜飛，
 //   原廠 MK46 = 20 → 5120 ft 內都斜線滑向船，Kuoyi 2026-12-11 嫌不像魚雷）；否則高度 = 目標高度 + crAlt<<16、水平朝目標。
+//   投射物高度 < 0（海面以下）→ 0x46361A → 0x2000 撞地事件 → 0x4C1CC0 爆炸：無動力落到海面會爆，所以不能整段自由落體。
+//   ignition 6 qs（1.5 s）：低空（約 100 ft 以下）投放時大部分高度靠重力掉，點火時已貼近海面，之後朝目標的線幾乎水平。
 //   MK46/MK13 全部設 0 → 不進直追，高度 = 目標（海面）高度：點火後俯衝到海面再沿海面朝船跑。點火前（ignition qs）照 bit2 重力下落。
 // MK46.JT（原廠，SBD/魚雷機用）：只換外型 stars.SH → torp.SH（投下後看得到雷身，入水後拖航跡），可鎖定。導引不動。
 {
   const jt = P.parse(fs.readFileSync(SRC, "latin1"));
   J.setF(jt, "objFlags", 0x37); J.setF(jt, "hp", 25);
   for (const k of ["cr1Dist", "cr1Alt", "cr2Dist", "cr2Alt"]) J.setF(jt, k, 0);
+  J.setF(jt, "ignition", 6);   // 1.5 s 無動力重力下落（原廠 3 = 0.75 s）
   P.setStr(jt, "shape", 0, "torp.SH");
   const txt = P.serialize ? P.serialize(jt) : jt.lines.join("\r\n");
   for (const nm of ["MK46_" + ver + ".JT", "MK46.JT"]) fs.writeFileSync(path.join(out, nm), txt, "latin1");
