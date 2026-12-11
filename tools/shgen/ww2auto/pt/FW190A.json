@@ -66,7 +66,7 @@
    "x": 1,
    "up": 6,
    "fwd": 22,
-   "type": "T12_4.JT",
+   "type": "MG131X2.JT",
    "wt": 2,
    "qty": 950,
    "loc": 2
@@ -76,7 +76,7 @@
    "x": 6,
    "up": -3,
    "fwd": 10,
-   "type": "20MM_4.JT",
+   "type": "MG151X4.JT",
    "wt": 5,
    "qty": 780,
    "loc": 2
@@ -92,5 +92,5 @@
    "loc": 0
   }
  ],
- "armament": "2 x 13 mm MG 131 (.50 stand-in) + 4 x 20 mm MG 151/20 | ETC 501 SC 250 (Mk-82) / SC 500 / 300 l tank"
+ "armament": "2 x 13 mm MG 131 + 4 x 20 mm MG 151/20 | ETC 501 SC 250 (Mk-82) / SC 500 / 300 l tank"
 }

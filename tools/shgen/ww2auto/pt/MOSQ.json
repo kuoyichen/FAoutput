@@ -70,7 +70,7 @@
    "x": 2,
    "up": 3,
    "fwd": 34,
-   "type": "T30_1.JT",
+   "type": "BR303X4.JT",
    "wt": 1,
    "qty": 3000,
    "loc": 2
@@ -80,7 +80,7 @@
    "x": 0,
    "up": -5,
    "fwd": 26,
-   "type": "20MM_4.JT",
+   "type": "HISPX4.JT",
    "wt": 5,
    "qty": 600,
    "loc": 2

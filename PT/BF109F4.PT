@@ -986,9 +986,9 @@
 :defaultTypeName0
 	string "VIS340.SEE"
 :defaultTypeName1
-	string "T12_4.JT"
+	string "MG17X2.JT"
 :defaultTypeName2
-	string "20MM_4.JT"
+	string "MG151X1.JT"
 :defaultTypeName3
 	string "F150.GAS"
 	end

@@ -269,7 +269,7 @@
     word 0
 	ptr defaultTypeName1
     byte 10
-    word 800
+    word 2400
     byte 2
 ;-------- hardpoint 2
     word $1701
@@ -942,7 +942,7 @@
 :defaultTypeName0
 	string "VIS240.SEE"
 :defaultTypeName1
-	string "20MM_4.JT"
+	string "M2_50X6.JT"
 :defaultTypeName2
 	string "F250.GAS"
 :defaultTypeName3

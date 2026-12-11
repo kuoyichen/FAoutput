@@ -8,8 +8,8 @@ Before assigning ANY weapon in a PT (hardpoint `string "XXX.JT"`), look the JT u
 `T30_1.JT` = GAU-2B/A 7.62 mm 機槍，不是 30 mm）。二戰機自動產生時就因此掛錯武器（PR #607 `rearm.py` 修正）。
 遊戲裡看到的名字是 JT 檔內的 `ot_names` 字串，所以**以 `ot_names` 為準**。
 
-- 掃描範圍：repo `JT/` 全部 **181** 個 JT，加上原廠 `Lib_factory/FA_2.LIB` 的 135 個 JT（原廠版本只用來比較；遊戲用的是 repo 版）。
-- 結果：**95 ✅ 名稱相符、25 ≈ 同系列但不同型號/掛架、61 ❌ 完全不同的武器**。
+- 掃描範圍：repo `JT/` 全部 **210** 個 JT（含 2026-12-11 新增的 29 個二戰槍砲 JT），加上原廠 `Lib_factory/FA_2.LIB` 的 135 個 JT（原廠版本只用來比較；遊戲用的是 repo 版）。
+- 結果：**124 ✅ 名稱相符、25 ≈ 同系列但不同型號/掛架、61 ❌ 完全不同的武器**。
 - 重新產生：`python3 tools/falib.py unpack Lib_factory/FA_2.LIB /tmp/fa2 && node tools/jt_weapons_table.cjs /tmp/fa2`
   （新增或修改 JT 後重跑，判定在 `tools/jt_weapons_table.cjs` 的 `V` 表，新檔記得補判定）。
 - 單檔快速查：`grep -A2 ':ot_names' JT/XXX.JT`，或 JT Editor `tools/jt_editor.html?jt=XXX.JT`。
@@ -22,21 +22,51 @@ Before assigning ANY weapon in a PT (hardpoint `string "XXX.JT"`), look the JT u
 
 ## 1. 依用途快速挑選（Quick pick）
 
-### 二戰機（WWII）可用
-| 用途 | 用這個 JT | 實際內容 | 注意 |
-|---|---|---|---|
-| .30 cal / 7.7 / 7.92 mm 機槍 | `T30_1.JT` | GAU-2B/A 7.62 mm Minigun | 檔名寫 30 但其實是 7.62 mm，正好當步槍口徑機槍 |
-| .50 cal / 12.7 / 13 mm 機槍 | `T12_4.JT` | M3 .50 cal MG | ✅ |
-| 20 mm 機砲 | `20MM_4.JT` | Colt Mk 12 20 mm | ✅（日本 Type 99、MG 151/20 替身） |
-| 23 mm | `NR23.JT` | NR-23 | 戰後，但口徑接近 VYa-23 |
-| 30 mm（MK 108 等） | `ADEN.JT` | Aden 30 mm | ✅；**不要用 `GSH30.JT`（= M61A1）、`RBK250.JT` 才是 NR-30 30 mm** |
-| 37 mm（M4、NS-37、BK 3,7） | `C_40.JT` | N-37 37 mm | 檔名寫 40 mm，實際 37 mm |
-| 100/250/500 lb 炸彈 | `MK82.JT`、`FAB250.JT`、`FAB500.JT`、`RBK500.JT`（= FAB-100 x6） | | 美/英機用 MK82，德/日/蘇機用 FAB |
-| 1000/2000 lb 炸彈 | `MK84.JT`、`FAB1000.JT` | | |
-| 火箭（HVAR、R4M、RS-82） | `LAU10.JT`（Zuni）、`B8.JT`、`B13.JT`（= UB-16 S-5 57 mm）、`B32.JT` | | 都是現代火箭莢，當替身 |
-| 魚雷 | `MK46.JT`（Mk-46）、`APSET95.JT` | | `JT/` 裡**沒有二戰魚雷**；Mk-46 用的是 STARS 外形（看不到）。二戰 Mk 13（飛機投放）/ Mk 14（潛艦）由 `tools/shgen/torpedo/torp_jt.cjs` 產生（PR #608，`FA_submarine_torpedo.MD`），測試 OK 進 `JT/` 後改用 `MK13.JT` |
+### 二戰機（WWII）用：二戰槍砲 JT（Kuoyi 2026-12-11）
+**二戰機的槍砲一律用下面這組 JT**（`node tools/ww2_guns.cjs` 產生，檔名 = `槍型X挺數.JT`）。不要再用 `T12_4`/`T30_1`/`20MM_4`/`ADEN`/`C_40` 當替身。
+規則：**一個 JT = 同一型槍 N 挺**；每挺槍每次射擊放 1 個子彈物件（burst = N），每次用彈 = N × 每挺每次的彈數，**PT 掛點 qty = 真實總彈數**。
+統一比例（以 repo `T12_4.JT` = 4 挺 .50 = DPS 600 為錨點，一挺 .50 M2 = 150）：每挺 DPS = 246 × 每秒彈重（kg/s）；
+每發傷害 = 每挺 DPS ÷ 每秒射擊次數（4 / delay）；速度 = 2.25 × 真實初速 m/s（repo 飛機機砲都用這個比例）。
+機槍以 `T12_4.JT` 為範本（bullet.SH、&hvygun.5K、命中表），機砲以 `20MM_4.JT` 為範本（tracer.SH、&fastgun.11K）。
+要新的挺數或槍型：在 `tools/ww2_guns.cjs` 的 `GUNS` / `SETS` 加一行重跑。整體強弱只要改常數 `K`。
 
-**二戰機不要用**：`M2.JT`（Durandal）、`T20_1.JT`（Kh-38M）、`T23_1.JT`（S-300 SAM）、`GSH30.JT`（M61A1）、`MK12.JT`（AIM-120D）、`C_25.JT`（M230）。
+| JT | Guns | Year | rpm/gun | m/s | g | DPS/gun | Dmg/hit | Ammo/shot | Objects/shot | Delay ¼s | Speed | DPS total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| MG17X2.JT | MG 17 7.92mm x2 | 1936 | 1200 | 755 | 12.8 | 63 | 16 | 10 | 2 | 1 | 1699 | 125 |
+| MG17X4.JT | MG 17 7.92mm x4 | 1936 | 1200 | 755 | 12.8 | 63 | 16 | 20 | 4 | 1 | 1699 | 250 |
+| MG15X1.JT | MG 15 7.92mm flexible | 1936 | 1000 | 755 | 12.8 | 52 | 13 | 4 | 1 | 1 | 1699 | 52 |
+| BR303X2.JT | Browning .303 Mk II x2 | 1937 | 1150 | 745 | 11.3 | 53 | 13 | 10 | 2 | 1 | 1676 | 106 |
+| BR303X4.JT | Browning .303 Mk II x4 | 1937 | 1150 | 745 | 11.3 | 53 | 13 | 20 | 4 | 1 | 1676 | 212 |
+| M1919X1.JT | Browning .30 AN/M2 | 1939 | 1200 | 850 | 9.7 | 47 | 12 | 5 | 1 | 1 | 1913 | 47 |
+| M1919X2.JT | Browning .30 AN/M2 x2 | 1939 | 1200 | 850 | 9.7 | 47 | 12 | 10 | 2 | 1 | 1913 | 95 |
+| T97X2.JT | Type 97 7.7mm x2 | 1937 | 900 | 745 | 11.3 | 41 | 10 | 8 | 2 | 1 | 1676 | 83 |
+| T92X1.JT | Type 92 7.7mm flexible | 1932 | 600 | 745 | 11.3 | 28 | 7 | 3 | 1 | 1 | 1676 | 28 |
+| SHKASX2.JT | ShKAS 7.62mm x2 | 1934 | 1800 | 825 | 9.6 | 70 | 18 | 16 | 2 | 1 | 1856 | 141 |
+| M2_50X1.JT | Browning .50 AN/M2 | 1933 | 800 | 870 | 46 | 150 | 38 | 3 | 1 | 1 | 1958 | 150 |
+| M2_50X2.JT | Browning .50 AN/M2 x2 | 1933 | 800 | 870 | 46 | 150 | 38 | 6 | 2 | 1 | 1958 | 300 |
+| M2_50X4.JT | Browning .50 AN/M2 x4 | 1933 | 800 | 870 | 46 | 150 | 38 | 12 | 4 | 1 | 1958 | 600 |
+| M2_50X6.JT | Browning .50 AN/M2 x6 | 1933 | 800 | 870 | 46 | 150 | 38 | 18 | 6 | 1 | 1958 | 900 |
+| M2_50X8.JT | Browning .50 AN/M2 x8 | 1933 | 800 | 870 | 46 | 150 | 38 | 24 | 8 | 1 | 1958 | 1200 |
+| MG131X2.JT | MG 131 13mm x2 | 1940 | 900 | 750 | 34 | 125 | 31 | 8 | 2 | 1 | 1688 | 249 |
+| UBSX1.JT | Berezin UBS 12.7mm | 1941 | 1000 | 860 | 48 | 196 | 49 | 4 | 1 | 1 | 1935 | 196 |
+| MG151X1.JT | MG 151/20 20mm | 1941 | 750 | 785 | 105 | 321 | 80 | 3 | 1 | 1 | 1766 | 321 |
+| MG151X2.JT | MG 151/20 20mm x2 | 1941 | 750 | 785 | 105 | 321 | 80 | 6 | 2 | 1 | 1766 | 642 |
+| MG151X4.JT | MG 151/20 20mm x4 | 1941 | 750 | 785 | 105 | 321 | 80 | 12 | 4 | 1 | 1766 | 1284 |
+| MGFFX2.JT | MG FF/M 20mm x2 | 1940 | 540 | 700 | 92 | 202 | 51 | 4 | 2 | 1 | 1575 | 405 |
+| HISPX1.JT | Hispano 20mm | 1940 | 600 | 880 | 130 | 318 | 79 | 3 | 1 | 1 | 1980 | 318 |
+| HISPX2.JT | Hispano 20mm x2 | 1940 | 600 | 880 | 130 | 318 | 79 | 6 | 2 | 1 | 1980 | 636 |
+| HISPX4.JT | Hispano 20mm x4 | 1940 | 600 | 880 | 130 | 318 | 79 | 12 | 4 | 1 | 1980 | 1272 |
+| T99X1.JT | Type 99-1 20mm | 1939 | 520 | 600 | 128 | 271 | 68 | 2 | 1 | 1 | 1350 | 271 |
+| T99X2.JT | Type 99-1 20mm x2 | 1939 | 520 | 600 | 128 | 271 | 68 | 4 | 2 | 1 | 1350 | 543 |
+| MK108X2.JT | MK 108 30mm x2 | 1943 | 650 | 540 | 330 | 874 | 219 | 6 | 2 | 1 | 1215 | 1749 |
+| MK108X4.JT | MK 108 30mm x4 | 1943 | 650 | 540 | 330 | 874 | 219 | 12 | 4 | 1 | 1215 | 3497 |
+| M4_37X1.JT | M4 37mm cannon | 1941 | 150 | 610 | 608 | 372 | 186 | 1 | 1 | 2 | 1373 | 372 |
+
+
+注意：比起舊替身，機砲每發傷害變大很多（舊 `20MM_4` 34 → MG 151/20 80、MK 108 219），步槍口徑機槍變小（舊 `T30_1` 30 → MG 17 16）。這是照真實彈重比例；遊戲裡太強或太弱就改 `K` 或該槍的 g 值。
+
+二戰機其他外掛（還沒有二戰專用 JT）：炸彈 `MK82`/`MK84`（美英）、`FAB250`/`FAB500`/`FAB1000`、`RBK500`（= FAB-100 x6）；火箭 `LAU10`（HVAR/RP-3 替身）、`B8`/`B13`（RS-82、R4M 替身）；
+魚雷 `MK46.JT`（Mk-46 現代魚雷，STARS 外形看不到）。二戰 Mk 13（飛機投放）/ Mk 14（潛艦）由 `tools/shgen/torpedo/torp_jt.cjs` 產生（PR #608，`FA_submarine_torpedo.MD`），測試 OK 進 `JT/` 後改用 `MK13.JT`。
 
 ### 常被誤認的檔案（❌ 名稱完全不符，挑重點）
 | 以為是 | 其實是 | 那個武器真正在哪個檔 |
@@ -127,7 +157,7 @@ JT speed 欄：飛機機砲大約 = 真實初速 ft/s × 0.68（約等於「真�
 | `MK46.JT` | 外形用 STARS（看不到） |
 飛彈速度欄位的單位還沒確定，這次不判定。
 
-### 2.3 建議
+### 2.3 建議（✓ 2026-12-11 已做，見第 1 節二戰槍砲 JT）
 二戰機要做真的武器，**另做一組二戰機槍砲 JT**（MG 17 7.92、M1919/.303、Type 97 7.7、MG 131 13 mm、M2 .50 單/雙、MG 151/20、Type 99 20 mm、Hispano、MK 108 30 mm、M4 37 mm），
 用同一套比例：每個 JT = 1 挺槍，傷害依彈頭能量，射速依 rpm，PT 掛點依槍數決定火力。
 
@@ -212,6 +242,8 @@ JT speed 欄：飛機機砲大約 = 真實初速 ft/s × 0.68（約等於「真�
 | BK27.JT | **Mauser BK27** | Gun/rocket | 1956 | 1 | 3.2 | BULLET | 27-mm Mauser BK27 Cannon | ✅ |  |
 | BM21.JT | **BM-21 MLR** | Gun/rocket | 1964 | 1 | 12 | SAN11 | - | ✅ |  |
 | BMP2.JT | **MK-83 Slick** | Bomb | 1956 | 1014 | 3.28 | MK83 | bmp2 | ❌ | file = BMP-2 vehicle gun; is MK-83 bomb |
+| BR303X2.JT | **Browning .303 Mk II x2** | Gun/rocket | 1937 | 0 | 3.28 | BULLET | - | ✅ |  |
+| BR303X4.JT | **Browning .303 Mk II x4** | Gun/rocket | 1937 | 0 | 3.28 | BULLET | - | ✅ |  |
 | BTR80.JT | **M60D 7.62mm MG** | Gun/rocket | 1956 | 0 | 0.9 | BULLET | btr80 | ❌ | file = BTR-80 vehicle gun; is M60D 7.62 mm MG |
 | CBU87.JT | **RBK-500U-PTAB** | Air-to-ground | 1956 | 1146 | 8.1 | RBK5 | CBU-87/B Cluster | ❌ | file = CBU-87; is RBK-500U PTAB (Soviet) |
 | CBU89.JT | **CBU-97 SFW** | Air-to-ground | 1956 | 927 | 10 | MK81 | CBU-97/B Cluster | ❌ | file = CBU-89 Gator; is CBU-97 SFW (factory too) |
@@ -239,6 +271,9 @@ JT speed 欄：飛機機砲大約 = 真實初速 ft/s × 0.68（約等於「真�
 | GSH301.JT | **GSh-301** | Gun/rocket laser | 1956 | 2 | 6.5 | BULLET | GSh-301 30mmx6 | ✅ |  |
 | GSH6_23.JT | **GSh-6-23 23mm** | Gun/rocket | 1956 | 1 | 3.28 | BULLET | GSh-6-23 23mmx6 | ✅ |  |
 | GSH6_30.JT | **Kh-35 Kayak** | Anti-ship radar | 1983 | 1058 | 70 | HARPN | GSh-6-30 30mmx6 | ❌ | file = GSh-6-30 gun; is Kh-35 anti-ship missile |
+| HISPX1.JT | **Hispano 20mm** | Gun/rocket | 1940 | 1 | 3.28 | TRACER | - | ✅ |  |
+| HISPX2.JT | **Hispano 20mm x2** | Gun/rocket | 1940 | 1 | 3.28 | TRACER | - | ✅ |  |
+| HISPX4.JT | **Hispano 20mm x4** | Gun/rocket | 1940 | 1 | 3.28 | TRACER | - | ✅ |  |
 | HQ2J.JT | **HQ-2J/SA-2F Guideline** | Gun/rocket radar | 1965 | 1 | 38 | HQ2J | HQ-2J SAM | ✅ |  |
 | HQ61.JT | **Kh-31P Krypton** | Air-to-ground anti-rad | 1990 | 1323 | 81 | GOBLET | HQ-61 | ❌ | file = HQ-61 SAM; is Kh-31P anti-radiation |
 | IRIST.JT | **IRIS-T** | Air-to-air IR/TV | 2000 | 194 | 16 | MICA | - | ✅ |  |
@@ -251,13 +286,31 @@ JT speed 欄：飛機機砲大約 = 真實初速 ft/s × 0.68（約等於「真�
 | M109.JT | **155mm Howitzer** | Gun/rocket radar | 1956 | 98 | 19.6 | TRACER | - | ✅ |  |
 | M113.JT | **Kh-22 Kitchen** | Air-to-ground radar | 1962 | 13007 | 248.8 | SCDM | m113 | ❌ | file = M113 vehicle gun; is Kh-22 Kitchen |
 | M163.JT | **BLU-32 Napalm** | Air-to-ground | 1956 | 500 | 8.2 | RBK2 | M163 | ❌ | file = M163 VADS; is BLU-32 napalm |
+| M1919X1.JT | **Browning .30 AN/M2** | Gun/rocket | 1939 | 0 | 3.28 | BULLET | - | ✅ |  |
+| M1919X2.JT | **Browning .30 AN/M2 x2** | Gun/rocket | 1939 | 0 | 3.28 | BULLET | - | ✅ |  |
 | M1939.JT | **L-60 40mm Bofers** | Gun/rocket laser | 1956 | 1 | 3.9 | BULLET | M1939 37mm AAA | ❌ | file = M1939 37 mm; is L-60 40 mm Bofors (37 mm = A_M1939.JT) |
 | M2.JT | **BLU-107 Durandal x3** | Air-to-ground | 1956 | 1323 | 10 | DURAN | m2 | ❌ | file = M2 (.50 / Bradley); is BLU-107 Durandal x3 |
+| M2_50X1.JT | **Browning .50 AN/M2** | Gun/rocket | 1933 | 0 | 3.28 | BULLET | - | ✅ |  |
+| M2_50X2.JT | **Browning .50 AN/M2 x2** | Gun/rocket | 1933 | 0 | 3.28 | BULLET | - | ✅ |  |
+| M2_50X4.JT | **Browning .50 AN/M2 x4** | Gun/rocket | 1933 | 0 | 3.28 | BULLET | - | ✅ |  |
+| M2_50X6.JT | **Browning .50 AN/M2 x6** | Gun/rocket | 1933 | 0 | 3.28 | BULLET | - | ✅ |  |
+| M2_50X8.JT | **Browning .50 AN/M2 x8** | Gun/rocket | 1933 | 0 | 3.28 | BULLET | - | ✅ |  |
+| M4_37X1.JT | **M4 37mm cannon** | Gun/rocket | 1941 | 1 | 3.28 | TRACER | - | ✅ |  |
 | M61.JT | **M61A1 Vulcan** | Gun/rocket | 1956 | 1 | 3.2 | TRACER | M61 Vulcan Cannon | ✅ |  |
+| MG131X2.JT | **MG 131 13mm x2** | Gun/rocket | 1940 | 0 | 3.28 | BULLET | - | ✅ |  |
+| MG151X1.JT | **MG 151/20 20mm** | Gun/rocket | 1941 | 1 | 3.28 | TRACER | - | ✅ |  |
+| MG151X2.JT | **MG 151/20 20mm x2** | Gun/rocket | 1941 | 1 | 3.28 | TRACER | - | ✅ |  |
+| MG151X4.JT | **MG 151/20 20mm x4** | Gun/rocket | 1941 | 1 | 3.28 | TRACER | - | ✅ |  |
+| MG15X1.JT | **MG 15 7.92mm flexible** | Gun/rocket | 1936 | 0 | 3.28 | BULLET | - | ✅ |  |
+| MG17X2.JT | **MG 17 7.92mm x2** | Gun/rocket | 1936 | 0 | 3.28 | BULLET | - | ✅ |  |
+| MG17X4.JT | **MG 17 7.92mm x4** | Gun/rocket | 1936 | 0 | 3.28 | BULLET | - | ✅ |  |
+| MGFFX2.JT | **MG FF/M 20mm x2** | Gun/rocket | 1940 | 1 | 3.28 | TRACER | - | ✅ |  |
 | MICA.JT | **Mica EM** | Air-to-air radar | 2003 | 242 | 32 | MICA | Mica | ✅ |  |
 | MIM14B.JT | **MIM-14B Nike Hercules** | Air-to-ground radar | 1956 | 1 | 76.8 | HQ2J | - | ✅ |  |
 | MIM23.JT | **AIM-23C Sedjil** | Gun/rocket radar | 1958 | 1400 | 48 | PHENX | MIM-23 HAWK | ≈ | HAWK -> AIM-23C Sedjil (air-launched HAWK) |
 | MIS.JT | **9K38 Grouse x2** | Air-to-air IR/TV | 1983 | 78 | 4 | MIS | Mistral | ❌ | file = Mistral; is 9K38 Igla x2 |
+| MK108X2.JT | **MK 108 30mm x2** | Gun/rocket | 1943 | 1 | 3.28 | TRACER | - | ✅ |  |
+| MK108X4.JT | **MK 108 30mm x4** | Gun/rocket | 1943 | 1 | 3.28 | TRACER | - | ✅ |  |
 | MK12.JT | **AIM-120D AMRAAM** | Air-to-air radar | 2008 | 346 | 78 | AMRAM | Mk 12 20mmx2 | ❌ | file = Mk 12 20 mm gun; is AIM-120D AAM |
 | MK20.JT | **Mk 20 Rockeye II** | Air-to-ground | 1968 | 490 | 8.2 | MK20 | same | ✅ |  |
 | MK46.JT | **Mk-46 Torpedo** | Air-to-ground IR/TV | 1956 | 518 | 6.8 | STARS | - | ≈ | Mk-46 torpedo is right, but modern (1960s+) and STARS shape |
@@ -303,6 +356,7 @@ JT speed 欄：飛機機砲大約 = 真實初速 ft/s × 0.68（約等於「真�
 | SAN8.JT | **AGM-78B Standard** | Air-to-ground anti-rad | 1968 | 1356 | 48.8 | GAIN | SA-N-8 Gremlin | ❌ | file = SA-N-8 Gremlin; is AGM-78B Standard ARM |
 | SAN9.JT | **YJ-82K Saccade** | Anti-ship radar | 1983 | 1345 | 64.8 | SLAM | SA-N-9 Klinok | ❌ | file = SA-N-9 Klinok; is YJ-82K |
 | SEA_SPAR.JT | **SA-15 Gauntlet** | Air-to-ground radar | 1988 | 1 | 14 | GAUNT | AIM-7 Sea Sparrow | ❌ | file = Sea Sparrow; is SA-15 Gauntlet (Sea Sparrow = ROLAND.JT) |
+| SHKASX2.JT | **ShKAS 7.62mm x2** | Gun/rocket | 1934 | 0 | 3.28 | BULLET | - | ✅ |  |
 | SMLARMS.JT | **AGM-71A TOW x4** | Air-to-ground | 1970 | 430 | 1.7 | SWATR | Small Arms fire | ❌ | file = small-arms fire; is AGM-71A TOW x4 |
 | SSN9.JT | **AGM-86C CALCM** | Air-to-ground radar | 1958 | 3250 | 600 | KIKBK | SS-N-9 | ❌ | file = SS-N-9; is AGM-86C CALCM |
 | SUU130.JT | **SUU-130 Smoke** | Bomb | 1956 | 255 | 3.2 | SMOKE | - | ✅ |  |
@@ -313,6 +367,11 @@ JT speed 欄：飛機機砲大約 = 真實初速 ft/s × 0.68（約等於「真�
 | T23_1.JT | **SA-20A Triumf S-300PMU-2 48N6D** | Air-to-ground radar | 1956 | 1 | 114 | KIKBK | 23mmx1 turret | ❌ | file = 23 mm turret; is SA-20A S-300PMU-2 SAM |
 | T30_1.JT | **GAU-2B/A Minigun** | Gun/rocket | 1956 | 0 | 3.28 | TRACER | 30mmx1 turret | ❌ | file = 30 mm turret; is GAU-2B/A 7.62 mm Minigun (use as .30 cal MG) |
 | T72.JT | **Kh-61 Yakhont** | Air-to-ground radar | 1978 | 5513 | 180 | KIKBK | t72 | ❌ | file = T-72 tank gun; is Kh-61 Yakhont |
+| T92X1.JT | **Type 92 7.7mm flexible** | Gun/rocket | 1932 | 0 | 3.28 | BULLET | - | ✅ |  |
+| T97X2.JT | **Type 97 7.7mm x2** | Gun/rocket | 1937 | 0 | 3.28 | BULLET | - | ✅ |  |
+| T99X1.JT | **Type 99-1 20mm** | Gun/rocket | 1939 | 1 | 3.28 | TRACER | - | ✅ |  |
+| T99X2.JT | **Type 99-1 20mm x2** | Gun/rocket | 1939 | 1 | 3.28 | TRACER | - | ✅ |  |
+| UBSX1.JT | **Berezin UBS 12.7mm** | Gun/rocket | 1941 | 0 | 3.28 | BULLET | - | ✅ |  |
 | YJ6.JT | **YJ-6 Kraken** | Air-to-ground radar | 1962 | 6589 | 74.8 | SCDM | - | ✅ |  |
 | ZSU23.JT | **AZP-23** | Gun/rocket radar | 1956 | 1 | 9.6 | TRACER | ZSU-23 Shilka | ≈ | AZP-23 23 mm (Shilka gun) |
 | ZSU57.JT | **ZSU-57** | Gun/rocket | 1956 | 1 | 9.84 | TRACER | same | ✅ |  |
@@ -320,3 +379,4 @@ JT speed 欄：飛機機砲大約 = 真實初速 ft/s × 0.68（約等於「真�
 | \~MOOSE.JT | **Kh-20M Kangaroo** | Air-to-ground | 1986 | 24250 | 204 | SU7 | Moose | ❌ | joke Moose; is Kh-20M Kangaroo |
 | \~MOTHB.JT | **Moth Balls** | Air-to-air | 1956 | 6 | 8.2 | MOTHB | same | ✅ |  |
 | \~VOMIT.JT | **Vomit** | Gun/rocket | 1956 | 1 | 3.28 | VOM | same | ✅ |  |
+

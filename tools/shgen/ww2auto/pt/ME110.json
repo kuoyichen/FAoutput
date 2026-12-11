@@ -66,7 +66,7 @@
    "x": 3,
    "up": 2,
    "fwd": 38,
-   "type": "T30_1.JT",
+   "type": "MG17X4.JT",
    "wt": 1,
    "qty": 4000,
    "loc": 2
@@ -76,7 +76,7 @@
    "x": 2,
    "up": -4,
    "fwd": 30,
-   "type": "20MM_4.JT",
+   "type": "MGFFX2.JT",
    "wt": 5,
    "qty": 360,
    "loc": 2
@@ -110,7 +110,7 @@
    "slewP": 2730,
    "limH": 10920,
    "limP": 8190,
-   "type": "T30_1.JT",
+   "type": "MG15X1.JT",
    "wt": 1,
    "qty": 750,
    "loc": 2

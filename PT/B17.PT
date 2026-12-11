@@ -706,23 +706,23 @@
 :defaultTypeName0
 	string "VIS300.SEE"
 :defaultTypeName1
-	string "T12_4.JT"
+	string "M2_50X2.JT"
 :defaultTypeName2
-	string "T12_4.JT"
+	string "M2_50X1.JT"
 :defaultTypeName3
-	string "T12_4.JT"
+	string "M2_50X1.JT"
 :defaultTypeName4
-	string "T12_4.JT"
+	string "M2_50X2.JT"
 :defaultTypeName5
-	string "T12_4.JT"
+	string "M2_50X1.JT"
 :defaultTypeName6
-	string "T12_4.JT"
+	string "M2_50X2.JT"
 :defaultTypeName7
-	string "T12_4.JT"
+	string "M2_50X1.JT"
 :defaultTypeName8
-	string "T12_4.JT"
+	string "M2_50X1.JT"
 :defaultTypeName9
-	string "T12_4.JT"
+	string "M2_50X2.JT"
 :defaultTypeName10
 	string "MK82.JT"
 :defaultTypeName11
