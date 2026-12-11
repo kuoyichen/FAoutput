@@ -250,6 +250,27 @@ def compile_state():
         return off, open(b, 'rb').read()
 
 
+def find_thunk_push(d, cs, th):
+    """在 .reloc 裡找值 = 跳板 VA 的那個 CODE dword（wake F0 的 push imm32），回傳 CODE 內位移。"""
+    pe, opt, secs = pe_sections(d)
+    rs = next(s for s in secs if s['name'] == '.reloc')
+    r = d[rs['ro']:rs['ro'] + rs['vs']]
+    o = 0; hits = []
+    while o + 8 <= len(r):
+        pg, sz = struct.unpack_from('<II', r, o)
+        if sz < 8: break
+        for k in range((sz - 8) // 2):
+            w = struct.unpack_from('<H', r, o + 8 + 2 * k)[0]
+            if w >> 12 != 3: continue
+            va = pg + (w & 0xfff); off = va - cs['va']
+            if 0 <= off < cs['vs'] - 3 and struct.unpack_from('<I', d, cs['ro'] + off)[0] == cs['va'] + th \
+                    and d[cs['ro'] + off - 1] == 0x68:
+                hits.append(off)
+        o += sz
+    assert hits, 'no relocated push of the thunk found'
+    return hits[0]
+
+
 def add_state(d, info):
     """wake_curve 之後：把空位換成 F0（位置無關）。"""
     pe, opt, secs = pe_sections(d)
@@ -260,6 +281,9 @@ def add_state(d, info):
     sig = bytes(c).rfind(SIG)
     th = bytes(c).find(b'\xff\x25', sig + 9)        # wake_curve 會把跳板對齊（中間補 0）
     assert c[th:th + 2] == b'\xff\x25', c[th:th + 8].hex()
+    # FA 載入後 CODE 裡的跳板位置不能直接用（BALAO_1 當機：跳到 CODE+0x3360 全是 0）。
+    # 改讀 wake F0 的 `push 跳板` imm32：它有 .reloc，載入後就是 FA 修正過的真位址。
+    thp = find_thunk_push(d, cs, th)
     cfn, cbin = compile_state()
     E = info['E']; order = ['SURF', 'AWASH', 'PERI', 'SUBM']
     # 版面：F0 00 | stub | ETBL(4×u16) | 對齊 | C | SLOTS
@@ -279,7 +303,7 @@ def add_state(d, info):
         movzx eax, word ptr [ebx + eax*2 + {rel('ETBL')}]
         add eax, ebx
         mov dword ptr [esp + 40], eax
-        lea edx, [ebx + {rel('TH')}]
+        mov edx, dword ptr [ebx + {rel('THP')}]
         mov dword ptr [esp + 36], edx
         popad
         popfd
@@ -298,7 +322,7 @@ def add_state(d, info):
         L['SLOTS'] = p; p += NSLOT * 16
         L['END'] = p
         here = at + 2 + 3 + 1 + 1 + 5
-        rel = lambda k: L[k] - here if k != 'TH' else th - here
+        rel = lambda k: L[k] - here if k != 'THP' else thp - here
         src = stub(rel).replace(' + here_va', f' + {VA(here)}').replace(f"call {rel('CFN')} + {VA(here)}", f"call {VA(L['CFN'])}")
         code = asm(src, VA(at + 2))
         if len(code) == slen: break

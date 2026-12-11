@@ -15,3 +15,10 @@ Kuoyi 決定**不改 FA.EXE**：潛航／浮航只做在外觀上，鎖定照 NT
 - `TORP.SH`（`torp_build.py`，MK82.SH 標頭＋自己的 .idata）：六角雷身畫在水面下，`_WAKE.PIC` 中間帶做細白航跡；F0 用 obj+0xE8（發射時刻，1/4 秒）與時鐘 0x552928 算航行時間，航跡長度 = 時間 × 速度（obj+0x34），上限 1200；離水 >30 呎（魚雷機剛投下）不畫航跡。
 - `torp_jt.cjs`：**MK14.JT**（潛艇）= 「砲」（PROJ0 $260C0：bit7 砲、無重力、提前量），46 節、2.4 nm、只打水面（tMaxAlt 0.01）；FA 0x4C24B0 對「砲＋掛點有旋轉範圍」會瞄準提前量點並限制在範圍內，NT 俯仰範圍 1 → 水平直跑。**MK13.JT**（魚雷機）= MK46 的投放＋8 呎巡航，轉彎 2°/s、IR 視角 ±10°（幾乎直線）。
 - 相關 FA.EXE 位址：訊號強度 0x478200（typedef+0x3F+kind×2 = NT sigs）、開火 0x4C2170、瞄準 0x4C24B0、建立投射物 0x4C0A90（obj+0xE8 = 建立時刻）。
+
+## BALAO_2 當機修正（2026-12-11）
+- BALAO_1 外部視野當機（3 個 dump 都一樣）：c0000005 寫 0xF0，EIP = 載入的 BALAO CODE + 0x3360 = 簽章後 `ff 25` 跳板的位置，但記憶體裡那裡全是 0。
+- 原因：潛航狀態 F0 用 `lea edx,[ebx+跳板]`（位置無關）算返回跳板。FA 載入 SH 後 CODE 裡的跳板位置不能用；只有經過 .reloc 的位址（wake F0 的 `push 跳板` imm32）才是真的。
+- 修正：狀態 F0 改成 `mov edx,[ebx + (wake F0 push imm32 的位置)]`（sub_build.find_thunk_push 從 .reloc 找出）。只改 3 bytes。
+- 規則：自己寫的位置無關 F0 不可用相對位址找跳板；要嘛加 .reloc 的 push imm32，要嘛讀別人已有 reloc 的 imm32。
+- sub_test.py 現在模擬 FA：清掉 CODE 內跳板、把有 reloc 的 push 指到別處；舊碼在模擬裡會跑進 0 而失敗。

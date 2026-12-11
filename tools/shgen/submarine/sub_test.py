@@ -75,6 +75,15 @@ def main():
     for nm in ('BALAO_test.SH',): os.remove(os.path.join(outdir, nm))
     winfo = dict(winfo); winfo['F0'] = winfo['F0']
     sim = SubSim(out, winfo)
+    # 像 FA 一樣：載入後 CODE 裡的跳板不可用（BALAO_1 當機原因）。把有 .reloc 的 push 跳板改指到別處，
+    # CODE 裡的跳板清成 0；F0 若自己用相對位址算跳板，就會跑進 0 而不是停在 hook。
+    pe_, opt_, secs_ = SB.pe_sections(out); cs_ = secs_[0]
+    th_ = winfo['thunk_va'] - 0x1000
+    thp_ = SB.find_thunk_push(out, cs_, th_)
+    FAKE = 0x44F000
+    sim.mu.mem_write(sim.base + 0x1000 + thp_, struct.pack('<I', FAKE))
+    sim.mu.mem_write(sim.base + 0x1000 + th_, bytes(6))
+    sim.thunk = FAKE
     names = {v: k for k, v in info['E'].items()}
     X, Z, h = 1e6 * 256, 0.0, 0x1000
     v = 15 * KT * 256
