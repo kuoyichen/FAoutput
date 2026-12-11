@@ -43,7 +43,7 @@ GEAR = dict(main=[dict(pivot=(12.0, 8.4, -2.0), axle=(11.0, 9.0, -6.8), fold='ou
             tail=dict(pivot=(33.5, -0.6), len=1.5, fixed=True))
 GZ = -8.2
 PROPS = [dict(s=1.2, x=0.0, z=0.0, R=6.5, n=3, col=159, tip=187)]       # Hamilton Standard 13 ft
-CK = dict(kx=0.95, ky=0.95, kyg=1.95, kz=0.75, s0=9.5, z0=4.0, pilots=[0.0, 6.5], ws=1.0, snap=0.9, pz=0.2)
+CK = dict(kx=0.95, ky=0.95, kyg=1.95, kz=0.75, s0=9.5, z0=4.0, pilots=[0.0, 6.5], ws=1.0, snap=0.9, pz=0.2, frames=True, back=[1])
 STORES = []                                       # torpedo / bombs in the internal bay
 
 OVL = dict(img='/mnt/project-files/ww2auto/TBF/ref/TBF_line.png',

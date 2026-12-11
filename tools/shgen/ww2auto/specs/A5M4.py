@@ -1,7 +1,7 @@
 # Mitsubishi A5M4 "Claude" (Kuoyi's A5M4_line = A5M4 3-view, A5M4_color = A5M2b profile of the 12th Kokutai, China
 # 1938: light grey overall, black cowl, red tail with white "3-154", hinomaru, two thin red fuselage lines).  Built NEW
 # with ww2auto: Kotobuki drum cowl, slim fuselage, elliptical low wing, fixed spatted main gear (EXTRA) + fixed tail
-# skid wheel, 2-blade prop; F51 glass gives the enclosed canopy the colour profile shows (rule: canopy + pilot).
+# skid wheel, 2-blade prop; open cockpit with the F51 windscreen only (Kuoyi 2026-12-11: A5M4 has no hood).
 # Measured on A5M4_line.png (250 x 328, small): side nose LEFT, hub (8, 43) 6.37 px/ft (length 24.8 ft); top view nose
 # LEFT, hub (8, 206) 6.37 px/ft (span 36.1 ft).
 # Real: length 7.565 m (24.8 ft), span 11.0 m (36.1 ft), height 3.2 m.
@@ -41,7 +41,7 @@ WHEELS_FT = {'M': (0.90, 0.28), 'T': (0.30, 0.10)}
 GEAR = dict(tail=dict(pivot=(23.3, -0.5), len=0.7, fixed=True))   # main gear fixed: spats in EXTRA
 GZ = -5.5
 PROPS = [dict(s=0.6, x=0.0, z=0.0, R=4.7, n=2, col=151)]            # 2-blade fixed pitch, 2.9 m
-CK = dict(kx=0.75, ky=0.62, kyg=0.62, kz=0.52, s0=5.5, z0=1.7, pilots=[0.0], ws=0.8, snap=0.9, pz=0.0)
+CK = dict(kx=0.75, ky=0.62, kyg=0.62, kz=0.52, s0=5.5, z0=1.7, pilots=[0.0], ws=0.8, snap=0.9, pz=0.0, open=True)   # A5M4 = open cockpit + windscreen
 STORES = [('C', 3, 1, ST_TANK, (0, -6, 0))]
 
 OVL = dict(img='/mnt/project-files/ww2auto/A5M4/ref/A5M4_line.png',
@@ -70,6 +70,8 @@ def _red_tail(s, z): return s > 21.0 - 0.3 * z
 
 
 def _side(s, z, left):
+    if z < SPAT_Z - 0.45 and 3.0 < s < 6.0: return BLK              # tyre bottom under the fixed spat
+    if z < -2.6: return seam_col(GREY, None)                          # spat / leg (not the cowl)
     if s < 3.0: return BLK if s > 0.7 else 151
     if _red_tail(s, z):
         t = text_at('3', (s - 22.8) if left else (22.8 - s), z - 3.7, 0.7, edge=0)
@@ -85,6 +87,8 @@ def _side(s, z, left):
 
 
 def _top(s, ax, bottom):
+    if bottom and abs(ax - SPAT_X) < 0.3 and 3.2 < s < 5.6: return BLK   # tyre seen from below
+    if s < 3.0 and ax > 2.4: return GREY                                    # spat nose, not the cowl
     if s < 3.0: return BLK if s > 0.7 else 151
     if ax < fus_w(s) + 0.15:
         return RED if s > 21.0 else seam_col(GREY, 'F' if any(on(s, p, 0.05) for p in FRAMES) else None)

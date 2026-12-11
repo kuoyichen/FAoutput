@@ -51,7 +51,7 @@ GEAR = dict(main=[dict(pivot=(12.0, NAC_X, -1.6), axle=(11.0, NAC_X, -5.47), fol
             tail=dict(pivot=(36.8, -0.2), len=1.1))
 GZ = -7.0
 PROPS = [dict(s=4.1, x=NAC_X, z=NAC_Z, R=4.92, n=3, col=110), dict(s=4.1, x=-NAC_X, z=NAC_Z, R=4.92, n=3, col=110)]
-CK = dict(kx=0.73, ky=0.85, kyg=1.73, kz=0.89, s0=4.9, z0=1.9, pilots=[0.0, 7.0], ws=0.95, snap=0.9, pz=0.1)
+CK = dict(kx=0.73, ky=0.85, kyg=1.73, kz=0.89, s0=4.9, z0=1.9, pilots=[0.0, 7.0], ws=0.95, snap=0.9, pz=0.1, frames=True, back=[1])
 STORES = [('C', 3, 1, ST_BOMB, (0, -8, 0)), ('R', 4, 2, ST_TANK, (40, -3, 0)), ('L', 4, 1, ST_TANK, (-40, -3, 0))]
 
 OVL = dict(img='/mnt/project-files/ww2auto/ME110/ref/ME110_line.jpg',

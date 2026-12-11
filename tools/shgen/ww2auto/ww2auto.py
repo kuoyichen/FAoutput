@@ -458,6 +458,8 @@ def cockpit_faces(M):
     for f in F:
         if f['o'] in PILOT_DROP or f['o'] in PILOT_KEEP: continue
         glass = f['col'] == 0
+        # open cockpit (M.33 / R3C method, Kuoyi 2026-12-11 A5M4): no hood, only the windscreen (F51 glass fwd >= 8)
+        if glass and CK.get('open') and min(p[1] for p in f['pts']) < 8: continue
         ids = []
         for p in f['pts']:
             if glass and p[2] >= 6: p = (p[0] * rail, p[1], p[2])
@@ -488,12 +490,16 @@ def cockpit_faces(M):
         ids, uv = [ids[k] for k in keep], [uv[k] for k in keep]
         if len(set(ids)) < 3: continue
         recs.append(dict(ids=ids, uv=uv, fl=f['fl'], col=f['col'], glass=glass, pilot=False))
-    for ds in CK['pilots']:                     # one pilot per crew seat (ft aft of the first seat, or (aft, x) side by side)
+    back = set(CK.get('back', ()))             # crew indices facing aft (rear gunners, Kuoyi 2026-12-11)
+    yc = ck_map((0, 2, 0), CK['ky'])[1]         # F51 pilot sprite centre (fwd 2)
+    for ci, ds in enumerate(CK['pilots']):      # one pilot per crew seat (ft aft of the first seat, or (aft, x) side by side)
         ds, dx = ds if isinstance(ds, (tuple, list)) else (ds, 0.0)
         for f in pil:
             ids = []
             for p in f['pts']:
-                q = ck_map(p, CK['ky']); q = (dx * U, q[1] - ds * U, q[2] + CK.get('pz', 0.0) * U)
+                q = ck_map(p, CK['ky'])
+                if ci in back: q = (q[0], 2 * yc - q[1], q[2])
+                q = (dx * U, q[1] - ds * U, q[2] + CK.get('pz', 0.0) * U)
                 q = tuple(int(round(c)) for c in q)
                 k = ('p', ds, dx) + q
                 if k not in key: key[k] = M.add(q)
@@ -501,7 +507,45 @@ def cockpit_faces(M):
             uv = [ck_uv(u, v) for u, v in f['uv']]
             if len(set(ids)) < 3: continue
             recs.append(dict(ids=ids, uv=uv, fl=f['fl'], col=f['col'], glass=False, pilot=True))
+    recs += canopy_frames(M, recs)
     return recs
+
+
+def canopy_frames(M, recs):
+    """WWII canopies are framed (Kuoyi 2026-12-11): one opaque hoop over the glass between each pair of tandem crew
+    seats (CK frames = True for every multi-crew tandem cockpit, or a list of extra hoop positions in ft aft of seat 0).
+    The hoop = glass cross-section sliced at that station, 1 unit wide, two-sided, drawn after the glass."""
+    fr = CK.get('frames')
+    if not fr: return []
+    seats = sorted({(d[0] if isinstance(d, (tuple, list)) else d) for d in CK['pilots']})
+    pos = [(a + b) / 2 for a, b in zip(seats, seats[1:])] + (list(fr) if isinstance(fr, (list, tuple)) else [])
+    y0 = ck_map((0, 2, 0), CK['ky'])[1]
+    V = M.V
+    polys = [[np.array(V[i], float) for i in r['ids']] for r in recs if r['glass']]
+    out = []
+    for d in pos:
+        yh = y0 - d * U
+        pts = []
+        for P in polys:
+            for a, b in zip(P, P[1:] + P[:1]):
+                if (a[1] - yh) * (b[1] - yh) < 0 or a[1] == yh:
+                    t = 0.0 if a[1] == yh else (yh - a[1]) / (b[1] - a[1])
+                    pts.append(a + (b - a) * t)
+        if len(pts) < 3: print('canopy frame at', d, 'ft: no glass there'); continue
+        pts = np.array(pts); zb = pts[:, 2].min()
+        ang = np.arctan2(pts[:, 2] - zb + 0.01, pts[:, 0])
+        ring = []
+        for k in np.argsort(ang):
+            q = (int(round(pts[k][0] * 1.04)), int(round(pts[k][2] + (pts[k][2] - zb) * 0.04 + 0.3)))
+            if not ring or q != ring[-1]: ring.append(q)
+        yi = int(round(yh)); hw = CK.get('fw', 2)              # hoop width in units (2 = 20 cm, readable in game)
+        for (x0, z0), (x1, z1) in zip(ring, ring[1:]):
+            a, b = M.add((x0, yi, z0)), M.add((x1, yi, z1))
+            c, e = M.add((x1, yi + hw, z1)), M.add((x0, yi + hw, z0))
+            for ids in ([a, b, c, e], [e, c, b, a]):
+                out.append(dict(ids=ids, col=CK.get('fcol', 158), frame=True, glass=False, pilot=False))
+        print('canopy frame at', d, 'ft: ring', len(ring), 'pts')
+    return out
 
 
 def ck_uv(u, v):
@@ -514,6 +558,9 @@ def cockpit_bytes(recs, V):
     cen = np.mean([V[i] for r in recs for i in r['ids']], 0)
     def enc(r):
         Pp = np.array([V[i] for i in r['ids']], float)
+        if r.get('frame'):
+            n = np.cross(Pp[1] - Pp[0], Pp[2] - Pp[0]); n = n / max(np.linalg.norm(n), 1e-9)
+            return core.fbytes(r['ids'], V, r['col'], n, True), None
         f = bsp.Face(r['ids'], Pp, 0); n = f.n
         fl = (r['fl'] | 0x400) & ~0x300
         c = Pp.mean(0); pt = [int(round(c[0])), int(round(c[2])), int(round(c[1]))]
@@ -523,10 +570,11 @@ def cockpit_bytes(recs, V):
         b += b''.join(struct.pack('<HH', u, v) for u, v in r['uv'])
         out = np.dot(n, c - cen) > 0
         return b, out
-    groups = [[], [], [], []]
+    groups = [[], [], [], [], []]
     for r in recs:
         b, out = enc(r)
-        if r['glass']: groups[3 if out else 0].append(b)
+        if r.get('frame'): groups[4].append(b)
+        elif r['glass']: groups[3 if out else 0].append(b)
         elif r['pilot']: groups[2].append(b)
         else: groups[1].append(b)
     return b''.join(b for g in groups for b in g)
