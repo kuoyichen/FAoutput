@@ -24,7 +24,7 @@ NROW = 6           # 航跡段數
 F_TAIL = -32       # 航跡起點（雷尾）
 LMAX = 1200        # 航跡最長（單位）
 LMIN = 60
-HW = [2, 3, 4, 5, 6, 7, 8]   # 每排半寬
+HW = [4, 6, 8, 10, 12, 14, 16]   # 每排半寬（v2 加倍：Kuoyi 嫌航跡不明顯）
 TILES = [3, 5, 7, 9, 11, 13]  # _WAKE.PIC 中間帶：濃 → 淡，13 = 尾端淡出
 BODYC = 0x8e        # 水面下的深藍灰
 WFL = 0x14C
@@ -104,11 +104,12 @@ def build(outdir, ver):
         b = b''
         for q in BF:
             P = [BV[i] for i in q]
-            q2, P2 = oriented([(p[0], p[1], p[2]) for p in P], q, cen) if False else (None, None)
-            # 用 (x, 上, 前) 判斷外側
-            Pxuf = [(p[0], p[2], p[1]) for p in P]
-            ids, _ = oriented(Pxuf, q, (0, BODY_UP, 0))
-            b += face_bytes(0x261, BODYC, ids, [(BV[i][0], BV[i][2], BV[i][1]) for i in ids])
+            # 原始 (x, 前, 上) 判斷外側（TORP_1 錯用 (x, 上, 前) → 法向量朝內，FA 剔除）
+            ids, _ = oriented(P, q, (0, 0, BODY_UP))
+            fb = face_bytes(0x261, BODYC, ids, [BV[i] for i in ids])
+            nrm = struct.unpack_from('<hhh', fb, 5); m = [sum(BV[i][k] for i in ids) / len(ids) for k in range(3)]
+            assert nrm[0] * m[0] + nrm[1] * (m[2] - BODY_UP) + nrm[2] * m[1] > 0, (ids, nrm)
+            b += fb
         return b
 
     def wake_faces():
@@ -118,14 +119,15 @@ def build(outdir, ver):
             ids = [a + 0, a + 1, c + 1, c + 0]
             u0, v0, u1, v1 = tile_rect(TILES[i])
             uv = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
-            P = [(allV[k][0], allV[k][2], allV[k][1]) for k in ids]   # x 上 前
-            # 朝上：(x,y=上,z=前) 下 ΣP×P 指向內側 = 向下 → y 分量 < 0
+            P = [allV[k] for k in ids]   # 原始 x 前 上（同 wake_curve）
             n = 0
             for k in range(4):
                 p, q = P[k], P[(k + 1) % 4]
-                n += p[2] * q[0] - p[0] * q[2]
+                n += p[0] * q[1] - p[1] * q[0]
             if n > 0: ids, uv, P = ids[::-1], uv[::-1], P[::-1]
-            b += face_bytes(WFL, 0, ids, P, uv)
+            fb = face_bytes(WFL, 0, ids, P, uv)
+            assert struct.unpack_from('<hhh', fb, 5)[1] > 0
+            b += fb
         return b
 
     def v82(V):
