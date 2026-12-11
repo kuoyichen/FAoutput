@@ -1,4 +1,5 @@
 {
+  "carrier": true,
  "_src": "Aichi D3A2 Model 22 (Kinsei 54, 1,300 hp): length 10.23 m, span 14.37 m, wing 34.9 m2; empty 2,570 kg, loaded 3,800 kg, max ~4,120 kg; ~900 l fuel; ~380 km/h SL, 430 km/h at 6,200 m; climb 3,000 m in ~5.8 min; ceiling 10,500 m; dive limit ~560 km/h; 2 x Type 97 7.7 mm (cowl) + 1 x Type 92 7.7 mm rear; 250 kg centre + 2 x 60 kg wings (Wikipedia Aichi D3A specifications)",
  "names": [
   "D3A2",
