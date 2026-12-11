@@ -1,4 +1,5 @@
 {
+  "carrier": true,
  "_src": "Vought F4U-1A Corsair (Pratt & Whitney R-2800-8W, 2,000 hp, 2,250 hp WEP): length 33 ft 4 in (10.16 m), span 40 ft 11 in (12.48 m), height 16 ft 1 in, wing 314 sq ft; empty 8,982 lb, gross 12,039 lb, max ~14,000 lb; 237 US gal internal (1,422 lb) + 175 gal drop tank; max 417 mph (362 kt) at 19,900 ft, ~359 mph SL; climb 2,890 ft/min; ceiling 36,900 ft; stall ~89 kt; dive limit ~450 mph IAS; 6 x .50 M2 (2,350 rds); 2 x 1,000 lb bombs + centreline tank (F4U-1D: 8 x 5 in HVAR) (Wikipedia Vought F4U Corsair specifications F4U-1A / F4U-1D, warbirdsresourcegroup.org; Kuoyi's sheet: 12.48 m, 10.26 m, 4.90 m, 29.2 m2, 4,400 / 6,654 kg)",
  "names": [
   "F4U-1A",
