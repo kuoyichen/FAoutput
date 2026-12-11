@@ -48,17 +48,24 @@ class Mesh:
 
 
 def oriented(M, ids, centre):
-    """FA：(x, 上, 前) 下 ΣP×P 指向內側。centre = 凸零件中心 (x, f, z)。"""
-    P = [M.V[i] for i in ids]
-    Q = [(p[0], p[2], p[1]) for p in P]
+    """FA：82 頂點原始順序 (x, 前, 上) 下 ΣP×P 指向內側（同 f14_nose.face_bytes / wake_curve）。
+    centre = 凸零件中心 (x, f, z)。BALAO_1/2 錯用 (x, 上, 前)：法向量反向 → FA 背面剔除，艇身透明。"""
+    Q = [M.V[i] for i in ids]
     n = [0, 0, 0]
     for k in range(len(Q)):
         a, b = Q[k], Q[(k + 1) % len(Q)]
         n[0] += a[1] * b[2] - a[2] * b[1]; n[1] += a[2] * b[0] - a[0] * b[2]; n[2] += a[0] * b[1] - a[1] * b[0]
-    cq = (centre[0], centre[2], centre[1])
     m = [sum(q[i] for q in Q) / len(Q) for i in range(3)]
-    out = sum(n[i] * (m[i] - cq[i]) for i in range(3))
+    out = sum(n[i] * (m[i] - centre[i]) for i in range(3))
     return ids[::-1] if out > 0 else ids
+
+
+def check_out(M, ids, centre, b):
+    """面的法向量（x 上 前）要朝外：n·(面中心 - 零件中心) > 0。"""
+    nrm = struct.unpack_from('<hhh', b, 5)
+    m = [sum(M.V[i][k] for i in ids) / len(ids) for k in range(3)]
+    d = (m[0] - centre[0], m[2] - centre[2], m[1] - centre[1])
+    assert sum(nrm[k] * d[k] for k in range(3)) > 0, (ids, nrm, d)
 
 
 def faces(M, polys, col, fl, centre):
@@ -67,18 +74,22 @@ def faces(M, polys, col, fl, centre):
         ids = [x for j, x in enumerate(ids) if x not in ids[:j]]
         if len(ids) < 3: continue
         ids = oriented(M, ids, centre)
-        b += face_bytes(fl, col, ids, [(M.V[i][0], M.V[i][2], M.V[i][1]) for i in ids])
+        fb = face_bytes(fl, col, ids, [M.V[i] for i in ids])
+        check_out(M, ids, centre, fb)
+        b += fb
     return b
 
 
 def up_faces(M, polys, col, fl):
-    """朝上的平面（陰影）：(x,上,前) 下 ΣP×P 的「上」分量要 < 0。"""
+    """朝上的平面（陰影）：原始 (x,前,上) 下 ΣP×P 的「上」分量要 < 0（同 wake_curve.oriented）。"""
     b = b''
     for ids in polys:
-        Q = [(M.V[i][0], M.V[i][2], M.V[i][1]) for i in ids]
-        n = sum(Q[k][2] * Q[(k + 1) % len(Q)][0] - Q[k][0] * Q[(k + 1) % len(Q)][2] for k in range(len(Q)))
+        Q = [M.V[i] for i in ids]
+        n = sum(Q[k][0] * Q[(k + 1) % len(Q)][1] - Q[k][1] * Q[(k + 1) % len(Q)][0] for k in range(len(Q)))
         if n > 0: ids = ids[::-1]
-        b += face_bytes(fl, col, ids, [(M.V[i][0], M.V[i][2], M.V[i][1]) for i in ids])
+        fb = face_bytes(fl, col, ids, [M.V[i] for i in ids])
+        assert struct.unpack_from('<hhh', fb, 5)[1] > 0, ids     # 法向量朝上
+        b += fb
     return b
 
 

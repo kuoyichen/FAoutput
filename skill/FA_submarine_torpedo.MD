@@ -22,3 +22,10 @@ Kuoyi 決定**不改 FA.EXE**：潛航／浮航只做在外觀上，鎖定照 NT
 - 修正：狀態 F0 改成 `mov edx,[ebx + (wake F0 push imm32 的位置)]`（sub_build.find_thunk_push 從 .reloc 找出）。只改 3 bytes。
 - 規則：自己寫的位置無關 F0 不可用相對位址找跳板；要嘛加 .reloc 的 push imm32，要嘛讀別人已有 reloc 的 imm32。
 - sub_test.py 現在模擬 FA：清掉 CODE 內跳板、把有 reloc 的 push 指到別處；舊碼在模擬裡會跑進 0 而失敗。
+
+## SUB3 修正（2026-12-11，Kuoyi 測 BALAO_2：潛艦透明只剩幾條線、要能目視鎖定魚雷、魚雷航跡不明顯）
+- 透明原因：sub_build/torp_build 把面頂點用 (x, 上, 前) 傳給 f14_nose.face_bytes / 判斷繞向，但 82 頂點與 face_bytes 都是原始 (x, 前, 上)。
+  法向量全錯（多半朝內）→ FA 背面剔除掉，只剩剛好朝向眼睛的幾片（看起來像線）。test_sh_flow / 自己的 render 都不看法向量，所以沒抓到。
+  修正：全部用原始座標；建置時 assert 每個面法向量朝外（陰影、航跡朝上）。原廠檢查：stored nrm = -(Newell 的 x, 上, 前)，Newell 用原始 (x,前,上)。
+- 魚雷 OBJ flags $6 → $37（AIM54C 同款：可碰撞、雷達可見、可鎖定）。
+- TORP 航跡半寬加倍 HW 4..16（同樣有法向量朝下的錯，從上面看被剔除）。
