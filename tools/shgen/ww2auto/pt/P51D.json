@@ -1,10 +1,96 @@
-{"_src": "P-51D-25-NA Mustang (Packard V-1650-7, 1,490 hp take-off / 1,720 hp WEP): length 32 ft 3 in, span 37 ft 0.5 in, wing 235 sq ft; empty 7,635 lb, gross 10,100 lb, max 12,100 lb; 269 US gal internal (1,614 lb); max ~368 mph SL, 400 mph 10k, 437 mph at 25,000 ft (Wikipedia / NAA tests via warbirdsresourcegroup.org/URG/p51mustang_specifications.html); climb 3,200 ft/min; ceiling 41,900 ft; stall ~100 mph; dive limit 505 mph IAS; limit 8 G; 6 x .50 M2/AN-M3 (1,880 rds); 2 x 75/108 gal drop tanks or 2 x 1,000 lb bombs",
- "names": ["P-51D", "P-51D Mustang"], "file": "P51D.PT", "shape": "p51d.SH", "year": 1944,
- "eye": [8, -12], "groundPitch": 13,
- "emptyWt": 8450, "fuel": 1614, "maxWt": 12100, "stdWt": 10100, "engines": 1,
- "stall": 147, "level": [[0, 540], [10000, 587], [25000, 641], [33000, 616], [40000, 550]],
- "climb": 3200, "ceiling": 41900, "dive": 740, "gLim": 8, "roll": 100, "gDrag": 50, "vne": [439, 520],
+{
+ "_src": "P-51D-25-NA Mustang (Packard V-1650-7, 1,490 hp take-off / 1,720 hp WEP): length 32 ft 3 in, span 37 ft 0.5 in, wing 235 sq ft; empty 7,635 lb, gross 10,100 lb, max 12,100 lb; 269 US gal internal (1,614 lb); max ~368 mph SL, 400 mph 10k, 437 mph at 25,000 ft (Wikipedia / NAA tests via warbirdsresourcegroup.org/URG/p51mustang_specifications.html); climb 3,200 ft/min; ceiling 41,900 ft; stall ~100 mph; dive limit 505 mph IAS; limit 8 G; 6 x .50 M2/AN-M3 (1,880 rds); 2 x 75/108 gal drop tanks or 2 x 1,000 lb bombs",
+ "names": [
+  "P-51D",
+  "P-51D Mustang"
+ ],
+ "file": "P51D.PT",
+ "shape": "p51d.SH",
+ "year": 1944,
+ "eye": [
+  8,
+  -12
+ ],
+ "groundPitch": 13,
+ "emptyWt": 8450,
+ "fuel": 1614,
+ "maxWt": 12100,
+ "stdWt": 10100,
+ "engines": 1,
+ "stall": 147,
+ "level": [
+  [
+   0,
+   540
+  ],
+  [
+   10000,
+   587
+  ],
+  [
+   25000,
+   641
+  ],
+  [
+   33000,
+   616
+  ],
+  [
+   40000,
+   550
+  ]
+ ],
+ "climb": 3200,
+ "ceiling": 41900,
+ "dive": 740,
+ "gLim": 8,
+ "roll": 100,
+ "gDrag": 50,
+ "vne": [
+  439,
+  520
+ ],
  "hardpoints": [
-  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "c", "x": 22, "up": -5, "fwd": 2, "type": "M2.JT", "wt": 2, "qty": 1880, "loc": 2},
-  {"flags": "1705", "x": 22, "up": -6, "fwd": 0, "type": "F150.GAS", "wt": 16, "qty": 2, "loc": 4}]}
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 22,
+   "up": -5,
+   "fwd": 2,
+   "type": "T12_4.JT",
+   "wt": 2,
+   "qty": 1880,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 22,
+   "up": -6,
+   "fwd": 0,
+   "type": "F150.GAS",
+   "wt": 16,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 34,
+   "up": -6,
+   "fwd": -2,
+   "type": "LAU10.JT",
+   "wt": 16,
+   "qty": 6,
+   "loc": 4
+  }
+ ],
+ "armament": "6 x .50 M2 (1,880 rds) | 2 x 75 gal tanks or 2 x 1,000 lb bombs | 6 x 5 in HVAR (LAU-10 Zuni stand-in)"
+}

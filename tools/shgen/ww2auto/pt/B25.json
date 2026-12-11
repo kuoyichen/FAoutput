@@ -1,14 +1,142 @@
-{"_src": "North American B-25J Mitchell (2 x Wright R-2600-92 Twin Cyclone, 1,700 hp): length 52 ft 11 in (16.13 m), span 67 ft 7 in (20.6 m), height 16 ft 4 in, wing 610 sq ft; empty 19,480 lb, gross 33,510 lb, max 35,000 lb; 974 US gal internal (5,844 lb); max 272 mph (236 kt) at 13,000 ft, ~240 mph SL, cruise 230 mph; climb ~790-1,100 ft/min; ceiling 24,200 ft; stall ~110 mph; 12-18 x .50 M2 (4-8 fixed forward in the nose / package guns, 2 dorsal turret, 2 waist, 2 tail); 3,000 lb of bombs internal (Wikipedia North American B-25 Mitchell specifications B-25J, NMUSAF B-25J fact sheet)",
- "names": ["B-25J", "B-25J Mitchell"], "file": "B25.PT", "shape": "b25.SH", "year": 1944,
- "eye": [10, 45], "groundPitch": 0,
- "emptyWt": 19480, "fuel": 5844, "maxWt": 35000, "stdWt": 33510, "engines": 2,
- "stall": 161, "level": [[0, 352], [8000, 380], [13000, 399], [20000, 385], [24000, 340]],
- "climb": 1100, "ceiling": 24200, "dive": 470, "gLim": 4, "roll": 40, "gDrag": 55, "vne": [270, 300],
+{
+ "_src": "North American B-25J Mitchell (2 x Wright R-2600-92 Twin Cyclone, 1,700 hp): length 52 ft 11 in (16.13 m), span 67 ft 7 in (20.6 m), height 16 ft 4 in, wing 610 sq ft; empty 19,480 lb, gross 33,510 lb, max 35,000 lb; 974 US gal internal (5,844 lb); max 272 mph (236 kt) at 13,000 ft, ~240 mph SL, cruise 230 mph; climb ~790-1,100 ft/min; ceiling 24,200 ft; stall ~110 mph; 12-18 x .50 M2 (4-8 fixed forward in the nose / package guns, 2 dorsal turret, 2 waist, 2 tail); 3,000 lb of bombs internal (Wikipedia North American B-25 Mitchell specifications B-25J, NMUSAF B-25J fact sheet)",
+ "names": [
+  "B-25J",
+  "B-25J Mitchell"
+ ],
+ "file": "B25.PT",
+ "shape": "b25.SH",
+ "year": 1944,
+ "eye": [
+  10,
+  45
+ ],
+ "groundPitch": 0,
+ "emptyWt": 19480,
+ "fuel": 5844,
+ "maxWt": 35000,
+ "stdWt": 33510,
+ "engines": 2,
+ "stall": 161,
+ "level": [
+  [
+   0,
+   352
+  ],
+  [
+   8000,
+   380
+  ],
+  [
+   13000,
+   399
+  ],
+  [
+   20000,
+   385
+  ],
+  [
+   24000,
+   340
+  ]
+ ],
+ "climb": 1100,
+ "ceiling": 24200,
+ "dive": 470,
+ "gLim": 4,
+ "roll": 40,
+ "gDrag": 55,
+ "vne": [
+  270,
+  300
+ ],
  "hardpoints": [
-  {"flags": "1008", "x": 0, "up": 0, "fwd": 0, "type": "VIS300.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "c", "x": 0, "up": 0, "fwd": 64, "type": "M2.JT", "wt": 2, "qty": 2400, "loc": 2},
-  {"flags": "80a", "x": 0, "up": 17, "fwd": 17, "slewH": 0, "slewP": 5460, "limH": 30000, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 800, "loc": 2},
-  {"flags": "80a", "x": -6, "up": 6, "fwd": -43, "slewH": -16384, "slewP": 0, "limH": 10920, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 400, "loc": 2},
-  {"flags": "80a", "x": 6, "up": 6, "fwd": -43, "slewH": 16384, "slewP": 0, "limH": 10920, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 400, "loc": 2},
-  {"flags": "80a", "x": 0, "up": 5, "fwd": -91, "slewH": 32767, "slewP": 0, "limH": 8190, "limP": 8190, "type": "T12_4.JT", "wt": 1, "qty": 800, "loc": 2},
-  {"flags": "1701", "x": 0, "up": -6, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 6, "loc": 0}]}
+  {
+   "flags": "1008",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS300.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 0,
+   "fwd": 64,
+   "type": "T12_4.JT",
+   "wt": 2,
+   "qty": 2400,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 17,
+   "fwd": 17,
+   "slewH": 0,
+   "slewP": 5460,
+   "limH": 30000,
+   "limP": 8190,
+   "type": "T12_4.JT",
+   "wt": 1,
+   "qty": 800,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": -6,
+   "up": 6,
+   "fwd": -43,
+   "slewH": -16384,
+   "slewP": 0,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "T12_4.JT",
+   "wt": 1,
+   "qty": 400,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 6,
+   "up": 6,
+   "fwd": -43,
+   "slewH": 16384,
+   "slewP": 0,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "T12_4.JT",
+   "wt": 1,
+   "qty": 400,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 5,
+   "fwd": -91,
+   "slewH": 32767,
+   "slewP": 0,
+   "limH": 8190,
+   "limP": 8190,
+   "type": "T12_4.JT",
+   "wt": 1,
+   "qty": 800,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -6,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 16,
+   "qty": 6,
+   "loc": 0
+  }
+ ],
+ "armament": ".50 M2: nose fixed package + dorsal, waist, tail turrets | 3,000 lb (6 x Mk-82)"
+}

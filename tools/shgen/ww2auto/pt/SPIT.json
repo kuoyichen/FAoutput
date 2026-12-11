@@ -1,11 +1,106 @@
-{"_src": "Supermarine Spitfire FR Mk XIVe (Rolls-Royce Griffon 65, 2,035 hp): length 32 ft 8 in (9.96 m), span 36 ft 10 in (11.23 m), height 12 ft 8 in, wing 242 sq ft; empty 6,376 lb, loaded 8,500 lb, max 10,280 lb; 112 gal internal (~840 lb) + 90 gal drop tank; max 448 mph (389 kt) at 26,000 ft, ~366 mph SL; climb 5,040 ft/min; ceiling 44,500 ft; stall ~92 mph; 2 x 20 mm Hispano (120 rpg) + 2 x .50 Browning (250 rpg); 1 x 500 lb + 2 x 250 lb bombs (Wikipedia Supermarine Spitfire (Griffon-powered variants) Mk XIV specifications, Price 'Spitfire Mark XIV Aces')",
- "names": ["Spitfire XIVe", "Spitfire FR Mk XIVe"], "file": "SPIT.PT", "shape": "spit.SH", "year": 1944,
- "eye": [8, -12], "groundPitch": 13,
- "emptyWt": 6400, "fuel": 840, "maxWt": 10280, "stdWt": 8500, "engines": 1,
- "stall": 135, "level": [[0, 537], [10000, 590], [26000, 657], [36000, 600], [44000, 470]],
- "climb": 5040, "ceiling": 44500, "dive": 750, "gLim": 8, "roll": 90, "gDrag": 45, "vne": [430, 470],
+{
+ "_src": "Supermarine Spitfire FR Mk XIVe (Rolls-Royce Griffon 65, 2,035 hp): length 32 ft 8 in (9.96 m), span 36 ft 10 in (11.23 m), height 12 ft 8 in, wing 242 sq ft; empty 6,376 lb, loaded 8,500 lb, max 10,280 lb; 112 gal internal (~840 lb) + 90 gal drop tank; max 448 mph (389 kt) at 26,000 ft, ~366 mph SL; climb 5,040 ft/min; ceiling 44,500 ft; stall ~92 mph; 2 x 20 mm Hispano (120 rpg) + 2 x .50 Browning (250 rpg); 1 x 500 lb + 2 x 250 lb bombs (Wikipedia Supermarine Spitfire (Griffon-powered variants) Mk XIV specifications, Price 'Spitfire Mark XIV Aces')",
+ "names": [
+  "Spitfire XIVe",
+  "Spitfire FR Mk XIVe"
+ ],
+ "file": "SPIT.PT",
+ "shape": "spit.SH",
+ "year": 1944,
+ "eye": [
+  8,
+  -12
+ ],
+ "groundPitch": 13,
+ "emptyWt": 6400,
+ "fuel": 840,
+ "maxWt": 10280,
+ "stdWt": 8500,
+ "engines": 1,
+ "stall": 135,
+ "level": [
+  [
+   0,
+   537
+  ],
+  [
+   10000,
+   590
+  ],
+  [
+   26000,
+   657
+  ],
+  [
+   36000,
+   600
+  ],
+  [
+   44000,
+   470
+  ]
+ ],
+ "climb": 5040,
+ "ceiling": 44500,
+ "dive": 750,
+ "gLim": 8,
+ "roll": 90,
+ "gDrag": 45,
+ "vne": [
+  430,
+  470
+ ],
  "hardpoints": [
-  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "c", "x": 20, "up": -3, "fwd": 10, "type": "M2.JT", "wt": 2, "qty": 500, "loc": 2},
-  {"flags": "1701", "x": 0, "up": -7, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 1, "loc": 0},
-  {"flags": "1705", "x": 24, "up": -5, "fwd": 0, "type": "MK82.JT", "wt": 16, "qty": 2, "loc": 4}]}
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 20,
+   "up": -3,
+   "fwd": 10,
+   "type": "20MM_4.JT",
+   "wt": 5,
+   "qty": 240,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 22,
+   "up": -3,
+   "fwd": 8,
+   "type": "T12_4.JT",
+   "wt": 2,
+   "qty": 500,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -7,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 16,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "1705",
+   "x": 24,
+   "up": -5,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 16,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "2 x 20 mm Hispano + 2 x .50 M2 (E wing) | 500 lb centre + 2 x 250 lb"
+}

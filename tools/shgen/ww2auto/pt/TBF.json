@@ -1,11 +1,110 @@
-{"_src": "Grumman TBF-1C Avenger (Wright R-2600-8 Cyclone 14, 1,700 hp): length 40 ft 11.5 in (12.48 m), span 54 ft 2 in (16.51 m), height 15 ft 5 in, wing 490 sq ft; empty 10,545 lb, gross 15,905 lb, max 17,895 lb; 335 US gal internal (~2,010 lb); max 271 mph (235 kt) at 12,000 ft, ~250 mph SL; climb 2,060 ft/min; ceiling 22,400 ft; stall ~78 mph; 2 x .50 wing guns + 1 x .50 in the dorsal turret + 1 x .30 ventral; 1 x Mk 13 torpedo or 2,000 lb of bombs in the bay (Wikipedia Grumman TBF Avenger specifications TBF-1C, NASM TBF-1 fact sheet)",
- "names": ["TBF-1C", "TBF-1C Avenger"], "file": "TBF.PT", "shape": "tbf.SH", "year": 1943,
- "eye": [13, 12], "groundPitch": 14,
- "emptyWt": 10550, "fuel": 2010, "maxWt": 17900, "stdWt": 15900, "engines": 1,
- "stall": 115, "level": [[0, 367], [12000, 397], [20000, 380], [22400, 340]],
- "climb": 2060, "ceiling": 22400, "dive": 520, "gLim": 6, "roll": 60, "gDrag": 55, "vne": [300, 340],
+{
+ "_src": "Grumman TBF-1C Avenger (Wright R-2600-8 Cyclone 14, 1,700 hp): length 40 ft 11.5 in (12.48 m), span 54 ft 2 in (16.51 m), height 15 ft 5 in, wing 490 sq ft; empty 10,545 lb, gross 15,905 lb, max 17,895 lb; 335 US gal internal (~2,010 lb); max 271 mph (235 kt) at 12,000 ft, ~250 mph SL; climb 2,060 ft/min; ceiling 22,400 ft; stall ~78 mph; 2 x .50 wing guns + 1 x .50 in the dorsal turret + 1 x .30 ventral; 1 x Mk 13 torpedo or 2,000 lb of bombs in the bay (Wikipedia Grumman TBF Avenger specifications TBF-1C, NASM TBF-1 fact sheet)",
+ "names": [
+  "TBF-1C",
+  "TBF-1C Avenger"
+ ],
+ "file": "TBF.PT",
+ "shape": "tbf.SH",
+ "year": 1943,
+ "eye": [
+  13,
+  12
+ ],
+ "groundPitch": 14,
+ "emptyWt": 10550,
+ "fuel": 2010,
+ "maxWt": 17900,
+ "stdWt": 15900,
+ "engines": 1,
+ "stall": 115,
+ "level": [
+  [
+   0,
+   367
+  ],
+  [
+   12000,
+   397
+  ],
+  [
+   20000,
+   380
+  ],
+  [
+   22400,
+   340
+  ]
+ ],
+ "climb": 2060,
+ "ceiling": 22400,
+ "dive": 520,
+ "gLim": 6,
+ "roll": 60,
+ "gDrag": 55,
+ "vne": [
+  300,
+  340
+ ],
  "hardpoints": [
-  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "c", "x": 30, "up": -5, "fwd": 10, "type": "M2.JT", "wt": 2, "qty": 600, "loc": 2},
-  {"flags": "80a", "x": 0, "up": 16, "fwd": -20, "slewH": 32767, "slewP": 2730, "limH": 16380, "limP": 8190, "type": "M2.JT", "wt": 1, "qty": 400, "loc": 2},
-  {"flags": "1701", "x": 0, "up": -8, "fwd": 0, "type": "FAB1000.JT", "wt": 16, "qty": 1, "loc": 0}]}
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 30,
+   "up": -5,
+   "fwd": 10,
+   "type": "T12_4.JT",
+   "wt": 2,
+   "qty": 600,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 16,
+   "fwd": -20,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 16380,
+   "limP": 8190,
+   "type": "T12_4.JT",
+   "wt": 2,
+   "qty": 400,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -8,
+   "fwd": 0,
+   "type": "MK46.JT",
+   "wt": 16,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": -6,
+   "fwd": -24,
+   "slewH": 32767,
+   "slewP": -2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "T30_1.JT",
+   "wt": 1,
+   "qty": 500,
+   "loc": 2
+  }
+ ],
+ "armament": "2 x .50 wings + .50 dorsal turret + .30 ventral | Mk 13 torpedo (Mk-46 stand-in) or 2,000 lb"
+}
