@@ -372,6 +372,32 @@ def leg_mesh(pivot, axle, sx, door=True, stub=0.0, r_up=1.0, r_lo=0.75, kind='M'
 DOOR_COL = 151
 
 
+def skid_gear(sk):
+    """skid=dict(pivot=(s, z), line=[(s, z)...] skid bottom from nose curl aft, hw=ft half width, t=ft thickness,
+    struts=[(s_body, x, z_body, s_skid)], shift=3, col).  One centre gear part pivoting at `pivot`: it swings its
+    aft end up into the belly (pitch, like fold='aft'), shift 3 = 22.5 deg of travel, then is hidden while up."""
+    M = Mesh(); ps, pz = sk['pivot']; hw = sk.get('hw', 0.35) * U; t = sk.get('t', 0.12) * U
+    col = sk.get('col', 151)
+    Q = lambda s_, z_: np.array([0.0, (ps - s_) * U, (z_ - pz) * U])
+    line = [Q(*p) for p in sk['line']]
+    for a, b in zip(line, line[1:]):                     # each straight piece = a box (convex faces)
+        d = b - a; n = np.array([0.0, -d[2], d[1]]); n /= np.linalg.norm(n)
+        if n[2] < 0: n = -n
+        prof = [(a[1], a[2]), (b[1], b[2]), (b[1] + n[1] * t, b[2] + n[2] * t), (a[1] + n[1] * t, a[2] + n[2] * t)]
+        geo.prism(M, prof, 0, -hw, hw, col)
+        for sx in (-1, 1):                               # side lips of the tray
+            geo.plate(M, [(sx * hw, a[1], a[2] + t), (sx * hw, b[1], b[2] + t), (sx * hw, b[1], b[2] + t + 0.5),
+                          (sx * hw, a[1], a[2] + t + 0.5)], (sx, 0, 0), col, 150)
+    for sb, x, zb, ss in sk['struts']:
+        zs = np.interp(ss, [p[0] for p in sk['line']], [p[1] for p in sk['line']])
+        for sx in ((1, -1) if x else (1,)):
+            geo.strut(M, tuple(Q(sb, zb) + [sx * x * U, 0, 0]), tuple(Q(ss, zs) + [sx * x * U, 0, t]), 0.6, STRUT)
+    M.F = [(f[0], f[1], False, *f[3:]) for f in M.F]
+    g = core.Gear('SK', M, P(ps, 0, pz), field=0x0A, neg=True, shift=sk.get('shift', 3))
+    g.wheels = []
+    return g
+
+
 FIXED = []                        # (mesh, pos) merged into the body (fixed gear)
 
 
@@ -418,6 +444,9 @@ def make_gears():
             g = core.Gear('T', M, P(tg['pivot'][0], 0, tg['pivot'][1]), var='GEARDOWN', anim=False)
             g.wheels = [(0, 0, -L, 'T')]; g.first_if_up = 1
             out.append(g)
+    sk = GEAR.get('skid')
+    if sk:                                       # Me 163 retractable landing skid (Kuoyi 2026-12-11): no wheels
+        out.append(skid_gear(sk))
     ng = GEAR.get('nose')
     if ng:
         M, wh = leg_mesh(ng['pivot'], ng['axle'], 1, door=False, kind='T')
@@ -1215,6 +1244,7 @@ def paint(path, png=None):
     f51 = readpic(os.path.join(REPO, 'PIC', '_F51.PIC'))
     for (a, b), d in zip(F51_ROWS, LAY['f51']): img[d:d + b - a + 1, :] = f51[a:b + 1, :256]
     frame_recolour(img, LAY['f51'][0])
+    glint_shift(img, LAY['f51'][0])
     write_pic(path, img)
     if png:
         b = open(os.path.join(REPO, 'PIC', 'PALETTE.PAL'), 'rb').read()[:768]
@@ -1242,6 +1272,23 @@ def frame_recolour(img, d16, col=None):
     for k, v in m.items(): out[blk == k] = v
     img[d16 + 57 - 16:d16 + 82 - 16, 130:212] = out
     print('canopy frame colour', col)
+
+
+def glint_shift(img, d16, dv=None):
+    """move the white canopy glints (texels 47/48/145..149) dv rows down the F51 glass block: on the hood the glass
+    v grows from the sill up over the top to the centre line, so +dv pulls the two top glints toward the centre
+    (Kuoyi 2026-12-11 ME163: the glints on the canopy corners made the hood look too wide).  CK glint=dv."""
+    dv = CK.get('glint') if dv is None else dv
+    if not dv: return
+    r0, r1 = d16 + 57 - 16, d16 + 82 - 16
+    blk = img[r0:r1, 130:212].copy()
+    m = np.isin(blk, (47, 48, 145, 146, 147, 148, 149))
+    out = blk.copy(); out[m] = 255
+    ys, xs = np.where(m)
+    for y, x in zip(ys, xs):
+        if y + dv < blk.shape[0] and out[y + dv, x] == 255: out[y + dv, x] = blk[y, x]
+    img[r0:r1, 130:212] = out
+    print('canopy glints moved', dv, 'rows')
 
 
 HUB_COL = 133
