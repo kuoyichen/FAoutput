@@ -66,7 +66,7 @@
    "x": 26,
    "up": -5,
    "fwd": 6,
-   "type": "T30_1.JT",
+   "type": "MG17X2.JT",
    "wt": 1,
    "qty": 1000,
    "loc": 2
@@ -100,12 +100,12 @@
    "slewP": 2730,
    "limH": 10920,
    "limP": 8190,
-   "type": "T30_1.JT",
+   "type": "MG15X1.JT",
    "wt": 1,
    "qty": 900,
    "loc": 2
   }
  ],
- "armament": "2 x 7.92 mm MG 17 wings (GAU-2B 7.62 stand-in) + 1 x MG 15 rear | SC 500 trapeze (FAB-500) + 4 x SC 50 (Mk-82 pair stand-in)",
+ "armament": "2 x 7.92 mm MG 17 wings + 1 x MG 15 rear | SC 500 trapeze (FAB-500) + 4 x SC 50 (Mk-82 pair stand-in)",
  "fixedGear": true
 }

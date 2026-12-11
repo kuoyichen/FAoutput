@@ -385,4 +385,4 @@ Rule (Kuoyi): every ship we build gets this wake. Tool: `tools/shgen/ship_wake/w
 
 ## 飛機掛載要先查 JT 對照表（Kuoyi STANDING RULE 2026-12-11）
 
-設計任何飛機的 PT 掛載（hardpoint `string "XXX.JT"`）前，先查 [`FA_JT_weapons.MD`](FA_JT_weapons.MD)：repo `JT/` 181 個檔裡有 61 個檔名跟內容是完全不同的武器（例 `M2.JT` = BLU-107 Durandal、`T20_1.JT` = Kh-38M、`GSH30.JT` = M61A1）。以 JT 內 `ot_names` 為準；新增/修改 JT 後重跑 `node tools/jt_weapons_table.cjs`。
+設計任何飛機的 PT 掛載（hardpoint `string "XXX.JT"`）前，先查 [`FA_JT_weapons.MD`](FA_JT_weapons.MD)：repo `JT/` 有 61 個檔名跟內容是完全不同的武器（例 `M2.JT` = BLU-107 Durandal、`T20_1.JT` = Kh-38M、`GSH30.JT` = M61A1）。以 JT 內 `ot_names` 為準；新增/修改 JT 後重跑 `node tools/jt_weapons_table.cjs`。

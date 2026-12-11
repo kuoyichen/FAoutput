@@ -98,7 +98,7 @@ Kuoyi 2026-12-10 定的標準規則：**以後每一架二戰機都照這份做*
 7. **共用的二戰機工具模組**（✓ 2026-12-10 完成）：`tools/shgen/ww2/` = `ww2_geom`（fan_plate、fan_lens、slab、tip_slab、drop_flat、triangulate_nonplanar）、`ww2_meshfix`（tjfix_tree、crackfill_tree、convex）、`ww2_planar`（平面貼圖區塊、≤ 1024 列檢查）、`ww2_seams`（蒙皮線基本圖形）。零戰、Bf 109 產生器已改用，輸出 byte-identical。下一架（P-51、Spitfire、Fw 190…）直接用。
 8. **時代標誌庫**（✓ 2026-12-10 完成）：`tools/shgen/ww2/ww2_insignia.py`：日之丸、鐵十字（早期 / 後期外框）、美軍星（1941 紅心 / 1942 / 1943 紅邊 / 1943 後藍邊）、英國圓標 A / A1 / B / C / C1 與尾翼旗、蘇聯紅星、黃色識別帶、D-Day 黑白條；給位置和尺寸就畫成真圓 / 真線。樣張 `tools/shgen/ww2/insignia.png`。零戰的日之丸、Bf 109 的鐵十字已改用。
 9. **一鍵檢查腳本**（✓ 2026-12-10 完成）：`tools/shgen/ww2/ww2_check.py`（第 3 節）。交件前跑一次，結果附在交件訊息。
-10. **掛載用那個年代的武器**：機槍 .50 cal（`T12_4.JT`）、.30 cal（`T30_1.JT` = 7.62 mm）、20 mm（`20MM_4.JT`）、MK-82 當 250/500 lb 炸彈替身、火箭莢；不要掛 AIM-9 之類的現代武器。**先查 `FA_JT_weapons.MD`**：JT 檔名常常不是內容（`M2.JT` = Durandal、`T20_1.JT` = Kh-38M）。
+10. **掛載用那個年代的武器**：槍砲一律用二戰槍砲 JT（`FA_JT_weapons.MD` 第 1 節，`tools/ww2_guns.cjs`）：一個 JT = 同型槍 N 挺（`M2_50X6.JT`、`MG17X2.JT`、`MG151X4.JT`、`T92X1.JT`…），PT qty = 真實總彈數；缺的槍型/挺數就加進產生器。炸彈 MK-82/FAB、火箭莢當替身；不要掛 AIM-9 之類的現代武器。**先查 `FA_JT_weapons.MD`**：舊 JT 檔名常常不是內容（`M2.JT` = Durandal、`T20_1.JT` = Kh-38M、`T30_1.JT` = 轉輪機槍）。
 11. **PT 先定再畫外掛**：外掛位置跟著 PT 掛點，PT 先讓 Kuoyi 改好再畫 SH，可以少一輪。
 12. **流程固定**：①選基底 + 疊圖調外形 → ②封破洞、可動零件（靜止固定畫 + 蓋板）、槳葉、起落架、座艙 → ③Kuoyi 進遊戲調點 → ④「貼圖重製」+ 蒙皮線 + 時代標誌 → ⑤PT（性能、降落感、掛點）→ ⑥外掛 → ⑦定稿：OK 資料夾檔案進 repo SH/PIC/PT。
 

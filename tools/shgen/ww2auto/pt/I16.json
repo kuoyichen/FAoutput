@@ -62,7 +62,7 @@
    "x": 0,
    "up": 4,
    "fwd": 8,
-   "type": "T30_1.JT",
+   "type": "SHKASX2.JT",
    "wt": 1,
    "qty": 1300,
    "loc": 2
@@ -72,7 +72,7 @@
    "x": 0,
    "up": 4,
    "fwd": 10,
-   "type": "T12_4.JT",
+   "type": "UBSX1.JT",
    "wt": 2,
    "qty": 300,
    "loc": 2

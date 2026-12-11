@@ -66,11 +66,11 @@
    "x": 0,
    "up": -1,
    "fwd": 8,
-   "type": "ADEN.JT",
+   "type": "MK108X2.JT",
    "wt": 5,
    "qty": 120,
    "loc": 2
   }
  ],
- "armament": "2 x 30 mm MK 108 (Aden stand-in), no stores"
+ "armament": "2 x 30 mm MK 108, no stores"
 }

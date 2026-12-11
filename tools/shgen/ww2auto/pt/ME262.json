@@ -66,7 +66,7 @@
    "x": 0,
    "up": 3,
    "fwd": 36,
-   "type": "ADEN.JT",
+   "type": "MK108X4.JT",
    "wt": 5,
    "qty": 360,
    "loc": 2
@@ -92,5 +92,5 @@
    "loc": 4
   }
  ],
- "armament": "4 x 30 mm MK 108 (Aden stand-in) | 2 x SC 250 (Mk-82) | 24 x R4M 55 mm (S-5 stand-in)"
+ "armament": "4 x 30 mm MK 108 | 2 x SC 250 (Mk-82) | 24 x R4M 55 mm (S-5 stand-in)"
 }

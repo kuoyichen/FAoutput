@@ -66,7 +66,7 @@
    "slewP": 0,
    "limH": 10920,
    "limP": 8190,
-   "type": "T12_4.JT",
+   "type": "M2_50X2.JT",
    "wt": 1,
    "qty": 1000,
    "loc": 2
@@ -80,7 +80,7 @@
    "slewP": 5460,
    "limH": 30000,
    "limP": 8190,
-   "type": "T12_4.JT",
+   "type": "M2_50X2.JT",
    "wt": 1,
    "qty": 1000,
    "loc": 2
@@ -94,7 +94,7 @@
    "slewP": -5460,
    "limH": 30000,
    "limP": 8190,
-   "type": "T12_4.JT",
+   "type": "M2_50X2.JT",
    "wt": 1,
    "qty": 1000,
    "loc": 2
@@ -108,7 +108,7 @@
    "slewP": 0,
    "limH": 10920,
    "limP": 8190,
-   "type": "T12_4.JT",
+   "type": "M2_50X1.JT",
    "wt": 1,
    "qty": 500,
    "loc": 2
@@ -122,7 +122,7 @@
    "slewP": 0,
    "limH": 10920,
    "limP": 8190,
-   "type": "T12_4.JT",
+   "type": "M2_50X1.JT",
    "wt": 1,
    "qty": 500,
    "loc": 2
@@ -136,7 +136,7 @@
    "slewP": 0,
    "limH": 8190,
    "limP": 8190,
-   "type": "T12_4.JT",
+   "type": "M2_50X2.JT",
    "wt": 1,
    "qty": 1000,
    "loc": 2

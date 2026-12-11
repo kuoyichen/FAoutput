@@ -70,7 +70,7 @@
    "slewP": 0,
    "limH": 5460,
    "limP": 5460,
-   "type": "T30_1.JT",
+   "type": "T92X1.JT",
    "wt": 1,
    "qty": 1000,
    "loc": 2
@@ -84,7 +84,7 @@
    "slewP": 5460,
    "limH": 30000,
    "limP": 8190,
-   "type": "T30_1.JT",
+   "type": "T92X1.JT",
    "wt": 1,
    "qty": 1000,
    "loc": 2
@@ -98,7 +98,7 @@
    "slewP": 0,
    "limH": 10920,
    "limP": 8190,
-   "type": "T30_1.JT",
+   "type": "T92X1.JT",
    "wt": 1,
    "qty": 1000,
    "loc": 2
@@ -112,7 +112,7 @@
    "slewP": 0,
    "limH": 10920,
    "limP": 8190,
-   "type": "T30_1.JT",
+   "type": "T92X1.JT",
    "wt": 1,
    "qty": 1000,
    "loc": 2
@@ -126,7 +126,7 @@
    "slewP": 0,
    "limH": 8190,
    "limP": 8190,
-   "type": "20MM_4.JT",
+   "type": "T99X1.JT",
    "wt": 5,
    "qty": 400,
    "loc": 2

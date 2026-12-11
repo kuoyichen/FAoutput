@@ -70,7 +70,7 @@
    "slewP": 0,
    "limH": 10920,
    "limP": 8190,
-   "type": "T30_1.JT",
+   "type": "BR303X2.JT",
    "wt": 1,
    "qty": 2000,
    "loc": 2
@@ -84,7 +84,7 @@
    "slewP": 5460,
    "limH": 30000,
    "limP": 8190,
-   "type": "T30_1.JT",
+   "type": "BR303X2.JT",
    "wt": 1,
    "qty": 2000,
    "loc": 2
@@ -98,7 +98,7 @@
    "slewP": 0,
    "limH": 10920,
    "limP": 8190,
-   "type": "T30_1.JT",
+   "type": "BR303X4.JT",
    "wt": 1,
    "qty": 10000,
    "loc": 2
