@@ -44,7 +44,7 @@ GEAR = dict(main=[dict(pivot=(8.6, 7.7, -2.3), axle=(7.9, 7.7, -6.8), fold='in',
             tail=dict(pivot=(29.7, -0.6), len=1.3))
 GZ = -8.25
 PROPS = [dict(s=0.9, x=0.0, z=0.0, R=6.5, n=4, col=159, tip=187)]       # Curtiss Electric 13 ft paddle blades
-CK = dict(kx=1.0, ky=0.97, kyg=0.97, kz=0.52, s0=11.8, z0=2.9, pilots=[0.0], ws=1.0, snap=0.9, pz=0.0)
+CK = dict(kx=1.0, ky=0.97, kyg=0.97, kz=0.52, s0=11.8, z0=2.9, pilots=[0.0], ws=1.0, snap=0.9, pz=0.0, fcol=None)   # Kuoyi: F51 blue frames suit the P-47
 STORES = [('C', 3, 1, ST_TANK, (0, -12, 0)), ('R', 4, 2, ST_BOMB, (22, -9, 0)), ('L', 4, 1, ST_BOMB, (-22, -9, 0))]
 SIGNED_TB = True
 
