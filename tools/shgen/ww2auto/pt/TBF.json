@@ -86,7 +86,7 @@
    "x": 0,
    "up": -8,
    "fwd": 0,
-   "type": "MK46.JT",
+   "type": "MK13.JT",
    "wt": 16,
    "qty": 1,
    "loc": 0
@@ -106,5 +106,5 @@
    "loc": 2
   }
  ],
- "armament": "2 x .50 wings + .50 dorsal turret + .30 ventral | Mk 13 torpedo (Mk-46 stand-in) or 2,000 lb"
+ "armament": "2 x .50 wings + .50 dorsal turret + .30 ventral | Mk 13 torpedo (MK13.JT) or 2,000 lb"
 }

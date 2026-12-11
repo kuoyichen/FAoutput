@@ -76,7 +76,7 @@
    "x": 0,
    "up": -9,
    "fwd": 0,
-   "type": "MK46.JT",
+   "type": "MK13.JT",
    "wt": 16,
    "qty": 1,
    "loc": 0
@@ -92,5 +92,5 @@
    "loc": 4
   }
  ],
- "armament": "1 x 7.7 mm Type 92 rear | Type 91 torpedo (Mk-46 stand-in) or 800 kg | 250 kg wing bombs (Mk-82)"
+ "armament": "1 x 7.7 mm Type 92 rear | Type 91 torpedo (MK13.JT stand-in) or 800 kg | 250 kg wing bombs (Mk-82)"
 }

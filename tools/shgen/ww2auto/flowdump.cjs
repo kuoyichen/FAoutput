@@ -14,5 +14,7 @@ const ST = {
 };
 const st = ST[state || "parked"], a = (+azs) * Math.PI / 180, e = (+els) * Math.PI / 180, dist = +ds || 3000;
 const ex = dist * Math.cos(e) * Math.sin(a), ef = dist * Math.cos(e) * Math.cos(a), eu = dist * Math.sin(e);
+// FD_STATIONS='[null,null,["Mk-13",1]]' loads stations (index = PT hardpoint)
+if (process.env.FD_STATIONS) st.obj = { ...st.obj, stations: JSON.parse(process.env.FD_STATIONS) };
 const R = Flow.run(u8, { ...st, eye: [ex, eu, ef] });
 fs.writeFileSync(out, JSON.stringify({ error: R.error || null, eye: [ex, ef, eu], faces: R.faces.map(f => ({ col: f.col, fl: f.fl, uv: f.uv, P: f.pts, n: f.nrm })) }));

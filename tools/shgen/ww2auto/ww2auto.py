@@ -542,8 +542,11 @@ def canopy_frames(M, recs):
         for (x0, z0), (x1, z1) in zip(ring, ring[1:]):
             a, b = M.add((x0, yi, z0)), M.add((x1, yi, z1))
             c, e = M.add((x1, yi + hw, z1)), M.add((x0, yi + hw, z0))
-            for ids in ([a, b, c, e], [e, c, b, a]):
-                out.append(dict(ids=ids, col=CK.get('fcol', 158), frame=True, glass=False, pilot=False))
+            # Kuoyi 2026-12-11: the hoop uses the F51 windscreen frame texture itself (light-blue frame texels at
+            # F51 PIC u 130..134, v 57..61), not a painted black strip
+            uv = [ck_uv(130, 57), ck_uv(134, 57), ck_uv(134, 61), ck_uv(130, 61)]
+            for ids, w in (([a, b, c, e], uv), ([e, c, b, a], uv[::-1])):
+                out.append(dict(ids=ids, uv=w, col=0, frame=True, glass=False, pilot=False))
         print('canopy frame at', d, 'ft: ring', len(ring), 'pts')
     return out
 
@@ -560,7 +563,7 @@ def cockpit_bytes(recs, V):
         Pp = np.array([V[i] for i in r['ids']], float)
         if r.get('frame'):
             n = np.cross(Pp[1] - Pp[0], Pp[2] - Pp[0]); n = n / max(np.linalg.norm(n), 1e-9)
-            return core.fbytes(r['ids'], V, r['col'], n, True), None
+            return core.tex_face(r['ids'], V, n, r['uv']), None
         f = bsp.Face(r['ids'], Pp, 0); n = f.n
         fl = (r['fl'] | 0x400) & ~0x300
         c = Pp.mean(0); pt = [int(round(c[0])), int(round(c[2])), int(round(c[1]))]
@@ -982,7 +985,8 @@ def ctl_gears():
 
 
 # =============================================================================== external stores (BF109F4_18 method)
-ST_TANK, ST_BOMB, ST_POD = 1, 2, 3
+ST_TANK, ST_BOMB, ST_POD, ST_TORP = 1, 2, 3, 4
+TORP_L, TORP_R = 5.3, 0.23            # aerial torpedo (Type 91 / Mk 13 class): length, radius in m
 BOMB_ROLL = 45
 ST_F = (-13, 11)
 
@@ -1042,6 +1046,17 @@ def store_mesh(kind):
             P_ = np.array([V[i] for i in q], float)
             n = np.cross(P_[1] - P_[0], P_[2] - P_[0]); n = n / (np.linalg.norm(n) or 1)
             M.F.append(([M.add(V[i]) for i in q], col, False, tuple(n)))
+    elif kind == ST_TORP:
+        # aerial torpedo drawn when the slot holds a JT named Mk-13 / Mk-46 (Kuoyi 2026-12-11: B5N torpedo must show)
+        L, r = TORP_L * 10, TORP_R * 10; zc = -r - 0.2; h = L / 2
+        _lathe(M, [(h + 0.6, 0), (h, r * 0.55), (h - 2.5, r), (-h + 9, r), (-h + 2.5, r * 0.45), (-h, 0)], 8, 151, zc)
+        for a in range(4):                                  # cruciform tail fins + box ring, flat two-sided plates
+            ca, sa = np.cos(np.pi / 4 + a * np.pi / 2), np.sin(np.pi / 4 + a * np.pi / 2)
+            q = [(ca * r * 0.4, -h + 1, zc + sa * r * 0.4), (ca * r * 1.7, -h + 0.5, zc + sa * r * 1.7),
+                 (ca * r * 1.7, -h + 4.5, zc + sa * r * 1.7), (ca * r * 0.6, -h + 6.5, zc + sa * r * 0.6)]
+            n = (-sa, 0.0, ca)
+            M.F.append(([M.add(v) for v in q], 159, False, n))
+            M.F.append(([M.add(v) for v in q[::-1]], 159, False, (sa, 0.0, -ca)))
     else:
         _lathe(M, [(10, 3.0), (-12, 3.0)], 8, 151, -3.0)
         M.F = [(ids, ('pod',) if n[1] > 0.9 else 159 if n[1] < -0.9 else col, sm, n) for ids, col, sm, n in M.F]
@@ -1086,8 +1101,16 @@ def store_x86(hp, rank, dflt):
         test eax, eax
         jz fin
         cmp dword ptr [eax], 0x382d4b4d
-        jne fin
+        jne jt
         mov byte ptr [edi], {ST_BOMB}
+        jmp fin
+    jt:
+        cmp dword ptr [eax], 0x312d6b4d
+        je jt1
+        cmp dword ptr [eax], 0x342d6b4d
+        jne fin
+    jt1:
+        mov byte ptr [edi], {ST_TORP}
     fin:
         popad
         popfd
@@ -1100,7 +1123,7 @@ def make_store_emit(si, hp, rank, dflt, pos):
         a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
         a.abs.append((st + body.find(ph), 'SPIN_TBL', tbl_offsets()[2] + si))
         L_end = a.new('SE'); labs = []
-        for k in (ST_TANK, ST_BOMB, ST_POD):
+        for k in (ST_TANK, ST_BOMB, ST_POD, ST_TORP):
             L = a.new('SK'); labs.append((k, L))
             a.emit(b'\x80\x3D'); a.abs32('SPIN_TBL', tbl_offsets()[2] + si); a.emit(bytes([k]))
             a.emit(b'\x75\x0B')
@@ -1115,7 +1138,7 @@ def make_store_emit(si, hp, rank, dflt, pos):
 def store_gears():
     """parts ST1 (tank) ST2 (bomb) ST3 (pod) always exist; slot i (max 3) draws through the gear i's object."""
     out = []
-    for i, k in enumerate((ST_TANK, ST_BOMB, ST_POD)):
+    for i, k in enumerate((ST_TANK, ST_BOMB, ST_POD, ST_TORP)):
         if i < len(STORES):
             nm, hp, rank, dflt, pos = STORES[i]
             g = core.Gear('ST%d' % k, store_mesh(k), (pos[0], pos[2], pos[1]), anim=False)
@@ -1191,11 +1214,34 @@ def paint(path, png=None):
             img[v0 + y, u0 + x] = col
     f51 = readpic(os.path.join(REPO, 'PIC', '_F51.PIC'))
     for (a, b), d in zip(F51_ROWS, LAY['f51']): img[d:d + b - a + 1, :] = f51[a:b + 1, :256]
+    frame_recolour(img, LAY['f51'][0])
     write_pic(path, img)
     if png:
         b = open(os.path.join(REPO, 'PIC', 'PALETTE.PAL'), 'rb').read()[:768]
         if max(b) < 64: b = bytes(min(255, x * 4) for x in b)
         im = Image.fromarray(img, 'P'); im.putpalette(list(b)); im.convert('RGB').resize((256 * 3, H * 3), 0).save(png)
+
+
+def frame_colour():
+    """canopy frame colour = the body top colour at the cockpit (Kuoyi 2026-12-11: dark schemes like the D3A want
+    green frames, the F51 blue-grey only suits some, e.g. P-47).  CK fcol: palette index, or None = keep F51 blue."""
+    if 'fcol' in CK: return CK['fcol']
+    try: c = PAINT('T', CK['s0'] + 1.0, 0.0, False)
+    except Exception: return None
+    return c if isinstance(c, int) and 0 < c < 255 else None
+
+
+def frame_recolour(img, d16, col=None):
+    """recolour the F51 canopy frame texels (78/79 dark, 129/131 light) inside the glass texture block
+    (F51 u 130..211, v 57..81; F51 row 16 sits at PIC row d16); glass (255) and glints stay."""
+    col = frame_colour() if col is None else col
+    if col is None: return
+    blk = img[d16 + 57 - 16:d16 + 82 - 16, 130:212]
+    m = {78: darker(col, 2), 79: darker(col, 1), 131: col, 129: col}
+    out = blk.copy()
+    for k, v in m.items(): out[blk == k] = v
+    img[d16 + 57 - 16:d16 + 82 - 16, 130:212] = out
+    print('canopy frame colour', col)
 
 
 HUB_COL = 133
