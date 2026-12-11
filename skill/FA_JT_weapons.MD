@@ -61,12 +61,12 @@ Before assigning ANY weapon in a PT (hardpoint `string "XXX.JT"`), look the JT u
 
 ---
 
-## 3. 數值查核：特性跟名稱一樣嗎？（Stats audit, 2026-12-11）
+## 2. 數值查核：特性跟名稱一樣嗎？（Stats audit, 2026-12-11）
 
 Kuoyi 問：名稱是 7.92 機槍，數值真的是嗎？結論：**名稱（ot_names）大致可信，數值不一定**。
 飛彈和炸彈的重量/射程大多照真實資料設定；**機槍機砲的傷害和射速沒有統一標準**，一個 JT 代表的槍數也不同。
 
-### 3.1 機槍 / 機砲（`node tools/jt_gun_audit.cjs`）
+### 2.1 機槍 / 機砲（`node tools/jt_gun_audit.cjs`）
 
 DPS* = 對空傷害 × 每發射出的物件數 × 4 ÷ delay（delay 以 ¼ 秒計，推定，還沒在 FA.EXE 驗證）。只用來互相比較強弱。
 JT speed 欄：飛機機砲大約 = 真實初速 ft/s × 0.68（約等於「真實節數 × 1.15」），各檔一致，所以相對快慢可信；地面高砲（ZSU、M1939、KS）用了另一套比例，快約 1.7 倍。
@@ -113,7 +113,7 @@ JT speed 欄：飛機機砲大約 = 真實初速 ft/s × 0.68（約等於「真�
 5. `M1939.JT` L-60 40 mm Bofors 每發射出 6 個 85 傷害的物件，DPS 2040，是所有槍砲最高（真實 120 rpm）。
 6. `GSH30.JT`、`SUU16.JT` = `M61.JT` 的複製；`C_25.JT` M230 其實是 30 mm。
 
-### 3.2 飛彈 / 炸彈
+### 2.2 飛彈 / 炸彈
 重量、射程大多正確（AIM-9L 191 lb / 9.2 nm、AIM-120C 346 lb / 50 nm、R-27R 558 lb、Kh-22 13,007 lb、Mk-84 1,970 lb、GBU-28 4,637 lb……）。不符的：
 | JT | 問題 |
 |---|---|
@@ -127,13 +127,13 @@ JT speed 欄：飛機機砲大約 = 真實初速 ft/s × 0.68（約等於「真�
 | `MK46.JT` | 外形用 STARS（看不到） |
 飛彈速度欄位的單位還沒確定，這次不判定。
 
-### 3.3 建議
+### 2.3 建議
 二戰機要做真的武器，**另做一組二戰機槍砲 JT**（MG 17 7.92、M1919/.303、Type 97 7.7、MG 131 13 mm、M2 .50 單/雙、MG 151/20、Type 99 20 mm、Hispano、MK 108 30 mm、M4 37 mm），
 用同一套比例：每個 JT = 1 挺槍，傷害依彈頭能量，射速依 rpm，PT 掛點依槍數決定火力。
 
 ---
 
-## 2. 全表 Full table（`node tools/jt_weapons_table.cjs /tmp/fa2` 產生）
+## 3. 全表 Full table（`node tools/jt_weapons_table.cjs /tmp/fa2` 產生）
 
 ✅ = 名稱相符 / matches　≈ = 同系列不同型號或多聯掛架 / variant or multi-rack　❌ = 完全不同的武器 / different weapon
 

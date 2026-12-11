@@ -1,4 +1,4 @@
-// node tools/jt_gun_audit.cjs -> gun/cannon JT stats vs real (caliber, rpm, muzzle speed) table for skill/FA_JT_weapons.MD section 3.
+// node tools/jt_gun_audit.cjs -> gun/cannon JT stats vs real (caliber, rpm, muzzle speed) table for skill/FA_JT_weapons.MD section 2.
 // DPS* = dmgPlane x objects per shot x 4 / delay (delay in 1/4 s, assumed; not verified in FA.EXE).
 const fs=require("fs"),vm=require("vm");const path=require("path");const T=__dirname+"/";const ctx={};ctx.globalThis=ctx;
 for(const f of["pt_core.js","jt_core.js"])vm.runInNewContext(fs.readFileSync(T+f,"utf8"),ctx);
