@@ -970,7 +970,7 @@
 :shape
 	string "bf109f4.SH"
 :shadowShape
-	string "f26_s.SH"
+	string "bf109_s.SH"
 :loopSound
 	string "&prop11.11K"
 :secondSound

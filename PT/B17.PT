@@ -690,7 +690,7 @@
 :shape
 	string "b17.SH"
 :shadowShape
-	string "atl_s.SH"
+	string "b17_s.SH"
 :loopSound
 	string "&prop11.11K"
 :secondSound
