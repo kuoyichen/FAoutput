@@ -12,11 +12,21 @@ python3 $H/../stable_part/stable_part.py $T/${NAME}_$N.SH $O/${NAME}_$N.SH $T/T.
 VERIFY_TOL=${VERIFY_TOL:-1.3} node $H/../stable_part/verify.cjs $T/${NAME}_$N.SH $O/${NAME}_$N.SH >> $T/static.log 2>&1
 cp $T/_$NAME.PIC $O/_${NAME}_$N.PIC
 node $H/ww2_pt.cjs $H/pt/$NAME.json $BASEPT $O/${NAME}_$N.PT > $T/pt.log
+# Kuoyi 2026-12-12: parked pitch from the built wheels (main + tail / nose wheel both on the ground)
+python3 $H/ground_pitch.py $H/specs/$NAME.py $O/${NAME}_$N.SH $O/${NAME}_$N.PT $O/${NAME}_$N.PT | tail -1
 cp $O/${NAME}_$N.SH $O/$NAME.SH; cp $O/_${NAME}_$N.PIC $O/_$NAME.PIC; cp $O/${NAME}_$N.PT $O/$NAME.PT
 python3 $H/preview.py $O/$NAME.SH $O/_$NAME.PIC $O/${NAME}_${N}_preview.png parked
 python3 $H/overlay.py $H/specs/$NAME.py $T/mesh.json $O/${NAME}_${N}_overlay.png ${OLD_MESH:-}
 cp $T/mesh.json $O/mesh.json
 (cd $R && python3 tools/shgen/ww2/ww2_check.py $O/$NAME.SH $O/_$NAME.PIC $O/$NAME.PT --orig $T/${NAME}_$N.SH) > $O/${NAME}_${N}_check.txt 2>&1 || true
+# Kuoyi 2026-12-12: every WWII plane gets its own shadow (NAME_S.SH, the PT already names it) and real wrecks
+# (NAME_A..D.SH + _NAMEW.PIC, wreck.py + emulator crash fix) in the same folder. NOWRECK=1 skips (quick tests).
+if [ -z "$NOWRECK" ]; then
+  python3 $H/shadow_sh.py $O/$NAME.SH $O/${NAME}_S.SH --png $O/${NAME}_${N}_shadow.png > $T/shadow.log 2>&1 || echo "SHADOW FAIL: $(tail -1 $T/shadow.log)"
+  rm -rf /tmp/ww2wreck/$NAME; WOUT=/tmp/ww2wreck bash $H/wreck_all.sh $NAME | tail -1
+  cp /tmp/ww2wreck/$NAME/${NAME}_[ABCD].SH /tmp/ww2wreck/$NAME/_${NAME}W.PIC $O/ 2>/dev/null || echo "WRECK FAIL"
+  for k in A B C D; do cp /tmp/ww2wreck/$NAME/p_$k.png $O/${NAME}_${N}_wreck_$k.png 2>/dev/null; done
+fi
 grep -E "static|faces compared|bad" $T/static.log | tail -3
 tail -1 $T/pt.log
 grep -E "FAIL|WARN|----" $O/${NAME}_${N}_check.txt | tail -6
