@@ -926,7 +926,7 @@
 :shape
 	string "zero21.SH"
 :shadowShape
-	string "kin_s.SH"
+	string "zero21_s.SH"
 :loopSound
 	string "&prop14.11K"
 :secondSound
