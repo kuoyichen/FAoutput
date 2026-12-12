@@ -1062,7 +1062,7 @@
 	string "F/A- 18F Super Hornet Blk II"
 	string "F18F2.PT"
 :shape
-	string "f18.SH"
+	string "f18F.SH"
 :shadowShape
 	string "f18_s.SH"
 :loopSound
