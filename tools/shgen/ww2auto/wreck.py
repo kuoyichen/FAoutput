@@ -21,6 +21,7 @@ import numpy as np
 import ww2auto as W
 core = W.core
 
+LITE = os.environ.get('WW2_WRECK_LITE') == '1'     # big multi-engine planes: one quad per blade, wider teeth
 SRC_PIC = os.path.join(W.REPO, 'PIC', '_F26_C.PIC')
 # wreck block (64 rows x 256 in the prop-frame rows): rows 0..54 = factory _F26_C rows 8..62 cols 0..226
 # (wire bundles, hanging wires, torn metal), cols 170..243 = the burnt hole disc (F26_C rows 104..177, cols 100..185)
@@ -76,6 +77,7 @@ def world_mesh():
     blade_faces = set()
     for pr in W.PROPS:
         hub = np.array(W.P(pr['s'], pr['x'], pr['z']), float)
+        if LITE: pr = dict(pr, chord=[(0.18, 0.12), (1.0, 0.09)])
         Bm = W.blades_mesh(pr)
         ids = [M.add(tuple(hub + np.array(v, float))) for v in Bm.V]
         for f in Bm.F:
@@ -211,7 +213,7 @@ def break_faces(M, segs, axis, out_dir, rng, info):
         # torn skin: jagged teeth of the aircraft's own skin (planar paint) sticking out of the cut, dark inside
         for i in range(len(P3)):
             p, q_ = P3[i], P3[(i + 1) % len(P3)]
-            el = np.linalg.norm(q_ - p); nt = max(1, int(round(el / 2.2)))
+            el = np.linalg.norm(q_ - p); nt = max(1, int(round(el / (4.0 if LITE else 2.2))))
             for j in range(nt):
                 b0 = p + (q_ - p) * (j / nt); b1 = p + (q_ - p) * ((j + 1) / nt)
                 tg = (q_ - p) / el
@@ -327,7 +329,19 @@ def piece(name, kind, outdir, seed=1):
         lo = max(wing_te + 0.8, min(ck_s + 0.5, fin_le - 0.5)); hi = fin_le - 0.5
         sc = float(np.clip(2.0 / 3.0 * L, lo, hi)) if lo <= hi else hi
         a = np.array([0, 1.0, 0]); b = (S0 - sc) * U
-        if kind == 'C':
+        # tailless (Me 163): the wing reaches past the cut -> it stays whole on C, D is fuselage + fin only
+        wle = min(w[1] for w in W.WING) - 0.6
+        def wingf(c):
+            s = S0 - c[1] / U
+            return abs(c[0]) / U > W.fus_w(s) + 0.3 and wle <= s <= wing_te + 0.6 and not (W.TP and s >= min(t for t, x in W.TP['out']) - 0.3)
+        if wing_te + 0.3 > sc:
+            if kind == 'C': segs, recs = cut(M, recs, a, b, lambda k, c: not wingf(c))
+            else:
+                M.F = [f for f in M.F if not wingf(np.mean([M.V[i] for i in f[0]], 0))]
+                recs = None; segs, _ = cut(M, None, -a, -b)
+            od = (0, -1, 0) if kind == 'C' else (0, 1, 0)
+            break_faces(M, segs, ((1, 0, 0), (0, 0, 1)), od, rng, info)
+        elif kind == 'C':
             segs, recs = cut(M, recs, a, b)
             break_faces(M, segs, ((1, 0, 0), (0, 0, 1)), (0, -1, 0), rng, info)
         else:

@@ -4,11 +4,11 @@ H=/home/user/FAoutput/tools/shgen/ww2auto; O=${WOUT:-/mnt/project-files/ww2auto/
 for N in "$@"; do
   [ -f $O/$N/p_D.png ] && { echo "$N done before"; continue; }
   T=/tmp/wr/$N; mkdir -p $T $O/$N; ok=0
-  for d in 0 2 4 6; do
-    if [ $d = 0 ]; then unset WW2_KFUS; else export WW2_KFUS=$d; fi
+  for d in 0 2 4 6 L; do
+    if [ $d = L ]; then export WW2_KFUS=6 WW2_WRECK_LITE=1; elif [ $d = 0 ]; then unset WW2_KFUS; else export WW2_KFUS=$d; fi
     python3 $H/wreck.py $H/specs/$N.py $T > $T/build.log 2>&1 && { ok=1; break; }
   done
-  unset WW2_KFUS
+  unset WW2_KFUS WW2_WRECK_LITE
   [ $ok = 1 ] || { echo "$N WRECK FAIL $(tail -1 $T/build.log)"; continue; }
   cp $T/_${N}W.PIC $O/$N/
   for k in A B C D; do
