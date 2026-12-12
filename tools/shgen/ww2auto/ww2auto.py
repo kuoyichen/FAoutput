@@ -40,6 +40,9 @@ AIL_F = 0.75                   # hinge at this chord fraction
 FINS = []                      # dict(x=, out=[(s, z)], hinge=s, top=z cap height for the rudder) zero-thickness plates
 TP = None                      # dict(out=[(s, |x|)], z=, hinge=, x0=, lens=True, xr=root |x|)
 GEAR = {}                      # see make_gears()
+GEAR_SHORT = 0.12               # Kuoyi 2026-12-12: gear shorter than the drawing (see shorten_gear)
+RUDDER_INSET = 0.0             # rudder top flush with the fin (was 1 unit)
+HOOK_COL = 161                 # red tail hook (F35C style, Kuoyi 2026-12-12)
 WHEELS_FT = {'M': (1.0, 0.3), 'T': (0.4, 0.15)}
 PROPS = []                     # dict(s, x, z, R, n, ccw, chord=[(r_frac, chord_ft)], col, tip)
 CK = dict(kx=0.83, ky=0.68, kz=0.62, s0=9.5, z0=1.63, pilots=[0.0], ws=0.75, snap=0.9, kyg=None)
@@ -295,9 +298,10 @@ def fin_parts(fn):
     rd = clip2(fn['out'], 0, fn['hinge'], False)
     if fn.get('rz0') is not None: rd = clip2(rd, 1, fn['rz0'], False)
     if fn.get('rz1') is not None: rd = clip2(rd, 1, fn['rz1'], True)
-    # cap rule (M33_6): rudder top 1 unit under the fin outline
+    # cap rule (M33_6): rudder top 1 unit under the fin outline -> RUDDER_INSET (Kuoyi 2026-12-12: 0, flush; the
+    # static-at-rest draw has no C4 jitter, and his 25 tuned planes all raised the rudder top back up)
     ztop = max(z for s_, z in rd)
-    rd = [(s_, z - 1.0 / U if z > ztop - 0.6 else z) for s_, z in rd]
+    rd = [(s_, z - RUDDER_INSET / U if z > ztop - 0.6 else z) for s_, z in rd]
     return fx, rd
 
 
@@ -402,9 +406,16 @@ def hook_gear(hk):
     if z_ is None: z_ = np.interp(s_, [f[0] for f in FUS], [f[3] for f in FUS]) + 0.1
     M = Mesh()
     tip = np.array([0.0, -L * np.cos(a_), -L * np.sin(a_)])          # aft and down (y = fwd)
-    geo.strut(M, (0, 0, 0), tuple(tip), 0.9, 150)
-    geo.strut(M, tuple(tip), tuple(tip + [0, 0.3 * U, -0.4 * U]), 0.8, 159)   # the hook itself
-    M.F = [(f[0], f[1], False, *f[3:]) for f in M.F]
+    # Kuoyi 2026-12-12: thin red F35C-style hook (f35/f35_hook.py), not the 2-unit grey box: a blade in the x = 0
+    # plane (1 unit deep at the hinge, hook point 2 fwd / 2 down of the tip) crossed by a 2-unit-wide bar for views
+    # from behind / above; every face both sides, solid red 161
+    t = np.round(tip)
+    A = [(0, 0, 0), (0, t[1], t[2]), (0, t[1] + 2, t[2] - 2), (0, 0, -1)]
+    Q = [(1, 0, 0), (-1, 0, 0), (-1, t[1], t[2]), (1, t[1], t[2])]
+    ln = float(np.hypot(t[1], t[2])); nq = (0.0, -t[2] / ln, t[1] / ln)
+    for poly, n in ((A, (1.0, 0.0, 0.0)), (Q, nq)):
+        ids = [M.add(tuple(float(c) for c in p)) for p in poly]
+        M.F.append((ids, HOOK_COL, False, n)); M.F.append((ids[::-1], HOOK_COL, False, tuple(-c for c in n)))
     g = core.Gear('HK', M, P(s_, 0, z_), var='GEARDOWN', anim=False)
     g.wheels = []
     pos = g.pos
@@ -1597,10 +1608,35 @@ def fix_header(path):
 
 def load_spec(path):
     g = globals()
+    # Kuoyi 2026-12-12 preferences (his hand-tuned 25 planes): defaults a spec can override
+    g['GEAR_SHORT'] = 0.12      # gear legs this fraction shorter than the drawing (>= 1 unit; tail wheel >= 2 units)
+    g['RUDDER_INSET'] = 0.0     # rudder top flush with the fin outline (static-at-rest draw; was 1 unit = visible notch)
     exec(compile(open(path).read(), path, 'exec'), g)
+    shorten_gear(g)
     if os.environ.get('WW2_KFUS'):     # lighter fuselage when the crash-fix triangles don't fit (rebuild_fix.sh)
         g['K_FUS'] = max(6, g['K_FUS'] - int(os.environ['WW2_KFUS'])); print('K_FUS lowered to', g['K_FUS'])
     map_store_hps(os.path.join(os.path.dirname(os.path.abspath(path)), '..', 'pt', g['NAME'] + '.json'))
+
+
+def shorten_gear(g):
+    """Kuoyi 2026-12-12: true-to-drawing gear looks too long in game; he raised the wheels 1-5 units (main) and
+    2-3 units (tail wheel) on 23 of 25 planes.  Raise main / nose axles by GEAR_SHORT x leg length (whole units,
+    at least 1) and the ground line GZ with them; shorten a tail-wheel leg by 15 % (at least 2 units)."""
+    gs = g.get('GEAR_SHORT') or 0
+    G_ = g.get('GEAR') or {}
+    if not gs or not G_: return
+    U_ = g['U']; dmain = None
+    for key in ('main', 'nose'):
+        legs = G_.get(key, [])
+        for mg in (legs if isinstance(legs, list) else [legs]):
+            pv, ax = np.array(mg['pivot'], float), np.array(mg['axle'], float)
+            d = max(1, int(round(gs * np.linalg.norm(pv - ax) * U_))) / U_
+            mg['axle'] = (ax[0], ax[1], ax[2] + d)
+            if key == 'main': dmain = d if dmain is None else min(dmain, d)
+    tg = G_.get('tail')
+    if tg and tg.get('len'):
+        tg['len'] = tg['len'] - max(2, int(round(0.15 * tg['len'] * U_))) / U_
+    if dmain: g['GZ'] = g['GZ'] + dmain; print('gear shortened %.2f ft (GEAR_SHORT %.2f), ground %.2f ft' % (dmain, gs, g['GZ']))
 
 
 def map_store_hps(ptjson):

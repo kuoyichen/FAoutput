@@ -23,12 +23,16 @@ ROW0 = [0]                    # first row of the wreck block in the output PIC
 def uvb(u, v): return (int(round(min(max(u, 0), 255))), int(round(ROW0[0] + min(max(v, 0), 63))))
 
 
+BLADE = [None]                # (v0, v1): faces textured only in these PIC rows are prop blades (rows now hold the wreck block)
+PIC0 = [None]                 # the plane's own PIC (blade colour)
+
+
 def load_faces(sh):
     tf = tempfile.mktemp(suffix='.json')
     env = dict(os.environ, FD_OBJ=json.dumps(dict(speed=0, thrust=0, agl=0, alt=17)))
     subprocess.run(['node', os.path.join(HERE, 'flowdump.cjs'), sh, tf, 'flight', '-60', '20', '300'], check=True, env=env)
     d = json.load(open(tf)); os.remove(tf)
-    M = Mesh(); key = {}
+    M = Mesh(); key = {}; M.blades = set()
     def vid(p):
         k = tuple(round(c, 3) for c in p)
         if k not in key: key[k] = M.add(p)
@@ -39,6 +43,12 @@ def load_faces(sh):
         if len(set(ids)) != len(ids): continue
         n = np.array(f['n'], float)[[0, 2, 1]]; n = n / (np.linalg.norm(n) or 1)
         col = ('tex', [tuple(t) for t in f['uv']]) if f['uv'] else (f['col'] & 0xFF)
+        if f['uv'] and BLADE[0] and all(BLADE[0][0] <= t[1] < BLADE[0][1] for t in f['uv']):
+            U_ = [int(t[0]) for t in f['uv']]; V_ = [int(t[1]) for t in f['uv']]
+            blk = PIC0[0][min(V_):max(V_) + 1, min(U_):max(U_) + 1].ravel()
+            blk = blk[blk != 255]
+            col = int(np.bincount(blk).argmax()) if len(blk) else 0
+            M.blades.add(len(M.F))
         M.F.append((ids, col, False, tuple(n)))
     return M
 
@@ -49,12 +59,12 @@ def aff_of(P, uv):
     return C
 
 
-def cut(M, a, b, select=lambda c: True):
+def cut(M, a, b, select=lambda c, ids=None: True):
     """keep dot(p, a) >= b for the selected faces (others kept whole); segments carry the torn face"""
     F, segs = [], []
     for ids, col, sm, n in M.F:
         P = [np.array(M.V[i], float) for i in ids]
-        if not select(np.mean(P, 0)): F.append((ids, col, sm, n)); continue
+        if not select(np.mean(P, 0), ids): F.append((ids, col, sm, n)); continue
         uv = list(col[1]) if isinstance(col, tuple) else None
         d = [np.dot(p, a) - b for p in P]
         if min(d) >= 0: F.append((ids, col, sm, n)); continue
@@ -137,13 +147,23 @@ def build_piece(sh, base, kind, outdir, a):
     M = load_faces(sh)
     rng = np.random.default_rng(7 + ord(kind)); info = []
     xc, f0, f1 = a.wing
-    wingf = lambda c: c[0] < 0 and f0 <= c[1] <= f1 and abs(c[2]) <= a.zmax
+    zlo, zhi = (a.zlo, a.zhi) if getattr(a, 'zlo', None) is not None else (-a.zmax, a.zmax)
+    wingc = lambda c: c[0] < 0 and f0 <= c[1] <= f1 and zlo <= c[2] <= zhi
+    bl = {tuple(M.F[k][0]) for k in M.blades}
+    wingf = lambda c, ids=None: wingc(c) and (ids is None or tuple(ids) not in bl)
+    tl = getattr(a, 'tailless', None)          # (xw, fwd range) wing that reaches past the C/D cut stays whole on C
+    wingT = (lambda c: abs(c[0]) > tl[0] and tl[1] <= c[1] <= tl[2]) if tl else None
     X = np.array([1.0, 0, 0]); Y = np.array([0, 1.0, 0])
     if kind == 'A':
         segs = cut(M, X, -xc, wingf); break_faces(M, segs, ((0, 1, 0), (0, 0, 1)), (-1, 0, 0), rng, info)
     elif kind == 'B':
-        M.F = [f for f in M.F if wingf(np.mean([M.V[i] for i in f[0]], 0))]
+        M.F = [f for f in M.F if wingf(np.mean([M.V[i] for i in f[0]], 0), f[0])]
         segs = cut(M, -X, xc); break_faces(M, segs, ((0, 1, 0), (0, 0, 1)), (1, 0, 0), rng, info)
+    elif kind == 'C' and wingT:
+        segs = cut(M, Y, a.cut, lambda c, ids=None: not wingT(c)); break_faces(M, segs, ((1, 0, 0), (0, 0, 1)), (0, -1, 0), rng, info)
+    elif kind == 'D' and wingT:
+        M.F = [f for f in M.F if not wingT(np.mean([M.V[i] for i in f[0]], 0))]
+        segs = cut(M, -Y, -a.cut); break_faces(M, segs, ((1, 0, 0), (0, 0, 1)), (0, 1, 0), rng, info)
     elif kind == 'C':
         segs = cut(M, Y, a.cut); break_faces(M, segs, ((1, 0, 0), (0, 0, 1)), (0, -1, 0), rng, info)
     else:
@@ -170,6 +190,16 @@ def build_piece(sh, base, kind, outdir, a):
             if tramp: raise SystemExit('WRECK %s %s does not fit (%r)' % (base, kind, e.args))
     W.fix_header(out)
     return out
+
+
+def setup_ready(pic, base, outdir, row0, plane_pic):
+    """PIC that already holds the wreck block at rows row0..row0+63 (ww2auto wreck.py: the plane's prop rows)"""
+    import shutil
+    shutil.copy(pic, os.path.join(outdir, '_%sW.PIC' % base))
+    ROW0[0] = row0; BLADE[0] = (row0, row0 + 64); PIC0[0] = W.readpic(plane_pic) if plane_pic else None
+    W.LAY.clear(); W.LAY['prop'] = row0
+    core.SPIN_TBL_SIZE = 16
+    for x in (core.WHEELS, core.CAMBER, core.GROUPS, core.GROUP_PRE, core.GROUP_ZMIN, core.FORCE, W.PARTS): x.clear()
 
 
 def setup(pic, base, outdir):
