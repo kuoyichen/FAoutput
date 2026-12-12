@@ -114,3 +114,13 @@ Kuoyi 2026-12-10 定的標準規則：**以後每一架二戰機都照這份做*
 | B-17G | `tools/shgen/b17/run_b17.sh`（a47_4eng、b17_morph、b17_paint、b17_fin、b17_nose、b17_ctl、b17_gear、b17_bay、b17_deck、b17_guns、b17_fix18/19、b17_nacfix、b17_flap） | B17_22.SH + _B17_15.PIC + B17.PT（PR #583） |
 | 二戰機共用 | `tools/shgen/ww2/`（ww2_geom、ww2_meshfix、ww2_planar、ww2_seams、ww2_insignia、ww2_check） | — |
 | 共用 | `tools/shgen/rotor_stop.py`、`stable_part/`、`env_land_feel.cjs`、`sh_crashfix.py`（只在要求時） | — |
+
+---
+
+## 6. 殘骸 A～D 與陰影（2026-12-12，Kuoyi）
+
+- **FA 用 PT 裡的陰影名字找殘骸**：`<名>_s.SH` → `<名>_A.SH`～`<名>_D.SH`。PT 改用自己的陰影（`ww2auto/shadow_sh.py`）就一定要一起附自己的 A～D，不然進任務就 `LoadFile: can't load "MOSQ_C.SH"`。
+- **組成照原廠（ALPHA / F26 / MIG29）**：A = 整機斷左翼、B = 斷下來那片翼（以自己中心為原點）、C = 機身前 2/3（尾段斷掉）、D = 斷掉的後 1/3（以自己中心為原點）。FA 是 A+B、C+D 成對出現，所以 C、D 是同一個斷口的兩半。
+- **斷裂感**（照原廠 F26_C 的做法）：斷面蓋燒焦圓盤貼圖、斷口伸出兩面的破碎鋸齒帶（原廠撕裂金屬 / 電線條貼圖，255 透明 → 邊緣參差）、機身本身蒙皮的碎齒（外面原塗裝、裡面暗色）、下半部垂落幾束電線。
+- **產生器**：`tools/shgen/ww2auto/wreck.py SPEC OUTDIR`（現有模型、控制面靜止合併、槳停、起落架收起、沒有 x86）；四個共用一張 `_<名>W.PIC` = 自己的 PIC，槳盤 64 列換成原廠殘骸貼圖塊。批次 `wreck_all.sh NAME...`（太大自動降 KFUS、跑模擬器扭面修正、出預覽）。
+- 坑：FA 頂點是整數，切出來的點會疊在一起 → 先合併再去掉重複點，**UV 要跟著刪**（u2_core 只刪點不刪 UV，面會多讀 UV，等於亂碼）。

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """FA loads a plane's wrecks from its PT shadow string: "<base>_s.SH" -> BASE_A..D.SH.
-With our own NAME_S.SH the wrecks must exist as NAME_A..D.SH: copy the donor's stock wrecks.
+With our own NAME_S.SH the wrecks must exist as NAME_A..D.SH.  Stop-gap (2026-12-11): copy the donor's stock
+wrecks.  Superseded 2026-12-12 by wreck.py (real wrecks cut from the current model, Kuoyi asked).
 Usage: wrecks.py NAME OUTDIR [DONOR]   (DONOR default from WRECK below)"""
 import sys, os, shutil
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')
