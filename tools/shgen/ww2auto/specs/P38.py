@@ -55,13 +55,17 @@ OVL = dict(img='/mnt/project-files/ww2auto/P38/ref/P38_line.png',
            side=dict(o=(279.7, 261), ppf=7.35, box=(270, 210, 565, 325)),
            top=dict(o=(198.5, 63.5), ppf=7.35, es=(0, 1), ea=(1, 0), box=(0, 55, 400, 345)))
 
+# 2026-12-14: 6-point booms (were 8) + painter tolerance 2.5: the corrected draw-order tree splits faces and the
+# crash-fix triangles must still fit in 65,024 B (canopy was hidden by the wing since v1)
+BOOM_K = 6
+ORDER_EPS = 2.5
 BOOM_PROF = [(3.8, 0.20, 0.20, 0.0), (5.4, 0.95, 0.95, 0.0), (5.9, 1.35, 1.90, -0.60), (10.0, 1.90, 2.30, -0.80),
              (14.0, 1.70, 2.20, -0.70), (19.0, 1.40, 1.37, -0.52), (24.5, 1.45, 1.22, -0.17), (33.5, 0.60, 0.48, 0.27),
              (38.2, 0.10, 0.12, 0.30)]
 
 
 def EXTRA(M):
-    for sx in (1, -1): nacelle(M, sx * BOOM_X, 0.0, BOOM_PROF)
+    for sx in (1, -1): nacelle(M, sx * BOOM_X, 0.0, BOOM_PROF, K=BOOM_K)
 
 
 # ------------------------------------------------------------------ paint

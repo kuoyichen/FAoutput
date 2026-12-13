@@ -71,12 +71,21 @@ def tex_face(ids, V, nrm, uv):
     return bytes(b)
 
 
+STRICT_PROGRESS = False   # True (ww2auto 2026-12-14): objects on a split plane count on their centre's side (other
+                          # builders keep the old trees byte-identical)
+
+
 class DeepOrder(Order):
     """bsp.Order with a deeper split limit (big multi-part meshes hit depth 40 and fell back to a cyclic list)."""
     MAXD = 40
 
     def build(s, faces, objs, depth=0):
         faces = [f for f in faces if f is not None]
+        if depth == 0 and os.environ.get('U2_ORDER_DUMP') and len(faces) > 200:   # debug: main tree inputs
+            import pickle
+            pickle.dump(dict(V=list(s.V), faces=[(f.ids, f.P, f.n, f.d) for f in faces],
+                             objs=[(o.name, o.lo, o.hi) for o in objs], force=getattr(s, 'force', None)),
+                        open(os.environ['U2_ORDER_DUMP'], 'wb'))
         if depth == 0 and getattr(s, 'force', None):
             planes, s.force = s.force, None
             return s._forced(faces, objs, planes)
@@ -85,6 +94,8 @@ class DeepOrder(Order):
         E = bsp.occl_graph(els)
         comps = bsp.sccs(E)
         big = [c for c in comps if len(c) > 1]
+        if big and depth > s.MAXD:                          # painter order cannot be guaranteed here (visible overdraw)
+            print('WARNING: draw-order cycle left at depth', depth, [len(c) for c in big][:6])
         if not big or depth > s.MAXD:
             # i -> j means i may obscure j, so j is drawn first. Tarjan pops a component only after
             # every component it reaches, so its output order is already the draw order.
@@ -110,10 +121,14 @@ class DeepOrder(Order):
                 k = f.side(n, d); sp += k == 'S'; fr += k == 'F'; bk += k == 'B'
             ost = sum(o.side(n, d) == 'S' for o in objs)
             # progress: plane must split the component
-            cs = [els[v].side(n, d) for v in comp]
+            # an object on the plane ('S' or 'C') goes to the side of its centre (partition): count it there, else a
+            # plane that only touches a box edge looks like progress and the depth runs out (P38: 358-face cycle)
+            cs = [(k if isinstance(e, Face) or k in 'FB' or not STRICT_PROGRESS else
+                   'F' if np.dot((e.lo + e.hi) / 2, n) - d >= 0 else 'B') for e in (els[v] for v in comp) for k in [e.side(n, d)]]
             if not (any(k in 'FS' for k in cs) and any(k in 'BS' for k in cs)) and not any(k == 'C' for k in cs): continue
             score = sp * 10 + ost * 30 + abs(fr - bk) * 0.05
             if best is None or score < best[0]: best = (score, n, d)
+        if best is None: print("WARNING: draw-order cycle with no splitting plane", [len(c) for c in big][:6])
         if best is None: return ('list', [els[v] for c in comps for v in (sorted(c, key=lambda v: els[v].d if isinstance(els[v], Face) else -1e9) if len(c) > 1 else c)])
         _, n, d = best
         B, OB, F, OF, coF, coB = s.partition(faces, objs, n, d)
@@ -349,6 +364,8 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             lo, hi = pdat['lo'] + G.pos, pdat['hi'] + G.pos
             if getattr(G, 'oclip', None) is not None:   # BF109F4_10: clip the ordering box (axis, lo, hi)
                 ax, a0, a1 = G.oclip; lo, hi = lo.copy(), hi.copy(); lo[ax] = max(lo[ax], a0); hi[ax] = min(hi[ax], a1)
+            if getattr(G, 'first_if_up', None) is not None:    # ww2auto hook 2026-12-14: outside the tree, like the tail wheel
+                FIRST_UP.append((G.first_if_up, Obj('part_' + G.name, lo, hi, G.emit_fn))); continue
             objs.append(Obj('part_' + G.name, lo, hi, G.emit_fn)); continue
         def e(a, G=G):
             ops = SAR(G.shift) + (NEG if G.neg else b'')

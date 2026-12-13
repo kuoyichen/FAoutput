@@ -20,7 +20,8 @@ SH_DIR = os.path.join(HERE, '..')
 for p in ('shuttle', 'u2', 'b17', 'ww2', 'glb2sh', ''): sys.path.insert(0, os.path.join(SH_DIR, p))
 import numpy as np
 import u2_core as core, geo, bsp
-bsp.EPS = 1.0
+bsp.EPS = float(os.environ.get("WW2_EPS", "1.0"))   # painter-order tolerance (units)
+core.STRICT_PROGRESS = True   # 2026-12-14 P38: box-touching planes no longer count as progress (358-face cycle)
 from mesh import Mesh
 import ww2_geom as G, ww2_insignia as INS
 
@@ -422,6 +423,10 @@ def hook_gear(hk):
     g.wheels = []
     pos = g.pos
     g.emit_fn = lambda a, pos=pos: hook_cond(a, lambda: a.c4((pos[0], pos[2], pos[1]), (0, 0, 0), 'part_HK'))
+    # Kuoyi 2026-12-14 (B5N: far wing / fuselage drawn over the canopy since the hook went in, v8): the hook's box in
+    # the main tree made cycles with the fuselage faces and the split fallback misordered the cockpit.  Draw it outside
+    # the tree like the tail wheel: before the model seen from above, after it seen from below.
+    g.first_if_up = 1
     return g
 
 
@@ -1613,7 +1618,11 @@ def load_spec(path):
     # Kuoyi 2026-12-12 preferences (his hand-tuned 25 planes): defaults a spec can override
     g['GEAR_SHORT'] = 0.12      # gear legs this fraction shorter than the drawing (>= 1 unit; tail wheel >= 2 units)
     g['RUDDER_INSET'] = 0.0     # rudder top flush with the fin outline (static-at-rest draw; was 1 unit = visible notch)
+    if os.environ.get('WW2_LEGACY'):   # rebuild the pre-2026-12-12 geometry (to port Kuoyi's hand edits onto a new tree)
+        g['GEAR_SHORT'] = 0.0; g['RUDDER_INSET'] = 1.0
     exec(compile(open(path).read(), path, 'exec'), g)
+    if g.get('ORDER_EPS') and not os.environ.get('WW2_EPS'):   # spec painter-order tolerance (P38: 2.5 to fit)
+        bsp.EPS = float(g['ORDER_EPS']); print('order EPS', bsp.EPS)
     shorten_gear(g)
     if os.environ.get('WW2_KFUS'):     # lighter fuselage when the crash-fix triangles don't fit (rebuild_fix.sh)
         g['K_FUS'] = max(6, g['K_FUS'] - int(os.environ['WW2_KFUS'])); print('K_FUS lowered to', g['K_FUS'])
