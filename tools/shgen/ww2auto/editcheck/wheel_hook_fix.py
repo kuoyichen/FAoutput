@@ -4,15 +4,16 @@
    C4 pivot (axle) stays put, so in game the wheel orbits the old axle (hangs below the leg, texture not turning
    about its centre).  For every C4-placed part buffer he moved as a whole by (0,0,dz): vertices -dz, every C4 that
    places it +dz on its up field -> same parked shape, wheel centred on its axle again.
-2. --hook: the carrier hook part (found by hookfind.cjs) becomes a closed solid red A-blade prism, 1 unit wide
-   (the thin crossed F35C-style plates drew as two lines in game).
+2. --hook: the carrier hook part (found by hookfind.cjs) becomes a closed solid red A-blade prism, 1 unit wide, as
+   12 TRIANGLES flags 0x671 like the generator (thin quads, open or closed, draw as outlines / two lines in FA).
+   --hook-only IN OUT: just the hook (wheels already done).
 ORIG = the build he edited, HIS = his raw edited SH (offsets as in IN, e.g. after edit_check.py --fix)."""
 import json,struct,subprocess,sys,os,tempfile,collections,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__))
 COL=161
 def face(P,idx,n):
     n=np.array(n,float); n=n/np.linalg.norm(n); nb=tuple(int(round(32767*c)) for c in (n[0],n[2],n[1]))  # (x,up,fwd)
-    b=b'\xFC'+struct.pack('<HH',0x661,COL)+struct.pack('<hhh',*nb)
+    b=b'\xFC'+struct.pack('<HH',0x671,COL)+struct.pack('<hhh',*nb)
     x,f,u=P[0]; return b+struct.pack('<bbb',x,u,f)+bytes([len(P)])+b''.join(struct.pack('<H',i) for i in idx)
 def hook_part(tf,tu,slot,tgt):
     # solid A-blade prism (x 0..1): hinge 1 deep, hook point 2 fwd / 2 down of the tip; closed, every face outward
@@ -24,7 +25,8 @@ def hook_part(tf,tu,slot,tgt):
     for q in quads:
         P=[np.array(V[i],float) for i in q]; n=np.cross(P[1]-P[0],P[2]-P[0])
         if np.dot(n,np.mean(P,0)-c)<0: q=q[::-1]; n=-n
-        out+=face([V[i] for i in q],[slot+i for i in q],n)
+        for t in ((q[0],q[1],q[2]),(q[0],q[2],q[3])):   # triangles (generator THIN_TRI): thin quads draw as outlines in FA
+            out+=face([V[i] for i in t],[slot+i for i in t],n)
     return b'\x82\x00'+struct.pack('<H',8)+tgt+b''.join(struct.pack('<3h',*p) for p in V)+out+b'\0\0'
 def fix_hook(B,f):
     r=json.loads(subprocess.check_output(['node',os.path.join(HERE,'hookfind.cjs'),f]))['bufs'][0]
@@ -34,7 +36,7 @@ def fix_hook(B,f):
     else: tf,tu=[round(sum(V[k][i] for k in (4,5,6,7))/4) for i in (1,2)]
     p=hook_part(tf,tu,r['slot'],bytes(B[o+4:o+6])); z=e+2
     while B[z]==0: z+=1
-    L=z-o; assert len(p)<=min(L,400),(len(p),L)
+    L=z-o; assert len(p)<=min(L,420),(len(p),L)
     B[o:o+len(p)]=p; B[o+len(p):e+2]=b'\0'*max(0,e+2-o-len(p))
     return f'hook tip {(tf,tu)} {len(p)} B'
 def fix_wheels(B,orig,his):
@@ -57,7 +59,10 @@ def fix_wheels(B,orig,his):
             x,u,fw=struct.unpack('<3h',B[I+2:I+8]); B[I+2:I+8]=struct.pack('<3h',x,u+dz,fw)
         msg.append(f'wheel buf {o} recentred dz {dz}, C4 x{len(refs)}')
     return msg
-a=[x for x in sys.argv[1:] if not x.startswith('--')]; orig,his,src,dst=a[:4]; B=bytearray(open(src,'rb').read()); n0=len(B)
-m=fix_wheels(B,orig,his)
-if '--hook' in sys.argv: m.append(fix_hook(B,src))
+a=[x for x in sys.argv[1:] if not x.startswith('--')]
+if '--hook-only' in sys.argv: orig=his=None; src,dst=a[:2]
+else: orig,his,src,dst=a[:4]
+B=bytearray(open(src,'rb').read()); n0=len(B)
+m=fix_wheels(B,orig,his) if orig else []
+if '--hook' in sys.argv or '--hook-only' in sys.argv: m.append(fix_hook(B,src))
 assert len(B)==n0; open(dst,'wb').write(B); print(os.path.basename(dst),'; '.join(m) or 'no change')
