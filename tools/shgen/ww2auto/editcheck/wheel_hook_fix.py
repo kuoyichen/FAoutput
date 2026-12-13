@@ -7,6 +7,7 @@
 2. --hook: the carrier hook part (found by hookfind.cjs) becomes a closed solid red A-blade prism, 1 unit wide, as
    12 TRIANGLES flags 0x671 like the generator (thin quads, open or closed, draw as outlines / two lines in FA).
    --hook-only IN OUT: just the hook (wheels already done).
+   DEFAULT now (Kuoyi 2026-12-14): the hook is ONE red line like F14.SH (degenerate triangle); --solid = the old prism.
 ORIG = the build he edited, HIS = his raw edited SH (offsets as in IN, e.g. after edit_check.py --fix)."""
 import json,struct,subprocess,sys,os,tempfile,collections,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -28,13 +29,21 @@ def hook_part(tf,tu,slot,tgt):
         for t in ((q[0],q[1],q[2]),(q[0],q[2],q[3])):   # triangles (generator THIN_TRI): thin quads draw as outlines in FA
             out+=face([V[i] for i in t],[slot+i for i in t],n)
     return b'\x82\x00'+struct.pack('<H',8)+tgt+b''.join(struct.pack('<3h',*p) for p in V)+out+b'\0\0'
+def line_part(tf,tu,slot,tgt):
+    """Kuoyi 2026-12-14 "one line like the F14, red": F14.SH's hook = a degenerate triangle (two vertices at the
+    hinge, one at the tip), both sides, flags 0x671 -> FA draws a single line."""
+    V=[(0,0,0),(0,0,0),(0,tf,tu)]
+    def fb(idx,nx):
+        return (b'\xFC'+struct.pack('<HH',0x671,COL)+struct.pack('<hhh',nx,0,0)+struct.pack('<bbb',0,0,0)+bytes([3])
+                +b''.join(struct.pack('<H',slot+i) for i in idx))
+    return b'\x82\x00'+struct.pack('<H',3)+tgt+b''.join(struct.pack('<3h',*p) for p in V)+fb([0,1,2],-32765)+fb([2,1,0],32765)+b'\0\0'
 def fix_hook(B,f):
     r=json.loads(subprocess.check_output(['node',os.path.join(HERE,'hookfind.cjs'),f]))['bufs'][0]
     o=1024+r['o']; e=1024+r['end']; assert B[e:e+2]==b'\0\0'
     V=[struct.unpack('<3h',B[o+6+6*k:o+12+6*k]) for k in range(r['n'])]
-    if r['n']==8: tf,tu=V[1][1],V[1][2]
+    if r['n'] in (3,8): tf,tu=V[-1 if r['n']==3 else 1][1],V[-1 if r['n']==3 else 1][2]
     else: tf,tu=[round(sum(V[k][i] for k in (4,5,6,7))/4) for i in (1,2)]
-    p=hook_part(tf,tu,r['slot'],bytes(B[o+4:o+6])); z=e+2
+    p=(line_part if LINE else hook_part)(tf,tu,r['slot'],bytes(B[o+4:o+6])); z=e+2
     while B[z]==0: z+=1
     L=z-o; assert len(p)<=min(L,420),(len(p),L)
     B[o:o+len(p)]=p; B[o+len(p):e+2]=b'\0'*max(0,e+2-o-len(p))
@@ -60,6 +69,7 @@ def fix_wheels(B,orig,his):
         msg.append(f'wheel buf {o} recentred dz {dz}, C4 x{len(refs)}')
     return msg
 a=[x for x in sys.argv[1:] if not x.startswith('--')]
+LINE='--solid' not in sys.argv
 if '--hook-only' in sys.argv: orig=his=None; src,dst=a[:2]
 else: orig,his,src,dst=a[:4]
 B=bytearray(open(src,'rb').read()); n0=len(B)
