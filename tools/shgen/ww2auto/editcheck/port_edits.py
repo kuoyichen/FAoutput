@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""port_edits.py ORIG.SH HIS.SH NEW.SH OUT.SH   (Kuoyi 2026-12-14)
+Carry Kuoyi's hand edits (HIS = ORIG with vertices moved in an editor, same size) over to NEW = a rebuild of the same
+spec with the SAME geometry but a different draw-order tree (e.g. ww2auto with WW2_LEGACY=1 after a painter fix).
+ - vertex buffers are matched in draw order (hook parts skipped: the hook is redrawn anyway); every buffer must hold
+   the ORIG coordinates as a prefix in NEW (moved vertices copied by index); a buffer whose mesh changed (e.g. P38
+   lighter booms) is matched by position: every NEW vertex at a moved ORIG vertex's old position moves with it
+ - moved vertices are copied by index; NEW's extra vertices (tree splits) that lie on an ORIG edge are re-interpolated
+   between the moved ends
+Then run edit_check.py NEW OUT --fix (partial selections, F2 ground line, normals) as for his raw file."""
+import sys, os, json, struct, subprocess
+import numpy as np
+H = os.path.dirname(os.path.abspath(__file__))
+JS = r'''
+const fs=require("fs"),path=require("path");const T=path.join(process.argv[2],"..","..","..");
+function loadUMD(f,req){const m={exports:{}};new Function("module","exports","require","self",fs.readFileSync(path.join(T,f),"utf8"))(m,m.exports,req||(x=>{throw new Error(x)}),undefined);return m.exports}
+const X86=loadUMD("sh_x86.js"),Flow=loadUMD("sh_flow.js",()=>X86);const u8=new Uint8Array(fs.readFileSync(process.argv[1]));
+const m=new Map();
+const S=[{obj:{speed:400,thrust:80,g:256,alt:5000,agl:5000},vars:{_PLgearDown:0,_PLleftFlap:0,_PLrightFlap:0}},
+ {obj:{speed:0,thrust:0,g:256,alt:17,agl:0},vars:{_PLgearDown:1,_PLleftFlap:-1,_PLrightFlap:-1},clock:600000,mem:{6291823:[1024,2]}}];
+for(const st of S)for(const eye of [[0,3000,0],[0,-3000,0],[3000,0,0],[-3000,0,0],[0,0,3000],[0,0,-3000]]){const R=Flow.run(u8,{...st,eye});
+ for(const b of R.bufs)if(!m.has(b.o))m.set(b.o,{o:b.o,n:b.n,part:b.inst>0})}
+let off=-1;const R0=Flow.run(u8,{...S[0],eye:[0,3000,0]});const c=R0.code;
+for(let i=0;i<u8.length-64;i++){let ok=true;for(let k=0;k<64;k++)if(u8[i+k]!==c[k]){ok=false;break}if(ok){off=i;break}}
+console.log(JSON.stringify({off,bufs:[...m.values()].sort((a,b)=>a.o-b.o)}))'''
+
+
+def layout(f):
+    r = json.loads(subprocess.check_output(['node', '-e', JS, f, H]))
+    hk = json.loads(subprocess.check_output(['node', os.path.join(H, 'hookfind.cjs'), f]))
+    hooks = {b['o'] for b in hk['bufs']}
+    return r['off'], [b for b in r['bufs'] if b['o'] not in hooks]
+
+
+def verts(B, off, b):
+    o = off + b['o']; return [list(struct.unpack('<3h', B[o + 6 + 6 * k:o + 12 + 6 * k])) for k in range(b['n'])]
+
+
+def main():
+    orig, his, new, out = sys.argv[1:5]
+    Ob, Hb, Nb = open(orig, 'rb').read(), open(his, 'rb').read(), bytearray(open(new, 'rb').read())
+    oo, ob = layout(orig); no, nb = layout(new)
+    assert len(Ob) == len(Hb), 'HIS must be a same-size edit of ORIG'
+    if len(ob) != len(nb): sys.exit('buffer count differs: %d vs %d' % (len(ob), len(nb)))
+    moved = split_fix = bypos = 0; lost = []
+    for a, b in zip(ob, nb):
+        A = verts(Ob, oo, a); Hh = verts(Hb, oo, a); N = verts(Nb, no, b)
+        if a['part'] != b['part']: sys.exit('buffer kinds differ at %d / %d' % (a['o'], b['o']))
+        dl = {k: np.array(Hh[k]) - np.array(A[k]) for k in range(len(A)) if Hh[k] != A[k]}
+        if not dl: continue
+        if len(N) >= len(A) and N[:len(A)] == A:             # same geometry: by index
+            for k, d in dl.items(): N[k] = list(np.array(N[k]) + d); moved += 1
+        else:                                                # changed mesh (e.g. lighter booms): by position
+            byp = {}
+            for m, v in enumerate(N): byp.setdefault(tuple(v), []).append(m)
+            for k, d in dl.items():
+                hit = byp.get(tuple(A[k]), [])
+                if not hit: lost.append((a['o'], A[k], Hh[k])); continue
+                for m in hit: N[m] = list(np.array(A[k]) + d)
+                moved += 1
+            bypos += 1
+        Af = np.array(A, float)
+        for k in range(len(A) if N[:len(A)] == A or len(N) < len(A) else 0, len(N)):   # split vertices: on which ORIG edge?
+            if tuple(N[k]) in map(tuple, A) or tuple(N[k]) in map(tuple, Hh): continue
+            p = np.array(N[k], float); best = None
+            for i in range(len(A)):
+                for j in range(i + 1, len(A)):
+                    e = Af[j] - Af[i]; L2 = e @ e
+                    if L2 < 1: continue
+                    t = (p - Af[i]) @ e / L2
+                    if not 0 < t < 1: continue
+                    dist = np.linalg.norm(Af[i] + t * e - p)
+                    if dist < 0.9 and (best is None or dist < best[0]): best = (dist, i, j, t)
+            if best is None: continue
+            _, i, j, t = best
+            if i not in dl and j not in dl: continue
+            Hi = np.array(Hh[i], float); Hj = np.array(Hh[j], float)
+            q = np.round(Hi + t * (Hj - Hi)).astype(int); N[k] = list(q); split_fix += 1
+        o = no + b['o']
+        for k, v in enumerate(N): struct.pack_into('<3h', Nb, o + 6 + 6 * k, *[int(x) for x in v])
+    # F2 trailer: his file never changes it; the ground line is moved by edit_check.py --fix
+    open(out, 'wb').write(Nb)
+    print('ported %d moved vertices (%d buffers by position), %d split vertices re-interpolated -> %s' % (moved, bypos, split_fix, out))
+    for o, p, q in lost: print('  NOT FOUND in NEW: buffer %d vertex %s -> %s' % (o, p, q))
+
+
+if __name__ == '__main__': main()
