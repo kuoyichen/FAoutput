@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""wheel_hook_fix.py ORIG.SH HIS.SH IN.SH OUT.SH [--hook]   (Kuoyi 2026-12-13, minor fix 2)
+1. Spinning wheels: Kuoyi shortens gear by pulling the WHOLE wheel part buffer up dz units in the editor; the wheel
+   C4 pivot (axle) stays put, so in game the wheel orbits the old axle (hangs below the leg, texture not turning
+   about its centre).  For every C4-placed part buffer he moved as a whole by (0,0,dz): vertices -dz, every C4 that
+   places it +dz on its up field -> same parked shape, wheel centred on its axle again.
+2. --hook: the carrier hook part (found by hookfind.cjs) becomes a closed solid red A-blade prism, 1 unit wide
+   (the thin crossed F35C-style plates drew as two lines in game).
+ORIG = the build he edited, HIS = his raw edited SH (offsets as in IN, e.g. after edit_check.py --fix)."""
+import json,struct,subprocess,sys,os,tempfile,collections,numpy as np
+HERE=os.path.dirname(os.path.abspath(__file__))
+COL=161
+def face(P,idx,n):
+    n=np.array(n,float); n=n/np.linalg.norm(n); nb=tuple(int(round(32767*c)) for c in (n[0],n[2],n[1]))  # (x,up,fwd)
+    b=b'\xFC'+struct.pack('<HH',0x661,COL)+struct.pack('<hhh',*nb)
+    x,f,u=P[0]; return b+struct.pack('<bbb',x,u,f)+bytes([len(P)])+b''.join(struct.pack('<H',i) for i in idx)
+def hook_part(tf,tu,slot,tgt):
+    # solid A-blade prism (x 0..1): hinge 1 deep, hook point 2 fwd / 2 down of the tip; closed, every face outward
+    A=[(0,0),(tf,tu),(tf+2,tu-2),(0,-1)]
+    V=[(0,f,u) for f,u in A]+[(1,f,u) for f,u in A]
+    c=np.mean(np.array(V,float),0)
+    quads=[[0,1,2,3],[4,5,6,7]]+[[k,(k+1)%4,(k+1)%4+4,k+4] for k in range(4)]
+    out=b''
+    for q in quads:
+        P=[np.array(V[i],float) for i in q]; n=np.cross(P[1]-P[0],P[2]-P[0])
+        if np.dot(n,np.mean(P,0)-c)<0: q=q[::-1]; n=-n
+        out+=face([V[i] for i in q],[slot+i for i in q],n)
+    return b'\x82\x00'+struct.pack('<H',8)+tgt+b''.join(struct.pack('<3h',*p) for p in V)+out+b'\0\0'
+def fix_hook(B,f):
+    r=json.loads(subprocess.check_output(['node',os.path.join(HERE,'hookfind.cjs'),f]))['bufs'][0]
+    o=1024+r['o']; e=1024+r['end']; assert B[e:e+2]==b'\0\0'
+    V=[struct.unpack('<3h',B[o+6+6*k:o+12+6*k]) for k in range(r['n'])]
+    if r['n']==8: tf,tu=V[1][1],V[1][2]
+    else: tf,tu=[round(sum(V[k][i] for k in (4,5,6,7))/4) for i in (1,2)]
+    p=hook_part(tf,tu,r['slot'],bytes(B[o+4:o+6])); z=e+2
+    while B[z]==0: z+=1
+    L=z-o; assert len(p)<=min(L,400),(len(p),L)
+    B[o:o+len(p)]=p; B[o+len(p):e+2]=b'\0'*max(0,e+2-o-len(p))
+    return f'hook tip {(tf,tu)} {len(p)} B'
+def fix_wheels(B,orig,his):
+    t=tempfile.mktemp(suffix='.json'); subprocess.run(['node',os.path.join(HERE,'moved.cjs'),orig,his,t],check=True,capture_output=True)
+    d=json.load(open(t)); os.remove(t); H=open(his,'rb').read()[1024:]
+    c=collections.defaultdict(list)
+    for m in d['moved']:
+        if m['part']: c[m['o']].append(tuple(b-a for a,b in zip(m['a'],m['b'])))
+    msg=[]
+    for o,l in c.items():
+        n=struct.unpack('<H',H[o+2:o+4])[0]
+        if not(len(l)==n and len(set(l))==1 and l[0][0]==0 and l[0][1]==0): continue
+        dz=l[0][2]; O=1024+o
+        assert B[O:O+6+6*n]==H[o:o+6+6*n],(o,'buffer differs')
+        refs=[i for i in range(len(H)-16) if H[i]==0xC4 and H[i+1]==0 and i+16+struct.unpack('<h',H[i+14:i+16])[0]==o]
+        for k in range(n):
+            x,y,zz=struct.unpack('<3h',B[O+6+6*k:O+12+6*k]); B[O+6+6*k:O+12+6*k]=struct.pack('<3h',x,y,zz-dz)
+        for i in refs:
+            I=1024+i; assert B[I:I+16]==H[i:i+16]
+            x,u,fw=struct.unpack('<3h',B[I+2:I+8]); B[I+2:I+8]=struct.pack('<3h',x,u+dz,fw)
+        msg.append(f'wheel buf {o} recentred dz {dz}, C4 x{len(refs)}')
+    return msg
+a=[x for x in sys.argv[1:] if not x.startswith('--')]; orig,his,src,dst=a[:4]; B=bytearray(open(src,'rb').read()); n0=len(B)
+m=fix_wheels(B,orig,his)
+if '--hook' in sys.argv: m.append(fix_hook(B,src))
+assert len(B)==n0; open(dst,'wb').write(B); print(os.path.basename(dst),'; '.join(m) or 'no change')

@@ -406,16 +406,18 @@ def hook_gear(hk):
     if z_ is None: z_ = np.interp(s_, [f[0] for f in FUS], [f[3] for f in FUS]) + 0.1
     M = Mesh()
     tip = np.array([0.0, -L * np.cos(a_), -L * np.sin(a_)])          # aft and down (y = fwd)
-    # Kuoyi 2026-12-12: thin red F35C-style hook (f35/f35_hook.py), not the 2-unit grey box: a blade in the x = 0
-    # plane (1 unit deep at the hinge, hook point 2 fwd / 2 down of the tip) crossed by a 2-unit-wide bar for views
-    # from behind / above; every face both sides, solid red 161
+    # Kuoyi 2026-12-12: thin red F35C-style hook (f35/f35_hook.py), not the 2-unit grey box.  Kuoyi 2026-12-13
+    # (A5M4 in game: "the hook became two lines"): the crossed open plates drew only edges, so the hook is now a
+    # closed solid blade prism, 1 unit wide (x 0..1): side shape 1 deep at the hinge, hook point 2 fwd / 2 down of
+    # the tip; every face outward, solid red 161
     t = np.round(tip)
-    A = [(0, 0, 0), (0, t[1], t[2]), (0, t[1] + 2, t[2] - 2), (0, 0, -1)]
-    Q = [(1, 0, 0), (-1, 0, 0), (-1, t[1], t[2]), (1, t[1], t[2])]
-    ln = float(np.hypot(t[1], t[2])); nq = (0.0, -t[2] / ln, t[1] / ln)
-    for poly, n in ((A, (1.0, 0.0, 0.0)), (Q, nq)):
-        ids = [M.add(tuple(float(c) for c in p)) for p in poly]
-        M.F.append((ids, HOOK_COL, False, n)); M.F.append((ids[::-1], HOOK_COL, False, tuple(-c for c in n)))
+    A = [(0, 0), (t[1], t[2]), (t[1] + 2, t[2] - 2), (0, -1)]
+    V = [(0.0, float(f), float(u)) for f, u in A] + [(1.0, float(f), float(u)) for f, u in A]
+    ids = [M.add(v) for v in V]; cen = np.mean(np.array(V), 0)
+    for q in [[0, 1, 2, 3], [4, 5, 6, 7]] + [[k, (k + 1) % 4, (k + 1) % 4 + 4, k + 4] for k in range(4)]:
+        P_ = [np.array(V[i]) for i in q]; n = np.cross(P_[1] - P_[0], P_[2] - P_[0])
+        if np.dot(n, np.mean(P_, 0) - cen) < 0: q = q[::-1]; n = -n
+        M.F.append(([ids[i] for i in q], HOOK_COL, False, tuple(n / np.linalg.norm(n))))
     g = core.Gear('HK', M, P(s_, 0, z_), var='GEARDOWN', anim=False)
     g.wheels = []
     pos = g.pos
