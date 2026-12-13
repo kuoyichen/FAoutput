@@ -8,7 +8,8 @@
    12 TRIANGLES flags 0x671 like the generator (thin quads, open or closed, draw as outlines / two lines in FA).
    --hook-only IN OUT: just the hook (wheels already done).
    DEFAULT now (Kuoyi 2026-12-14): the hook is ONE red line like F14.SH (degenerate triangle); --solid = the old prism.
-ORIG = the build he edited, HIS = his raw edited SH (offsets as in IN, e.g. after edit_check.py --fix)."""
+ORIG = the build he edited, HIS = the SH to compare with ORIG: pass the edit_check.py --fix OUTPUT (= IN), not his raw
+file, so a tail wheel he only half-selected (completed by edit_check, P40 2026-12-14) is re-centred too."""
 import json,struct,subprocess,sys,os,tempfile,collections,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__))
 COL=161
