@@ -1151,6 +1151,9 @@ def store_mesh(kind):
     return M
 
 
+# Kuoyi 2026-12-14 (I16 FAB-250, JU87/ME110 FAB-500 drawn as rocket pods): a JT store is a BOMB unless its short name
+# is a rocket pod ('LAU-' = LAU-10/61, 'S-' = B8/B13/B32 S-8/S-5) or a torpedo ('Mk-1x' = MK13).  Was: only 'MK-8' =
+# bomb, everything else a pod.  Same length as the old block (store_kind_fix.py patches built SHs in place).
 def store_x86(hp, rank, dflt):
     stn = hp * 0x11
     return bytes(KSA.asm(f"""
@@ -1184,21 +1187,21 @@ def store_x86(hp, rank, dflt):
     j7:
         cmp byte ptr [edx], 7
         jne fin
-        mov byte ptr [edi], {ST_POD}
+        mov byte ptr [edi], {ST_BOMB}
         mov eax, dword ptr [edx + 5]
         test eax, eax
         jz fin
-        cmp dword ptr [eax], 0x382d4b4d
-        jne jt
-        mov byte ptr [edi], {ST_BOMB}
-        jmp fin
-    jt:
+        cmp dword ptr [eax], 0x2d55414c
+        je jp
+        cmp word ptr [eax], 0x2d53
+        je jp
         cmp dword ptr [eax], 0x312d6b4d
-        je jt1
-        cmp dword ptr [eax], 0x342d6b4d
         jne fin
-    jt1:
         mov byte ptr [edi], {ST_TORP}
+        jmp fin
+    jp:
+        mov byte ptr [edi], {ST_POD}
+        nop
     fin:
         popad
         popfd
