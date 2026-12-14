@@ -896,11 +896,11 @@
 :ot_names
 	string "Ho 229"
 	string "Horten Ho 229 V3"
-	string "GO229.PT"
+	string "HO229.PT"
 :shape
-	string "go229.SH"
+	string "ho229.SH"
 :shadowShape
-	string "go229_s.SH"
+	string "ho229_s.SH"
 :loopSound
 	string "&eagle.11K"
 :secondSound

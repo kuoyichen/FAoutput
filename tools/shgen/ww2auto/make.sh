@@ -16,6 +16,8 @@ grep -q "^HOOK *= *dict" $H/specs/$NAME.py && python3 $H/editcheck/wheel_hook_fi
 node $H/ww2_pt.cjs $H/pt/$NAME.json $BASEPT $O/${NAME}_$N.PT > $T/pt.log
 # Kuoyi 2026-12-12: parked pitch from the built wheels (main + tail / nose wheel both on the ground)
 python3 $H/ground_pitch.py $H/specs/$NAME.py $O/${NAME}_$N.SH $O/${NAME}_$N.PT $O/${NAME}_$N.PT | tail -1
+# Kuoyi 2026-12-14 (HO229 crashed in external view): CRASHFIX=1 -> emulator twisted-face fix (5-15 min)
+if [ -n "$CRASHFIX" ]; then python3 $H/../sh_crashfix_emu.py $O/${NAME}_$N.SH $T/cf.SH --e2 > $T/crashfix.log 2>&1 && cp $T/cf.SH $O/${NAME}_$N.SH; tail -1 $T/crashfix.log; fi
 cp $O/${NAME}_$N.SH $O/$NAME.SH; cp $O/_${NAME}_$N.PIC $O/_$NAME.PIC; cp $O/${NAME}_$N.PT $O/$NAME.PT
 python3 $H/preview.py $O/$NAME.SH $O/_$NAME.PIC $O/${NAME}_${N}_preview.png parked
 python3 $H/overlay.py $H/specs/$NAME.py $T/mesh.json $O/${NAME}_${N}_overlay.png ${OLD_MESH:-}
