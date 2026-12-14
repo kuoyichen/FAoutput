@@ -4,6 +4,7 @@
   "P-40E",
   "P-40E Warhawk"
  ],
+ "thrK": 1.4,
  "file": "P40.PT",
  "shape": "p40.SH",
  "year": 1942,

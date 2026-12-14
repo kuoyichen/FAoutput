@@ -4,6 +4,7 @@
   "Fw 190A",
   "Fw 190A-8"
  ],
+ "thrK": 1.4,
  "file": "FW190A.PT",
  "shape": "fw190a.SH",
  "year": 1944,
