@@ -68,7 +68,7 @@ Before assigning ANY weapon in a PT (hardpoint `string "XXX.JT"`), look the JT u
 二戰機其他外掛（還沒有二戰專用 JT）：炸彈 `MK82`/`MK84`（美英）、`FAB250`/`FAB500`/`FAB1000`、`RBK500`（= FAB-100 x6）；火箭 `LAU10`（HVAR/RP-3 替身）、`B8`/`B13`（RS-82、R4M 替身）；
 魚雷 `MK46.JT`（Mk-46 現代魚雷，STARS 外形看不到）。二戰 Mk 13（飛機投放）/ Mk 14（潛艦）由 `tools/shgen/torpedo/torp_jt.cjs` 產生（PR #608，`FA_submarine_torpedo.MD`），測試 OK 進 `JT/` 後改用 `MK13.JT`。
 
-二戰火箭（Kuoyi 2026-12-14，`tools/ww2_rockets.cjs`）：`HVAR.JT`（140 lb）、`RP3.JT`（104 lb）、`RS82.JT`（15 lb）、`R4M.JT`（8 lb），一個 JT = 一枚火箭（podQty 1），PT 掛點 qty = 枚數；短名稱 `S-` 開頭讓 ww2auto SH 照火箭畫。不要再用 LAU10/B8/B13 當二戰火箭替身（重量是整個火箭莢，I16 會超重 5,000 lb）。裝掛畫面圖 = `$<JT 檔名>.PIC`，新 JT 沒有圖：`tools/ww2_loadout_pics.py` 借原廠圖（火箭 $LAU10、MK13 $MK84、機槍 $T12_4、機砲 $20MM_4）到 repo PIC/。
+二戰火箭（Kuoyi 2026-12-14，`tools/ww2_rockets.cjs`）：`HVAR.JT`（140 lb）、`RP3.JT`（104 lb）、`RS82.JT`（15 lb）、`R4M.JT`（8 lb），一個 JT = 一枚火箭（podQty 1），PT 掛點 qty = 枚數；短名稱 `S-` 開頭讓 ww2auto SH 照火箭畫。不要再用 LAU10/B8/B13 當二戰火箭替身（重量是整個火箭莢，I16 會超重 5,000 lb）。裝掛畫面圖 = `$<JT 檔名>.PIC`，新 JT 沒有圖：`tools/ww2_loadout_pics.py` 借原廠圖（火箭 $LAU10、MK13 $MK46、機槍 $T12_4、機砲 $20MM_4）到 repo PIC/。
 
 ### 常被誤認的檔案（❌ 名稱完全不符，挑重點）
 | 以為是 | 其實是 | 那個武器真正在哪個檔 |
