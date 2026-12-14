@@ -50,6 +50,7 @@ iframe.gal{width:100%;max-width:330px;height:400px;border:1px solid var(--line);
 footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
 @media (max-width:700px){ .two{grid-template-columns:1fr} }
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.games figure{margin:0}.games img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.games figcaption{font-size:12.5px;margin-top:4px}
 .game{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;aspect-ratio:3/4;padding:12px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:linear-gradient(160deg,rgba(120,100,60,.25),rgba(40,40,40,.15));text-decoration:none;color:inherit}.game b{font-size:15px;line-height:1.25}.game span{opacity:.7;font-size:13px}.game i{font-size:12px;opacity:.8}
 .games figcaption{font-size:12.5px}
 .tr{display:grid;gap:10px;margin:12px 0}
@@ -88,16 +89,16 @@ iframe.gal.big{max-width:none;height:560px}
 
   <h3 data-lang="en">The games that came before</h3><h3 data-lang="zh">走過的那些遊戲</h3>
   <div class="games">
-    <a class="game" href="https://en.wikipedia.org/wiki/Chuck_Yeager%27s_Air_Combat" target="_blank" rel="noopener"><b data-lang="en">Chuck Yeager's Air Combat</b><b data-lang="zh">查克·葉格的空中戰鬥</b><span>1991</span><i data-lang="en">Box art on Wikipedia ↗</i><i data-lang="zh">維基百科封面 ↗</i></a>
-    <a class="game" href="https://en.wikipedia.org/wiki/Aces_of_the_Pacific" target="_blank" rel="noopener"><b data-lang="en">Aces of the Pacific</b><b data-lang="zh">太平洋空戰英雄</b><span>1992</span><i data-lang="en">Box art on Wikipedia ↗</i><i data-lang="zh">維基百科封面 ↗</i></a>
-    <a class="game" href="https://en.wikipedia.org/wiki/Secret_Weapons_of_the_Luftwaffe" target="_blank" rel="noopener"><b data-lang="en">Secret Weapons of the Luftwaffe</b><b data-lang="zh">納粹飛行密史</b><span>1991</span><i data-lang="en">Box art on Wikipedia ↗</i><i data-lang="zh">維基百科封面 ↗</i></a>
-    <a class="game" href="https://en.wikipedia.org/wiki/Microsoft_Combat_Flight_Simulator" target="_blank" rel="noopener"><b data-lang="en">Microsoft Combat Flight Simulator</b><b data-lang="zh">微軟戰鬥模擬飛行</b><span>1998</span><i data-lang="en">Box art on Wikipedia ↗</i><i data-lang="zh">維基百科封面 ↗</i></a>
-    <a class="game" href="https://en.wikipedia.org/wiki/Microsoft_Combat_Flight_Simulator_2" target="_blank" rel="noopener"><b data-lang="en">Combat Flight Simulator 2</b><b data-lang="zh">戰鬥模擬飛行二</b><span>2000</span><i data-lang="en">Box art on Wikipedia ↗</i><i data-lang="zh">維基百科封面 ↗</i></a>
-    <a class="game" href="https://en.wikipedia.org/wiki/IL-2_Sturmovik_(video_game)" target="_blank" rel="noopener"><b data-lang="en">IL-2 Sturmovik</b><b data-lang="zh">IL-2 Sturmovik</b><span>2001</span><i data-lang="en">Box art on Wikipedia ↗</i><i data-lang="zh">維基百科封面 ↗</i></a>
-    <a class="game" href="https://en.wikipedia.org/wiki/Jane%27s_WWII_Fighters" target="_blank" rel="noopener"><b data-lang="en">Jane's WWII Fighters</b><b data-lang="zh">Jane's 二戰戰鬥機</b><span>1998</span><i data-lang="en">Box art on Wikipedia ↗</i><i data-lang="zh">維基百科封面 ↗</i></a>
+    <figure><a href="https://en.wikipedia.org/wiki/Chuck_Yeager%27s_Air_Combat" target="_blank" rel="noopener"><img src="img/ww2/yeager.jpg" alt="Chuck Yeager's Air Combat box art" loading="lazy"></a><figcaption><b data-lang="en">Chuck Yeager's Air Combat</b><b data-lang="zh">查克·葉格的空中戰鬥</b> · 1991</figcaption></figure>
+    <figure><a href="https://en.wikipedia.org/wiki/Aces_of_the_Pacific" target="_blank" rel="noopener"><img src="img/ww2/aces_pacific.jpg" alt="Aces of the Pacific box art" loading="lazy"></a><figcaption><b data-lang="en">Aces of the Pacific</b><b data-lang="zh">太平洋空戰英雄</b> · 1992</figcaption></figure>
+    <figure><a href="https://en.wikipedia.org/wiki/Secret_Weapons_of_the_Luftwaffe" target="_blank" rel="noopener"><img src="img/ww2/swotl.jpg" alt="Secret Weapons of the Luftwaffe box art" loading="lazy"></a><figcaption><b data-lang="en">Secret Weapons of the Luftwaffe</b><b data-lang="zh">納粹飛行密史</b> · 1991</figcaption></figure>
+    <figure><a href="https://en.wikipedia.org/wiki/Microsoft_Combat_Flight_Simulator" target="_blank" rel="noopener"><img src="img/ww2/cfs1.jpg" alt="Microsoft Combat Flight Simulator box art" loading="lazy"></a><figcaption><b data-lang="en">Microsoft Combat Flight Simulator</b><b data-lang="zh">微軟戰鬥模擬飛行</b> · 1998</figcaption></figure>
+    <figure><a href="https://en.wikipedia.org/wiki/Microsoft_Combat_Flight_Simulator_2" target="_blank" rel="noopener"><img src="img/ww2/cfs2.jpg" alt="Combat Flight Simulator 2 box art" loading="lazy"></a><figcaption><b data-lang="en">Combat Flight Simulator 2</b><b data-lang="zh">戰鬥模擬飛行二</b> · 2000</figcaption></figure>
+    <figure><a href="https://en.wikipedia.org/wiki/IL-2_Sturmovik_(video_game)" target="_blank" rel="noopener"><img src="img/ww2/il2.jpg" alt="IL-2 Sturmovik box art" loading="lazy"></a><figcaption><b data-lang="en">IL-2 Sturmovik</b><b data-lang="zh">IL-2 Sturmovik</b> · 2001</figcaption></figure>
+    <figure><a href="https://en.wikipedia.org/wiki/Jane%27s_WWII_Fighters" target="_blank" rel="noopener"><img src="img/ww2/janes_ww2.jpg" alt="Jane's WWII Fighters box art" loading="lazy"></a><figcaption><b data-lang="en">Jane's WWII Fighters</b><b data-lang="zh">Jane's 二戰戰鬥機</b> · 1998</figcaption></figure>
   </div>
-  <p class="muted" style="font-size:12.5px" data-lang="en">Each card opens the game's Wikipedia article with its box art. The games belong to their publishers.</p>
-  <p class="muted" style="font-size:12.5px" data-lang="zh">每張卡片連到該遊戲的維基百科條目，可看到封面。遊戲的權利屬於各發行商。</p>
+  <p class="muted" style="font-size:12.5px" data-lang="en">Box art from the games' Wikipedia articles, shown to identify the games; click to open the article. The games and their art belong to their publishers.</p>
+  <p class="muted" style="font-size:12.5px" data-lang="zh">封面圖取自各遊戲的維基百科條目，僅供辨識，點圖可開啟條目。遊戲和封面的權利屬於各發行商。</p>
 
   <h2 id="aircraft" data-lang="en">30 WWII aircraft</h2><h2 data-lang="zh">30 架二戰飛機</h2>
   <p data-lang="en">Each one was built from a pair of reference pictures (a line drawing for the shape and seams, a colour profile for the paint) and then hand-tuned by Kuoyi in the SH Editor. They all share the same rules: real size (10 units per metre), smooth wingtips, a thin two-sided tailplane, the whole skin textured with panel lines, period markings instead of FA's generic insignia, a transparent canopy with the crew inside (frames between crew members, the rear gunner facing aft), real propellers that stop when the engine is off, and control surfaces drawn flush with the wing at rest.</p>
