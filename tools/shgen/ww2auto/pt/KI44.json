@@ -1,0 +1,90 @@
+{
+ "_src": "Nakajima Ki-44-IIb Shoki (Nakajima Ha-109, 1,520 hp, 3-blade 3.0 m): length 8.84 m (29 ft), span 9.45 m (31 ft), height 3.25 m, wing 15 m2 (161 sq ft); empty 2,106 kg (4,643 lb), loaded 2,764 kg (6,094 lb), max 2,993 kg (6,598 lb); 455 l internal (~720 lb) + 2 x 130 l tanks; max 605 km/h (376 mph, 327 kt) at 5,200 m (17,100 ft), ~525 km/h SL; climb 5,000 m in 4.25 min (~3,900 ft/min); ceiling 11,200 m (36,700 ft); stall ~165 km/h (high wing loading); 4 x 12.7 mm Ho-103 (IIb, 250 rpg); 2 x 100 kg bombs or tanks (Wikipedia Nakajima Ki-44 specifications (Ki-44-IIb), Francillon 'Japanese Aircraft of the Pacific War')",
+ "names": [
+  "Ki-44-II",
+  "Nakajima Ki-44-II Shoki"
+ ],
+ "file": "KI44.PT",
+ "shape": "ki44.SH",
+ "year": 1943,
+ "eye": [
+  8,
+  -10
+ ],
+ "groundPitch": 13,
+ "emptyWt": 5000,
+ "fuel": 720,
+ "maxWt": 7900,
+ "stdWt": 6094,
+ "engines": 1,
+ "stall": 150,
+ "level": [
+  [
+   0,
+   478
+  ],
+  [
+   8000,
+   520
+  ],
+  [
+   17100,
+   551
+  ],
+  [
+   25000,
+   525
+  ],
+  [
+   32000,
+   460
+  ],
+  [
+   36000,
+   400
+  ]
+ ],
+ "climb": 3900,
+ "ceiling": 36700,
+ "dive": 680,
+ "gLim": 8,
+ "roll": 110,
+ "gDrag": 45,
+ "vne": [
+  400,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 10,
+   "up": -3,
+   "fwd": 4,
+   "type": "HO103X4.JT",
+   "wt": 2,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 20,
+   "up": -6,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "4 x 12.7 mm Ho-103 (250 rpg) | 2 x 100 kg bombs or 2 x 130 l tanks (empty by default)"
+}

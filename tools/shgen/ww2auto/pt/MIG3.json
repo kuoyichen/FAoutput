@@ -1,0 +1,110 @@
+{
+ "_src": "Mikoyan-Gurevich MiG-3 (Mikulin AM-35A, 1,350 hp, VISh-22E 3-blade 3.0 m): length 8.25 m (27 ft 1 in), span 10.2 m (33 ft 6 in), height 3.5 m, wing 17.44 m2 (187.7 sq ft); empty 2,699 kg (5,950 lb), loaded 3,355 kg (7,397 lb), max 3,500 kg (7,716 lb); 463 l internal (~730 lb); max 640 km/h (398 mph, 346 kt) at 7,800 m (25,600 ft), 505 km/h SL; climb 5,000 m in 5.7 min (~2,900 ft/min); ceiling 12,000 m (39,400 ft); stall ~150 km/h; 1 x 12.7 mm UBS (300 rds) + 2 x 7.62 mm ShKAS (375 rpg); 2 x 50/100 kg bombs or 6 x RS-82 (Wikipedia Mikoyan-Gurevich MiG-3 specifications, Gordon 'Mikoyan's Piston-Engined Fighters')",
+ "names": [
+  "MiG-3",
+  "Mikoyan-Gurevich MiG-3"
+ ],
+ "file": "MIG3.PT",
+ "shape": "mig3.SH",
+ "year": 1941,
+ "eye": [
+  7,
+  -12
+ ],
+ "groundPitch": 13,
+ "emptyWt": 6400,
+ "fuel": 730,
+ "maxWt": 9800,
+ "stdWt": 7400,
+ "engines": 1,
+ "stall": 136,
+ "level": [
+  [
+   0,
+   451
+  ],
+  [
+   10000,
+   503
+  ],
+  [
+   20000,
+   555
+  ],
+  [
+   25600,
+   584
+  ],
+  [
+   33000,
+   530
+  ],
+  [
+   39000,
+   420
+  ]
+ ],
+ "climb": 2900,
+ "ceiling": 39400,
+ "dive": 660,
+ "gLim": 7,
+ "roll": 80,
+ "gDrag": 50,
+ "vne": [
+  380,
+  440
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 4,
+   "fwd": 10,
+   "type": "SHKASX2.JT",
+   "wt": 2,
+   "qty": 750,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 4,
+   "fwd": 10,
+   "type": "UBSX1.JT",
+   "wt": 2,
+   "qty": 300,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 20,
+   "up": -6,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 24,
+   "up": -5,
+   "fwd": 0,
+   "type": "RS82.JT",
+   "wt": 3,
+   "qty": 6,
+   "loc": 4
+  }
+ ],
+ "armament": "1 x 12.7 mm UBS (300) + 2 x 7.62 mm ShKAS (375 rpg) | 2 x FAB-100 (empty by default) or 6 x RS-82"
+}

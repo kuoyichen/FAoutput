@@ -1,0 +1,100 @@
+{
+ "_src": "Kawanishi N1K2-J Shiden-Kai (Nakajima NK9H Homare 21 radial, 1,990 hp, 4-blade 3.3 m): length 9.35 m (30.7 ft), span 11.99 m (39.3 ft), height 3.96 m, wing 23.5 m2; empty 2,657 kg (5,858 lb), loaded 4,000 kg (8,818 lb), max 4,860 kg (10,714 lb); 716 l internal (~1,130 lb) + 1 x 400 l drop tank; max 594 km/h (369 mph, 321 kt) at 5,600 m (18,400 ft), ~520 km/h SL; climb 6,000 m in 7 min 22 s (~2,700 ft/min, initial ~3,300); ceiling 10,760 m (35,300 ft); 4 x 20 mm Type 99 Model 2 (900 rounds); 2 x 250 kg bombs + 1 drop tank (Wikipedia Kawanishi N1K specifications (N1K2-J), Francillon 'Japanese Aircraft of the Pacific War')",
+ "names": [
+  "N1K2-J Shiden-Kai",
+  "Kawanishi N1K2-J Shiden-Kai"
+ ],
+ "file": "N1K.PT",
+ "shape": "n1k.SH",
+ "year": 1945,
+ "eye": [
+  8,
+  -10
+ ],
+ "groundPitch": 13,
+ "emptyWt": 5858,
+ "fuel": 1130,
+ "maxWt": 11000,
+ "stdWt": 8818,
+ "engines": 1,
+ "stall": 140,
+ "level": [
+  [
+   0,
+   475
+  ],
+  [
+   9000,
+   515
+  ],
+  [
+   18400,
+   541
+  ],
+  [
+   25000,
+   520
+  ],
+  [
+   31000,
+   465
+  ],
+  [
+   35000,
+   410
+  ]
+ ],
+ "climb": 3300,
+ "ceiling": 35300,
+ "dive": 700,
+ "gLim": 8,
+ "roll": 105,
+ "gDrag": 45,
+ "vne": [
+  400,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 20,
+   "up": -2,
+   "fwd": 4,
+   "type": "T992X4.JT",
+   "wt": 11,
+   "qty": 900,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -12,
+   "fwd": 0,
+   "type": "",
+   "wt": 10,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "1705",
+   "x": 25,
+   "up": -4,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "4 x 20 mm Type 99 Model 2 (900 rounds) | 2 x 250 kg bombs + 1 drop tank (empty by default)"
+}

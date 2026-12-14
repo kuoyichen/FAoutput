@@ -1,0 +1,100 @@
+{
+ "_src": "Kawasaki Ki-100-I Otsu (Mitsubishi Ha-112-II 14-cyl radial, 1,500 hp, 3-blade 3.0 m): length 8.82 m (28.9 ft), span 12.0 m (39.4 ft), height 3.75 m, wing 20 m2; empty 2,525 kg (5,567 lb), loaded 3,495 kg (7,705 lb), max 3,670 kg (8,091 lb); ~550 l internal (~870 lb) + 2 x 200 l drop tanks; max 580 km/h (360 mph, 313 kt) at 6,000 m (19,700 ft), ~510 km/h SL; climb 5,000 m in 6.0 min (~2,750 ft/min); ceiling 11,000 m (36,000 ft); 2 x 20 mm Ho-5 fuselage (200 rpg) + 2 x 12.7 mm Ho-103 wings (250 rpg); 2 x 250 kg bombs or 2 x 200 l tanks (Wikipedia Kawasaki Ki-100 specifications, Francillon 'Japanese Aircraft of the Pacific War')",
+ "names": [
+  "Ki-100-I",
+  "Kawasaki Ki-100-I"
+ ],
+ "file": "KI100.PT",
+ "shape": "ki100.SH",
+ "year": 1945,
+ "eye": [
+  8,
+  -10
+ ],
+ "groundPitch": 13,
+ "emptyWt": 5567,
+ "fuel": 870,
+ "maxWt": 9300,
+ "stdWt": 7705,
+ "engines": 1,
+ "stall": 140,
+ "level": [
+  [
+   0,
+   465
+  ],
+  [
+   10000,
+   505
+  ],
+  [
+   19700,
+   528
+  ],
+  [
+   26000,
+   505
+  ],
+  [
+   32000,
+   450
+  ],
+  [
+   36000,
+   400
+  ]
+ ],
+ "climb": 2750,
+ "ceiling": 36000,
+ "dive": 700,
+ "gLim": 8,
+ "roll": 105,
+ "gDrag": 45,
+ "vne": [
+  400,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 1,
+   "up": 6,
+   "fwd": 12,
+   "type": "HO5X2.JT",
+   "wt": 6,
+   "qty": 400,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 20,
+   "up": -2,
+   "fwd": 4,
+   "type": "HO103X2.JT",
+   "wt": 2,
+   "qty": 500,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 25,
+   "up": -2,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "2 x 20 mm Ho-5 fuselage (200 rpg) + 2 x 12.7 mm Ho-103 wings (250 rpg) | 2 x 250 kg bombs or 2 x 200 l tanks (empty by default)"
+}

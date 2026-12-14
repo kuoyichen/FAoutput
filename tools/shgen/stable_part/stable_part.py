@@ -489,4 +489,6 @@ def run(src, dst, tjson, only=None, log=print):
 if __name__ == '__main__':
     a = sys.argv[1:]
     only = {int(x, 16) for x in a[3:]} or None
-    run(a[0], a[1], a[2], only)
+    r = run(a[0], a[1], a[2], only)
+    if isinstance(r, tuple) and r[0] is None:          # no C4 could be made static (big plane: all parts > 127 units)
+        print('no static parts: output = input'); open(a[1], 'wb').write(open(a[0], 'rb').read())

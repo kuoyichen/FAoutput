@@ -1,0 +1,87 @@
+{
+ "_src": "Heinkel He 219 A-7 Uhu (2 x Daimler-Benz DB 603G inverted V12, 1,900 PS each, VDM 3-blade 3.4 m): length 15.33 m (50.3 ft), span 18.5 m (60.7 ft), height 4.1 m, wing 44.5 m2; empty 11,200 kg (24,692 lb), loaded ~13,600 kg (30,000 lb), max 15,300 kg (33,730 lb); ~2,600 l internal (~4,100 lb); max 616 km/h (383 mph, 333 kt) at 7,000 m (23,000 ft), ~520 km/h SL; climb ~552 m/min (1,810 ft/min); ceiling 9,800 m (32,150 ft); 4 x 20 mm MG 151/20 (wing roots + ventral tray, 300 rpg) + 2 x 30 mm MK 108 Schraege Musik (100 rpg); FuG 220 SN-2 radar (Wikipedia Heinkel He 219 specifications (A-7), Smith & Kay 'German Aircraft of the Second World War')",
+ "names": [
+  "He 219",
+  "He 219 A-7 Uhu"
+ ],
+ "thrK": 1.9,
+ "file": "HE219.PT",
+ "shape": "he219.SH",
+ "year": 1944,
+ "eye": [
+  9,
+  14
+ ],
+ "groundPitch": 11,
+ "emptyWt": 24692,
+ "fuel": 4100,
+ "maxWt": 33730,
+ "stdWt": 30000,
+ "engines": 2,
+ "stall": 155,
+ "level": [
+  [
+   0,
+   474
+  ],
+  [
+   10000,
+   525
+  ],
+  [
+   23000,
+   563
+  ],
+  [
+   28000,
+   545
+  ],
+  [
+   32000,
+   500
+  ]
+ ],
+ "climb": 1810,
+ "ceiling": 32150,
+ "dive": 620,
+ "gLim": 5,
+ "roll": 65,
+ "gDrag": 55,
+ "vne": [
+  405,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -6,
+   "fwd": -4,
+   "type": "MG151X4.JT",
+   "wt": 14,
+   "qty": 1200,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 4,
+   "fwd": -10,
+   "type": "MK108X2.JT",
+   "wt": 4,
+   "qty": 200,
+   "loc": 2
+  }
+ ],
+ "armament": "4 x 20 mm MG 151/20 (300 rpg) + 2 x 30 mm MK 108 Schraege Musik (100 rpg)"
+}

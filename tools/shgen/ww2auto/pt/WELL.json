@@ -1,0 +1,97 @@
+{
+ "_src": "Vickers Wellington Mk IC (2 x Bristol Pegasus XVIII 9-cyl radial, 1,050 hp each, DH 3-blade 12 ft 6 in): length 64 ft 7 in (19.69 m), span 86 ft 2 in (26.26 m), height 17 ft 5 in, wing 840 sq ft; empty 18,556 lb (8,417 kg), loaded 28,500 lb (12,927 kg), max ~30,000 lb; 750 imp gal internal (~5,400 lb); max 235 mph (204 kt) at 15,500 ft, ~210 mph SL; climb 1,120 ft/min; ceiling 18,000 ft; 2 x .303 Browning FN5 nose turret, 2 x .303 FN10 tail turret, 2 x .303 beam; 4,500 lb bombs internal (Wikipedia Vickers Wellington specifications (Mk IC), Andrews & Morgan 'Vickers Aircraft since 1908')",
+ "names": [
+  "Wellington",
+  "Wellington Mk IC"
+ ],
+ "thrK": 1.8,
+ "file": "WELL.PT",
+ "shape": "well.SH",
+ "year": 1940,
+ "eye": [
+  9,
+  14
+ ],
+ "groundPitch": 11,
+ "emptyWt": 18556,
+ "fuel": 5400,
+ "maxWt": 30000,
+ "stdWt": 28500,
+ "engines": 2,
+ "stall": 105,
+ "level": [
+  [
+   0,
+   308
+  ],
+  [
+   8000,
+   330
+  ],
+  [
+   15500,
+   345
+  ],
+  [
+   18000,
+   330
+  ]
+ ],
+ "climb": 1120,
+ "ceiling": 18000,
+ "dive": 390,
+ "gLim": 4,
+ "roll": 35,
+ "gDrag": 55,
+ "vne": [
+  405,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 0,
+   "fwd": 38,
+   "type": "BR303X2.JT",
+   "wt": 2,
+   "qty": 2000,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -5,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 33,
+   "qty": 6,
+   "loc": 0
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 0,
+   "fwd": -38,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "BR303X2.JT",
+   "wt": 1,
+   "qty": 2000,
+   "loc": 2
+  }
+ ],
+ "armament": "2 x .303 FN5 nose turret (forward) | 2 x .303 FN10 tail turret (auto-fire) | 9 x 500 lb internal (6 x Mk 82 default)"
+}

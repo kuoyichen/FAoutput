@@ -6,33 +6,33 @@
 ;---------------- general info ----------------
 
     byte 5
-    word 516
-    word 524
+    word 540
+    word 541
 	ptr ot_names
-    dword $2bf3
+    dword $12bf3
     word $ffff8000
 	ptr shape
 	ptr shadowShape
+    dword 0
+    dword 0
+    word 30
+    word 0
+    word 0
     dword 0
     dword 0
     word 0
     word 20
     word -30
     dword 0
-    dword 0
-    word -40
+    dword 1943
+    word 151
     word 0
-    word 0
-    dword 0
-    dword 1956
-    word 150
-    word 0
-    word 81
-    word 81
+    word 77
+    word 77
     word 100
-    word 50
+    word 45
     word 0
-    word 60
+    word 75
     word 255
     word 255
     word 255
@@ -40,7 +40,7 @@
     word 255
     byte 30
     byte 0
-    dword 5526
+    dword 5600
     word 199
 
 ;---------------- movement info ----------------
@@ -56,7 +56,7 @@
     dword ^0
     dword ^0
     dword ^300
-    dword ^35000
+    dword ^29900
 	symbol _PLANEProc	; utilProc
 
 ;---------------- sound info ----------------
@@ -71,9 +71,9 @@
     word 160
     word 20
     word 1600
-    word -1
-    word 6
-    word 19
+    word 1
+    word 7
+    word -12
 	ptr hudName
 
 
@@ -85,12 +85,12 @@
 
     dword $0
 	ptr ctName
-    byte 20
+    byte 12
     byte 32
     byte 20
     word 32767
     word 0
-    byte 3
+    byte 4
 	ptr hards
 
 ;---------------- END OF NPC_TYPE ----------------
@@ -98,12 +98,12 @@
 
 ;---------------- START OF PLANE_TYPE ----------------
 
-    dword $11
+    dword $10
 	ptr env
     word -4
-    word 8
-    word 988
-    word 963
+    word 9
+    word 557
+    word 631
     word -73
     word 0
     word 73
@@ -116,10 +116,10 @@
     word 146
     word 73
     word 73
-    word -130
+    word -100
     word 100
-    word 245
-    word 600
+    word 300
+    word 500
     word 0
     word 0
     word 8
@@ -128,33 +128,33 @@
     word 45
     word 90
     word 90
-    word 10
-    word 70
+    word 20
+    word 45
     word 15
-    word 100
-    word -2
-    word 2
-    word 2
-    word 6
+    word 110
+    word -3
+    word 3
+    word 3
+    word 9
     word 30
     word 128
-    word 120
+    word 130
     word -90
     word 90
-    word 245
-    word 600
+    word 206
+    word 571
     word -90
     word 90
-    word 245
-    word 600
+    word 206
+    word 571
     word -90
     word 90
-    word 245
-    word 600
-    word 256
-    word 768
-    word 256
-    word 30
+    word 206
+    word 571
+    word 512
+    word 512
+    word 128
+    word 15
     word 0
     word -1
     word 120
@@ -163,37 +163,37 @@
     word 70
     word 15
     word 5
-    word 0
+    word 16
     word 330
     word 51
     word 95
     word 25
     word 10
     byte 1
-    word 0
-    dword 3850
+    word 7680
+    dword 3548
     dword 0
-    word 35
-    word 30
+    word 40
+    word 60
     word 0
     word 0
     word 0
     word 1
     word 0
-    dword 749
-    word 256
-    word 50
+    dword 1000
+    word 415
+    word 45
+    word 400
+    word 40
+    word 76
+    word 7
     word 0
-    word 50
-    word 60
-    word 179
-    word 0
-    word 25
-    word 30
-    word 6
-    word 29
-    word 29
-    word 29
+    word 51
+    word 20
+    word 13
+    word 20
+    word 20
+    word 35
     word 2560
     word 5120
     byte 20
@@ -243,7 +243,7 @@
     byte 6
     word 10
     word 10
-    dword 7485
+    dword 9100
 :hards
 ;-------- hardpoint 0
     word $8
@@ -259,36 +259,49 @@
     word 1
     byte 1
 ;-------- hardpoint 1
-    word $8
+    word $c
     word 0
     word 0
-    word 30
+    word 6
     word 0
     word 0
     word 0
     word 0
 	ptr defaultTypeName1
-    byte 0
+    byte 4
     word 120
     byte 2
 ;-------- hardpoint 2
     word $c
-    word 18
-    word -3
-    word 20
+    word 0
+    word 4
+    word 10
     word 0
     word 0
     word 0
     word 0
 	ptr defaultTypeName2
-    byte 0
-    word 340
     byte 2
+    word 200
+    byte 2
+;-------- hardpoint 3
+    word $1705
+    word 18
+    word -6
+    word 0
+    word 0
+    word 0
+    word 0
+    word 0
+    dword 0
+    byte 19
+    word 2
+    byte 4
 :env
 
 ;--- envelope for G = -4
     word -4
-    word 4
+    word 2
     word -1
     word -1
     word 0
@@ -296,20 +309,20 @@
     word 0
     dword 1
     word 0
-    dword 1
+    dword 0
     word 0
     dword 0
-    word 475
-    dword 34690
-    word 600
-    dword 34000
-    word 640
-    dword 32000
-    word 660
-    dword 31000
-    word 677
-    dword 30000
-    word 660
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
     dword 0
     word 0
     dword 0
@@ -334,30 +347,30 @@
 
 ;--- envelope for G = -3
     word -3
-    word 4
-    word 1
-    word 3
-    word 260
+    word 11
+    word 5
+    word 10
+    word 325
     dword 0
-    word 385
+    word 350
+    dword 5000
+    word 378
     dword 10000
-    word 420
-    dword 6000
-    word 500
-    dword 0
-    word 640
-    dword 32000
-    word 660
-    dword 31000
-    word 677
-    dword 30000
-    word 660
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
+    word 409
+    dword 15000
+    word 445
+    dword 20000
+    word 492
+    dword 25600
+    word 602
+    dword 20000
+    word 621
+    dword 15000
+    word 628
+    dword 10000
+    word 604
+    dword 5000
+    word 576
     dword 0
     word 0
     dword 0
@@ -380,34 +393,34 @@
 
 ;--- envelope for G = -2
     word -2
+    word 13
     word 6
-    word 2
-    word 5
-    word 220
+    word 12
+    word 265
     dword 0
-    word 310
-    dword 12000
-    word 440
-    dword 23000
-    word 600
-    dword 22000
-    word 620
+    word 286
+    dword 5000
+    word 309
+    dword 10000
+    word 334
+    dword 15000
+    word 363
     dword 20000
-    word 640
-    dword 0
-    word 660
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
+    word 396
+    dword 25000
+    word 410
+    dword 26900
+    word 527
+    dword 25000
+    word 602
+    dword 20000
+    word 621
+    dword 15000
+    word 628
+    dword 10000
+    word 604
+    dword 5000
+    word 576
     dword 0
     word 0
     dword 0
@@ -426,34 +439,34 @@
 
 ;--- envelope for G = -1
     word -1
-    word 10
-    word 5
-    word 8
-    word 150
+    word 13
+    word 6
+    word 12
+    word 188
     dword 0
-    word 215
-    dword 12000
-    word 327
-    dword 24000
-    word 423
-    dword 31000
-    word 510
-    dword 33000
-    word 645
-    dword 34000
+    word 202
+    dword 5000
+    word 218
+    dword 10000
+    word 236
+    dword 15000
+    word 257
+    dword 20000
+    word 280
+    dword 25000
+    word 301
+    dword 29050
+    word 586
+    dword 25000
+    word 669
+    dword 20000
+    word 690
+    dword 15000
+    word 698
+    dword 10000
+    word 671
+    dword 5000
     word 640
-    dword 33000
-    word 665
-    dword 31000
-    word 670
-    dword 30000
-    word 660
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
     dword 0
     word 0
     dword 0
@@ -472,34 +485,34 @@
 
 ;--- envelope for G = 0
     word 0
-    word 10
-    word 5
-    word 8
-    word 140
+    word 13
+    word 6
+    word 12
+    word 113
     dword 0
-    word 180
-    dword 13000
-    word 225
-    dword 26000
-    word 333
-    dword 32000
-    word 445
-    dword 34000
-    word 610
-    dword 34690
+    word 121
+    dword 5000
+    word 131
+    dword 10000
+    word 142
+    dword 15000
+    word 154
+    dword 20000
+    word 168
+    dword 25000
+    word 214
+    dword 29900
+    word 586
+    dword 25000
+    word 669
+    dword 20000
+    word 690
+    dword 15000
+    word 698
+    dword 10000
+    word 671
+    dword 5000
     word 640
-    dword 33000
-    word 670
-    dword 31000
-    word 677
-    dword 30000
-    word 670
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
     dword 0
     word 0
     dword 0
@@ -518,34 +531,34 @@
 
 ;--- envelope for G = 1
     word 1
-    word 10
-    word 4
-    word 8
-    word 135
+    word 13
+    word 6
+    word 12
+    word 150
     dword 0
-    word 140
-    dword 13000
-    word 240
+    word 162
+    dword 5000
+    word 175
+    dword 10000
+    word 189
+    dword 15000
+    word 205
+    dword 20000
+    word 224
     dword 25000
-    word 300
-    dword 32000
-    word 475
-    dword 34690
-    word 600
-    dword 34000
+    word 245
+    dword 29900
+    word 586
+    dword 25000
+    word 669
+    dword 20000
+    word 690
+    dword 15000
+    word 698
+    dword 10000
+    word 671
+    dword 5000
     word 640
-    dword 32000
-    word 660
-    dword 31000
-    word 677
-    dword 30000
-    word 660
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
     dword 0
     word 0
     dword 0
@@ -564,34 +577,34 @@
 
 ;--- envelope for G = 2
     word 2
-    word 10
-    word 5
-    word 8
-    word 175
+    word 13
+    word 6
+    word 12
+    word 212
     dword 0
-    word 240
-    dword 12000
-    word 327
-    dword 24000
-    word 423
-    dword 30000
-    word 520
-    dword 33000
-    word 635
-    dword 34000
-    word 650
-    dword 33000
-    word 660
-    dword 32000
-    word 670
-    dword 30000
-    word 660
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
+    word 229
+    dword 5000
+    word 247
+    dword 10000
+    word 267
+    dword 15000
+    word 291
+    dword 20000
+    word 317
+    dword 25000
+    word 340
+    dword 28700
+    word 615
+    dword 25000
+    word 702
+    dword 20000
+    word 725
+    dword 15000
+    word 733
+    dword 10000
+    word 705
+    dword 5000
+    word 672
     dword 0
     word 0
     dword 0
@@ -610,34 +623,34 @@
 
 ;--- envelope for G = 3
     word 3
-    word 9
-    word 4
-    word 7
+    word 13
+    word 6
+    word 12
+    word 260
+    dword 0
     word 280
-    dword 0
-    word 330
-    dword 12000
-    word 400
-    dword 23000
-    word 483
-    dword 27000
-    word 611
-    dword 30000
-    word 620
-    dword 26000
-    word 630
-    dword 21000
-    word 650
-    dword 18000
+    dword 5000
+    word 302
+    dword 10000
+    word 328
+    dword 15000
+    word 356
+    dword 20000
+    word 388
+    dword 25000
+    word 408
+    dword 27550
+    word 586
+    dword 25000
+    word 669
+    dword 20000
+    word 690
+    dword 15000
+    word 698
+    dword 10000
+    word 671
+    dword 5000
     word 640
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
     dword 0
     word 0
     dword 0
@@ -656,30 +669,30 @@
 
 ;--- envelope for G = 4
     word 4
-    word 6
-    word 3
+    word 11
     word 5
+    word 10
     word 300
     dword 0
-    word 350
-    dword 12000
-    word 400
-    dword 19000
-    word 500
-    dword 23000
-    word 550
+    word 323
+    dword 5000
+    word 349
     dword 10000
-    word 575
-    dword 0
-    word 640
-    dword 33000
-    word 665
-    dword 31000
-    word 670
-    dword 30000
-    word 660
-    dword 0
-    word 0
+    word 378
+    dword 15000
+    word 411
+    dword 20000
+    word 461
+    dword 26500
+    word 635
+    dword 20000
+    word 656
+    dword 15000
+    word 663
+    dword 10000
+    word 638
+    dword 5000
+    word 608
     dword 0
     word 0
     dword 0
@@ -702,30 +715,30 @@
 
 ;--- envelope for G = 5
     word 5
-    word 4
-    word 1
-    word 3
-    word 300
+    word 11
+    word 5
+    word 10
+    word 335
     dword 0
-    word 400
+    word 361
+    dword 5000
+    word 390
     dword 10000
-    word 485
-    dword 8000
-    word 515
-    dword 0
-    word 640
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
+    word 423
+    dword 15000
+    word 460
+    dword 20000
+    word 506
+    dword 25350
+    word 602
+    dword 20000
+    word 621
+    dword 15000
+    word 628
+    dword 10000
+    word 604
+    dword 5000
+    word 576
     dword 0
     word 0
     dword 0
@@ -748,30 +761,30 @@
 
 ;--- envelope for G = 6
     word 6
-    word 4
-    word -1
-    word -1
-    word 0
+    word 11
+    word 5
+    word 10
+    word 367
     dword 0
-    word 0
-    dword 1
-    word 0
-    dword 1
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
-    dword 0
-    word 0
+    word 396
+    dword 5000
+    word 428
+    dword 10000
+    word 463
+    dword 15000
+    word 503
+    dword 20000
+    word 536
+    dword 23600
+    word 569
+    dword 20000
+    word 587
+    dword 15000
+    word 593
+    dword 10000
+    word 571
+    dword 5000
+    word 544
     dword 0
     word 0
     dword 0
@@ -794,26 +807,26 @@
 
 ;--- envelope for G = 7
     word 7
+    word 9
     word 4
-    word -1
-    word -1
-    word 0
+    word 8
+    word 397
     dword 0
-    word 0
-    dword 1
-    word 0
-    dword 1
-    word 0
-    dword 0
-    word 600
-    dword 34000
-    word 640
-    dword 32000
-    word 660
-    dword 31000
-    word 677
-    dword 30000
-    word 660
+    word 428
+    dword 5000
+    word 462
+    dword 10000
+    word 500
+    dword 15000
+    word 537
+    dword 19300
+    word 552
+    dword 15000
+    word 558
+    dword 10000
+    word 537
+    dword 5000
+    word 512
     dword 0
     word 0
     dword 0
@@ -840,6 +853,52 @@
 
 ;--- envelope for G = 8
     word 8
+    word 7
+    word 3
+    word 6
+    word 424
+    dword 0
+    word 457
+    dword 5000
+    word 494
+    dword 10000
+    word 522
+    dword 13550
+    word 523
+    dword 10000
+    word 504
+    dword 5000
+    word 480
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+
+;--- envelope for G = 9
+    word 9
     word 2
     word -1
     word -1
@@ -847,18 +906,6 @@
     dword 0
     word 0
     dword 1
-    word 520
-    dword 0
-    word 610
-    dword 0
-    word 650
-    dword 0
-    word 660
-    dword 31000
-    word 677
-    dword 30000
-    word 660
-    dword 0
     word 0
     dword 0
     word 0
@@ -883,40 +930,50 @@
     dword 0
     word 0
     dword 0
-;-------------------------------- MiG-17
-; 4G area = 0.328000
-; 5G area = 0.253000
-; 6G area = 0.198000
-; 7G area = 0.100500
-; 8G area = 0.051300
-; 17 = rating for MiG-17
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+    word 0
+    dword 0
+;-------------------------------- A-1
+; 4G area = 0.190600
+; 5G area = 0.153000
+; 6G area = 0.077550
+; 3 = rating for A-1
 
 ;---------------- END OF PLANE_TYPE ----------------
 
 :ot_names
 	string "Yak-9"
-	string "Yak-9U Frank"
+	string "Yakovlev Yak-9D"
 	string "YAK9.PT"
 :shape
-	string "f51.SH"
+	string "yak9.SH"
 :shadowShape
-	string "f26_s.SH"
+	string "yak9_s.SH"
 :loopSound
-	string "&prop14.11K"
+	string "&prop11.11K"
 :secondSound
-	string "&prop14.11K"
+	string "&prop11.11K"
 :engineOnSound
 	string "&prp2on.5K"
 :engineOffSound
 	string "&prp2off.5K"
 :hudName
-	string "mig17.HUD"
+	string "f104_c.HUD"
 :ctName
 	string "f.BI"
 :defaultTypeName0
-	string "VIS240.SEE"
+	string "VIS340.SEE"
 :defaultTypeName1
-	string "20MM_4.JT"
+	string "SHVAKX1.JT"
 :defaultTypeName2
-	string "T12_4.JT"
+	string "UBSX1.JT"
 	end

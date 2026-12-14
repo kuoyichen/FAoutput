@@ -1,0 +1,139 @@
+{
+ "_src": "Heinkel He 177A-5 Greif (2 x Daimler-Benz DB 610A/B coupled 24-cyl, 2,950 PS each, VDM 4-blade 4.52 m): length 22.00 m (72 ft 2 in), span 31.44 m (103 ft 2 in), height 6.40 m, wing 100 m2; empty 16,800 kg (37,040 lb), loaded 27,200 kg, max 31,000 kg (68,340 lb); fuel ~6,400 kg (14,100 lb); max 565 km/h (305 kt) at 6,000 m, cruise 415 km/h; ceiling 8,000 m (26,250 ft); FDL 131 nose MG 131, Bola fore MG 81Z, Bola rear MG 151/20, FDL 131Z dorsal 2 x MG 131, HD 151 dorsal MG 151/20, tail MG 151/20; up to 6,000 kg bombs internal or 2 Hs 293 / torpedoes (Wikipedia Heinkel He 177 specifications A-5; Kuoyi's colour = He 177A-5/R5 profile)",
+ "names": [
+  "Greif",
+  "He 177A-5 Greif"
+ ],
+ "thrK": 5.5,
+ "file": "HE177.PT",
+ "shape": "he177.SH",
+ "year": 1943,
+ "eye": [
+  9,
+  14
+ ],
+ "groundPitch": 11,
+ "emptyWt": 37040,
+ "fuel": 14100,
+ "maxWt": 68340,
+ "stdWt": 60000,
+ "engines": 2,
+ "stall": 150,
+ "level": [
+  [
+   0,
+   437
+  ],
+  [
+   10000,
+   480
+  ],
+  [
+   19700,
+   515
+  ],
+  [
+   26250,
+   440
+  ]
+ ],
+ "climb": 700,
+ "ceiling": 26250,
+ "dive": 560,
+ "gLim": 3,
+ "roll": 35,
+ "gDrag": 55,
+ "vne": [
+  405,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 0,
+   "fwd": 84,
+   "type": "MG131X1.JT",
+   "wt": 2,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -10,
+   "fwd": 0,
+   "type": "FAB500.JT",
+   "wt": 67,
+   "qty": 6,
+   "loc": 0
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 11,
+   "fwd": 61,
+   "slewH": 0,
+   "slewP": 5460,
+   "limH": 30000,
+   "limP": 8190,
+   "type": "MG131X2.JT",
+   "wt": 1,
+   "qty": 1500,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 11,
+   "fwd": 26,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 30000,
+   "limP": 8190,
+   "type": "MG151X1.JT",
+   "wt": 4,
+   "qty": 300,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": -13,
+   "fwd": 55,
+   "slewH": 32767,
+   "slewP": -2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "MG151X1.JT",
+   "wt": 4,
+   "qty": 300,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 3,
+   "fwd": -122,
+   "slewH": 32767,
+   "slewP": 0,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "MG151X1.JT",
+   "wt": 6,
+   "qty": 500,
+   "loc": 2
+  }
+ ],
+ "armament": "FDL 131 nose MG 131, FDL 131Z dorsal 2 x MG 131, HD 151 dorsal MG 151/20, Bola rear MG 151/20, tail MG 151/20 | 6 x 500 kg bombs internal (FAB-500 stand-in)"
+}

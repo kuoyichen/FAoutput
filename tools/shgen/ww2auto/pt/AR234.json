@@ -1,0 +1,91 @@
+{
+ "_src": "Arado Ar 234B-2 Blitz (2 x Junkers Jumo 004B-1 turbojet, 8.8 kN / 1,980 lbf each): length 12.64 m (41 ft 6 in), span 14.41 m (47 ft 3 in), height 4.29 m, wing 26.4 m2; empty 5,200 kg (11,464 lb), max 9,800 kg (21,605 lb); fuel 3,800 l (~6,700 lb); max 742 km/h (401 kt) at 6,000 m, 668 km/h with bombs; ceiling 10,000 m (32,800 ft); 2 x 20 mm MG 151/20 rear-firing (often removed); up to 1,500 kg bombs (SC 1000 under the fuselage or 2 x SC 500 under the nacelles) (Wikipedia Arado Ar 234 specifications B-2; Kuoyi's colour = 9./KG 76 profile, January 1945)",
+ "names": [
+  "Ar 234B",
+  "Arado Ar 234B-2 Blitz"
+ ],
+ "thrK": 2.1,
+ "file": "AR234.PT",
+ "shape": "ar234.SH",
+ "year": 1944,
+ "eye": [
+  10,
+  -2
+ ],
+ "groundPitch": 0,
+ "emptyWt": 11464,
+ "fuel": 6700,
+ "maxWt": 21605,
+ "stdWt": 18000,
+ "engines": 2,
+ "stall": 170,
+ "level": [
+  [
+   0,
+   640
+  ],
+  [
+   10000,
+   660
+  ],
+  [
+   19700,
+   677
+  ],
+  [
+   30000,
+   640
+  ],
+  [
+   32800,
+   600
+  ]
+ ],
+ "climb": 2600,
+ "ceiling": 32800,
+ "dive": 800,
+ "gLim": 6,
+ "roll": 60,
+ "gDrag": 55,
+ "vne": [
+  470,
+  500
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -8,
+   "fwd": 0,
+   "type": "FAB500.JT",
+   "wt": 23,
+   "qty": 2,
+   "loc": 0
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": -6,
+   "fwd": -40,
+   "slewH": 32767,
+   "slewP": 0,
+   "limH": 2730,
+   "limP": 2730,
+   "type": "MG151X2.JT",
+   "wt": 5,
+   "qty": 400,
+   "loc": 2
+  }
+ ],
+ "armament": "2 x 20 mm MG 151/20 rear-firing (200 rpg) | 2 x 500 kg bombs (FAB-500 stand-in, SC 500 under the nacelles)"
+}

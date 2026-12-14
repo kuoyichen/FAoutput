@@ -1,0 +1,90 @@
+{
+ "_src": "Nakajima Ki-43-II Hayabusa (Nakajima Ha-115, 1,150 hp, 3-blade constant-speed 2.9 m): length 8.92 m (29 ft 3 in), span 10.84 m (35 ft 7 in), height 3.27 m, wing 21.4 m2 (230 sq ft); empty 1,910 kg (4,211 lb), loaded 2,590 kg (5,710 lb), max 2,925 kg (6,450 lb); 563 l internal (~890 lb) + 2 x 200 l drop tanks; max 530 km/h (329 mph, 286 kt) at 4,000 m (13,100 ft), ~460 km/h SL; climb 5,000 m in 5.8 min (~2,850 ft/min); ceiling 11,200 m (36,800 ft); stall ~120 km/h (very low wing loading); 2 x 12.7 mm Ho-103 (250 rpg); 2 x 250 kg bombs or 2 drop tanks (Wikipedia Nakajima Ki-43 specifications (Ki-43-IIb), Francillon 'Japanese Aircraft of the Pacific War')",
+ "names": [
+  "Ki-43-II",
+  "Nakajima Ki-43-II Hayabusa"
+ ],
+ "file": "KI43.PT",
+ "shape": "ki43.SH",
+ "year": 1943,
+ "eye": [
+  8,
+  -10
+ ],
+ "groundPitch": 13,
+ "emptyWt": 4600,
+ "fuel": 890,
+ "maxWt": 7600,
+ "stdWt": 5710,
+ "engines": 1,
+ "stall": 115,
+ "level": [
+  [
+   0,
+   419
+  ],
+  [
+   6000,
+   455
+  ],
+  [
+   13100,
+   483
+  ],
+  [
+   20000,
+   465
+  ],
+  [
+   30000,
+   400
+  ],
+  [
+   36000,
+   320
+  ]
+ ],
+ "climb": 2850,
+ "ceiling": 36800,
+ "dive": 560,
+ "gLim": 8,
+ "roll": 110,
+ "gDrag": 40,
+ "vne": [
+  340,
+  390
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 1,
+   "up": 6,
+   "fwd": 12,
+   "type": "HO103X2.JT",
+   "wt": 2,
+   "qty": 500,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 22,
+   "up": -6,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "2 x 12.7 mm Ho-103 (250 rpg) | 2 x 250 kg bombs or 2 x 200 l tanks (empty by default)"
+}

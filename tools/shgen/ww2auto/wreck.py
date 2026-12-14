@@ -300,13 +300,15 @@ def piece(name, kind, outdir, seed=1):
     rng = np.random.default_rng(seed + ord(kind))
     info = []
     span = max(w[0] for w in W.WING)
+    # canard (J7W1): a TP ahead of the wing is not a tail -> ignore it for the cuts
+    TPA = W.TP if (W.TP and min(s for s, x in W.TP['out']) > min(w[1] for w in W.WING)) else None
     if kind in 'AB':
         # left wing (x < 0) torn off outboard of the fuselage / nacelle / boom
         xs = [W.fus_w(s) + 1.0 for s in np.linspace(min(w[1] for w in W.WING), max(w[2] for w in W.WING), 9)]
         for nc in W.NACELLES: xs.append(abs(nc['x']) + nc.get('r', 1.5) + 0.8)
         xc = float(np.clip(max(xs), 0.33 * span, 0.75 * span))
         le = min(w[1] for w in W.WING) - 0.6; te = max(w[2] for w in W.WING) + 0.6
-        tp_le = min(s for s, x in W.TP['out']) - 0.3 if W.TP else 1e9
+        tp_le = min(s for s, x in TPA['out']) - 0.3 if TPA else 1e9
         zlo = min(w[4] - w[3] for w in W.WING) - 1.0; zhi = max(w[4] + w[3] for w in W.WING) + 1.0
         def wing_face(k, c):
             s = S0 - c[1] / U; z = c[2] / U
@@ -325,7 +327,7 @@ def piece(name, kind, outdir, seed=1):
         L = W.LENGTH
         ck_s = max((S0 - np.mean([M.V[i] for i in r['ids']], 0)[1] / U) for r in recs) if recs else 0
         wing_te = max(w[2] for w in W.WING)
-        fin_le = min([min(s for s, z in fn['out']) for fn in W.FINS] + ([min(s for s, x in W.TP['out'])] if W.TP else []) + [L])
+        fin_le = min([min(s for s, z in fn['out']) for fn in W.FINS] + ([min(s for s, x in TPA['out'])] if TPA else []) + [L])
         lo = max(wing_te + 0.8, min(ck_s + 0.5, fin_le - 0.5)); hi = fin_le - 0.5
         sc = float(np.clip(2.0 / 3.0 * L, lo, hi)) if lo <= hi else hi
         a = np.array([0, 1.0, 0]); b = (S0 - sc) * U
@@ -333,7 +335,7 @@ def piece(name, kind, outdir, seed=1):
         wle = min(w[1] for w in W.WING) - 0.6
         def wingf(c):
             s = S0 - c[1] / U
-            return abs(c[0]) / U > W.fus_w(s) + 0.3 and wle <= s <= wing_te + 0.6 and not (W.TP and s >= min(t for t, x in W.TP['out']) - 0.3)
+            return abs(c[0]) / U > W.fus_w(s) + 0.3 and wle <= s <= wing_te + 0.6 and not (TPA and s >= min(t for t, x in TPA['out']) - 0.3)
         if wing_te + 0.3 > sc:
             if kind == 'C': segs, recs = cut(M, recs, a, b, lambda k, c: not wingf(c))
             else:

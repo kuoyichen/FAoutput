@@ -1,0 +1,143 @@
+{
+ "_src": "Boeing B-29 Superfortress (4 x Wright R-3350-23 Duplex-Cyclone turbo-supercharged radial, 2,200 hp each, Hamilton Standard 4-blade 16 ft 7 in): length 99 ft (30.18 m), span 141 ft 3 in (43.05 m), height 27 ft 9 in, wing 1,736 sq ft; empty 74,500 lb (33,800 kg), loaded 120,000 lb (54,000 kg), max 133,500 lb (60,560 kg); 9,363 US gal max (~56,000 lb), typical ~5,400 gal (~32,400 lb); max 357 mph (310 kt) at 30,000 ft, ~300 mph SL; climb 900 ft/min; ceiling 31,850 ft; 10 x .50 M2 in 4 remote turrets (2 each) + tail (2 x .50); 20,000 lb bombs (Wikipedia Boeing B-29 Superfortress specifications, Bowers 'Boeing Aircraft since 1916')",
+ "names": [
+  "B-29",
+  "B-29 Superfortress"
+ ],
+ "thrK": 4,
+ "file": "B29.PT",
+ "shape": "b29.SH",
+ "year": 1944,
+ "eye": [
+  12,
+  55
+ ],
+ "groundPitch": 0,
+ "emptyWt": 74500,
+ "fuel": 32400,
+ "maxWt": 133500,
+ "stdWt": 120000,
+ "engines": 4,
+ "stall": 120,
+ "level": [
+  [
+   0,
+   440
+  ],
+  [
+   15000,
+   480
+  ],
+  [
+   30000,
+   524
+  ],
+  [
+   31800,
+   500
+  ]
+ ],
+ "climb": 900,
+ "ceiling": 31850,
+ "dive": 520,
+ "gLim": 3,
+ "roll": 25,
+ "gDrag": 55,
+ "vne": [
+  270,
+  300
+ ],
+ "hardpoints": [
+  {
+   "flags": "1008",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS300.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 10,
+   "fwd": 88,
+   "slewH": 0,
+   "slewP": 5460,
+   "limH": 30000,
+   "limP": 8190,
+   "type": "M2_50X2.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": -10,
+   "fwd": 85,
+   "slewH": 0,
+   "slewP": -5460,
+   "limH": 30000,
+   "limP": 8190,
+   "type": "M2_50X2.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 10,
+   "fwd": -11,
+   "slewH": 32767,
+   "slewP": 5460,
+   "limH": 30000,
+   "limP": 8190,
+   "type": "M2_50X2.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": -10,
+   "fwd": -11,
+   "slewH": 32767,
+   "slewP": -5460,
+   "limH": 30000,
+   "limP": 8190,
+   "type": "M2_50X2.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 4,
+   "fwd": -168,
+   "slewH": 32767,
+   "slewP": 0,
+   "limH": 8190,
+   "limP": 8190,
+   "type": "M2_50X2.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -12,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 108,
+   "qty": 20,
+   "loc": 0
+  }
+ ],
+ "armament": "10 x .50 M2 in 4 remote turrets + tail turret (auto-fire) | 20,000 lb bombs (20 x Mk-82 default)"
+}

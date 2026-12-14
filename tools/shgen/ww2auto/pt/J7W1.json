@@ -1,0 +1,82 @@
+{
+ "_src": "Kyushu J7W1 Shinden (Mitsubishi MK9D (Ha-43) 18-cyl radial, 2,130 hp, 6-blade pusher 3.4 m): length 9.66 m (31 ft 8 in), span 11.11 m (36 ft 5 in), height 3.92 m, wing 20.5 m2; empty 3,465 kg (7,639 lb), loaded 4,928 kg (10,864 lb), max 5,228 kg (11,526 lb); fuel ~800 l (~1,270 lb); max 750 km/h (405 kt) at 8,700 m (design), climb to 8,000 m in 10 min 40 s; ceiling 12,000 m (39,400 ft); 4 x 30 mm Type 5 cannon in the nose (60 rpg); 2 x 30/60 kg bombs (Wikipedia Kyushu J7W specifications; Kuoyi's colour = profile sheet)",
+ "names": [
+  "Shinden",
+  "Kyushu J7W1 Shinden"
+ ],
+ "file": "J7W1.PT",
+ "shape": "j7w1.SH",
+ "year": 1945,
+ "eye": [
+  7,
+  -12
+ ],
+ "groundPitch": 14,
+ "emptyWt": 7639,
+ "fuel": 1270,
+ "maxWt": 11526,
+ "stdWt": 10864,
+ "engines": 1,
+ "stall": 165,
+ "level": [
+  [
+   0,
+   550
+  ],
+  [
+   15000,
+   620
+  ],
+  [
+   28500,
+   684
+  ],
+  [
+   39000,
+   600
+  ]
+ ],
+ "climb": 3500,
+ "ceiling": 39400,
+ "dive": 720,
+ "gLim": 7,
+ "roll": 80,
+ "gDrag": 45,
+ "vne": [
+  440,
+  490
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -1,
+   "fwd": 50,
+   "type": "T5_30X4.JT",
+   "wt": 5,
+   "qty": 240,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -6,
+   "fwd": 0,
+   "type": "",
+   "wt": 10,
+   "qty": 2,
+   "loc": 0
+  }
+ ],
+ "armament": "4 x 30 mm Type 5 cannon (60 rpg) | 2 x 60 kg bombs (no JT, empty)"
+}

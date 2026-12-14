@@ -1,0 +1,91 @@
+{
+ "_src": "Hawker Typhoon Mk IA (Napier Sabre IIA, 2,180 hp, de Havilland 3-blade 14 ft): length 31 ft 11.5 in (9.73 m), span 41 ft 7 in (12.67 m), height 15 ft 3.5 in, wing 279 sq ft; empty 8,840 lb (+ pilot, oil, ammo ~9,300), loaded 11,400 lb, max 13,250 lb; 154 gal internal (~1,150 lb) + 2 x 45 gal tanks; max 412 mph (358 kt) at 19,000 ft, ~360 mph SL; climb 2,740 ft/min (5,000 ft/min initial with Sabre IIB quoted for IB); ceiling 35,200 ft; stall ~88 mph; 12 x .303 Browning (Mk IA, 500 rpg); wing racks 2 x 500/1,000 lb bombs or 8 x RP-3 (Mk IB) (Wikipedia Hawker Typhoon specifications, Thomas & Shores 'The Typhoon and Tempest Story')",
+ "names": [
+  "Typhoon IA",
+  "Hawker Typhoon Mk IA"
+ ],
+ "file": "TYPH.PT",
+ "shape": "typh.SH",
+ "year": 1942,
+ "eye": [
+  8,
+  -10
+ ],
+ "groundPitch": 12,
+ "emptyWt": 9300,
+ "fuel": 1150,
+ "maxWt": 13250,
+ "stdWt": 11400,
+ "engines": 1,
+ "stall": 130,
+ "level": [
+  [
+   0,
+   528
+  ],
+  [
+   10000,
+   570
+  ],
+  [
+   19000,
+   604
+  ],
+  [
+   25000,
+   585
+  ],
+  [
+   30000,
+   540
+  ],
+  [
+   35000,
+   450
+  ]
+ ],
+ "climb": 3000,
+ "ceiling": 35200,
+ "dive": 720,
+ "gLim": 8,
+ "roll": 80,
+ "gDrag": 50,
+ "vne": [
+  450,
+  500
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 25,
+   "up": -5,
+   "fwd": 2,
+   "type": "BR303X12.JT",
+   "wt": 2,
+   "qty": 6000,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 36,
+   "up": -5,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "12 x .303 Browning (500 rpg) | wing racks 2 x 500 lb bombs or 2 x 45 gal tanks",
+ "thrK": 1.2
+}

@@ -1,0 +1,100 @@
+{
+ "_src": "Messerschmitt Bf 109G-6 (Daimler-Benz DB 605A-1, 1,475 PS, VDM 3-blade 3.0 m): length 8.95 m (29 ft 4 in), span 9.925 m (32 ft 7 in), height 2.6 m, wing 16.05 m2 (172.8 sq ft); empty 2,247 kg (4,954 lb) (+ pilot, oil, ammo ~5,600 lb), loaded 3,148 kg (6,940 lb), max 3,400 kg (7,496 lb); 400 l internal (~640 lb) + 300 l drop tank; max 630 km/h (391 mph, 340 kt) at 6,600 m (21,700 ft), 530 km/h SL; climb 17 m/s (3,345 ft/min); ceiling 12,000 m (39,400 ft); stall ~165 km/h; 2 x 13 mm MG 131 (300 rpg) + 1 x 20 mm MG 151/20 (200 rds); 1 x 250 kg bomb or 300 l tank on the centreline (Wikipedia Messerschmitt Bf 109 variants G-6 specifications, Prien & Rodeike 'Messerschmitt Bf 109 F, G & K Series')",
+ "names": [
+  "Bf 109G-6",
+  "Messerschmitt Bf 109G-6"
+ ],
+ "file": "BF109G.PT",
+ "shape": "bf109g.SH",
+ "year": 1943,
+ "eye": [
+  7,
+  -12
+ ],
+ "groundPitch": 14,
+ "emptyWt": 5600,
+ "fuel": 640,
+ "maxWt": 7900,
+ "stdWt": 6940,
+ "engines": 1,
+ "stall": 150,
+ "level": [
+  [
+   0,
+   483
+  ],
+  [
+   10000,
+   535
+  ],
+  [
+   21700,
+   574
+  ],
+  [
+   30000,
+   540
+  ],
+  [
+   36000,
+   470
+  ],
+  [
+   39000,
+   400
+  ]
+ ],
+ "climb": 3345,
+ "ceiling": 39400,
+ "dive": 690,
+ "gLim": 8,
+ "roll": 100,
+ "gDrag": 45,
+ "vne": [
+  405,
+  460
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 1,
+   "up": 6,
+   "fwd": 12,
+   "type": "MG131X2.JT",
+   "wt": 2,
+   "qty": 600,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 0,
+   "fwd": 14,
+   "type": "MG151X1.JT",
+   "wt": 4,
+   "qty": 200,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -6,
+   "fwd": 0,
+   "type": "",
+   "wt": 10,
+   "qty": 1,
+   "loc": 0
+  }
+ ],
+ "armament": "2 x 13 mm MG 131 (300 rpg) + 1 x 20 mm MG 151/20 (200) | centre: 250 kg bomb or 300 l tank (empty by default)"
+}
