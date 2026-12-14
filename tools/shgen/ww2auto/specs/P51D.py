@@ -51,7 +51,8 @@ GEAR = dict(main=[dict(pivot=(9.7, 5.4, -2.2), axle=(9.15, 5.92, -5.55), fold='i
 GZ = -6.67
 PROPS = [dict(s=1.55, x=0.0, z=0.0, R=5.58, n=4, col=159, tip=187)]   # Hamilton Standard 24D50, 11 ft 2 in
 CK = dict(kx=0.73, ky=1.09, kz=0.645, s0=11.0, z0=1.75, pilots=[0.0], ws=0.65, snap=0.9, pz=0.25)
-STORES = [('R', 3, 2, ST_TANK, (22, -6, 0)), ('L', 3, 1, ST_TANK, (-22, -6, 0))]
+STORES = [('R', 3, 2, ST_TANK, (22, -6, 0)), ('L', 3, 1, ST_TANK, (-22, -6, 0)), ('R2', 4, 2, ST_POD, (34, -6, -2)), ('L2', 4, 1, ST_POD, (-34, -6, -2))]
+# Kuoyi 2026-12-14: 5-inch HVAR (6 total), one by one (not a pod)
 
 OVL = dict(img='/mnt/project-files/ww2auto/P51D/ref/P51D_lineR.png',
            side=dict(o=(41.7, 127), ppf=19.53, box=(20, 0, 700, 280)),

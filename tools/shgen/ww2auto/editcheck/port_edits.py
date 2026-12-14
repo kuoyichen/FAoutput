@@ -41,13 +41,18 @@ def main():
     Ob, Hb, Nb = open(orig, 'rb').read(), open(his, 'rb').read(), bytearray(open(new, 'rb').read())
     oo, ob = layout(orig); no, nb = layout(new)
     assert len(Ob) == len(Hb), 'HIS must be a same-size edit of ORIG'
-    if len(ob) != len(nb): sys.exit('buffer count differs: %d vs %d' % (len(ob), len(nb)))
-    moved = split_fix = bypos = 0; lost = []
-    for a, b in zip(ob, nb):
-        A = verts(Ob, oo, a); Hh = verts(Hb, oo, a); N = verts(Nb, no, b)
-        if a['part'] != b['part']: sys.exit('buffer kinds differ at %d / %d' % (a['o'], b['o']))
+    moved = split_fix = bypos = 0; lost = []; near = []
+    NV = {b['o']: verts(Nb, no, b) for b in nb}
+    pairs = list(zip(ob, nb)) if len(ob) == len(nb) and all(a['part'] == b['part'] for a, b in zip(ob, nb)) else None
+    for ia, a in enumerate(ob):
+        A = verts(Ob, oo, a); Hh = verts(Hb, oo, a)
         dl = {k: np.array(Hh[k]) - np.array(A[k]) for k in range(len(A)) if Hh[k] != A[k]}
         if not dl: continue
+        if pairs: b = pairs[ia][1]
+        else:      # NEW has other buffers (e.g. added rocket parts): the same-kind buffer sharing most ORIG positions
+            sa = set(map(tuple, A))
+            b = max((c for c in nb if c['part'] == a['part']), key=lambda c: (NV[c['o']][:len(A)] == A, len(sa & set(map(tuple, NV[c['o']])))))
+        N = NV[b['o']]
         if len(N) >= len(A) and N[:len(A)] == A:             # same geometry: by index
             for k, d in dl.items(): N[k] = list(np.array(N[k]) + d); moved += 1
         else:                                                # changed mesh (e.g. lighter booms): by position
@@ -55,7 +60,11 @@ def main():
             for m, v in enumerate(N): byp.setdefault(tuple(v), []).append(m)
             for k, d in dl.items():
                 hit = byp.get(tuple(A[k]), [])
-                if not hit: lost.append((a['o'], A[k], Hh[k])); continue
+                if not hit:                                  # 1 unit off in the rebuild: the nearest vertex takes his spot
+                    Nn = np.array(N); dd = np.abs(Nn - np.array(A[k])).sum(1); m = int(dd.argmin())
+                    if dd[m] <= 1 and (dd == dd[m]).sum() == 1:
+                        N[m] = list(Hh[k]); moved += 1; near.append((a['o'], A[k], N[m])); continue
+                    lost.append((a['o'], A[k], Hh[k])); continue
                 for m in hit: N[m] = list(np.array(A[k]) + d)
                 moved += 1
             bypos += 1
@@ -81,6 +90,7 @@ def main():
     # F2 trailer: his file never changes it; the ground line is moved by edit_check.py --fix
     open(out, 'wb').write(Nb)
     print('ported %d moved vertices (%d buffers by position), %d split vertices re-interpolated -> %s' % (moved, bypos, split_fix, out))
+    for o, p, q in near: print('  nearest (1 unit) in NEW: buffer %d vertex %s -> %s' % (o, p, q))
     for o, p, q in lost: print('  NOT FOUND in NEW: buffer %d vertex %s -> %s' % (o, p, q))
 
 

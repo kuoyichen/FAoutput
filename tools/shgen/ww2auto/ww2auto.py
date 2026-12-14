@@ -812,6 +812,8 @@ REV = lambda r: int(round(r * 65536))
 WMAX = REV(10.0); ACC = round(WMAX / (8 * 256)); DEC = round(WMAX / (15 * 256)); SHOW = REV(2.5)
 TBL0 = 32 * 8
 TBL_N = 32
+ROLL_N = 128                   # AI aileron state entries (object handle & (ROLL_N-1)); Kuoyi 2026-12-14: specs short of
+                               # room may set 32 (-768 B; >32 aircraft of one type share AI aileron states, looks only)
 PH, PH2 = 0x12345678, 0x23456780
 POWER_THR = 20
 
@@ -821,7 +823,7 @@ def tbl_offsets():
     n = max(1, len(PROPS))
     mode0 = TBL0 + n * TBL_N * 16
     roll = mode0 + 16
-    st = roll + 128 * 8
+    st = roll + ROLL_N * 8
     return mode0, roll, st
 
 
@@ -998,7 +1000,7 @@ def ctl_x86(kind, coef, disp):
         calc = ''
     else:
         get = 'call calc'
-        calc = 'calc:\n' + calc_src(kind, PH2)
+        calc = 'calc:\n' + calc_src(kind, PH2, ROLL_N - 1)
     return bytes(KSA.asm(f"""
         pushfd
         pushad
@@ -1074,6 +1076,10 @@ def ctl_gears():
 
 # =============================================================================== external stores (BF109F4_18 method)
 ST_TANK, ST_BOMB, ST_POD, ST_TORP = 1, 2, 3, 4
+ST_RAIL = 5                           # part only: WWII rail rockets drawn for a rocket JT on an 'R2'/'L2' slot
+ROCKETS = None                        # Kuoyi 2026-12-14: dict(n, dx, L, r, col) = n rockets side by side (dx units
+                                      # apart, centred on the slot) for the plane's rocket hardpoint (2nd loc-4 one):
+                                      # HVAR / RP-3 / RS-82 / R4M one by one instead of a modern LAU / UB pod
 TORP_L, TORP_R = 5.3, 0.23            # aerial torpedo (Type 91 / Mk 13 class): length, radius in m
 BOMB_ROLL = 45
 ST_F = (-13, 11)
@@ -1145,6 +1151,19 @@ def store_mesh(kind):
             n = (-sa, 0.0, ca)
             M.F.append(([M.add(v) for v in q], 159, False, n))
             M.F.append(([M.add(v) for v in q[::-1]], 159, False, (sa, 0.0, -ca)))
+    elif kind == ST_RAIL:
+        R = ROCKETS; n, dx, L, r, col = R['n'], R['dx'], R['L'], R['r'], R.get('col', 151)
+        h = L / 2.0; zc = -r - R.get('drop', 1.0)
+        for i in range(n):
+            x0 = (i - (n - 1) / 2.0) * dx
+            q0 = len(M.V)
+            _lathe(M, [(h + 2.0, 0), (h, r), (-h, r)], R.get('sides', 4), col, zc)   # body + pointed head, closed base
+            for k in range(q0, len(M.V)): M.V[k] = (M.V[k][0] + x0, M.V[k][1], M.V[k][2])
+            if not R.get('post', True): continue
+            # launcher post (zero-length stub) up to the wing: one thin two-sided plate
+            q = [(x0, h - 3, zc + r), (x0, h - 6, zc + r), (x0, h - 6, 0.0), (x0, h - 3, 0.0)]
+            M.F.append(([M.add(v) for v in q], 159, False, (1, 0, 0)))
+            M.F.append(([M.add(v) for v in q[::-1]], 159, False, (-1, 0, 0)))
     else:
         _lathe(M, [(10, 3.0), (-12, 3.0)], 8, 151, -3.0)
         M.F = [(ids, ('pod',) if n[1] > 0.9 else 159 if n[1] < -0.9 else col, sm, n) for ids, col, sm, n in M.F]
@@ -1208,14 +1227,14 @@ def store_x86(hp, rank, dflt):
     """, 0)[0])
 
 
-def make_store_emit(si, hp, rank, dflt, pos):
+def make_store_emit(si, hp, rank, dflt, pos, rail=False):
     def emit(a):
         body = store_x86(hp, rank, dflt); ph = struct.pack('<I', PH); assert body.count(ph) == 1
         a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
         a.abs.append((st + body.find(ph), 'SPIN_TBL', tbl_offsets()[2] + si))
         L_end = a.new('SE'); labs = []
         for k in (ST_TANK, ST_BOMB, ST_POD, ST_TORP):
-            L = a.new('SK'); labs.append((k, L))
+            L = a.new('SK'); labs.append((ST_RAIL if rail and k == ST_POD else k, L))
             a.emit(b'\x80\x3D'); a.abs32('SPIN_TBL', tbl_offsets()[2] + si); a.emit(bytes([k]))
             a.emit(b'\x75\x0B')
             a.f0_resume(L, 'RESUME')
@@ -1227,13 +1246,22 @@ def make_store_emit(si, hp, rank, dflt, pos):
 
 
 def store_gears():
-    """parts ST1 (tank) ST2 (bomb) ST3 (pod) always exist; slot i (max 3) draws through the gear i's object."""
+    """parts ST1 (tank) ST2 (bomb) ST3 (pod) ST4 (torpedo) [ST5 rail rockets] always exist; slot i draws through the
+    gear i's object (max 4 slots, 5 with ROCKETS)."""
     out = []
-    for i, k in enumerate((ST_TANK, ST_BOMB, ST_POD, ST_TORP)):
+    kinds = (ST_TANK, ST_BOMB, ST_POD, ST_TORP) + ((ST_RAIL,) if ROCKETS else ())
+    assert len(STORES) <= 6, 'too many store slots'
+    for i in range(len(kinds), len(STORES)):        # Kuoyi 2026-12-14: R2/L2 rocket pods on the rocket hardpoint ->
+        nm, hp, rank, dflt, pos = STORES[i]          # extra draw objects; their own part is one tiny never-drawn face
+        Md = Mesh(); Md.F.append(([Md.add((0, 0, 0)), Md.add((0, 1, 0)), Md.add((0, 0, 1))], 159, False, (1, 0, 0)))
+        g = core.Gear('STX%d' % i, Md, (pos[0], pos[2], pos[1]), anim=False)
+        g.emit_fn = make_store_emit(i, hp, rank, dflt, pos, rail=bool(ROCKETS) and nm in ('R2', 'L2'))
+        out.append(g)
+    for i, k in enumerate(kinds):
         if i < len(STORES):
             nm, hp, rank, dflt, pos = STORES[i]
             g = core.Gear('ST%d' % k, store_mesh(k), (pos[0], pos[2], pos[1]), anim=False)
-            g.emit_fn = make_store_emit(i, hp, rank, dflt, pos)
+            g.emit_fn = make_store_emit(i, hp, rank, dflt, pos, rail=bool(ROCKETS) and nm in ('R2', 'L2'))
         else:
             g = core.Gear('ST%d' % k, store_mesh(k), (0, 0, 0), anim=False)
             g.emit_fn = lambda a: None
@@ -1660,13 +1688,15 @@ def map_store_hps(ptjson):
     hardpoint, wing pairs ('R'/'L') the first loc-4 one; a slot with no such hardpoint is dropped."""
     if not STORES or not os.path.exists(ptjson): return
     hps = json.load(open(ptjson))['hardpoints']
-    def find(loc):
+    def find(loc, nth=0):
         for i, h in enumerate(hps):
-            if h['loc'] == loc and h['flags'] not in ('8', 'c') and not h['type'].upper().endswith('.SEE'): return i
+            if h['loc'] == loc and h['flags'] not in ('8', 'c') and not h['type'].upper().endswith('.SEE'):
+                if nth == 0: return i
+                nth -= 1
         return None
     out = []
     for nm, hp, rank, dflt, pos in STORES:
-        i = find(0 if nm == 'C' else 4)
+        i = find(0 if nm == 'C' else 4, 1 if nm in ('R2', 'L2') else 0)   # R2/L2: the rocket hardpoint
         if i is None: print('store slot', nm, 'dropped: no PT hardpoint for it'); continue
         if i != hp: print('store slot', nm, 'hp', hp, '->', i, '(PT index)')
         out.append((nm, i, rank, dflt, pos))

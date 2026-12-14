@@ -47,7 +47,9 @@ GEAR = dict(main=[dict(pivot=(13.5, 4.4, -1.3), axle=(14.3, 4.4, -4.3), fold='in
 GZ = -5.6
 PROPS = []
 CK = dict(kx=0.95, ky=0.8, kyg=0.8, kz=0.8, s0=12.3, z0=2.62, pilots=[0.0], ws=0.9, snap=0.9, pz=0.15)
-STORES = [('R', 3, 2, ST_BOMB, (4, -6, 9)), ('L', 3, 1, ST_BOMB, (-4, -6, 9))]
+STORES = [('R', 3, 2, ST_BOMB, (4, -6, 9)), ('L', 3, 1, ST_BOMB, (-4, -6, 9)), ('R2', 4, 2, ST_POD, (30, -4, 0)), ('L2', 4, 1, ST_POD, (-30, -4, 0))]
+ROCKETS = dict(n=6, dx=2, L=8, r=1.0, col=151, sides=3, post=False)   # Kuoyi 2026-12-14: R4M on wooden racks (2 x 12), 6 per side drawn, one by one (other planes: rocket pods)
+# Kuoyi 2026-12-14: R4M on wooden racks (2 x 12), 0.81 m; 6 per side drawn, one by one (not a pod)
 
 OVL = dict(img='/mnt/project-files/ww2auto/ME262/ref/ME262_line.jpg',
            side=dict(o=(69, 75), ppf=10.45, box=(55, 0, 445, 140)),

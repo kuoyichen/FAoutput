@@ -43,7 +43,8 @@ GEAR = dict(main=[dict(pivot=(4.2, 3.4, -1.6), axle=(3.6, 4.4, -4.5), fold='in',
 GZ = -5.65
 PROPS = [dict(s=0.6, x=0.0, z=0.0, R=4.5, n=2, col=158)]            # 2-blade AV-1, 2.8 m
 CK = dict(kx=0.75, ky=0.62, kyg=0.62, kz=0.52, s0=7.4, z0=2.45, pilots=[0.0], ws=0.8, snap=0.9, pz=0.0)
-STORES = [('R', 4, 2, ST_BOMB, (12, -5, 0)), ('L', 4, 1, ST_BOMB, (-12, -5, 0))]
+STORES = [('R', 4, 2, ST_BOMB, (12, -5, 0)), ('L', 4, 1, ST_BOMB, (-12, -5, 0)), ('R2', 4, 2, ST_POD, (18, -4, 0)), ('L2', 4, 1, ST_POD, (-18, -4, 0))]
+ROCKETS = dict(n=3, dx=3, L=6, r=1.0, col=151)   # Kuoyi 2026-12-14: RS-82 rockets on rails (6 total), one by one (other planes: rocket pods)
 SIGNED_TB = True
 
 OVL = dict(img='/mnt/project-files/ww2auto/I16/ref/I16_line.png',

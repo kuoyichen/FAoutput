@@ -147,3 +147,4 @@ Kuoyi 2026-12-10 定的標準規則：**以後每一架二戰機都照這份做*
     - 檢查：FA 的畫面順序 vs 深度緩衝，同一個 `view.cam` 相機算錯誤像素（舊的 occlusion 數字有鏡像問題，不準），看 -110/25、-70/25、110/50 的圖。`U2_ORDER_DUMP=檔案` 可存下主樹輸入離線重跑。
     - 要在他手改的版本上重建：`WW2_LEGACY=1`（舊起落架長度、方向舵縮 1）重建 → `editcheck/port_edits.py ORIG HIS NEW OUT` 把他動過的頂點搬過去（外形沒變照編號，改過網格照位置）→ edit_check --fix → wheel_hook_fix → 扭面修補。
 11. **外掛種類：預設炸彈**（Kuoyi 2026-12-14「很多外掛是炸彈卻畫成火箭筒」）：SH 外掛槽 x86 以前只把短名開頭 `MK-8` 的 JT 當炸彈，FAB-250/500 都畫成火箭莢。現在：短名 `LAU-`（LAU-10/61）或 `S-`（B8/B13/B32 的 S-8/S-5）= 火箭莢，`Mk-1x` = 魚雷，其他 JT 全是炸彈。已出廠的 SH 用 `ww2auto/store_kind_fix.py IN OUT` 原地改（兩種舊版區塊都認得，長度不變）。
+12. **火箭掛點**（Kuoyi 2026-12-14）：PT 第二個機翼掛點（火箭 JT）用 STORES `'R2'/'L2'` 畫出（最多 6 個外掛槽）。有空間的飛機畫二戰一根一根的火箭（spec `ROCKETS = dict(n, dx, L, r, sides, post)`：I16 RS-82、P47 HVAR、ME262 R4M），其他的畫火箭莢（P51D、F4U）；MOSQ、P38 放不下不畫。**AI 副翼狀態表（`ROLL_N`）不要縮**（Kuoyi 不要）。WW2_flat 壓縮檔裡的 PT 一律先過 `tools/pt_envfix.py`（除以零當機）。
