@@ -307,7 +307,7 @@
     word 0
     dword 0
     word 0
-    dword 0
+    dword 1
     word 420
     dword 20000
     word 460
@@ -813,7 +813,7 @@
     word 0
     dword 0
     word 0
-    dword 0
+    dword 1
     word 0
     dword 0
     word 0
@@ -859,7 +859,7 @@
     word 0
     dword 0
     word 0
-    dword 0
+    dword 1
     word 703
     dword 24000
     word 636
@@ -905,7 +905,7 @@
     word 0
     dword 0
     word 0
-    dword 0
+    dword 1
     word 703
     dword 24000
     word 636

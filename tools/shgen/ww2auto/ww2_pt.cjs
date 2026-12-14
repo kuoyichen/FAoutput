@@ -60,7 +60,9 @@ function env(n) {
 }
 P.envList(pt).forEach((e, gi) => {
   let v = (e.g >= -3 && e.g <= gLim) ? env(e.g) : null;
-  if (!v) v = { g: e.g, n: e.n, altIdx: -1, spdIdx: -1, pts: e.pts.map(() => [0, 0]) };
+  // G the plane can't pull: dummy block. Altitudes 0,1,..,1,0 (not all 0): FA.EXE 0x49D440 divides by the
+  // segment height, and an all-0-ft block crashes it (c0000094 at 0x49D472) at 0 ft (A5M4 dump 2026-12-14).
+  if (!v) v = { g: e.g, n: e.n, altIdx: -1, spdIdx: -1, pts: e.pts.map((_, k) => [0, k >= 1 && k < e.n && !(k === e.n - 1 && e.n >= 3) ? 1 : 0]) };
   while (v.pts.length < 20) v.pts.push([0, 0]);
   P.setEnv(pt, gi, v); if (e.g === 1) console.log('G1', JSON.stringify(v.pts.slice(0, v.n)));
 });
