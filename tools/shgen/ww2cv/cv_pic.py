@@ -383,7 +383,7 @@ class Pic:
             cols = np.unique(a[m]); lut = {}
             for c in cols:
                 if c == 0xFF: lut[c] = c; continue
-                lut[c] = int(nearest([p[c] * k])[0])
+                lut[c] = darker(int(c), k)                  # 同色相變暗（木甲板不會變綠）
             a[m] = np.vectorize(lut.get)(a[m])
         def smooth(h, w, cell):                           # 低頻雜訊（-1..1），雙線性放大
             gh, gw = h // cell + 2, w // cell + 2
@@ -400,7 +400,7 @@ class Pic:
             return f + 0.22 * smooth(h, w, 10) + 0.08 * smooth(h, w, 3) + rng.uniform(-0.04, 0.04, (h, w))
         # 全船煙燻：甲板 tile 以外（艦島、船身、機庫側）少量大片淡黑斑
         H0 = self.H0
-        reg = img[192:H0]; h = H0 - 192
+        reg = img[192:H0] if self.HI else img[0:0]; h = reg.shape[0]          # 只在整條迷彩（不重複）上煙燻；重複的船側 tile 會排成一列黑斑
         n = max(3, h // 40)
         f = field(h, 256, [(rng.uniform(0, h), rng.uniform(0, 256), rng.uniform(8, 20), rng.uniform(10, 30)) for _ in range(n)])
         shade(reg, (f > 0.25) & (reg != 0xFF), 0.6)
@@ -424,6 +424,8 @@ class Pic:
 
 
 WRECK = False
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ship_wreck'))
+from ship_wreck import darker      # noqa: E402
 
 
 def burn_zones(S):

@@ -18,7 +18,9 @@ D=/mnt/project-files/ww2cv/$NAME/v$N; rm -rf $D; mkdir -p $D
 cp $T/out/$NAME.SH $T/out/${NAME}_$N.SH $T/out/_WAKE.PIC $D/
 cp $T/_$NAME.PIC $D/_$NAME.PIC; cp $T/_$NAME.PIC $D/_${NAME}_$N.PIC
 cp $T/out/$NAME.NT $D/$NAME.NT; cp $T/out/$NAME.NT $D/${NAME}_$N.NT
-cp $R/SH/ESSE_A.SH $D/${NAME}_A.SH
+# 殘骸（比照 WASP_A：同船形 + 燒焦甲板，Kuoyi 2026-12-15）
+CV_WRECK=1 python3 $H/cv_pic.py $s $R/PIC/_TICON.PIC $D/_${NAME}_A.PIC
+CV_WRECK=1 python3 $H/cv_build.py $s $R/SH/WASP.SH $D/${NAME}_A.SH | grep -E "rel16" || true
 cp $T/prev.png $D/${NAME}_${N}_preview.png; cp $T/ov.png $D/${NAME}_${N}_overlay.png
 (cd $D && zip -q ${NAME}_$N.zip *.SH *.PIC *.NT)
 md5sum $D/$NAME.SH $D/_$NAME.PIC $D/$NAME.NT
