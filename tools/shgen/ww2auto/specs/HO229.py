@@ -1,13 +1,13 @@
-# Horten Ho 229 / Gotha Go 229 V3 flying wing (Kuoyi's GO229_line = Ho 229 3-view (front, perspective side, top
-# nose UP), GO229_color = Zoukei-Mura SWS model: RLM 81 / 82 upper, RLM 76 under, crosses on both wing surfaces,
+# Horten Ho 229 / Gotha Go 229 V3 flying wing (Kuoyi's HO229_line = Ho 229 3-view (front, perspective side, top
+# nose UP), HO229_color = Zoukei-Mura SWS model: RLM 81 / 82 upper, RLM 76 under, crosses on both wing surfaces,
 # black-red-yellow bands across the centre trailing-edge point).  Built NEW with ww2auto: no tail at all (FINS = [],
 # TP = None); the wide flat centre body (cockpit + the two Jumo 004 bays) is the fuselage, swept outer wing with the
 # "W" trailing edge (forward at mid span, back to the centre point), elevons on the outer wing, small bubble canopy,
 # tall tricycle gear (big nose wheel aft, main legs inward).  Jumo intakes / exhausts painted on the body.
-# Measured on GO229_line.png (545 x 366): top view nose UP, centre x 272, nose y 125, 9.64 px/ft (span 530 px = 55 ft);
+# Measured on HO229_line.png (545 x 366): top view nose UP, centre x 272, nose y 125, 9.64 px/ft (span 530 px = 55 ft);
 # front view for heights (canopy top 2.8 ft, ground -6.4 ft).  The side view is a perspective sketch (not measured).
 # Real (V3): length 7.47 m (24 ft 6 in), span 16.76 m (55 ft), height 2.81 m (9 ft 2 in), wing 50.2 m2.
-NAME = BASE = 'GO229'
+NAME = BASE = 'HO229'
 LENGTH = 24.5
 S0 = 11.0
 FUS = [(0.90, 0.80, 0.60, -0.40, 2.0, 2.0),
@@ -41,7 +41,7 @@ PROPS = []
 CK = dict(kx=0.85, ky=0.8, kyg=0.8, kz=1.2, s0=1.8, z0=1.3, pilots=[0.0], ws=0.8, snap=0.9, pz=0.0)
 STORES = []
 
-OVL = dict(img='/mnt/project-files/ww2auto/GO229/ref/GO229_line.png',
+OVL = dict(img='/mnt/project-files/ww2auto/HO229/ref/HO229_line.png',
            top=dict(o=(272, 125), ppf=9.64, es=(0, 1), ea=(1, 0), box=(0, 120, 545, 366)))
 
 

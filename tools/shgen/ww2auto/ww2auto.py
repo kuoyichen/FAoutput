@@ -306,6 +306,60 @@ def fin_parts(fn):
     return fx, rd
 
 
+FIN_SINK = 0.5                 # Kuoyi 2026-12-14 (DC3 gap): a centre-line fin's front tip goes this many ft UNDER the
+                               # fuselage skin (FA rounds vertices to whole units -> a tip on the skin shows a slit)
+
+
+def top_z(M, x, f):
+    """highest mesh surface z (SH units) over plan point (x, f) (SH units), None if no face covers it."""
+    zs = []
+    for ids, col, sm, n in M.F:
+        P_ = [M.V[i] for i in ids]
+        for k in range(1, len(P_) - 1):
+            a, b, c = np.array(P_[0]), np.array(P_[k]), np.array(P_[k + 1])
+            d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+            if abs(d) < 1e-9: continue
+            l1 = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (f - a[1])) / d
+            l2 = ((b[0] - a[0]) * (f - a[1]) - (x - a[0]) * (b[1] - a[1])) / d
+            if l1 < -1e-6 or l2 < -1e-6 or l1 + l2 > 1 + 1e-6: continue
+            zs.append(a[2] + l1 * (b[2] - a[2]) + l2 * (c[2] - a[2]))
+    return max(zs) if zs else None
+
+
+def fin_sink(M):
+    """pull the front tip of every centre-line fin (x 0) FIN_SINK ft below the fuselage skin under it (twin end-plate
+    fins pass through the tailplane and are left alone)."""
+    if not FIN_SINK: return
+    for k, fn in enumerate(FINS):
+        if abs(fn.get('x', 0.0)) > 0.01: continue
+        out = list(fn['out']); i = min(range(len(out)), key=lambda j: out[j][0]); s, z = out[i]
+        t = top_z(M, 0.05 * U, (S0 - s) * U)
+        if t is None: continue
+        zt = t / U - FIN_SINK
+        if z > zt:
+            out[i] = (s, round(zt, 2)); fn['out'] = out
+            print('fin %d front tip s %.1f z %.2f -> %.2f (skin %.2f)' % (k, s, z, zt, t / U))
+        # the root edge (tip -> lower neighbour) must stay under the skin too: add a sunk point where it comes out
+        for _ in range(3):
+            out = list(fn['out']); n = len(out); i = min(range(n), key=lambda j: out[j][0])
+            j = min((i - 1, i + 1), key=lambda q: out[q % n][1]); a, b = out[i], out[j % n]
+            best = None
+            for q in range(1, 20):
+                u = q / 20; s_ = a[0] + u * (b[0] - a[0]); z_ = a[1] + u * (b[1] - a[1])
+                if s_ >= fn['hinge'] - 0.2: break
+                t = top_z(M, 0.05 * U, (S0 - s_) * U)
+                if t is None: continue
+                g = z_ - t / U
+                if g > -0.25 and (best is None or g > best[0]): best = (g, s_, t / U)
+            if best is None: break
+            ins = (round(best[1], 2), round(best[2] - FIN_SINK, 2))
+            if j == i + 1: out.insert(i + 1, ins)
+            elif j == i - 1 and i > 0: out.insert(i, ins)
+            else: out.append(ins)             # tip is out[0], root edge closes from out[-1]
+            fn['out'] = out
+            print('fin %d root edge out of the skin by %.2f at s %.1f -> point %s' % (k, best[0], best[1], ins))
+
+
 def tail(M):
     for fn in FINS:
         fx, rd = fin_parts(fn)
@@ -675,7 +729,10 @@ class CockpitOrder(core.DeepOrder):
     pending = None
 
     def build(s, faces, objs, depth=0):
-        if depth == 0 and CockpitOrder.pending is not None and len(s.V) > 300:
+        # the body tree is the one whose vertex list holds the cockpit vertices (were added last to the body mesh);
+        # was len(V) > 300, which skipped the whole cockpit on the small J7W1 (exactly 300 verts, Kuoyi 2026-12-14)
+        if depth == 0 and CockpitOrder.pending is not None and \
+                len(s.V) > max(i for r in CockpitOrder.pending for i in r['ids']):
             recs = CockpitOrder.pending; CockpitOrder.pending = None
             P_ = np.array([s.V[i] for r in recs for i in r['ids']], float)
             V = s.V
@@ -1547,7 +1604,7 @@ def thin_tri(M, T):
 
 def body_mesh():
     M = Mesh()
-    fuselage(M); wings(M); tail(M)
+    fuselage(M); wings(M); fin_sink(M); tail(M)
     if EXTRA: EXTRA(M)
     classify(M)
     dedupe(M)
