@@ -4,7 +4,7 @@
   "G4M1",
   "G4M1 Betty"
  ],
- "thrK": 1.8,
+ "thrK": 2.0,
  "file": "G4M1.PT",
  "shape": "g4m1.SH",
  "year": 1941,
@@ -137,11 +137,11 @@
    "x": 0,
    "up": -8,
    "fwd": 0,
-   "type": "MK82.JT",
-   "wt": 23,
-   "qty": 4,
+   "type": "MK13.JT",
+   "wt": 46,
+   "qty": 2,
    "loc": 0
   }
  ],
- "armament": "7.7 mm Type 92 nose, dorsal, 2 waist + 20 mm Type 99 tail | 4 x 250 kg (Mk-82) or 800 kg torpedo"
+ "armament": "7.7 mm Type 92 nose, dorsal, 2 waist + 20 mm Type 99 tail | 2 x MK13 torpedo (Kuoyi 2026-12-14; real G4M: 1 x 800 kg torpedo or 4 x 250 kg)"
 }
