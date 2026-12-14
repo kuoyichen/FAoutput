@@ -33,9 +33,9 @@ class Pic:
             T[name] = (u, u + w - 1, 128, 191); u += w
         assert u <= 256, 'HALF 超過 256'
         if getattr(S, 'SIDESTRIP', False):
-            T.update({'STRIPS': (0, 255, 192, 215), 'STRIPP': (0, 255, 216, 239),
-                      'ISL': (0, 63, 240, 255), 'BRIDGE': (64, 127, 240, 255), 'RADAR': (128, 159, 240, 255),
-                      'MOUTH': (160, 191, 240, 255), 'GALLERY': (192, 255, 240, 255)})
+            T.update({'STRIPS': (0, 255, 193, 215), 'STRIPP': (0, 255, 217, 239),     # 上下各留一列保護（取樣不會跑到隔壁）
+                      'ISL': (0, 63, 241, 255), 'BRIDGE': (64, 127, 241, 255), 'RADAR': (128, 159, 241, 255),
+                      'MOUTH': (160, 191, 241, 255), 'GALLERY': (192, 255, 241, 255)})
             T['ISL2'] = T['ISL']; T['HANGAR2'] = T['GALLERY']; T['HANGAR'] = T['GALLERY']
         else:
             T.update({'HULL': (0, 63, 192, 223), 'HULL2': (64, 127, 192, 207), 'HANGAR': (64, 127, 208, 239),
@@ -175,6 +175,35 @@ class Pic:
                     a[max(0, int(v - r + .5)):int(v + r + .5), max(0, int(u - r + .5)):int(u + r + .5)] = col
         return a
 
+    def sampled(self, w, h, fa, fb, plan_px, classes, rng, base='wood', r=0, xlim=None):
+        """從參考平面圖取樣做甲板 tile（span：u = fa..fb，v = DECK_X0..X1）。
+        classes = [(rgb, 動作)]：取樣色最接近哪個 rgb 就照動作上色；動作 'wood' = 程序木板、'keep' = 底圖、數字 = 調色盤色號。"""
+        import importlib
+        from PIL import Image
+        S = self.S
+        img = S.ref_img()
+        if base == 'wood': a = self.wood(rng, h, w)
+        else: a = np.full((h, w), base, np.uint8)
+        wood = self.wood(rng, h, w)
+        ref = np.array([c[0] for c in classes], float)
+        k = h / 128
+        pe = lambda f: float(np.interp(f, *zip(*S.PORT))); se = lambda f: float(np.interp(f, *zip(*S.STBD)))
+        for v in range(h):
+            x = self.X0 + (v + 0.5) / (self.PXV * k)
+            for u in range(w):
+                f = fa + (u + 0.5) / w * (fb - fa)
+                if x < pe(f) + 1.5 or x > se(f) - 1.5: continue      # 甲板外（參考圖背景）不取樣
+                if xlim is not None and abs(x) > xlim: continue
+                px, py = plan_px(f, x)
+                yy, xx = int(round(py)), int(round(px))
+                if not (0 <= yy < img.shape[0] and 0 <= xx < img.shape[1]): continue
+                c = img[max(0, yy - r):yy + r + 1, max(0, xx - r):xx + r + 1].reshape(-1, 3).mean(0)
+                act = classes[int(((ref - c) ** 2).sum(1).argmin())][1]
+                if act == 'wood': a[v, u] = wood[v, u]
+                elif act == 'keep': pass
+                else: a[v, u] = act
+        return a
+
     def barr(self, rng, w=64):
         a = self.wood(rng, 64, w)
         v0, v1 = int(round(self.xv(self.S.WIRE_SPAN[0]) / 2)), int(round(self.xv(self.S.WIRE_SPAN[1]) / 2))
@@ -292,8 +321,8 @@ class Pic:
             put(name, S.half_tile(self, name, wd, rng))
         if getattr(S, 'SIDESTRIP', False):
             put('STRIPS', S.side_strip(self, 1)); put('STRIPP', S.side_strip(self, -1))
-            put('ISL', self.isl(16)); put('BRIDGE', self.bridge()); put('RADAR', self.radar(16)); put('MOUTH', self.mouth(16))
-            put('GALLERY', self.gallery())
+            put('ISL', self.isl(15)); put('BRIDGE', self.bridge()[1:]); put('RADAR', self.radar(15)); put('MOUTH', self.mouth(15))
+            put('GALLERY', self.gallery(15))
         else:
             put('HULL', self.hull(rng)); put('HULL2', self.hull2()); put('HANGAR', self.hangar(1)); put('HANGAR2', self.hangar(2))
             put('GALLERY', self.gallery()); put('ISL', self.isl()); put('BRIDGE', self.bridge()); put('RADAR', self.radar())

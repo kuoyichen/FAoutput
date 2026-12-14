@@ -114,6 +114,8 @@ def hull(detail):
 
 
 # ---------------------------------------------------------------- 飛行甲板
+def fill(f): return S.fill_tile(f) if hasattr(S, 'fill_tile') else 'WOOD'
+
 def deck_cells():
     feats = list(S.FEAT)
     for w in S.WIRES: feats.append((w - 8, w + 8, 'WIRE', w))
@@ -122,10 +124,10 @@ def deck_cells():
     for a, b, t, c in feats:
         a = max(a, f)
         while a - f > 0.5:
-            g = min(a, f + 36); out.append((f, g, 'WOOD', f + 18)); f = g
+            g = min(a, f + 36); out.append((f, g, fill(f + 18), f + 18)); f = g
         if b > a: out.append((a, b, t, c)); f = b
     while S.F_FWD - f > 0.5:
-        g = min(S.F_FWD, f + 36); out.append((f, g, 'WOOD', f + 18)); f = g
+        g = min(S.F_FWD, f + 36); out.append((f, g, fill(f + 18), f + 18)); f = g
     cells = []
     EF = edge_f()
     for a, b, t, c in out:
@@ -138,12 +140,12 @@ def flight_deck(detail):
     EF = edge_f()
     if detail >= 2: cells = deck_cells()
     else:
-        fs = sorted(set([S.F_AFT, S.F_FWD] + EF + ([e[3] for e in S.FEAT if e[2].startswith('ELEV')] if detail == 1 else [])))
+        fs = sorted(set([S.F_AFT, S.F_FWD] + EF + ([(e[0] + e[1]) / 2 for e in S.FEAT if e[2].startswith('ELEV')] if detail == 1 else [])))
         cells = [(a, b, None, None, a, b) for a, b in zip(fs[:-1], fs[1:])]
     for fa, fb, tile, fc, ta, tb in cells:
         Pq = [(port_edge(fa), fa, S.ZD), (stbd_edge(fa), fa, S.ZD), (stbd_edge(fb), fb, S.ZD), (port_edge(fb), fb, S.ZD)]
         if tile: poly(Pq, (0, 0, 1), uv=P_.deck_uv(tile, fc, ta, tb), tcol=P_.tile_col(tile))
-        else: poly(Pq, (0, 0, 1), col=S.C_DECK)
+        else: poly(Pq, (0, 0, 1), col=S.deck_col((fa + fb) / 2) if hasattr(S, 'deck_col') else S.C_DECK)
     if detail <= 1: return
     fs = sorted(set([S.F_AFT, S.F_FWD] + EF + [-200, -150, -60, 0, 60, 190]))
     fs = [f for f in fs if S.F_AFT <= f <= S.F_FWD]
@@ -240,7 +242,7 @@ E.build = build
 # ---------------------------------------------------------------- 碰撞表
 def f2_table(allv):
     allv = np.array(allv, float)
-    DT = S.ZD * 4
+    DT = int(round(S.ZD * 4))
     rad = int(np.sqrt((allv[:, :2] ** 2).sum(1)).max() * 4) + 8
     xs = int(np.abs(allv[:, 0]).max() * 4) + 1
     zt = int(allv[:, 2].max() * 4)
