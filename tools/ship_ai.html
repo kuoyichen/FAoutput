@@ -70,7 +70,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/ship_ai/FA_ship_ai.zip" download>⬇ <span data-lang="en">Download FA_ship_ai.zip</span><span data-lang="zh">下載 FA_ship_ai.zip</span></a>
     <a class="btn ghost" href="#nt"><span data-lang="en">NT rule</span><span data-lang="zh">NT 規則</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
-    <span class="muted" style="font-size:13px">ZIP 620 KB · FA.EXE 1,320,448 B · CRC32 7EE82875 · MD5 d91f4cb8…</span>
+    <span class="muted" style="font-size:13px">ZIP 620 KB · FA.EXE 1,320,960 B · CRC32 7EE82875 · MD5 d9ae2f71… (r13)</span>
   </div>
 
   <h2 data-lang="en">1. Why ships stopped</h2><h2 data-lang="zh">1. 船為什麼會停</h2>
@@ -104,8 +104,8 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <p data-lang="zh">NT 裡武器掛點旗標 <code>$8</code>／<code>$c</code> 是主武器，<code>$a</code>（bit 0x2）是副武器。完全沒有主武器的船永遠不會開火。有好幾個主武器的船，主武器全部打主目標。所以每艘船的 NT 應該只有一個主武器，其他武器都設成副武器。<a href="https://github.com/kuoyichen/FAoutput/tree/main/NT">GitHub NT 目錄</a>裡的新船 NT（勃克級、提康德羅加級、加賀、伊莉莎白女王、庫茲涅佐夫、艾塞克斯）已經這樣設好；其他船可以用 <code>tools/nt_one_primary.py IN OUT HP</code> 轉換，用 <code>tools/nt_check.py</code> 檢查。</p>
 
   <h2 data-lang="en">What this FA.EXE has</h2><h2 data-lang="zh">這個 FA.EXE 有哪些功能</h2>
-  <p data-lang="en">One build, made from FA 1.02f, with every FAshion patch so far. The same <code>FA.EXE</code> (MD5 d91f4cb8, r10 MT8) is in FA_BIG.ZIP, FA_catapult.zip, FAex_hitbox.zip, FA_vtol.zip, FA_autotaxi.zip, FA_view.zip and FA_ship_ai.zip, and is the Latest in the homepage <a href="../#fa-exe-rev">FA.exe Rev</a> list. The multi-target code sits in a new section <code>.mt</code>, so the file is 1,024 bytes bigger; CRC32 is kept at 7EE82875.</p>
-  <p data-lang="zh">一個版本，從 FA 1.02f 做出，包含到目前為止所有 FAshion 修改。FA_BIG.ZIP、FA_catapult.zip、FAex_hitbox.zip、FA_vtol.zip、FA_autotaxi.zip、FA_view.zip 和 FA_ship_ai.zip 裡都是同一個 <code>FA.EXE</code>（MD5 d91f4cb8，r10 MT8），也是首頁 <a href="../#fa-exe-rev">FA.exe 版本</a>清單的最新版。多目標程式放在新的 <code>.mt</code> 區段，所以檔案大了 1,024 byte；CRC32 維持 7EE82875。</p>
+  <p data-lang="en">One build, made from FA 1.02f, with every FAshion patch so far. The same <code>FA.EXE</code> (MD5 d9ae2f71, r13 LD2) is in FA_BIG.ZIP, FA_catapult.zip, FAex_hitbox.zip, FA_vtol.zip, FA_autotaxi.zip, FA_view.zip and FA_ship_ai.zip, and is the Latest in the homepage <a href="../#fa-exe-rev">FA.exe Rev</a> list. Later builds add the sections <code>.mt</code> and <code>.pj</code>, so the file is 1,536 bytes bigger; CRC32 is kept at 7EE82875.</p>
+  <p data-lang="zh">一個版本，從 FA 1.02f 做出，包含到目前為止所有 FAshion 修改。FA_BIG.ZIP、FA_catapult.zip、FAex_hitbox.zip、FA_vtol.zip、FA_autotaxi.zip、FA_view.zip 和 FA_ship_ai.zip 裡都是同一個 <code>FA.EXE</code>（MD5 d9ae2f71，r13 LD2），也是首頁 <a href="../#fa-exe-rev">FA.exe 版本</a>清單的最新版。後來的版本加了 <code>.mt</code> 和 <code>.pj</code> 區段，所以檔案大了 1,536 byte；CRC32 維持 7EE82875。</p>
   <div class="scroll"><table class="feat">
     <tr><th data-lang="en">Patch</th><th data-lang="zh">修改</th><th data-lang="en">What it does</th><th data-lang="zh">功能</th></tr>
     <tr><td><a href="fa_big.html">FA_BIG</a></td><td><span data-lang="en">Raises FA's limits so the game starts with many more .LIB and shape files (needed for big libraries such as JKP).</span><span data-lang="zh">放大 FA 的上限，遊戲能載入更多 .LIB 和模型檔（JKP 這種大型資料庫需要）。</span></td></tr>
@@ -124,9 +124,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <div id="bullets"></div><h2 data-lang="en">Vanishing bullets fixed (MT9)</h2><h2 data-lang="zh">子彈消失修正（MT9）</h2>
   <p data-lang="en">With many gunners firing (for example several B-17s), your own gun used ammo but no bullet came out. Stock FA takes the ammo first and then creates the bullet objects, and gives up silently when it cannot. Each side may have only 87 projectiles (bullets, missiles, bombs) in the air, friendly gunners count against yours, all of them come from one pool of 175 objects, and a freed slot waits 5 s before reuse. There is also a stock bug: when the pool is empty, the side's count is never given back, so it shrinks for the rest of the mission. Build r11 (MT9, 2026-12-11, <code>fa_projectile_slots.py</code>) raises the pool to 350, allows 150 per side with 20 of them kept for the player (AI shooters stop at 130), fixes the leak, and reuses a slot after 2 s.</p>
   <p data-lang="zh">很多槍手同時開火時（例如好幾架 B-17），你自己的槍會扣彈藥，卻沒有子彈飛出去。原版 FA 先扣彈藥再建立子彈物件，建不起來就直接放棄。每一方同時只能有 87 顆彈藥（子彈、飛彈、炸彈），友軍槍手和你共用；全部彈藥來自同一個 175 個物件的池，槽位釋放後要等 5 秒才能再用。原版還有一個 bug：池子用完時那一方的計數不會還回去，整場任務可用量越來越少。r11（MT9，2026-12-11，<code>fa_projectile_slots.py</code>）把池加到 350，每方 150 個且保留 20 個給玩家（AI 最多用到 130），修好漏算，槽位 2 秒後就能重用。</p>
-  <p class="muted" style="font-size:13px" data-lang="en">r11 is the Latest in the homepage <a href="../#fa-exe-rev">FA.exe Rev</a> list. The download below is still r10 (MT8) until the next download pack.</p>
-  <p class="muted" style="font-size:13px" data-lang="zh">r11 是首頁 <a href="../#fa-exe-rev">FA.exe 版本</a>清單的最新版。下面的下載在下一次下載包更新前仍是 r10（MT8）。</p>
-
+  
   <div id="install"></div><h2 data-lang="en">Install</h2><h2 data-lang="zh">安裝</h2>
   <ol class="steps" data-lang="en">
     <li><b>Make sure you have FA 1.02f.</b> The patch is built from the 1.02f <code>FA.EXE</code>.</li>

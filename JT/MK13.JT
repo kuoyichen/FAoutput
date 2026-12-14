@@ -1,0 +1,191 @@
+[brent's_relocatable_format]
+
+;---------------- START OF OBJ_TYPE ----------------
+
+
+;---------------- general info ----------------
+
+    byte 7
+    word 315
+    word 52
+	ptr ot_names
+    dword $37
+    word $80
+	ptr shape
+    dword 0
+    dword 0
+    dword 0
+    word 0
+    word 0
+    word 0
+    dword 0
+    dword 0
+    word 0
+    word 0
+    word 0
+    dword 0
+    dword 1935
+    word 59
+    word 0
+    word 100
+    word 100
+    word 100
+    word 100
+    word 0
+    word 25
+    word 0
+    word 1300
+    word 600
+    word 600
+    word 600
+    byte 34
+    byte 9
+    dword 2216
+    word 0
+
+;---------------- movement info ----------------
+
+    word 0
+    word 0
+    word 16380
+    word -16380
+    word 16380
+    word 0
+    word 48
+    word 48
+    dword ^733
+    dword ^146
+    dword ^0
+    dword $1f400
+	symbol _PROJProc	; utilProc
+
+;---------------- sound info ----------------
+
+    dword 0	
+    dword 0
+    dword 0
+    dword 0
+    byte 1
+    word 7000
+    word 300
+    word 130
+    word 20
+    word 1600
+    word 0
+    word 0
+    word 0
+    dword 0
+
+
+
+;---------------- END OF OBJ_TYPE ----------------
+
+
+;---------------- START OF PROJ_TYPE ----------------
+
+    dword $2206f
+    word 1
+    byte 10
+	ptr si_names
+    word 0
+    byte $0
+    byte 2
+    byte $0
+    byte 0
+    byte 0
+    byte 0
+    byte 0
+    byte 0
+    word 1820
+    word 8190
+    dword $72540
+    dword $477480
+    dword $8011c180
+    dword $3cfa
+    word 1820
+    word 8190
+    dword $72540
+    dword $477480
+    dword $8011c180
+    dword $3cfa
+    byte 20
+    byte 30
+    byte 20
+    byte 5
+    byte 0
+    word 0
+    word 0
+    word 0
+    word 0
+    byte 1
+    byte 1
+    byte 1
+    byte 0
+    byte 40
+    byte 0
+    byte 0
+    byte 0
+    byte 0
+    byte 0
+    byte 31
+    word 0
+    word 33
+    word 6
+    word 3500
+    word 3500
+    word 364
+    word 364
+    byte 100
+    byte 100
+    byte 0
+    byte 0
+    byte 0
+    byte 0
+    word 0
+    word 1
+    word 16
+    byte 100
+    byte 0
+    byte 0
+    byte 0
+    byte 0
+    byte 0
+    byte 70
+    byte 70
+    byte 70
+    byte 30
+    byte 0
+    byte 0
+    byte 0
+    byte 100
+    byte 0
+    byte 0
+    byte 0
+    byte 0
+    byte 9
+    word 4
+    word 100
+    byte 0
+    byte 21
+    byte 34
+	ptr fireSound
+    word 7000
+    word 0
+    word 300
+    word 80
+
+;---------------- END OF PROJ_TYPE ----------------
+
+:ot_names
+	string "Mk-13"
+	string "Mk-13 Aerial Torpedo (WWII)"
+	string "MK13.JT"
+:shape
+	string "torp.SH"
+:si_names
+	string "Mk-13"
+	string "Mk-13 Aerial Torpedo (WWII)"
+	string "MK13.JT"
+:fireSound
+	string "&bomb2.11K"
+	end

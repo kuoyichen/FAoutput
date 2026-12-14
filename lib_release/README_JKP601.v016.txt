@@ -1,4 +1,4 @@
-JKP 601 (build v015)  -  library for Jane's Fighters Anthology  (2026-12-11)
+JKP 601 (build v016)  -  library for Jane's Fighters Anthology  (2026-12-14)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,19 +55,19 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD   438 files
-JKP601_B.LIB  ground units and ships (NT), objects (OT)              297 files
-JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      180 files
-JKP601_D.LIB  3D shapes (SH)                                         222 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                  388 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD    464 files
+JKP601_B.LIB  ground units and ships (NT), objects (OT)              298 files
+JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      215 files
+JKP601_D.LIB  3D shapes (SH)                                         401 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                  478 files
 JKP601_F.LIB  sound effects                                           30 files
-JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW        96 files
+JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW           96 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                               1,695 files
+                                                             2,026 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 179 new files, 59 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 510 new files, 86 updated files, 5 removed
 ----------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -79,11 +79,31 @@ New aircraft
   (ZERO21, with its own cockpit ZERO21.HUD, build v012),
   Bf 109F-4/Trop desert fighter (BF109F4) and B-17G Flying Fortress
   (B17, nine gun positions) (build v015).
+  Build v016, 26 WWII aircraft, each with its own shadow, four real
+  wrecks and real weights, engines, guns and loads:
+    USA      P-51D Mustang (P51D), P-38 Lightning (P38), P-39 Airacobra
+             (P39), P-40 Warhawk "Flying Tigers" (P40), P-47D Thunderbolt
+             (P47), F4F-4 Wildcat (F4F4.PT - F4F.PT stays the F-4F Phantom
+             ICE), F4U-1A Corsair (F4U), SBD-3 Dauntless (SBD), TBF Avenger
+             (TBF), B-24J Liberator (B24), B-25J Mitchell (B25)
+    Japan    A5M4 "Claude" (open cockpit, fixed gear), D3A2 "Val", B5N2
+             "Kate" (torpedo), G4M1 "Betty" (two torpedoes)
+    Germany  Bf 110D-3 (ME110), Fw 190A-8 (FW190A), Fw 190D-9 (FW190D),
+             Ju 87B-2 Stuka (JU87), Me 262 (ME262), Me 163 Komet (ME163, skid),
+             He 162 Spatz (HE162)
+    UK       Spitfire Mk XIVe (SPIT), Mosquito FB.VI (MOSQ), Lancaster B.I
+             in French Aeronavale colours (LANCA)
+    USSR     I-16 Ishak (I16)
+  Carrier planes (F4F4, F4U, SBD, TBF, A5M4, D3A, B5N) have a tail hook
+  and can land on carriers. Zero, Bf 109F-4, F6F and B-17 also get their
+  own shadows and wrecks (build v016).
 Updated aircraft
   F-14 family (F14, F14B, F14J, F14S, F14W, FIR, FBC): 72/76 deg sweep,
   moving tails; F/A-18 family (F18, C, E, F, G, T, U) and their PTs;
   ATF, F-5E (F5EV), Su-27F/G, Su-35C/G, PAKFA, U-2, AC-47, KC-130 / KC-135 PT.
 New ships
+  Balao class submarine (BALAO.NT / BALAO.SH): surfaces to attack and
+  dives otherwise, fires MK14 torpedoes (build v016).
   Arleigh Burke Flight III (ARLE.NT / ARLE.SH), HMS Queen Elizabeth, HMS Invincible, JS Kaga,
   USS Essex (CV-9), IJN Shokaku (1942 carrier, SHOK.NT / SHOK.SH, build v011).
 Updated ships
@@ -117,12 +137,28 @@ Other
   B-17G: the nine gun positions are secondary weapons, so with FA.EXE r10
   (MT8, aircraft multi-target) each gunner picks its own target (build v015).
 
+  WWII weapons (build v016): real guns, one JT per gun type and count
+  (M2_50X6 = six .50 Browning, MG151X4, MK108X4, HISPX4, T99X2 ...),
+  rail rockets HVAR, RP3 (RP-3), RS82 (RS-82), R4M, torpedoes MK13
+  (aircraft, drop low, about 60 ft) and MK14 (submarine), MK46 now drawn as
+  a torpedo and lockable; loadout pictures borrowed from similar weapons.
+  30 PTs fixed that could crash FA when returning to the debrief (flight
+  envelope divide by zero) (build v016).
+  F/A-18F Block II (F18F2.PT) and B-17 PT edits (build v016).
+
+FA.EXE NEEDED FOR DROP TANKS (build v016)
+  FA's loadout screen lists at most 250 weapon files (JT, SEE, GAS, ECM).
+  JKP601 v016 has more JT/SEE than that, so with an older FA.EXE the drop
+  tanks and ECM pods are missing from the loadout screen. FA.exe Rev r13
+  (LD2_2) raises the list to 500; it is in the FAshion download pack and
+  on the FA.exe Rev list on the home page.
+
 Full list of new and updated files: see the page above.
 
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.

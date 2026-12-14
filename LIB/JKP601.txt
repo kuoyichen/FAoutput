@@ -9,6 +9,7 @@
 # 2026-12-09 (build v012): + Zero Fighter Type 21 A6M2b (ZERO21.PT/SH, _ZERO21.PIC) with its own cockpit ZERO21.HUD + 13 ~ZERO*.PIC in _H (Kuoyi's hand-tuned files from OK).
 # 2026-12-10 (build v013): F35A cockpit ~F35A/~F35AH/~F35AS.PIC: see-through hole above the left MFD filled (GPT icon keyed as background); only _H changed.
 # 2026-12-11 (build v015): + Bf 109F-4/Trop (BF109F4.PT/SH, _BF109F4.PIC) and B-17G (B17.PT/SH, _B17.PIC; 9 gunner hardpoints are Secondary so FA.EXE r10 MT8 gunners pick their own targets); F6F.SH/_F6F.PIC = F6F_23 (US 1942 stars instead of FA's national insignia). FA.EXE in the pack = r10 MT8.
+# 2026-12-14 (build v016): + 26 WWII aircraft from the ww2auto batch (WW2_flat_30; own shadows _S + wrecks _A.._D + _xxxW.PIC; the F4F Wildcat PT is F4F4.PT because F4F.PT = F-4F Phantom ICE), WWII gun/rocket JTs + borrowed $ loadout pictures, own shadows/wrecks for ZERO21/BF109F4/F6F/B17, BALAO submarine + TORP.SH + MK14/MK13/MK46 torpedo JTs, 30 PTs with the envelope div-by-zero fix, Kuoyi's F18F2.PT/B17.PT edits. FA.EXE in the pack = r13 LD2_2 (loadout store list 500 files: JKP601 now has > 250 JT/SEE).
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -25,6 +26,337 @@ JKP601_F.LIB  *.11K *.5K *.8K                 # sound effects
 JKP601_M.LIB  *.MM *.T2                       # maps (was _MAP.LIB)
 
 [files]
+A5M4.PT       A5M4 Claude
+A5M4.SH
+A5M4_A.SH
+A5M4_B.SH
+A5M4_C.SH
+A5M4_D.SH
+A5M4_S.SH
+_A5M4.PIC
+_A5M4W.PIC
+B17_A.SH
+B17_B.SH
+B17_C.SH
+B17_D.SH
+B17_S.SH
+_B17W.PIC
+B24.PT        B-24J Liberator
+B24.SH
+B24_A.SH
+B24_B.SH
+B24_C.SH
+B24_D.SH
+B24_S.SH
+_B24.PIC
+_B24W.PIC
+B25.PT        B-25J Mitchell
+B25.SH
+B25_A.SH
+B25_B.SH
+B25_C.SH
+B25_D.SH
+B25_S.SH
+_B25.PIC
+_B25W.PIC
+B5N.PT        B5N2 Kate
+B5N.SH
+B5N_A.SH
+B5N_B.SH
+B5N_C.SH
+B5N_D.SH
+B5N_S.SH
+_B5N.PIC
+_B5NW.PIC
+BALAO.NT      Balao Class SS (USS Archerfish)
+BALAO.SH
+BALAO_A.SH
+BF109_A.SH
+BF109_B.SH
+BF109_C.SH
+BF109_D.SH
+BF109_S.SH
+_BF109W.PIC
+$BR303X2.PIC
+BR303X2.JT    Browning .303 Mk II x2
+$BR303X4.PIC
+BR303X4.JT    Browning .303 Mk II x4
+D3A.PT        D3A2 Val
+D3A.SH
+D3A_A.SH
+D3A_B.SH
+D3A_C.SH
+D3A_D.SH
+D3A_S.SH
+_D3A.PIC
+_D3AW.PIC
+F4F.SH
+F4F_A.SH
+F4F_B.SH
+F4F_C.SH
+F4F_D.SH
+F4F_S.SH
+_F4F.PIC
+_F4FW.PIC
+F4F4.PT       F4F-4 Wildcat
+F4U.PT        F4U-1A Corsair
+F4U.SH
+F4U_A.SH
+F4U_B.SH
+F4U_C.SH
+F4U_D.SH
+F4U_S.SH
+_F4U.PIC
+_F4UW.PIC
+F6F_A.SH
+F6F_B.SH
+F6F_C.SH
+F6F_D.SH
+F6F_S.SH
+_F6FW.PIC
+FW190A.PT     Fw 190A-8
+FW190A.SH
+FW190A_A.SH
+FW190A_B.SH
+FW190A_C.SH
+FW190A_D.SH
+FW190A_S.SH
+_FW190A.PIC
+_FW190AW.PIC
+FW190D.PT     Fw 190D-9
+FW190D.SH
+FW190D_A.SH
+FW190D_B.SH
+FW190D_C.SH
+FW190D_D.SH
+FW190D_S.SH
+_FW190D.PIC
+_FW190DW.PIC
+G4M1.PT       G4M1 Betty
+G4M1.SH
+G4M1_A.SH
+G4M1_B.SH
+G4M1_C.SH
+G4M1_D.SH
+G4M1_S.SH
+_G4M1.PIC
+_G4M1W.PIC
+HE162.PT      He 162 A-2 Spatz
+HE162.SH
+HE162_A.SH
+HE162_B.SH
+HE162_C.SH
+HE162_D.SH
+HE162_S.SH
+_HE162.PIC
+_HE162W.PIC
+$HISPX1.PIC
+HISPX1.JT     Hispano 20mm
+$HISPX2.PIC
+HISPX2.JT     Hispano 20mm x2
+$HISPX4.PIC
+HISPX4.JT     Hispano 20mm x4
+$HVAR.PIC
+HVAR.JT       HVAR 5-inch rocket
+I16.PT        I-16 Ishak
+I16.SH
+I16_A.SH
+I16_B.SH
+I16_C.SH
+I16_D.SH
+I16_S.SH
+_I16.PIC
+_I16W.PIC
+JU87.PT       Ju 87 B-2 Stuka
+JU87.SH
+JU87_A.SH
+JU87_B.SH
+JU87_C.SH
+JU87_D.SH
+JU87_S.SH
+_JU87.PIC
+_JU87W.PIC
+LANCA.PT      Lancaster B.I Aeronavale
+LANCA.SH
+LANCA_A.SH
+LANCA_B.SH
+LANCA_C.SH
+LANCA_D.SH
+LANCA_S.SH
+_LANCA.PIC
+_LANCAW.PIC
+$M1919X1.PIC
+M1919X1.JT    Browning .30 AN/M2
+$M1919X2.PIC
+M1919X2.JT    Browning .30 AN/M2 x2
+$M2_50X1.PIC
+$M2_50X2.PIC
+$M2_50X4.PIC
+$M2_50X6.PIC
+$M2_50X8.PIC
+M2_50X1.JT    Browning .50 AN/M2
+M2_50X2.JT    Browning .50 AN/M2 x2
+M2_50X4.JT    Browning .50 AN/M2 x4
+M2_50X6.JT    Browning .50 AN/M2 x6
+M2_50X8.JT    Browning .50 AN/M2 x8
+$M4_37X1.PIC
+M4_37X1.JT    M4 37mm cannon
+ME110.PT      Bf 110 D-3
+ME110.SH
+ME110_A.SH
+ME110_B.SH
+ME110_C.SH
+ME110_D.SH
+ME110_S.SH
+_ME110.PIC
+_ME110W.PIC
+ME163.PT      Me 163B Komet
+ME163.SH
+ME163_A.SH
+ME163_B.SH
+ME163_C.SH
+ME163_D.SH
+ME163_S.SH
+_ME163.PIC
+_ME163W.PIC
+ME262.PT      Me 262 A-1a Schwalbe
+ME262.SH
+ME262_A.SH
+ME262_B.SH
+ME262_C.SH
+ME262_D.SH
+ME262_S.SH
+_ME262.PIC
+_ME262W.PIC
+$MG131X2.PIC
+MG131X2.JT    MG 131 13mm x2
+$MG151X1.PIC
+MG151X1.JT    MG 151/20 20mm
+$MG151X2.PIC
+MG151X2.JT    MG 151/20 20mm x2
+$MG151X4.PIC
+MG151X4.JT    MG 151/20 20mm x4
+$MG15X1.PIC
+MG15X1.JT     MG 15 7.92mm flexible
+$MG17X2.PIC
+MG17X2.JT     MG 17 7.92mm x2
+$MG17X4.PIC
+MG17X4.JT     MG 17 7.92mm x4
+$MGFFX2.PIC
+MGFFX2.JT     MG FF/M 20mm x2
+$MK108X2.PIC
+MK108X2.JT    MK 108 30mm x2
+$MK108X4.PIC
+MK108X4.JT    MK 108 30mm x4
+$MK13.PIC
+MK13.JT       Mk-13 Aerial Torpedo (WWII)
+MK14.JT       Mk-14 Torpedo (WWII)
+MOSQ.PT       Mosquito FB.VI
+MOSQ.SH
+MOSQ_A.SH
+MOSQ_B.SH
+MOSQ_C.SH
+MOSQ_D.SH
+MOSQ_S.SH
+_MOSQ.PIC
+_MOSQW.PIC
+P38.PT        P-38J Lightning
+P38.SH
+P38_A.SH
+P38_B.SH
+P38_C.SH
+P38_D.SH
+P38_S.SH
+_P38.PIC
+_P38W.PIC
+P39.PT        P-39Q Airacobra
+P39.SH
+P39_A.SH
+P39_B.SH
+P39_C.SH
+P39_D.SH
+P39_S.SH
+_P39.PIC
+_P39W.PIC
+P40.PT        P-40E Warhawk
+P40.SH
+P40_A.SH
+P40_B.SH
+P40_C.SH
+P40_D.SH
+P40_S.SH
+_P40.PIC
+_P40W.PIC
+P47.PT        P-47D Thunderbolt
+P47.SH
+P47_A.SH
+P47_B.SH
+P47_C.SH
+P47_D.SH
+P47_S.SH
+_P47.PIC
+_P47W.PIC
+P51D.PT       P-51D Mustang
+P51D.SH
+P51D_A.SH
+P51D_B.SH
+P51D_C.SH
+P51D_D.SH
+P51D_S.SH
+_P51D.PIC
+_P51DW.PIC
+$R4M.PIC
+R4M.JT        R4M Orkan rocket
+$RP3.PIC
+RP3.JT        RP-3 60 lb rocket
+$RS82.PIC
+RS82.JT       RS-82 rocket
+SBD.PT        SBD-3 Dauntless
+SBD.SH
+SBD_A.SH
+SBD_B.SH
+SBD_C.SH
+SBD_D.SH
+SBD_S.SH
+_SBD.PIC
+_SBDW.PIC
+$SHKASX2.PIC
+SHKASX2.JT    ShKAS 7.62mm x2
+SPIT.PT       Spitfire FR Mk XIVe
+SPIT.SH
+SPIT_A.SH
+SPIT_B.SH
+SPIT_C.SH
+SPIT_D.SH
+SPIT_S.SH
+_SPIT.PIC
+_SPITW.PIC
+$T92X1.PIC
+T92X1.JT      Type 92 7.7mm flexible
+$T97X2.PIC
+T97X2.JT      Type 97 7.7mm x2
+$T99X1.PIC
+T99X1.JT      Type 99-1 20mm
+$T99X2.PIC
+T99X2.JT      Type 99-1 20mm x2
+TBF.PT        TBF-1C Avenger
+TBF.SH
+TBF_A.SH
+TBF_B.SH
+TBF_C.SH
+TBF_D.SH
+TBF_S.SH
+_TBF.PIC
+_TBFW.PIC
+TORP.SH
+$UBSX1.PIC
+UBSX1.JT      Berezin UBS 12.7mm
+ZERO21_A.SH
+ZERO21_B.SH
+ZERO21_C.SH
+ZERO21_D.SH
+ZERO21_S.SH
+_ZERO21W.PIC
 BF109F4.PT    Bf 109F-4/Trop
 BF109F4.SH
 _BF109F4.PIC
