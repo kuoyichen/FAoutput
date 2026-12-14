@@ -37,3 +37,9 @@ SIDESTRIP ships (ENTE, RANG, INDE, SHIN) use a tall PIC 256x768 (like stock _A10
 rows 256..767 = each side's 1024-px camo strip split into two 512-px halves (stbd cols 0..127, port 128..255),
 hull faces split at fmid() and use u16 UVs (essex_build.UV16, set by set_ship). ~4x along the hull, ~2.7x vertical.
 Spec can turn it off with STRIP_HI = False. sh_view now clips v to the PIC height.
+
+## Wreck (_A) like WASP_A (2026-12-15, test on ENTE)
+Stock WASP_A.SH = the same hull as WASP.SH with a burnt texture (_WASP_A.PIC 256x773, one large scorched deck zone).
+`CV_WRECK=1 python3 cv_pic.py <ship> _TICON.PIC _<NAME>_A.PIC` and `CV_WRECK=1 python3 cv_build.py <ship> WASP.SH <NAME>_A.SH`:
+same geometry (no wake), PIC +256 rows with two scorched deck span tiles placed in the two largest deck gaps
+(burn_zones: clear of elevators, wires, marks), light soot blotches on hull/island tiles, texture name _<NAME>_A.PIC, u16 UVs.

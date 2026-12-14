@@ -51,6 +51,14 @@ class Pic:
                       'HANGAR2': (128, 191, 192, 223), 'GALLERY': (128, 191, 224, 239), 'ISL': (192, 255, 192, 223),
                       'BRIDGE': (192, 255, 224, 239), 'RADAR': (0, 31, 224, 255), 'MOUTH': (32, 63, 224, 255),
                       'ISL2': (64, 127, 240, 255), 'PLAT': (128, 191, 240, 255)})
+        self.H0 = self.H                                   # 原船 PIC 高度
+        self.WRECK = WRECK
+        if WRECK:
+            # 殘骸（Kuoyi 2026-12-15，比照 WASP_A：同船形，甲板兩大塊燒焦 + 全船煙燻）：PIC 下面加 256 列放兩塊燒焦甲板
+            self.BURN = burn_zones(S)
+            for k, (a, b) in enumerate(self.BURN):
+                T['BURN%d' % (k + 1)] = (0, burn_w(a, b) - 1, self.H + 128 * k, self.H + 128 * k + 127)
+            self.H += 256
         self.TILES = T
         self.X0, self.X1 = S.DECK_X0, S.DECK_X1
         self.PXV = 128 / (self.X1 - self.X0)
@@ -61,7 +69,7 @@ class Pic:
     def deck_uv(self, tile, fc, fa, fb):
         u0, u1, v0, v1 = self.TILES[tile]
         half = (v1 - v0) < 100
-        span = tile in self.S.SPAN_TILES or fc is None
+        span = tile in self.S.SPAN_TILES or fc is None or tile.startswith('BURN')
         su = self.S.TILE_SPAN.get(tile, 36)               # 這個 tile 的 u 寬對應多少 vu（中心模式）
         X0, PXV = self.X0, self.PXV
         def uv(p):
@@ -363,7 +371,78 @@ class Pic:
             put('GALLERY', self.gallery()); put('ISL', self.isl()); put('BRIDGE', self.bridge()); put('RADAR', self.radar())
             put('MOUTH', self.mouth()); put('ISL2', self.isl2()); put('PLAT', self.plat())
         if hasattr(S, 'post_pic'): S.post_pic(self, img, rng)
+        if self.WRECK: self.wreck_paint(img)
         return img
+
+    # ------------------------------------------------ 殘骸
+    def wreck_paint(self, img):
+        S = self.S; rng = np.random.default_rng(S.SEED + 1000)
+        p = pal()
+        def shade(a, m, k):                               # 遮罩 m 內顏色變暗 k 倍（找最近的調色盤色）
+            if not m.any(): return
+            cols = np.unique(a[m]); lut = {}
+            for c in cols:
+                if c == 0xFF: lut[c] = c; continue
+                lut[c] = int(nearest([p[c] * k])[0])
+            a[m] = np.vectorize(lut.get)(a[m])
+        def smooth(h, w, cell):                           # 低頻雜訊（-1..1），雙線性放大
+            gh, gw = h // cell + 2, w // cell + 2
+            g = rng.uniform(-1, 1, (gh, gw))
+            y = np.arange(h) / cell; x = np.arange(w) / cell
+            y0, x0 = y.astype(int), x.astype(int); fy, fx = (y - y0)[:, None], (x - x0)[None]
+            return (g[y0][:, x0] * (1 - fy) * (1 - fx) + g[y0 + 1][:, x0] * fy * (1 - fx)
+                    + g[y0][:, x0 + 1] * (1 - fy) * fx + g[y0 + 1][:, x0 + 1] * fy * fx)
+        def field(h, w, spots):
+            yy, xx = np.mgrid[0:h, 0:w]
+            f = np.zeros((h, w))
+            for cy, cx, ry, rx in spots:
+                f = np.maximum(f, 1 - np.hypot((yy - cy) / ry, (xx - cx) / rx))
+            return f + 0.22 * smooth(h, w, 10) + 0.08 * smooth(h, w, 3) + rng.uniform(-0.04, 0.04, (h, w))
+        # 全船煙燻：甲板 tile 以外（艦島、船身、機庫側）少量大片淡黑斑
+        H0 = self.H0
+        reg = img[192:H0]; h = H0 - 192
+        n = max(3, h // 40)
+        f = field(h, 256, [(rng.uniform(0, h), rng.uniform(0, 256), rng.uniform(8, 20), rng.uniform(10, 30)) for _ in range(n)])
+        shade(reg, (f > 0.25) & (reg != 0xFF), 0.6)
+        shade(reg, (f > 0.6) & (reg != 0xFF), 0.6)
+        # 兩塊燒焦甲板（span tile）：一大片焦黑 + 旁邊幾小片，邊緣不規則，中心炭黑、幾個破洞
+        for k, (a, b) in enumerate(self.BURN):
+            u0, u1, v0, v1 = self.TILES['BURN%d' % (k + 1)]
+            w = u1 - u0 + 1
+            t = self.wood(rng, 128, w)
+            sp = [(rng.uniform(45, 83), w * rng.uniform(0.4, 0.6), rng.uniform(40, 55), w * rng.uniform(0.3, 0.4))]
+            sp += [(rng.uniform(10, 118), rng.uniform(0, w), rng.uniform(10, 22), rng.uniform(10, 25)) for _ in range(4)]
+            f = field(128, w, sp)
+            shade(t, f > 0.05, 0.7)
+            shade(t, f > 0.3, 0.55)
+            core = f > 0.5
+            ch = nearest([[16, 14, 12], [30, 26, 22], [42, 36, 30]])
+            m = smooth(128, w, 4)
+            t[core] = np.where(m[core] > 0.3, ch[2], np.where(m[core] > -0.3, ch[1], ch[0]))
+            t[f > 0.9] = nearest([[4, 4, 4]])[0]
+            img[v0:v1 + 1, u0:u1 + 1] = t
+
+
+WRECK = False
+
+
+def burn_zones(S):
+    """甲板上避開升降機/攔截索/標誌的兩段最大空檔（各最長 110 vu），當燒焦區"""
+    feats = sorted([(a, b) for a, b, *_ in S.FEAT] + [(w - 8, w + 8) for w in S.WIRES])
+    gaps, f = [], S.F_AFT + 15
+    for a, b in feats:
+        if a - f > 40: gaps.append((f, a))
+        f = max(f, b)
+    if S.F_FWD - 25 - f > 40: gaps.append((f, S.F_FWD - 25))
+    gaps.sort(key=lambda g: g[0] - g[1])
+    out = []
+    for a, b in gaps[:2]:
+        L = min(b - a - 4, 110); c = (a + b) / 2
+        out.append((round(c - L / 2, 1), round(c + L / 2, 1)))
+    return sorted(out)
+
+
+def burn_w(a, b): return int(min(256, max(64, round((b - a) / 36 * 64))))
 
 
 def write_pic(tmpl, out, img):
@@ -392,6 +471,7 @@ def save_png(img, path, scale=3):
 if __name__ == '__main__':
     if len(sys.argv) < 4: sys.exit(__doc__)
     S = importlib.import_module('ships.' + sys.argv[1].lower())
+    WRECK = os.environ.get('CV_WRECK') == '1'
     P = Pic(S); img = P.build_img()
     write_pic(sys.argv[2], sys.argv[3], img)
     if len(sys.argv) > 4: save_png(img, sys.argv[4])
