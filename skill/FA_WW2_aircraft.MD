@@ -149,3 +149,17 @@ Kuoyi 2026-12-10 定的標準規則：**以後每一架二戰機都照這份做*
 11. **外掛種類：預設炸彈**（Kuoyi 2026-12-14「很多外掛是炸彈卻畫成火箭筒」）：SH 外掛槽 x86 以前只把短名開頭 `MK-8` 的 JT 當炸彈，FAB-250/500 都畫成火箭莢。現在：短名 `LAU-`（LAU-10/61）或 `S-`（B8/B13/B32 的 S-8/S-5）= 火箭莢，`Mk-1x` = 魚雷，其他 JT 全是炸彈。已出廠的 SH 用 `ww2auto/store_kind_fix.py IN OUT` 原地改（兩種舊版區塊都認得，長度不變）。
 12. **火箭掛點**（Kuoyi 2026-12-14）：PT 第二個機翼掛點（火箭 JT）用 STORES `'R2'/'L2'` 畫出（最多 6 個外掛槽）。有空間的飛機畫二戰一根一根的火箭（spec `ROCKETS = dict(n, dx, L, r, sides, post)`：I16 RS-82、P47 HVAR、ME262 R4M），其他的畫火箭莢（P51D、F4U）；MOSQ、P38 放不下不畫。**AI 副翼狀態表（`ROLL_N`）不要縮**（Kuoyi 不要）。WW2_flat 壓縮檔裡的 PT 一律先過 `tools/pt_envfix.py`（除以零當機）。
 13. **起飛推力**（Kuoyi 2026-12-14「飛不起來」）：FA 要到 Vs + min(Vs,146) fps（約 2 倍失速）才給滿 1G 升力（0x47C980），推力又隨速度線性下降，所以用真實爬升率反推的推力讓重型低馬力機（B24、LANCA、B25、B5N、SBD…）滿油滿彈衝不起來。**不減油**（油只佔 B24 重量 24%，減半也飛不起來）；改在 pt json 加 `thrK` 放大推力（FA 平飛極速 = r × Vmax，跟推力無關，極速不變）。標準：滿油 + 預設外掛 `node tools/shgen/ww2auto/takeoff_sim.cjs X.PT` 離地 ≤ 30 s、90 s 時 ≥ 2500 ft。目前 thrK：B24 4、LANCA 4、B25 3、SBD 2.2、B5N/G4M1 1.8、D3A/F4U/JU87/ME262/MOSQ/P47 1.6、FW190A/P40/P51D 1.4、FW190D/ME110 1.2。代價：爬升比真機快（像 Kuoyi 的 B17 推力 32000）。
+
+## 8. PT 與裝掛規則（2026-12-14 早上的經驗，Kuoyi：「寫入之後設計新機的規則」）
+
+每架新做或修改的二戰機，PT 交件前**全部**要過這 9 條。ww2auto 的 pt json 已經照這些寫好，新機照抄。
+
+1. **包線不可有平線段**（除以零當機，0x49D472，回簡報時當）：`python3 tools/pt_envfix.py check`，有問題用 `fix`。每個 WW2_flat 壓縮檔裡的 PT 都要過。（`FA_flight_model.MD` 11）
+2. **要飛得起來**：FA 要到 Vs + min(Vs,146) fps（約 2 倍失速）才給滿 1G 升力，推力又隨速度線性下降，所以用真實爬升率反推的推力不夠。**不要減油，加推力**：pt json `thrK`（只影響加速與爬升，FA 平飛極速 = r × Vmax 跟推力無關，極速不變）。標準：滿油 + 預設外掛 `node tools/shgen/ww2auto/takeoff_sim.cjs X.PT` 離地 ≤ 30 s、90 s 時 ≥ 2500 ft。重型低馬力機要很大的倍數（B24/LANCA ×4、B25 ×3，Kuoyi 的 B17 推力 32000）。
+3. **預設重量 ≤ 最大起飛重量**：空重 + 滿油 + Σ（JT 的 OBJ 重量 × 掛點 qty）。FA 是用 JT 重量 × qty 算，**原廠火箭莢 JT（LAU10 503 lb、B8 851 lb、B13 304 lb）的 qty 是「莢數」**，拿來當一枚一枚的二戰火箭會超重好幾千磅（I16 超 5,296 lb）。
+4. **二戰火箭用自己的 JT**：`tools/ww2_rockets.cjs` → HVAR（140 lb）、RP3（104 lb）、RS82（15 lb）、R4M（8 lb），一個 JT = 一枚，qty = 枚數。短名稱一律 `S-` 開頭（`S-HVAR`），ww2auto 的 SH 才會畫成火箭（`LAU-`/`S-` = 火箭，`Mk-1x` = 魚雷，其他 = 炸彈）。新的二戰火箭照這個工具加。
+5. **掛點最大重量**（PT 掛點的 byte，單位 100 lb）要放得下預設外掛：照 PT Editor「Auto weight」規則 = 外掛重量 × 數量 + 100（對稱掛點 + 200，數量至少 2）、空掛點 1000、SEE/ECM 0，最大重量拉到 空重 + 油 + 所有掛點上限。範本留下的 1600 lb 讓 MK13（2,216 lb）和轟炸機的預設炸彈都掛不上。最後用 PT Editor 開一次看「✓」最保險。
+6. **預設掛載照真機合理的組合**：魚雷**或**炸彈二選一（B5N 只掛魚雷）；真機掛不動的就把 qty 設 0（掛點留著，玩家還能在裝掛畫面加回來），例如 I16 不掛 FAB-250、P51D 掛火箭不掛副油箱、LANCA 5 顆 Mk84。**可以不滿油起飛**（Kuoyi：B5N 油 1000 lb）。
+7. **裝掛畫面的圖 = `$<JT 檔名>.PIC`**，新 JT 沒有圖會空白。Kuoyi 選**借圖**：`python3 tools/ww2_loadout_pics.py`（火箭借 $LAU10、MK13 借 JKP 的 $MK46、機槍借 $T12_4、機砲借 $20MM_4；JKP601 有自己版本的圖就用 JKP 版）。新 JT 要加進這個表，`$` + 檔名也要 ≤ 8 字。
+8. **外掛的 SH 畫法跟 JT 短名稱走**（第 7 節 11、12 條）：換 JT 時檢查短名稱前綴，不然炸彈會畫成火箭莢、火箭會畫成炸彈。
+9. **交件順序**：改 pt json → 產 PT → `pt_envfix.py check` → 重量 / 掛點上限檢查 → `takeoff_sim.cjs` → 新版本資料夾 + WW2_flat 壓縮檔（新 JT 和 `$xxx.PIC` 一起放）。
