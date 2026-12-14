@@ -71,7 +71,7 @@ def _camo(s, a): return C82 if mottle(s, a, 6, 1.3, 0.42) else C81
 def _pod(s):
     if s < 10.1: return YEL if s > 9.7 else BLK                         # intake ring
     if s > 19.9: return 157                                             # exhaust
-    return seam_col(147, 'F' if any(on(s, p, 0.06) for p in (12.0, 17.5)) else None)
+    return 104                                                          # solid body green, no panel lines (Kuoyi 2026-12-14)
 
 
 def _side(s, z, left):
