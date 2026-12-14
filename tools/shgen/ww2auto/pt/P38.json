@@ -96,11 +96,12 @@
    "x": 24,
    "up": -3,
    "fwd": 0,
-   "type": "LAU10.JT",
+   "type": "HVAR.JT",
    "wt": 16,
    "qty": 10,
    "loc": 4
   }
  ],
- "armament": "4 x .50 M2 + 1 x 20 mm Hispano | 2 x tanks or 1,000/2,000 lb bombs | 10 x HVAR (P-38L, LAU-10 stand-in)"
+ "armament": "4 x .50 M2 + 1 x 20 mm Hispano | 2 x tanks or 1,000/2,000 lb bombs | 10 x HVAR (P-38L, LAU-10 stand-in)",
+ "_wt": "Kuoyi 2026-12-14: default load <= maxWt (tools/ww2_rockets.cjs real rocket JTs; B5N not full fuel)"
 }

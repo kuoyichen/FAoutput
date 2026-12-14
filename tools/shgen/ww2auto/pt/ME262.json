@@ -87,11 +87,12 @@
    "x": 30,
    "up": -4,
    "fwd": 0,
-   "type": "B13.JT",
+   "type": "R4M.JT",
    "wt": 16,
    "qty": 24,
    "loc": 4
   }
  ],
- "armament": "4 x 30 mm MK 108 | 2 x SC 250 (Mk-82) | 24 x R4M 55 mm (S-5 stand-in)"
+ "armament": "4 x 30 mm MK 108 | 2 x SC 250 (Mk-82) | 24 x R4M 55 mm (S-5 stand-in)",
+ "_wt": "Kuoyi 2026-12-14: default load <= maxWt (tools/ww2_rockets.cjs real rocket JTs; B5N not full fuel)"
 }
