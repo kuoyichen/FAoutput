@@ -21,4 +21,13 @@ python3 cv_overlay.py york YORK.SH overlay.png ; python3 cv_preview.py out/YORK.
 ```
 NAME_A.SH (wreck) = copy of ESSE_A.SH. Repo SH/NAME.SH = wake version.
 
-Ships: YORK (Yorktown CV-5 1942).
+One command does everything (pic, build, wake, NT, all checks, overlay, preview, package to /mnt/project-files/ww2cv/NAME/vN):
+`bash cv_make.sh <ship> <N>`. Reference drawings live in /mnt/project-files/ww2cv/ref/NAME.png.
+
+Ships (all 1942-44, specs in ships/):
+- US: YORK Yorktown CV-5, ENTE Enterprise CV-6 (Ms33 dazzle, SIDESTRIP), SARA Saratoga CV-3, RANG Ranger CV-4 (dazzle), INDE Independence CVL-22 (dazzle)
+- IJN: SORY Soryu (v2 from the second drawing; v1 spec frozen as sory1.py for HIRY), HIRY Hiryu (port island), AKAG Akagi, RYUJ Ryujo, SHOH Shoho, TAIH Taiho, SHIN Shinano (green camo)
+
+Spec tricks: `SIDESTRIP = True` projects the reference side views onto the hull (camo); `P.sampled()` traces deck marks
+(numbers, circles, elevators, hinomaru) from the plan view by nearest-colour classes. Octagon funnels cost a lot of
+rel16 space; square ones are cheap (Ranger went from 41 KB to 30 KB).

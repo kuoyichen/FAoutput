@@ -4,8 +4,8 @@
 側視圖（上，艦艏朝左 = 左舷）水線 y 51.25，和平面圖同 px 刻度：z = (51.25 - py)·K。
 甲板：前段灰鋼板（大圓圈、箭頭、黑色擋風柵）、中段淡色木甲板、後段灰鋼板（升降機、「ヒ」）、艉紅白條紋；顏色照圖（淺灰船身）。"""
 import numpy as np
-from ships.sory import *          # noqa: F401,F403
-from ships import sory as _S
+from ships.sory1 import *          # noqa: F401,F403
+from ships import sory1 as _S
 from ships import _ref
 
 NAME, NT_NAME = 'HIRY', 'Hiryu'
