@@ -288,3 +288,18 @@ node tools/shgen/env_land_feel.cjs in.PT out.PT [tdKt sinkKt]   # 高速機（�
 node tools/shgen/env_land_feel.cjs in.PT out.PT slow [ratio]    # 低速機（預設 1.3）
 ```
 網頁版：tools/landing_feel.html（Release #23）。
+
+## 11. 包線不可有「平的」線段（除以零當機，2026-12-14）
+
+FA.EXE 0x49D2D0 用飛機目前高度 A（ft）在包線查速度範圍：最小速度邊從第 0 點往後找第一段 alt[i] ≤ A ≤ alt[i+1]，最大速度邊從最高點往後找第一段 alt[i] ≥ A ≥ alt[i+1]，再用 0x49D440 內插，**除以 alt[i+1] − alt[i]**。如果找到的第一段是平的（兩點同高度 = A），就除以零：`c0000094 at FA.EXE+0x9d472`。
+
+G 限制 0x452140 會查 gMin..gMax 的**每一個**區塊，所以「拉不到的 G」用的假區塊如果所有點都在 0 ft（例如 n=2、altIdx/spdIdx −1、全 0，ww2auto 以前就這樣寫），只要該機型的物件在剛好 0 ft 被處理（例如任務結束回簡報、物件建立時）就當機。原廠 145 個 PT 沒有這種區塊。實例：A5M4 dump（Kuoyi 2026-12-14，143 次當機記錄中 40 次是這個）。
+
+規則：假區塊的高度寫成 0, 1, …, 1, 0（n=2 時 0, 1），遊戲行為不變。檢查／修正：
+
+```
+python3 tools/pt_envfix.py check PT_FILES_OR_DIRS          # 列出危險區塊
+python3 tools/pt_envfix.py fix OUTDIR PT_FILES_OR_DIRS     # 修好的副本
+python3 tools/pt_envfix.py fix --inplace PT_FILES_OR_DIRS
+```
+ww2auto/ww2_pt.cjs、m33_perf.cjs、r3c_pt.cjs 已改成這樣寫。
