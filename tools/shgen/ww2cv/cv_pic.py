@@ -32,7 +32,16 @@ class Pic:
         for name, w in S.HALF:
             T[name] = (u, u + w - 1, 128, 191); u += w
         assert u <= 256, 'HALF 超過 256'
-        if getattr(S, 'SIDESTRIP', False):
+        self.HI = getattr(S, 'SIDESTRIP', False) and getattr(S, 'STRIP_HI', True)
+        self.H = 768 if self.HI else 256
+        if self.HI:
+            # 高解析度迷彩（Kuoyi 2026-12-15）：PIC 256x768，每舷一條 1024(f) x 62(z) 的長條，切前後兩半，
+            # 轉 90 度放在 v 256..767 的四個 64 寬直欄（右舷後/前 = 欄 0/64，左舷後/前 = 欄 128/192），UV 用 u16。
+            T.update({'STRIPS': (0, 1023, 0, 61), 'STRIPP': (0, 1023, 0, 61),          # 虛擬尺寸（給船規格 side_strip 用）
+                      'ISL': (0, 63, 241, 255), 'BRIDGE': (64, 127, 241, 255), 'RADAR': (128, 159, 241, 255),
+                      'MOUTH': (160, 191, 241, 255), 'GALLERY': (192, 255, 241, 255)})
+            T['ISL2'] = T['ISL']; T['HANGAR2'] = T['GALLERY']; T['HANGAR'] = T['GALLERY']
+        elif getattr(S, 'SIDESTRIP', False):
             T.update({'STRIPS': (0, 255, 193, 215), 'STRIPP': (0, 255, 217, 239),     # 上下各留一列保護（取樣不會跑到隔壁）
                       'ISL': (0, 63, 241, 255), 'BRIDGE': (64, 127, 241, 255), 'RADAR': (128, 159, 241, 255),
                       'MOUTH': (160, 191, 241, 255), 'GALLERY': (192, 255, 241, 255)})
@@ -65,8 +74,23 @@ class Pic:
 
     def tile_col(self, tile): return self.S.TILE_COL.get(tile, self.S.C_DECK)
 
-    def strip_uv(self, s):
+    def fmid(self):
+        fa, fb = self.S.STRIP_F
+        return (fa + fb) / 2
+
+    def strip_uv(self, s, ga=None, gb=None):
         S = self.S
+        if self.HI:
+            fa, fb = S.STRIP_F
+            h = 0 if ga is None or (ga + gb) / 2 < self.fmid() else 1
+            cb = (0 if s > 0 else 128) + 64 * h
+            zt, zb = S.ZDB, S.ZB
+            def uvh(p):
+                t = (p[1] - fa) / (fb - fa) * 1024 - h * 512
+                v = 256 + min(max(t, 0), 511.99)
+                u = cb + 1 + min(max((zt - p[2]) / (zt - zb) * 61.99, 0), 61.99)
+                return (u, v)
+            return uvh
         u0, u1, v0, v1 = self.TILES['STRIPS' if s > 0 else 'STRIPP']
         fa, fb = S.STRIP_F
         zt, zb = S.ZDB, S.ZB
@@ -307,7 +331,7 @@ class Pic:
     def build_img(self):
         S = self.S
         rng = np.random.default_rng(S.SEED)
-        img = np.full((256, 256), S.C_UP, np.uint8)
+        img = np.full((self.H, 256), S.C_UP, np.uint8)
         T = self.TILES
         def put(name, arr):
             u0, u1, v0, v1 = T[name]
@@ -319,7 +343,18 @@ class Pic:
         e = self.wood(rng); self.elev(e, *S.ELEVF_X); put('ELEVF', e)
         for name, wd in S.HALF:
             put(name, S.half_tile(self, name, wd, rng))
-        if getattr(S, 'SIDESTRIP', False):
+        if self.HI:
+            for s, c0 in ((1, 0), (-1, 128)):
+                a = S.side_strip(self, s)
+                assert a.shape == (62, 1024), a.shape
+                for h in (0, 1):
+                    blk = a[:, h * 512:(h + 1) * 512].T                     # (512 f, 62 z)
+                    cb = c0 + 64 * h
+                    img[256:768, cb + 1:cb + 63] = blk
+                    img[256:768, cb] = blk[:, 0]; img[256:768, cb + 63] = blk[:, -1]
+            put('ISL', self.isl(15)); put('BRIDGE', self.bridge()[1:]); put('RADAR', self.radar(15)); put('MOUTH', self.mouth(15))
+            put('GALLERY', self.gallery(15))
+        elif getattr(S, 'SIDESTRIP', False):
             put('STRIPS', S.side_strip(self, 1)); put('STRIPP', S.side_strip(self, -1))
             put('ISL', self.isl(15)); put('BRIDGE', self.bridge()[1:]); put('RADAR', self.radar(15)); put('MOUTH', self.mouth(15))
             put('GALLERY', self.gallery(15))
@@ -335,14 +370,23 @@ def write_pic(tmpl, out, img):
     d = bytearray(open(tmpl, 'rb').read())
     w, h = struct.unpack_from('<II', d, 2); po = struct.unpack_from('<I', d, 10)[0]
     assert (w, h) == (256, 256)
-    d[po:po + 65536] = img[::-1].tobytes()
-    open(out, 'wb').write(d)
+    H = img.shape[0]
+    if H == 256:
+        d[po:po + 65536] = img[::-1].tobytes()
+        open(out, 'wb').write(d); return
+    # 高的 PIC（像原廠 _A10.PIC 256x409）：表頭照樣板，改高度/像素大小/列表
+    hd = bytearray(d[:0x40])
+    struct.pack_into('<I', hd, 6, H); struct.pack_into('<I', hd, 14, 256 * H)
+    struct.pack_into('<H', hd, 0x1e, H * 10 + 10)
+    struct.pack_into('<II', hd, 0x22, 0x40 + 256 * H, 4 * H)
+    rows = b''.join(struct.pack('<I', 0x40 + 256 * r) for r in range(H))
+    open(out, 'wb').write(bytes(hd) + img[::-1].tobytes() + rows)
 
 
 def save_png(img, path, scale=3):
     from PIL import Image
     p = np.clip(pal(), 0, 255).astype(np.uint8); p[0xFF] = (255, 0, 255)
-    Image.fromarray(p[img]).resize((256 * scale, 256 * scale), Image.NEAREST).save(path)
+    Image.fromarray(p[img]).resize((256 * scale, img.shape[0] * scale), Image.NEAREST).save(path)
 
 
 if __name__ == '__main__':
