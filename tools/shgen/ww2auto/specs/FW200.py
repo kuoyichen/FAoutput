@@ -40,7 +40,9 @@ ZI, ZO = _z(NAC_I) + 0.3, _z(NAC_O) + 0.3
 FORCE_X = None
 NACELLES = [dict(x=NAC_I, z=ZI, r=2.3, s0=8.5, s1=23.3), dict(x=NAC_O, z=ZO, r=2.3, s0=12.9, s1=25.5)]
 WHEELS_FT = {'M': (2.30, 0.80), 'T': (0.80, 0.35)}
-GEAR = dict(main=[dict(pivot=(17.0, NAC_I, -2.5), axle=(21.4, NAC_I, -9.2), fold='fwd', door=False)],
+# Kuoyi 2026-12-14: legs rake FORWARD (wheel ahead of the pivot, photos), still fold forward into the nacelle; pivot
+# at the nacelle bottom: leg 30 deg from vertical, folded wheel centre ~ nacelle centre (ZI -2.0)
+GEAR = dict(main=[dict(pivot=(20.5, NAC_I, -4.4), axle=(17.73, NAC_I, -9.2), fold='fwd', door=False)],
             tail=dict(pivot=(68.5, -0.8), len=1.8))
 GZ = -11.5
 PROPS = [dict(s=8.3, x=NAC_I, z=ZI, R=5.4, n=3, col=110, tip=None), dict(s=8.3, x=-NAC_I, z=ZI, R=5.4, n=3, col=110, tip=None),
