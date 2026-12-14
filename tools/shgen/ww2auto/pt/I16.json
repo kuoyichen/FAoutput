@@ -14,7 +14,7 @@
  "groundPitch": 14,
  "emptyWt": 3290,
  "fuel": 420,
- "maxWt": 4620,
+ "maxWt": 5800,
  "stdWt": 4280,
  "engines": 1,
  "stall": 110,
@@ -63,7 +63,7 @@
    "up": 4,
    "fwd": 8,
    "type": "SHKASX2.JT",
-   "wt": 1,
+   "wt": 2,
    "qty": 1300,
    "loc": 2
   },
@@ -83,7 +83,7 @@
    "up": -5,
    "fwd": 0,
    "type": "FAB250.JT",
-   "wt": 16,
+   "wt": 13,
    "qty": 0,
    "loc": 4
   },
@@ -93,7 +93,7 @@
    "up": -4,
    "fwd": 0,
    "type": "RS82.JT",
-   "wt": 16,
+   "wt": 3,
    "qty": 6,
    "loc": 4
   }

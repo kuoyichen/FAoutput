@@ -15,7 +15,7 @@
  "groundPitch": 11,
  "emptyWt": 10800,
  "fuel": 2010,
- "maxWt": 17000,
+ "maxWt": 18000,
  "stdWt": 14880,
  "engines": 2,
  "stall": 140,
@@ -68,7 +68,7 @@
    "up": 2,
    "fwd": 38,
    "type": "MG17X4.JT",
-   "wt": 1,
+   "wt": 2,
    "qty": 4000,
    "loc": 2
   },
@@ -78,7 +78,7 @@
    "up": -4,
    "fwd": 30,
    "type": "MGFFX2.JT",
-   "wt": 5,
+   "wt": 6,
    "qty": 360,
    "loc": 2
   },
@@ -88,7 +88,7 @@
    "up": -8,
    "fwd": 0,
    "type": "FAB500.JT",
-   "wt": 16,
+   "wt": 12,
    "qty": 1,
    "loc": 0
   },
@@ -98,7 +98,7 @@
    "up": -3,
    "fwd": 0,
    "type": "F250.GAS",
-   "wt": 16,
+   "wt": 30,
    "qty": 2,
    "loc": 4
   },

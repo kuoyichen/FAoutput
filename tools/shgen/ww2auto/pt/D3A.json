@@ -16,7 +16,7 @@
  "groundPitch": 12,
  "emptyWt": 6300,
  "fuel": 1430,
- "maxWt": 9100,
+ "maxWt": 10100,
  "stdWt": 8378,
  "engines": 1,
  "stall": 115,
@@ -69,7 +69,7 @@
    "up": 6,
    "fwd": 20,
    "type": "T97X2.JT",
-   "wt": 1,
+   "wt": 2,
    "qty": 1200,
    "loc": 2
   },
@@ -79,7 +79,7 @@
    "up": -8,
    "fwd": 0,
    "type": "MK82.JT",
-   "wt": 16,
+   "wt": 7,
    "qty": 1,
    "loc": 0
   },
@@ -89,7 +89,7 @@
    "up": -5,
    "fwd": 0,
    "type": "MK82.JT",
-   "wt": 16,
+   "wt": 13,
    "qty": 0,
    "loc": 4
   },

@@ -15,7 +15,7 @@
  "groundPitch": 13,
  "emptyWt": 14300,
  "fuel": 3940,
- "maxWt": 22300,
+ "maxWt": 22900,
  "stdWt": 20000,
  "engines": 2,
  "stall": 169,
@@ -72,7 +72,7 @@
    "up": 3,
    "fwd": 34,
    "type": "BR303X4.JT",
-   "wt": 1,
+   "wt": 2,
    "qty": 3000,
    "loc": 2
   },
@@ -82,7 +82,7 @@
    "up": -5,
    "fwd": 26,
    "type": "HISPX4.JT",
-   "wt": 5,
+   "wt": 8,
    "qty": 600,
    "loc": 2
   },
@@ -92,7 +92,7 @@
    "up": -3,
    "fwd": -6,
    "type": "MK82.JT",
-   "wt": 16,
+   "wt": 12,
    "qty": 2,
    "loc": 0
   },
@@ -102,7 +102,7 @@
    "up": -3,
    "fwd": 0,
    "type": "MK82.JT",
-   "wt": 16,
+   "wt": 13,
    "qty": 2,
    "loc": 4
   },
@@ -112,7 +112,7 @@
    "up": -3,
    "fwd": 2,
    "type": "RP3.JT",
-   "wt": 16,
+   "wt": 11,
    "qty": 8,
    "loc": 4
   }

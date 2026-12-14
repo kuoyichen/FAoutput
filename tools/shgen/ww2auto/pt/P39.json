@@ -14,7 +14,7 @@
  "groundPitch": 0,
  "emptyWt": 6000,
  "fuel": 720,
- "maxWt": 8400,
+ "maxWt": 8500,
  "stdWt": 7380,
  "engines": 1,
  "stall": 139,
@@ -67,7 +67,7 @@
    "up": 0,
    "fwd": 34,
    "type": "M4_37X1.JT",
-   "wt": 5,
+   "wt": 3,
    "qty": 30,
    "loc": 2
   },
@@ -87,7 +87,7 @@
    "up": -9,
    "fwd": 0,
    "type": "F150.GAS",
-   "wt": 16,
+   "wt": 10,
    "qty": 1,
    "loc": 0
   },

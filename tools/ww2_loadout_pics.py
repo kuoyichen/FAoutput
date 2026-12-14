@@ -7,6 +7,8 @@ none, so the screen shows no picture.  Kuoyi chose to BORROW factory pictures:
   MK13 torpedo                     -> $MK46.PIC   (Kuoyi 2026-12-14; not factory: from lib_release/JKP601_E.LIB)
   machine-gun JTs (ww2_guns.cjs)   -> $T12_4.PIC
   cannon JTs                       -> $20MM_4.PIC
+The JKP601 set (lib_release/JKP601_E.LIB) is unpacked after FA_1, so where JKP has its own version of a picture
+($LAU10, $T12_4) that one is borrowed: it is what the game shows with JKP installed.
 """
 import os, subprocess, sys, tempfile, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

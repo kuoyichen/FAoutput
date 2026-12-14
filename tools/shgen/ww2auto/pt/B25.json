@@ -4,7 +4,7 @@
   "B-25J",
   "B-25J Mitchell"
  ],
- "thrK": 3.0,
+ "thrK": 3,
  "file": "B25.PT",
  "shape": "b25.SH",
  "year": 1944,
@@ -134,7 +134,7 @@
    "up": -6,
    "fwd": 0,
    "type": "MK82.JT",
-   "wt": 16,
+   "wt": 33,
    "qty": 6,
    "loc": 0
   }

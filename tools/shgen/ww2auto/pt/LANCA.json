@@ -4,7 +4,7 @@
   "Lancaster",
   "Lancaster B.I Aeronavale"
  ],
- "thrK": 4.0,
+ "thrK": 4,
  "file": "LANCA.PT",
  "shape": "lanca.SH",
  "year": 1953,
@@ -110,7 +110,7 @@
    "up": -10,
    "fwd": 0,
    "type": "MK84.JT",
-   "wt": 16,
+   "wt": 100,
    "qty": 5,
    "loc": 0
   }
