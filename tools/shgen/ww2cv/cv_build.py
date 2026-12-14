@@ -20,9 +20,10 @@ def set_ship(name):
     global S, P_
     S = importlib.import_module('ships.' + name.lower())
     import cv_pic
+    cv_pic.WRECK = os.environ.get('CV_WRECK') == '1'
     P_ = cv_pic.Pic(S)
     E.TILES = P_.TILES
-    E.UV16 = bool(getattr(P_, 'HI', False))
+    E.UV16 = bool(getattr(P_, 'HI', False)) or P_.WRECK
     return S
 
 
@@ -120,6 +121,7 @@ def fill(f): return S.fill_tile(f) if hasattr(S, 'fill_tile') else 'WOOD'
 
 def deck_cells():
     feats = list(S.FEAT)
+    if P_.WRECK: feats += [(a, b, 'BURN%d' % (k + 1), (a + b) / 2) for k, (a, b) in enumerate(P_.BURN)]
     for w in S.WIRES: feats.append((w - 8, w + 8, 'WIRE', w))
     feats.sort()
     out, f = [], S.F_AFT
@@ -297,7 +299,7 @@ def main(name, src, dst):
     def setrel(at, target, end): struct.pack_into('<h', nc, at, target - end)
     setrel(0x10, p_f2, 0x12); setrel(0x39, p_low, 0x3b); setrel(0x41, p_mid, 0x43)
     setrel(0x45, p_end_hi, 0x47); setrel(0x61, p_mid, 0x63)
-    nc[0x7e:0x8c] = ('_' + S.NAME + '.PIC').encode().ljust(14, b'\0')
+    nc[0x7e:0x8c] = ('_' + S.NAME + ('_A' if P_.WRECK else '') + '.PIC').encode().ljust(14, b'\0')
     A = np.array(allv, float)
     lo, hi_ = A.min(0), A.max(0)
     rad = int(math.ceil(np.sqrt((A ** 2).sum(1)).max() * 1.16))
