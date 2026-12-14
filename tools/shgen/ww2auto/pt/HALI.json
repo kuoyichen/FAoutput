@@ -1,0 +1,116 @@
+{
+ "_src": "Handley Page Halifax B.II Series I (4 x Rolls-Royce Merlin XX, 1,280 hp): length 71 ft 7 in (21.82 m), span 98 ft 10 in - 104 ft 2 in (31.75 m), height 21 ft 7 in, wing 1,250 sq ft; empty 34,980 lb, loaded 54,400 lb, max 60,000 lb; fuel 1,882 imp gal (~13,550 lb); max 261 mph (227 kt) at 17,500 ft, cruise 215 mph; ceiling 21,000 ft; Boulton Paul C nose 2 x .303, C dorsal 2 x .303, E tail 4 x .303; up to 13,000 lb of bombs internal (Wikipedia Handley Page Halifax specifications B.II; Kuoyi's colour = W7676 TL-P, 35 Sqn)",
+ "names": [
+  "Halifax",
+  "Halifax B.II"
+ ],
+ "thrK": 4.6,
+ "file": "HALI.PT",
+ "shape": "hali.SH",
+ "year": 1942,
+ "eye": [
+  15,
+  15
+ ],
+ "groundPitch": 7,
+ "emptyWt": 34980,
+ "fuel": 13550,
+ "maxWt": 60000,
+ "stdWt": 54400,
+ "engines": 4,
+ "stall": 143,
+ "level": [
+  [
+   0,
+   330
+  ],
+  [
+   8000,
+   355
+  ],
+  [
+   17500,
+   383
+  ],
+  [
+   21000,
+   350
+  ]
+ ],
+ "climb": 750,
+ "ceiling": 21000,
+ "dive": 440,
+ "gLim": 3,
+ "roll": 30,
+ "gDrag": 55,
+ "vne": [
+  270,
+  300
+ ],
+ "hardpoints": [
+  {
+   "flags": "1008",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS300.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 0,
+   "fwd": 81,
+   "slewH": 0,
+   "slewP": 0,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "BR303X2.JT",
+   "wt": 1,
+   "qty": 2000,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 16,
+   "fwd": -38,
+   "slewH": 0,
+   "slewP": 5460,
+   "limH": 30000,
+   "limP": 8190,
+   "type": "BR303X2.JT",
+   "wt": 1,
+   "qty": 2000,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 5,
+   "fwd": -132,
+   "slewH": 32767,
+   "slewP": 0,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "BR303X4.JT",
+   "wt": 1,
+   "qty": 10000,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -10,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 65,
+   "qty": 12,
+   "loc": 0
+  }
+ ],
+ "armament": "BP C nose 2 x .303, BP C dorsal 2 x .303, BP E tail 4 x .303 | 13,000 lb bombs (12 x Mk-82 500 lb default)",
+ "_wt": "Kuoyi 2026-12-14: default load <= maxWt (tools/ww2_rockets.cjs real rocket JTs; B5N not full fuel)"
+}

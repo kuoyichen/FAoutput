@@ -680,7 +680,7 @@ class CockpitOrder(core.DeepOrder):
             P_ = np.array([s.V[i] for r in recs for i in r['ids']], float)
             V = s.V
             lo, hi = P_.min(0) - 0.6, P_.max(0) + 0.6
-            deck = [f for f in faces if isinstance(f.col[0], tuple) and f.n[2] > 0.3 and
+            deck = [f for f in faces if isinstance(f.col[0], tuple) and isinstance(f.col[0][1], str) and f.n[2] > 0.3 and
                     all(lo[0] - 0.5 <= V[i][0] <= hi[0] + 0.5 and lo[1] - 0.5 <= V[i][1] <= hi[1] + 0.5
                         and V[i][2] >= lo[2] - 1.5 for i in f.ids)]
             ds = set(map(id, deck)); faces = [f for f in faces if id(f) not in ds]

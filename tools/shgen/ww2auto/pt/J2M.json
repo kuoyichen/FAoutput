@@ -1,0 +1,100 @@
+{
+ "_src": "Mitsubishi J2M3 Raiden (Mitsubishi MK4R-A Kasei 23a radial, 1,820 hp, VDM 4-blade 3.3 m): length 9.70 m (31.8 ft), span 10.82 m (35.5 ft), height 3.95 m, wing 20.05 m2; empty 2,839 kg (6,259 lb), loaded 3,435 kg (7,573 lb), max 3,945 kg (8,697 lb); 390 l internal (~620 lb) + 1 x 200 l drop tank; max 655 km/h (407 mph, 354 kt) at 5,300 m (17,400 ft), ~560 km/h SL; climb 6,000 m in 6 min 14 s (~3,200 ft/min, initial ~3,800); ceiling 11,700 m (38,400 ft); 4 x 20 mm Type 99 (2 Model 1 + 2 Model 2, ~200 rpg); 2 x 60 kg bombs + 1 drop tank (Wikipedia Mitsubishi J2M specifications (J2M3), Francillon 'Japanese Aircraft of the Pacific War')",
+ "names": [
+  "J2M3 Raiden",
+  "Mitsubishi J2M3 Raiden"
+ ],
+ "file": "J2M.PT",
+ "shape": "j2m.SH",
+ "year": 1944,
+ "eye": [
+  8,
+  -10
+ ],
+ "groundPitch": 13,
+ "emptyWt": 6259,
+ "fuel": 620,
+ "maxWt": 10800,
+ "stdWt": 7573,
+ "engines": 1,
+ "stall": 150,
+ "level": [
+  [
+   0,
+   510
+  ],
+  [
+   8000,
+   555
+  ],
+  [
+   17400,
+   597
+  ],
+  [
+   25000,
+   575
+  ],
+  [
+   33000,
+   500
+  ],
+  [
+   38000,
+   420
+  ]
+ ],
+ "climb": 3800,
+ "ceiling": 38400,
+ "dive": 700,
+ "gLim": 8,
+ "roll": 95,
+ "gDrag": 45,
+ "vne": [
+  400,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 20,
+   "up": -2,
+   "fwd": 4,
+   "type": "T992X4.JT",
+   "wt": 10,
+   "qty": 800,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -12,
+   "fwd": 0,
+   "type": "",
+   "wt": 10,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "1705",
+   "x": 25,
+   "up": -4,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "4 x 20 mm Type 99 (~200 rpg) | 2 x 60 kg bombs + 1 x 200 l drop tank (empty by default)"
+}

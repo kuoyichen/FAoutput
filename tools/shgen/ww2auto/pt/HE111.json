@@ -1,0 +1,115 @@
+{
+ "_src": "Heinkel He 111 H-6 (2 x Junkers Jumo 211F-1 inverted V12, 1,340 PS each, VDM 3-blade 3.5 m): length 16.4 m (53.8 ft), span 22.6 m (74.1 ft), height 4.0 m, wing 87.6 m2; empty 8,680 kg (19,136 lb), loaded ~12,000 kg (26,500 lb), max 14,000 kg (30,865 lb); ~2,600 l internal (~4,100 lb); max 435 km/h (270 mph, 235 kt) at 5,000 m (16,400 ft), ~360 km/h SL; climb 5,185 m in 20 min (~850 ft/min, initial ~1,000); ceiling 6,500 m (21,330 ft); MG FF / MG 15 nose, MG 15 dorsal, MG 81Z ventral, MG 15/81 beam guns; 8 x SC 250 internal (2,000 kg) or external bombs/torpedoes (Wikipedia Heinkel He 111 specifications (H-6), Smith & Kay 'German Aircraft of the Second World War')",
+ "names": [
+  "He 111 H-6",
+  "Heinkel He 111 H-6"
+ ],
+ "thrK": 2.6,
+ "file": "HE111.PT",
+ "shape": "he111.SH",
+ "year": 1941,
+ "eye": [
+  9,
+  14
+ ],
+ "groundPitch": 11,
+ "emptyWt": 19136,
+ "fuel": 4100,
+ "maxWt": 30865,
+ "stdWt": 26500,
+ "engines": 2,
+ "stall": 120,
+ "level": [
+  [
+   0,
+   330
+  ],
+  [
+   8000,
+   370
+  ],
+  [
+   16400,
+   397
+  ],
+  [
+   19000,
+   385
+  ],
+  [
+   21300,
+   340
+  ]
+ ],
+ "climb": 1000,
+ "ceiling": 21330,
+ "dive": 440,
+ "gLim": 4,
+ "roll": 40,
+ "gDrag": 55,
+ "vne": [
+  405,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 0,
+   "fwd": 34,
+   "type": "MG15X1.JT",
+   "wt": 2,
+   "qty": 750,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -4,
+   "fwd": 0,
+   "type": "FAB250.JT",
+   "wt": 45,
+   "qty": 8,
+   "loc": 0
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 5,
+   "fwd": 4,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "MG15X1.JT",
+   "wt": 1,
+   "qty": 750,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": -5,
+   "fwd": 0,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "MG81X2.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  }
+ ],
+ "armament": "1 x MG 15 nose | dorsal MG 15 + ventral MG 81Z rear turrets (auto-fire) | 8 x SC 250 internal (FAB-250 stand-in)"
+}

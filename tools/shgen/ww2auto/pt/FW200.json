@@ -1,0 +1,125 @@
+{
+ "_src": "Focke-Wulf Fw 200C-3 Condor (4 x BMW-Bramo 323 R-2 Fafnir 9-cyl radial, 1,200 PS each, VDM 3-blade): length 23.45 m (76 ft 11 in), span 32.85 m (107 ft 9 in), height 6.30 m, wing 118 m2; empty 17,005 kg (37,490 lb), max 22,700 kg (50,045 lb); fuel 8,060 L (~12,800 lb); max 360 km/h (194 kt) at 4,800 m, cruise 335 km/h; ceiling 6,000 m (19,700 ft); C-3/U1: HD 151 dorsal turret MG 151/15 (MG 151/20 stand-in), MG FF 20 mm front of the gondola, MG 15 rear gondola, MG 15 rear dorsal; up to 2,100 kg bombs (4 x 250 kg under nacelles/wings + gondola) (Wikipedia Focke-Wulf Fw 200 specifications C-3; Kuoyi's colour = Trumpeter KE+IX, KG 40)",
+ "names": [
+  "Condor",
+  "Fw 200C-3 Condor"
+ ],
+ "thrK": 5.5,
+ "file": "FW200.PT",
+ "shape": "fw200.SH",
+ "year": 1941,
+ "eye": [
+  9,
+  14
+ ],
+ "groundPitch": 11,
+ "emptyWt": 37490,
+ "fuel": 12800,
+ "maxWt": 53800,
+ "stdWt": 48000,
+ "engines": 4,
+ "stall": 130,
+ "level": [
+  [
+   0,
+   300
+  ],
+  [
+   8000,
+   315
+  ],
+  [
+   15750,
+   328
+  ],
+  [
+   19700,
+   300
+  ]
+ ],
+ "climb": 650,
+ "ceiling": 19700,
+ "dive": 420,
+ "gLim": 3,
+ "roll": 30,
+ "gDrag": 55,
+ "vne": [
+  405,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -12,
+   "fwd": 93,
+   "type": "MGFFX1.JT",
+   "wt": 4,
+   "qty": 180,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -10,
+   "fwd": 0,
+   "type": "FAB250.JT",
+   "wt": 23,
+   "qty": 4,
+   "loc": 0
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 14,
+   "fwd": 61,
+   "slewH": 0,
+   "slewP": 5460,
+   "limH": 30000,
+   "limP": 8190,
+   "type": "MG151X1.JT",
+   "wt": 6,
+   "qty": 500,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 12,
+   "fwd": -62,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "MG15X1.JT",
+   "wt": 1,
+   "qty": 750,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": -14,
+   "fwd": 8,
+   "slewH": 32767,
+   "slewP": -2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "MG15X1.JT",
+   "wt": 1,
+   "qty": 750,
+   "loc": 2
+  }
+ ],
+ "armament": "MG FF 20 mm gondola front, MG 151 dorsal turret, MG 15 rear dorsal, MG 15 rear gondola | 4 x 250 kg bombs (FAB-250 stand-in)"
+}
