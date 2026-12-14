@@ -4,6 +4,7 @@
   "Fw 190D",
   "Fw 190D-9"
  ],
+ "thrK": 1.2,
  "file": "FW190D.PT",
  "shape": "fw190d.SH",
  "year": 1944,

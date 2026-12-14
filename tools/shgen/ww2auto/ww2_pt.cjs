@@ -69,7 +69,11 @@ P.envList(pt).forEach((e, gi) => {
 // ---- thrust from the real climb (best climb at r/2 Vmax: rate = Vmax * Thr / W * r / 4)
 const Vmax0 = HIGHf(0);
 const climb = S.climb / 60;
-const Thr = Math.round(climb * S.stdWt * 4 / (Vmax0 * r));
+// thrK (Kuoyi 2026-12-14 "飛不起來"): FA only gives full 1 G lift at Vs + min(Vs,146) fps (~2 x stall, 0x47C980) and
+// thrust falls with V, so the real-climb thrust leaves heavy low-power types stuck on the runway.  thrK scales the
+// thrust (top speed does not change: FA level speed = r x Vmax, independent of thrust) so a full-fuel, default-load
+// take-off lifts off within ~30 s (/tmp-free check: tools/shgen/ww2auto/takeoff_sim.cjs).
+const Thr = Math.round(climb * S.stdWt * 4 / (Vmax0 * r) * (S.thrK || 1));
 F('thrMil', Thr); F('thrAB', 0);
 PL(83, Cd); PL(84, S.gDrag || 50);
 // fixed landing gear (Kuoyi 2026-12-11, A5M4): PLANE[88] = gear-down drag; 0 makes FA ignore the G key and keep the
