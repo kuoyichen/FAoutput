@@ -111,9 +111,10 @@
    "fwd": 0,
    "type": "MK84.JT",
    "wt": 16,
-   "qty": 7,
+   "qty": 5,
    "loc": 0
   }
  ],
- "armament": "FN5 nose 2 x .303, FN50 dorsal 2 x .303, FN20 tail 4 x .303 | 14,000 lb bombs (7 x Mk-84 stand-in)"
+ "armament": "FN5 nose 2 x .303, FN50 dorsal 2 x .303, FN20 tail 4 x .303 | 14,000 lb bombs (7 x Mk-84 stand-in)",
+ "_wt": "Kuoyi 2026-12-14: default load <= maxWt (tools/ww2_rockets.cjs real rocket JTs; B5N not full fuel)"
 }

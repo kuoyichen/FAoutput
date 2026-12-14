@@ -79,7 +79,7 @@
    "fwd": 0,
    "type": "F150.GAS",
    "wt": 16,
-   "qty": 2,
+   "qty": 0,
    "loc": 4
   },
   {
@@ -87,11 +87,12 @@
    "x": 34,
    "up": -6,
    "fwd": -2,
-   "type": "LAU10.JT",
+   "type": "HVAR.JT",
    "wt": 16,
    "qty": 6,
    "loc": 4
   }
  ],
- "armament": "6 x .50 M2 (1,880 rds) | 2 x 75 gal tanks or 2 x 1,000 lb bombs | 6 x 5 in HVAR (LAU-10 Zuni stand-in)"
+ "armament": "6 x .50 M2 (1,880 rds) | 2 x 75 gal tanks or 2 x 1,000 lb bombs | 6 x 5 in HVAR (LAU-10 Zuni stand-in)",
+ "_wt": "Kuoyi 2026-12-14: default load <= maxWt (tools/ww2_rockets.cjs real rocket JTs; B5N not full fuel)"
 }

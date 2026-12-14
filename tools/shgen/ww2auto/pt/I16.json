@@ -84,7 +84,7 @@
    "fwd": 0,
    "type": "FAB250.JT",
    "wt": 16,
-   "qty": 2,
+   "qty": 0,
    "loc": 4
   },
   {
@@ -92,11 +92,12 @@
    "x": 18,
    "up": -4,
    "fwd": 0,
-   "type": "B8.JT",
+   "type": "RS82.JT",
    "wt": 16,
    "qty": 6,
    "loc": 4
   }
  ],
- "armament": "2 x 7.62 mm ShKAS + 1 x 12.7 mm UBS | 2 x 100 kg (FAB-250 stand-in) | 6 x RS-82 (S-8 stand-in)"
+ "armament": "2 x 7.62 mm ShKAS + 1 x 12.7 mm UBS | 2 x 100 kg (FAB-250 stand-in) | 6 x RS-82 (S-8 stand-in)",
+ "_wt": "Kuoyi 2026-12-14: default load <= maxWt (tools/ww2_rockets.cjs real rocket JTs; B5N not full fuel)"
 }

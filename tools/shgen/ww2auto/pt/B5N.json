@@ -1,5 +1,5 @@
 {
-  "carrier": true,
+ "carrier": true,
  "_src": "Nakajima B5N2 Model 12 (Sakae 11, 1,000 hp): length 10.30 m, span 15.52 m, wing 37.7 m2; empty 2,279 kg, loaded 3,800 kg, max 4,100 kg; ~1,100 l fuel; ~330 km/h SL, 378 km/h at 3,600 m; climb 3,000 m in 7.7 min; ceiling 8,260 m; 1 x Type 92 7.7 mm rear (+1 x 7.7 mm forward on some); 1 x Type 91 torpedo (800 kg) or 800 kg / 3 x 250 kg / 6 x 60 kg bombs (Wikipedia Nakajima B5N specifications)",
  "names": [
   "B5N2",
@@ -15,7 +15,7 @@
  ],
  "groundPitch": 10,
  "emptyWt": 5820,
- "fuel": 1750,
+ "fuel": 1000,
  "maxWt": 9040,
  "stdWt": 8378,
  "engines": 1,
@@ -90,9 +90,10 @@
    "fwd": 0,
    "type": "MK82.JT",
    "wt": 16,
-   "qty": 2,
+   "qty": 0,
    "loc": 4
   }
  ],
- "armament": "1 x 7.7 mm Type 92 rear | Type 91 torpedo (MK13.JT stand-in) or 800 kg | 250 kg wing bombs (Mk-82)"
+ "armament": "1 x 7.7 mm Type 92 rear | Type 91 torpedo (MK13.JT stand-in) or 800 kg | 250 kg wing bombs (Mk-82)",
+ "_wt": "Kuoyi 2026-12-14: default load <= maxWt (tools/ww2_rockets.cjs real rocket JTs; B5N not full fuel)"
 }
