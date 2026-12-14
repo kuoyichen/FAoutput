@@ -384,11 +384,15 @@ def build(detail):
 
 
 # ---------------------------------------------------------------- 編碼
+UV16 = False          # ww2cv 高解析迷彩船才開（舊船照舊 u8 夾到 255，位元組不變）
+
 def face_bytes(f):
     ids = f.ids; P = np.array([V[i] for i in ids], float)
     tex = f.uvfn is not None
     fl = 0x41 | (0x0C if tex else 0)
-    if tex: fl |= 0x100
+    uvs = [f.uvfn(V[i]) for i in ids] if tex else []
+    big = UV16 and any(max(u, v) > 255.5 for u, v in uvs)        # 高的 PIC（v > 255）→ u16 UV（原廠 _A10.PIC 同法）；只在 UV16 開啟時
+    if tex and not big: fl |= 0x100
     if any(i > 255 for i in ids): fl |= 0x400
     n = f.n; nrm = [int(round(n[0]*32767)), int(round(n[2]*32767)), int(round(n[1]*32767))]
     cen = P.mean(0); pt = [int(round(cen[0])), int(round(cen[2])), int(round(cen[1]))]
@@ -397,9 +401,10 @@ def face_bytes(f):
     b += struct.pack('<bbb', *pt) if fl & 0x200 else struct.pack('<hhh', *pt)
     b.append(len(ids))
     b += b''.join(struct.pack('<H', i) for i in ids) if fl & 0x400 else bytes(ids)
-    if tex:
-        for i in ids:
-            u, v = f.uvfn(V[i])
+    if tex and big:
+        for u, v in uvs: b += struct.pack('<HH', max(0, min(255, int(round(u)))), max(0, int(round(v))))
+    elif tex:
+        for u, v in uvs:
             b += bytes([max(0, min(255, int(round(u)))), max(0, min(255, int(round(v))))])
     return bytes(b)
 

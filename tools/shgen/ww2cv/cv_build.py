@@ -22,6 +22,7 @@ def set_ship(name):
     import cv_pic
     P_ = cv_pic.Pic(S)
     E.TILES = P_.TILES
+    E.UV16 = bool(getattr(P_, 'HI', False))
     return S
 
 
@@ -55,14 +56,15 @@ def stations(detail):
     if detail >= 2:
         n = max(2, int(round((S.F_HFWD - S.F_HAFT) / 49.0)))
         mid = list(np.linspace(S.F_HAFT, S.F_HFWD, n + 1))
-        return sorted(set([round(float(m), 1) for m in mid] + S.ST_HI))
+        extra = [round(P_.fmid(), 1)] if getattr(P_, 'HI', False) else []     # 高解析迷彩：前後半長條的切線
+        return sorted(set([round(float(m), 1) for m in mid] + S.ST_HI + extra))
     return sorted(set(S.ST_MID if detail == 1 else S.ST_LOW))
 
 
 def side_uv(s, za, zb, tile, alt, i, ga, gb, detail):
     """船側面的貼圖：側面長條（迷彩船，整條投影）或重複 tile"""
     if getattr(S, 'SIDESTRIP', False):
-        return P_.strip_uv(s)
+        return P_.strip_uv(s, ga, gb)
     ua, ub = (ga, gb) if s > 0 else (gb, ga)
     t = alt if (alt and i % 2) else tile
     return E.tuv(t, 1, ua, ub, 2, zb, za)

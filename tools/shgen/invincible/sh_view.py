@@ -113,7 +113,7 @@ def render(c, tex, pal, eye, target=(0, 0, -10), W=900, H=560, fov=1.0, start=0x
                 wz = w0*iz[0] + w1*iz[1] + w2*iz[2]
                 u = (w0*U[0]*iz[0] + w1*U[1]*iz[1] + w2*U[2]*iz[2]) / wz
                 v = (w0*Vv[0]*iz[0] + w1*Vv[1]*iz[1] + w2*Vv[2]*iz[2]) / wz
-                ui = np.clip(u.astype(int), 0, 255); vi = np.clip(v.astype(int), 0, 255)
+                ui = np.clip(u.astype(int), 0, tex.shape[1]-1); vi = np.clip(v.astype(int), 0, tex.shape[0]-1)
                 t = tex[vi, ui]
                 ff = t == 0xFF
                 if col: t = np.where(ff, col, t); ff = np.zeros_like(ff)
