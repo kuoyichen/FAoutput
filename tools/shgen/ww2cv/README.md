@@ -31,3 +31,9 @@ Ships (all 1942-44, specs in ships/):
 Spec tricks: `SIDESTRIP = True` projects the reference side views onto the hull (camo); `P.sampled()` traces deck marks
 (numbers, circles, elevators, hinomaru) from the plan view by nearest-colour classes. Octagon funnels cost a lot of
 rel16 space; square ones are cheap (Ranger went from 41 KB to 30 KB).
+
+## Hi-res side camo (v2, 2026-12-15)
+SIDESTRIP ships (ENTE, RANG, INDE, SHIN) use a tall PIC 256x768 (like stock _A10.PIC): rows 0..255 = normal tiles,
+rows 256..767 = each side's 1024-px camo strip split into two 512-px halves (stbd cols 0..127, port 128..255),
+hull faces split at fmid() and use u16 UVs (essex_build.UV16, set by set_ship). ~4x along the hull, ~2.7x vertical.
+Spec can turn it off with STRIP_HI = False. sh_view now clips v to the PIC height.
