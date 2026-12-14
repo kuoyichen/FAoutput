@@ -9,7 +9,7 @@
     word 315
     word 52
 	ptr ot_names
-    dword $6
+    dword $37
     word $80
 	ptr shape
     dword 0
@@ -32,7 +32,7 @@
     word 100
     word 100
     word 0
-    word 0
+    word 25
     word 300
     word 550
     word 200
@@ -130,17 +130,17 @@
     byte 31
     word 0
     word 100
-    word 3
+    word 6
     word 20000
     word 20000
     word 8190
     word 8190
     byte 100
     byte 100
-    byte 20
-    byte 8
-    byte 20
-    byte 8
+    byte 0
+    byte 0
+    byte 0
+    byte 0
     word 0
     word 1
     word 16
@@ -181,7 +181,7 @@
 	string "Mk-46 Torpedo"
 	string "MK46.JT"
 :shape
-	string "stars.SH"
+	string "torp.SH"
 :si_names
 	string "Mk-46"
 	string "Mk-46 Torpedo"

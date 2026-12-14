@@ -4,9 +4,12 @@
 // Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
 // To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r12",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
+  LATEST: "r13",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
+    { id: "r13", date: "2026-12-14 16:15", zip: "FA_EXE_r13_LD2.zip", md5: "d9ae2f71", pr: 656,
+      en: "Loadout screen weapon list holds 500 files instead of 250: with big libraries (JKP601 v016) drop tanks and ECM pods show up again",
+      zh: "武器裝備畫面的武器清單從 250 個檔案加大到 500 個：大型 LIB（JKP601 v016）下副油箱和 ECM 莢艙重新出現" },
     { id: "r12", date: "2026-12-14 08:56", zip: "FA_EXE_r12_LD1.zip", md5: "191dbcb8", pr: 643,
       en: "Loadout screen holds at most 6 hardpoints: big bombers (B-17, B-24) no longer lose their fuel or crash there; extra turret guns are left out, bomb bays always shown",
       zh: "武器裝備畫面最多放 6 個掛點：大型轟炸機（B-17、B-24）進裝備畫面不再油量歸零或當機；多出的機槍塔不列出，炸彈艙一定顯示" },
