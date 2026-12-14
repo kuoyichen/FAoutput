@@ -12,8 +12,8 @@ Why (stock FA.EXE, loadout screen 0x4197D0):
   (the two filtered/sorted index lists, also passed by pointer to the sort 0x41C700).
 Patch:
   - buffer size 0xcb2 -> MAX*13, the 8 push 250 -> MAX;
-  - the 4 arrays move to static memory at the end of the .pj section (virtual size 0x1000 -> 0x3000,
-    zero-filled, no file growth): every [ebp+r*4-X] -> [r*4+ABS] and lea r,[ebp-X] -> mov r,ABS,
+  - the 4 arrays move to static memory past the end of the .pj section (virtual size 0x1000 -> 0x3000,
+    arrays at 0x5C3000.., zero-filled, no file growth; .pj+0x200 is the projectile pool, keep out): every [ebp+r*4-X] -> [r*4+ABS] and lea r,[ebp-X] -> mov r,ABS,
     same instruction lengths.  The loadout screen is not re-entrant, so static arrays are safe.
 The CRC32 of the output is forged back to the input's CRC (same filler as the earlier builds).
 """
@@ -43,7 +43,9 @@ for i in range(nsec):
 assert struct.unpack_from('<I', d, pe + 24 + 56)[0] == 0x1C3000
 struct.pack_into('<I', d, pe + 24 + 56, 0x1C5000)  # SizeOfImage
 
-ARR = {0x2F1C: 0x5C2400, 0x330C: 0x5C2C00, 0x3704: 0x5C3400, 0x2A04: 0x5C3C00}  # 512 dwords each
+# 512 dwords each, in the NEW virtual space 0x5C3000..0x5C5000.  NOT inside the old .pj 0x1000: .pj+0x200..
+# 0x5C2FAC is the projectile pool of fa_projectile_slots.py (FA_LD2_1 put the arrays there -> crash 0x4628C6).
+ARR = {0x2F1C: 0x5C3000, 0x330C: 0x5C3800, 0x3704: 0x5C4000, 0x2A04: 0x5C4800}
 
 def patch(va, old_asm, new_asm):
     o = off(va); old = asm(old_asm, va); new = asm(new_asm, va)
