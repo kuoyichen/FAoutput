@@ -269,7 +269,7 @@ def check_jumps(data):
     assert c.rfind(SIG) > 0
 
 
-def calc_src(ch, tbl):
+def calc_src(ch, tbl, mask=0x7f):
     guard = """
         xor eax, eax
         cmp dword ptr [0x51ce26], 0
@@ -313,7 +313,7 @@ def calc_src(ch, tbl):
         mov eax, dword ptr [0x5451e8]
         jmp clamp
     ai:
-        and ecx, 0x7f
+        and ecx, {mask:#x}
         lea esi, [ecx*8 + {tbl:#x}]
         mov eax, dword ptr [0x552928]
         mov edi, eax

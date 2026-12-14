@@ -45,7 +45,9 @@ GEAR = dict(main=[dict(pivot=(8.6, 7.7, -2.3), axle=(7.9, 7.7, -6.8), fold='in',
 GZ = -8.25
 PROPS = [dict(s=0.9, x=0.0, z=0.0, R=6.5, n=4, col=159, tip=187)]       # Curtiss Electric 13 ft paddle blades
 CK = dict(kx=1.0, ky=0.97, kyg=0.97, kz=0.52, s0=11.8, z0=2.9, pilots=[0.0], ws=1.0, snap=0.9, pz=0.0, fcol=None)   # Kuoyi: F51 blue frames suit the P-47
-STORES = [('C', 3, 1, ST_TANK, (0, -12, 0)), ('R', 4, 2, ST_BOMB, (22, -9, 0)), ('L', 4, 1, ST_BOMB, (-22, -9, 0))]
+STORES = [('C', 3, 1, ST_TANK, (0, -12, 0)), ('R', 4, 2, ST_BOMB, (22, -9, 0)), ('L', 4, 1, ST_BOMB, (-22, -9, 0)), ('R2', 4, 2, ST_POD, (32, -8, 0)), ('L2', 4, 1, ST_POD, (-32, -8, 0))]
+ROCKETS = dict(n=5, dx=4, L=17, r=1.0, col=151, sides=3, post=False)   # Kuoyi 2026-12-14: 5-inch HVAR on zero-length stubs (10 total), one by one (other planes: rocket pods)
+# Kuoyi 2026-12-14: 5-inch HVAR on zero-length stubs (10 total), 1.73 m, one by one (not a pod)
 SIGNED_TB = True
 
 OVL = dict(img='/mnt/project-files/ww2auto/P47/ref/P47_line.png',
