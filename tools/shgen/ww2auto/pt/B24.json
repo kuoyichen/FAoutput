@@ -4,7 +4,7 @@
   "B-24J",
   "B-24J Liberator"
  ],
- "thrK": 4.0,
+ "thrK": 4,
  "file": "B24.PT",
  "shape": "b24.SH",
  "year": 1944,
@@ -148,7 +148,7 @@
    "up": -10,
    "fwd": 0,
    "type": "MK82.JT",
-   "wt": 16,
+   "wt": 86,
    "qty": 16,
    "loc": 0
   }

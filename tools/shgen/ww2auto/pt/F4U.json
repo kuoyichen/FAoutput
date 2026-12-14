@@ -16,7 +16,7 @@
  "groundPitch": 15,
  "emptyWt": 8980,
  "fuel": 1422,
- "maxWt": 14000,
+ "maxWt": 14400,
  "stdWt": 12040,
  "engines": 1,
  "stall": 150,
@@ -79,7 +79,7 @@
    "up": -8,
    "fwd": 0,
    "type": "F150.GAS",
-   "wt": 16,
+   "wt": 10,
    "qty": 1,
    "loc": 0
   },
@@ -89,7 +89,7 @@
    "up": -8,
    "fwd": 0,
    "type": "MK82.JT",
-   "wt": 16,
+   "wt": 13,
    "qty": 0,
    "loc": 4
   },
@@ -99,7 +99,7 @@
    "up": -7,
    "fwd": 0,
    "type": "HVAR.JT",
-   "wt": 16,
+   "wt": 14,
    "qty": 8,
    "loc": 4
   }
