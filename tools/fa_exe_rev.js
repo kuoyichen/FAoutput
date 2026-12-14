@@ -4,9 +4,12 @@
 // Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
 // To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r11",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
+  LATEST: "r12",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
+    { id: "r12", date: "2026-12-14 08:56", zip: "FA_EXE_r12_LD1.zip", md5: "191dbcb8", pr: 643,
+      en: "Loadout screen holds at most 6 hardpoints: big bombers (B-17, B-24) no longer lose their fuel or crash there; extra turret guns are left out, bomb bays always shown",
+      zh: "武器裝備畫面最多放 6 個掛點：大型轟炸機（B-17、B-24）進裝備畫面不再油量歸零或當機；多出的機槍塔不列出，炸彈艙一定顯示" },
     { id: "r11", date: "2026-12-11 22:10", zip: "FA_EXE_r11_MT9.zip", md5: "143dfaba", page: "tools/ship_ai.html#bullets", rel: 28, pr: 604,
       en: "No more vanishing bullets: 350 projectile slots, 150 per side with 20 kept for the player, stock slot-leak bug fixed",
       zh: "子彈不再消失：350 個彈藥槽位，每方 150 個並保留 20 個給玩家，修好原廠漏算槽位的 bug" },
