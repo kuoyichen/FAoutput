@@ -14,7 +14,7 @@
  "groundPitch": 14,
  "emptyWt": 6400,
  "fuel": 840,
- "maxWt": 10280,
+ "maxWt": 10600,
  "stdWt": 8500,
  "engines": 1,
  "stall": 135,
@@ -87,7 +87,7 @@
    "up": -7,
    "fwd": 0,
    "type": "MK82.JT",
-   "wt": 7,
+   "wt": 9,
    "qty": 1,
    "loc": 0
   },
@@ -97,7 +97,7 @@
    "up": -5,
    "fwd": 0,
    "type": "MK82.JT",
-   "wt": 13,
+   "wt": 17,
    "qty": 2,
    "loc": 4
   }

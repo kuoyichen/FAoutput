@@ -79,7 +79,7 @@
    "fwd": 0,
    "type": "F150.GAS",
    "wt": 19,
-   "qty": 0,
+   "qty": 2,
    "loc": 4
   },
   {
@@ -89,7 +89,7 @@
    "fwd": -2,
    "type": "HVAR.JT",
    "wt": 11,
-   "qty": 6,
+   "qty": 0,
    "loc": 4
   }
  ],
