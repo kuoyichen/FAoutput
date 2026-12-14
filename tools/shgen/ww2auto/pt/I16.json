@@ -14,7 +14,7 @@
  "groundPitch": 14,
  "emptyWt": 3290,
  "fuel": 420,
- "maxWt": 5800,
+ "maxWt": 6200,
  "stdWt": 4280,
  "engines": 1,
  "stall": 110,
@@ -83,7 +83,7 @@
    "up": -5,
    "fwd": 0,
    "type": "FAB250.JT",
-   "wt": 13,
+   "wt": 17,
    "qty": 0,
    "loc": 4
   },
