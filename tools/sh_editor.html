@@ -46,6 +46,11 @@ label.ck{display:inline-flex;gap:4px;align-items:center;cursor:pointer;white-spa
 .box h2{font-size:12px;margin:0 0 6px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
 .row>span.l{width:46px;color:var(--muted)}
+#fpal{display:grid;grid-template-columns:repeat(16,1fr);gap:1px;background:#000;border:1px solid var(--line);margin:4px 0;user-select:none}
+#fpal>i{aspect-ratio:1;cursor:pointer;position:relative}
+#fpal>i:hover{outline:1px solid #fff;z-index:1}
+#fpal>i.on{outline:2px solid #fff;z-index:2}
+#fpal>i.used::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #000}
 .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;color:#c6ced8}
 #status{padding:4px 14px;background:var(--card);border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;gap:16px;flex-wrap:wrap}
 #status b{color:var(--text);font-weight:600}
@@ -166,6 +171,7 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
       </div>
       <div id="faceEdit" style="display:none">
         <div class="row"><span class="l">Colour</span><input type="number" id="fcol" min="0" max="255" step="1"><span id="fsw" style="width:22px;height:18px;border-radius:4px;border:1px solid var(--line)"></span><button id="fColSet">Set</button><button id="fPick" title="Eyedropper (I, or Alt+click): click another face to take its colour; selected faces get it at once">Pick</button></div>
+        <div id="fpal" title="Palette: click a colour to set the colour number; selected faces get it at once. Dots = colours this model uses."></div>
         <div class="row"><button id="fFlip" title="Reverse the vertex order (turns the face around)">Flip</button><button id="fDel" title="Remove the face (its bytes become a jump; Undo restores it)">Delete</button><button id="fVerts" title="Select the vertices of the selected faces">Select its vertices</button></div>
       </div>
     </div>
@@ -271,7 +277,7 @@ const ptMat = new THREE.PointsMaterial({ size: 5, sizeAttenuation: false, vertex
 let faceMesh = null, edgeLines = null, ptCloud = null, selMesh = null;
 
 function setPal(p){ const rgba = new Uint8Array(256 * 4); for (let i = 0; i < 256; i++){ rgba[4*i] = p[3*i]; rgba[4*i+1] = p[3*i+1]; rgba[4*i+2] = p[3*i+2]; rgba[4*i+3] = 255; }
-  palTex?.dispose(); palTex = new THREE.DataTexture(rgba, 256, 1, THREE.RGBAFormat); palTex.needsUpdate = true; faceMat.uniforms.uPal.value = palTex; }
+  palTex?.dispose(); palTex = new THREE.DataTexture(rgba, 256, 1, THREE.RGBAFormat); palTex.needsUpdate = true; faceMat.uniforms.uPal.value = palTex; if (typeof palGrid === "function" && document.getElementById("fpal")) try { palGrid(); } catch(e){} }
 const PAL_GRAY = (() => { const p = new Uint8Array(768); for (let i = 0; i < 256; i++) p[3*i] = p[3*i+1] = p[3*i+2] = i; return p; })();
 setPal(PAL_GRAY);
 function setPic(pic){
@@ -832,16 +838,34 @@ function updateInfo(){
       for (const i of ["vx", "vy", "vz"]) $(i).value = "";
     }
   } else {
+    palUsed();
     const fs = [...sel].map(id => M.faces[id]).filter(Boolean);
-    if (!fs.length){ $("selInfo").textContent = L("Nothing selected. Click a face.", "未選取。點一個面。"); $("fcol").value = ""; return; }
+    if (!fs.length){ $("selInfo").textContent = L("Nothing selected. Click a face.", "未選取。點一個面。"); $("fcol").value = ""; palMark(-1); return; }
     if (fs.length === 1){
       const f = fs[0], col = f.newCol ?? f.col;
       $("selInfo").textContent = L(`Face at CODE ${hex(f.o)}${f.hooked ? " (added block)" : ""}\nFlags ${hex(f.fl)}  colour ${hex(col, 2)}  ${f.n} points${f.wide ? " (16-bit indices)" : ""}\nSlots ${f.idx.join(" ")}\nUV ${f.uv ? f.uv.map(q => q.join(",")).join("  ") : "none"}${f.flip ? "\nFlipped (saved on Save)" : ""}${f.store ? `\n${f.store.type === "pylon" ? `Pylon of station ${f.store.st}` : `Store: ${kindName(f.store.kind)} on station ${f.store.st} (round ${f.store.rank})`}` : ""}`, `面，CODE ${hex(f.o)}${f.hooked ? "（附加區塊）" : ""}\n旗標 ${hex(f.fl)}  色號 ${hex(col, 2)}  ${f.n} 點${f.wide ? "（16 位元索引）" : ""}\nSlot ${f.idx.join(" ")}\nUV ${f.uv ? f.uv.map(q => q.join(",")).join("  ") : "無"}${f.flip ? "\n已翻面（存檔時寫入）" : ""}${f.store ? `\n${f.store.type === "pylon" ? `掛點 ${f.store.st} 的掛架` : `外掛：掛點 ${f.store.st} 的 ${kindName(f.store.kind)}（第 ${f.store.rank} 發）`}` : ""}`);
       $("fcol").value = col; swatch(col);
-    } else { $("selInfo").textContent = `${fs.length} ${L("faces", "個面")}`; $("fcol").value = ""; }
+    } else { $("selInfo").textContent = `${fs.length} ${L("faces", "個面")}`; const cs = new Set(fs.map(f => f.newCol ?? f.col)); if (cs.size === 1){ const c = [...cs][0]; $("fcol").value = c; swatch(c); } else { $("fcol").value = ""; palMark(-1); } }
   }
 }
-function swatch(i){ const p = gamePal || PAL_GRAY; $("fsw").style.background = `rgb(${p[3*i]},${p[3*i+1]},${p[3*i+2]})`; }
+function swatch(i){ const p = gamePal || PAL_GRAY; $("fsw").style.background = `rgb(${p[3*i]},${p[3*i+1]},${p[3*i+2]})`; palMark(i); }
+// palette grid (16 x 16): click = set colour number and apply to the selected faces
+function palGrid(){
+  const g = $("fpal"), p = gamePal || PAL_GRAY;
+  if (!g.children.length) for (let i = 0; i < 256; i++){ const c = document.createElement("i"); c.dataset.i = i; g.appendChild(c); }
+  for (let i = 0; i < 256; i++){ const c = g.children[i]; c.style.background = `rgb(${p[3*i]},${p[3*i+1]},${p[3*i+2]})`; c.title = `${i} (${hex(i, 2)})`; }
+  palUsed();
+}
+function palMark(i){ const g = $("fpal"); for (const c of g.querySelectorAll("i.on")) c.classList.remove("on"); if (Number.isInteger(i) && i >= 0 && i < 256 && g.children[i]) g.children[i].classList.add("on"); }
+function palUsed(){ const g = $("fpal"); if (!g.children.length) return; const u = new Set(); if (M) for (const f of M.faces) if (!f.del) u.add(f.newCol ?? f.col);
+  for (let i = 0; i < 256; i++) g.children[i].classList.toggle("used", u.has(i)); }
+$("fpal").onclick = e => {
+  const c = e.target.dataset?.i; if (c == null) return; const n = +c;
+  $("fcol").value = n; swatch(n);
+  const tgt = [...sel].filter(q => typeof q === "number" && M?.faces[q]);
+  if (tgt.length){ editFaces(f => { f.newCol = n === f.col ? null : n; }); palUsed(); msg(L(`Colour ${n} (${hex(n, 2)}) applied to ${tgt.length} face${tgt.length > 1 ? "s" : ""}`, `已把色號 ${n}（${hex(n, 2)}）套用到 ${tgt.length} 個面`)); }
+  else msg(L(`Colour ${n} (${hex(n, 2)}): select faces and press Set`, `色號 ${n}（${hex(n, 2)}）：選取面後按「設定」`));
+};
 function modelInfo(){
   if (!M){ $("modelInfo").textContent = ""; return; }
   const fl = M.flow, flowTxt = !fl ? "" : fl.skipped ? L("\nFA check: not run (this shape uses code the checker does not follow)", "\nFA 核對：未執行（此模型用到核對器不支援的程式）")
@@ -1394,7 +1418,7 @@ FAI18N.register({
   "Selection": "選取", "Nothing selected": "未選取", "Set": "設定", "Apply": "套用", "Move": "移動", "Colour": "色號",
   "x (right)": "x（右）", "y (forward)": "y（前）", "z (up)": "z（上）", "Set the coordinates typed here (empty boxes are left alone)": "設定輸入的座標（空白的格子不變）",
   "x = right, y = forward, z = up (vertex units). World coordinates; parts are converted to their own frame.": "x = 右、y = 前、z = 上（頂點單位）。這裡是世界座標，零件會自動換算到它自己的座標。",
-  "Flip": "翻面", "Pick": "吸管", "Eyedropper (I, or Alt+click): click another face to take its colour; selected faces get it at once": "吸管（I 或 Alt+點）：點另一個面吸取它的顏色，已選的面會直接套用", "Delete": "刪除", "Select its vertices": "選它的點",
+  "Flip": "翻面", "Pick": "吸管", "Palette: click a colour to set the colour number; selected faces get it at once. Dots = colours this model uses.": "調色盤：點一個顏色設定色號，已選的面會直接套用。白點 = 這個模型用到的顏色。", "Eyedropper (I, or Alt+click): click another face to take its colour; selected faces get it at once": "吸管（I 或 Alt+點）：點另一個面吸取它的顏色，已選的面會直接套用", "Delete": "刪除", "Select its vertices": "選它的點",
   "Reverse the vertex order (turns the face around)": "把點的順序倒過來（面轉向）", "Remove the face (its bytes become a jump; Undo restores it)": "刪除這個面（它的位元組改成跳過；可以復原）",
   "Select the vertices of the selected faces": "選取所選面的點",
   "Save options": "存檔選項", "Recompute normals of edited faces": "重算修改過的面的法向量", "Recompute F6 vertex normals": "重算 F6 點法向量",
