@@ -64,7 +64,7 @@ def EXTRA(M):
 
 
 # ------------------------------------------------------------------ paint
-C81, C82, C76, NAC, RED, WHT = 110, 104, 129, 147, 177, 144
+C81, C82, C76, NAC, RED, WHT = 110, 104, 129, 155, 177, 144   # NAC dark grey (Kuoyi 2026-12-14)
 
 
 def _camo(s, a): return C82 if mottle(s, a, 4, 1.3, 0.42) else C81
