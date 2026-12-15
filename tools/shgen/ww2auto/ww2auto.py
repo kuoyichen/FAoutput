@@ -589,6 +589,9 @@ def fus_surface(s, frac):
 
 
 def cockpit_faces(M):
+    # CK = None: no transparent canopy / pilots (Kuoyi 2026-12-15 DC-3: big airliners and bombers show the cockpit as
+    # painted windows in the nose skin, like his B-17; a bolted-on canopy looks wrong there)
+    if not CK: return None
     F = json.load(open(os.path.join(HERE, 'f51_cockpit.json')))
     key, recs = {}, []
     ky_g = CK.get('kyg') or CK['ky']
@@ -1402,6 +1405,7 @@ def paint(path, png=None):
 def frame_colour():
     """canopy frame colour = the body top colour at the cockpit (Kuoyi 2026-12-11: dark schemes like the D3A want
     green frames, the F51 blue-grey only suits some, e.g. P-47).  CK fcol: palette index, or None = keep F51 blue."""
+    if not CK: return None
     if 'fcol' in CK: return CK['fcol']
     try: c = PAINT('T', CK['s0'] + 1.0, 0.0, False)
     except Exception: return None
@@ -1425,6 +1429,7 @@ def glint_shift(img, d16, dv=None):
     """move the white canopy glints (texels 47/48/145..149) dv rows down the F51 glass block: on the hood the glass
     v grows from the sill up over the top to the centre line, so +dv pulls the two top glints toward the centre
     (Kuoyi 2026-12-11 ME163: the glints on the canopy corners made the hood look too wide).  CK glint=dv."""
+    if dv is None and not CK: return
     dv = CK.get('glint') if dv is None else dv
     if not dv: return
     r0, r1 = d16 + 57 - 16, d16 + 82 - 16
