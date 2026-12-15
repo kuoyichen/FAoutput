@@ -95,7 +95,7 @@ class Pic:
             zt, zb = S.ZDB, S.ZB
             def uvh(p):
                 t = (p[1] - fa) / (fb - fa) * 1024 - h * 512
-                v = 256 + min(max(t, 0), 511.99)
+                v = 256 + min(max(t, 0), 511.0)
                 u = cb + 1 + min(max((zt - p[2]) / (zt - zb) * 61.99, 0), 61.99)
                 return (u, v)
             return uvh

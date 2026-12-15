@@ -7,7 +7,7 @@ import numpy as np
 from ships import _ref
 
 NAME, NT_NAME = 'SARA', 'Saratoga'
-NT_LONG = 'Lexington Class CV-3'
+NT_LONG = 'Saratoga CV-3'
 SEED = 3
 REF = 'SARA.png'
 _IMG = None

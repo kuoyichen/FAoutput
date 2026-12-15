@@ -24,6 +24,7 @@ def set_ship(name):
     P_ = cv_pic.Pic(S)
     E.TILES = P_.TILES
     E.UV16 = bool(getattr(P_, 'HI', False)) or P_.WRECK
+    E.VMAX = P_.H - 1
     return S
 
 
@@ -113,6 +114,7 @@ def hull(detail):
     if detail >= 1:                                                   # 艏艉懸空甲板的支柱
         for f, x, z0 in S.PILLARS:
             if f > S.F_FWD or f < S.F_AFT: continue
+            if SNAP: x = min(x, hb(f, z0) - 1.0)          # 柱腳一定站在下方船體上（Kuoyi 2026-12-15 信濃艦尾柱子）
             for s in (-1, 1): box(s * x - 0.8, s * x + 0.8, f - 0.8, f + 0.8, z0, ZDB, ramp('UPPER'), skip=('b', 't'))
 
 
@@ -212,8 +214,87 @@ def barrel_flat(S0, s, L, w=1.5, el=0.17):
         poly([tuple(p) for p in q], tuple(m), [0x9a, 0x9b, 0x9c, 0x9c])
     poly([tuple(p) for p in P1], tuple(a), col=0x9d)
 
+# ---------------------------------------------------------------- 貼近船體（Kuoyi 2026-12-15：船緣零件離船體太遠像浮空）
+# 砲座/機槍座/外伸平台蓋之前，沿 x 方向往船中心找已經蓋好的船身/甲板/平台牆（最外側那一面）；
+# 平台內緣跟它的距離 > SNAP_TOL 就把零件往內移到重疊 SNAP_IN。CV_NOSNAP=1 關掉（舊版位置）。
+SNAP = os.environ.get('CV_NOSNAP') != '1'
+SNAP_TOL, SNAP_IN = 2.0, 0.0       # 剛好貼齊（重疊會讓 BSP 多切很多面）
+SNAPLOG = []
+SHIFTS = []
+
+def follow(x, f, z):
+    """站在外伸平台上 → (新 x, True)"""
+    for sg, f0, f1, z1, dx in SHIFTS:
+        if (x > 0) == (sg > 0) and f0 <= f <= f1 and abs(z - z1) < 0.6: return x + dx, True
+    return x, False
+
+def _inpoly(x, y, P):
+    c = False; n = len(P)
+    for i in range(n):
+        x1, y1 = P[i]; x2, y2 = P[(i + 1) % n]
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1): c = not c
+    return c
+
+def support_x(s, f, z, reach):
+    best = None
+    for fc in E.FACES:
+        n = fc.n
+        if abs(n[0]) < 0.2: continue
+        P = np.array([E.V[i] for i in fc.ids], float)
+        if P[:, 1].min() > f or P[:, 1].max() < f or P[:, 2].min() > z or P[:, 2].max() < z: continue
+        x = P[0, 0] - (n[1] * (f - P[0, 1]) + n[2] * (z - P[0, 2])) / n[0]
+        if x * s <= 0 or abs(x) > reach: continue
+        if not _inpoly(f, z, P[:, 1:3]): continue
+        if best is None or abs(x) > abs(best): best = x
+    return best
+
+def under_deck(x, f, ztop, half):
+    """平台頂貼著飛行甲板底（或在甲板上）而且在甲板範圍內 → 算有連著"""
+    if not (S.F_AFT <= f <= S.F_FWD): return False
+    near = abs(ztop - S.ZDB) < 2.0 or ztop >= S.ZD - 0.1
+    xin = x - half if x > 0 else x + half                       # 平台內緣在甲板範圍內
+    return near and (port_edge(f) - 0.3 <= xin <= stbd_edge(f) + 0.3)
+
+def snap(kind, x, f, z0, z1, half, df):
+    """回傳新的 x（中心）。half = 平台橫向半寬，df = 前後半長，z0..z1 = 零件高度範圍"""
+    if not SNAP or abs(x) < 1: return x
+    s = 1 if x > 0 else -1
+    if under_deck(x, f, z1, half): return x
+    sup = None
+    for ff in (f - df * 0.6, f, f + df * 0.6):
+        for zz in (z1 + 0.5, z1 - 0.3, (z0 + z1) / 2, z0 + 0.3, z0 - 1.5):
+            h = support_x(s, ff, zz, abs(x) + half + 0.5)
+            if h is not None and (sup is None or abs(h) > abs(sup)): sup = h
+    if sup is None:
+        SNAPLOG.append((kind, round(x, 1), round(f, 1), round(z1, 1), None)); return x
+    gap = abs(x) - half - abs(sup)
+    if gap <= SNAP_TOL: return x
+    nx = s * (abs(sup) + half - SNAP_IN)
+    SNAPLOG.append((kind, round(x, 1), round(f, 1), round(z1, 1), round(gap, 1)))
+    return nx
+
+
+def lift(kind, x, f, z, half):
+    """平台內緣在飛行甲板下、離甲板底 < 6：往上抬到貼住甲板底（比橫移到船身短，BSP 也不會多切）"""
+    if not SNAP or not (S.F_AFT <= f <= S.F_FWD): return x, z
+    xin = x - half if x > 0 else x + half
+    dz = S.ZDB - z
+    e = stbd_edge(f) if x > 0 else port_edge(f)
+    out = abs(xin) - abs(e)                       # 內緣在甲板邊外多少
+    if 0.3 < dz < 6 and out < 10:
+        if out > 0: x -= (1 if x > 0 else -1) * out                 # 內緣收到剛好貼甲板邊（重疊會讓 BSP 多切）
+        SNAPLOG.append((kind, round(x, 1), round(f, 1), round(z, 1), 'lift %.1f in %.1f' % (dz, max(out + 0.5, 0))))
+        return x, S.ZDB
+    return x, z
+
+
 def gun(x, f, z, detail, s=None, r=6, L=5.5, twin=True, shield=True):
     """高角砲：六角平台 + 砲盾 + 砲管（朝外）"""
+    if detail >= 1:
+        h = r if (r and detail >= 2) else 2.6
+        x, onsp = follow(x, f, z)              # 砲不抬；站在外伸平台上就跟平台一起移
+        if onsp and SNAP: r = 0                # 平台頂已經是座，不再疊一個同高的六角座（省空間、不閃）
+        x = snap('gun', x, f, z - 0.5, z, h, h)
     s = s if s is not None else (1 if x > 0 else -1)
     if detail >= 2:
         if r: tub(x, f, z, r)
@@ -224,19 +305,45 @@ def gun(x, f, z, detail, s=None, r=6, L=5.5, twin=True, shield=True):
 
 def aa(x, f, z, detail):
     if detail < 2: return
+    if not os.environ.get('NOAA'): x, z = lift('aa', x, f, z, 3)
+    x = snap('aa', x, f, z - 0.5, z, 3, 3)
     q = [(x - 3, f - 3, z), (x + 3, f - 3, z), (x + 3, f + 3, z), (x - 3, f + 3, z)]
     poly(q, (0, 0, 1), col=S.C_DECK2); poly(q, (0, 0, -1), col=S.C_UNDER)
     box(x - 1.2, x + 1.2, f - 1.5, f + 1.5, z, z + 2, [0x9a, 0x9b, 0x9c, 0x9c], skip=('b',))
 
 def mast(x, f, z0, z1, w=1.0):
+    if SNAP and abs(z0 - S.ZD) < 0.5 and S.F_AFT <= f <= S.F_FWD:   # 甲板邊的桅杆：腳要站在甲板上（艦島上的不管）
+        e = stbd_edge(f) if x > 0 else port_edge(f)
+        if abs(x) - w / 2 > abs(e):
+            SNAPLOG.append(('mast', round(x, 1), round(f, 1), round(z0, 1), round(abs(x) - w / 2 - abs(e), 1)))
+            x = (1 if x > 0 else -1) * (abs(e) - w / 2)
     box(x - w / 2, x + w / 2, f - w / 2, f + w / 2, z0, z1, ramp('UPPER'), skip=('b',))
 
 def sponson(x0, x1, f0, f1, z0, z1):
+    xc = (x0 + x1) / 2; h = abs(x1 - x0) / 2
+    n0 = len(SNAPLOG)
+    nx = snap('sponson', xc, (f0 + f1) / 2, z0, z1, h, (f1 - f0) / 2) if not os.environ.get('NOSP') else xc
+    if nx != xc:                       # 平台不整個移（上面的砲位置照圖），內緣往船身伸到貼齊
+        sg = 1 if xc > 0 else -1; inner = abs(nx) - h
+        if sg > 0: x0, x1 = inner, max(x0, x1)
+        else: x0, x1 = min(x0, x1), -inner
+    SHIFTS.append((1 if xc > 0 else -1, f0, f1, z1, 0.0))
+    if SNAP and len(SNAPLOG) > n0 and SNAPLOG[-1][4] is None and S.ZDB - z1 < 5 and S.F_AFT <= (f0 + f1) / 2 <= S.F_FWD:
+        # 旁邊沒有船身可靠（艉部開放甲板下）：平台內緣伸進甲板邊下，加一片支架往上接到飛行甲板底
+        fm = (f0 + f1) / 2; sgn = 1 if xc > 0 else -1
+        e = stbd_edge(fm) if sgn > 0 else port_edge(fm)
+        xin = sgn * abs(e)                # 內緣剛好到甲板邊（伸進去會讓 BSP 多切）
+        if sgn > 0: x0, x1 = min(x0, x1, xin), max(x0, x1)
+        else: x0, x1 = min(x0, x1), max(x0, x1, xin)
+        xe = sgn * abs(e)                # 支架：甲板邊正下方一片雙面直板
+        q = [(xe, f0 + 2, z1), (xe, f1 - 2, z1), (xe, f1 - 2, S.ZDB), (xe, f0 + 2, S.ZDB)]
+        poly(q, (sgn, 0, 0), ramp("UPPER"))        # 單面朝外（省空間）
+        SNAPLOG[-1] = SNAPLOG[-1][:4] + ('bracket',)
     box(min(x0, x1), max(x0, x1), f0, f1, z0, z1, ramp('UPPER'), cols={'t': S.C_DECK2, 'b': S.C_UNDER})
 
 
 def build(detail):
-    E.reset()
+    E.reset(); SHIFTS.clear()
     hull(detail); flight_deck(detail)
     S.extras(sys.modules[__name__], detail)
     return list(E.V), list(E.FACES)
