@@ -107,7 +107,7 @@ def wake_verts(L):
 
 
 NSLOT = 32
-RADIUS = 3200        # 物件可能在 3200 單位高的空中，畫面卻在海面：包圍球/盒子要蓋得到
+RADIUS = 4000        # 物件可能在 3000 單位高的空中，畫面卻在海面、前方最多 2500（拋物線）：包圍球/盒子要蓋得到
 
 
 def compile_vis():
@@ -151,8 +151,8 @@ def build(outdir, ver):
     assert hdr[0x12:0x1d] == b'\x42\x00mk82.asm\x00' and hdr[0x27] == 0x78 and hdr[0x33] == 0xC8 and hdr[0x3b] == 0xA6
     hdr[0x14:0x1c] = b'torp.asm'
     struct.pack_into('<H', hdr, 4, RADIUS)                  # 包圍球半徑
-    struct.pack_into('<3H', hdr, 8, 40, RADIUS, 1300)       # 範圍 x 上 前
-    struct.pack_into('<3H', hdr, 0x2b, 40, RADIUS, 1300)    # 78 盒半邊長
+    struct.pack_into('<3H', hdr, 8, 40, RADIUS, 3900)       # 範圍 x 上 前
+    struct.pack_into('<3H', hdr, 0x2b, 40, RADIUS, 3900)    # 78 盒半邊長
     trailer = c0[0xb75:0xb87]
 
     BV, BF = body()                       # 雷身中心在 BODY_UP（檔案初始值 = 海面跑的樣子）
@@ -269,7 +269,7 @@ def build(outdir, ver):
         p = (p + 15) // 16 * 16
         L['C'] = p; L['CFN'] = p + cfn; p += len(cbin)
         p = (p + 3) // 4 * 4
-        L['SLOTS'] = p; p += NSLOT * 24
+        L['SLOTS'] = p; p += NSLOT * 36
         L['T'] = p; p += len(tbin)
         L['PT'] = p; p += len(pbin)
         L['VB'] = p; p += len(v82(allV)) + len(bf)
@@ -352,7 +352,7 @@ def build(outdir, ver):
     c += struct.pack('<4h', jrel(L['END']), jrel(L['WF']), jrel(L['SF']), jrel(L['END']))
     c += struct.pack('<2h', L['AF'] - L['AF'], L['J1'] - L['AF'])     # J0：空中落入翼/槳、水中跳過
     c += b'\x00' * (L['C'] - len(c)) + cbin
-    c += b'\x00' * (L['SLOTS'] - len(c)) + bytes(NSLOT * 24)
+    c += b'\x00' * (L['SLOTS'] - len(c)) + bytes(NSLOT * 36)
     c += tbin + pbin
     assert len(c) == L['VB']
     c += v82(fileV) + bf

@@ -9,7 +9,7 @@
  * 回傳：0 = 只畫雷身、1 = 雷身＋航跡、2 = 雷身＋水花；bit2 = 已入水（跳過平衡翼/螺旋槳、雷身改藍色）。
  * 空中（2026-12-15 Kuoyi）：灰身黑頭 + 十字平衡翼 + 會轉的雙葉螺旋槳。 */
 #define NPUFF 8
-typedef struct { int obj, launch, h0, te, seen, np; } Slot;   /* np = 已放出的入水白煙團數 */   /* h0 = 第一次看到時推回的投放高度（×256）；te = 著水時鐘，0 = 還沒 */
+typedef struct { int obj, launch, h0, te, seen, np, v0, dob, offe; } Slot;   /* v0 = 投放機速度（fps×256）、dob = 物件已走的水平距離（ft×256）、offe = 入水時雷身在物件前方多少（ft×256） */   /* np = 已放出的入水白煙團數 */   /* h0 = 第一次看到時推回的投放高度（×256）；te = 著水時鐘，0 = 還沒 */
 #define G32(a) (*(volatile int *)(a))
 #define G16(a) (*(volatile unsigned short *)(a))
 
@@ -51,7 +51,20 @@ int torp_vis(short *V, const short *T, int nb, int nw, int ns, Slot *S, int nslo
         int a = age > 40000 ? 40000 : age;
         P->obj = obj; P->launch = launch;
         P->h0 = agl + ((a * a) >> 4);                     /* 16 t^2 ×256 = a^2/4096×256 = a^2/16 */
-        P->te = 0; P->np = 0;
+        P->te = 0; P->np = 0; P->dob = 0; P->offe = 0;
+        /* 投放機 = obj+0xE2（FA 0x4C0D89 建投射物時寫入的發射者編號）；拿它的速度當拋物線的水平初速 */
+        int v0 = G32(obj + 0x34);
+        unsigned li = *(volatile unsigned short *)(obj + 0xE2);
+        if (li && li < G16(0x553838)) { int lo = G32(0x553848 + li * 4); if (lo && lo != obj) v0 = G32(lo + 0x34); }
+        if (v0 < 0) v0 = -v0;
+        if (v0 > 800 * 256) v0 = 800 * 256;
+        P->v0 = v0;
+        P->seen = now;
+    }
+    {   /* 物件本身走的水平距離（每次畫時累加） */
+        int dt = now - P->seen; if (dt < 0) dt = 0; if (dt > 1024) dt = 1024;
+        int s = G32(obj + 0x34); if (s < 0) s = -s;
+        P->dob += (s >> 8) * dt;
     }
     P->seen = now;
 
@@ -65,6 +78,20 @@ int torp_vis(short *V, const short *T, int nb, int nw, int ns, Slot *S, int nslo
         if (hv <= 0) { hv = 0; P->te = now ? now : 1; }
     }
 
+    /* 拋物線（Kuoyi 2026-12-15）：空中雷身照投放機速度 v0 水平前進，畫在物件前方 off；入水後 3 秒內縮回物件位置（水中減速） */
+    int off;
+    if (!P->te) {
+        int a = age > 40000 ? 40000 : age;
+        off = (P->v0 >> 8) * a - P->dob;
+        if (off < 0) off = 0;
+        if (off > 2500 * 256) off = 2500 * 256;
+        P->offe = off;
+    } else {
+        int w = now - P->te; if (w < 0) w = 0;
+        off = w >= 768 ? 0 : (int)(((long long)P->offe * (768 - w)) / 768);
+    }
+    int offu = off >> 8;
+
     int sp = isin(*(volatile short *)(obj + 0x1F)), cp = isin(*(volatile short *)(obj + 0x1F) + 0x4000);
     /* 世界「上」偏移 u（單位）→ 機身 (前, 上) */
     /* 世界（水平前 F、上 U）→ 機身：前 = F cosP + U sinP，上 = -F sinP + U cosP（物件俯仰時航跡也要平貼海面） */
@@ -75,7 +102,7 @@ int torp_vis(short *V, const short *T, int nb, int nw, int ns, Slot *S, int nslo
     for (i = 0; i < nb; i++) {
         int x = T[3*i], u = T[3*i+2];
         if (i >= p0 && i < p0 + pn) { int x2 = (x * pc - u * ps) >> 14; u = (x * ps + u * pc) >> 14; x = x2; }
-        PUT(i, x, T[3*i+1], u + body_u);
+        PUT(i, x, T[3*i+1] + offu, u + body_u);
     }
 
     int sea = -(agl >> 8);
@@ -93,9 +120,16 @@ int torp_vis(short *V, const short *T, int nb, int nw, int ns, Slot *S, int nslo
             unsigned long long OX = 0x00f709fd0307f900ULL, OF = 0x00fe02f709fb0500ULL, OU = 0x1a14140e0e080804ULL;
             int k = P->np++;
             int pos[3];
-            pos[0] = G32(obj + 0x11) + (signed char)(OX >> (8 * k)) * 256;
+            /* 入水點 = 物件前方 offe（照物件航向，用 FA 自己的矩陣 0x4d5e58 / 旋轉 0x4d64d8，同 F22_7） */
+            int m[16], v[3];
+            typedef void (__attribute__((stdcall)) *Mat)(int *, int, int, int);
+            typedef void (__attribute__((stdcall)) *Rot)(int *, int *);
+            ((Mat)0x4d5e58)(m, *(volatile short *)(obj + 0x1D), 0, 0);
+            v[0] = 0; v[1] = 0; v[2] = (P->offe >> 8) << 8;
+            ((Rot)0x4d64d8)(v, m);
+            pos[0] = G32(obj + 0x11) + v[0] + (signed char)(OX >> (8 * k)) * 256;
             pos[1] = G32(obj + 0x2F) + (signed char)(OU >> (8 * k)) * 256;
-            pos[2] = G32(obj + 0x19) + (signed char)(OF >> (8 * k)) * 256;
+            pos[2] = G32(obj + 0x19) + v[2] + (signed char)(OF >> (8 * k)) * 256;
             typedef char *(__attribute__((stdcall)) *Spawn)(int, int, int *, int, int, int, int);
             char *pf = ((Spawn)0x443e80)(-1, 9, pos, 1, 6 + 2 * k, 30 + 4 * k, 0);
             if (pf) *(int *)(pf + 0x44) = *(int *)(pf + 0x40) + 384;
@@ -105,7 +139,7 @@ int torp_vis(short *V, const short *T, int nb, int nw, int ns, Slot *S, int nslo
             for (i = 0; i < nw; i++) {
                 const short *t = T + 3 * (nb + i);
                 int row = i >> 1;
-                PUT(nb + i, t[0], ftail - (L * row) / nrow, sea + t[2]);
+                PUT(nb + i, t[0], ftail + offu - (L * row) / nrow, sea + t[2]);
             }
             ret = 1;
         }

@@ -43,6 +43,11 @@ def main():
     stop = {}
     PUFFS = []
     NOWT = [0]
+    mu.mem_map(0x4d0000, 0x10000)
+    mu.mem_write(0x4d5e58, b'\xc2\x10\x00')                 # 矩陣：ret 16（航向 0）
+    mu.mem_write(0x4d64d8, b'\xc2\x08\x00')                 # 旋轉：ret 8（航向 0 = 不變）
+    LV = float(os.environ.get('LAUNCH_FPS', '300'))
+    mu.mem_write(0x553848 + 8, struct.pack('<I', 0x561000)); mu.mem_write(0x561034, struct.pack('<i', int(LV * 256)))
     mu.mem_write(0x443e80, b'\xb8\x00\x40\x10\x00\xc2\x1c\x00')      # mov eax, 0x104000; ret 28（假煙團）
     def hk(uc, addr, size, _):
         if addr == 0x443e80:
@@ -67,7 +72,7 @@ def main():
         Y = max(0.0, H - H * min(1, t * spd / 256 / D))     # 物件沿斜線滑
         now = int(t0 + t * 256); NOWT[0] = t
         for addr, fmt, v in ((o + 0x15, '<i', int(Y * 256)), (o + 0x2F, '<i', 0), (o + 0x1F, '<h', int(P)), (o + 0x34, '<i', int(spd)),
-                             (o + 0xE8, '<H', launch), (0x552928, '<i', now)):
+                             (o + 0xE8, '<H', launch), (o + 0xE2, '<H', 2), (0x552928, '<i', now)):
             mu.mem_write(addr, struct.pack(fmt, v))
         mu.reg_write(UC_X86_REG_ESP, 0x10F000)
         mu.emu_start(base + 0x1000 + f0 + 2, base + 0x20000, count=500000)
