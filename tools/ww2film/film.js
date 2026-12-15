@@ -59,7 +59,30 @@ async function loadAny(name){
   const s = { name, m: { scale: 1, imp: M.imp || {}, f: [], v: [], ctl: { vars: [] }, subs: [] }, M, pic, picTex: pic ? mkTex(pic.w, pic.h, gl.LUMINANCE, pic.px) : blankTex, meshes: {}, isShip: SHIPS.has(name) };
   shapes[name] = s; return s;
 }
-F.load = async names => { for (const n of names){ const s = await loadAny(n); meshes[n] = { s, m: getMesh(s, { gear: false }), mg: getMesh(s, { gear: true }) }; } };
+// FA runs each aircraft SH with its object: powered (thrust, speed, airborne), so the prop x86 shows the spinning disc
+// (op 40 flipbook) instead of the parked blades. Wrap SHFlow.run so every run here sees such an object.
+if (!SHFlow._film){ const run0 = SHFlow.run; SHFlow.run = (u8, o = {}) => run0(u8, Object.assign({}, o, o.obj === false ? { obj: { thrust: 100, speed: 400, alt: 9000, agl: 9000, hp: 100 }, clock: 500000 } : {})); SHFlow._film = true; }
+function bufOf(polys){   // same vertex layout as the page's getMesh
+  const data = [], faces = []; let lo = [1e9,1e9,1e9], hi = [-1e9,-1e9,-1e9];
+  for (const f of polys){ const p = f.pts; let n = [0, 0, 0];
+    for (let q = 0; q < p.length; q++){ const a = p[q], b = p[(q+1) % p.length]; n = vadd(n, [(a[1]-b[1])*(a[2]+b[2]), (a[2]-b[2])*(a[0]+b[0]), (a[0]-b[0])*(a[1]+b[1])]); }
+    n = vnorm(n); for (const q of p) for (let c = 0; c < 3; c++){ lo[c] = Math.min(lo[c], q[c]); hi[c] = Math.max(hi[c], q[c]); }
+    const first = data.length / 10;
+    for (let t = 1; t < p.length - 1; t++) for (const j of [0, t, t+1]){ const q = p[j], uv = f.uv ? f.uv[j] : [0, 0]; data.push(q[0], q[1], q[2], uv[0], uv[1], n[0], n[1], n[2], f.col, f.uv ? 1 : 0); }
+    faces.push(first, data.length / 10 - first); }
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  return { buf, faces, n: data.length / 10, lo, hi, radius: Math.max(20, Math.hypot(hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]) / 2) };
+}
+F.load = async names => { for (const n of names){ delete shapes[n]; const s = await loadAny(n);
+  const e = { s, m: getMesh(s, { gear: false }), mg: getMesh(s, { gear: true }) };
+  // prop disc: faces that change between animation frames are drawn see-through (motion blur), the rest is the airframe
+  if (s.M && s.isPlane !== false){ const on = { _PLgearDown: 0, _PLleftFlap: 0, _PLrightFlap: 0, _PLbrake: 0, _PLafterBurner: 0, _PLswingWing: 0 };
+    const fr = [0, 1, 2, 3].map(f => SHCore.polys(s.M, { scale: true, on, abFrame: f }));
+    const key = f => (f.face ? f.face.o : "") + ":" + f.pts.map(q => q.map(Math.round).join(",")).join(";");
+    const cnt = new Map(); for (const P of fr) for (const k of new Set(P.map(key))) cnt.set(k, (cnt.get(k) || 0) + 1);
+    const animK = k => cnt.get(k) < fr.length;
+    if (fr.some(P => P.some(f => animK(key(f))))){ e.m = bufOf(fr[0].filter(f => !animK(key(f)))); e.fr = fr.map(P => bufOf(P.filter(f => animK(key(f))))); } }
+  meshes[n] = e; } };
 F.mesh = n => meshes[n];
 F.shipZ = n => waterZ(meshes[n].m);
 
@@ -228,6 +251,11 @@ function drawAll(T){
     if (o.tint) gl.uniform4f(mProg.U("uTint"), ...o.tint);
     drawModel(M0.s, mesh, modelMat(o.q, vsub(o.pos, eye), o.scale || 1), false, dd > mesh.radius * 40);
     if (o.tint) gl.uniform4f(mProg.U("uTint"), 0, 0, 0, 0); }
+  // spinning prop discs last, see-through
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(mProg.U("uAlpha"), F.propAlpha || 0.32);
+  for (const o of objs){ const M0 = meshes[o.name]; if (!M0 || !M0.fr || o.gear) continue; const m = M0.fr[(o.prop || 0) % M0.fr.length];
+    if (m.n && vlen(vsub(o.pos, eye)) < FOG[1]) drawModel(M0.s, m, modelMat(o.q, vsub(o.pos, eye), o.scale || 1), false); }
+  gl.uniform1f(mProg.U("uAlpha"), 1); gl.depthMask(true); gl.disable(gl.BLEND);
   // lines (tracers, debris)
   if (lines.length){ const L2 = []; for (const l of lines){ for (const q of [l.a, l.b]) L2.push(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2], 0, 0, SUN[0], SUN[1], SUN[2], COL.tracer, 0); }
     gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(L2), gl.DYNAMIC_DRAW);
@@ -264,7 +292,7 @@ F.setup = async name => { const S = F.scenes[name]; await S.setup(); F.cur = S;
   const d = 1; ov.width = cv.width = innerWidth * d; ov.height = cv.height = innerHeight * d;
   return S.shots.reduce((a, s) => a + s.dur, 0); };
 // film time ft inside the current scene -> render
-F.frame = ft => {
+F.frame = ft => { F.fidx = Math.round(ft * 30);
   const S = F.cur; let acc = 0, shot = S.shots[S.shots.length - 1], k = 1;
   for (const s of S.shots){ if (ft < acc + s.dur){ shot = s; k = (ft - acc) / s.dur; break; } acc += s.dur; }
   const T = lerp(shot.t0, shot.t1, shot.ease ? shot.ease(k) : k);

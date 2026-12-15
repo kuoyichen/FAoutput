@@ -35,7 +35,7 @@ S.world = (T, shot) => {
   for (const o of S.others){ const p = vadd([cv[0] + o.o[0], cv[1] + o.o[1], o.o[2]], [0, 0, 0]); F.obj(o.n, p, up);
     F.wake(T, t => vadd(S.cv(t), [o.o[0], o.o[1] - 1150, 0]), 0, 170, CV_SPD); }
   // the three Dauntlesses
-  for (const [p, t0] of [[S.lead, 0], [S.w2, 3.2], [S.w3, 6.0]]) if (T > t0 - 30) F.obj("SBD", p.pos(T), p.q(T));
+  for (const [p, t0] of [[S.lead, 0], [S.w2, 3.2], [S.w3, 6.0]]) if (T > t0 - 30) F.obj("SBD", p.pos(T), p.q(T), { prop: F.fidx + Math.round(t0) });
   for (const [b, tr, ti] of [[S.bomb, S.tr, S.timp], [S.b2, S.tr + 3.2, S.t2], [S.b3, S.tr + 6, S.t3]])
     if (T > tr && T < ti) F.obj("MK82", b.pos(T), b.q(T), { scale: 0.8 });
     else if (T <= tr && T > tr - 40) { const p = [S.lead, S.w2, S.w3][[S.tr, S.tr + 3.2, S.tr + 6].indexOf(tr)]; F.obj("MK82", vadd(p.pos(T), qRot(p.q(T), [0, 2, -4])), p.q(T), { scale: 0.8 }); }
