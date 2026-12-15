@@ -13,8 +13,8 @@ S0 = 25.0
 FUS = [(0.20, 0.80, 3.40, 1.80, 2.0, 2.0),       # nose
        (1.30, 2.00, 4.60, 0.00, 2.0, 2.0),
        (3.30, 2.90, 5.40, -1.00, 2.3, 2.0),      # windshield base
-       (3.80, 3.00, 5.70, -1.20, 5.0, 2.0),      # cockpit (2 pilots side by side)
-       (7.00, 3.40, 6.50, -1.60, 5.0, 2.0),
+       (3.80, 3.00, 5.70, -1.20, 2.3, 2.0),      # cockpit (2 pilots side by side, windows painted in the skin)
+       (7.00, 3.40, 6.50, -1.60, 2.2, 2.0),
        (7.60, 3.50, 6.70, -1.65, 2.2, 2.0),
        (11.6, 3.70, 7.10, -1.75, 2.1, 2.0),
        (24.4, 3.85, 7.50, -1.90, 2.1, 2.0),
@@ -46,7 +46,9 @@ GEAR = dict(main=[dict(pivot=(17.0, NAC_X, -1.5), axle=(19.0, NAC_X, -7.05), fol
 GZ = -9.25
 PROPS = [dict(s=10.0, x=NAC_X, z=NAC_Z, R=5.75, n=3, col=159, tip=187),
          dict(s=10.0, x=-NAC_X, z=NAC_Z, R=5.75, n=3, col=159, tip=187)]   # Hamilton Standard 11 ft 6 in
-CK = dict(kx=1.1, ky=0.9, kyg=0.9, kz=0.5, s0=3.6, z0=5.7, pilots=[(0.0, -1.2), (0.0, 1.2)], ws=2.0, snap=0.9, pz=0.0)
+# Kuoyi 2026-12-15: big airliners use the B-17 way - no bolted-on transparent canopy, the cockpit is the window
+# panes in the nose skin (painted glass + metal frames), see _cockpit() below.
+CK = None
 STORES = []
 SIGNED_TB = True
 
@@ -64,10 +66,27 @@ def EXTRA(M):
 
 # ------------------------------------------------------------------ paint
 NMF, ORG, BLU, WHT, BLK, GLS = 150, 184, 142, 144, 159, 132
+CKG = 158                       # cockpit glass: dark, as in Kuoyi's DC-3 photos
 WINDOWS = [12.5 + 3.4 * i for i in range(7)]
 
 
+def _roof(s):
+    S_ = [f[0] for f in FUS]
+    return float(np.interp(s, S_, [f[2] for f in FUS]))
+
+
+def _cockpit(s, z):
+    """DC-3 cockpit glazing on the side (measured on DC3_line side view): front windscreen pane s 3.5..5.0 with a
+    raked front edge, side pane 5.25..7.0, sill z 3.55, top 0.45 ft under the roof line; metal posts between."""
+    if not (3.3 < s < 7.1 and 3.55 < z < _roof(s) - 0.45): return None
+    if s < 3.45 + 0.55 * (z - 3.55): return None                    # raked windscreen front edge
+    if 4.95 < s < 5.3: return NMF                                    # post between the panes
+    return CKG
+
+
 def _side(s, z, left):
+    c = _cockpit(s, z)
+    if c is not None: return c
     nac = abs(z - NAC_Z) < 2.5 and 9.6 < s < 25.1 and z < 1.6
     if nac and s < 10.6: return BLK                                  # spinners
     if nac and s < 11.6: return ORG                                  # orange cowl ring
@@ -92,6 +111,10 @@ def _top(s, ax, bottom):
     if abs(a - NAC_X) < 1.0 and 9.6 <= s < 10.6: return BLK
     if abs(a - NAC_X) < 2.4 and 10.6 <= s < 11.6: return ORG
     on_fus = a < fus_w(s) + 0.15
+    if on_fus and not bottom and 3.5 < s < 4.95 and a < 2.1:        # windscreen seen from above: V panes, centre post
+        return NMF if a < 0.15 or a > 2.1 - 0.5 * (4.95 - s) else CKG
+    if on_fus and not bottom and 3.6 < s < 7.0 and a > 0.62 * fus_w(s):   # side panes on the up-facing upper sides
+        return NMF if 4.95 < s < 5.3 else CKG
     if on_fus: return seam_col(NMF, 'F' if any(on(s, p, 0.08) for p in (24.4, 37.2, 50.1)) else None)
     if s > 52.0:
         if s < 54.6 + 0.42 * a: return ORG                           # orange tailplane leading edge

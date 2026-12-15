@@ -52,9 +52,12 @@ R81, R82, R76, BLK, RED, YEL, WHT = 94, 105, 79, 159, 177, 187, 144
 def _camo(s, a): return R82 if mottle(s * 0.7, a * 0.7, 2, 1.6, 0.5) else R81
 
 
+FLAG = False      # Kuoyi 2026-12-15: drop the odd tail bands, the tail is the same green as the body
+
+
 def _flag(s, ax):
     """black-red-yellow bands across the centre trailing-edge point (Kuoyi's colour reference)"""
-    if ax < 4.5 and 19.6 < s < 22.6:
+    if FLAG and ax < 4.5 and 19.6 < s < 22.6:
         k = int((s - 19.6) / 1.0)
         return (BLK, RED, YEL)[min(k, 2)]
     return None
@@ -63,7 +66,7 @@ def _flag(s, ax):
 def _side(s, z, left):
     if s < 2.0 and abs(z) < 0.9: return 157                           # Jumo intake lips (front of the body)
     if 14.3 < s < 16.0 and abs(z) < 0.7: return 157                    # exhausts
-    if s > 19.6: return _flag(s, 0.0) or R76
+    if FLAG and s > 19.6: return _flag(s, 0.0) or R76
     upper = z > -0.3
     base = _camo(s, z * 1.6) if upper else R76
     return seam_col(base, 'F' if any(on(s, p, 0.05) for p in (5.0, 8.0, 14.0)) else None)
