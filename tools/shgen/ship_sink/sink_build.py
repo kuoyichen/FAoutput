@@ -144,11 +144,13 @@ def build(src, P):
         assert names == ['CODE', '.reloc', '$$DOSX'] and sig + 9 == len(c), names
         assert struct.unpack_from('<II', d, pe + 24 + 96 + 40)[1] == 0, '原檔已有重定位'
     targets = []
-    if H['e2'] is not None: targets.append(('e2', H['e2']))           # E2 + 82 型：從 E2 開始包（含貼圖指令）
+    if H['e2'] is not None: targets.append(('e2', H['e2']))           # E2 + 82 型（ARLE/TICON/BALAO）：原本從 E2 開始（版面時換成 E2 副本）
     for f, base in H['rel']: targets.append((('rel', f), base + h16(f)))
     for imm, off in H['push']: targets.append((('push', imm), off))
     assert targets
 
+    for _, t in targets:
+        assert bytes(c[t:t + 5]) != b'\xF0\x00\x9C\x60\x6A', '已經是下沉版殘骸：請用加下沉之前的 _A.SH（見 README）'
     blocks, faces = map_faces(bytes(c), [t for _, t in targets])
     border = sorted(blocks)
     gbase = {}; nv = 0
@@ -174,6 +176,8 @@ def build(src, P):
     C4B = {}
     for key, t in targets: C4B[key] = p; p += 28                  # C4(16) 00 00 | hdr(6) 48 00 rel16
     NONE = p; p += 2
+    E2C = None
+    if H['e2'] is not None: E2C = p; p += 20                      # E2 貼圖指令副本 + 48 → 原本的 82（原 E2 位置被蓋成跳躍）
     UPD = p
     cfn, cbin = compile_c()
     ulen = len(asm(upd_src(UPD + 5, UPD + 0x4000, UPD + 0x5000, UPD + 0x6000, 0), VA(UPD))) + 4
@@ -213,7 +217,10 @@ def build(src, P):
         b += b'\xC3'
         assert len(b) == WRLEN, len(b)
         ins += b
+    tgt_new = {}
+    for key, t in targets: tgt_new[key] = E2C if key == 'e2' else newoff(t)
     for li, (key, t) in enumerate(targets):
+        t = tgt_new[key]
         at = C4B[key]
         stub = at + 18 + 6
         b = b'\xC4\x00' + struct.pack('<6h', 0, 0, 0, 0, 0, 0) + struct.pack('<h', stub - (at + 16)) + b'\x00\x00'
@@ -222,6 +229,9 @@ def build(src, P):
         assert len(b) == 28
         ins += b
     ins += b'\x00\x00'
+    if E2C is not None:
+        hi = H['e2']
+        ins += bytes(c[hi:hi + 16]) + b'\x48\x00' + struct.pack('<h', newoff(hi + 16) - (E2C + 20))
     upd = asm(upd_src(UPD + 5, CFN + cfn, HDR, EVAR, 0), VA(UPD))
     assert len(upd) <= ulen
     ins += upd + b'\x90' * (ulen - len(upd)) + cbin + bytes(HDR - CFN - len(cbin))
@@ -245,16 +255,14 @@ def build(src, P):
         assert ln >= 3 and ln - 3 < 32768
         ins += struct.pack('<HH', newoff(f), ln) + bytes(c[f:f + 3]) + bytes([len(g)])
         ins += b''.join(struct.pack('<H', gbase[b] + k) for b, k in g)
-    for key, t in targets: ins += struct.pack('<HH', C4B[key], newoff(t))
+    for key, t in targets: ins += struct.pack('<HH', C4B[key], tgt_new[key])
     ins += bytes(nv)
     assert at0 + len(ins) == end, (hex(at0 + len(ins)), hex(end))
 
     # 接上各 LOD 入口
     if H['e2'] is not None:
         hi = H['e2']
-        c[hi:hi + 4] = b'\x48\x00' + struct.pack('<h', WR['e2'] - (hi + 4))
-        # 原本 E2+82 從 hi 開始：原 LOD 目標 = hi，但 hi 的前 4 byte 被我們蓋成跳躍 → 原 LOD 改從新的 E2 副本開始
-        raise SystemExit('E2 型（ARLE/TICON）還沒做：請先用 WASP 容器的船測試')
+        c[hi:hi + 16] = b'\x48\x00' + struct.pack('<h', WR['e2'] - (hi + 4)) + b'\x1E' * 12
     for f, base in H['rel']:
         r = WR[('rel', f)] - base; assert -32768 <= r < 32768, ('rel16 out of range', hex(f))
         struct.pack_into('<h', c, f, r)
@@ -290,7 +298,7 @@ def build(src, P):
         out = build_pe(d, new, idfn, [VA(r) for r in relocs] + [VA(thunk + 2)], dosx=d[secs[2]['ro']:secs[2]['ro'] + secs[2]['vs']])
     info = dict(nv=nv, nface=len(fl), nlod=len(targets), W=W, R0=R0, at0=at0, L=L, UPD=UPD, CFN=CFN + cfn, HDR=HDR,
                 EVAR=EVAR, STATE=STATE, SLOTS=SLOTS, NONE=NONE, WR=WR, C4B=C4B, thunk_va=thunk_va, wasp=wasp,
-                targets=[(k, newoff(t)) for k, t in targets], size=len(out), blocks=[(newoff(b), blocks[b][0]) for b in border])
+                targets=[(k, tgt_new[k]) for k, t in targets], size=len(out), blocks=[(newoff(b), blocks[b][0]) for b in border])
     return out, info
 
 
@@ -331,8 +339,8 @@ if __name__ == '__main__':
     assert len(out) < 65536, len(out)
     name = os.path.basename(src).split('.')[0].upper()
     os.makedirs(outdir, exist_ok=True)
-    vn = f'{name}_{ver}.SH'
-    if len(vn.split('.')[0]) > 8: vn = f'{name}{ver}.SH'          # 8.3：ESSEX_A + 1 → ESSEX_A1.SH
+    vn = f'{name}{ver}.SH'                                       # 殘骸：ESSEX_A + 1 → ESSEX_A1.SH
+    if len(vn.split('.')[0]) > 8: vn = name.replace('_', '') + f'{ver}.SH'   # INVINC_A + 1 → INVINCA1.SH
     assert len(vn.split('.')[0]) <= 8, vn
     for nm in (vn, f'{name}.SH'):
         open(os.path.join(outdir, nm), 'wb').write(out)
