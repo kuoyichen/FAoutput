@@ -293,7 +293,7 @@
     byte 0
 :ot_names
 	string "Saratoga"
-	string "Lexington Class CV-3"
+	string "Saratoga CV-3"
 	string "SARA.NT"
 :shape
 	string "sara.SH"

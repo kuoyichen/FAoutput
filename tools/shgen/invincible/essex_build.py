@@ -385,6 +385,7 @@ def build(detail):
 
 
 # ---------------------------------------------------------------- 編碼
+VMAX = 65535          # 高 PIC 的最後一列（v 超出 = 讀到圖外 → 遊戲裡破洞，SHIN_2 船身中段）
 UV16 = False          # ww2cv 高解析迷彩船才開（舊船照舊 u8 夾到 255，位元組不變）
 
 def face_bytes(f):
@@ -403,7 +404,7 @@ def face_bytes(f):
     b.append(len(ids))
     b += b''.join(struct.pack('<H', i) for i in ids) if fl & 0x400 else bytes(ids)
     if tex and big:
-        for u, v in uvs: b += struct.pack('<HH', max(0, min(255, int(round(u)))), max(0, int(round(v))))
+        for u, v in uvs: b += struct.pack('<HH', max(0, min(255, int(round(u)))), max(0, min(VMAX, int(round(v)))))
     elif tex:
         for u, v in uvs:
             b += bytes([max(0, min(255, int(round(u)))), max(0, min(255, int(round(v))))])
@@ -469,9 +470,10 @@ def _inpoly(x, y, P):
     return c
 
 def wreck_remap():
-    global UV16
+    global UV16, VMAX
     UV16 = True
     H0 = int(os.environ.get('SHIP_WRECK_H0', '256'))
+    VMAX = H0 + 255
     up = [f for f in FACES if f.uvfn is not None and f.n[2] > 0.95]
     area = {}                                          # 甲板高度 = 朝上貼圖面總面積最大的那一層（滑跳台頂端較高但很小）
     for f in up:
@@ -501,8 +503,8 @@ def wreck_remap():
                         g[i, j] = fn((xx, ff, zt)); break
         grids.append(g)
         for f in mem:
-            f.uvfn = (lambda za, zb, v0: lambda p: (min(max((p[1] - za) / (zb - za) * 255.99, 0), 255.99),
-                                                    v0 + min(max((p[0] - xa) / (xb - xa) * 127.99, 0), 127.99)))(za, zb, v0)
+            f.uvfn = (lambda za, zb, v0: lambda p: (min(max((p[1] - za) / (zb - za) * 255.0, 0), 255.0),
+                                                    v0 + min(max((p[0] - xa) / (xb - xa) * 127.0, 0), 127.0)))(za, zb, v0)
         print(f'殘骸：燒焦區 {k + 1} f {za:.0f}..{zb:.0f}，{len(mem)} 面')
     for f in FACES:
         if f.uvfn is not None and abs(f.n[2]) < 0.5:

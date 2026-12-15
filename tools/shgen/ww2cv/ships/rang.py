@@ -116,7 +116,8 @@ def extras(B, detail):
             B.box(min(s * 32, s * 37), max(s * 32, s * 37), -167, -121, 26, 56, B.ramp('UPPER'), skip=('b',))
             continue
         for f in FUNNELS:
-            x = s * 34.5
+            e = abs(B.stbd_edge(f) if s > 0 else B.port_edge(f))
+            x = s * (e + 2.3)                      # 內緣貼齊甲板邊（原本 34.5 隔開，Kuoyi 2026-12-15 浮空零件；再往內會穿過甲板）
             bot = B.rect_xy(x - 2.3, x + 2.3, f - 2.3, f + 2.3)
             top = B.rect_xy(x - 2.1, x + 2.1, f - 2.1, f + 2.1)
             B.frustum(bot, top, 26, 56, B.ramp('UPPER'), skip_top=True)
