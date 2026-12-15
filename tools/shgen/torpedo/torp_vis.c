@@ -8,7 +8,8 @@
  * 由 torp_build.py 用 gcc -m32 -ffreestanding 編譯，不可有重定位：所有資料由呼叫端用指標傳入。
  * 回傳：0 = 只畫雷身、1 = 雷身＋航跡、2 = 雷身＋水花；bit2 = 已入水（跳過平衡翼/螺旋槳、雷身改藍色）。
  * 空中（2026-12-15 Kuoyi）：灰身黑頭 + 十字平衡翼 + 會轉的雙葉螺旋槳。 */
-typedef struct { int obj, launch, h0, te, seen; } Slot;   /* h0 = 第一次看到時推回的投放高度（×256）；te = 著水時鐘，0 = 還沒 */
+#define NPUFF 8
+typedef struct { int obj, launch, h0, te, seen, np; } Slot;   /* np = 已放出的入水白煙團數 */   /* h0 = 第一次看到時推回的投放高度（×256）；te = 著水時鐘，0 = 還沒 */
 #define G32(a) (*(volatile int *)(a))
 #define G16(a) (*(volatile unsigned short *)(a))
 
@@ -26,7 +27,7 @@ static int isin(int a) {
 
 int torp_vis(short *V, const short *T, int nb, int nw, int ns, Slot *S, int nslot,
              int lmax, int lmin, int ftail, int nrow, const short *PT, int npt,
-             int spin, int p0, int pn, int wcol) {
+             int spin, int p0, int pn, int wcol, int smokew) {
     unsigned idx = G16(0x580BEC);
     int i;
     if (idx >= G16(0x553838)) return 0;
@@ -50,7 +51,7 @@ int torp_vis(short *V, const short *T, int nb, int nw, int ns, Slot *S, int nslo
         int a = age > 40000 ? 40000 : age;
         P->obj = obj; P->launch = launch;
         P->h0 = agl + ((a * a) >> 4);                     /* 16 t^2 ×256 = a^2/4096×256 = a^2/16 */
-        P->te = 0;
+        P->te = 0; P->np = 0;
     }
     P->seen = now;
 
@@ -85,13 +86,21 @@ int torp_vis(short *V, const short *T, int nb, int nw, int ns, Slot *S, int nslo
         int spd = G32(obj + 0x34); if (spd < 0) spd = -spd;
         int L = ((w > 120 * 256 ? 120 * 256 : w) * (spd >> 8)) >> 8;
         if (L > lmax) L = lmax;
-        if (w < 256) {                                    /* 1 秒水花：交叉的兩片直立白浪，大小隨時間 */
-            int s = 8 + (w * 32 >> 8), h = 2 * s;
-            for (i = 0; i < ns; i++) {
-                const short *t = T + 3 * (nb + nw + i);
-                PUT(nb + nw + i, t[0] * s >> 4, t[1] * s >> 4, sea + (t[2] * h >> 4));
-            }
-            ret = 2;
+        /* 入水白煙（Kuoyi 2026-12-15：要 F22 高 G 第一版的白煙 = FA 自己的 smoke.SH 白色煙團 type 9）：
+         * 入水後 smokew 內分 NPUFF 次呼叫 FA 煙團產生器 0x443e80，煙團留在原地、半徑 r0 → r1、壽命 1.5 秒。 */
+        while (P->np < NPUFF && w * NPUFF >= P->np * smokew) {
+            /* 偏移（呎）x 前 上：[(0, 0, 4), (-7, 5, 8), (7, -5, 8), (3, 9, 14), (-3, -9, 14), (9, 2, 20), (-9, -2, 20), (0, 0, 26)]，打包成常數避免 .rodata 重定位 */
+            unsigned long long OX = 0x00f709fd0307f900ULL, OF = 0x00fe02f709fb0500ULL, OU = 0x1a14140e0e080804ULL;
+            int k = P->np++;
+            int pos[3];
+            pos[0] = G32(obj + 0x11) + (signed char)(OX >> (8 * k)) * 256;
+            pos[1] = G32(obj + 0x2F) + (signed char)(OU >> (8 * k)) * 256;
+            pos[2] = G32(obj + 0x19) + (signed char)(OF >> (8 * k)) * 256;
+            typedef char *(__attribute__((stdcall)) *Spawn)(int, int, int *, int, int, int, int);
+            char *pf = ((Spawn)0x443e80)(-1, 9, pos, 1, 6 + 2 * k, 30 + 4 * k, 0);
+            if (pf) *(int *)(pf + 0x44) = *(int *)(pf + 0x40) + 384;
+        }
+        if (0) {
         } else if (L >= lmin) {
             for (i = 0; i < nw; i++) {
                 const short *t = T + 3 * (nb + i);

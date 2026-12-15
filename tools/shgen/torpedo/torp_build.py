@@ -125,10 +125,19 @@ def compile_vis():
         return off, open(b, 'rb').read()
 
 
+# 入水白煙（Kuoyi 2026-12-15：十字貼圖不真實，改白煙、不要透明）：幾團白色實心八面體，模板單位 1/16（x, 前, 上），
+# 執行時乘上大小 s（x86 從 8 長到 40）。
+PUFFS = [((0, 0, 7), 7, 0x90), ((-7, 3, 5), 5, 0x91), ((7, -3, 5), 5, 0x91), ((2, 7, 10), 5, 0x90), ((-2, -7, 11), 5, 0x92)]
+SMOKE_W = 256       # 入水後 1 秒內放出白煙團（時鐘 1/256 s）
+
+
 def splash_tmpl():
-    """交叉兩片直立方形，模板單位 1/16（x, 前, 上）：執行時乘上大小 s。"""
-    return [(-16, 0, 0), (16, 0, 0), (16, 0, 16), (-16, 0, 16),
-            (0, -16, 0), (0, 16, 0), (0, 16, 16), (0, -16, 16)]
+    V = []
+    for k, ((cx, cf, cu), r, col) in enumerate(PUFFS):
+        d = round(r * 0.7071)
+        eq = [(r, 0), (0, r), (-r, 0), (0, -r)] if k % 2 == 0 else [(d, d), (-d, d), (-d, -d), (d, -d)]
+        V += [(cx + x, cf + f, cu) for x, f in eq] + [(cx, cf, cu + r), (cx, cf, cu - r)]
+    return []           # v6：改用 FA 的白色煙團（x86 呼叫 0x443e80），SH 不畫水花
 
 
 def build(outdir, ver):
@@ -208,15 +217,19 @@ def build(outdir, ver):
         return b
 
     def splash_faces():
-        """兩片各畫正反兩面（直立，法向量水平）。"""
+        """（v5 八面體白煙，v6 起不用：splash_tmpl 回傳空）"""
         b = []
-        u0, v0, u1, v1 = tile_rect(3)
-        for q in ([0, 1, 2, 3], [4, 5, 6, 7]):
-            ids = [nb + nw + k for k in q]
-            uv = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]
-            for flip in (False, True):
-                i2, uv2 = (ids[::-1], uv[::-1]) if flip else (ids, uv)
-                b.append((face_bytes(WFL, 0, i2, [allV[k] for k in i2], uv2), 0))
+        if not ns: return b
+        for k, ((cx, cf, cu), r, col) in enumerate(PUFFS):
+            o = nb + nw + 6 * k
+            for i in range(4):
+                for pole in (4, 5):
+                    q = [o + i, o + (i + 1) % 4, o + pole]
+                    P = [allV[j] for j in q]
+                    cen = (cx, cf, cu - AGL)
+                    ids, P2 = oriented(P, q, cen)
+                    fb = face_bytes(0x061, col, ids, P2)
+                    b.append((fb, 0))
         return b
 
     def v82(V):
@@ -254,7 +267,7 @@ def build(outdir, ver):
         p = (p + 15) // 16 * 16
         L['C'] = p; L['CFN'] = p + cfn; p += len(cbin)
         p = (p + 3) // 4 * 4
-        L['SLOTS'] = p; p += NSLOT * 20
+        L['SLOTS'] = p; p += NSLOT * 24
         L['T'] = p; p += len(tbin)
         L['PT'] = p; p += len(pbin)
         L['VB'] = p; p += len(v82(allV)) + len(bf)
@@ -281,6 +294,7 @@ def build(outdir, ver):
         call here
     here:
         pop ebx
+        push {SMOKE_W}
         push {BODYC}
         push {PN}
         push {P0}
@@ -303,7 +317,7 @@ def build(outdir, ver):
         lea eax, [ebx + {r('VB') + 6}]
         push eax
         call {VA(L['CFN'])}
-        add esp, 68
+        add esp, 72
         mov ecx, eax
         and eax, 3
         movzx eax, word ptr [ebx + eax*2 + {r('JT')}]
@@ -336,7 +350,7 @@ def build(outdir, ver):
     c += struct.pack('<4h', jrel(L['END']), jrel(L['WF']), jrel(L['SF']), jrel(L['END']))
     c += struct.pack('<2h', L['AF'] - L['AF'], L['J1'] - L['AF'])     # J0：空中落入翼/槳、水中跳過
     c += b'\x00' * (L['C'] - len(c)) + cbin
-    c += b'\x00' * (L['SLOTS'] - len(c)) + bytes(NSLOT * 20)
+    c += b'\x00' * (L['SLOTS'] - len(c)) + bytes(NSLOT * 24)
     c += tbin + pbin
     assert len(c) == L['VB']
     c += v82(allV) + bf
