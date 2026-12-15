@@ -28,7 +28,13 @@ LMAX = 1200        # 航跡最長（單位）
 LMIN = 60
 HW = [4, 6, 8, 10, 12, 14, 16]   # 每排半寬（v2 加倍：Kuoyi 嫌航跡不明顯）
 TILES = [3, 5, 7, 9, 11, 13]  # _WAKE.PIC 中間帶：濃 → 淡，13 = 尾端淡出
-BODYC = 0x8e        # 水面下的深藍灰
+BODYC = 0x8e        # 水面下的深藍灰（入水後，Kuoyi 2026-12-15：維持這樣）
+AIRC = 0x96         # 空中：灰色雷身
+NOSEC = 0x9e        # 空中：黑頭
+NOSE_SEG = 3        # 前 3 段（f 31..20）= 雷頭
+FINC = 0x98
+PROPC = 0x9d
+SPIN = 512          # 螺旋槳角速度：時鐘（1/256 s）× 512 = 每秒 2 圈
 WFL = 0x14C
 
 
@@ -56,10 +62,29 @@ def body():
             q = [A[k], A[(k + 1) % 6], B[(k + 1) % 6], B[k]]
             q = [x for j, x in enumerate(q) if x not in q[:j]]
             P = [V[x] for x in q]
-            if len(set(P)) >= 3: F.append(q)
-    F.append(list(reversed(rings[-1])))
-    # 尾端十字舵
+            if len(set(P)) >= 3: F.append((q, NOSEC if i < NOSE_SEG else AIRC))
+    F.append((list(reversed(rings[-1])), AIRC))
     return V, F
+
+
+def extras(V):
+    """空中才畫：十字平衡翼（雙面三角形）、雙葉螺旋槳（雙面，x86 繞軸轉）。回傳 (翼面, 槳面, 槳頂點起點, 槳頂點數)。"""
+    def add(x, f, u):
+        V.append((round(x), f, BODY_UP + round(u))); return len(V) - 1
+    fins = []
+    # 翼片 (前, 外) 座標：根部在雷身裡面一點，尖端外伸
+    prof = [(-21, 2), (-30, 1), (-31, 6), (-26, 6)]
+    for ax in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        ids = [add(ax[0] * o, f, ax[1] * o) for f, o in prof]
+        for t in ([ids[0], ids[1], ids[2]], [ids[0], ids[2], ids[3]]):
+            fins += [t, t[::-1]]
+    p0 = len(V)
+    hub = add(0, -32, 0)
+    prop = []
+    for sgn in (1, -1):
+        a = add(-2 * sgn, -32, 4 * sgn); b = add(2 * sgn, -33, 4 * sgn)
+        prop += [[hub, a, b], [hub, b, a]]
+    return fins, prop, p0, len(V) - p0
 
 
 def oriented(P, ids, centre):
@@ -122,6 +147,7 @@ def build(outdir, ver):
     trailer = c0[0xb75:0xb87]
 
     BV, BF = body()                       # 雷身中心在 BODY_UP（檔案初始值 = 海面跑的樣子）
+    FINS, PROP, P0, PN = extras(BV)
     nb = len(BV)
     WV = wake_verts(LMAX)
     nw = len(WV)
@@ -132,22 +158,35 @@ def build(outdir, ver):
     # 模板：雷身相對中心（上 0）；航跡/水花相對海面
     T = [(x, f, z - BODY_UP) for x, f, z in BV] + [(x, 0, 0) for x, f, z in WV] + ST
 
+    def area2(q):
+        a, b, c = (BV[i] for i in q)
+        u = [b[k] - a[k] for k in range(3)]; v = [c[k] - a[k] for k in range(3)]
+        return sum(x * x for x in (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]))
+
     def body_faces():
+        """回傳 [(面, aux)]；aux = 空中色號 << 8（入水後 x86 改回 BODYC）。"""
         b = []
         # 全部拆成三角形：頂點每格都被 x86 搬動、捨入後四邊形會不共面（扭面當機風險）
-        tris = [[q[0], q[k], q[k + 1]] for q in BF for k in range(1, len(q) - 1)]
-        def area2(q):
-            a, b, c = (BV[i] for i in q)
-            u = [b[k] - a[k] for k in range(3)]; v = [c[k] - a[k] for k in range(3)]
-            return sum(x * x for x in (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]))
-        tris = [q for q in tris if area2(q) > 0]            # 共線（捨入後）的三角形面積 0，不畫也沒有洞
-        for q in tris:
+        tris = [([q[0], q[k], q[k + 1]], col) for q, col in BF for k in range(1, len(q) - 1)]
+        tris = [t for t in tris if area2(t[0]) > 0]       # 共線（捨入後）的三角形面積 0，不畫也沒有洞
+        for q, col in tris:
             P = [BV[i] for i in q]
             ids, _ = oriented(P, q, (0, 0, BODY_UP))
             fb = face_bytes(0x061, BODYC, ids, [BV[i] for i in ids])
             nrm = struct.unpack_from('<hhh', fb, 5); m = [sum(BV[i][k] for i in ids) / len(ids) for k in range(3)]
             assert nrm[0] * m[0] + nrm[1] * (m[2] - BODY_UP) + nrm[2] * m[1] > 0, (ids, nrm)
-            b.append(fb)
+            b.append((fb, col << 8))
+        return b
+
+    def air_faces():
+        """平衡翼 + 螺旋槳（只在空中畫）：aux bit1 = 色號固定，bit0 = 法向量跟著槳轉。"""
+        b = []
+        for q in FINS:
+            assert area2(q) > 0
+            b.append((face_bytes(0x061, FINC, q, [BV[i] for i in q]), FINC << 8 | 2))
+        for q in PROP:
+            assert area2(q) > 0
+            b.append((face_bytes(0x061, PROPC, q, [BV[i] for i in q]), PROPC << 8 | 3))
         return b
 
     def wake_faces():
@@ -165,7 +204,7 @@ def build(outdir, ver):
             if n > 0: ids, uv, P = ids[::-1], uv[::-1], P[::-1]
             fb = face_bytes(WFL, 0, ids, P, uv)
             assert struct.unpack_from('<hhh', fb, 5)[1] > 0
-            b.append(fb)
+            b.append((fb, 0))
         return b
 
     def splash_faces():
@@ -177,35 +216,31 @@ def build(outdir, ver):
             uv = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]
             for flip in (False, True):
                 i2, uv2 = (ids[::-1], uv[::-1]) if flip else (ids, uv)
-                b.append(face_bytes(WFL, 0, i2, [allV[k] for k in i2], uv2))
+                b.append((face_bytes(WFL, 0, i2, [allV[k] for k in i2], uv2), 0))
         return b
 
     def v82(V):
         return struct.pack('<BBHH', 0x82, 0, len(V), 0) + b''.join(struct.pack('<3h', *v) for v in V)
 
     E2 = b'\xE2\x00' + b'_WAKE.PIC'.ljust(14, b'\0')
-    bfl, wfl, sfl = body_faces(), wake_faces(), splash_faces()
-    bf, wf, sf = b''.join(bfl), b''.join(wfl), b''.join(sfl)
-    for fb in bfl + wfl + sfl:
+    bfl, afl, wfl, sfl = body_faces(), air_faces(), wake_faces(), splash_faces()
+    bf, af, wf, sf = (b''.join(f for f, _ in L_) for L_ in (bfl, afl, wfl, sfl))
+    for fb, _ in bfl + afl + wfl + sfl:
         fl = struct.unpack_from('<H', fb, 1)[0]
         assert fl & 0x60 and not fl & 0x600, hex(fl)       # i16 平面點、u8 索引
     hv = len(v82(allV))
 
     def ptab():
-        # (平面點相對 VB 開頭的位移, 第一個頂點) ；面的平面點在 face+11
+        # (平面點相對 VB 開頭的位移, 第一個頂點, 模板法向量 x 上 前, aux)；面的法向量在 face+5、平面點 face+11
         out, off = [], hv
-        for fb in bfl:
-            out.append((off + 11, fb[18])); off += len(fb)
-        off += 3                                          # J1 跳躍
-        for fb in wfl:
-            out.append((off + 11, fb[18])); off += len(fb)
-        off += 3
-        for fb in sfl:
-            out.append((off + 11, fb[18])); off += len(fb)
+        for grp, gap in ((bfl, 3), (afl, 3), (wfl, 3), (sfl, 0)):
+            for fb, aux in grp:
+                out.append((off + 11, fb[18]) + struct.unpack_from('<hhh', fb, 5) + (aux,)); off += len(fb)
+            off += gap                                    # J0 / J1 / 航跡後的 38 跳躍
         return out
     PTL = ptab()
     npt = len(PTL)
-    pbin = b''.join(struct.pack('<HH', *e) for e in PTL)
+    pbin = b''.join(struct.pack('<HHhhhH', *e) for e in PTL)
     cfn, cbin = compile_vis()
     tbin = b''.join(struct.pack('<3h', *v) for v in T)
 
@@ -215,6 +250,7 @@ def build(outdir, ver):
         L['LOD'] = p; p += len(E2)
         L['F0'] = p; p += 2 + slen
         L['JT'] = p; p += 8
+        L['JT0'] = p; p += 4
         p = (p + 15) // 16 * 16
         L['C'] = p; L['CFN'] = p + cfn; p += len(cbin)
         p = (p + 3) // 4 * 4
@@ -222,6 +258,8 @@ def build(outdir, ver):
         L['T'] = p; p += len(tbin)
         L['PT'] = p; p += len(pbin)
         L['VB'] = p; p += len(v82(allV)) + len(bf)
+        L['J0'] = p; p += 3
+        L['AF'] = p; p += len(af)
         L['J1'] = p; p += 3
         L['WF'] = p; p += len(wf) + 3
         L['SF'] = p; p += len(sf)
@@ -243,6 +281,10 @@ def build(outdir, ver):
         call here
     here:
         pop ebx
+        push {BODYC}
+        push {PN}
+        push {P0}
+        push {SPIN}
         push {npt}
         lea eax, [ebx + {r('PT')}]
         push eax
@@ -261,10 +303,15 @@ def build(outdir, ver):
         lea eax, [ebx + {r('VB') + 6}]
         push eax
         call {VA(L['CFN'])}
-        add esp, 52
+        add esp, 68
+        mov ecx, eax
         and eax, 3
         movzx eax, word ptr [ebx + eax*2 + {r('JT')}]
         mov word ptr [ebx + {r('J1') + 1}], ax
+        shr ecx, 2
+        and ecx, 1
+        movzx ecx, word ptr [ebx + ecx*2 + {r('JT0')}]
+        mov word ptr [ebx + {r('J0') + 1}], cx
         popad
         popfd
         push {VA(L['VB'])}
@@ -287,11 +334,14 @@ def build(outdir, ver):
     c += b'\xF0\x00' + x86
     jrel = lambda tgt: tgt - (L['J1'] + 3)
     c += struct.pack('<4h', jrel(L['END']), jrel(L['WF']), jrel(L['SF']), jrel(L['END']))
+    c += struct.pack('<2h', L['AF'] - L['AF'], L['J1'] - L['AF'])     # J0：空中落入翼/槳、水中跳過
     c += b'\x00' * (L['C'] - len(c)) + cbin
     c += b'\x00' * (L['SLOTS'] - len(c)) + bytes(NSLOT * 20)
     c += tbin + pbin
     assert len(c) == L['VB']
     c += v82(allV) + bf
+    c += b'\x38' + struct.pack('<h', 0) + af
+    assert len(c) == L['J1']
     c += b'\x38' + struct.pack('<h', jrel(L['END']))
     c += wf + b'\x38' + struct.pack('<h', L['END'] - (L['SF'] - 0))
     assert len(c) == L['SF'], (len(c), L['SF'])

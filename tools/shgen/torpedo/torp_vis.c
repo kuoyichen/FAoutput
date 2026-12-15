@@ -6,7 +6,8 @@
  * 物件座標 = 世界座標（obj+0x15 高度，+0x2F 地面高，單位 ×256），所以偏移量 = 物件離水高度 - 畫的高度，
  * 再用物件俯仰 obj+0x1F（正 = 機頭朝上，同 fa_replay）把「水平前、世界上」換成機身座標，讓雷身與航跡都保持水平。
  * 由 torp_build.py 用 gcc -m32 -ffreestanding 編譯，不可有重定位：所有資料由呼叫端用指標傳入。
- * 回傳：0 = 只畫雷身、1 = 雷身＋航跡、2 = 雷身＋水花。 */
+ * 回傳：0 = 只畫雷身、1 = 雷身＋航跡、2 = 雷身＋水花；bit2 = 已入水（跳過平衡翼/螺旋槳、雷身改藍色）。
+ * 空中（2026-12-15 Kuoyi）：灰身黑頭 + 十字平衡翼 + 會轉的雙葉螺旋槳。 */
 typedef struct { int obj, launch, h0, te, seen; } Slot;   /* h0 = 第一次看到時推回的投放高度（×256）；te = 著水時鐘，0 = 還沒 */
 #define G32(a) (*(volatile int *)(a))
 #define G16(a) (*(volatile unsigned short *)(a))
@@ -24,7 +25,8 @@ static int isin(int a) {
 }
 
 int torp_vis(short *V, const short *T, int nb, int nw, int ns, Slot *S, int nslot,
-             int lmax, int lmin, int ftail, int nrow, const unsigned short *PT, int npt) {
+             int lmax, int lmin, int ftail, int nrow, const short *PT, int npt,
+             int spin, int p0, int pn, int wcol) {
     unsigned idx = G16(0x580BEC);
     int i;
     if (idx >= G16(0x553838)) return 0;
@@ -67,7 +69,13 @@ int torp_vis(short *V, const short *T, int nb, int nw, int ns, Slot *S, int nslo
     /* 世界（水平前 F、上 U）→ 機身：前 = F cosP + U sinP，上 = -F sinP + U cosP（物件俯仰時航跡也要平貼海面） */
 #define PUT(k, x, f, u) do { int _f = (f), _u = (u); V[3*(k)] = (short)(x); V[3*(k)+1] = (short)((_f * cp + _u * sp) >> 14); V[3*(k)+2] = (short)((_u * cp - _f * sp) >> 14); } while (0)
     int body_u = hv ? -((agl - hv) >> 8) : -(agl >> 8) - 4;
-    for (i = 0; i < nb; i++) PUT(i, T[3*i], T[3*i+1], T[3*i+2] + body_u);
+    /* 螺旋槳：頂點 p0..p0+pn 繞雷身軸（模板 x=0,上=0）轉 */
+    int pa = now * spin, ps = isin(pa), pc = isin(pa + 0x4000);
+    for (i = 0; i < nb; i++) {
+        int x = T[3*i], u = T[3*i+2];
+        if (i >= p0 && i < p0 + pn) { int x2 = (x * pc - u * ps) >> 14; u = (x * ps + u * pc) >> 14; x = x2; }
+        PUT(i, x, T[3*i+1], u + body_u);
+    }
 
     int sea = -(agl >> 8);
     int ret = 0;
@@ -93,11 +101,19 @@ int torp_vis(short *V, const short *T, int nb, int nw, int ns, Slot *S, int nslo
             ret = 1;
         }
     }
-    /* 每個面的平面點（i16）= 它第一個頂點的新位置：頂點搬了上千單位，舊平面點會讓背面剔除/光影算錯 */
+    /* 每個面：平面點（i16）= 第一個頂點新位置；法向量 = 模板法向量（世界水平時）照同樣轉法轉；雷身色號依空中/水中 */
+    int water = !hv;
     for (i = 0; i < npt; i++) {
-        short *p = (short *)((char *)V - 6 + PT[2 * i]);
-        const short *v = V + 3 * PT[2 * i + 1];
+        const short *e = PT + 6 * i;
+        char *f = (char *)V - 6 + (unsigned short)e[0];
+        short *p = (short *)f, *n = (short *)(f - 6);
+        const short *v = V + 3 * (unsigned short)e[1];
         p[0] = v[0]; p[1] = v[2]; p[2] = v[1];          /* 平面點順序 (x, 上, 前)，頂點 (x, 前, 上) */
+        int nx = e[2], nu = e[3], nf = e[4], aux = (unsigned short)e[5];
+        if (aux & 1) { int x2 = (nx * pc - nu * ps) >> 14; nu = (nx * ps + nu * pc) >> 14; nx = x2; }
+        n[0] = (short)nx; n[1] = (short)((nu * cp - nf * sp) >> 14); n[2] = (short)((nf * cp + nu * sp) >> 14);
+        if (aux >> 8) *(unsigned short *)(f - 8) = (unsigned short)((water && !(aux & 2)) ? wcol : (aux >> 8));
     }
+    if (water) ret |= 4;
     return ret;
 }
