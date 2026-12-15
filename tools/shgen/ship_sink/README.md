@@ -7,4 +7,5 @@
 - C4 = Rr(roll)·Rp(pitch)·v + pos（軸 x, 上, 前；正俯仰 = 船頭抬高，正滾轉 = 右舷抬高），用 Unicorn 跑 FA 的 0x4D3194 確認。
 用法：`python3 sink_build.py SH/ESSEX_A.SH outdir 1 [TTOT=100 DELAY=4 RMIN=5 RMAX=25 PMIN=8 PMAX=28 TVAR=0.25]`
 檢查 + 預覽：`python3 sink_test.py outdir/ESSEX_A1.SH PIC/_ESSEX_A.PIC outdir SH/ESSEX_A.SH`（三艘同型交錯）。
+甲板上的飛機（CLEAR=1，預設）：開始下沉後，停在船上的非玩家飛機（離地 < 40 呎、在船身範圍內）清掉 obj+1 bit 0（FA 讓物件消失用的位元）。
 目前支援 WASP 容器的殘骸（ESSEX/SHOK/KAGA/INVINC/ELIZ/KUZN/二戰航艦）；E2+82 型（ARLE/TICON 舊殘骸）還沒做。

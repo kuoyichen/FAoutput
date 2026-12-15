@@ -24,10 +24,10 @@ from wake_curve import find_hooks
 import capstone
 MD = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 
-DEF = dict(TTOT=100.0, DELAY=4.0, RMIN=5.0, RMAX=25.0, PMIN=8.0, PMAX=28.0, TVAR=0.25, NSLOT=24)
-HN = 24
+DEF = dict(TTOT=100.0, DELAY=4.0, RMIN=5.0, RMAX=25.0, PMIN=8.0, PMAX=28.0, TVAR=0.25, NSLOT=24, CLEAR=1)
+HN = 26
 (H_NV, H_NBLK, H_NFACE, H_NLOD, H_W, H_TTOT, H_DELAY, H_R0, H_RMIN, H_RMAX, H_PMIN, H_PMAX,
- H_BLK, H_TMPL, H_FACE, H_LOD, H_FLAG, H_NSLOT, H_SLOT, H_NONE, H_STATE, H_TVAR, H_LH, H_BH) = range(24)
+ H_BLK, H_TMPL, H_FACE, H_LOD, H_FLAG, H_NSLOT, H_SLOT, H_NONE, H_STATE, H_TVAR, H_LH, H_BH, H_UFT, H_CLEAR) = range(26)
 SLOT_SZ = 24
 
 
@@ -234,6 +234,7 @@ def build(src, P):
     hdr[H_TMPL] = TMPL; hdr[H_FACE] = FACE; hdr[H_LOD] = LOD; hdr[H_FLAG] = FLAG
     hdr[H_NSLOT] = P['NSLOT']; hdr[H_SLOT] = SLOTS; hdr[H_NONE] = NONE; hdr[H_STATE] = STATE
     hdr[H_TVAR] = round(P['TVAR'] * 1024); hdr[H_LH] = LH; hdr[H_BH] = BH
+    hdr[H_UFT] = 1 << struct.unpack_from('<H', c, 6)[0]; hdr[H_CLEAR] = P['CLEAR']    # 2^(shift-8) 呎 ×256
     ins += struct.pack('<%di' % HN, *hdr)
     ins += bytes(4) + bytes(32) + bytes(SLOT_SZ * P['NSLOT'])
     for b in border:

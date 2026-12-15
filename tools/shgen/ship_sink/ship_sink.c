@@ -15,7 +15,8 @@
 #define G16(a) (*(volatile unsigned short *)(a))
 
 enum { H_NV, H_NBLK, H_NFACE, H_NLOD, H_W, H_TTOT, H_DELAY, H_R0, H_RMIN, H_RMAX, H_PMIN, H_PMAX,
-       H_BLK, H_TMPL, H_FACE, H_LOD, H_FLAG, H_NSLOT, H_SLOT, H_NONE, H_STATE, H_TVAR, H_LH, H_BH, H_N };
+       H_BLK, H_TMPL, H_FACE, H_LOD, H_FLAG, H_NSLOT, H_SLOT, H_NONE, H_STATE, H_TVAR, H_LH, H_BH, H_UFT, H_CLEAR, H_N };
+/* H_UFT = 一個 SH 單位幾呎 ×256；H_CLEAR = 1：下沉時把甲板上的飛機清掉（Kuoyi 2026-12-15） */
 /* H_R0 = 最高點離水線高度（艦島頂），H_LH / H_BH = 半長 / 半寬 */
 /* H_STATE（除錯 / 測試用）：最後一次的 t、深度、滾轉、俯仰、回傳種類 */
 
@@ -136,6 +137,34 @@ int ship_sink(unsigned char *cb, int *H, int lod) {
         if (all) { f[0] = 0x38; f[1] = (unsigned char)(len - 3); f[2] = (unsigned char)((len - 3) >> 8); }
         else { f[0] = Fc[4]; f[1] = Fc[5]; f[2] = Fc[6]; }
         Fc += 8 + 2 * n;
+    }
+
+    /* 甲板上的飛機（Kuoyi 2026-12-15：「船艦擊毀時，就清除甲板上所有飛機」）：
+     * 開始下沉後，每次畫都找停在這艘船上的飛機（typedef 第一個 byte = 5，不是人類玩家，離地 < 40 呎，
+     * 在船身範圍內），把物件的「存在」位元 obj+1 bit 0 清掉 —— FA 自己讓物件消失（未出場）用的就是這個位元
+     * （0x4A7977 / 0x4A799F），畫圖迴圈 0x4A7AB2 與模擬都會跳過。 */
+    if (t > 0 && H[H_CLEAR] && obj) {
+        int n = G16(0x553838);
+        int sx = G32(obj + 0x11), sy = G32(obj + 0x15), sz = G32(obj + 0x19);
+        int hs = isin(G16(obj + 0x1D)), hc = isin(G16(obj + 0x1D) + 0x4000);
+        int uft = H[H_UFT];
+        int lmax = ((H[H_LH] * uft) >> 8) + 30, bmax = ((H[H_BH] * uft) >> 8) + 30;
+        int ytop = ((H[H_R0] * uft) >> 8) + 60;
+        for (i = 1; i < n; i++) {
+            int o = G32(0x553848 + i * 4);
+            if (!o || o == obj) continue;
+            if (!(*(volatile unsigned char *)(o + 1) & 1)) continue;
+            int td = G32(o + 5);
+            if (!td || *(volatile unsigned char *)td != 5) continue;
+            if (*(volatile unsigned char *)(o + 0x10) & 0x80) continue;          /* 人類玩家留著 */
+            int dx = (G32(o + 0x11) - sx) >> 8, dz = (G32(o + 0x19) - sz) >> 8, dy = (G32(o + 0x15) - sy) >> 8;
+            if (dx < -4000 || dx > 4000 || dz < -4000 || dz > 4000) continue;
+            if (dy < -60 || dy > ytop) continue;
+            if (G32(o + 0x15) - G32(o + 0x2F) > 40 * 256) continue;              /* 飛行中的不算 */
+            int lon = (dx * hs + dz * hc) >> 14, lat = (dx * hc - dz * hs) >> 14;
+            if (lon < -lmax || lon > lmax || lat < -bmax || lat > bmax) continue;
+            *(volatile unsigned char *)(o + 1) &= 0xFE;
+        }
     }
 
     int *ST = (int *)(cb + H[H_STATE]);
