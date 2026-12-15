@@ -179,13 +179,13 @@
 :ot_names
 	string ".303 x12"
 	string "Browning .303 Mk II x12"
-	string "BR303X12.JT"
+	string "BR3X12.JT"
 :shape
 	string "bullet.SH"
 :si_names
 	string ".303 x12"
 	string "Browning .303 Mk II x12"
-	string "BR303X12.JT"
+	string "BR3X12.JT"
 :fireSound
 	string "&hvygun.5K"
 	end

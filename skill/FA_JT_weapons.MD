@@ -39,7 +39,7 @@ Before assigning ANY weapon in a PT (hardpoint `string "XXX.JT"`), look the JT u
 | BR303X4.JT | Browning .303 Mk II x4 | 1937 | 1150 | 745 | 11.3 | 53 | 13 | 20 | 4 | 1 | 1676 | 212 |
 | BR303X6.JT | Browning .303 Mk II x6 | 1937 | 1150 | 745 | 11.3 | 53 | 13 | 30 | 6 | 1 | 1676 | 318 |
 | BR303X8.JT | Browning .303 Mk II x8 | 1937 | 1150 | 745 | 11.3 | 53 | 13 | 40 | 8 | 1 | 1676 | 424 |
-| BR303X12.JT | Browning .303 Mk II x12 | 1937 | 1150 | 745 | 11.3 | 53 | 13 | 60 | 12 | 1 | 1676 | 636 |
+| BR3X12.JT | Browning .303 Mk II x12 | 1937 | 1150 | 745 | 11.3 | 53 | 13 | 60 | 12 | 1 | 1676 | 636 |
 | M1919X1.JT | Browning .30 AN/M2 | 1939 | 1200 | 850 | 9.7 | 47 | 12 | 5 | 1 | 1 | 1913 | 47 |
 | M1919X2.JT | Browning .30 AN/M2 x2 | 1939 | 1200 | 850 | 9.7 | 47 | 12 | 10 | 2 | 1 | 1913 | 95 |
 | T97X2.JT | Type 97 7.7mm x2 | 1937 | 900 | 745 | 11.3 | 41 | 10 | 8 | 2 | 1 | 1676 | 83 |
@@ -263,7 +263,7 @@ JT speed 欄：飛機機砲大約 = 真實初速 ft/s × 0.68（約等於「真�
 | BK27.JT | **Mauser BK27** | Gun/rocket | 1956 | 1 | 3.2 | BULLET | - | ✅ |  |
 | BM21.JT | **BM-21 MLR** | Gun/rocket | 1964 | 1 | 12 | SAN11 | - | ✅ |  |
 | BMP2.JT | **MK-83 Slick** | Bomb | 1956 | 1014 | 3.28 | MK83 | - | ❌ | file = BMP-2 vehicle gun; is MK-83 bomb |
-| BR303X12.JT | **Browning .303 Mk II x12** | Gun/rocket | 1937 | 0 | 3.28 | BULLET | - | ✅ |  |
+| BR3X12.JT | **Browning .303 Mk II x12** | Gun/rocket | 1937 | 0 | 3.28 | BULLET | - | ✅ |  |
 | BR303X2.JT | **Browning .303 Mk II x2** | Gun/rocket | 1937 | 0 | 3.28 | BULLET | - | ✅ |  |
 | BR303X4.JT | **Browning .303 Mk II x4** | Gun/rocket | 1937 | 0 | 3.28 | BULLET | - | ✅ |  |
 | BR303X6.JT | **Browning .303 Mk II x6** | Gun/rocket | 1937 | 0 | 3.28 | BULLET | - | ✅ |  |
