@@ -41,7 +41,14 @@ def main():
     mu.mem_map(base, 0x20000); mu.mem_write(base + 0x1000, bytes(c))
     mu.mem_map(0x440000, 0x10000); mu.mem_map(0x510000, 0x80000); mu.mem_map(0x100000, 0x10000)
     stop = {}
+    PUFFS = []
+    NOWT = [0]
+    mu.mem_write(0x443e80, b'\xb8\x00\x40\x10\x00\xc2\x1c\x00')      # mov eax, 0x104000; ret 28（假煙團）
     def hk(uc, addr, size, _):
+        if addr == 0x443e80:
+            sp = uc.reg_read(UC_X86_REG_ESP); a = struct.unpack('<7i', uc.mem_read(sp + 4, 28))
+            pos = struct.unpack('<3i', uc.mem_read(a[2], 12))
+            PUFFS.append((NOWT[0], a[1], tuple(round(v / 256, 1) for v in pos), a[4], a[5]))
         if addr == FAKE:
             sp = uc.reg_read(UC_X86_REG_ESP); stop['ret'] = struct.unpack('<I', uc.mem_read(sp, 4))[0]; uc.emu_stop()
     mu.hook_add(UC_HOOK_CODE, hk)
@@ -58,7 +65,7 @@ def main():
     for step in range(0, 4 * 40):
         t = step / 4
         Y = max(0.0, H - H * min(1, t * spd / 256 / D))     # 物件沿斜線滑
-        now = int(t0 + t * 256)
+        now = int(t0 + t * 256); NOWT[0] = t
         for addr, fmt, v in ((o + 0x15, '<i', int(Y * 256)), (o + 0x2F, '<i', 0), (o + 0x1F, '<h', int(P)), (o + 0x34, '<i', int(spd)),
                              (o + 0xE8, '<H', launch), (0x552928, '<i', now)):
             mu.mem_write(addr, struct.pack(fmt, v))
@@ -91,7 +98,7 @@ def main():
                 p += 18 + k + (4 * k if fl & 4 and not fl & 0x100 else (2 * k if fl & 4 else 0)); npt += 1
         PTOK[0] = npt
         # 雷身中心 = 前 nb 個頂點平均；世界上 = 前*sinP + 上*cosP
-        nb = n - 14 - 8
+        nb = n - 14 - len(TB.splash_tmpl())
         bc = [sum(V[k][i] for k in range(nb)) / nb for i in range(3)]
         up = bc[1] * sp + bc[2] * cp
         fw = bc[1] * cp - bc[2] * sp
@@ -99,7 +106,7 @@ def main():
         j0 = struct.unpack_from('<h', cc, LL['J0'] + 1)[0]
         bcol = struct.unpack_from('<H', cc, vb + 6 + 6 * n + 3)[0]
         air = '翼槳' if j0 == 0 else '無翼槳'
-        br = {END: '雷身', WF: '航跡', SF: '水花'}.get(jl, hex(jl))
+        br = {SF: '水花', WF: '航跡', END: '雷身'}.get(jl, hex(jl))
         extra = ''
         if br == '航跡':
             w = [V[k] for k in range(nb, nb + 14)]
@@ -113,6 +120,7 @@ def main():
         if t in (0, 1, 2, 3, 4, 5, 6, 8, 9, 9.5, 10, 10.5, 11, 15, 20, 30, 39) or int(t * 4) % 20 == 0:
             exp = max(0.0, H - 16 * t * t)
             print(f't={t:5.2f}s 物件高 {Y:7.1f}  畫面雷身中心 {vis:7.1f}（前後偏 {fw:5.1f}）(自由落體 {exp:7.1f}) {br}')
+    for p in PUFFS: print('  白煙 t=%.2f type %d 位置(x,y,z) %s 半徑 %d->%d' % p)
     print('平面點檢查 OK，面數', PTOK[0], '法向量最小 cos', round(COSMIN[0], 3), WORST[0])
     return res
 
