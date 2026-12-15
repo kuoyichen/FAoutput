@@ -10,10 +10,12 @@
 NAME = BASE = 'DC3'
 LENGTH = 64.5
 S0 = 25.0
-FUS = [(0.20, 0.80, 3.40, 1.80, 2.0, 2.0),       # nose
-       (1.30, 2.00, 4.60, 0.00, 2.0, 2.0),
-       (3.30, 2.90, 5.40, -1.00, 2.3, 2.0),      # windshield base
-       (3.80, 3.00, 5.70, -1.20, 2.3, 2.0),      # cockpit (2 pilots side by side, windows painted in the skin)
+# Kuoyi 2026-12-15: the cockpit must break away from the nose curve like the B-17 / Shuttle: low nose top rising
+# slowly to the windscreen base (s 3.3, crease), steep windscreen to s 4.3, then the roof (measured on the overlay).
+FUS = [(0.20, 0.80, 3.00, 1.80, 2.0, 2.0),       # nose
+       (1.30, 2.00, 3.45, 0.00, 2.0, 2.0),
+       (3.30, 2.90, 4.00, -1.00, 2.3, 2.0),      # windshield base (crease)
+       (4.30, 3.05, 5.30, -1.25, 2.3, 2.0),      # windshield top (cockpit windows painted in the skin)
        (7.00, 3.40, 6.50, -1.60, 2.2, 2.0),
        (7.60, 3.50, 6.70, -1.65, 2.2, 2.0),
        (11.6, 3.70, 7.10, -1.75, 2.1, 2.0),
@@ -78,9 +80,9 @@ def _roof(s):
 def _cockpit(s, z):
     """DC-3 cockpit glazing on the side (measured on DC3_line side view): front windscreen pane s 3.5..5.0 with a
     raked front edge, side pane 5.25..7.0, sill z 3.55, top 0.45 ft under the roof line; metal posts between."""
-    if not (3.3 < s < 7.1 and 3.55 < z < _roof(s) - 0.45): return None
-    if s < 3.45 + 0.55 * (z - 3.55): return None                    # raked windscreen front edge
-    if 4.95 < s < 5.3: return NMF                                    # post between the panes
+    if not (3.3 < s < 6.6 and 4.1 < z < _roof(s) - 0.35): return None
+    if s < 3.35 + 0.75 * (z - 4.0): return None                     # windscreen front edge follows the crease
+    if 4.35 < s < 4.65: return NMF                                   # post between windscreen and side pane
     return CKG
 
 
@@ -111,10 +113,10 @@ def _top(s, ax, bottom):
     if abs(a - NAC_X) < 1.0 and 9.6 <= s < 10.6: return BLK
     if abs(a - NAC_X) < 2.4 and 10.6 <= s < 11.6: return ORG
     on_fus = a < fus_w(s) + 0.15
-    if on_fus and not bottom and 3.5 < s < 4.95 and a < 2.1:        # windscreen seen from above: V panes, centre post
-        return NMF if a < 0.15 or a > 2.1 - 0.5 * (4.95 - s) else CKG
-    if on_fus and not bottom and 3.6 < s < 7.0 and a > 0.62 * fus_w(s):   # side panes on the up-facing upper sides
-        return NMF if 4.95 < s < 5.3 else CKG
+    if on_fus and not bottom and 3.4 < s < 4.3 and a < 0.75 * fus_w(s):   # windscreen (steep panel above the crease)
+        return NMF if a < 0.15 or s > 4.15 else CKG
+    if on_fus and not bottom and 4.3 <= s < 6.6 and a > 0.62 * fus_w(s):  # side panes on the up-facing upper sides
+        return NMF if 4.35 < s < 4.65 else CKG
     if on_fus: return seam_col(NMF, 'F' if any(on(s, p, 0.08) for p in (24.4, 37.2, 50.1)) else None)
     if s > 52.0:
         if s < 54.6 + 0.42 * a: return ORG                           # orange tailplane leading edge
