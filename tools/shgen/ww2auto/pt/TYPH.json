@@ -14,7 +14,7 @@
  "groundPitch": 12,
  "emptyWt": 9300,
  "fuel": 1150,
- "maxWt": 13250,
+ "maxWt": 13600,
  "stdWt": 11400,
  "engines": 1,
  "stall": 130,
@@ -84,8 +84,18 @@
    "wt": 19,
    "qty": 2,
    "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 46,
+   "up": -5,
+   "fwd": 2,
+   "type": "",
+   "wt": 10,
+   "qty": 8,
+   "loc": 4
   }
  ],
- "armament": "12 x .303 Browning (500 rpg) | wing racks 2 x 500 lb bombs or 2 x 45 gal tanks",
+ "armament": "12 x .303 Browning (500 rpg) | wing racks 2 x 500 lb bombs or 2 x 45 gal tanks | Kuoyi 2026-12-15 'typhoon missing weapons': + RP-3 rocket station (8 x RP3.JT, Mk IB; empty by default, not drawn: SH full)",
  "thrK": 1.2
 }

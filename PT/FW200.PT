@@ -243,7 +243,7 @@
     byte 6
     word 10
     word 10
-    dword 53800
+    dword 53900
 :hards
 ;-------- hardpoint 0
     word $8
@@ -281,7 +281,7 @@
     word 0
     word 0
 	ptr defaultTypeName2
-    byte 23
+    byte 24
     word 4
     byte 0
 ;-------- hardpoint 3

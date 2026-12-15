@@ -15,7 +15,7 @@
  "groundPitch": 11,
  "emptyWt": 24692,
  "fuel": 4100,
- "maxWt": 33730,
+ "maxWt": 34900,
  "stdWt": 30000,
  "engines": 2,
  "stall": 155,
@@ -81,7 +81,28 @@
    "wt": 4,
    "qty": 200,
    "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -6,
+   "fwd": 0,
+   "type": "",
+   "wt": 24,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "1705",
+   "x": 12,
+   "up": 2,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
   }
  ],
- "armament": "4 x 20 mm MG 151/20 (300 rpg) + 2 x 30 mm MK 108 Schraege Musik (100 rpg)"
+ "armament": "4 x 20 mm MG 151/20 (300 rpg) + 2 x 30 mm MK 108 Schraege Musik (100 rpg) | Kuoyi 2026-12-15: centre station (torpedo MK13 or bomb) + 2 wing bomb stations (fictional for the night fighter; empty by default)",
+ "_torp": "Kuoyi 2026-12-15: centre station must take the MK13 torpedo (2216 lb + 100 -> hp wt 24)"
 }
