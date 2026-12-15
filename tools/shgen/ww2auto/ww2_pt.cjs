@@ -54,6 +54,9 @@ function env(n) {
   let top = 0; for (let h = 0; h <= TOP; h += 50) if (lo(h) <= hi(h)) top = h;
   if (lo(0) > hi(0) - 20) return null;
   const alts = ALTS.filter(a => a < top - 1500);
+  // FA envelope blocks from the base PT hold 20 points; a 21st (2 x 10 alts + peak, ceiling >= 46,500 ft) was silently
+  // dropped = max speed 0 at 0 ft -> the plane can't fly (Kuoyi 2026-12-15 HO229). Keep 2 * alts + 1 <= 20.
+  while (2 * alts.length + 1 > 20) alts.splice(alts.length - 2, 1);
   const pts = alts.map(a => [Math.round(lo(a)), a]); pts.push([Math.round((lo(top) + hi(top)) / 2), top]);
   alts.slice().reverse().forEach(a => pts.push([Math.round(hi(a)), a]));
   return { g: n, n: pts.length, altIdx: alts.length, spdIdx: pts.length - 1, pts };
