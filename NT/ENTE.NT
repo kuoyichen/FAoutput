@@ -293,7 +293,7 @@
     byte 0
 :ot_names
 	string "Enterprise"
-	string "Yorktown Class CV-6"
+	string "Enterprise CV-6"
 	string "ENTE.NT"
 :shape
 	string "ente.SH"

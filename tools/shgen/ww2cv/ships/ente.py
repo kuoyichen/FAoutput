@@ -9,7 +9,7 @@ from ships import york as _Y
 import os
 
 NAME, NT_NAME = 'ENTE', 'Enterprise'
-NT_LONG = 'Yorktown Class CV-6'
+NT_LONG = 'Enterprise CV-6'
 SEED = 6
 REF = 'ENTE.png'
 KP = 0.9566
