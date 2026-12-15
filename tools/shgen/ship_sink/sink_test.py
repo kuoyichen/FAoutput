@@ -174,6 +174,33 @@ def main():
             if i == 1 and step % 40 == 0 and t >= starts[1]: shots[t] = (ret, cc, st)
             if ret not in (info['NONE'],) and kind == 1:
                 assert ret in info['C4B'].values(), hex(ret)
+    # 甲板上的飛機：船 1 在 (0,0) 航向 0；物件 20.. = 飛機（typedef 第一個 byte 5）
+    mu = sim.mu
+    mu.mem_write(0x585000, bytes([5])); mu.mem_write(0x585100, bytes([3]))
+    cases = [  # (說明, x ft, y ft, z ft, 地面高 ft, 人類, typedef, 應該清掉)
+        ('parked fwd deck', 20, 60, 300, 38, 0, 0x585000, True),
+        ('parked aft deck', -30, 60, -900, 38, 0, 0x585000, True),
+        ('flying over deck', 0, 400, 0, 38, 0, 0x585000, False),
+        ('player on deck', 10, 60, 100, 38, 1, 0x585000, False),
+        ('beside ship', 600, 30, 0, 0, 0, 0x585000, False),
+        ('ship object', 0, 0, 500, 0, 0, 0x585100, False),
+    ]
+    o1 = 0x560000 + 0x400 * 9
+    mu.mem_write(o1 + 0x11, struct.pack('<iii', 0, 0, 0)); mu.mem_write(o1 + 0x1D, struct.pack('<H', 0))
+    for k, (nm, x, y, z, gh, hum, td, exp) in enumerate(cases):
+        i = 20 + k; o = 0x560000 + 0x400 * i
+        mu.mem_write(0x553848 + 4 * i, struct.pack('<I', o))
+        mu.mem_write(o + 1, bytes([1])); mu.mem_write(o + 5, struct.pack('<I', td)); mu.mem_write(o + 0x10, bytes([0x80 if hum else 0]))
+        mu.mem_write(o + 0x11, struct.pack('<iii', x * 256, y * 256, z * 256)); mu.mem_write(o + 0x2F, struct.pack('<i', gh * 256))
+    for tt in (2.0, 300.0):                  # 船 1：開始前（爆炸中）→ 不清；下沉後 → 清
+        sim.draw(9, int((1000 + tt) * 256), lod)
+        for k, (nm, x, y, z, gh, hum, td, exp) in enumerate(cases):
+            o = 0x560000 + 0x400 * (20 + k)
+            gone = not (mu.mem_read(o + 1, 1)[0] & 1)
+            want = exp and tt > 5
+            print(f'  t+{tt:5.0f}s {nm:18s} removed={gone} expected={want}')
+            ok &= gone == want
+    print('deck clear', 'OK' if ok else 'FAIL')
     for t, i, st in log:
         print(f't={t:6.1f} ship{i}: t_sink={st[0]/256:6.1f}s depth={st[1]:4d} roll={st[2]*360/65536:6.1f} pitch={st[3]*360/65536:6.1f} kind={st[4]}')
     # 預覽（ship 1）：左 = 側面低角度、右 = 船尾斜後方，每 10 秒一排
