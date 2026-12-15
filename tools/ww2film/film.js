@@ -84,6 +84,9 @@ F.load = async names => { for (const n of names){ delete shapes[n]; const s = aw
     if (fr.some(P => P.some(f => animK(key(f))))){ e.m = bufOf(fr[0].filter(f => !animK(key(f)))); e.fr = fr.map(P => bufOf(P.filter(f => animK(key(f))))); } }
   meshes[n] = e; } };
 F.mesh = n => meshes[n];
+F.deckZ = n => { const m = meshes[n].m; let best = null, ba = 0; for (const f of m.flat || []){ let a = 0; const p = f.pts; for (let i = 0; i < p.length; i++){ const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } a = Math.abs(a / 2); if (a > ba){ ba = a; best = f; } }
+  return (best ? best.z : m.hi[2] * 0.5) + F.shipZ(n); };
+F.gearH = n => -meshes[n].mg.lo[2];
 F.shipZ = n => waterZ(meshes[n].m);
 
 // ---------- renderer ----------
@@ -133,16 +136,16 @@ F.splash = (T, t0, pos, h) => { const age = T - t0; if (age < 0 || age > 6) retu
 };
 // ship wake: flattened white puffs left behind the stern + bow wave
 F.wake = (T, shipPos, len, beam, spd) => {
-  F.emit(T, { t0: -120, rate: 6, life: 40, pos: tb => vadd(shipPos(tb), [0, 0, 0]).map((x, j) => j === 2 ? 1.2 : x), r0: beam * 0.5, r1: beam * 4, growPow: 0.5, col: [0.9, 0.94, 0.97], a: 0.12, aF: k => 0.12 * (1 - k) * (1 - k), jit: beam * 0.4, flat: true, seed: 5 });
+  F.emit(T, { t0: -120, rate: 6, life: 40, pos: tb => vadd(shipPos(tb), [0, 0, 0]).map((x, j) => j === 2 ? 1.2 : x), r0: beam * 0.4, r1: beam * 2.6, growPow: 0.5, col: [0.9, 0.94, 0.97], a: 0.1, aF: k => 0.1 * (1 - k) * (1 - k), jit: beam * 0.4, flat: true, seed: 5 });
 };
 
 
 // ---------- soft particles (camera-facing quads) and a gradient sky ----------
 const BVS = `attribute vec2 aQ; uniform mat4 uPV; uniform vec3 uC, uR, uU; uniform float uS, uRot; varying vec2 vQ;
 void main(){ float c = cos(uRot), s = sin(uRot); vec2 q = vec2(c * aQ.x - s * aQ.y, s * aQ.x + c * aQ.y); vQ = aQ; gl_Position = uPV * vec4(uC + (q.x * uR + q.y * uU) * uS, 1.0); }`;
-const BFS = `precision mediump float; varying vec2 vQ; uniform vec3 uCol; uniform float uA, uSoft, uSeed, uFlat; uniform vec3 uFogC; uniform vec2 uFog; uniform float uD;
+const BFS = `precision highp float; varying vec2 vQ; uniform vec3 uCol; uniform float uA, uSoft, uSeed, uFlat; uniform vec3 uFogC; uniform vec2 uFog; uniform float uD;
 void main(){ float r = length(vQ); if (r > 1.0) discard;
-  float n = 0.5 + 0.25 * sin(vQ.x * 7.0 + uSeed) * sin(vQ.y * 6.0 + uSeed * 1.7) + 0.25 * sin(vQ.x * 13.0 - uSeed * 2.1) * sin(vQ.y * 11.0 + uSeed);
+  float n = 0.5 + 0.3 * sin(vQ.x * 3.1 + uSeed) * sin(vQ.y * 2.7 + uSeed * 1.7) + 0.2 * sin(vQ.x * 5.3 - uSeed * 2.1) * sin(vQ.y * 4.9 + uSeed);
   float a = smoothstep(1.0, uSoft, r + (n - 0.5) * 0.35) * uA;
   vec3 c = uCol * (1.0 + uFlat * 0.25 * (vQ.y + 0.3) - 0.12 * r);
   gl_FragColor = vec4(mix(c, uFogC, smoothstep(uFog.x, uFog.y, uD)), a); }`;
@@ -170,9 +173,9 @@ function drawPuffs(eye){
   gl.uniform3fv(bProg.U("uFogC"), F.sky); gl.uniform2fv(bProg.U("uFog"), FOG);
   for (const p of puffs){ const rel = vsub(p.pos, eye), d = vlen(rel); if (d > FOG[1] * 1.3) continue;
     gl.blendFunc(gl.SRC_ALPHA, p.add ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform3fv(bProg.U("uC"), rel); gl.uniform1f(bProg.U("uS"), p.r); gl.uniform1f(bProg.U("uRot"), (p.seed || 0) * 6.28);
+    gl.uniform3fv(bProg.U("uC"), rel); gl.uniform1f(bProg.U("uS"), p.r); gl.uniform1f(bProg.U("uRot"), ((p.seed || 0) % 1) * 6.28);
     gl.uniform3fv(bProg.U("uCol"), p.col); gl.uniform1f(bProg.U("uA"), p.a); gl.uniform1f(bProg.U("uSoft"), p.add ? 0.0 : p.soft ?? 0.15);
-    gl.uniform1f(bProg.U("uSeed"), (p.seed || 0) * 40); gl.uniform1f(bProg.U("uFlat"), p.add ? 0 : 1); gl.uniform1f(bProg.U("uD"), p.add ? 0 : d);
+    gl.uniform1f(bProg.U("uSeed"), ((p.seed || 0) % 1) * 20); gl.uniform1f(bProg.U("uFlat"), p.add ? 0 : 1); gl.uniform1f(bProg.U("uD"), p.add ? 0 : d);
     gl.drawArrays(gl.TRIANGLES, 0, 6); }
   gl.disableVertexAttribArray(l); gl.depthMask(true); gl.disable(gl.BLEND);
 }
@@ -256,11 +259,12 @@ function drawAll(T){
   for (const o of objs){ const M0 = meshes[o.name]; if (!M0 || !M0.fr || o.gear) continue; const m = M0.fr[(o.prop || 0) % M0.fr.length];
     if (m.n && vlen(vsub(o.pos, eye)) < FOG[1]) drawModel(M0.s, m, modelMat(o.q, vsub(o.pos, eye), o.scale || 1), false); }
   gl.uniform1f(mProg.U("uAlpha"), 1); gl.depthMask(true); gl.disable(gl.BLEND);
+  if (F.drawWorld) for (const o of world.objs){ if (o.s.isPlane || o.s.isShip) continue; const dd = vlen(vsub(o.pos, eye)); if (dd > FOG[1] + o.mesh.radius) continue; drawModel(o.s, o.mesh, modelMat(o.q, vsub(o.pos, eye)), false, dd > o.mesh.radius * 25); }
   // lines (tracers, debris)
   if (lines.length){ const L2 = []; for (const l of lines){ for (const q of [l.a, l.b]) L2.push(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2], 0, 0, SUN[0], SUN[1], SUN[2], COL.tracer, 0); }
     gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(L2), gl.DYNAMIC_DRAW);
     gl.uniformMatrix4fv(mProg.U("uM"), false, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])); gl.uniform1f(mProg.U("uTex"), 0);
-    gl.uniform4f(mProg.U("uTint"), 1, 0.85, 0.4, 1); bindModelAttrs(lineBuf); gl.drawArrays(gl.LINES, 0, L2.length / 10); gl.uniform4f(mProg.U("uTint"), 0, 0, 0, 0); }
+    bindModelAttrs(lineBuf); for (let i = 0; i < lines.length; i++){ const c = lines[i].col || [1, 0.85, 0.4]; gl.uniform4f(mProg.U("uTint"), c[0], c[1], c[2], 1); gl.drawArrays(gl.LINES, i * 2, 2); } gl.uniform4f(mProg.U("uTint"), 0, 0, 0, 0); }
   // puffs, far to near
   puffs.sort((a, b) => vlen(vsub(b.pos, eye)) - vlen(vsub(a.pos, eye)));
   flatPuffs(eye); drawPuffs(eye);
@@ -274,6 +278,11 @@ function overlay(fade){
   const g = ox.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.45)"); ox.fillStyle = g; ox.fillRect(0, 0, W, H);
   if (fade > 0){ ox.fillStyle = `rgba(0,0,0,${fade})`; ox.fillRect(0, 0, W, H); }
   const lb = Math.round(H * F.letterbox); ox.fillStyle = "#000"; ox.fillRect(0, 0, W, lb); ox.fillRect(0, H - lb, W, lb);
+  const cd = F.card; if (cd){ ox.fillStyle = `rgba(0,0,0,${cd.bg ?? 1})`; ox.fillRect(0, 0, W, H); ox.textAlign = "center"; ox.fillStyle = "#fff"; ox.globalAlpha = cd.a;
+    ox.font = `600 ${Math.round(H * (cd.size || 0.07))}px "Noto Serif","Noto Serif CJK TC",Georgia,serif`; ox.fillText(cd.main, W / 2, H * (cd.sub ? 0.48 : 0.52));
+    if (cd.sub){ ox.font = `400 ${Math.round(H * 0.036)}px "Noto Serif",Georgia,serif`; ox.fillStyle = "#e4ddcf"; ox.fillText(cd.sub, W / 2, H * 0.58); }
+    if (cd.sub2){ ox.font = `400 ${Math.round(H * 0.03)}px "Noto Sans",Arial,sans-serif`; ox.fillStyle = "#c9c3b6"; ox.fillText(cd.sub2, W / 2, H * 0.65); }
+    ox.globalAlpha = 1; }
   const t = F.title; if (t && t.a > 0){ ox.globalAlpha = t.a; ox.fillStyle = "#f2ead8"; ox.shadowColor = "rgba(0,0,0,0.8)"; ox.shadowBlur = H * 0.01;
     if (t.pos === "c"){ ox.textAlign = "center"; ox.font = `600 ${Math.round(H * 0.075)}px "Noto Serif CJK TC","Noto Serif",Georgia,serif`; ox.fillText(t.main, W / 2, H * 0.5);
       if (t.sub){ ox.font = `400 ${Math.round(H * 0.032)}px "Noto Serif CJK TC","Noto Serif",Georgia,serif`; ox.fillText(t.sub, W / 2, H * 0.58); } }
@@ -296,13 +305,50 @@ F.frame = ft => { F.fidx = Math.round(ft * 30);
   const S = F.cur; let acc = 0, shot = S.shots[S.shots.length - 1], k = 1;
   for (const s of S.shots){ if (ft < acc + s.dur){ shot = s; k = (ft - acc) / s.dur; break; } acc += s.dur; }
   const T = lerp(shot.t0, shot.t1, shot.ease ? shot.ease(k) : k);
-  objs = []; puffs = []; lines = []; F.title = null; F.grade = S.grade || null; if (S.sky) F.sky = S.sky;
+  objs = []; puffs = []; lines = []; F.title = null; F.card = shot.card ? shot.card(k) : null; F.grade = S.grade || null; if (S.sky) F.sky = S.sky;
   S.world(T, shot);
   const c = shot.cam(T, k); F.near = c.near; setCam(c.eye, c.target, c.fov, c.up);
   if (shot.title) F.title = shot.title(k);
   drawAll(T); overlay(shot.fade ? shot.fade(k) : 0);
   return { T, shot: S.shots.indexOf(shot) };
 };
+// ---------- set-piece helpers ----------
+// a ship steaming on heading hdg (deg) at spd (units/s); pos at T=0 = p0; z = float height
+F.ship = (name, p0, hdg, spd, opt = {}) => { const d = F.dirOf(hdg, 0), m = meshes[name].m, len = m.hi[1] - m.lo[1], beam = m.hi[0] - m.lo[0];
+  const turn = opt.turn || 0;   // deg/s: circle
+  const pos = T => { if (!turn) return [p0[0] + d[0] * spd * T, p0[1] + d[1] * spd * T, p0[2] ?? F.shipZ(name)];
+    const R = spd / (turn * D2R), a0 = hdg * D2R, a = a0 + turn * D2R * T; return [p0[0] + R * (Math.cos(a0) - Math.cos(a)), p0[1] + R * (Math.sin(a) - Math.sin(a0)), p0[2] ?? F.shipZ(name)]; };
+  const hd = T => hdg + turn * T;
+  return { name, pos, hd, q: T => F.att(hd(T), 0, 0), len, beam, stern: T => vadd(pos(T), vmul(F.dirOf(hd(T), 0), -len * 0.47)), at: (T, l) => vadd(pos(T), qRot(F.att(hd(T), 0, 0), l)) };
+};
+F.drawShip = (T, sh, opt = {}) => { F.obj(sh.name, vadd(sh.pos(T), [0, 0, opt.dz || 0]), opt.q || sh.q(T), opt);
+  if (!opt.noWake) F.wake(T, t => sh.stern(t), 0, sh.beam * 0.5); };
+// machine-gun burst: tracer lines from gun (fn of time) along aim direction (fn), every 1/rate s, each flies `range` units
+F.guns = (T, t0, t1, gun, dir, opt = {}) => { const rate = opt.rate || 18, v = opt.v || 2800 * F.K, life = opt.life || 0.6;
+  for (let i = Math.max(0, Math.ceil((T - life - t0) * rate)); t0 + i / rate <= Math.min(T, t1); i++){ const tb = t0 + i / rate, age = T - tb; if (age < 0 || age > life) continue;
+    const g = gun(tb), d = vnorm(dir(tb)), a = vadd(g, vmul(d, v * age)), b = vadd(g, vmul(d, v * Math.max(0, age - 0.025)));
+    F.line(b, a, opt.col || [1, 0.8, 0.35]); }
+  if (T >= t0 && T <= t1 && (Math.floor(T * 30) % 2 === 0)) F.puff(gun(T), opt.flash || 10, [1, 0.8, 0.4], 0.9, true); };
+// smoke trail from something moving (pos fn), from t0
+F.trail = (T, t0, pos, opt = {}) => F.emit(T, { t0, t1: opt.t1, rate: opt.rate || 25, life: opt.life || 4, seed: opt.seed || t0, pos: tb => pos(tb),
+  r0: opt.r0 || 15, r1: opt.r1 || 60, rise: opt.rise || 5, col: opt.col || [0.12, 0.11, 0.1], a: opt.a || 0.7,
+  colF: opt.fire ? (k => k < 0.07 ? [1, 0.55, 0.15] : opt.col || [0.12, 0.11, 0.1]) : null, aF: opt.fire ? (k => k < 0.07 ? 0.95 : (opt.a || 0.7) * (1 - k)) : null });
+// torpedo track: thin white wake line on the sea from p0 to p1 between t0 and t1 (reaches p1 at t1)
+F.torpTrack = (T, t0, t1, p0, p1, w) => { if (T < t0) return; const k = Math.min(1, (T - t0) / (t1 - t0)), n = Math.max(40, Math.round(vlen(vsub(p1, p0)) / w * 1.2));
+  for (let i = 0; i <= n * k; i++){ const kk = i / n, age = (k - kk) * (t1 - t0), p = vlerp(p0, p1, kk); p[2] = 1.5;
+    p[2] = 4; F.puff(p, w * (1.6 + age * 0.25), [0.9, 0.94, 0.97], 0.22 * Math.max(0, 1 - age / 14), false, false, i * 0.37); } };
+// attitude from a position function: nose along the velocity, bank from the turn (or given)
+F.pathQ = (pos, T, bank) => { const a = pos(T - 0.05), b = pos(T + 0.05), v = vsub(b, a), h = Math.atan2(v[0], v[1]) / D2R, p = Math.atan2(v[2], Math.hypot(v[0], v[1])) / D2R;
+  let r = bank; if (r == null){ const c = pos(T + 0.3), d = vsub(c, b), h2 = Math.atan2(d[0], d[1]) / D2R; let dh = ((h2 - h + 540) % 360) - 180; r = clamp(dh * 6, -70, 70); }
+  return F.att(h, p, r); };
+// ship AA: random tracer streams up from the hull and black bursts above it
+F.shipAA = (T, sh, opt = {}) => { const n = opt.n || 6;
+  for (let g = 0; g < n; g++){ const h = x => { const v = Math.sin((g * 13.1 + x) * 91.7) * 43758.5; return v - Math.floor(v); };
+    const t0 = (opt.t0 || 0) + h(1) * 0.8, on = (Math.floor((T - t0) / 0.9) % 2) === 0; if (!on || T < t0) continue;
+    const lp = [(h(2) - 0.5) * sh.beam * 0.8, (h(3) - 0.5) * sh.len * 0.7, sh.beam * 0.25];
+    F.guns(T, t0, 1e9, t => sh.at(t, lp), t => [Math.cos(h(4) * 6.28 + t * 0.3) * 0.6, Math.sin(h(4) * 6.28 + t * 0.3) * 0.6, 0.8], { rate: 7, v: 2600 * F.K, life: 1.4, flash: 25, col: [1, 0.65, 0.3] }); }
+  F.emit(T, { t0: opt.t0 || 0, rate: opt.flak || 4, life: 6, seed: opt.seed || 3, pos: (tb, i, r) => vadd(sh.pos(tb), [(r - 0.5) * 9000, ((r * 7.7) % 1 - 0.5) * 9000, 1200 + ((r * 3.3) % 1) * 4000]),
+    r0: 60, r1: 220, col: [0.08, 0.07, 0.07], a: 0.8, aF: k => k < 0.03 ? 1 : 0.8 * (1 - k), colF: k => k < 0.03 ? [1, 0.7, 0.3] : [0.08, 0.07, 0.07] }); };
 // helper cameras
 F.chase = (prog, T, off, look, fov) => { const p = prog.pos(T), q = prog.q(T); return { eye: vadd(p, qRot(q, off)), target: vadd(p, qRot(q, look)), up: qRot(q, [0, 0, 1]), fov }; };
 })();

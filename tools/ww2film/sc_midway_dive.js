@@ -57,17 +57,17 @@ S.world = (T, shot) => {
 const ease = k => F.smooth(k) * 0.3 + k * 0.7;
 S.shots = [
   // 1. over the shoulder of #2: the lead rolls over and drops toward the fleet far below the clouds
-  { dur: 3.0, t0: 0.6, t1: 3.9, cam: (T, k) => { const p2 = S.w2.pos(T), q2 = S.w2.q(T), L = S.lead.pos(T);
+  { dur: 2.6, t0: 0.9, t1: 3.9, cam: (T, k) => { const p2 = S.w2.pos(T), q2 = S.w2.q(T), L = S.lead.pos(T);
       return { eye: vadd(vadd(p2, qRot(q2, [-150 + 30 * k, -230 + 40 * k, 45])), F.shake(T, 0.4)), target: vlerp(vlerp(p2, L, 0.55), vadd(L, [0, 200, -400]), F.smooth(k)), fov: 0.85 }; },
-    title: k => ({ main: "MIDWAY  ·  4 JUNE 1942", sub: "Dauntless dive bombers find the Japanese carriers", a: Math.min(1, k * 3, (1 - k) * 4) }), fade: k => Math.max(0, 1 - k * 4) },
+    title: k => ({ main: "10:22",  sub: "Dauntlesses from Enterprise find the carriers, decks full of planes.", a: Math.min(1, k * 3, (1 - k) * 4) }) },
   // 2. over the shoulder in the dive: Akagi grows in the windscreen, bomb leaves the crutch
-  { dur: 3.4, t0: 0, t1: 0, cam: (T, k) => { const c = F.chase(S.lead, T, vadd([30, -66, 22], F.shake(T * 3, 0.6)), [0, 2500, -500], 0.85); return c; } },
+  { dur: 2.8, t0: 0, t1: 0, cam: (T, k) => { const c = F.chase(S.lead, T, vadd([30, -66, 22], F.shake(T * 3, 0.6)), [0, 2500, -500], 0.85); return c; } },
   // 3. from the sea beside Akagi: long lens on the bomb falling, impact, the SBD pulling out overhead
-  { dur: 3.6, t0: 0, t1: 0, cam: (T, k) => { const cv = S.cv(T), eye = vadd(cv, [6500 - 700 * k, 4200, 2600 - 400 * k]);
+  { dur: 2.6, t0: 0, t1: 0, cam: (T, k) => { const cv = S.cv(T), eye = vadd(cv, [6500 - 700 * k, 4200, 2600 - 400 * k]);
       const tgt = vlerp(vadd(S.bomb.pos(Math.min(T, S.timp)), [0, 0, 0]), vadd(cv, [0, -100, 350]), F.smooth(clamp((T - S.timp + 0.6) / 1.2, 0, 1)));
       return { eye: vadd(eye, F.shake(T, 1.2 + (T > S.timp ? 4 * Math.max(0, 1 - (T - S.timp)) : 0))), target: tgt, fov: 0.3 }; } },
 ];
-S.init = () => { S.shots[1].t0 = S.tr - 4.5; S.shots[1].t1 = S.tr + 0.7; S.shots[1].ease = ease; S.shots[2].t0 = S.timp - 1.3; S.shots[2].t1 = S.timp + 3.0; };
+S.init = () => { S.shots[1].t0 = S.tr - 4.5; S.shots[1].t1 = S.tr + 0.7; S.shots[1].ease = ease; S.shots[2].t0 = S.timp - 0.9; S.shots[2].t1 = S.timp + 2.4; };
 const setup0 = S.setup; S.setup = async () => { await setup0(); S.init(); };
 F.scenes.midway_dive = S;
 })();
