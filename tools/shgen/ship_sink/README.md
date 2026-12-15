@@ -9,3 +9,8 @@
 檢查 + 預覽：`python3 sink_test.py outdir/ESSEX_A1.SH PIC/_ESSEX_A.PIC outdir SH/ESSEX_A.SH`（三艘同型交錯）。
 甲板上的飛機（CLEAR=1，預設）：開始下沉後，停在船上的非玩家飛機（離地 < 40 呎、在船身範圍內）清掉 obj+1 bit 0（FA 讓物件消失用的位元）。
 目前支援 WASP 容器的殘骸（ESSEX/SHOK/KAGA/INVINC/ELIZ/KUZN/二戰航艦）；E2+82 型（ARLE/TICON 舊殘骸）還沒做。
+
+## 2026-12-15 全部我們自己做的船（Kuoyi：「太完美了」→ 只做我們做的新船）
+repo `SH/` 的 21 個殘骸已換成下沉版：ESSEX_A（=ESSEX_A2）、SHOK KAGA INVINC ELIZ KUZN、二戰航艦 YORK ENTE SARA RANG INDE AKAG SORY HIRY RYUJ SHOH TAIH SHIN、ARLE TICON BALAO（E2+82 型也支援了）。
+重建要從加下沉之前的檔案開始：`git show 59563644:SH/<NAME>_A.SH > src.SH`（已經是下沉版的檔案 sink_build 會拒絕）。
+以後新做的船：ship_wreck.py / ww2cv CV_WRECK 做出殘骸後，再跑一次 sink_build.py。
