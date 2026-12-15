@@ -969,7 +969,7 @@
 :hudName
 	string "f104_c.HUD"
 :ctName
-	string "f.BI"
+	string "tb.BI"
 :defaultTypeName0
 	string "VIS340.SEE"
 :defaultTypeName1

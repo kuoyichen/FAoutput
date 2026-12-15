@@ -65,3 +65,8 @@ Kuoyi 決定**不改 FA.EXE**：潛航／浮航只做在外觀上，鎖定照 NT
 - = F22_7 的方法：F0 裡的 C 直接呼叫 FA 煙團產生器 0x443e80(-1, 9 白, &pos 世界 ×256, 1, r0, r1, 0)（stdcall，絕對位址，不需重定位），回傳煙團，end +0x44 = start +0x40 + 384（1.5 秒）。
 - 入水後 1 秒內分 8 次（slot.np 計數，多視窗重畫不重複），位置 = 物件 X/Z + 偏移、地面高 obj+0x2F + 4..26 呎。偏移表打包成 64 位常數（static 陣列會進 .rodata 產生重定位）。
 - SH 水花面拿掉（splash_tmpl 回傳空）；航跡入水後約 0.35 秒就出現。torp_test.py 攔 0x443e80 列出每團。test_sh_flow 對這種呼叫 FA 的 x86 會列 not checked（正常）。
+
+## 魚雷機低空投雷 TB.BI（2026-12-15，Kuoyi 測試「可以了 能低空投雷」）
+- AI 飛法由 PT 的 AI 程式（ctName 字串）決定：TBF/G4M1 原本 b.BI（地面攻擊至少 10,000 呎高空通過），B5N 原本 f.BI。
+- BI/TB.AI（由 b.ai 改，tools/aic.py 編譯）：攻擊地面/船先 moveToAlt 100 呎，再 homePos 0 100 0 直飛到 1500 呎內；閃避留 150 呎。FA.EXE 自己的投彈時機在低空也會放雷（實測）。
+- PT/B5N.PT、TBF.PT、G4M1.PT 的 ctName = "tb.BI"。ww2auto 重建 PT 時要保留（否則會回到底稿的 f.BI/b.BI）。打包 JKP / WWII 發布時要一起放 TB.BI。
