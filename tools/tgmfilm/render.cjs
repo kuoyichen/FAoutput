@@ -19,7 +19,10 @@ const [scene, out, fps = 30, W = 1920, H = 1080, only] = process.argv.slice(2);
   fs.writeFileSync(path.join(out, 'meta.json'), JSON.stringify(meta, null, 1));
   const times = only ? only.split(',').map(Number) : Array.from({ length: Math.round(dur * fps) }, (_, i) => i / fps);
   let n = 0; const t0 = Date.now();
+  // env FRAMES="a-b,c-d": re-render only those frame numbers (same file names as a full run)
+  const keep = process.env.FRAMES ? process.env.FRAMES.split(',').map(r => r.split('-').map(Number)) : null;
   for (const t of times){
+    if (keep && !only){ const fi = Math.round(t * fps); if (!keep.some(([a, b]) => fi >= a && fi <= b)){ n++; continue; } }
     await p.evaluate(t => FILM.frame(t), t);
     await p.screenshot({ path: path.join(out, (only ? 't' + t : String(n).padStart(5, '0')) + '.jpg'), type: 'jpeg', quality: 92 });
     n++; if (n % 30 === 0) console.log(n, '/', times.length, ((Date.now() - t0) / n | 0) + ' ms/frame');
