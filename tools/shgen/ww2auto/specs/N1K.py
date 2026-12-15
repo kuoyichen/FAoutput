@@ -43,7 +43,7 @@ GEAR = dict(main=[dict(pivot=(7.6, 7.6, -2.6), axle=(7.0, 8.0, -6.25), fold='in'
 GZ = -7.3
 PROPS = [dict(s=0.8, x=0.0, z=0.0, R=5.4, n=4, col=124, tip=187)]       # 4-blade 3.3 m
 CK = dict(kx=0.80, ky=1.0, kyg=1.0, kz=0.95, s0=9.6, z0=2.33, pilots=[0.0], ws=0.8, snap=0.9, pz=0.0)
-STORES = [('C', 3, 1, ST_TANK, (0, -12, 0)), ('R', 4, 1, ST_BOMB, (25, -4, 0)), ('L', 4, 1, ST_BOMB, (-25, -4, 0))]
+STORES = [('C', 3, 1, ST_TANK, (0, -12, 0)), ('R', 4, 1, ST_BOMB, (31, -4, 0)), ('L', 4, 1, ST_BOMB, (-31, -4, 0))]   # Kuoyi 2026-12-15: bombs out of the gear (was x 25)
 
 OVL = dict(img='/mnt/project-files/ww2auto/N1K/ref/N1K_line.jpg',
            side=dict(o=(33, 62), ppf=9.09, box=(20, 0, 320, 135)),

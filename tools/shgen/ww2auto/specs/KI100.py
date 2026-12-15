@@ -44,7 +44,7 @@ GEAR = dict(main=[dict(pivot=(8.0, 7.3, -1.1), axle=(8.0, 7.8, -5.6), fold='in',
 GZ = -6.55
 PROPS = [dict(s=0.6, x=0.0, z=0.0, R=4.9, n=3, col=124, tip=187)]       # 3-blade 3.0 m, reddish-brown
 CK = dict(kx=0.72, ky=1.0, kyg=1.0, kz=0.55, s0=9.8, z0=2.58, pilots=[0.0], ws=0.8, snap=0.9, pz=0.0)
-STORES = [('R', 2, 1, ST_TANK, (25, -2, 0)), ('L', 2, 1, ST_TANK, (-25, -2, 0))]
+STORES = [('R', 2, 1, ST_TANK, (31, -2, 0)), ('L', 2, 1, ST_TANK, (-31, -2, 0))]   # Kuoyi 2026-12-15: tanks out of the gear (was x 25)
 
 OVL = dict(img='/mnt/project-files/ww2auto/KI100/ref/KI100_line.png',
            side=dict(o=(56, 441), ppf=9.3, box=(30, 380, 340, 506)),
