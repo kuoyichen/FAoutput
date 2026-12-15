@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""TORP.SH：二戰直航魚雷（Mk 14 / Mk 13 / 九一式）的外形 + 細白航跡。
+"""TORP.SH v3（2026-12-15）：畫面兩段式 —— 自由落體 → 著水水花 → 海面直行＋航跡（torp_vis.c，見該檔說明）。
+v1/v2 說明如下（航跡/雷身形狀照舊，位置改由 torp_vis.c 每幀算）。
+TORP.SH：二戰直航魚雷（Mk 14 / Mk 13 / 九一式）的外形 + 細白航跡。
 容器 = 原廠 SH/MK82.SH 的標頭（只改範圍、半徑、78 盒、名稱），其餘全部重寫，並加上 .idata（do_start_interp）。
 比例：shift 8，1 單位 = 1 世界單位，模型照 FA 慣例 10 單位/公尺（Mk 14：6.25 m 長、0.53 m 粗）。
 - 魚雷在水面上 AGL 呎跑（潛艇發射 = NT 掛點高度、魚雷機 = JT 巡航高度，都用 8）：雷身畫在水面下（-AGL-4），
@@ -79,6 +81,31 @@ def wake_verts(L):
     return V
 
 
+NSLOT = 32
+RADIUS = 3200        # 物件可能在 3200 單位高的空中，畫面卻在海面：包圍球/盒子要蓋得到
+
+
+def compile_vis():
+    import subprocess, tempfile
+    with tempfile.TemporaryDirectory() as td:
+        o = os.path.join(td, 'v.o'); b = os.path.join(td, 'v.bin')
+        subprocess.run(['gcc', '-m32', '-O2', '-ffreestanding', '-fno-pic', '-fno-pie', '-fno-stack-protector',
+                        '-fno-asynchronous-unwind-tables', '-mno-sse', '-fno-jump-tables', '-fno-builtin', '-c',
+                        os.path.join(HERE, 'torp_vis.c'), '-o', o], check=True)
+        rel = subprocess.run(['objdump', '-r', o], capture_output=True, text=True).stdout
+        assert 'R_386' not in rel, rel
+        sym = subprocess.run(['nm', o], capture_output=True, text=True).stdout
+        off = int(next(l.split()[0] for l in sym.splitlines() if l.endswith(' torp_vis')), 16)
+        subprocess.run(['objcopy', '-O', 'binary', '-j', '.text', o, b], check=True)
+        return off, open(b, 'rb').read()
+
+
+def splash_tmpl():
+    """交叉兩片直立方形，模板單位 1/16（x, 前, 上）：執行時乘上大小 s。"""
+    return [(-16, 0, 0), (16, 0, 0), (16, 0, 16), (-16, 0, 16),
+            (0, -16, 0), (0, 16, 0), (0, 16, 16), (0, -16, 16)]
+
+
 def build(outdir, ver):
     d0 = open(os.path.join(REPO, 'SH', 'MK82.SH'), 'rb').read()
     pe, opt, secs = pe_sections(d0)
@@ -89,37 +116,48 @@ def build(outdir, ver):
     hdr = bytearray(c0[:0x41])
     assert hdr[0x12:0x1d] == b'\x42\x00mk82.asm\x00' and hdr[0x27] == 0x78 and hdr[0x33] == 0xC8 and hdr[0x3b] == 0xA6
     hdr[0x14:0x1c] = b'torp.asm'
-    struct.pack_into('<H', hdr, 4, 1300)                    # 包圍球半徑
-    struct.pack_into('<3H', hdr, 8, 16, 32, 1300)           # 範圍 x 上 前
-    struct.pack_into('<3H', hdr, 0x2b, 24, 40, 1300)        # 78 盒半邊長
+    struct.pack_into('<H', hdr, 4, RADIUS)                  # 包圍球半徑
+    struct.pack_into('<3H', hdr, 8, 40, RADIUS, 1300)       # 範圍 x 上 前
+    struct.pack_into('<3H', hdr, 0x2b, 40, RADIUS, 1300)    # 78 盒半邊長
     trailer = c0[0xb75:0xb87]
 
-    BV, BF = body()
+    BV, BF = body()                       # 雷身中心在 BODY_UP（檔案初始值 = 海面跑的樣子）
     nb = len(BV)
     WV = wake_verts(LMAX)
-    allV = BV + WV
-    cen = (0, 0, BODY_UP)
+    nw = len(WV)
+    ST = splash_tmpl()
+    SV = [(x, f, z - AGL) for x, f, z in ST]                # 初始：s = 16，在海面
+    ns = len(SV)
+    allV = BV + WV + SV
+    # 模板：雷身相對中心（上 0）；航跡/水花相對海面
+    T = [(x, f, z - BODY_UP) for x, f, z in BV] + [(x, 0, 0) for x, f, z in WV] + ST
 
     def body_faces():
-        b = b''
-        for q in BF:
+        b = []
+        # 全部拆成三角形：頂點每格都被 x86 搬動、捨入後四邊形會不共面（扭面當機風險）
+        tris = [[q[0], q[k], q[k + 1]] for q in BF for k in range(1, len(q) - 1)]
+        def area2(q):
+            a, b, c = (BV[i] for i in q)
+            u = [b[k] - a[k] for k in range(3)]; v = [c[k] - a[k] for k in range(3)]
+            return sum(x * x for x in (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]))
+        tris = [q for q in tris if area2(q) > 0]            # 共線（捨入後）的三角形面積 0，不畫也沒有洞
+        for q in tris:
             P = [BV[i] for i in q]
-            # 原始 (x, 前, 上) 判斷外側（TORP_1 錯用 (x, 上, 前) → 法向量朝內，FA 剔除）
             ids, _ = oriented(P, q, (0, 0, BODY_UP))
-            fb = face_bytes(0x261, BODYC, ids, [BV[i] for i in ids])
+            fb = face_bytes(0x061, BODYC, ids, [BV[i] for i in ids])
             nrm = struct.unpack_from('<hhh', fb, 5); m = [sum(BV[i][k] for i in ids) / len(ids) for k in range(3)]
             assert nrm[0] * m[0] + nrm[1] * (m[2] - BODY_UP) + nrm[2] * m[1] > 0, (ids, nrm)
-            b += fb
+            b.append(fb)
         return b
 
     def wake_faces():
-        b = b''
+        b = []
         for i in range(NROW):
             a, c = nb + 2 * i, nb + 2 * (i + 1)
             ids = [a + 0, a + 1, c + 1, c + 0]
             u0, v0, u1, v1 = tile_rect(TILES[i])
             uv = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
-            P = [allV[k] for k in ids]   # 原始 x 前 上（同 wake_curve）
+            P = [allV[k] for k in ids]
             n = 0
             for k in range(4):
                 p, q = P[k], P[(k + 1) % 4]
@@ -127,120 +165,154 @@ def build(outdir, ver):
             if n > 0: ids, uv, P = ids[::-1], uv[::-1], P[::-1]
             fb = face_bytes(WFL, 0, ids, P, uv)
             assert struct.unpack_from('<hhh', fb, 5)[1] > 0
-            b += fb
+            b.append(fb)
+        return b
+
+    def splash_faces():
+        """兩片各畫正反兩面（直立，法向量水平）。"""
+        b = []
+        u0, v0, u1, v1 = tile_rect(3)
+        for q in ([0, 1, 2, 3], [4, 5, 6, 7]):
+            ids = [nb + nw + k for k in q]
+            uv = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]
+            for flip in (False, True):
+                i2, uv2 = (ids[::-1], uv[::-1]) if flip else (ids, uv)
+                b.append(face_bytes(WFL, 0, i2, [allV[k] for k in i2], uv2))
         return b
 
     def v82(V):
         return struct.pack('<BBHH', 0x82, 0, len(V), 0) + b''.join(struct.pack('<3h', *v) for v in V)
 
     E2 = b'\xE2\x00' + b'_WAKE.PIC'.ljust(14, b'\0')
-    bf, wf = body_faces(), wake_faces()
+    bfl, wfl, sfl = body_faces(), wake_faces(), splash_faces()
+    bf, wf, sf = b''.join(bfl), b''.join(wfl), b''.join(sfl)
+    for fb in bfl + wfl + sfl:
+        fl = struct.unpack_from('<H', fb, 1)[0]
+        assert fl & 0x60 and not fl & 0x600, hex(fl)       # i16 平面點、u8 索引
+    hv = len(v82(allV))
 
-    def layout(f0len):
+    def ptab():
+        # (平面點相對 VB 開頭的位移, 第一個頂點) ；面的平面點在 face+11
+        out, off = [], hv
+        for fb in bfl:
+            out.append((off + 11, fb[18])); off += len(fb)
+        off += 3                                          # J1 跳躍
+        for fb in wfl:
+            out.append((off + 11, fb[18])); off += len(fb)
+        off += 3
+        for fb in sfl:
+            out.append((off + 11, fb[18])); off += len(fb)
+        return out
+    PTL = ptab()
+    npt = len(PTL)
+    pbin = b''.join(struct.pack('<HH', *e) for e in PTL)
+    cfn, cbin = compile_vis()
+    tbin = b''.join(struct.pack('<3h', *v) for v in T)
+
+    def layout(slen):
         L = {}
         p = 0x41
         L['LOD'] = p; p += len(E2)
-        L['F0'] = p; p += f0len
-        L['ENT_W'] = p; L['VB'] = p + 6; p += len(v82(allV)) + len(bf) + len(wf) + 2
-        L['ENT_N'] = p; p += len(v82(BV)) + len(bf) + 2
-        L['EVAR'] = p; p += 4
+        L['F0'] = p; p += 2 + slen
+        L['JT'] = p; p += 8
+        p = (p + 15) // 16 * 16
+        L['C'] = p; L['CFN'] = p + cfn; p += len(cbin)
+        p = (p + 3) // 4 * 4
+        L['SLOTS'] = p; p += NSLOT * 20
+        L['T'] = p; p += len(tbin)
+        L['PT'] = p; p += len(pbin)
+        L['VB'] = p; p += len(v82(allV)) + len(bf)
+        L['J1'] = p; p += 3
+        L['WF'] = p; p += len(wf) + 3
+        L['SF'] = p; p += len(sf)
+        L['END'] = p; p += 2
         L['TR'] = p; p += len(trailer)
         L['SIG'] = p; p += len(SIG)
         L['TH'] = p; p += 6
-        L['END'] = p
+        L['FIN'] = p
         return L
 
     VA = lambda off: 0x1000 + off
 
-    def f0_src(L):
-        rows = []
-        for i in range(1, NROW + 1):
-            for s in range(2):
-                vb = L['VB'] + 6 * (nb + 2 * i + s) + 2          # 「前」欄位
-                rows.append(f'mov eax, ecx\n imul eax, eax, {i * 1024 // NROW}\n sar eax, 10\n neg eax\n add eax, {F_TAIL}\n mov word ptr [{VA(vb)}], ax')
+    def stub(L):
+        here = L['F0'] + 2 + 2 + 5           # pushfd pushad call
+        r = lambda k: L[k] - here
         return f"""
         pushfd
         pushad
-        mov dword ptr [{VA(L['EVAR'])}], {VA(L['ENT_N'])}
-        movzx eax, word ptr [0x580BEC]
-        cmp ax, word ptr [0x553838]
-        jae done
-        mov esi, dword ptr [eax*4 + 0x553848]
-        test esi, esi
-        jz done
-        mov eax, dword ptr [esi + 0x15]
-        sub eax, dword ptr [esi + 0x2F]
-        cmp eax, {30 * 256}
-        jg done
-        movzx ecx, word ptr [esi + 0xE8]
-        shl ecx, 6
-        mov eax, dword ptr [0x552928]
-        sub eax, ecx
-        and eax, 0x3FFFFF
-        cmp eax, {120 * 256}
-        jbe agek
-        mov eax, {120 * 256}
-    agek:
-        mov edx, dword ptr [esi + 0x34]
-        test edx, edx
-        jns spdk
-        neg edx
-    spdk:
-        sar edx, 8
-        imul eax, edx
-        sar eax, 8
-        cmp eax, {LMAX}
-        jle lenk
-        mov eax, {LMAX}
-    lenk:
-        cmp eax, {LMIN}
-        jl done
-        mov ecx, eax
-        {chr(10).join(rows)}
-        mov dword ptr [{VA(L['EVAR'])}], {VA(L['ENT_W'])}
-    done:
+        call here
+    here:
+        pop ebx
+        push {npt}
+        lea eax, [ebx + {r('PT')}]
+        push eax
+        push {NROW}
+        push {F_TAIL}
+        push {LMIN}
+        push {LMAX}
+        push {NSLOT}
+        lea eax, [ebx + {r('SLOTS')}]
+        push eax
+        push {ns}
+        push {nw}
+        push {nb}
+        lea eax, [ebx + {r('T')}]
+        push eax
+        lea eax, [ebx + {r('VB') + 6}]
+        push eax
+        call {VA(L['CFN'])}
+        add esp, 52
+        and eax, 3
+        movzx eax, word ptr [ebx + eax*2 + {r('JT')}]
+        mov word ptr [ebx + {r('J1') + 1}], ax
         popad
         popfd
-        push dword ptr [{VA(L['EVAR'])}]
+        push {VA(L['VB'])}
         push {VA(L['TH'])}
         ret
         """
 
-    f0len = 0
-    for _ in range(4):
-        L = layout(f0len)
-        code = asm(f0_src(L), VA(L['F0'] + 2))
-        if len(code) + 2 == f0len: break
-        f0len = len(code) + 2
-    L = layout(f0len)
-    x86 = asm(f0_src(L), VA(L['F0'] + 2))
-    assert len(x86) + 2 == f0len
+    slen = 0
+    for _ in range(5):
+        L = layout(slen)
+        code = asm(stub(L), VA(L['F0'] + 2))
+        if len(code) == slen: break
+        slen = len(code)
+    L = layout(slen)
+    x86 = asm(stub(L), VA(L['F0'] + 2))
+    assert len(x86) == slen
 
     c = bytearray(hdr)
     c += E2
     c += b'\xF0\x00' + x86
-    assert len(c) == L['ENT_W']
-    c += v82(allV) + bf + wf + b'\x00\x00'
-    assert len(c) == L['ENT_N']
-    c += v82(BV) + bf + b'\x00\x00'
-    c += struct.pack('<I', VA(L['ENT_N']))
+    jrel = lambda tgt: tgt - (L['J1'] + 3)
+    c += struct.pack('<4h', jrel(L['END']), jrel(L['WF']), jrel(L['SF']), jrel(L['END']))
+    c += b'\x00' * (L['C'] - len(c)) + cbin
+    c += b'\x00' * (L['SLOTS'] - len(c)) + bytes(NSLOT * 20)
+    c += tbin + pbin
+    assert len(c) == L['VB']
+    c += v82(allV) + bf
+    c += b'\x38' + struct.pack('<h', jrel(L['END']))
+    c += wf + b'\x38' + struct.pack('<h', L['END'] - (L['SF'] - 0))
+    assert len(c) == L['SF'], (len(c), L['SF'])
+    c += sf
+    assert len(c) == L['END']
+    c += b'\x00\x00'
     c += trailer + SIG
     idfn, iat_off = idata_one()
     idata_va = (VA(len(c) + 6) + 0xFFF) // 0x1000 * 0x1000
     c += b'\xff\x25' + struct.pack('<I', idata_va + iat_off)
-    assert len(c) == L['END']
-    # 標頭 rel：F2 → 尾段、C8 / A6 → LOD
+    assert len(c) == L['FIN']
     struct.pack_into('<h', c, 0x10, L['TR'] - 0x12)
     struct.pack_into('<h', c, 0x39, L['LOD'] - 0x3b)
     struct.pack_into('<h', c, 0x3d, L['LOD'] - 0x41)
-    # 重定位：x86 裡所有指向 CODE 的 dword + 跳板
+    # 重定位：stub 的兩個 push imm32（入口、跳板）+ 跳板自己的 IAT
     relocs = []
-    lo, hi = VA(0), VA(L['END'])
-    x0 = L['F0'] + 2
-    for k in range(len(x86) - 3):
-        v = struct.unpack_from('<I', x86, k)[0]
-        if lo <= v < hi: relocs.append(VA(x0 + k))
-    relocs.append(VA(L['EVAR'])); relocs.append(VA(L['TH'] + 2))
+    for k in range(len(x86) - 4):
+        if x86[k] == 0x68 and struct.unpack_from('<I', x86, k + 1)[0] in (VA(L['VB']), VA(L['TH'])):
+            relocs.append(VA(L['F0'] + 2 + k + 1))
+    assert len(relocs) == 2, relocs
+    relocs.append(VA(L['TH'] + 2))
     out = build_pe(d0[:0x200], bytes(c), idfn, relocs, dosx)
     assert len(out) < 65536
     os.makedirs(outdir, exist_ok=True)
