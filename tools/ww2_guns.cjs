@@ -42,7 +42,7 @@ const GUNS = {
   MK103: ["MK103", "MK 103",     "MK 103 30mm",            1944,  420, 860, 330,  1, 1],
 };
 // every gun group the WWII PTs use (gun key, count)
-const SETS = [["MG17",2],["MG17",4],["MG15",1],["BR303",2],["BR303",4],["BR303",6],["BR303",8],["BR303",12],["M1919",1],["M1919",2],["T97",2],["T92",1],
+const SETS = [["MG17",2],["MG17",4],["MG15",1],["BR303",2],["BR303",4],["BR303",6],["BR303",8],["BR303",12,"BR3X12"],["M1919",1],["M1919",2],["T97",2],["T92",1],
   ["SHKAS",2],["M2",1],["M2",2],["M2",4],["M2",6],["M2",8],["MG131",1],["MG131",2],["UBS",1],
   ["MG151",1],["MG151",2],["MG151",4],["MGFF",1],["MGFF",2],["HISP",1],["HISP",2],["HISP",4],["T99",1],["T99",2],["MK108",2],["MK108",4],["M4",1],
   ["SHVAK",1],["SHVAK",2],["VYA23",2],["UBS",2],
@@ -50,9 +50,11 @@ const SETS = [["MG17",2],["MG17",4],["MG15",1],["BR303",2],["BR303",4],["BR303",
 const K = 150 / (800 / 60 * 0.046);           // DPS per kg/s (.50 M2 = 150)
 const tpl = { 0: fs.readFileSync(path.join(ROOT, "JT", "T12_4.JT"), "latin1"), 1: fs.readFileSync(path.join(ROOT, "JT", "20MM_4.JT"), "latin1") };
 const rows = [];
-function make(key, n) {
+function make(key, n, fname) {
   const [base, sn, ln, yr, rpm, ms, g, can, delay] = GUNS[key];
-  const file = `${base}X${n}.JT`; if (file.length > 12) throw new Error("8.3 name " + file);
+  // Kuoyi 2026-12-15 (BR303X12 crashed the loadout screen): the loadout pic "$<base>.PIC" must fit FA's 13-byte name
+  // field with its NUL -> JT base <= 7 chars
+  const file = fname ? fname + ".JT" : `${base}X${n}.JT`; if (file.length > 10) throw new Error("JT base > 7 chars: " + file);
   const jt = P.parse(tpl[can]), gt = k => J.getF(jt, k);
   const sps = 4 / delay, dps = K * rpm / 60 * g / 1000, dmg = Math.max(1, Math.round(dps / sps));
   const per = Math.max(1, Math.round(rpm / 60 / sps)), r = dmg / gt("dmgPlane");
@@ -65,5 +67,5 @@ function make(key, n) {
   fs.writeFileSync(path.join(OUT, file), P.serialize(jt), "latin1");
   rows.push(`| ${file} | ${ln}${n > 1 ? " x" + n : ""} | ${yr} | ${rpm} | ${ms} | ${g} | ${dps.toFixed(0)} | ${dmg} | ${per * n} | ${n} | ${delay} | ${v} | ${Math.round(dps * n)} |`);
 }
-for (const [k, n] of SETS) make(k, n);
+for (const [k, n, f] of SETS) make(k, n, f);
 console.log("| JT | Guns | Year | rpm/gun | m/s | g | DPS/gun | Dmg/hit | Ammo/shot | Objects/shot | Delay ¼s | Speed | DPS total |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n" + rows.join("\n"));
