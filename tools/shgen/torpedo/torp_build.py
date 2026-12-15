@@ -181,7 +181,7 @@ def build(outdir, ver):
         for q, col in tris:
             P = [BV[i] for i in q]
             ids, _ = oriented(P, q, (0, 0, BODY_UP))
-            fb = face_bytes(0x061, BODYC, ids, [BV[i] for i in ids])
+            fb = face_bytes(0x061, col, ids, [BV[i] for i in ids])     # 檔案初始 = 空中色（圖庫顯示空中樣子），x86 入水改 BODYC
             nrm = struct.unpack_from('<hhh', fb, 5); m = [sum(BV[i][k] for i in ids) / len(ids) for k in range(3)]
             assert nrm[0] * m[0] + nrm[1] * (m[2] - BODY_UP) + nrm[2] * m[1] > 0, (ids, nrm)
             b.append((fb, col << 8))
@@ -242,6 +242,8 @@ def build(outdir, ver):
         fl = struct.unpack_from('<H', fb, 1)[0]
         assert fl & 0x60 and not fl & 0x600, hex(fl)       # i16 平面點、u8 索引
     hv = len(v82(allV))
+    # 檔案初始頂點（圖庫等靜態看圖顯示的樣子 = 空中）：航跡長度 0（縮在雷尾，不畫）；遊戲裡每次畫之前 x86 都會重寫
+    fileV = BV + [(x, F_TAIL, z) for x, f, z in WV] + SV
 
     def ptab():
         # (平面點相對 VB 開頭的位移, 第一個頂點, 模板法向量 x 上 前, aux)；面的法向量在 face+5、平面點 face+11
@@ -353,7 +355,7 @@ def build(outdir, ver):
     c += b'\x00' * (L['SLOTS'] - len(c)) + bytes(NSLOT * 24)
     c += tbin + pbin
     assert len(c) == L['VB']
-    c += v82(allV) + bf
+    c += v82(fileV) + bf
     c += b'\x38' + struct.pack('<h', 0) + af
     assert len(c) == L['J1']
     c += b'\x38' + struct.pack('<h', jrel(L['END']))
