@@ -1,4 +1,4 @@
-JKP 601 (build v016)  -  library for Jane's Fighters Anthology  (2026-12-14)
+JKP 601 (build v017)  -  library for Jane's Fighters Anthology  (2026-12-16)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,19 +55,19 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD    464 files
-JKP601_B.LIB  ground units and ships (NT), objects (OT)              298 files
-JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      215 files
-JKP601_D.LIB  3D shapes (SH)                                         401 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                  478 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI  491 files
+JKP601_B.LIB  ground units and ships (NT), objects (OT)              310 files
+JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      234 files
+JKP601_D.LIB  3D shapes (SH)                                         594 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                  582 files
 JKP601_F.LIB  sound effects                                           30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW           96 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                             2,026 files
+                                                             2,381 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 510 new files, 86 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 865 new files, 88 updated files, 5 removed
 ----------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -97,6 +97,24 @@ New aircraft
   Carrier planes (F4F4, F4U, SBD, TBF, A5M4, D3A, B5N) have a tail hook
   and can land on carriers. Zero, Bf 109F-4, F6F and B-17 also get their
   own shadows and wrecks (build v016).
+  Build v017, 28 more WWII aircraft (second batch), same standard:
+    UK       Hurricane Mk I (HURR), Typhoon Mk IA (TYPH, + RP-3 rockets),
+             Beaufighter Mk IF (BEAU), Wellington Mk IC (WELL),
+             Halifax B.II (HALI)
+    USA      F8F-1 Bearcat (F8F.PT replaces the old JKP F8F.PT),
+             B-29 Superfortress (B29), Douglas DC-3 (DC3)
+    USSR     MiG-3 (MIG3), Yak-9D (YAK9.PT replaces the old JKP YAK9.PT),
+             Il-2M3 Shturmovik (IL2)
+    Germany  Bf 109G-6 (BF109G), He 219 Uhu (HE219, torpedo or bombs),
+             Ju 88 A-4 (JU88), Do 217 E-2 (DO217), He 111 H-6 (HE111),
+             Fw 200C-3 Condor (FW200, centre station takes a torpedo),
+             He 177A-5 Greif (HE177), Do 335A-1 Pfeil (DO335),
+             Ar 234B-2 Blitz jet (AR234)
+    Japan    Ki-43-II Hayabusa (KI43), Ki-44-II Shoki (KI44), Ki-61-I Hien
+             (KI61), Ki-100-I (KI100), J2M3 Raiden (J2M), N1K2-J
+             Shiden-Kai (N1K), Ki-45 KAI Toryu (KI45), J7W1 Shinden (J7W1)
+  Big airliners and bombers (DC-3, B-29, ...) have window-pane cockpits
+  like the B-17 instead of a bubble canopy.
 Updated aircraft
   F-14 family (F14, F14B, F14J, F14S, F14W, FIR, FBC): 72/76 deg sweep,
   moving tails; F/A-18 family (F18, C, E, F, G, T, U) and their PTs;
@@ -106,6 +124,14 @@ New ships
   dives otherwise, fires MK14 torpedoes (build v016).
   Arleigh Burke Flight III (ARLE.NT / ARLE.SH), HMS Queen Elizabeth, HMS Invincible, JS Kaga,
   USS Essex (CV-9), IJN Shokaku (1942 carrier, SHOK.NT / SHOK.SH, build v011).
+  Build v017, 12 WWII aircraft carriers, each with wake, own wreck and a
+  white landing circle where the real deck had one:
+    USA      Yorktown CV-5 (YORK), Enterprise CV-6 in Ms 33 dazzle (ENTE),
+             Saratoga CV-3 (SARA), Ranger CV-4 (RANG), Independence
+             CVL-22 (INDE)
+    Japan    Akagi (AKAG, port island), Soryu (SORY), Hiryu (HIRY, port
+             island), Ryujo (RYUJ), Shoho (SHOH), Taiho (TAIH), Shinano
+             (SHIN, green camouflage)
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
@@ -114,6 +140,14 @@ Updated ships
   Each ship NT has exactly one primary weapon and all other guns are
   secondary, so with FA.EXE r09 (MT7, multi-target) the turrets engage
   different targets at once (build v011).
+  SHIPS SINK (build v017): when one of our ships is destroyed it no longer
+  just switches to a burnt hull. The wreck (_A.SH) settles slowly into the
+  sea over about 100 s, listing to one side and going down by the bow or
+  the stern, until only the top is left. Aircraft parked on its deck go
+  with it. Carriers have their own burnt wreck texture (scorched deck
+  areas). Done for all ships built for JKP: Essex, Shokaku, Kaga,
+  Invincible, Queen Elizabeth, Kuznetsov, Arleigh Burke, Ticonderoga, the
+  Balao submarine and the 12 WWII carriers. Factory ships are unchanged.
 Removed
   ASTOVL.PT, ASTOVLF.PT, ASTOVLV.PT and F22N.PT (an old F-35C stand-in):
   use F35A.PT, F35B.PT, F35C.PT; the game falls back to its own factory files. ARLEIGHB.NT (old Arleigh
@@ -146,6 +180,18 @@ Other
   envelope divide by zero) (build v016).
   F/A-18F Block II (F18F2.PT) and B-17 PT edits (build v016).
 
+  AERIAL TORPEDOES (build v017): FA itself flies a dropped torpedo
+  straight to the ship like a slow missile. TORP.SH now draws what you
+  expect to see: the torpedo leaves the plane on a falling arc like a
+  bomb (grey body, black nose, fins, spinning propeller), enters the water
+  with a burst of white spray and then runs on the surface with a wake
+  that grows behind it. MK13 runs at 60 kt so it can catch a ship.
+  Torpedo bombers (B5N, TBF, G4M1) use the new AI program TB.BI: they
+  come down to about 100 ft and drop low instead of from high altitude.
+  F6F Hellcat: one more face fixed that could crash FA in outside views
+  (build v017). The 12 x .303 Browning JT is now BR3X12.JT (the old name
+  BR303X12.JT made the loadout screen overflow - delete it if you have it).
+
 FA.EXE NEEDED FOR DROP TANKS (build v016)
   FA's loadout screen lists at most 250 weapon files (JT, SEE, GAS, ECM).
   JKP601 v016 has more JT/SEE than that, so with an older FA.EXE the drop
@@ -158,7 +204,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
