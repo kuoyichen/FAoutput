@@ -20,7 +20,8 @@ FUS = [(0.30, 0.60, 2.40, -0.70, 2.0, 2.0),      # nose (glazed cockpit nose)
        (36.5, 0.97, 1.80, -1.60, 2.0, 2.0),
        (45.6, 0.60, 0.90, -0.60, 2.0, 2.0),
        (50.8, 0.15, 0.60, 0.00, 2.0, 2.0)]
-K_FUS = 8
+K_FUS = 6                        # Kuoyi 2026-12-15: 8 -> 6 + ORDER_EPS 2.5 so the bomb/torpedo stations fit CODE
+ORDER_EPS = 2.5
 
 DH = np.tan(np.radians(5.0))
 def _z(x): return 1.3 + max(0.0, x - 8.0) * DH
@@ -47,7 +48,8 @@ PROPS = [dict(s=8.2, x=NAC_X, z=NAC_Z, R=5.6, n=3, col=159, tip=159),
          dict(s=8.2, x=-NAC_X, z=NAC_Z, R=5.6, n=3, col=159, tip=159)]     # VDM 3-blade 3.4 m
 CK = dict(kx=0.85, ky=1.0, kyg=1.0, kz=1.5, s0=2.6, z0=4.5, pilots=[0.0, 3.4], ws=1.0, snap=0.9, pz=0.1,
           frames=True, back=[1])
-STORES = []
+STORES = [('C', 3, 1, ST_TORP, (0, -6, 0)), ('R', 4, 2, ST_BOMB, (12, 2, 0)), ('L', 4, 1, ST_BOMB, (-12, 2, 0))]   # Kuoyi 2026-12-15: bomb + torpedo stations
+STORE_KINDS = (ST_BOMB, ST_TORP)   # only bomb + torpedo meshes (CODE room)
 
 OVL = dict(img='/mnt/project-files/ww2auto/HE219/ref/HE219_line.jpg',
            side=dict(o=(72.7, 45), ppf=5.5, box=(40, 0, 370, 90)),

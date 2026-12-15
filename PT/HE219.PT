@@ -6,8 +6,8 @@
 ;---------------- general info ----------------
 
     byte 5
-    word 516
-    word 524
+    word 564
+    word 558
 	ptr ot_names
     dword $12bf3
     word $ffff8000
@@ -90,7 +90,7 @@
     byte 20
     word 32767
     word 0
-    byte 3
+    byte 5
 	ptr hards
 
 ;---------------- END OF NPC_TYPE ----------------
@@ -243,7 +243,7 @@
     byte 6
     word 10
     word 10
-    dword 33730
+    dword 34900
 :hards
 ;-------- hardpoint 0
     word $8
@@ -284,6 +284,32 @@
     byte 4
     word 200
     byte 2
+;-------- hardpoint 3
+    word $1701
+    word 0
+    word -6
+    word 0
+    word 0
+    word 0
+    word 0
+    word 0
+    dword 0
+    byte 24
+    word 1
+    byte 0
+;-------- hardpoint 4
+    word $1705
+    word 12
+    word 2
+    word 0
+    word 0
+    word 0
+    word 0
+    word 0
+    dword 0
+    byte 19
+    word 2
+    byte 4
 :env
 
 ;--- envelope for G = -4

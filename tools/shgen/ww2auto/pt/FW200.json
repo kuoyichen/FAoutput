@@ -15,7 +15,7 @@
  "groundPitch": 11,
  "emptyWt": 37490,
  "fuel": 12800,
- "maxWt": 53800,
+ "maxWt": 53900,
  "stdWt": 48000,
  "engines": 4,
  "stall": 130,
@@ -74,7 +74,7 @@
    "up": -10,
    "fwd": 0,
    "type": "FAB250.JT",
-   "wt": 23,
+   "wt": 24,
    "qty": 4,
    "loc": 0
   },
@@ -121,5 +121,6 @@
    "loc": 2
   }
  ],
- "armament": "MG FF 20 mm gondola front, MG 151 dorsal turret, MG 15 rear dorsal, MG 15 rear gondola | 4 x 250 kg bombs (FAB-250 stand-in)"
+ "armament": "MG FF 20 mm gondola front, MG 151 dorsal turret, MG 15 rear dorsal, MG 15 rear gondola | 4 x 250 kg bombs (FAB-250 stand-in)",
+ "_torp": "Kuoyi 2026-12-15: centre station must take the MK13 torpedo (2216 lb + 100 -> hp wt 24)"
 }

@@ -1137,6 +1137,7 @@ def ctl_gears():
 # =============================================================================== external stores (BF109F4_18 method)
 ST_TANK, ST_BOMB, ST_POD, ST_TORP = 1, 2, 3, 4
 ST_RAIL = 5                           # part only: WWII rail rockets drawn for a rocket JT on an 'R2'/'L2' slot
+STORE_KINDS = None                    # Kuoyi 2026-12-15 (HE219): only these kinds get a real mesh (others = 1 hidden face) to fit CODE
 ROCKETS = None                        # Kuoyi 2026-12-14: dict(n, dx, L, r, col) = n rockets side by side (dx units
                                       # apart, centred on the slot) for the plane's rocket hardpoint (2nd loc-4 one):
                                       # HVAR / RP-3 / RS-82 / R4M one by one instead of a modern LAU / UB pod
@@ -1305,6 +1306,11 @@ def make_store_emit(si, hp, rank, dflt, pos, rail=False):
     return emit
 
 
+def tiny_mesh():
+    Md = Mesh(); Md.F.append(([Md.add((0, 0, 0)), Md.add((0, 1, 0)), Md.add((0, 0, 1))], 159, False, (1, 0, 0)))
+    return Md
+
+
 def store_gears():
     """parts ST1 (tank) ST2 (bomb) ST3 (pod) ST4 (torpedo) [ST5 rail rockets] always exist; slot i draws through the
     gear i's object (max 4 slots, 5 with ROCKETS)."""
@@ -1320,10 +1326,10 @@ def store_gears():
     for i, k in enumerate(kinds):
         if i < len(STORES):
             nm, hp, rank, dflt, pos = STORES[i]
-            g = core.Gear('ST%d' % k, store_mesh(k), (pos[0], pos[2], pos[1]), anim=False)
+            g = core.Gear('ST%d' % k, store_mesh(k) if not STORE_KINDS or k in STORE_KINDS else tiny_mesh(), (pos[0], pos[2], pos[1]), anim=False)
             g.emit_fn = make_store_emit(i, hp, rank, dflt, pos, rail=bool(ROCKETS) and nm in ('R2', 'L2'))
         else:
-            g = core.Gear('ST%d' % k, store_mesh(k), (0, 0, 0), anim=False)
+            g = core.Gear('ST%d' % k, store_mesh(k) if not STORE_KINDS or k in STORE_KINDS else tiny_mesh(), (0, 0, 0), anim=False)
             g.emit_fn = lambda a: None
         out.append(g)
     return out
