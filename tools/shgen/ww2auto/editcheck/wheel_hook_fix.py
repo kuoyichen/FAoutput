@@ -58,16 +58,16 @@ def fix_wheels(B,orig,his):
     msg=[]
     for o,l in c.items():
         n=struct.unpack('<H',H[o+2:o+4])[0]
-        if not(len(l)==n and len(set(l))==1 and l[0][0]==0 and l[0][1]==0): continue
-        dz=l[0][2]; O=1024+o
+        if not(len(l)==n and len(set(l))==1): continue
+        dx,df,dz=l[0]; O=1024+o          # 2026-12-15 DO335 nose wheel moved (0,-2,5): any whole-buffer shift
         assert B[O:O+6+6*n]==H[o:o+6+6*n],(o,'buffer differs')
         refs=[i for i in range(len(H)-16) if H[i]==0xC4 and H[i+1]==0 and i+16+struct.unpack('<h',H[i+14:i+16])[0]==o]
         for k in range(n):
-            x,y,zz=struct.unpack('<3h',B[O+6+6*k:O+12+6*k]); B[O+6+6*k:O+12+6*k]=struct.pack('<3h',x,y,zz-dz)
+            x,y,zz=struct.unpack('<3h',B[O+6+6*k:O+12+6*k]); B[O+6+6*k:O+12+6*k]=struct.pack('<3h',x-dx,y-df,zz-dz)
         for i in refs:
             I=1024+i; assert B[I:I+16]==H[i:i+16]
-            x,u,fw=struct.unpack('<3h',B[I+2:I+8]); B[I+2:I+8]=struct.pack('<3h',x,u+dz,fw)
-        msg.append(f'wheel buf {o} recentred dz {dz}, C4 x{len(refs)}')
+            x,u,fw=struct.unpack('<3h',B[I+2:I+8]); B[I+2:I+8]=struct.pack('<3h',x+dx,u+dz,fw+df)
+        msg.append(f'wheel buf {o} recentred d {(dx,df,dz)}, C4 x{len(refs)}')
     return msg
 a=[x for x in sys.argv[1:] if not x.startswith('--')]
 LINE='--solid' not in sys.argv
