@@ -51,8 +51,8 @@
     word -16380
     word 16380
     word 0
-    word 48
-    word 48
+    word 88
+    word 88
     dword ^733
     dword ^146
     dword ^0
@@ -129,10 +129,10 @@
     byte 0
     byte 31
     word 0
-    word 33
+    word 60
     word 6
-    word 3500
-    word 3500
+    word 12000
+    word 12000
     word 364
     word 364
     byte 100
