@@ -29,10 +29,10 @@ make("MK14.JT", "Mk-14 Torpedo (WWII)", {
   dmgShip: 1400, dmgPlane: 0, dmgStruct: 600, dmgArmor: 600, dmgOther: 600, perRound: 1, reload: 120,
   hit0: 100, hit25: 100, hit50: 100, hit100: 100, collRadius: 300, collPct: 80
 });
-// Mk 13（TBF Avenger 等）：33 節、5.7 km、TNT 270 kg
+// Mk 13（TBF Avenger 等）：33 節、5.7 km、TNT 270 kg。遊戲裡 60 節（Kuoyi 2026-12-15：33 節追不上船），射程 fuelTime 120 s
 make("MK13.JT", "Mk-13 Aerial Torpedo (WWII)", {
-  objFlags: 0x37, hp: 25, year: 1935, weight: 2216, minSpd: 0, cornerSpd: 33, maxSpd: 33, finalSpd: 33,
-  turnPow: 2, turnUnpow: 2, rFovH: 10, tFovH: 10, rMin: 0.3, rMax: 3, tMin: 0.3, tMax: 3, rMaxAlt: 0.01, tMaxAlt: 0.01, fuelTime: 3500, removal: 3500, cr1Dist: 0, cr1Alt: 0, cr2Dist: 0, cr2Alt: 0, ignition: 6,
+  objFlags: 0x37, hp: 25, year: 1935, weight: 2216, minSpd: 0, cornerSpd: 60, maxSpd: 60, finalSpd: 60,
+  turnPow: 2, turnUnpow: 2, rFovH: 10, tFovH: 10, rMin: 0.3, rMax: 3, tMin: 0.3, tMax: 3, rMaxAlt: 0.01, tMaxAlt: 0.01, fuelTime: 12000, removal: 12000, cr1Dist: 0, cr1Alt: 0, cr2Dist: 0, cr2Alt: 0, ignition: 6,
   dmgShip: 1300, dmgPlane: 0, dmgStruct: 600, dmgArmor: 600, dmgOther: 600, collRadius: 300, collPct: 80
 });
 

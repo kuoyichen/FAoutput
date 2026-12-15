@@ -12,6 +12,10 @@ from sh_subdivide import pe_sections
 def main():
     global PTOK
     PTOK = [0]
+    global COSMIN
+    COSMIN = [1.0]
+    global WORST
+    WORST = [None]
     import torp_build as TB, tempfile
     d, LL = TB.build(tempfile.mkdtemp(), 'test')
     H = float(sys.argv[1]) if len(sys.argv) > 1 else 1500
@@ -65,7 +69,7 @@ def main():
         V = [struct.unpack_from('<3h', cc, vb + 6 + 6 * k) for k in range(n)]
         # 每個面的平面點 = 第一個頂點 (x, 上, 前)
         npt = 0
-        for a, b in ((vb + 6 + 6 * n, J1), (WF, SF - 3), (SF, END)):
+        for a, b in ((vb + 6 + 6 * n, LL['J0']), (LL['AF'], J1), (WF, SF - 3), (SF, END)):
             p = a
             while p < b:
                 assert cc[p] == 0xFC, hex(p)
@@ -73,14 +77,28 @@ def main():
                 pt = struct.unpack_from('<3h', cc, p + 11); k = cc[p + 17]; i0 = cc[p + 18]
                 v = V[i0]
                 assert pt == (v[0], v[2], v[1]), (hex(p), pt, v)
+                # 法向量檢查：FA 存 -(Newell(x,前,上)) 的 (x, 上, 前)；要與目前頂點一致（夾角 < 15°）
+                ids = list(cc[p + 18:p + 18 + k]); Pp = [V[j] for j in ids]
+                nn = [0, 0, 0]
+                for j in range(k):
+                    a1, b1 = Pp[j], Pp[(j + 1) % k]
+                    nn[0] += a1[1]*b1[2]-a1[2]*b1[1]; nn[1] += a1[2]*b1[0]-a1[0]*b1[2]; nn[2] += a1[0]*b1[1]-a1[1]*b1[0]
+                want = (-nn[0], -nn[2], -nn[1]); got = struct.unpack_from('<3h', cc, p + 5)
+                lw = sum(x*x for x in want) ** .5; lg = sum(x*x for x in got) ** .5
+                if lw > 40:
+                    cs = sum(a1*b1 for a1, b1 in zip(want, got)) / lw / lg
+                    if cs < COSMIN[0]: COSMIN[0] = cs; WORST[0] = (hex(p), cc[p+3], ids, round(lw))
                 p += 18 + k + (4 * k if fl & 4 and not fl & 0x100 else (2 * k if fl & 4 else 0)); npt += 1
         PTOK[0] = npt
         # 雷身中心 = 前 nb 個頂點平均；世界上 = 前*sinP + 上*cosP
-        nb = len(TB.body()[0])
+        nb = n - 14 - 8
         bc = [sum(V[k][i] for k in range(nb)) / nb for i in range(3)]
         up = bc[1] * sp + bc[2] * cp
         fw = bc[1] * cp - bc[2] * sp
         jl = struct.unpack_from('<h', cc, J1 + 1)[0] + J1 + 3
+        j0 = struct.unpack_from('<h', cc, LL['J0'] + 1)[0]
+        bcol = struct.unpack_from('<H', cc, vb + 6 + 6 * n + 3)[0]
+        air = '翼槳' if j0 == 0 else '無翼槳'
         br = {END: '雷身', WF: '航跡', SF: '水花'}.get(jl, hex(jl))
         extra = ''
         if br == '航跡':
@@ -89,13 +107,13 @@ def main():
         if br == '水花':
             w = [V[k] for k in range(nb + 14, n)]
             extra = f' 水花頂 {Y + max(v[1]*sp + v[2]*cp for v in w):6.1f}'
-        res.append((t, Y, Y + up, fw, br + extra))
+        res.append((t, Y, Y + up, fw, br + extra + f' [{air} 色{bcol:#x}]'))
     # 讀分支：直接重算 J1 太繁，改看水花/航跡頂點有沒有被寫（頂點會變）
     for t, Y, vis, fw, br in res:
         if t in (0, 1, 2, 3, 4, 5, 6, 8, 9, 9.5, 10, 10.5, 11, 15, 20, 30, 39) or int(t * 4) % 20 == 0:
             exp = max(0.0, H - 16 * t * t)
             print(f't={t:5.2f}s 物件高 {Y:7.1f}  畫面雷身中心 {vis:7.1f}（前後偏 {fw:5.1f}）(自由落體 {exp:7.1f}) {br}')
-    print('平面點檢查 OK，面數', PTOK[0])
+    print('平面點檢查 OK，面數', PTOK[0], '法向量最小 cos', round(COSMIN[0], 3), WORST[0])
     return res
 
 if __name__ == '__main__':
