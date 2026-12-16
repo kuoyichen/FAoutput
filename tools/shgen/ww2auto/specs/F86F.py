@@ -49,7 +49,7 @@ GEAR = dict(main=[dict(pivot=(16.3, 3.0, -1.7), axle=(16.9, 4.15, -3.85), fold='
 GZ = -5.08
 PROPS = []
 # MiG-17 canopy (M17 units): windscreen base front fwd 32 up 6 -> s 4.6 z 2.6; rear fwd 13 -> s 14.2; top up 10 -> z 4.3
-CK = dict(donor='M17', kx=1.37, ky=1.54, kz=1.32, s0=4.6, z0=2.6, pilots=[0.0], snap=0.92, pz=0.0)
+CK = dict(donor='M17', kx=1.37, ky=1.54, kz=1.32, s0=4.6, z0=2.6, pilots=[0.0], snap=0.92, pz=0.0, floor_skin=True)
 STORES = [('R', 3, 2, ST_TANK, (24, -8, 0)), ('L', 3, 1, ST_TANK, (-24, -8, 0)),
           ('R2', 4, 2, ST_BOMB, (32, -7, -6)), ('L2', 4, 1, ST_BOMB, (-32, -7, -6))]
 
