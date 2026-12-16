@@ -198,20 +198,27 @@ def check_test_flow(sh):
     except Exception as e: rep('WARN', 'sh_flow', str(e))
 
 
-def check_static(orig, sh):
+def check_static(orig, sh, fold_orig=None):
     sp = os.path.join(HERE, '..', 'stable_part')
     with tempfile.TemporaryDirectory() as td:
         tj = os.path.join(td, 't.json')
+        mid = fold_orig or sh                  # folding wings: stable_part step checked up to the pre-fold SH
         subprocess.run(['node', os.path.join(sp, 'survey_json.cjs'), orig, tj], capture_output=True)
-        o = subprocess.run(['node', os.path.join(sp, 'verify.cjs'), orig, sh, tj], capture_output=True, text=True)
+        o = subprocess.run(['node', os.path.join(sp, 'verify.cjs'), orig, mid, tj], capture_output=True, text=True)
         line = next((l for l in o.stdout.splitlines() if 'faces compared' in l), o.stdout.strip()[-120:])
         rep('PASS' if o.returncode == 0 else 'FAIL', 'static', line.strip())
+        if fold_orig:                          # Kuoyi 2026-12-17 (F9F): fold_static spread + folded twins
+            o = subprocess.run(['node', os.path.join(sp, 'verify_fold.cjs'), fold_orig, sh], capture_output=True, text=True)
+            line = next((l for l in o.stdout.splitlines() if 'faces compared' in l), o.stdout.strip()[-120:])
+            ok = o.returncode == 0 and ' bad 0 ' in line + ' '
+            rep('PASS' if ok else 'FAIL', 'fold', line.strip())
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('files', nargs='+', help='X.SH [_X.PIC] [X.PT]')
     ap.add_argument('--orig', help='SH before stable_part / fold_static (static-at-rest verify)')
+    ap.add_argument('--fold-orig', help='SH after stable_part, before fold_static (folding wings)')
     ap.add_argument('--png', help='write the worst painter vs z-buffer views')
     ap.add_argument('--no-flow', action='store_true'); ap.add_argument('--no-test-flow', action='store_true')
     a = ap.parse_args()
@@ -224,7 +231,7 @@ def main():
     if pt: check_pt(pt, sh)
     if sh and not a.no_flow: check_flow(sh, a.png)
     if sh and not a.no_test_flow: check_test_flow(sh)
-    if sh and a.orig: check_static(a.orig, sh)
+    if sh and a.orig: check_static(a.orig, sh, a.fold_orig)
     nf = sum(1 for k, *_ in RES if k == 'FAIL'); nw = sum(1 for k, *_ in RES if k == 'WARN')
     print(f'---- {nf} FAIL, {nw} WARN')
     sys.exit(1 if nf else 0)

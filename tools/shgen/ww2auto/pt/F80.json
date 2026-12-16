@@ -1,0 +1,103 @@
+{
+ "_src": "Lockheed F-80C-10 Shooting Star (Allison J33-A-35, 4,600 lbf dry / 5,400 lbf water injection): length 34 ft 5 in (10.49 m), span 38 ft 9 in (11.81 m), height 11 ft 3 in (3.43 m), wing 237.6 ft2; empty 8,240 lb, gross 12,200 lb, max 16,856 lb; 425 US gal internal + 2 x 165 gal tip tanks (~4,900 lb JP); max 594 mph (516 kt) SL, cruise 439 mph; climb 6,870 ft/min; ceiling 46,800 ft; 6 x .50 M3 (300 rpg); 2 x 1,000 lb bombs and 8 x 5 in HVAR (aero-web.org F-80C specs, NMUSAF F-80C fact sheet, Wikipedia Lockheed P-80 Shooting Star)",
+ "names": [
+  "F-80C",
+  "F-80C Shooting Star"
+ ],
+ "file": "F80.PT",
+ "shape": "f80.SH",
+ "year": 1950,
+ "eye": [
+  11,
+  23
+ ],
+ "groundPitch": 0,
+ "emptyWt": 8840,
+ "fuel": 4900,
+ "maxWt": 16856,
+ "stdWt": 14100,
+ "engines": 1,
+ "stall": 180,
+ "level": [
+  [
+   0,
+   871
+  ],
+  [
+   10000,
+   858
+  ],
+  [
+   20000,
+   835
+  ],
+  [
+   30000,
+   800
+  ],
+  [
+   40000,
+   745
+  ],
+  [
+   46000,
+   690
+  ]
+ ],
+ "climb": 6870,
+ "ceiling": 46800,
+ "dive": 1000,
+ "rMax": 0.95,
+ "machCap": 0.9,
+ "gLim": 7,
+ "roll": 110,
+ "gDrag": 50,
+ "vne": [
+  580,
+  580
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 0,
+   "fwd": 50,
+   "type": "M2_50X6.JT",
+   "wt": 3,
+   "qty": 1800,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 27,
+   "up": -7,
+   "fwd": 2,
+   "type": "MK82.JT",
+   "wt": 22,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 40,
+   "up": -6,
+   "fwd": 0,
+   "type": "HVAR.JT",
+   "wt": 16,
+   "qty": 8,
+   "loc": 4
+  }
+ ],
+ "armament": "6 x .50 M3 (1,800 rds) | 2 x 1,000 lb bombs (Mk-82 stand-in) | 8 x HVAR",
+ "_wt": "emptyWt = empty 8,240 + pilot, oil, ammo; fuel includes the fixed tip tanks"
+}

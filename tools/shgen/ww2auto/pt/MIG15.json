@@ -1,0 +1,103 @@
+{
+ "_src": "MiG-15bis (Klimov VK-1, 26.5 kN / 5,950 lbf): length 10.11 m (33 ft 2 in), span 10.08 m (33 ft 1 in), height 3.7 m, wing 20.6 m2; empty 3,681 kg (8,115 lb), gross 4,960 kg (10,935 lb), max 6,105 kg (13,460 lb) with 2 x 400 l tanks; internal fuel 1,410 l (~2,490 lb); max 1,076 km/h (581 kt) at 3,000 m, 1,045 km/h at SL, Mach 0.92 limit; climb 50 m/s (9,840 ft/min); ceiling 15,500 m (50,850 ft); landing 170 km/h; 1 x N-37D 37 mm (40 rds) + 2 x NR-23 23 mm (80 rpg); 2 x 250/400 l tanks or 2 x FAB-100/250 bombs (Wikipedia MiG-15 'Specifications (MiG-15bis)', Gordon 'Mikoyan-Gurevich MiG-15' Aerofax)",
+ "names": [
+  "MiG-15bis",
+  "MiG-15bis Fagot-B"
+ ],
+ "file": "MIG15BIS.PT",
+ "shape": "mig15.SH",
+ "year": 1950,
+ "eye": [
+  11,
+  23
+ ],
+ "groundPitch": 0,
+ "emptyWt": 8400,
+ "fuel": 2490,
+ "maxWt": 13460,
+ "stdWt": 10935,
+ "engines": 1,
+ "stall": 175,
+ "level": [
+  [
+   0,
+   952
+  ],
+  [
+   10000,
+   981
+  ],
+  [
+   20000,
+   957
+  ],
+  [
+   30000,
+   920
+  ],
+  [
+   40000,
+   857
+  ],
+  [
+   48000,
+   760
+  ]
+ ],
+ "climb": 9840,
+ "ceiling": 50850,
+ "dive": 1080,
+ "rMax": 0.95,
+ "machCap": 1.0,
+ "gLim": 8,
+ "roll": 120,
+ "gDrag": 50,
+ "vne": [
+  590,
+  590
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS180.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 2,
+   "up": -5,
+   "fwd": 30,
+   "type": "NR23.JT",
+   "wt": 3,
+   "qty": 160,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": -2,
+   "up": -5,
+   "fwd": 31,
+   "type": "C_40.JT",
+   "wt": 3,
+   "qty": 40,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 27,
+   "up": -5,
+   "fwd": -2,
+   "type": "F150.GAS",
+   "wt": 22,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "1 x N-37D 37 mm (40 rds) + 2 x NR-23 23 mm (160 rds) | 2 x 400 l drop tanks or 2 x FAB-100/250",
+ "_wt": "emptyWt = empty 8,115 + pilot, oil, ammo"
+}

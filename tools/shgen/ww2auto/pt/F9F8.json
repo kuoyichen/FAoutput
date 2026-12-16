@@ -1,0 +1,94 @@
+{
+ "_src": "Grumman F9F-8 Cougar (Pratt & Whitney J48-P-8A, 7,250 lbf): length 42 ft 2 in (BuAer F9F-8 descriptive arrangement: 45 ft 8.4 in with probe), span 34 ft 6 in (10.52 m), folded 15 ft 8 in, height 12 ft 2.9 in, wing 337 ft2; empty ~11,900 lb, gross ~18,400 lb, max ~24,700 lb; ~1,063 US gal; max ~640 mph (556 kt) SL; climb ~5,750 ft/min; ceiling 42,000 ft; 4 x 20 mm M3 cannon (190 rpg); 2 x 1,000 lb + 2 x 500 lb bombs or 6 x HVAR / 4 x AIM-9B on F9F-8B (Wikipedia Grumman F-9 Cougar, F9F-6 NAVAIR SAC figures for the family; Navy F9F-8 SAC)",
+ "names": [
+  "F9F-8",
+  "F9F-8 Cougar"
+ ],
+ "file": "F9F8.PT",
+ "shape": "f9f8.SH",
+ "year": 1954,
+ "eye": [
+  11,
+  23
+ ],
+ "groundPitch": 0,
+ "emptyWt": 12500,
+ "fuel": 6900,
+ "maxWt": 24700,
+ "stdWt": 19600,
+ "engines": 1,
+ "stall": 195,
+ "level": [
+  [
+   0,
+   938
+  ],
+  [
+   10000,
+   915
+  ],
+  [
+   20000,
+   885
+  ],
+  [
+   30000,
+   845
+  ],
+  [
+   40000,
+   780
+  ],
+  [
+   42000,
+   760
+  ]
+ ],
+ "climb": 5750,
+ "ceiling": 42000,
+ "dive": 1050,
+ "rMax": 0.95,
+ "machCap": 1.0,
+ "gLim": 7,
+ "roll": 110,
+ "gDrag": 50,
+ "vne": [
+  600,
+  600
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -2,
+   "fwd": 58,
+   "type": "HISPX4.JT",
+   "wt": 2,
+   "qty": 760,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 15,
+   "up": -6,
+   "fwd": 2,
+   "type": "MK82.JT",
+   "wt": 22,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "4 x 20 mm M3 (760 rds) | 2 x 1,000 lb bombs (Mk-82 stand-in)",
+ "_wt": "emptyWt = empty ~11,900 + pilot, oil, ammo thrK 1.25: lift <=30 s at full default load (early jets were slow to unstick).",
+ "thrK": 1.25
+}
