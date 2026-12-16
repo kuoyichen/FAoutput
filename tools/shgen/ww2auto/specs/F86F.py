@@ -62,6 +62,7 @@ OVL = dict(img='/mnt/project-files/korea/F86F/ref/F86F_line.jpg',
 SILVER, SILV2, BLK, YEL, DARK, RED, OD = 146, 147, 159, 187, 157, 177, 157
 FRAMES = (4.6, 14.8, 20.8, 24.0, 29.2, 33.6)
 BAND_F = (14.9, 17.1)                     # fuselage ID band (s) incl. black edges
+INTAKE = 0.5                              # black intake from the nose ring back to here (ft)
 TIP_W = 15.6                              # yellow wing tip from |x| (black inner edge)
 
 
@@ -81,9 +82,9 @@ def _fin(s, z):
 
 
 def _side(s, z, left):
-    if s < 0.12: return BLK                                          # intake
+    if s < INTAKE: return BLK                                        # intake (Kuoyi 2026-12-16: bigger black opening)
     if s > 35.8 and z < 2.15: return DARK                            # tail pipe
-    if s < 0.7: return SILV2                                         # intake lip ring
+    if s < 0.75: return SILV2                                        # thin intake lip ring
     if 1.5 < s < 1.8: return RED                                     # thin red nose ring
     if s > 26.0 and z > 2.5:
         c = _fin(s, z)
@@ -101,7 +102,7 @@ def _side(s, z, left):
 
 def _top(s, x, bottom):
     ax = abs(x)
-    if s < 0.12: return BLK
+    if s < INTAKE: return BLK
     if s > 35.8 and ax < 1.0: return DARK
     on_fus = ax < fus_w(s) + 0.15
     if on_fus:
