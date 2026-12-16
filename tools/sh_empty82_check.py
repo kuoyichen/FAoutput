@@ -90,7 +90,7 @@ def empty82(d):
             if op == 0xC4: stack.append(p + 16 + h(p + 14)); p += 16; continue
             if op == 0xC8: stack.append(p + 8 + h(p + 6)); p += 8; continue
             if op == 0xA6: stack.append(p + 6 + h(p + 2)); p += 6; continue
-            skip = {0x96: 6, 0x72: 4, 0xAC: 4, 0xB8: 4, 0xCA: 4, 0xDA: 4, 0xB2: 2, 0x66: 10, 0xD0: 4, 0xE0: 4,
+            skip = {0x96: 6, 0x72: 4, 0xAC: 4, 0xB8: 4, 0xCA: 4, 0xDA: 4, 0xB2: 2, 0x70: 2, 0x66: 10, 0xD0: 4, 0xE0: 4,
                     0x7A: 10, 0x78: 12, 0xE2: 16, 0xCE: 0x28, 0xF2: 4}.get(op)
             if skip: p += skip; continue
             if op == 0x42:
