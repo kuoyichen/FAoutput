@@ -811,6 +811,7 @@ def _load(a):
                 errors.append(str(ex))
     errors += game_limit_problems(plan)
     errors += nt_primary_problems(datas)
+    errors += sh_empty82_problems(datas)
     return s, plan, datas, labels, errors
 
 
@@ -830,6 +831,22 @@ def nt_primary_problems(datas):
                 out.append(pr)
     return out
 
+
+
+def sh_empty82_problems(datas):
+    """Kuoyi rule 2026-12-16 (FLETCH/TAKAO crash): no .SH may hold an 82 vertex block with count 0
+    (FA loops 65,536 times and runs off the shape). Same check as tools/sh_empty82_check.py."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import sh_empty82_check
+    except ImportError:
+        return []
+    out = []
+    for n, d in datas.items():
+        if n.upper().endswith('.SH'):
+            r = sh_empty82_check.empty82(d)
+            if r: out.append(f'{n}: empty 82 vertex block at ' + ', '.join(hex(x) for x in r) + ' (crashes FA)')
+    return out
 
 # Limits of FA.EXE that a LIB set must respect (measured on Kuoyi's PC, 2026-11-26)
 MAX_LIBS_STOCK = 20       # LIB files the original FA.EXE opens (FA_BIG: 256); 4 are factory
