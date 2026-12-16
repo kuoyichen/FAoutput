@@ -26,7 +26,7 @@ m = G.m
 PICNAME = '_IOWA.PIC'
 WAKE_NSLOT = 8                                   # 尾跡 / 砲塔各自最多同時追蹤 8 艘 IOWA（64 KB 限制）
 DECK_X = 17.5                                   # 甲板貼圖 v 方向：x -DECK_X..DECK_X
-E.TILES = {'DECK': (0, 63, 0, 127), 'DECKW': (64, 127, 0, 127)}
+DECK_NS = 3                                     # 甲板貼圖條數（iowa_pic.py 同）
 MAXV = 900
 WRECK = False
 STATIC_ONLY = False
@@ -42,6 +42,17 @@ def cut():
     CSTART[0] = len(E.FACES)
 def comp_reset():
     COMPS.clear(); CSTART[0] = len(E.FACES)
+
+# v2：上層結構側牆貼圖（舷窗、門、各層甲板邊線）：PIC v 192-255，u = 沿船長 (f+58 m)，v = 高度
+WALLTEX = [False]
+WALL_F0, WALL_K = -58.0, 2.9
+_poly0 = E.poly
+def _poly_w(pts, out, ramp=G.HAZE, col=None, uv=None, tcol=None, split_ok=True):
+    o = np.asarray(out, float)
+    if WALLTEX[0] and uv is None and col is None and abs(o[0]) > 0.7 * np.linalg.norm(o):
+        uv = lambda p: (min(255, max(0, (p[1] / G.VU - WALL_F0) * WALL_K)), min(255, max(192, 192 + (p[2] / G.VU - 5.1) * WALL_K)))
+    return _poly0(pts, out, ramp, col, uv, tcol, split_ok)
+E.poly = _poly_w
 
 def pg(pts, out, ramp=G.HAZE, col=None, uv=None, tcol=None):
     return E.poly([P(*p) for p in pts], out, ramp, col, uv, tcol)
@@ -92,31 +103,48 @@ def hull(detail):
         if f == 'A': return (0, G.F_STERN_DK, G.ZD[0][1])
         if f == 'S': return (0, G.F_STEM_DK, G.ZD[-1][1])
         return (s * G.hd(f), f, G.zd(f))
-    tile = 'DECKW' if G.TEAK else 'DECK'
+    if detail >= 2:                                                   # v2：整艘俯視貼圖，甲板分 3 條（每條 256x64）
+        fs = sorted(set(fs[1:-1] + [f for f in deck_strip_breaks() if G.F_STERN_DK < f < G.F_STEM_DK]))
+        fs = ['A'] + fs + ['S']
     for fa, fb in zip(fs[:-1], fs[1:]):
         q = [D(fa, -1), D(fa, 1), D(fb, 1), D(fb, -1)]
         if detail >= 2:
-            f0, f1 = q[0][1], q[2][1]
-            u0, u1, v0, v1 = E.TILES[tile]
-            uv = (lambda f0, f1: lambda p: (u0 + (p[1] / G.VU - f0) / (f1 - f0) * (u1 - u0),
-                                            v0 + (p[0] / G.VU + DECK_X) / (2 * DECK_X) * (v1 - v0)))(f0, f1)
-            pg(q, (0, 0, 1), uv=uv, tcol=0x58 if G.TEAK else G.C_DECKB)
+            fm = (q[0][1] + q[2][1]) / 2
+            pg(q, (0, 0, 1), uv=(lambda k: lambda p: deck_uv(p[1] / G.VU, p[0] / G.VU, k))(deck_strip(fm)),
+               tcol=0x58 if G.TEAK else G.C_DECKB)
         else:
             pg(q, (0, 0, 1), col=0x58 if G.TEAK else G.C_DECKB)
 
 
+def deck_strip_breaks():
+    L = (G.F_STEM_DK - G.F_STERN_DK) / DECK_NS
+    return [G.F_STERN_DK + k * L for k in range(1, DECK_NS)]
+
+def deck_strip(f):
+    L = (G.F_STEM_DK - G.F_STERN_DK) / DECK_NS
+    return min(DECK_NS - 1, max(0, int((f - G.F_STERN_DK) // L)))
+
+def deck_uv(f, x, k):
+    """甲板 (f, x) 公尺 → PIC (u, v)；第 k 條：u = 沿船長 0..255，v = 64k + 橫向 0..63"""
+    L = (G.F_STEM_DK - G.F_STERN_DK) / DECK_NS
+    u = (f - G.F_STERN_DK - k * L) / L * 255
+    v = 64 * k + (x + DECK_X) / (2 * DECK_X) * 63
+    return (min(255, max(0, u)), min(255, max(0, v)))
+
+
 # ---------------------------------------------------------------- 上層結構
 def level(plan, z0, z1, ramp=G.HAZE, top=G.C_DECKB, inset=0.0, ends=True):
-    """plan = [(f, 半寬)] 由後往前；每段一個梯形（頂面拆段才會是凸多邊形）"""
-    for (fa, wa), (fb, wb) in zip(plan[:-1], plan[1:]):
+    """plan = [(f, 半寬)] 由後往前；每段一個梯形板 = 一個凸零件（整層一起是凹的，v1 排序穿透）"""
+    segs = list(zip(plan[:-1], plan[1:]))
+    for i, ((fa, wa), (fb, wb)) in enumerate(segs):
         pg([(-wa + inset, fa, z1), (wa - inset, fa, z1), (wb - inset, fb, z1), (-wb + inset, fb, z1)], (0, 0, 1), col=top)
         for s in (-1, 1):
             pg([(s * wa, fa, z0), (s * wb, fb, z0), (s * (wb - inset), fb, z1), (s * (wa - inset), fa, z1)], (s, 0, 0), ramp)
-    if ends:
-        (fa, wa), (fb, wb) = plan[0], plan[-1]
-        pg([(-wa, fa, z0), (wa, fa, z0), (wa - inset, fa, z1), (-wa + inset, fa, z1)], (0, -1, 0), ramp)
-        pg([(-wb, fb, z0), (wb, fb, z0), (wb - inset, fb, z1), (-wb + inset, fb, z1)], (0, 1, 0), ramp)
-    cut()
+        if ends and i == 0:
+            pg([(-wa, fa, z0), (wa, fa, z0), (wa - inset, fa, z1), (-wa + inset, fa, z1)], (0, -1, 0), ramp)
+        if ends and i == len(segs) - 1:
+            pg([(-wb, fb, z0), (wb, fb, z0), (wb - inset, fb, z1), (-wb + inset, fb, z1)], (0, 1, 0), ramp)
+        cut()
 
 def blk(x0, x1, f0, f1, z0, z1, c=0.0, ramp=G.HAZE, top=None, inset=0.0):
     B = rect(x0, x1, f0, f1, c)
@@ -130,18 +158,18 @@ def oval(fc, rf, rx, z0, z1, ramp=G.HAZE, top=None, shrink=0.0, n=8, xc=0.0):
 def director38(fc, z0, detail):
     blk(-2.4, 2.4, fc - 2.2, fc + 2.0, z0, z0 + 2.4, 0, G.HAZE, top=0x99, inset=0.3)
     if detail >= 2:
-        blk(-7.8, 7.8, fc - 0.7, fc + 0.5, z0 + 1.2, z0 + 1.9)                  # 測距儀
+        for s_ in (-1, 1): blk(min(s_ * 2.4, s_ * 7.8), max(s_ * 2.4, s_ * 7.8), fc - 0.7, fc + 0.5, z0 + 1.2, z0 + 1.9)   # 測距儀兩臂（不穿房）
         blk(-1.2, 1.2, fc - 0.2, fc + 0.2, z0 + 2.4, z0 + 4.0, 0, G.DARK)       # Mk 8 雷達天線
 
 def director37(fc, xc, z0, detail):
     blk(xc - 1.9, xc + 1.9, fc - 2.0, fc + 1.8, z0, z0 + 2.4, 0, G.HAZE, top=0x99, inset=0.25)
     if detail >= 2:
-        blk(xc - 3.9, xc + 3.9, fc - 0.4, fc + 0.4, z0 + 1.4, z0 + 2.0)
+        for s_ in (-1, 1): blk(xc + min(s_ * 1.9, s_ * 3.9), xc + max(s_ * 1.9, s_ * 3.9), fc - 0.4, fc + 0.4, z0 + 1.4, z0 + 2.0)
 
 def quad40(f, x, z, detail):
     if detail < 2: return
     s = 1 if x > 0 else -1
-    oval(f, 1.9, 1.9, z, z + 1.0, G.HAZE, top=0x9b, n=6, xc=x)
+    oval(f, 1.9, 1.9, z, z + 1.0, G.HAZE, top=0x9b, n=4, xc=x)
     xb = x + s * 0.4
     q = [(xb, f - 0.9, z + 1.25), (xb + s * 2.6, f - 0.9, z + 1.55), (xb + s * 2.6, f + 0.9, z + 1.55), (xb, f + 0.9, z + 1.25)]
     pg(q, (0, 0, 1), G.STEEL); pg(q, (0, 0, -1), G.DARK); cut()                # 四支砲管併成一片（雙面）
@@ -181,28 +209,30 @@ def superstructure_lo(detail):
 
 def superstructure(detail):
     if detail < 2: return superstructure_lo(detail)
+    WALLTEX[0] = True
     level(G.L01, 5.1, G.Z01, inset=0.0 if detail < 2 else 0.1)
     level(G.L02, G.Z01, G.Z02, inset=0.0 if detail < 2 else 0.15)
     level(G.L03, G.Z02, G.Z03, inset=0.0 if detail < 2 else 0.15)
     # 前塔
     for i, (f0, f1, w, z0, z1) in enumerate(G.TOWER):
         if detail >= 2 and i == 1:                                     # 航海艦橋：窗帶
-            blk(-w, w, f0, f1, z0, z1 - 1.0, 0.8, inset=0.0)
-            blk(-w, w, f0, f1, z1 - 1.0, z1 - 0.4, 0.8, G.DARK)
-            blk(-w, w, f0, f1, z1 - 0.4, z1, 0.8, top=G.C_DECKB, inset=0.1)
+            blk(-w, w, f0, f1, z0, z1 - 1.0, 0.0, inset=0.0)                # 頂點預算：不倒角
+            blk(-w, w, f0, f1, z1 - 1.0, z1 - 0.4, 0.0, G.DARK)
+            blk(-w, w, f0, f1, z1 - 0.4, z1, 0.0, top=G.C_DECKB, inset=0.1)
         else:
-            blk(-w, w, f0, f1, z0, z1, 0.8 if detail >= 1 else 0, top=G.C_DECKB, inset=0.15 if detail >= 2 else 0)
+            blk(-w, w, f0, f1, z0, z1, 0.8 if detail == 1 else 0, top=G.C_DECKB, inset=0.15 if detail >= 2 else 0)
     if detail >= 2:
         f0, f1, w, z0, z1 = G.WINGS
         for s in (-1, 1):
-            blk(min(s * 7.0, s * w), max(s * 7.0, s * w), f0, f1, z0, z1, 0, top=G.C_DECKB)
+            blk(min(s * 5.6, s * w), max(s * 5.6, s * w), f0, f1, z0, z1, 0, top=G.C_DECKB)
+    WALLTEX[0] = False
     fc, rf, rx, z0, z1 = G.CONN                                       # 司令塔（觀測縫）
     if detail >= 2:
-        oval(fc, rf, rx, z0, z1 - 1.1); oval(fc, rf, rx, z1 - 1.1, z1 - 0.6, G.DARK); oval(fc, rf, rx, z1 - 0.6, z1, top=0x99, shrink=0.2)
+        oval(fc, rf, rx, z0, z1 - 1.1, n=6); oval(fc, rf, rx, z1 - 1.1, z1 - 0.6, G.DARK, n=6); oval(fc, rf, rx, z1 - 0.6, z1, top=0x99, shrink=0.2, n=6)
     else:
         oval(fc, rf, rx, z0, z1, top=0x99, n=6 if detail else 4)
     fc, rf, rx, z0, z1 = G.FC_TOWER
-    oval(fc, rf, rx, z0, z1, top=G.C_DECKB, shrink=0.25, n=8 if detail >= 2 else 4)
+    oval(fc, rf, rx, z0, z1, top=G.C_DECKB, shrink=0.25, n=6 if detail >= 2 else 4)
     # 煙囪
     for fc, rf, rx, z0, z1 in (G.FUN1, G.FUN2):
         n = 8 if detail >= 2 else 6 if detail else 4
@@ -212,7 +242,7 @@ def superstructure(detail):
         else:
             oval(fc, rf, rx, z0, z1, top=G.C_TOP, shrink=0.2, n=n)
     fc, rf, rx, z0, z1 = G.AFT_TWR
-    oval(fc, rf, rx, z0, z1, top=G.C_DECKB, n=8 if detail >= 2 else 4)
+    oval(fc, rf, rx, z0, z1, top=G.C_DECKB, n=6 if detail >= 2 else 4)
     if detail >= 1:
         for fc, z0 in G.MK38: director38(fc, z0, detail)
     if detail >= 2:
@@ -293,15 +323,30 @@ def house_faces(D, X=None, aa=False):
         q = [T((-0.9, -3.4, h + 1.1)), T((0.9, -3.4, h + 1.1)), T((0.9, -1.0, h + 1.35)), T((-0.9, -1.0, h + 1.35))]
         pg(q, O((0, 0, 1)), G.STEEL); pg(q, O((0, 0, -1)), G.DARK)
 
+def barrel_root(D):
+    """砲管從砲塔房表面開始（v2 穿透）：各俯角下砲管軸離開房體的最短距離"""
+    f0, f1, h = D['house'][3][0], D['roof'][3][0], D['h']
+    tf, tz = D['trun']; best = 99.0
+    for e in range(0, D['elmax'] + 1, 5):
+        c, sn = math.cos(math.radians(e)), math.sin(math.radians(e))
+        s = 0.0
+        while s < 20:
+            f, z = tf + s * c, tz + s * sn
+            if z >= h or z >= h * (f0 - f) / (f0 - f1): break
+            s += 0.02
+        best = min(best, s)
+    return max(0.0, best - 0.05)
+
 def barrel_faces(D, X=None, base=(0, 0, 0)):
     """砲管：三角柱（根 → 砲口漸細），零件座標原點 = 耳軸；X 給靜止版（再加 base 平移）"""
     T = (lambda p: X.pt((p[0] + base[0], p[1] + base[1], p[2] + base[2]))) if X else (lambda p: p)
     O = (lambda o: X.out(o)) if X else (lambda o: o)
     L = (D['house'][3][0] - D['trun'][0]) + D['gl']
+    s0 = barrel_root(D)
     for gx in D['gx']:
         r0, r1 = D['gr0'], D['gr1']
         sec = lambda f, r: [(gx - r, f, -0.55 * r), (gx + r, f, -0.55 * r), (gx, f, 1.0 * r)]
-        A, B = sec(0.0, r0), sec(L, r1)
+        A, B = sec(s0, r0 + (r1 - r0) * s0 / L), sec(L, r1)
         for k in range(3):
             q = [A[k], A[(k + 1) % 3], B[(k + 1) % 3], B[k]]
             mid = ((A[k][0] + A[(k + 1) % 3][0]) / 2 - gx, 0, (A[k][2] + A[(k + 1) % 3][2]) / 2)
@@ -384,6 +429,87 @@ def block(a, base, objs=(), tag=''):
 
 # ---------------------------------------------------------------- LOD
 ALLV = []
+class CObj(Obj):
+    """上層結構零件：用真正的頂點判斷在平面哪一側（軸向盒子互相包住時排序會錯：v1 01 甲板蓋過上面的東西）"""
+    def __init__(s, name, P, planes, emit):
+        P = np.array(P, float)
+        super().__init__(name, P.min(0), P.max(0), emit)
+        s.P = np.unique(P, axis=0); s.planes = planes
+
+
+def comp_obj(fs):
+    Pv = np.array([E.V[i] for f in fs for i in f.ids], float)
+    o = CObj('c', Pv, [(f.n, f.d) for f in fs], lambda a: [a.emit(face_bytes(g, 0)) for f in fs for g in E.expand(f)])
+    o.fs = fs
+    return o
+
+
+SPLITTER = [None]
+SPLIT_MIN = 2.0                                  # 只跨過平面一點點（< 0.8 m）的零件不切，放在多的那邊
+
+def split_obj(o, n, d):
+    """跨平面的凸零件沿平面切成兩半（新頂點進 E.V）"""
+    B_ = SPLITTER[0]
+    F, Bk = [], []
+    for f in o.fs:
+        k = f.side(n, d)
+        if k == 'F': F.append(f)
+        elif k == 'B': Bk.append(f)
+        elif k == 'C': (F if np.dot(f.n, n) > 0 else Bk).append(f)
+        else:
+            a_, b_ = B_.split(f, n, d)
+            if a_: F.append(a_)
+            if b_: Bk.append(b_)
+    return [comp_obj(x) for x in (F, Bk) if x]
+
+
+def side2(o, n, d):
+    """跟 Obj.side 一樣，但只跨過平面一點點（< SPLIT_MIN）的算在多的那邊"""
+    k = o.side(n, d)
+    if k == 'S':
+        v = o.P @ n - d
+        if v.max() <= SPLIT_MIN: return 'B'
+        if -v.min() <= SPLIT_MIN: return 'F'
+    return k
+
+
+def obj_order(objs, depth=0):
+    """凸零件的繪製順序：挑一個平面把零件分兩邊（候選 = 零件自己的面 + 盒子的軸向面），兩邊各自遞迴。
+    跨平面的零件（盡量避免）照中心放一邊。回傳 emit_tree 的樹。"""
+    if len(objs) <= 1: return ('list', list(objs))
+    cand = []
+    for o in objs:
+        for n, d in getattr(o, 'planes', []): cand.append((np.array(n, float), float(d)))
+        for ax in range(3):
+            for val in (o.lo[ax], o.hi[ax]):
+                n = np.zeros(3); n[ax] = 1; cand.append((n, float(val)))
+    best = None
+    seen = set()
+    for n, d in cand:
+        key = (tuple(np.round(n, 3)), round(d, 1))
+        if key in seen: continue
+        seen.add(key)
+        sides = [side2(o, n, d) for o in objs]
+        f = sum(k == 'F' for k in sides); b = sum(k == 'B' for k in sides); sp = sum(k in 'SC' for k in sides)
+        if f + (sp if sp else 0) == 0 or b == 0 and f == 0: continue
+        if f == 0 or b == 0: continue
+        score = sp * 100 + abs(f - b)
+        if best is None or score < best[0]: best = (score, n, d)
+    if best is None:
+        return ('list', list(objs))
+    _, n, d = best
+    F, B = [], []
+    for o in objs:
+        k = side2(o, n, d)
+        if k == 'F': F.append(o)
+        elif k == 'B': B.append(o)
+        elif hasattr(o, 'fs') and SPLITTER[0] is not None and k == 'S' and min((o.P @ n - d).max(), -(o.P @ n - d).min()) > SPLIT_MIN:
+            for h in split_obj(o, n, d): (F if h.side(n, d) in 'FC' else B).append(h)
+        else: (F if (o.P @ n - d).mean() >= 0 else B).append(o)
+    if not F or not B: return ('list', list(objs))
+    return ('node', n, d, obj_order(B, depth + 1), obj_order(F, depth + 1), [], [])
+
+
 def lod_blob(detail, base_off, stub_at):
     E.reset()
     hull(detail)
@@ -396,11 +522,12 @@ def lod_blob(detail, base_off, stub_at):
     if detail >= 1 and not STATIC_ONLY:
         for k, T in enumerate(MS):
             if detail == 1 and T['kind']: continue                     # 中 LOD：只有主砲塔（同一套會轉的區塊）
-            D = T['D']; r = 7.0 if T['kind'] == 0 else 2.4
+            D = T['D']
+            r = max(math.hypot(f_, x_) for f_, x_ in D['house'])            # 砲塔房轉一圈掃過的圓
             zt = T['zr'] + D['h'] + (1.5 if T.get('aa') else 0)
-            lo = (m(T['x'] - r), m(T['f'] - r), m(T['zr']))
-            hi = (m(T['x'] + r), m(T['f'] + r), m(zt))
-            objs.append(Obj(T['name'], lo, hi, (lambda k: lambda a: a.call(stub_at(k)))(k)))
+            P8 = [(m(T['x'] + r * math.cos(t)), m(T['f'] + r * math.sin(t)), z)          # 底 = 座圈頂（取整後，跟座圈一樣）
+                  for t in np.linspace(0, 2 * math.pi, 12, endpoint=False) for z in (round(m(T['zr'])), m(zt))]
+            objs.append(CObj(T['name'], P8, [], (lambda k: lambda a: a.call(stub_at(k)))(k)))
     if detail >= 1 and STATIC_ONLY:
         for k, T in enumerate(MS):                                     # 固定砲塔（殘骸：5 吋砲座炸掉、砲塔頂 40 mm 也沒了）
             if T['kind']: continue
@@ -412,15 +539,17 @@ def lod_blob(detail, base_off, stub_at):
     if detail == 2: ALLV.extend(E.V)
     for fs in COMPS:
         Pv = np.array([E.V[i] for f in fs for i in f.ids], float)
-        objs.append(Obj('c', Pv.min(0), Pv.max(0), (lambda fs: lambda a: [a.emit(face_bytes(g, 0)) for f in fs for g in E.expand(f)])(fs)))
+        objs.append(comp_obj(fs))
+    B = E.Ord(E.V, add_vertex)
+    SPLITTER[0] = B
+    tree = obj_order(objs)
+    SPLITTER[0] = None
     a = Asm(base_off)
     n = len(E.V)
     a.emit(struct.pack('<BBHH', 0x82, 0, n, 0))
     for v in E.V: a.emit(struct.pack('<hhh', *v))
     for f in HULLF:
         for g in E.expand(f): a.emit(face_bytes(g, 0))
-    B = E.Ord(E.V, add_vertex)
-    tree = B.build([], objs)
     emit_tree(a, tree, 0)
     nv, nf, sp = n, len(E.FACES), B.splits
     assert len(E.V) == n
