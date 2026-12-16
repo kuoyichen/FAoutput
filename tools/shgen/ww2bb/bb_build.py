@@ -27,7 +27,10 @@ m = G.m
 PICNAME = getattr(G, 'PICNAME', '_IOWA.PIC')
 WAKE_NSLOT = 8                                   # 尾跡 / 砲塔各自最多同時追蹤 8 艘 IOWA（64 KB 限制）
 DECK_X = getattr(G, 'DECK_X', 17.5)                                  # 甲板貼圖 v 方向：x -DECK_X..DECK_X
-DECK_NS = 3                                     # 甲板貼圖條數（iowa_pic.py 同）
+DECK_NS = getattr(G, 'DECK_NS', 3)              # 甲板貼圖條數（*_pic.py 同）
+DECK_ROWS = getattr(G, 'DECK_ROWS', 64)          # 每條的列數（橫向解析度）
+WALL_V0 = getattr(G, 'WALL_V0', 192)             # 側牆貼圖起始列（> 255 → u16 UV、高 PIC）
+VMAX = getattr(G, 'PIC_H', 256) - 1              # u16 UV 的 v 上限（v = H 讀到圖外 → 破洞，SHIN_2 教訓）
 MAXV = 900
 WRECK = False
 STATIC_ONLY = False
@@ -51,7 +54,7 @@ _poly0 = E.poly
 def _poly_w(pts, out, ramp=G.HAZE, col=None, uv=None, tcol=None, split_ok=True):
     o = np.asarray(out, float)
     if WALLTEX[0] and uv is None and col is None and abs(o[0]) > 0.7 * np.linalg.norm(o):
-        uv = lambda p: (min(255, max(0, (p[1] / G.VU - WALL_F0) * WALL_K)), min(255, max(192, 192 + (p[2] / G.VU - WALL_Z0) * WALL_K)))
+        uv = lambda p: (min(255, max(0, (p[1] / G.VU - WALL_F0) * WALL_K)), min(WALL_V0 + 63, max(WALL_V0, WALL_V0 + (p[2] / G.VU - WALL_Z0) * WALL_K)))
     return _poly0(pts, out, ramp, col, uv, tcol, split_ok)
 E.poly = _poly_w
 
@@ -129,8 +132,8 @@ def deck_uv(f, x, k):
     """甲板 (f, x) 公尺 → PIC (u, v)；第 k 條：u = 沿船長 0..255，v = 64k + 橫向 0..63"""
     L = (G.F_STEM_DK - G.F_STERN_DK) / DECK_NS
     u = (f - G.F_STERN_DK - k * L) / L * 255
-    v = 64 * k + (x + DECK_X) / (2 * DECK_X) * 63
-    return (min(255, max(0, u)), min(255, max(0, v)))
+    v = DECK_ROWS * k + (x + DECK_X) / (2 * DECK_X) * (DECK_ROWS - 1)
+    return (min(255, max(0, u)), min(VMAX, max(0, v)))
 
 
 # ---------------------------------------------------------------- 上層結構
@@ -378,7 +381,8 @@ def face_bytes(f, base):
     tex = f.uvfn is not None
     fl = 0x41 | (0x0C if tex else 0)
     uvs = [f.uvfn(E.V[i]) for i in f.ids] if tex else []
-    if tex: fl |= 0x100
+    big = tex and any(v > 255.5 for u, v in uvs)                  # 高 PIC → u16 UV（大和 v2）
+    if tex and not big: fl |= 0x100
     if any(i > 255 for i in ids): fl |= 0x400
     n = f.n; nrm = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
     cen = P_.mean(0); pt = [int(round(cen[0])), int(round(cen[2])), int(round(cen[1]))]
@@ -387,7 +391,10 @@ def face_bytes(f, base):
     b += struct.pack('<bbb', *pt) if fl & 0x200 else struct.pack('<hhh', *pt)
     b.append(len(ids))
     b += b''.join(struct.pack('<H', i) for i in ids) if fl & 0x400 else bytes(ids)
-    for u, v in uvs: b += bytes([max(0, min(255, int(round(u)))), max(0, min(255, int(round(v))))])
+    if big:
+        for u, v in uvs: b += struct.pack('<HH', max(0, min(255, int(round(u)))), max(0, min(VMAX, int(round(v)))))
+    else:
+        for u, v in uvs: b += bytes([max(0, min(255, int(round(u)))), max(0, min(255, int(round(v))))])
     return bytes(b)
 
 def emit_tree(a, t, base):
