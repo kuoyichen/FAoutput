@@ -49,3 +49,17 @@ python3 yamato_pic.py OUT/_YAMATOW.PIC --wreck            # 8.3: _YAMATO_A is to
 python3 bb_build.py ../../../SH/WASP.SH W/YAMATO_A.SH --wreck
 python3 ../ship_sink/sink_build.py W/YAMATO_A.SH OUT 1    # versioned copy YAMATOA1.SH
 ```
+
+## Batch 2: spec-driven ships (wships/)
+Kuoyi 2026-12-16 21:15: "依據此前打造二戰艦艇的經驗，製作以下船艦（都不是航艦），做完直接給我 flat zip，若 JKP 中已有同名船，就用相同名稱蓋掉".
+Each ship is one spec file `wships/<ship>.py` (hull stations ST/ZD, TYPES via `tur()`, MOUNTS, superstructure list SS,
+REF_SIDE/REF_TOP colour-reference sampling with `blank` boxes, NT dict) read by the generic modules
+wgeom.py (geometry for bb_build), wpic.py (PIC), wnt.py (NT from NT/<base>.NT, first dual JT = the one primary) and wprev.py (preview).
+```
+bash wmake.sh fletch /tmp/b2/FLETCH          # PIC, SH, wreck PIC, sinking _A.SH (+A1), NT, nt_check, bb_test, preview
+python3 bb_zcheck.py /tmp/b2/FLETCH/FLETCH.SH /tmp/b2/FLETCH/_FLETCH.PIC zc.png
+```
+Ships: fletch (FLETCH.NT replaces stock), sumn (SUMN.SH, NT = ALLENMS.NT replaces stock), yuki, takao, prinz, norl, stlou, nagara, nagato, bism, hood.
+Penetration lessons: side mounts must clear deckhouse walls even when rotated; no funnel/AA starting inside a lvl;
+a deckhouse wall whose base is below a raised deck right behind it always bleeds (Nagara well, ~8K px, accepted).
+Submarines I-58 / U-boat VIIC: tools/shgen/submarine (`SUB_GEOM=subs/i58.py python3 sub_build.py ...`, sub_nt.py).

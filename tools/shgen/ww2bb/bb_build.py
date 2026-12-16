@@ -85,18 +85,26 @@ def hull(detail):
         if f == 'A': return G.ZD[0][1]
         if f == 'S': return G.ZD[-1][1]
         return G.zd(f)
+    HT = detail >= 2 and getattr(G, 'HULL_NS', 0)                     # 通用船：船身側面貼圖（取樣自彩色側視圖）
     def band(za, zb, ramp=None, col=None):
         top = zb is None
         lo, hi_ = G.stern(za) + 0.8, G.stem(za) - 0.8
-        fs = ['A'] + [f for f in ST if lo < f < hi_] + ['S']
+        ST2 = sorted(set(ST) | set(hull_strip_breaks())) if HT else ST
+        fs = ['A'] + [f for f in ST2 if lo < f < hi_] + ['S']
         for s in (-1, 1):
             for fa, fb in zip(fs[:-1], fs[1:]):
                 zt_a = ztop(fa) if top else zb
                 zt_b = ztop(fb) if top else zb
                 q = [Pt(fa, za, s), Pt(fb, za, s), Pt(fb, zt_b, s), Pt(fa, zt_a, s)]
                 o = (s, -0.3 if fa == 'A' else 0.3 if fb == 'S' else 0, 0)
-                pg(q, o, ramp or G.HAZE, col)
-    if detail >= 1:
+                if HT:
+                    fm = (q[0][1] + q[1][1]) / 2
+                    pg(q, o, uv=(lambda k: lambda p: hull_uv(p[1] / G.VU, p[2] / G.VU, k))(hull_strip(fm)), tcol=(ramp or G.HAZE)[1])
+                else:
+                    pg(q, o, ramp or G.HAZE, col)
+    if HT:
+        band(G.ZB, None, G.HAZE)
+    elif detail >= 1:
         band(G.ZB, G.ZN, G.NAVY)
         band(G.ZN, None, G.HAZE)
     else:
@@ -118,6 +126,23 @@ def hull(detail):
                tcol=0x58 if G.TEAK else G.C_DECKB)
         else:
             pg(q, (0, 0, 1), col=0x58 if G.TEAK else G.C_DECKB)
+
+
+def hull_strip_breaks():
+    L = (G.F_STEM_DK - G.F_STERN_DK) / G.HULL_NS
+    return [G.F_STERN_DK + k * L for k in range(1, G.HULL_NS)]
+
+def hull_strip(f):
+    L = (G.F_STEM_DK - G.F_STERN_DK) / G.HULL_NS
+    return min(G.HULL_NS - 1, max(0, int((f - G.F_STERN_DK) // L)))
+
+def hull_uv(f, z, k):
+    """船身側面 (f, z) → PIC (u, v)：第 k 條 u = 沿船長，v = HULL_V0 + k*HULL_ROWS + 由上（ZTOP）往下到 ZB"""
+    L = (G.F_STEM_DK - G.F_STERN_DK) / G.HULL_NS
+    u = (f - G.F_STERN_DK - k * L) / L * 255
+    zt = max(z_ for f_, z_ in G.ZD)
+    v = G.HULL_V0 + G.HULL_ROWS * k + (zt - z) / (zt - G.ZB) * (G.HULL_ROWS - 1)
+    return (min(255, max(0, u)), min(VMAX, max(0, v)))
 
 
 def deck_strip_breaks():
@@ -546,6 +571,11 @@ def lod_blob(detail, base_off, stub_at):
     if detail == 0:
         for T in [T_ for T_ in MS if T_['kind'] == 0]:
             D = T['D']; hw_ = max(abs(x_) for f_, x_ in D['house']) - 0.8
+            if getattr(G, 'GENERIC', False):
+                fl = [f_ for f_, x_ in D['house']]; hw_ = max(abs(x_) for f_, x_ in D['house']) * 0.85
+                f0_, f1_ = (min(fl), max(fl)) if T['stow'] == 0 else (-max(fl), -min(fl))
+                blk(T['x'] - hw_, T['x'] + hw_, T['f'] + f0_, T['f'] + f1_, T['z0'], T['zr'] + D['h'], 0, top=0x99)
+                continue
             blk(-hw_, hw_, T['f'] - 6, T['f'] + 6, T['z0'], T['zr'] + D['h'], 0, top=0x99)
     cut()
     if detail == 2: ALLV.extend(E.V)
@@ -593,6 +623,10 @@ def f2_table(allv):
     W = lambda v: int(round(m(v) * 4))
     R = []
     Bx = lambda *b: R.append(struct.pack('<BB6h', 0x80, 0x24, *b))
+    if hasattr(G, 'f2_boxes'):                                         # 通用船（wgeom）：船身 + 上層 + 主砲塔
+        for x0, x1, z0, z1, f0, f1 in G.f2_boxes(): Bx(W(x0), W(x1), W(z0), W(z1), W(f0), W(f1))
+        hdr = struct.pack('<I6h', rad * 256, -xs, xs, 0, zt, fa, fb)
+        return hdr + b''.join(R)
     Bx(-W(16.9), W(16.9), 0, W(6.0), W(-135), W(135))                  # 船身
     Bx(-W(15.6), W(15.6), W(5.0), W(12.6), W(-58), W(30))              # 01-03 層
     Bx(-W(8.0), W(8.0), W(12.6), W(30.0), W(-50), W(27))               # 前塔、煙囪、後塔
