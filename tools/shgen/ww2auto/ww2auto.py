@@ -1374,6 +1374,8 @@ STORE_KINDS = None                    # Kuoyi 2026-12-15 (HE219): only these kin
 ROCKETS = None                        # Kuoyi 2026-12-14: dict(n, dx, L, r, col) = n rockets side by side (dx units
                                       # apart, centred on the slot) for the plane's rocket hardpoint (2nd loc-4 one):
                                       # HVAR / RP-3 / RS-82 / R4M one by one instead of a modern LAU / UB pod
+AAM = None                            # Kuoyi 2026-12-17 (F11F): dict(sh='SIDEM.SH', L=29) = draw an AIM-x JT on its
+ST_AAM = 6                            # slot as FA's own F14/F18 Sidewinder shape (fa_weapons), hung under a short pylon
 TORP_L, TORP_R = 5.3, 0.23            # aerial torpedo (Type 91 / Mk 13 class): length, radius in m
 BOMB_ROLL = 45
 ST_F = (-13, 11)
@@ -1458,6 +1460,19 @@ def store_mesh(kind):
             q = [(x0, h - 3, zc + r), (x0, h - 6, zc + r), (x0, h - 6, 0.0), (x0, h - 3, 0.0)]
             M.F.append(([M.add(v) for v in q], 159, False, (1, 0, 0)))
             M.F.append(([M.add(v) for v in q[::-1]], 159, False, (-1, 0, 0)))
+    elif kind == ST_AAM:
+        import fa_weapons
+        V, FF = fa_weapons.load(AAM.get('sh', 'SIDEM.SH'), AAM.get('L', 29))
+        zc = -AAM.get('drop', 2.0)
+        V = [(v[0], v[1], v[2] + zc) for v in V]
+        for fl, col, q in FF:
+            P_ = np.array([V[i] for i in q], float)
+            n = np.cross(P_[1] - P_[0], P_[2] - P_[0]); n = n / (np.linalg.norm(n) or 1)
+            M.F.append(([M.add(V[i]) for i in q], col, False, tuple(n)))
+        pl = AAM.get('pylon', (8, -8))                      # launcher pylon: thin two-sided plate up to the wing
+        q = [(0, pl[0], zc), (0, pl[1], zc), (0, pl[1] + 2, 0.0), (0, pl[0], 0.0)]
+        M.F.append(([M.add(v) for v in q], 157, False, (1, 0, 0)))
+        M.F.append(([M.add(v) for v in q[::-1]], 157, False, (-1, 0, 0)))
     else:
         _lathe(M, [(10, 3.0), (-12, 3.0)], 8, 151, -3.0)
         M.F = [(ids, ('pod',) if n[1] > 0.9 else 159 if n[1] < -0.9 else col, sm, n) for ids, col, sm, n in M.F]
@@ -1505,7 +1520,7 @@ def store_x86(hp, rank, dflt):
         test eax, eax
         jz fin
         cmp dword ptr [eax], 0x2d55414c
-        je jp
+        je jp{{AAM_ASM}}
         cmp word ptr [eax], 0x2d53
         je jp
         cmp dword ptr [eax], 0x312d6b4d
@@ -1518,7 +1533,12 @@ def store_x86(hp, rank, dflt):
     fin:
         popad
         popfd
-    """, 0)[0])
+    """.replace('{AAM_ASM}', '' if not AAM else f'''
+        cmp dword ptr [eax], 0x2d4d4941
+        jne nam
+        mov byte ptr [edi], {ST_AAM}
+        jmp fin
+    nam:'''), 0)[0])
 
 
 def make_store_emit(si, hp, rank, dflt, pos, rail=False):
@@ -1527,7 +1547,7 @@ def make_store_emit(si, hp, rank, dflt, pos, rail=False):
         a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
         a.abs.append((st + body.find(ph), 'SPIN_TBL', tbl_offsets()[2] + si))
         L_end = a.new('SE'); labs = []
-        for k in (ST_TANK, ST_BOMB, ST_POD, ST_TORP):
+        for k in (ST_TANK, ST_BOMB, ST_POD, ST_TORP) + ((ST_AAM,) if AAM else ()):
             L = a.new('SK'); labs.append((ST_RAIL if rail and k == ST_POD else k, L))
             a.emit(b'\x80\x3D'); a.abs32('SPIN_TBL', tbl_offsets()[2] + si); a.emit(bytes([k]))
             a.emit(b'\x75\x0B')
@@ -1548,7 +1568,7 @@ def store_gears():
     """parts ST1 (tank) ST2 (bomb) ST3 (pod) ST4 (torpedo) [ST5 rail rockets] always exist; slot i draws through the
     gear i's object (max 4 slots, 5 with ROCKETS)."""
     out = []
-    kinds = (ST_TANK, ST_BOMB, ST_POD, ST_TORP) + ((ST_RAIL,) if ROCKETS else ())
+    kinds = (ST_TANK, ST_BOMB, ST_POD, ST_TORP) + ((ST_RAIL,) if ROCKETS else ()) + ((ST_AAM,) if AAM else ())
     assert len(STORES) <= 6, 'too many store slots'
     for i in range(len(kinds), len(STORES)):        # Kuoyi 2026-12-14: R2/L2 rocket pods on the rocket hardpoint ->
         nm, hp, rank, dflt, pos = STORES[i]          # extra draw objects; their own part is one tiny never-drawn face
