@@ -63,3 +63,4 @@ Ships: fletch (FLETCH.NT replaces stock), sumn (SUMN.SH, NT = ALLENMS.NT replace
 Penetration lessons: side mounts must clear deckhouse walls even when rotated; no funnel/AA starting inside a lvl;
 a deckhouse wall whose base is below a raised deck right behind it always bleeds (Nagara well, ~8K px, accepted).
 Submarines I-58 / U-boat VIIC: tools/shgen/submarine (`SUB_GEOM=subs/i58.py python3 sub_build.py ...`, sub_nt.py).
+LESSON (2026-12-16, FLETCH/TAKAO crash): an 82 vertex block with count 0 makes FA loop 65,536 times (decrement-then-test at 0x4D1EB3) and read/write past the shape. Thin barrels (gr < ~0.3 m) rounded to nothing and left the barrel C4 part empty. wgeom floors barrel radius (0.36/0.3 m); bb_build asserts n > 0 on every 82.
