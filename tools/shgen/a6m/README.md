@@ -115,4 +115,6 @@ Shared WWII code (2026-12-10): `crackfill_tree`, `tjfix_tree`, `convex`, `open_e
 - `zero_var_pt.cjs ZERO21.PT 32|52 OUT.PT`: names/shape/shadow, year, own 1G envelopes (zero21_fm method, sources in
   the file), thrust 3,100 / 3,150 (Sakae 21), weights, roll 100 (32, clipped wing) / 90, 20 mm drum 200 rds
   (52: T992X2.JT). Then `pt_envfix.py fix --inplace`.
+- `zero_var_fairing.py NAME.SH _NAME.PIC` (Kuoyi: grey-white behind the canopy): the 6 rear-fairing faces (ex-KIN
+  glazing behind the pilot) painted body green in place; run after zero_var_paint, before the wrecks.
 - Shadows `shadow_sh.py`, wrecks `wreck_sh.py NAME.SH _NAME.PIC NAME OUT --wing 14 -8 21 --cut -10`.
