@@ -13,6 +13,7 @@
 # 2026-12-16 (build v017): + 28 WWII aircraft of batch 2 (own shadows/wrecks), 12 US/IJN WWII carriers (YORK ENTE SARA RANG INDE AKAG SORY HIRY RYUJ SHOH TAIH SHIN), sinking ship wrecks (_A.SH) for our carriers + ARLE/TICON/BALAO, TORP.SH = final aerial torpedo look (bomb-like drop arc, white splash, surface run + wake), MK13 60 kt, torpedo-bomber AI TB.BI (B5N/TBF/G4M1 drop low), F6F_24 crash fix, YAK9/F8F PTs replaced by the WWII ones, BR3X12 (12 x .303) JT, new WWII gun JTs.
 # 2026-12-16 (build v018): + Zero Type 32 A6M3 (ZERO32, square clipped wingtips, no fold) and Type 52 A6M5 (ZERO52, ZERO21 shape) in dark green / grey, own shadows + wrecks; pilot-fired fixed guns made primary (no auto-fire under MT8): ZERO21, MIG15BIS, MIG17F, MIG19, TU16, TU16C PTs.
 # 2026-12-16 (build v019): + WWII battleships IOWA (1944, replaces the factory IOWA.SH/_IOWA.PIC/IOWA_A.SH/_IOWA_A.PIC/IOWA.NT) and YAMATO (1945): rotating turrets, elevating barrels, teak decks, curved wakes, sinking wrecks; ship NT rule 2: the one primary weapon must damage planes AND ground (JT PROJ bit16+17, e.g. C_105/M1939/20MM_4/PHALANX) so ships fight aircraft and ships: IOWA YAMATO ESSE SHOK KAGA KUZN ARLE TICON + 11 WWII carriers.
+# 2026-12-16 (build v020): + 13 WWII warships (batch 2): destroyers Fletcher (FLETCH.NT replaces the JKP one), Allen M. Sumner (ALLENMS.NT replaces the JKP one, shape SUMN.SH), Yukikaze; cruisers Takao, Prinz Eugen, New Orleans, St. Louis, Nagara; battleships Nagato, Bismarck, Hood; submarines I-58 and Type VIIC U-boat. Rotating turrets, curved wakes, sinking wrecks. falib now refuses SHs with an empty 82 vertex block (crashes FA).
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -2437,3 +2438,62 @@ YAMATO.SH     IJN Yamato 1945
 YAMATO_A.SH   IJN Yamato wreck
 _YAMATO.PIC
 _YAMATOW.PIC
+BISM.NT       Bismarck BB 1941
+BISM.SH       Bismarck BB 1941
+BISM_A.SH     Bismarck BB 1941 wreck
+FLETCH.SH     USS Fletcher DD 1943
+FLETCH_A.SH   USS Fletcher DD 1943 wreck
+HOOD.NT       HMS Hood 1941
+HOOD.SH       HMS Hood 1941
+HOOD_A.SH     HMS Hood 1941 wreck
+I58.NT        IJN I-58 submarine 1945
+I58.SH        IJN I-58 submarine 1945
+I58_A.SH      IJN I-58 submarine 1945 wreck
+NAGARA.NT     IJN Nagara CL 1942
+NAGARA.SH     IJN Nagara CL 1942
+NAGARA_A.SH   IJN Nagara CL 1942 wreck
+NAGATO.NT     IJN Nagato BB 1944
+NAGATO.SH     IJN Nagato BB 1944
+NAGATO_A.SH   IJN Nagato BB 1944 wreck
+NORL.NT       USS New Orleans CA 1944
+NORL.SH       USS New Orleans CA 1944
+NORL_A.SH     USS New Orleans CA 1944 wreck
+PRINZ.NT      Prinz Eugen CA 1941
+PRINZ.SH      Prinz Eugen CA 1941
+PRINZ_A.SH    Prinz Eugen CA 1941 wreck
+STLOU.NT      USS St. Louis CL 1944
+STLOU.SH      USS St. Louis CL 1944
+STLOU_A.SH    USS St. Louis CL 1944 wreck
+SUMN.SH       USS Allen M. Sumner DD 1944
+SUMN_A.SH     USS Allen M. Sumner DD 1944 wreck
+TAKAO.NT      IJN Takao CA 1942
+TAKAO.SH      IJN Takao CA 1942
+TAKAO_A.SH    IJN Takao CA 1942 wreck
+UBOAT.NT      Type VIIC U-boat 1941
+UBOAT.SH      Type VIIC U-boat 1941
+UBOAT_A.SH    Type VIIC U-boat 1941 wreck
+YUKI.NT       IJN Yukikaze DD 1945
+YUKI.SH       IJN Yukikaze DD 1945
+YUKI_A.SH     IJN Yukikaze DD 1945 wreck
+_BISM.PIC
+_BISM_A.PIC
+_FLETCH.PIC
+_FLETCHW.PIC
+_HOOD.PIC
+_HOOD_A.PIC
+_NAGARA.PIC
+_NAGARW.PIC
+_NAGATO.PIC
+_NAGATW.PIC
+_NORL.PIC
+_NORL_A.PIC
+_PRINZ.PIC
+_PRINZW.PIC
+_STLOU.PIC
+_STLOUW.PIC
+_SUMN.PIC
+_SUMN_A.PIC
+_TAKAO.PIC
+_TAKAOW.PIC
+_YUKI.PIC
+_YUKI_A.PIC
