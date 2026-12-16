@@ -132,7 +132,7 @@ function run(u8in, opts = {}) {
     // import table still have the `FF 25` thunk), so any jump onto a thunk counts as the return to the interpreter
     const isThunk = e => startInterp != null ? e === startInterp : thunks.has(e);
     try {
-      const r = cpu.run(at + 2, e => isThunk(e) || (!fnAt.has(e) && e !== TIMEFN && !(e > 0x1000 && e < 0x600000)), 50000);
+      const r = cpu.run(at + 2, e => isThunk(e) || (!fnAt.has(e) && e !== TIMEFN && !(e > 0x1000 && e < 0x600000)), 2000000);
       if (!isThunk(r.at)) { rec.err = "left to " + r.at.toString(16); return -1; }
       const back = cpu.pop(); rec.ok = true; rec.back = back - CB; rec.loadout = stationRead; return back;
     } catch (e) { rec.err = e.message; return -1; }

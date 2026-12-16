@@ -726,6 +726,9 @@ function flowRepair(M) {
     added++;
   }
   for (const f of wake) f.flowVis = true;
+  // records that FA's run places several times, where the faces taken from the run already cover every placement: our own
+  // copy of the record (instance 0, part not placed by our pass) is then a stray extra (F6F / ZERO fold-static parts, 2026-12-16)
+  M.flowN = new Map(); for (const f of M.faces) if (f.flow) M.flowN.set(f.o, (M.flowN.get(f.o) || 0) + 1);
   if (live.size) for (const f of core0) if (!matched.has(f) && !f.flowFixed && !live.has(f.o)) { f.hidden = true; hidden++; }
   M.flow = { added, fixed, hidden, woken: wake.size, matched: matched.size, fa: V.faces.length, stores: V.storeOffsets.size };
   // pages with their own parser (gallery, PT/JT/NT editors) switch to this one when the check changed a real part of the shape;
@@ -740,8 +743,9 @@ function flowRepair(M) {
     if (!("_PLgearDown" in v)) v._PLgearDown = 0;
     if (!("_PLgearPos" in v)) v._PLgearPos = v._PLgearDown ? 0 : 32767;
     const R = F.run(M.u8, { vars: v, frame, obj: false }), set = new Set(), at = new Map();
-    for (const g of R.faces) { set.add(g.o); if (!g.pts.some(p => !p)) at.set(g.key, g.pts); }
-    set.at = at;   // corners of each placed record in this state, for the faces taken from FA's run
+    const n = new Map();
+    for (const g of R.faces) { set.add(g.o); if (!g.pts.some(p => !p)) { at.set(g.key, g.pts); n.set(g.o, (n.get(g.o) || 0) + 1); } }
+    set.at = at; set.n = n;   // n: placements of each record in this state   // corners of each placed record in this state, for the faces taken from FA's run
     if (cache.size > 64) cache.delete(cache.keys().next().value);
     cache.set(k, set); return set;
   };
@@ -874,6 +878,7 @@ function polysAt(M, opts) {
     if (M.flowDrawn) {   // checked against FA's run: drawn in this state? (faces taken from the run: where the run put them)
       const S = M.flowDrawn(opts.on, opts.abFrame); if (!S.has(f.o)) continue;
       if (f.flow) { const q = S.at.get(f.flowKey); if (q) out.push({ pts: q.map(w => [w[0] * k, w[1] * k, w[2] * k]), uv: f.uv, col: f.col, face: f }); continue; }
+      if (!f.flowVis && M.flowN && (M.flowN.get(f.o) || 0) >= (S.n.get(f.o) || 1)) continue;   // run faces cover every placement
       if (f.flowVis) { out.push({ pts: f.refs.map(r => { const w = wpt(r); return [w[0] * k, w[1] * k, w[2] * k]; }), uv: f.uv, col: f.col, face: f }); continue; }
     }
     if (f.flow || f.flowVis) continue;
