@@ -1747,6 +1747,53 @@ def seam_wing_generic(s, ax, bottom, hs=0.07, hx=0.11, panels=(), flap=True):
     return None
 
 
+# Kuoyi 2026-12-17 (F86F "鋁原色"): FA draws texels unlit, so a plain light-grey skin (146/147) reads WHITE in game.
+# The best polished metal in FA is f10a.SH's rear fuselage: every facet ring gets its own shade from the bright
+# grey (47/48) and sky-blue (128-133) / blue-grey (78/79) ramps, i.e. a baked chrome reflection.  polish() turns a
+# plain SILVER texel into that look: round fuselage = shade by facet angle from the top (0) to the bottom (180 deg),
+# flat parts (wings, tail, fin) = silver-grey with a soft sky streak.  Seam texels (darker SILVER) stay seams.
+POLISH_BANDS = [(18, 78), (34, 130), (50, 48), (64, 129), (82, 131), (98, 151), (118, 154), (140, 79), (160, 149), (181, 48)]
+
+
+def _chrome(th, d=0):
+    for i, (lim, c) in enumerate(POLISH_BANDS):
+        if th < lim:
+            if d and i + 1 < len(POLISH_BANDS) and lim - th < 2.5: return POLISH_BANDS[i + 1][1]   # 1-texel dither
+            return c
+    return POLISH_BANDS[-1][1]
+
+
+def polish(kind, s, a, c, base, flat=150, flat_lo=152, streak=147):
+    """c = the spec's texel; base = its plain silver index.  Returns the polished texel."""
+    seam = c != base and c in (darker(base, 1), darker(base, 2))
+    if c != base and not seam: return c
+    S = [f[0] for f in FUS]
+    d = (int(s * 8) + int(a * 8)) & 1
+    if kind[0] in 'RL':
+        on_fus = S[0] <= s <= S[-1] and fus_zb(s) - 0.05 <= a <= fus_zt(s) + 0.05
+        if on_fus:
+            zt, zb = fus_zt(s), fus_zb(s); zc = ring_c(s, zt, zb)
+            h = (a - zc) / max(zt - zc, 1e-6) if a >= zc else -(zc - a) / max(zc - zb, 1e-6)
+            th = 90 - np.degrees(np.arcsin(np.clip(h, -1, 1)))
+            out = _chrome(th, d)
+        else:
+            out = flat if d or (s * 2) % 7 > 1 else flat - 1      # fin / flat sides: silver-grey, faint grain
+    else:
+        bottom = kind[0] == 'B'; ax = abs(a); w = fus_w(s)
+        if w > 0.05 and ax < w + 0.15:
+            th = np.degrees(np.arcsin(np.clip(ax / w, 0, 1)))
+            out = _chrome(180 - th if bottom else th * 0.9, d)
+        elif bottom: out = flat_lo
+        else:                                               # wing / tail top: chordwise LE-bright -> TE-grey
+            try:
+                le, te, t, z = wing_sec(ax); f = (s - le) / max(te - le, 0.1)
+            except Exception: f = 0.5
+            out = (flat - 2 if f < 0.18 else flat - 1 if f < 0.4 else flat if f < 0.75 else flat + 1)
+            if streak and abs((s - le if 0 <= f <= 1 else 99) - 0.45 * (te - le) - (ax - 9.0) * 0.35) < 0.35: out = streak
+    if seam: return 155 if out < 80 or out >= 128 and out < 140 else darker(out, 2)
+    return out
+
+
 def seam_col(base, k, light=None):
     if not k: return base
     return darker(base, 2 if k == 'L' else 1)

@@ -71,7 +71,7 @@ def _band(t, t0, t1, edge=0.2):
     return BLK if (t - t0 < edge or t1 - t < edge) else YEL
 
 
-def _fin(s, z):
+def _fin(s, z, left=False):
     """black / yellow checkerboard on the fin top (0.9 ft squares), serial under it"""
     if z > 6.9:
         i, j = int((s - 28.0) / 0.9), int((z - 6.9) / 0.9)
@@ -87,7 +87,7 @@ def _side(s, z, left):
     if s < 0.75: return SILV2                                        # thin intake lip ring
     if 1.5 < s < 1.8: return RED                                     # thin red nose ring
     if s > 26.0 and z > 2.5:
-        c = _fin(s, z)
+        c = _fin(s, z, left)
         return c if c is not None else seam_col(SILVER, 'L' if on(s, 35.6, 0.05) else None)
     if 1.0 < s < 4.6 and z > 2.0: return OD                          # anti-glare panel ahead of the windscreen
     c = _band(s, *BAND_F)
@@ -126,6 +126,9 @@ def _top(s, x, bottom):
     return seam_col(SILVER, seam_wing_generic(s, ax, bottom, panels=(5.0, 9.0)))
 
 
+POLISHED = True                           # Kuoyi 2026-12-17: f10a.SH-style polished aluminium (ww2auto polish())
+
+
 def PAINT(kind, s, a, left):
-    if kind[0] in 'RL': return _side(s, a, left)
-    return _top(s, a, kind == 'B')
+    c = _side(s, a, left) if kind[0] in 'RL' else _top(s, a, kind == 'B')
+    return polish(kind, s, a, c, SILVER) if POLISHED else c
