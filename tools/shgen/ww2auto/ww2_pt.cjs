@@ -37,11 +37,11 @@ const rho = h => Math.pow(1 - 6.8756e-6 * Math.min(h, 36089), 4.2559) * (h > 360
 const sound = h => h < 36089 ? 1116.4 * Math.sqrt(1 - 6.8756e-6 * h) : 968.1;
 const lerp = (T, h) => { if (h <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (h <= T[i][0]) { const [a, va] = T[i - 1], [b, vb] = T[i]; return va + (vb - va) * (h - a) / (b - a); } return T[T.length - 1][1]; };
 const lvl0 = lerp(S.level, 0);
-const r = Math.min(0.85, lvl0 / S.dive);
+const r = Math.min(S.rMax || 0.85, lvl0 / S.dive);     // jets (F86F): rMax / machCap in the json
 const Cd = Math.round(512 * (1 / r - 0.5));
 const TOP = S.ceiling;
 const LOWf = h => S.stall / Math.sqrt(rho(h));
-const HIGHf = h => Math.min(lerp(S.level, h) / r, 0.82 * sound(h));
+const HIGHf = h => Math.min(lerp(S.level, h) / r, (S.machCap || 0.82) * sound(h));
 // stall and max meet at the ceiling: pull HIGH down near the top
 const top1 = h => { const lo = LOWf(h), hi = HIGHf(h), k = Math.max(0, (h - (TOP - 6000)) / 6000); return [lo, hi - (hi - lo) * Math.pow(k, 1.5)]; };
 const gl = P.get(pt, 'PLANE', 2), gh = P.get(pt, 'PLANE', 3);

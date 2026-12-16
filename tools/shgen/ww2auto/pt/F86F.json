@@ -1,0 +1,103 @@
+{
+ "_src": "North American F-86F-30 Sabre (GE J47-GE-27, 5,910 lbf / 26.3 kN): length 11.44 m (37 ft 6.5 in), span 11.31 m (37 ft 1 in, 6-3 wing), height 4.49 m (14 ft 8.75 in), wing 302 ft2; empty 11,125 lb, gross 15,198 lb, max 20,357 lb (2 x 200 gal tanks); internal fuel 437 US gal JP-4 (~2,840 lb); max 687 mph (597 kt) SL, 604 mph (525 kt) at 35,000 ft; climb 9,000 ft/min; ceiling 49,600 ft; stall ~124 mph; 6 x .50 M3 (267 rpg, 1,602 rds); 2 x 1,000 lb bombs or 2 x 200 + 2 x 120 gal drop tanks, 16 x HVAR on F-30 (USAF NMUSAF fact sheet, globalsecurity F-86, aero-web F-86F specs)",
+ "names": [
+  "F-86F",
+  "F-86F-30 Sabre"
+ ],
+ "file": "F86F.PT",
+ "shape": "f86f.SH",
+ "year": 1952,
+ "eye": [
+  10,
+  23
+ ],
+ "groundPitch": 0,
+ "emptyWt": 11800,
+ "fuel": 2840,
+ "maxWt": 20357,
+ "stdWt": 15198,
+ "engines": 1,
+ "stall": 182,
+ "level": [
+  [
+   0,
+   1008
+  ],
+  [
+   10000,
+   980
+  ],
+  [
+   20000,
+   945
+  ],
+  [
+   30000,
+   905
+  ],
+  [
+   35000,
+   886
+  ],
+  [
+   45000,
+   800
+  ]
+ ],
+ "climb": 9000,
+ "ceiling": 49600,
+ "dive": 1100,
+ "rMax": 0.95,
+ "machCap": 1.0,
+ "gLim": 7,
+ "roll": 120,
+ "gDrag": 50,
+ "vne": [
+  600,
+  600
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 0,
+   "fwd": 45,
+   "type": "M2_50X6.JT",
+   "wt": 3,
+   "qty": 1602,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 20,
+   "up": -7,
+   "fwd": -4,
+   "type": "F150.GAS",
+   "wt": 22,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 31,
+   "up": -6,
+   "fwd": -10,
+   "type": "",
+   "wt": 22,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "6 x .50 M3 (1,602 rds) | 2 x drop tanks or 2 x 1,000 lb bombs inboard | 2 x 1,000 lb bombs outboard",
+ "_wt": "emptyWt = empty 11,125 + pilot, oil, ammo"
+}

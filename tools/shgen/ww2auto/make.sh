@@ -20,7 +20,7 @@ python3 $H/ground_pitch.py $H/specs/$NAME.py $O/${NAME}_$N.SH $O/${NAME}_$N.PT $
 if [ -n "$CRASHFIX" ]; then python3 $H/../sh_crashfix_emu.py $O/${NAME}_$N.SH $T/cf.SH --e2 > $T/crashfix.log 2>&1 && cp $T/cf.SH $O/${NAME}_$N.SH; tail -1 $T/crashfix.log; fi
 cp $O/${NAME}_$N.SH $O/$NAME.SH; cp $O/_${NAME}_$N.PIC $O/_$NAME.PIC; cp $O/${NAME}_$N.PT $O/$NAME.PT
 python3 $H/preview.py $O/$NAME.SH $O/_$NAME.PIC $O/${NAME}_${N}_preview.png parked
-python3 $H/overlay.py $H/specs/$NAME.py $T/mesh.json $O/${NAME}_${N}_overlay.png ${OLD_MESH:-}
+python3 $H/overlay.py $H/specs/$NAME.py $T/mesh.json $O/${NAME}_${N}_overlay.png ${OLD_MESH:-} || echo "no overlay (spec has no OVL)"
 cp $T/mesh.json $O/mesh.json
 (cd $R && python3 tools/shgen/ww2/ww2_check.py $O/$NAME.SH $O/_$NAME.PIC $O/$NAME.PT --orig $T/${NAME}_$N.SH) > $O/${NAME}_${N}_check.txt 2>&1 || true
 # Kuoyi 2026-12-12: every WWII plane gets its own shadow (NAME_S.SH, the PT already names it) and real wrecks

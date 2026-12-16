@@ -74,6 +74,10 @@ def us_star(a, b, r, era='1943', C=None):
     """r = radius of the blue disc; the white star's points touch it.  1943 bars: 1 r long beyond the disc, 1/2 r
     high, top edge level with the star's side points; surround 1/8 r (red Jun-Sep 1943, then blue)."""
     s = 1 / 8 * r
+    if era == '1947':                     # USAF Jan 1947: 1943 star-and-bar + red stripe in the middle third of each bar
+        top = r * math.sin(math.radians(18)); bot = top - 0.5 * r
+        if r < abs(a) <= 2 * r and math.hypot(a, b) > r and bot + r / 6 <= b <= top - r / 6: return _c(C, 'red')
+        era = '1943'
     if era in ('1943', '1943r'):
         sur = _c(C, 'red') if era == '1943r' else _c(C, 'blue')
         top = r * math.sin(math.radians(18)); bot = top - 0.5 * r
