@@ -456,7 +456,7 @@ def block(a, base, objs=(), tag=''):
     """目前 E.V / E.FACES → 82 + BSP（頂點載入到第 base 格）"""
     tree, B = compile_tree(objs)
     n = len(E.V)
-    a.emit(struct.pack('<BBHH', 0x82, 0, n, base * 8))
+    assert n > 0; a.emit(struct.pack('<BBHH', 0x82, 0, n, base * 8))
     for v in E.V: a.emit(struct.pack('<hhh', *v))
     emit_tree(a, tree, base)
     nn, nf = count(tree)
@@ -588,7 +588,7 @@ def lod_blob(detail, base_off, stub_at):
     SPLITTER[0] = None
     a = Asm(base_off)
     n = len(E.V)
-    a.emit(struct.pack('<BBHH', 0x82, 0, n, 0))
+    assert n > 0; a.emit(struct.pack('<BBHH', 0x82, 0, n, 0))
     for v in E.V: a.emit(struct.pack('<hhh', *v))
     for f in HULLF:
         for g in E.expand(f): a.emit(face_bytes(g, 0))
@@ -726,6 +726,7 @@ def slope_node(D, X, first, second):
 
 def block_ord(a, base, tree):
     n = len(E.V)
+    assert n > 0, 'empty 82 vertex block (FA loops 65536 times and crashes)'
     a.emit(struct.pack('<BBHH', 0x82, 0, n, base * 8))
     for v in E.V: a.emit(struct.pack('<hhh', *v))
     emit_ord(a, tree, base)

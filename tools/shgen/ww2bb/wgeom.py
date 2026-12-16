@@ -41,7 +41,7 @@ def tur(w, lr, lf, h, nb=2, gs=None, gl=10.0, gr=0.4, elmax=40, trate=4.0, erate
     gs = gs if gs is not None else w * 0.8
     gx = tuple(round((i - (nb - 1) / 2) * gs, 3) for i in range(nb))
     D = dict(rb=rb if rb is not None else max(w, lr) * 0.92, house=house, roof=roof, h=h,
-             trun=(lf * 0.55, h * 0.47), gx=gx, gl=gl, gr0=gr, gr1=gr * 0.6, elmax=elmax, trate=trate, erate=erate,
+             trun=(lf * 0.55, h * 0.47), gx=gx, gl=gl, gr0=max(gr, 0.36), gr1=max(gr * 0.6, 0.3), elmax=elmax, trate=trate, erate=erate,
              rmax=rmax)
     if surf is not None: D['surf'] = surf
     if air is not None: D['air'] = air
