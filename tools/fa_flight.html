@@ -120,7 +120,7 @@ button.on{border-color:var(--accent);color:var(--accent)}
   <select id="selFM"><option value="fa">FA (from the aircraft's PT file)</option><option value="arcade">Arcade (old)</option></select>
   <div id="loBox"></div>
   <label for="selMission">Mission</label>
-  <select id="selMission"><option value="free">Free flight</option><option value="canyon">Canyon strike</option></select>
+  <select id="selMission"><option value="free">Free flight</option><option value="canyon">Canyon strike</option><option value="snow">Snow canyon (Su-57s)</option></select>
   <div class="row"><button id="bGo">▶ Start</button></div>
   <label class="ck"><input type="checkbox" id="inv"> Invert pitch (push stick up = nose up)</label>
   <label class="ck"><input type="checkbox" id="tex" checked> Textures</label>
@@ -572,6 +572,28 @@ function canyonColor(x, y, h, nr, i, j){
   return [0.66 + v, 0.52 + v, 0.36 + v * 0.5];                                   // plateau top
 }
 
+// ===== snow canyon map: overcast snowy mountains cut by a long winding canyon (as in our F-14 vs Su-57 film); two Su-57s patrol above it =====
+const SN = { y0: -12000, y1: 62000 };
+const snX = y => 4200 * Math.sin(y / 9000) + 2200 * Math.sin(y / 4100 + 1);                     // canyon centre line
+const snFloor = y => 1300 + 0.012 * (y - SN.y0);                                                // floor climbs gently to the north
+function snRidged(x, y){ let a = 0, w = 0.5, pr = 1, px = x, py = y; for (let o = 0; o < 5; o++){ let n = 1 - Math.abs(vnoise(px, py) * 2 - 1); n *= n; a += n * w * Math.min(1, pr * 1.6); pr = n;
+  const qx = px * 1.6 - py * 1.2, qy = px * 1.2 + py * 1.6; px = qx + 17.3; py = qy - 4.7; w *= 0.5; } return a; }
+function snowRaw(x, y){
+  const M = 3200 + 9500 * snRidged(x / 15000 + 3.1, y / 15000 + 0.7) + 900 * (fbm(x / 4000, y / 4000, 3) - 0.5);
+  const yy = clamp(y, SN.y0, SN.y1), d = Math.abs(x - snX(yy)) + (fbm(x / 1500, y / 1500, 3) - 0.5) * 300 + Math.max(0, SN.y0 - y, y - SN.y1) * 0.6;
+  const hw = 900 + 250 * Math.sin(y / 5200 + 2), wall = snFloor(yy) + Math.pow(Math.max(0, d - hw) / 1100, 1.2) * 1100 * 0.9;
+  const k = smooth(-500, 500, M - wall);   // smooth minimum of mountain and canyon wall
+  return wall * k + M * (1 - k) - 60 * k * (1 - k);
+}
+function snowColor(x, y, h, nr, i, j){
+  const v = hash(i*7 + 3, j*13 + 1) * 0.05, n = fbm(x / 900, y / 900, 3), g = fbm(x / 260 + h / 900, y / 260, 2);
+  const snow = smooth(0.52, 0.74, nr[2] + (n - 0.5) * 0.45 + (g - 0.5) * 0.25);
+  const rock = [0.40 + v + 0.18 * g, 0.40 + v + 0.18 * g, 0.44 + v + 0.18 * g], white = [0.92 + v, 0.94 + v, 0.98];
+  let c = rock.map((r, q) => r + (white[q] - r) * snow);
+  const forest = smooth(0.56, 0.7, fbm(x / 2500 + 9, y / 2500, 3)) * (1 - smooth(2600, 4200, h)) * smooth(0.6, 0.8, nr[2]);
+  return c.map((r, q) => r + ([0.13, 0.17, 0.15][q] * (0.8 + 0.4 * g) - r) * forest * 0.75);
+}
+
 // ===== WebGL =====
 const cv = $("cv"), gl = cv.getContext("webgl", { antialias: true, alpha: false });
 let SKY = [0.55, 0.70, 0.86]; const SUN = vnorm([0.4, -0.5, 0.75]);
@@ -720,17 +742,18 @@ const AC = { vStall: 215, vRot: 235, mil: 24, ab: 42, drag: 1.7e-5, v1: 506, a1:
 
 function playerMode(){ const sel = $("selMode").value; if (sel !== "auto") return sel; return P.s.isPlane ? "fly" : P.s.isShip ? "sail" : "drive"; }
 function spawn(){
-  const mis = $("selMission").value === "canyon" && !!MAPS.canyon;
-  setMap(mis ? "canyon" : "island"); MS.on = mis;
-  const mode = mis ? "fly" : playerMode(); P.mode = mode; P.crashed = false; P.sink = 0; P.cat = 0; P.brake = false;
+  const mis = $("selMission").value === "canyon" && !!MAPS.canyon, snow = $("selMission").value === "snow" && !!MAPS.snow;
+  setMap(mis ? "canyon" : snow ? "snow" : "island"); MS.on = mis;
+  const mode = mis || snow ? "fly" : playerMode(); P.mode = mode; P.crashed = false; P.sink = 0; P.cat = 0; P.brake = false;
   cam.yaw = 0; cam.pitch = 0;
-  let where = mis ? "mission" : $("selSpawn").value;
+  let where = mis ? "mission" : snow ? "snow" : $("selSpawn").value;
   if (mode === "sail") where = "sea"; else if (where === "sea") where = mode === "fly" ? "air" : "runway";
   if (where === "carrier" && mode === "drive") where = "carrier";
   P.gear = true; P.thr = 0; P.speed = 0; P.onGround = true; P.vel = null; P.alpha = 0; P.gammaHold = null;
   if (where === "runway"){ P.pos = [RUNWAY_SPAWN.x, RUNWAY_SPAWN.y, 0]; P.hdg = 0; }
   else if (where === "carrier"){ P.pos = [CARRIER.x + 136, CARRIER.y - 120, 0]; P.hdg = CARRIER.hdg; }
   else if (where === "air"){ P.pos = [RUNWAY_SPAWN.x, RUNWAY_SPAWN.y - 14000, 0]; P.pos[2] = Math.max(2500, groundAt(P.pos[0], P.pos[1]).h + 2000); P.hdg = 0; P.onGround = false; P.gear = false; P.thr = 0.7; P.speed = 520; P.vel = [0, 520, 0]; }
+  else if (where === "snow"){ const y = SN.y0 + 1500, y2 = y + 300; P.pos = [snX(y), y, snFloor(y) + 900]; P.hdg = -Math.atan2(snX(y2) - snX(y), 300); P.onGround = false; P.gear = false; P.thr = 0.75; P.speed = 700; P.vel = [-Math.sin(P.hdg) * 700, Math.cos(P.hdg) * 700, 0]; }
   else if (where === "mission"){ P.pos = [0, -8000, 900]; P.hdg = 0; P.onGround = false; P.gear = false; P.thr = 0.75; P.speed = 780; P.vel = [0, 780, 0]; }
   else { P.pos = [CARRIER.x - 3000, CARRIER.y - 6000, 0]; P.hdg = 0; }
   P.pitch = 0; P.q = qFromHP(P.hdg, 0);
@@ -746,7 +769,8 @@ function spawn(){
     for (const t of targets){ t.dead = 0; t.hp = t.maxHp; t.cd = 0; }
     Object.assign(MS, { phase: "canyon", c0: MS.clock, exp: 0, killT: 0, doneT: 0, time: 0, reactor: targets.find(t => t.objective) }); }
   $("msg").textContent = ""; updButtons();
-  sub(mode === "fly" ? (where === "air" ? L("Flying. Lower the gear to land on the runway or the carrier.", "飛行中。放下起落架就能降落在跑道或航艦上。")
+  if (snow) sub(L("Snow canyon: stay low between the walls. Two Su-57s patrol above the canyon; climb out and engage them when you are ready.", "雪山峽谷：貼著兩側岩壁低空飛行。兩架 Su-57 在峽谷上空巡邏，準備好就爬升出去迎戰。"));
+  else sub(mode === "fly" ? (where === "air" ? L("Flying. Lower the gear to land on the runway or the carrier.", "飛行中。放下起落架就能降落在跑道或航艦上。")
       : where === "carrier" ? L("Push the throttle to full: the catapult launches you. Pull up off the bow.", "油門推到底：彈射器會把你彈出去，到艦首時拉起。")
       : L("Push the left stick up to full throttle, pull back on the right stick at about 140 kt.", "左搖桿往上推到全油門，大約 140 節時把右搖桿往後拉。"))
     : mode === "sail" ? L("Left stick: throttle. Right stick: steer.", "左搖桿：油門。右搖桿：轉向。") : L("Left stick: throttle (down = reverse). Right stick: steer.", "左搖桿：油門（往下 = 倒車）。右搖桿：轉向。"));
@@ -842,7 +866,7 @@ function stepFly(dt){
     const flatOk = g.kind === "runway" || g.kind === "deck" || g.kind === "terrain" && Math.abs(terrainH(P.pos[0] + 60, P.pos[1]) - terrainH(P.pos[0] - 60, P.pos[1])) < LAND.slope && Math.abs(terrainH(P.pos[0], P.pos[1] + 60) - terrainH(P.pos[0], P.pos[1] - 60)) < LAND.slope;
     const deep = g.h - (P.pos[2] - hh);
     if (g.kind === "water") crash(L("Splash! You hit the sea.", "撲通！掉進海裡了。"));
-    else if (!P.gear) crash(MS.on ? L("Crashed into the rocks!", "撞上岩壁了！") : L("Crashed: the gear was up.", "墜毀：起落架沒放下。"));
+    else if (!P.gear) crash(MS.on || MS.map === "snow" ? L("Crashed into the rocks!", "撞上岩壁了！") : L("Crashed: the gear was up.", "墜毀：起落架沒放下。"));
     else if (deep > 40) crash(L("Crashed into the side!", "撞上側面了！"));
     else if (vel[2] < -LAND.sink || Math.abs(roll) > LAND.roll || pitch < LAND.pitchLo || pitch > LAND.pitchHi || !flatOk) crash(vel[2] < -LAND.sink ? L("Crashed: touched down too hard.", "墜毀：落地太重。") : L("Crashed!", "墜毀！"));
     else { P.onGround = true; P.hdg = Math.atan2(-f[0], f[1]); P.pitch = Math.max(0, pitch); P.speed = Math.hypot(vel[0], vel[1]); P.pos[2] = g.h + hh; P.vel = null;
@@ -1028,7 +1052,7 @@ function stepFlyFA(dt){
     const flatOk = g.kind === "runway" || g.kind === "deck" || g.kind === "terrain" && Math.abs(terrainH(P.pos[0] + 60, P.pos[1]) - terrainH(P.pos[0] - 60, P.pos[1])) < LAND.slope && Math.abs(terrainH(P.pos[0], P.pos[1] + 60) - terrainH(P.pos[0], P.pos[1] - 60)) < LAND.slope;
     const deep = g.h - (P.pos[2] - hh), roll = s.phi * D2R, pitch = s.theta * D2R;
     if (g.kind === "water") crash(L("Splash! You hit the sea.", "撲通！掉進海裡了。"));
-    else if (!P.gear) crash(MS.on ? L("Crashed into the rocks!", "撞上岩壁了！") : L("Crashed: the gear was up.", "墜毀：起落架沒放下。"));
+    else if (!P.gear) crash(MS.on || MS.map === "snow" ? L("Crashed into the rocks!", "撞上岩壁了！") : L("Crashed: the gear was up.", "墜毀：起落架沒放下。"));
     else if (deep > 40) crash(L("Crashed into the side!", "撞上側面了！"));
     else if (v[2] < -LAND.sink || Math.abs(roll) > LAND.roll || pitch < LAND.pitchLo || pitch > LAND.pitchHi || !flatOk) crash(v[2] < -LAND.sink ? L("Crashed: touched down too hard.", "墜毀：落地太重。") : L("Crashed!", "墜毀！"));
     else { P.onGround = true; s.onGround = true; s.theta = Math.max(0, s.theta); s.phi = 0; s.p = 0; s.vz = 0; s.vy = 0; s.n = 1; P.pos[2] = g.h + hh; s.V = Math.hypot(v[0], v[1]);
@@ -1433,6 +1457,20 @@ async function buildCanyon(){
   for (let k = 0; k < 6; k++){ const a = -0.9 + k * Math.PI / 3; await mk("SA6", "gnd", 6, CY.bx + 5450 * Math.cos(a), CY.by + 5450 * Math.sin(a), a + Math.PI / 2, { sam: "rim" }); }
   setMap(back);
 }
+async function buildSnow(){
+  if (MAPS.snow) return;
+  $("load").style.display = "flex"; $("loadT").textContent = L("Building the snow canyon…", "建立雪山峽谷…"); await new Promise(r => setTimeout(r, 30));
+  const fine = mkGrid(-13500, SN.y0 - 3000, 150, 180, 513, snowRaw), coarse = mkGrid(-T_EXT, -T_EXT, T_CELL, T_N, T_N, snowRaw);
+  const inFine = (i, j) => { const x = coarse.x0 + i*coarse.cell, y = coarse.y0 + j*coarse.cell; return x >= fine.x0 && x + coarse.cell <= fine.x1 && y >= fine.y0 && y + coarse.cell <= fine.y1; };
+  MAPS.snow = { terr: uploadTerrain({ grids: [fine, coarse], outside: 4000 }, [...meshGrid(fine, snowColor), ...meshGrid(coarse, snowColor, inFine)]),
+    objs: [], platforms: [], targets: [], sky: [0.74, 0.78, 0.84] };
+  const back = MS.map; setMap("snow");
+  // two Su-57s (SU57A digital camo) circling over the canyon
+  for (const [cx, cy, alt, R, ph, dir] of [[snX(20000), 20000, 9000, 7000, 0, 1], [snX(38000), 38000, 10500, 8000, 2.5, -1]]){
+    try { const t = { name: "SU57A", kind: "air", hp: 8, orbit: { cx, cy, alt, R, ph, dir, w: 700 / R } };
+      t.s = await loadShape("SU57A"); t.mesh = getMesh(t.s, { gear: false }); t.maxHp = t.hp; t.dead = 0; t.pos = [cx, cy, alt]; t.q = [0, 0, 0, 1]; placeTarget(t, 0); targets.push(t); } catch(e){ console.warn(e); } }
+  setMap(back);
+}
 function perspective(fov, asp, near, far){ const f = 1 / Math.tan(fov / 2); return new Float32Array([f/asp,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]); }
 function lookAt0(dir, up){ const f = vnorm(dir), s = vnorm(vcross(f, up)), u = vcross(s, f); return new Float32Array([s[0],u[0],-f[0],0, s[1],u[1],-f[1],0, s[2],u[2],-f[2],0, 0,0,0,1]); }
 function resize(){ const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; } }
@@ -1698,7 +1736,7 @@ try { const v = localStorage.getItem("fa_flight_fm"); if (v) $("selFM").value = 
 { const sel = $("selShape"), grp = (label, names) => { const g = document.createElement("optgroup"); g.label = label; for (const n of names){ const o = document.createElement("option"); o.value = n; o.textContent = n; g.appendChild(o); } sel.appendChild(g); };
   grp("F-14 / F/A-18", ["F14", "F14J", "F14S", "F14W", "F14B", "FIR", "FBC", ...F18S]); grp("Ships", [...SHIPS].filter(n => SH_NAMES.includes(n))); grp("All SH", SH_NAMES); sel.value = "F14"; }
 $("bMission").onclick = async () => { $("panel").classList.remove("open"); $("selMission").value = "canyon"; await buildCanyon(); await choose($("selShape").value); };
-$("bGo").onclick = async () => { $("panel").classList.remove("open"); if ($("selMission").value === "canyon") await buildCanyon(); await choose($("selShape").value); };
+$("bGo").onclick = async () => { $("panel").classList.remove("open"); if ($("selMission").value === "canyon") await buildCanyon(); if ($("selMission").value === "snow") await buildSnow(); await choose($("selShape").value); };
 async function choose(name){
   $("load").style.display = "flex"; $("loadT").textContent = L("Loading ", "載入 ") + name + ".SH…";
   try { P.s = await loadShape(name); getMesh(P.s, {}); await loadPT(P.s); P.lo = buildLoadout(P.s); renderLoadout(); spawn(); try { localStorage.setItem("fa_flight_shape2", name); } catch(e){} }
@@ -1725,7 +1763,7 @@ FAI18N.register({
     "右搖桿：上下是俯仰，左右是方向舵。左搖桿：上下調整油門（放開後會停在那個位置），左右是滾轉。搖桿只在圓圈內有效；在畫面其他地方拖曳都是轉動視角（視角會停在你轉到的地方，點兩下回到正後方；「飛掠」會把鏡頭放在前方航線旁，讓飛機從旁邊掠過，等同 F9；「遙控視角」會站在跑道頭看飛機，像飛遙控飛機一樣），兩指縮放，點兩下讓鏡頭立刻回到後方。油門推到底會開後燃器；在航艦上也會啟動彈射器。右側的武器按鈕可切換機砲、AIM-9、AIM-120（打空中目標）、AGM-65（打地面和船艦）或 MK-82 炸彈；飛彈會鎖定最靠近機頭的目標。降落時減速、放下起落架、抬起機頭：飛機會以機頭朝上的姿態緩緩下降，用油門控制下降速度。",
   "Keyboard: W/S pitch, A/D roll, Q/E rudder, Shift/Ctrl throttle, G gear, B brake, Space fire, F weapon, C time compression x1/x2/x4/x8, Delete flares, Insert chaff, F1 front view, F9 fly-by view, R restart, mouse drag to look, wheel to zoom.":
     "鍵盤：W/S 俯仰、A/D 滾轉、Q/E 方向舵、Shift/Ctrl 油門、G 起落架、B 煞車、空白鍵 發射、F 換武器、C 時間加速 x1/x2/x4/x8、Delete 熱焰彈、Insert 干擾絲、F1 前向視角、F9 飛掠視角、R 重來，滑鼠拖曳轉視角、滾輪縮放。",
-  "Mission": "任務", "⛰ Canyon strike mission": "⛰ 峽谷轟炸任務", "Free flight": "自由飛行", "Canyon strike": "峽谷轟炸任務",
+  "Mission": "任務", "⛰ Canyon strike mission": "⛰ 峽谷轟炸任務", "Free flight": "自由飛行", "Canyon strike": "峽谷轟炸任務", "Snow canyon (Su-57s)": "陰雲雪山峽谷（Su-57）",
   "Canyon strike: fly the winding canyon at low level. Above the rim the SAM radar sees you and the sites launch. At the end of the canyon pull up over the ridge, dive into the crater and bomb the reactor (MK-82 is selected; the yellow circle shows where the bomb falls), then climb out: the SAMs on the crater rim fire at you, so turn hard and drop flares (FLARE button or Delete). Get 3 nm clear to finish.":
     "峽谷轟炸任務：沿著蜿蜒的峽谷低空飛行。高過峽谷邊緣就會被防空雷達看到，飛彈陣地會發射。到峽谷盡頭拉起越過山脊，俯衝進入內凹的山谷，轟炸核子反應爐（已選好 MK-82，黃色圓圈是炸彈落點），然後拉出來：山谷上緣的防空飛彈會對你發射，要急轉並放熱焰彈（熱焰彈按鈕或 Delete 鍵）。飛離 3 浬即完成任務。",
   "Pitch / Rudder": "俯仰 / 方向舵", "FIRE": "發射", "Fly-by": "飛掠", "RC view": "遙控視角", "Throttle / Roll": "油門 / 滾轉", "Loading…": "載入中…"
@@ -1757,6 +1795,7 @@ $("langSlot").append(FAI18N.picker()); FAI18N.apply(); FAI18N.onChange(updButton
     let start = "F14"; try { const s = localStorage.getItem("fa_flight_shape2"); if (s && SH_NAMES.includes(s)) start = s; } catch(e){}
     $("selShape").value = start;
     if (new URLSearchParams(location.search).get("mission") === "canyon"){ $("selMission").value = "canyon"; await buildCanyon(); }
+    if (new URLSearchParams(location.search).get("mission") === "snow"){ $("selMission").value = "snow"; await buildSnow(); }
     await choose(start);
   } catch(e){ $("loadT").textContent = e.message; console.error(e); return; }
   placeSticks(); requestAnimationFrame(frame);
