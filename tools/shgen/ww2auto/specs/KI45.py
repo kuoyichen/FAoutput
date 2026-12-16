@@ -60,6 +60,7 @@ def EXTRA(M):
 
 # ------------------------------------------------------------------ paint
 NMF, DGN, RED, WHT, YEL, ORG, BLK = 150, 110, 177, 144, 187, 184, 159
+POLISH_BASE = NMF                  # Kuoyi 2026-12-17: f10a-style polished natural metal (ww2auto polish)
 
 
 def _camo(s, a): return DGN if mottle(s * 0.75, a * 0.75, 7, 0.9, 0.45) else NMF

@@ -85,6 +85,7 @@ OVL = dict(img='/mnt/project-files/korea/F80/ref/F80_line.png',
 
 # ------------------------------------------------------------------ paint (F80_color: polished metal, red tail)
 SILVER, SILV2, BLK, DARK, RED, GRN, WHT, OD = 146, 147, 159, 157, 177, 166, 144, 157
+POLISH_BASE = SILVER                  # Kuoyi 2026-12-17: f10a-style polished natural metal (ww2auto polish)
 FRAMES = (5.9, 8.6, 15.6, 23.1, 27.0)
 RED_W = 11.5                                              # red outer wing panels from |x|
 

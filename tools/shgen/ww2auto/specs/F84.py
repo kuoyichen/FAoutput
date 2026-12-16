@@ -81,6 +81,7 @@ OVL = dict(img='/mnt/project-files/korea/F84/ref/F84_line.png',
 
 # ------------------------------------------------------------------ paint (F84_color: aluminium "FS-427")
 SILVER, SILV2, BLK, DARK, RED, YEL, OD = 146, 147, 159, 157, 177, 187, 157
+POLISH_BASE = SILVER                  # Kuoyi 2026-12-17: f10a-style polished natural metal (ww2auto polish)
 FRAMES = (4.2, 7.65, 18.7, 23.2, 29.6, 34.3)
 INTAKE = 0.45
 

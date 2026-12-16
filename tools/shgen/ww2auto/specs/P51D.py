@@ -61,6 +61,7 @@ OVL = dict(img='/mnt/project-files/ww2auto/P51D/ref/P51D_lineR.png',
 
 # ------------------------------------------------------------------ paint
 SILVER, SILV2, WHITE, BLK, RED, WHT = 146, 147, 144, 159, 178, 144
+POLISH_BASE = SILVER                  # Kuoyi 2026-12-17: f10a-style polished natural metal (ww2auto polish)
 FRAMES = (2.3, 9.4, 18.9, 23.6, 27.4)
 
 
@@ -101,7 +102,7 @@ def _top(s, ax, bottom):
         return seam_col(SILVER, k)
     if s > 24.5:                                                    # tailplane: bare metal
         return seam_col(SILVER, 'L' if on(s, 28.3, 0.07) and ax > 0.45 else None)
-    return seam_col(WHITE, seam_wing_generic(s, ax, bottom, panels=(4.0, 6.6, 9.8, 12.2)))
+    return seam_col(SILVER, seam_wing_generic(s, ax, bottom, panels=(4.0, 6.6, 9.8, 12.2)))   # was WHITE: Kuoyi 2026-12-17 metal
 
 
 def PAINT(kind, s, a, left):

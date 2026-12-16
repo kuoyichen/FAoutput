@@ -67,6 +67,11 @@ def EXTRA(M):
 
 # ------------------------------------------------------------------ paint
 SILV, RED, WHT, BLK, GLS = 146, 177, 144, 159, 131
+POLISH_BASE = SILV
+# mid-wing: the inner wing panels between the nacelles take the SIDE block at fuselage-centre height -> keep that band
+# plain silver-grey (no blue reflection band there)
+POLISH_BANDS = [(18, 78), (34, 130), (44, 48), (114, 150), (132, 154), (152, 79), (181, 149)]
+#                 # Kuoyi 2026-12-17: f10a-style polished natural metal (ww2auto polish)
 
 
 def _glass(s, z):
