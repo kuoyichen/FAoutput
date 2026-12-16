@@ -16,7 +16,7 @@ def fix(m):
         return m.group(0)
     flag = flag & ~2 if int(i) == prim else flag | 2
     return f'{m.group(1)}{m.group(2)}${flag:x}'
-t2 = re.sub(r'(?<=;-------- hardpoint )(\d+)(\s+word )\$([0-9a-fA-F]+)', fix, t)
+t2 = re.sub(r'(?<=;-------- hardpoint )(\d+)([^\n]*\n\s+word )\$([0-9a-fA-F]+)', fix, t)
 open(dst, 'wb').write(t2.encode('latin1'))
-for i, f in re.findall(r';-------- hardpoint (\d+)\s+word (\$\w+)', t2):
+for i, f in re.findall(r';-------- hardpoint (\d+)[^\n]*\n\s+word (\$\w+)', t2):
     print(i, f, names.get(i))

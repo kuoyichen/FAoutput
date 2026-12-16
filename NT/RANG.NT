@@ -96,8 +96,8 @@
 ;---------------- END OF NPC_TYPE ----------------
 
 :hards
-;-------- hardpoint 0 5in/25 stbd fwd 1 (primary)
-    word $8
+;-------- hardpoint 0 5in/25 stbd fwd 1
+    word $a
     word 136
     word 156
     word 600
@@ -200,8 +200,8 @@
     byte 0
     word 32767
     byte 0
-;-------- hardpoint 8 40mm quad island aft
-    word $a
+;-------- hardpoint 8 40mm quad island aft (primary)
+    word $8
     word 124
     word 224
     word -180
