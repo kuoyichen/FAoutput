@@ -285,6 +285,17 @@ ship that fights (FLETCH, NIMZ, KITT, WASP, IOWA...) has at least one weapon har
   JKP601 v019 / FA_WW2 v005 carry the fixed NTs; `tools/shgen/ww2cv/cv_nt.py` picks the first dual-purpose gun automatically.
 
 
+## SH rule: no empty 82 vertex block (Kuoyi, 2026-12-16)
+
+Lesson: WWII ship batch 2 v1 crashed FA as soon as FLETCH or TAKAO was drawn. Thin single 5" barrels rounded to
+nothing, so the barrel C4 part was `82 00 00 00 <slot>` (count 0). FA.EXE loads vertices with decrement-then-test
+(0x4D1EB3 `dec word [0x518368]` / `jnz`): count 0 runs 65,536 times and reads or writes past the shape.
+
+* Every `82` vertex block in an SH must hold at least one vertex; a part with nothing to draw is left out.
+* Check: `python3 tools/sh_empty82_check.py SH` (files or folders). `falib.py check` and `build` refuse such SHs.
+  ww2bb `bb_build.py` asserts it at build time; `wgeom.py` floors barrel radius (0.36 / 0.3 m) so barrels never vanish.
+* 2026-12-16 scan: all 1,845 repo SH clean (only the 7 batch-2 v1 ships had it: BISM FLETCH HOOD NAGARA NAGATO NORL TAKAO).
+
 ## Web pages follow the repo SH/PIC/PT/NT folders (2026-12-09)
 The replay viewer, SH gallery, both flight sims and the editors read shapes from repo `SH/`, `PIC/`, `PT/`, `NT/`, not from the
 LIBs. So every SH/PIC/PT/NT that goes into a JKP build must also be copied into those folders (the curved-wake ships of v007

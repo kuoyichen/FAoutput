@@ -1,4 +1,4 @@
-JKP 601 (build v019)  -  library for Jane's Fighters Anthology  (2026-12-16)
+JKP 601 (build v020)  -  library for Jane's Fighters Anthology  (2026-12-16)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -56,15 +56,15 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 WHAT IS IN EACH LIB
 -------------------
 JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI  493 files
-JKP601_B.LIB  ground units and ships (NT), objects (OT)              311 files
+JKP601_B.LIB  ground units and ships (NT), objects (OT)              322 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      234 files
-JKP601_D.LIB  3D shapes (SH)                                         610 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                  590 files
+JKP601_D.LIB  3D shapes (SH)                                         636 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                  612 files
 JKP601_F.LIB  sound effects                                           30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW           96 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                             2,408 files
+                                                             2,476 files
 
 
 NEW IN JKP 601 (compared with JKP 600): 892 new files, 94 updated files, 5 removed
@@ -142,6 +142,18 @@ New ships
              Iowa; IOWA_A.SH = its own burnt wreck)
     Japan    IJN Yamato in 1945 (YAMATO.NT / YAMATO.SH), pagoda bridge,
              46 cm, 15.5 cm and 12.7 cm turrets
+  Build v020, 13 more WWII warships, same standard (rotating turrets,
+  curved wakes, sinking wrecks; submarines dive and surface like Balao):
+    USA      destroyers Fletcher (FLETCH.NT replaces the old JKP one) and
+             Allen M. Sumner (ALLENMS.NT replaces the old JKP one, shape
+             SUMN.SH), heavy cruiser New Orleans (NORL), light cruiser
+             St. Louis CL-49 (STLOU)
+    Japan    destroyer Yukikaze (YUKI), heavy cruiser Takao (TAKAO), light
+             cruiser Nagara (NAGARA), battleship Nagato (NAGATO),
+             submarine I-58 with kaiten (I58)
+    Germany  Bismarck (BISM), heavy cruiser Prinz Eugen (PRINZ), Type VIIC
+             U-boat (UBOAT)
+    UK       battlecruiser HMS Hood (HOOD)
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
@@ -166,7 +178,8 @@ Updated ships
   areas). Done for all ships built for JKP: Essex, Shokaku, Kaga,
   Invincible, Queen Elizabeth, Kuznetsov, Arleigh Burke, Ticonderoga, the
   Balao submarine, the 12 WWII carriers and the battleships Iowa and
-  Yamato (build v019). Other factory ships are unchanged.
+  Yamato (build v019) and the 13 warships of build v020. Other factory
+  ships are unchanged.
 Removed
   ASTOVL.PT, ASTOVLF.PT, ASTOVLV.PT and F22N.PT (an old F-35C stand-in):
   use F35A.PT, F35B.PT, F35C.PT; the game falls back to its own factory files. ARLEIGHB.NT (old Arleigh
@@ -216,6 +229,11 @@ Other
   TU16 and TU16C (the Zero's 20 mm used to fire on its own); gunner
   positions (Secondary + automatic slewing) still pick their own targets.
 
+FA.EXE NEEDED FOR THE FILE COUNT (build v020)
+  With the 4 factory LIBs, JKP601 v020 has 9,972 files. The original
+  FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
+  build (the one in the FAshion download pack) take 100,000.
+
 FA.EXE NEEDED FOR DROP TANKS (build v016)
   FA's loadout screen lists at most 250 weapon files (JT, SEE, GAS, ECM).
   JKP601 v016 has more JT/SEE than that, so with an older FA.EXE the drop
@@ -228,7 +246,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
