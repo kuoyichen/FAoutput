@@ -57,6 +57,7 @@ OVL = dict(img='/mnt/project-files/ww2auto/P47/ref/P47_line.png',
 
 # ------------------------------------------------------------------ paint
 SILV, BLK, WHT, OD = 146, 158, 144, 106
+POLISH_BASE = SILV                  # Kuoyi 2026-12-17: f10a-style polished natural metal (ww2auto polish)
 FRAMES = (4.6, 11.8, 19.2, 29.1)
 
 

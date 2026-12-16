@@ -1609,6 +1609,7 @@ def paint(path, png=None):
                 else:
                     a = (r + 0.5) / LAY['KX'] - LAY['SPAN']
                 c = PAINT(kind, s, a, kind[0] == 'L')
+                if POLISH_BASE: c = polish(kind, s, a, c, POLISH_BASE)
                 if kind[0] in 'RL' and kind[1] == '1': c = darker(c, 1)
                 img[v0 + r, u] = c
     pv = LAY['prop']
@@ -1752,6 +1753,7 @@ def seam_wing_generic(s, ax, bottom, hs=0.07, hx=0.11, panels=(), flap=True):
 # grey (47/48) and sky-blue (128-133) / blue-grey (78/79) ramps, i.e. a baked chrome reflection.  polish() turns a
 # plain SILVER texel into that look: round fuselage = shade by facet angle from the top (0) to the bottom (180 deg),
 # flat parts (wings, tail, fin) = silver-grey with a soft sky streak.  Seam texels (darker SILVER) stay seams.
+POLISH_BASE = None                    # spec: the plain natural-metal index (e.g. SILVER) -> polish() applied to every texel
 POLISH_BANDS = [(18, 78), (34, 130), (50, 48), (64, 129), (82, 131), (98, 151), (118, 154), (140, 79), (160, 149), (181, 48)]
 
 

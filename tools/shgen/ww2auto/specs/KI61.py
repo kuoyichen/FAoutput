@@ -57,6 +57,7 @@ OVL = dict(img='/mnt/project-files/ww2auto/KI61/ref/KI61_line.jpg',
 
 # ------------------------------------------------------------------ paint
 NMF, RED, WHT, YEL, BLK, SPN = 150, 177, 144, 187, 159, 124
+POLISH_BASE = NMF                  # Kuoyi 2026-12-17: f10a-style polished natural metal (ww2auto polish)
 FRAMES = (1.7, 4.3, 7.4, 10.2, 16.4, 19.7, 23.8)
 
 

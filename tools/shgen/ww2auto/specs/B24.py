@@ -66,6 +66,7 @@ def EXTRA(M):
 
 # ------------------------------------------------------------------ paint
 SILV, GRN, GRN_D, GLS, RED, WHT, BLK = 146, 104, 108, 131, 177, 144, 159
+POLISH_BASE = SILV                  # Kuoyi 2026-12-17: f10a-style polished natural metal (ww2auto polish)
 
 
 def _glass(s, a):

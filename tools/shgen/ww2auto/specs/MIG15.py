@@ -64,6 +64,7 @@ OVL = dict(img='/mnt/project-files/korea/MIG15/ref/MIG15_line.png',
 
 # ------------------------------------------------------------------ paint (MIG15_color: bare metal, red "1051")
 SILVER, SILV2, BLK, DARK, RED = 146, 147, 159, 157, 177
+POLISH_BASE = SILVER                  # Kuoyi 2026-12-17: f10a-style polished natural metal (ww2auto polish)
 FRAMES = (4.6, 13.8, 17.5, 20.0, 25.0)
 INTAKE = 0.45
 
