@@ -33,3 +33,19 @@ v2 (Kuoyi 2026-12-16 "穿透問題很多 / 木甲板 / 沒有貼圖細節 / 殘�
   mapped on walls with |normal x| > 0.7 (WALLTEX). Superstructure tops steel grey.
 - Wreck: same mapping with burn blotches over deck + walls; in-game "ugly white wreck" in v1 was the stock IOWA_A.SH
   shape with the new PIC (copy IOWA_A.SH too).
+
+## Yamato (1945)
+Kuoyi 2026-12-16: "依據 IOWA 經驗打造大和號" with a model-kit 3-view (/mnt/project-files/ww2ship/ref/YAMATO.png, bow left).
+bb_build picks the geometry module from BB_GEOM (default iowa_geom); yamato_geom.py supplies its own superstructure()
+(pagoda tower, raked funnel, mainmast, aft director, 25 mm tubs, stern catapults/crane) and mounts() (kind 0 46 cm x3,
+kind 2 15.5 cm triple x2, kind 1 12.7 cm HA twin x12; turret D may set surf/air).
+```
+export BB_GEOM=yamato_geom
+python3 yamato_pic.py OUT/_YAMATO.PIC                    # deck sampled from the kit top view, wood redrawn as planks
+python3 bb_build.py ../../../SH/WASP.SH OUT/YAMATO.SH
+python3 yamato_nt.py ../../../NT/IOWA.NT OUT/YAMATO.NT
+python3 bb_test.py OUT/YAMATO.SH OUT/_YAMATO.PIC prev/ ; python3 bb_zcheck.py OUT/YAMATO.SH OUT/_YAMATO.PIC zc.png
+python3 yamato_pic.py OUT/_YAMATOW.PIC --wreck            # 8.3: _YAMATO_A is too long
+python3 bb_build.py ../../../SH/WASP.SH W/YAMATO_A.SH --wreck
+python3 ../ship_sink/sink_build.py W/YAMATO_A.SH OUT 1    # versioned copy YAMATOA1.SH
+```
