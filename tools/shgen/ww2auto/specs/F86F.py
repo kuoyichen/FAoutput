@@ -40,7 +40,7 @@ AIL_X = (9.0, 17.0)
 FINS = [dict(x=0.0, hinge=35.6,
              out=[(26.0, 2.2), (28.0, 2.9), (29.2, 3.8), (34.9, 9.4), (35.6, 9.65), (36.7, 9.6), (35.5, 3.6),
                   (35.3, 2.2), (30.0, 2.0)])]
-TP = dict(z=2.0, hinge=35.3, x0=1.0, lens=False,
+TP = dict(z=2.0, hinge=33.2, x0=1.0, lens=False, allmove=True, dih=7.0,   # Kuoyi 2026-12-16: all-moving tail, his tips +2 units
           out=[(31.8, 0.0), (31.8, 1.0), (36.2, 6.2), (36.5, 6.4), (37.5, 6.4), (37.6, 6.1), (35.6, 1.0), (35.6, 0.0)])
 
 WHEELS_FT = {'M': (1.20, 0.50), 'T': (0.85, 0.36)}
@@ -111,8 +111,8 @@ def _top(s, x, bottom):
         c = _band(s, *BAND_F)
         if c is not None: return c
         return seam_col(SILVER, 'F' if any(on(s, p, 0.05) for p in FRAMES) else None)
-    if s > 30.5 and ax < 6.6:                                         # tailplane
-        return seam_col(SILVER, 'L' if on(s, 35.3, 0.06) and ax > 1.0 else None)
+    if s > 30.5 and ax < 6.6:                                         # all-moving tailplane (no elevator hinge line)
+        return SILVER
     if s < _le(ax) - 0.05 or s > _te(ax) + 0.05 or ax > 18.7: return SILVER
     if ax >= TIP_W: return BLK if ax < TIP_W + 0.22 else YEL
     up_left = (x < 0) != bottom                                       # upper LEFT / lower RIGHT: star; others: USAF
