@@ -37,6 +37,15 @@ TOWER = [(0, 50), (3, 45), (4, 38), (4, 13), (3, 8), (-3, 8), (-4, 13), (-4, 38)
 TOW_TOP = 17
 PERI = (-1, 1, 25, 29, 28)   # x0 x1 f0 f1 頂
 GUN_F = 62
+TOWZ = 6                     # 指揮塔底（甲板）高
+KAITEN = []                  # 甲板上的額外圓筒（如伊58 的回天）：(f0, f1, x, z0, 半徑)
+ASM = 'balao.asm'           # 必須 9 字元（header 42 00 字串長度固定）
+HDR_R, HDR_EXT, HDR_BOX = 135, (22, 30, 240), (16, 32, 125)
+F2_HULL = (10, -4, 7, -118, 119)          # 半寬, z0, z1, f0, f1
+F2_ALL = (11, 0, 28, -118, 119)
+# 其他艇（伊58、U-boat）：SUB_GEOM=檔案.py 覆寫上面的參數（Balao 不設 → 逐位元組不變）
+if os.environ.get('SUB_GEOM'):
+    exec(open(os.environ['SUB_GEOM'], encoding='utf-8').read())
 
 
 class Mesh:
@@ -120,14 +129,16 @@ def geometry():
     # 陰影（水線輪廓）
     shad = [[a[0], b[0], b[3], a[3]] for a, b in zip(rows, rows[1:])]
     # 指揮塔（浮航：從甲板起；awash：從水面起）
-    tw_s, tw_top = prism(M, TOWER, 6, TOW_TOP)
+    tw_s, tw_top = prism(M, TOWER, TOWZ, TOW_TOP)
     ta_s, ta_top = prism(M, TOWER, 0, TOW_TOP)
     x0, x1, f0, f1, zt = PERI
     peri = box(M, x0, x1, f0, f1, TOW_TOP, zt)
     peri_low = box(M, x0, x1, f0, f1, 0, 10)       # 潛望鏡深度：只露出潛望鏡
-    gun = box(M, -2, 2, GUN_F - 2, GUN_F + 2, 6, 9) + box(M, -1, 0, GUN_F + 2, GUN_F + 13, 7, 8)
+    gun = box(M, -2, 2, GUN_F - 2, GUN_F + 2, TOWZ, TOWZ + 3) + box(M, -1, 0, GUN_F + 2, GUN_F + 13, TOWZ + 1, TOWZ + 2)
+    ka = [prism(M, [(x + r * math.cos(a), f) for a in (0, 2.1, 4.2)] if False else
+                [(x - r, f0), (x + r, f0), (x + r, f1), (x - r, f1)], z0, z0 + 2 * r) for f0, f1, x, z0, r in KAITEN]
     return M, dict(hull_side=hull_side, hull_deck=hull_deck, shad=shad, tw=tw_s + tw_top, ta=ta_s + ta_top,
-                   peri=peri, peri_low=peri_low, gun=gun)
+                   peri=peri, peri_low=peri_low, gun=gun, ka=[a + b for a, b in ka])
 
 
 def node06(n, dd, a, b, at):
@@ -144,23 +155,35 @@ def base_sh(path_out, wreck=False):
     c0 = d0[cs['ro']:cs['ro'] + cs['vs']]
     hdr = bytearray(c0[:0x5a])
     assert hdr[0x4a:0x4c] == b'\xe2\x00' and hdr[0x12:0x1e] == b'\x42\x00oscar.asm\x00'
-    hdr[0x14:0x1d] = b'balao.asm'
+    hdr[0x14:0x1d] = ASM.encode().ljust(9, b'\0')[:9]
     hdr[0x4c:0x5a] = b'_WAKE.PIC'.ljust(14, b'\0')
-    struct.pack_into('<H', hdr, 4, 135)                  # 半徑（單位）
-    struct.pack_into('<3H', hdr, 8, 22, 30, 240)          # 全範圍 x 上 前
+    struct.pack_into('<H', hdr, 4, HDR_R)                  # 半徑（單位）
+    struct.pack_into('<3H', hdr, 8, *HDR_EXT)          # 全範圍 x 上 前
     struct.pack_into('<4h', hdr, 0x20, 0, 0, 0, 0)        # 7A 點 0 = 原點
-    struct.pack_into('<3H', hdr, 0x2c, 16, 32, 125)      # 78 盒半邊長
+    struct.pack_into('<3H', hdr, 0x2c, *HDR_BOX)      # 78 盒半邊長
 
     M, P = geometry()
     VB = struct.pack('<BBHH', 0x82, 0, len(M.V), 0) + b''.join(struct.pack('<3h', *v) for v in M.V)
     hc = (0, 0, 3)
     HULL = faces(M, P['hull_side'], HULLC, MONO, hc) + faces(M, P['hull_deck'], DECKC, MONO, hc) + b'\x00\x00'
-    tc = (0, 29, 11)
+    tfm = sum(f for x, f in TOWER) / len(TOWER) if os.environ.get('SUB_GEOM') else 29
+    tc = (0, tfm, (TOWZ + TOW_TOP) / 2 if os.environ.get('SUB_GEOM') else 11)
     TW = faces(M, P['tw'], TOWC, MONO, tc) + b'\x00\x00'
-    TA = faces(M, P['ta'], TOWC, MONO, (0, 29, 8)) + b'\x00\x00'
-    PE = faces(M, P['peri'], GUNC, MONO, (0, 27, 22)) + b'\x00\x00'
-    PL = faces(M, P['peri_low'], GUNC, MONO, (0, 27, 5)) + b'\x00\x00'
-    GU = faces(M, P['gun'][:5], GUNC, MONO, (0, GUN_F, 7.5)) + faces(M, P['gun'][5:], GUNC, MONO, (-0.5, GUN_F + 7.5, 7.5)) + b'\x00\x00'
+    TA = faces(M, P['ta'], TOWC, MONO, (0, tfm, 8)) + b'\x00\x00'
+    pfm = (PERI[2] + PERI[3]) / 2 if os.environ.get('SUB_GEOM') else 27
+    PE = faces(M, P['peri'], GUNC, MONO, (0, pfm, (TOW_TOP + PERI[4]) / 2 if os.environ.get('SUB_GEOM') else 22)) + b'\x00\x00'
+    PL = faces(M, P['peri_low'], GUNC, MONO, (0, pfm, 5)) + b'\x00\x00'
+    GU = faces(M, P['gun'][:5], GUNC, MONO, (0, GUN_F, TOWZ + 1.5)) + faces(M, P['gun'][5:], GUNC, MONO, (-0.5, GUN_F + 7.5, TOWZ + 1.5))
+    tf0, tf1 = min(f for x, f in TOWER), max(f for x, f in TOWER)
+    KA_A, KA_F = b'', b''
+    for (f0, f1, x, z0, r), polys in zip(KAITEN, P['ka']):
+        fb = faces(M, polys, GUNC, MONO, (x, (f0 + f1) / 2, z0 + r))
+        if f1 <= tf0: KA_A += fb
+        else: KA_F += fb
+    if GUN_F < tf0: KA_A += GU; GU = KA_F
+    else: GU += KA_F
+    GU += b'\x00\x00'
+    KA_A += b'\x00\x00'
     SD = up_faces(M, P['shad'], SHADC, FLAT) + b'\x00\x00'
 
     # 版面
@@ -179,7 +202,9 @@ def base_sh(path_out, wreck=False):
         blocks[name] = len(c); c.extend(data)
 
     # 子程序
-    place('HULL', HULL); place('TW', TW); place('TA', TA); place('PE', PE); place('PL', PL); place('GU', GU); place('SD', SD)
+    place('HULL', HULL)
+    if os.environ.get('SUB_GEOM'): place('KA', KA_A)
+    place('TW', TW); place('TA', TA); place('PE', PE); place('PL', PL); place('GU', GU); place('SD', SD)
     call = lambda t: b'\x12\x00' + struct.pack('<h', blocks[t] - (len(c) + 4)) if False else None
 
     def seq(names):
@@ -192,7 +217,12 @@ def base_sh(path_out, wreck=False):
     # SUPER：指揮塔→潛望鏡，甲板砲在前面（f > 54：先塔後砲）
     S1 = len(c); c.extend(seq(['TW', 'PE']))
     S2 = len(c); c.extend(seq(['GU']))
-    SUPER = len(c); c.extend(node06((0, 0, 16384), (0, 0, -54), S1, S2, SUPER) + b'\x00\x00')
+    if not os.environ.get('SUB_GEOM'):
+        SUPER = len(c); c.extend(node06((0, 0, 16384), (0, 0, -54), S1, S2, SUPER) + b'\x00\x00')
+    else:                                                # 前段（砲 / 前甲板物）｜塔｜後段（回天…）：依眼睛前後排序
+        S12 = len(c); c.extend(node06((0, 0, 16384), (0, 0, -(tf1 + 1)), S1, S2, S12) + b'\x00\x00')
+        S3 = len(c); c.extend(seq(['KA']))
+        SUPER = len(c); c.extend(node06((0, 0, 16384), (0, 0, -(tf0 - 1)), S3, S12, SUPER) + b'\x00\x00')
     blocks['SUPER'] = SUPER
     # 入口
     E['SURF'] = len(c); c.extend(node06((0, 16384, 0), (0, -6, 0), blocks['HULL'], SUPER, len(c)) + b'\x00\x00')
@@ -203,9 +233,11 @@ def base_sh(path_out, wreck=False):
     struct.pack_into('<h', c, at_ph + 1, E['WRECK' if wreck else 'SURF'] - (at_ph + 3))
     # F2 碰撞盒（世界單位 = 單位 × 4），格式照 OSCAR：總盒 + 艇身 + 指揮塔
     W = 4
-    tr = struct.pack('<BBBB6h', 0, 0x64, 3, 0, -11 * W, 11 * W, 0, 28 * W, -118 * W, 119 * W)
-    tr += struct.pack('<BB6h', 0x80, 0x24, -10 * W, 10 * W, -4 * W, 7 * W, -118 * W, 119 * W)
-    tr += struct.pack('<BB6h', 0x80, 0x24, -4 * W, 4 * W, 6 * W, TOW_TOP * W, 8 * W, 50 * W)
+    a_, b_ = F2_ALL, F2_HULL
+    tr = struct.pack('<BBBB6h', 0, 0x64, 3, 0, -a_[0] * W, a_[0] * W, a_[1] * W, a_[2] * W, a_[3] * W, a_[4] * W)
+    tr += struct.pack('<BB6h', 0x80, 0x24, -b_[0] * W, b_[0] * W, b_[1] * W, b_[2] * W, b_[3] * W, b_[4] * W)
+    tw_ = (8, 50) if not os.environ.get('SUB_GEOM') else (min(f for x, f in TOWER), max(f for x, f in TOWER))
+    tr += struct.pack('<BB6h', 0x80, 0x24, -4 * W, 4 * W, TOWZ * W, TOW_TOP * W, tw_[0] * W, tw_[1] * W)
     tr += b'\x00\x00'
     trailer_at = len(c); c.extend(tr)
     c.extend(SIG)

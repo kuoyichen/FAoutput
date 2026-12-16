@@ -72,7 +72,7 @@ def walk(c, entries):
 def main():
     outdir = sys.argv[1]
     out, info, winfo, sinfo = SB.build_all(outdir, 'test')
-    for nm in ('BALAO_test.SH',): os.remove(os.path.join(outdir, nm))
+    for nm in (f'{SB.NAME}_test.SH',): os.remove(os.path.join(outdir, nm))
     winfo = dict(winfo); winfo['F0'] = winfo['F0']
     sim = SubSim(out, winfo)
     # 像 FA 一樣：載入後 CODE 裡的跳板不可用（BALAO_1 當機原因）。把有 .reloc 的 push 跳板改指到別處，

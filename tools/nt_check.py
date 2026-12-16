@@ -19,7 +19,9 @@ import os, re, sys
 
 OUR_SHIPS = {'IOWA.NT', 'YAMATO.NT', 'ESSE.NT', 'SHOK.NT', 'KAGA.NT', 'KUZN.NT', 'ELIZ.NT', 'ARLE.NT', 'TICON.NT',
              'YORK.NT', 'ENTE.NT', 'SARA.NT', 'RANG.NT', 'INDE.NT', 'AKAG.NT', 'SORY.NT', 'HIRY.NT', 'RYUJ.NT',
-             'SHOH.NT', 'TAIH.NT', 'SHIN.NT'}
+             'SHOH.NT', 'TAIH.NT', 'SHIN.NT',
+             'FLETCH.NT', 'ALLENMS.NT', 'YUKI.NT', 'TAKAO.NT', 'PRINZ.NT', 'NORL.NT', 'STLOU.NT', 'NAGARA.NT',   # 2026-12-16 第二批
+             'NAGATO.NT', 'BISM.NT', 'HOOD.NT'}
 JT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'JT')
 
 LEGACY = {'AUST.NT', 'A_KS12.NT', 'CIM.NT', 'CLEM.NT', 'HUMVEE.NT', 'SA2F.NT', 'SA5.NT', 'SACRAM.NT', 'TROOPS.NT'}
