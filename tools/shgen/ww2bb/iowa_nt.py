@@ -24,8 +24,9 @@ def hps():
         for sg in (1, -1):
             H.append(('$a', w(sg * x), w(z + 1.0), w(f), 16380 if sg > 0 else 49140, 0, 16380, 16380, 'M1939.JT', 2000, '40mm quad'))
     H.append(('$a', 0, w(G.QUAD40[3][2] + 1.0), w(G.QUAD40[3][0]), 32760, 0, 16380, 16380, '20MM_4.JT', 2000, '20mm Oerlikon (stern)'))
-    # v2（Kuoyi：船不打飛機，航艦會）：唯一的主武器改成高角砲 KS19，放第一個掛點（跟 ESSE.NT 一樣）；主砲全部次要
-    k = next(i for i, h in enumerate(H) if h[8] == 'KS19.JT')
+    # v3：FA 的 AI 依「唯一主武器」JT 的旗標決定打什麼：M109 只有 Can damage ground（v1 只打船），KS19 只有 Can damage
+    # planes（v2 只打飛機）。C_105 兩個都有（PROJ flags 0x770c4 bit16+17）→ 當唯一主武器、放第一個掛點；其他全部次要。
+    k = next(i for i, h in enumerate(H) if h[8] == 'C_105.JT')
     pk = H.pop(k); H.insert(0, ('$8',) + pk[1:])
     H += [('$8', 0, 0, 0, 0, 0, 0, 0, 'VIS360.SEE', 1, 'visual'), ('$8', 0, 0, 0, 0, 0, 0, 0, 'TU160R.SEE', 1, 'radar')]
     return H
