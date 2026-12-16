@@ -360,6 +360,12 @@ def fin_sink(M):
             print('fin %d root edge out of the skin by %.2f at s %.1f -> point %s' % (k, best[0], best[1], ins))
 
 
+def tp_z(x):
+    """tailplane height at half span |x| (TP dih = dihedral deg from x0 outward, Kuoyi 2026-12-16 F86F)"""
+    d = TP.get('dih', 0.0)
+    return TP['z'] + (max(0.0, abs(x) - TP.get('x0', 0.3)) * np.tan(np.radians(d)) if d else 0.0)
+
+
 def tail(M):
     for fn in FINS:
         fx, rd = fin_parts(fn)
@@ -371,12 +377,17 @@ def tail(M):
     if TP:
         xr = TP.get('xr', 0.0)
         for sx in (1, -1):
+            if TP.get('allmove'):                    # all-moving tailplane (F-86E/F, Kuoyi 2026-12-16): only the stub
+                stub = clip2(TP['out'], 1, TP.get('x0', 0.3), True)     # inside |x| < x0 stays on the body
+                if len(stub) >= 3:
+                    cc = centroid(stub); G.fan_plate(M, [P(s_, sx * x, tp_z(x)) for s_, x in stub], P(cc[0], sx * cc[1], tp_z(cc[1])), (0, 0, 1))
+                continue
             tp = clip2(TP['out'], 0, TP['hinge'], True); c = root_mid(tp, xr)
             if TP.get('lens', True):
                 G.fan_lens(M, [P(s_, sx * x, TP['z']) for s_, x in tp], P(c[0], sx * c[1], TP['z']), (0, 0, 1), t=1.0,
                            root_x=sx * xr * U if xr else 0.0)
             else:
-                cc = centroid(tp); G.fan_plate(M, [P(s_, sx * x, TP['z']) for s_, x in tp], P(cc[0], sx * cc[1], TP['z']), (0, 0, 1))
+                cc = centroid(tp); G.fan_plate(M, [P(s_, sx * x, tp_z(x)) for s_, x in tp], P(cc[0], sx * cc[1], tp_z(cc[1])), (0, 0, 1))
 
 
 def box_loft(M, sec, cap_front=True, cap_back=True, col='BODY'):
@@ -1195,12 +1206,14 @@ def ctl_gears():
             out.append(g)
     if TP:
         for sx, nm in ((1, 'ELR'), (-1, 'ELL')):
-            Mw = Mesh(); el = clip2(clip2(TP['out'], 0, TP['hinge'], False), 1, TP.get('x0', 0.3), False)
+            am = TP.get('allmove')
+            Mw = Mesh(); el = clip2(TP['out'] if am else clip2(TP['out'], 0, TP['hinge'], False), 1, TP.get('x0', 0.3), False)
             if TP.get('lens', True):
                 c = root_mid(el, TP.get('x0', 0.3))
                 G.fan_lens(Mw, [P(s_, sx * x, TP['z']) for s_, x in el], P(c[0], sx * c[1], TP['z']), (0, 0, 1))
             else:
-                c = centroid(el); G.fan_plate(Mw, [P(s_, sx * x, TP['z']) for s_, x in el], P(c[0], sx * c[1], TP['z']), (0, 0, 1))
+                c = centroid(el); G.fan_plate(Mw, [P(s_, sx * x, tp_z(x)) for s_, x in el], P(c[0], sx * c[1], tp_z(c[1])), (0, 0, 1))
+            # all-moving: pivot = TP hinge (the spindle, ~1/3 root chord), at the root
             Ml, piv = part_from_world(nm, Mw, P(TP['hinge'], sx * max(1.5, TP.get('x0', 0.3) + 1.0), TP['z']))
             g = core.Gear(nm, Ml, piv, anim=False)
             g.emit_fn = make_ctl_emit(nm, 'pitch', -1, 0x0A, piv, 0.0)
