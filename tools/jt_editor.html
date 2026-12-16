@@ -65,6 +65,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <script src="sh_editor_core.js"></script>
 <script src="pt_core.js"></script>
 <script src="jt_core.js"></script>
+<script src="fa_checks.js"></script>
 <script src="fa_sh_lib.js"></script>
 </head>
 <body>
@@ -95,6 +96,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <section class="panel" id="p-params"></section>
       <section class="panel" id="p-hit"></section>
       <section class="panel" id="p-sound"></section>
+      <section class="panel" id="p-checks"></section>
       <section class="panel" id="p-raw"></section>
     </main>
   </div>
@@ -144,7 +146,29 @@ const msg = (t, err) => { $("msg").textContent = t || ""; $("msg").className = e
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const bytesToStr = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return s; };
 const strToBytes = s => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
-function touch(){ dirty = true; $("saveBtn").disabled = !jt; renderTitle(); }
+function touch(){ dirty = true; $("saveBtn").disabled = !jt; renderTitle(); runChecksSoon(); }
+
+// ---------- project rules (tools/fa_checks.js): target role, JT name -> real weapon table, DOS 8.3 names ----------
+let WTABLE = null, chkList = [], chkTimer = 0;
+async function weaponTable(){ if (!WTABLE){ const u8 = await fetchAny(["skill/FA_JT_weapons.MD"]); WTABLE = FAChecks.weaponTable(u8 ? new TextDecoder().decode(u8) : ""); } return WTABLE; }
+async function runChecks(){
+  if (!jt){ chkList = []; return chkList; }
+  const j0 = jt, table = await weaponTable(); if (jt !== j0) return chkList;
+  chkList = FAChecks.jtChecks(jt, { name: jtName, P, table });
+  FAChecks.render($("p-checks"), chkList, L, () => { touch(); renderForms(); runChecks(); }, L("Project rules and notes", "專案規則與說明"));
+  $("p-checks").insertAdjacentHTML("beforeend", `<p class="note">${esc(L("Before using a JT in a PT or NT loadout, look it up in skill/FA_JT_weapons.MD: 61 repo JTs hold a different weapon than the file name says.", "在 PT／NT 掛載前先查 skill/FA_JT_weapons.MD：repo 裡有 61 個 JT 的內容和檔名不是同一種武器。"))}</p>`);
+  const b = [...$("tabs").children].find(x => x.dataset.tab === "checks"); if (b) chkBadge(b);
+  renderRole();
+  return chkList;
+}
+function runChecksSoon(){ clearTimeout(chkTimer); chkTimer = setTimeout(runChecks, 300); }
+function chkBadge(b){ b.dataset.tab = "checks"; const n = chkList.filter(x => x.sev === "fail").length, w = chkList.filter(x => x.sev === "warn").length;
+  b.textContent = L("Checks", "檢查") + (n ? ` ✖${n}` : w ? ` ⚠${w}` : ""); b.style.color = n ? "var(--bad)" : w ? "#ffb347" : ""; }
+// what the AI will attack when this JT is a unit's PRIMARY weapon (PROJ flags bit16 planes, bit17 ground)
+function renderRole(){ const el = $("jtRole"); if (!el || !jt) return; const f = J.getF(jt, "flags") >>> 0, rt = FAChecks.roleText(f), both = (f >>> 16 & 1) && (f >>> 17 & 1);
+  el.innerHTML = `<b style="color:${both ? "#7fd67f" : "#ffb347"}">${esc(L("As a PRIMARY weapon the AI attacks: ", "當「主武器」時 AI 會攻擊："))}${esc(L(rt.en, rt.zh))}</b><br>` + esc(L(
+    "An AI ship or vehicle chooses its targets by its single primary weapon: KS19 (planes only) never shoots at ships, M109 (ground only) never at aircraft. A ship's primary must tick both “Can damage planes” and “Can damage ground targets” (C_105, M1939, 20MM_4, PHALANX). Secondary weapons (FA_MT) pick their own targets that the JT can damage, within its Max range.",
+    "AI 船艦／車輛依它唯一的主武器決定攻擊目標：KS19（只打飛機）永遠不打船，M109（只打地面）永遠不打飛機。船的主武器必須同時勾「可傷害飛機」和「可傷害地面目標」（C_105、M1939、20MM_4、PHALANX）。副武器（FA_MT）會在 JT 最大射程內自己挑它能傷害的目標。")); }
 
 // ---------- form builders ----------
 const UNIT = { deg: "°", kts: "kts", nm: "nm", ft: "ft", qs: "¼ s" };
@@ -166,14 +190,14 @@ function bindPanel(el){
     s.innerHTML = opts.map(n => `<option value="${n}"${n === v ? " selected" : ""}>${n} · ${esc(names[n] != null ? L(names[n], zh[n] || names[n]) : L("other", "其他"))}</option>`).join("");
     s.onchange = () => { J.setF(jt, key, +s.value); touch(); }; });
   el.querySelectorAll("[data-bit]").forEach(i => { const key = i.dataset.bitkey, b = +i.dataset.bit, get = () => J.getF(jt, key) >>> 0;
-    i.checked = !!(get() & (2 ** b)); i.onchange = () => { let v = get(); v = i.checked ? (v | (2 ** b)) >>> 0 : (v & ~(2 ** b)) >>> 0; J.setF(jt, key, v); touch(); bindPanel(el); }; });
-  el.querySelectorAll("[data-hex]").forEach(i => { const key = i.dataset.hex; i.value = "$" + (J.getF(jt, key) >>> 0).toString(16); i.onchange = () => { const v = parseInt(i.value.replace(/^\$|^0x/i, ""), 16); if (!isNaN(v)){ J.setF(jt, key, v); touch(); } bindPanel(el); }; });
+    i.checked = !!(get() & (2 ** b)); i.onchange = () => { let v = get(); v = i.checked ? (v | (2 ** b)) >>> 0 : (v & ~(2 ** b)) >>> 0; J.setF(jt, key, v); touch(); bindPanel(el); renderRole(); }; });
+  el.querySelectorAll("[data-hex]").forEach(i => { const key = i.dataset.hex; i.value = "$" + (J.getF(jt, key) >>> 0).toString(16); i.onchange = () => { const v = parseInt(i.value.replace(/^\$|^0x/i, ""), 16); if (!isNaN(v)){ J.setF(jt, key, v); touch(); } bindPanel(el); renderRole(); }; });
   el.querySelectorAll("[data-cls]").forEach(i => { i.checked = (J.getF(jt, "cls") & 0xffff) === +i.dataset.cls; i.onchange = () => { if (i.checked){ J.setF(jt, "cls", +i.dataset.cls); touch(); } }; });
 }
 
 // ---------- tabs ----------
 const TABS = [["ordnance", "Ordnance", "武器"], ["class", "Class", "類別"], ["object", "Object Info", "物件資訊"], ["missile", "Missile Info", "飛彈資訊"], ["target", "Targeting", "瞄準"], ["firing", "Firing", "發射"],
-  ["damage", "Damage", "損傷"], ["movement", "Movement", "運動"], ["params", "Ordnance Parameters", "武器參數"], ["hit", "Hit Data", "命中資料"], ["sound", "Sound", "聲音"], ["raw", "All values", "全部數值"]];
+  ["damage", "Damage", "損傷"], ["movement", "Movement", "運動"], ["params", "Ordnance Parameters", "武器參數"], ["hit", "Hit Data", "命中資料"], ["sound", "Sound", "聲音"], ["checks", "Checks", "檢查"], ["raw", "All values", "全部數值"]];
 let curTab = "ordnance"; try { curTab = localStorage.getItem("jt_tab") || "ordnance"; } catch(e){}
 if (!TABS.some(t => t[0] === curTab)) curTab = "ordnance";
 function renderTabs(){
@@ -181,7 +205,7 @@ function renderTabs(){
   for (const [id, en, zh] of TABS){ const b = document.createElement("button"); b.textContent = L(en, zh); b.className = id === curTab ? "on" : "";
     b.onclick = () => { curTab = id; try { localStorage.setItem("jt_tab", id); } catch(e){} renderTabs(); showTab(); }; nav.appendChild(b); }
 }
-function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab)); if (curTab === "raw") renderRaw(); else if (jt) bindPanel($("p-" + curTab)); }
+function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab)); if (curTab === "raw") renderRaw(); else if (curTab === "checks") runChecks(); else if (jt){ bindPanel($("p-" + curTab)); if (curTab === "params") renderRole(); } }
 
 const CLASSES = [[0x8000, "Fighter", "戰鬥機"], [0x4000, "Bomber / other aircraft", "轟炸機／其他飛機"], [0x2000, "Ship", "船艦"], [0x1000, "Surface-to-Air Missile (SAM)", "地對空飛彈"],
   [0x800, "Anti-Aircraft Artillery (AAA)", "防空砲"], [0x400, "Unarmored Vehicle", "無裝甲車輛"], [0x200, "Armored Vehicle", "裝甲車輛"], [0x100, "Structure", "建築"], [0x80, "Missile", "飛彈"], [0x40, "Other", "其他"]];
@@ -247,7 +271,8 @@ function renderForms(){
   </div>`;
   $("p-params").innerHTML = `<div class="grid" style="grid-template-columns:1fr">${box("Ordnance Parameters", "武器參數",
       `<div class="flags">${J.FLAGS.map((n, b) => `<label class="chk"><input type="checkbox" data-bitkey="flags" data-bit="${b}">${esc(L(n, FLAGS_ZH[b]))}</label>`).join("")}</div>
-       <div class="row" style="max-width:300px"><label>${L("Raw flags", "原始旗標")}</label><input type="text" data-hex="flags"></div>`,
+       <div class="row" style="max-width:300px"><label>${L("Raw flags", "原始旗標")}</label><input type="text" data-hex="flags"></div>
+       <div id="jtRole" class="note" style="margin-top:8px;line-height:1.5"></div>`,
       L("Bits 0–18 in dialog order (left column, then right); AIM54C.JT ($5206f) matches the original editor's dialog exactly. Also checked against M61 (gun + continuous fire), AIM-7 (launcher must guide with radar), GBU-10 (laser) and Mk 82 (free-fall arc).",
         "第 0–18 位，依對話框順序（先左欄再右欄）；AIM54C.JT（$5206f）和原編輯器對話框完全一致。另外也用 M61（機砲＋連續射擊）、AIM-7（發射者以雷達導引）、GBU-10（雷射）與 Mk 82（自由落體）驗證。"))}</div>`;
   $("p-hit").innerHTML = `<div class="grid">
@@ -348,7 +373,7 @@ async function openJT(name, text){
   jt = j; jtName = name.toUpperCase(); dirty = false;
   try { localStorage.setItem("jt_last", jtName); } catch(e){}
   $("saveBtn").disabled = false; $("ghBtn").disabled = false; $("jtList").value = jtName;
-  renderTitle(); renderForms(); msg("");
+  renderTitle(); renderForms(); msg(""); chkList = []; runChecks();
   history.replaceState(null, "", "?jt=" + encodeURIComponent(jtName));
   await loadPreview();
 }
@@ -363,11 +388,13 @@ $("jtFile").onchange = async e => { const f = e.target.files[0]; if (!f) return;
   if (dirty && !confirm(L("Discard the changes to " + jtName + "?", "放棄對 " + jtName + " 的修改？"))) return;
   if (![...$("jtList").options].some(o => o.value === f.name.toUpperCase())) $("jtList").add(new Option(f.name.toUpperCase() + " " + L("(local)", "（本機）"), f.name.toUpperCase()));
   await openJT(f.name, bytesToStr(new Uint8Array(await f.arrayBuffer()))); };
-$("saveBtn").onclick = () => {
-  if (!jt) return; const blob = new Blob([strToBytes(P.serialize(jt))], { type: "application/octet-stream" }), a = document.createElement("a");
+$("saveBtn").onclick = async () => {
+  if (!jt) return; await namesBeforeSave(); const blob = new Blob([strToBytes(P.serialize(jt))], { type: "application/octet-stream" }), a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = jtName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   dirty = false; renderTitle(); msg(L("Saved ", "已儲存 ") + jtName);
 };
+// a JT has no automatic fixes; only warn about non-8.3 names before Save / Commit
+async function namesBeforeSave(){ const w = FAChecks.saveWarning(await runChecks(), L); if (w) alert(w); }
 async function listRepoJT(){
   const sel = $("jtList"); let names = [];
   try { const r = await fetch(GH_API + "?ref=main"); if (r.ok) names = (await r.json()).map(x => x.name).filter(n => /\.JT$/i.test(n)); } catch(e){}
@@ -389,7 +416,7 @@ $("ghBtn").onclick = () => {
 $("ghCancel").onclick = () => $("ghDlg").close();
 $("ghGo").onclick = async () => {
   const key = $("ghKey").value.trim(); if (!key){ $("ghRes").textContent = L("Enter the admin key.", "請輸入管理金鑰。"); return; }
-  $("ghGo").disabled = true; $("ghRes").textContent = L("Committing…", "提交中…");
+  $("ghGo").disabled = true; $("ghRes").textContent = L("Committing…", "提交中…"); await namesBeforeSave();
   try {
     const bytes = strToBytes(P.serialize(jt)); let b64 = ""; for (let i = 0; i < bytes.length; i += 8192) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
     const r = await fetch(API + "/api/pt-commit", { method: "POST", headers: { "content-type": "application/json" },

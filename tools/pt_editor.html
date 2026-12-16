@@ -122,6 +122,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <script src="sh_flow.js"></script>
 <script src="sh_editor_core.js"></script>
 <script src="pt_core.js"></script>
+<script src="fa_checks.js"></script>
 <script src="fa_eye.js"></script>
 </head>
 <body>
@@ -211,6 +212,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <section class="panel" id="p-landing"></section>
   <section class="panel" id="p-eye"></section>
   <section class="panel" id="p-eyepano"></section>
+  <section class="panel" id="p-checks"></section>
   <section class="panel" id="p-raw"></section>
 </main>
 <dialog id="ghDlg">
@@ -605,7 +607,32 @@ const msg = (t, err) => { $("msg").textContent = t || ""; $("msg").className = e
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const bytesToStr = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return s; };
 const strToBytes = s => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
-function touch(){ dirty = true; $("saveBtn").disabled = !pt; renderTitle(); }
+function touch(){ dirty = true; $("saveBtn").disabled = !pt; renderTitle(); runChecksSoon(); }
+
+// ---------- project rules (tools/fa_checks.js = same rules as pt_envfix.py, pt_gun_check.py, 8.3 names) ----------
+let GUNS = null, chkList = [], chkTimer = 0;
+async function gunTable(){ if (!GUNS){ const u8 = await fetchAny(["skill/FA_JT_weapons.MD"]); GUNS = FAChecks.gunsFromTable(u8 ? new TextDecoder().decode(u8) : ""); } return GUNS; }
+async function runChecks(){
+  if (!pt){ chkList = []; return chkList; }
+  const p0 = pt, guns = await gunTable(); if (pt !== p0) return chkList;
+  chkList = FAChecks.ptChecks(pt, { name: ptName, P, guns });
+  FAChecks.render($("p-checks"), chkList, L, () => { touch(); renderHpTable(); renderHpForm(true); renderForms(); renderEnvelope.done = 0; if (curTab === "envelope") renderEnvelope(); runChecks(); },
+    L("Project rules (envelope divide-by-zero, pilot guns Primary, G limits = envelope, DOS 8.3 names)", "專案規則（包線除以零、駕駛員機砲為主武器、G 值 = 包線、DOS 8.3 檔名）"));
+  $("p-checks").insertAdjacentHTML("beforeend", `<p class="note">${esc(L("Same rules as tools/pt_envfix.py, tools/pt_gun_check.py and the 8.3 rule; they are checked again before Save and Commit. Landing feel (PLANE[31]) has its own tab.",
+    "與 tools/pt_envfix.py、tools/pt_gun_check.py 及 8.3 檔名規則相同；儲存與提交前會再檢查一次。降落感（PLANE[31]）請看「降落感」分頁。"))}</p>`);
+  const b = [...$("tabs").children].find(x => x.dataset.tab === "checks"); if (b) chkBadge(b);
+  return chkList;
+}
+function runChecksSoon(){ clearTimeout(chkTimer); chkTimer = setTimeout(runChecks, 300); }
+function chkBadge(b){ b.dataset.tab = "checks"; const n = chkList.filter(x => x.sev === "fail").length, w = chkList.filter(x => x.sev === "warn").length;
+  b.textContent = L("Checks", "檢查") + (n ? ` ✖${n}` : w ? ` ⚠${w}` : pt ? " ✓" : ""); b.style.color = n ? "var(--bad)" : w ? "#ffb347" : ""; }
+// before Save / Commit: false = the user cancelled
+async function checksBeforeSave(){
+  const list = await runChecks(), w = FAChecks.saveWarning(list, L); if (!w) return true;
+  const fix = confirm(w + L("\n\nOK = fix them now, then save.  Cancel = save without fixing.", "\n\n確定 = 先自動修正再儲存。取消 = 不修正直接儲存。"));
+  if (fix){ FAChecks.fixAll(list); touch(); renderHpTable(); renderHpForm(true); renderForms(); await runChecks(); }
+  return true;
+}
 
 // ---------- store names and descriptions ----------
 const STORE_NAMES = "20MM_4.JT 272FFAR.JT 2S6.JT A10.ECM A102.ECM A10R.SEE A6.ECM A6R.SEE A7.ECM A7R.SEE AA1.JT AA10.JT AA10B.JT AA10C.JT AA10D.JT AA10E.JT AA11.JT AA11B.JT AA12.JT AA2.JT AA6.JT AA7B.JT AA7D.JT AA8.JT AA9.JT AAA20.JT AAA30.JT AAML.JT AAS38.SEE AC130.ECM AC130I.SEE AC130R.SEE ADEN.JT ADENIN.JT AEMP1.JT AGM114.JT AGM114A.JT AGM157.JT AGM45.JT AGM65A.JT AGM65D.JT AGM65G.JT AGM84A.JT AGM84E.JT AGM88.JT AIM120.JT AIM4C.JT AIM4D.JT AIM54C.JT AIM7.JT AIM7E.JT AIM9B.JT AIM9D.JT AIM9M.JT AIM9X.JT AIR2A.JT ALARM.JT ALE40.ECM ALQ167.ECM ALQ72.ECM AM39.JT APACHE.JT APSET95.JT AS11.JT AS12.JT AS13.JT AS14.JT AS30.JT AS5.JT AS7.JT ASROC.JT AT12.JT AT2.JT AV8.ECM AV82.ECM AV83.ECM AV8IR.SEE AV8L.SEE AV8R.SEE B13.JT B1B.ECM B32.JT B52.ECM B52R.SEE B8.JT BK27.JT BMP2.JT BTR80.JT C_105.JT C_25.JT C_40.JT CBU87.JT CBU89.JT DEFA.JT DERB.JT E2R.SEE E3R.SEE E6R.SEE E8R.SEE EA6.ECM EA6R.SEE EA6R2.SEE F104.ECM F104R.SEE F14.ECM F14IR.SEE F14R.SEE F15.ECM F15R.SEE F15X.ECM F150.GAS F18.ECM F18R.SEE F22.ECM F22R.SEE F250.GAS F350.GAS F4.ECM F4BR.SEE F4JR.SEE F4R.SEE F500.GAS F8.ECM F86R.SEE F8R.SEE FAB250.JT FAB2X2.JT FAB500.JT FIM92.JT GAU12.JT GAU13.JT GAU8.JT GBU10.JT GBU10A.JT GBU28.JT GBU29.JT GBU29P.JT GBU30.JT GSH23.JT GSH30.JT GSH301.JT GSH6_23.JT GSH6_30.JT HQ61.JT J7.ECM J7ER.SEE KA50.ECM KA502.ECM KA50L.SEE KAB50.JT LAU10.JT LAU61.JT M1.JT M109.JT M113.JT M163.JT M1939.JT M2.JT M61.JT MICA.JT MIG21.ECM MIG21R.SEE MIG27.ECM MIG27R.SEE MIG29.ECM MIG29I.SEE MIG29R.SEE MIG31.ECM MIG31R.SEE MIM23.JT MIS.JT MK12.JT MK46.JT MK82.JT MK82AIR.JT MK82HD.JT MK82P3.JT MK82X2.JT MK84.JT MLRS.JT NR23.JT PAVESPK.SEE PAVEWA3.JT PAVEWAY.JT PHALANX.JT PL12.JT PL7.JT PL8.JT PYTHON4.JT R440.JT R530.JT R550.JT RBK250.JT RBK500.JT SA14.JT SA15.JT SA16.JT SA19.JT SAN5.JT SAN8.JT SAN9.JT SEAHAR.ECM SEAHARR.SEE SLOT2.JT SMLARMS.JT SSN9.JT SU24.ECM SU24L.SEE SU27.ECM SU27I.SEE SU27R.SEE SU35R.SEE SU37.ECM SU37I.SEE SU37L.SEE SU37R.SEE SUU16.JT T12_4.JT T30_1.JT TU160.ECM TU160R.SEE TU26.ECM TU26R.SEE TU95.ECM TU95R.SEE VIS180.SEE VIS240.SEE VIS300.SEE VIS340.SEE VYYU.SEE YAK141.ECM YAK141R.SEE YJ6.JT".split(" ");
@@ -1163,11 +1190,12 @@ $("hpDel").onclick = () => { if (!pt || selHp < 0) return; pt.hp.splice(selHp, 1
 // ======================================================================================================
 const TABS = [["hard", "Hardpoints", "掛點"], ["aircraft", "Aircraft", "飛機"], ["class", "Class", "類別"], ["general", "General", "一般"], ["damage", "Damage", "損傷"],
   ["movement", "Movement", "運動"], ["controls", "Controls", "操控"], ["engines", "Engines / Fuel", "引擎／燃油"], ["sound", "Sound", "聲音"],
-  ["envelope", "Flight Envelope", "飛行包線"], ["aero", "Aerodynamics", "空氣動力"], ["loadfx", "Store effects", "外掛影響"], ["landing", "Landing feel", "降落感"], ["eye", "Viewpoint", "視點"], ["eyepano", "Viewpoint panorama", "視點全景"], ["raw", "All values", "全部數值"]];
+  ["envelope", "Flight Envelope", "飛行包線"], ["aero", "Aerodynamics", "空氣動力"], ["loadfx", "Store effects", "外掛影響"], ["landing", "Landing feel", "降落感"], ["eye", "Viewpoint", "視點"], ["eyepano", "Viewpoint panorama", "視點全景"], ["checks", "Checks", "檢查"], ["raw", "All values", "全部數值"]];
 let curTab = "hard"; try { curTab = localStorage.getItem("pt_tab") || "hard"; } catch(e){}
 function renderTabs(){
   const nav = $("tabs"); nav.innerHTML = "";
   for (const [id, en, zh] of TABS){ const b = document.createElement("button"); b.textContent = L(en, zh); b.className = id === curTab ? "on" : "";
+    if (id === "checks") chkBadge(b);
     b.onclick = () => { curTab = id; try { localStorage.setItem("pt_tab", id); } catch(e){} renderTabs(); showTab(); }; nav.appendChild(b); }
 }
 // Viewpoint tab (tools/fa_eye.js): the cockpit eye = OBJ values 60..62 (x, up, fwd) before ptr hudName
@@ -1175,7 +1203,7 @@ const eyeView = FAEye.mount($("p-eye"), { kind: "PT", pal: () => PAL,
   get: () => pt ? [60, 61, 62].map(k => (P.get(pt, "OBJ", k) << 16) >> 16) : [0, 0, 0],
   set: v => { if (!pt) return; let ch = false; v.forEach((x, i) => { if (((P.get(pt, "OBJ", 60 + i) << 16) >> 16) !== x){ P.set(pt, "OBJ", 60 + i, x); ch = true; } }); if (ch) touch(); } });
 const eyePano = FAEye.mountPano($("p-eyepano"));
-function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab)); if (curTab === "hard") draw(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); if (curTab === "loadfx") renderLoadFx(); if (curTab === "landing") renderLanding(); if (curTab === "eye") eyeView.redraw(); if (curTab === "eyepano") eyePano.redraw(); }
+function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.classList.toggle("on", p.id === "p-" + curTab)); if (curTab === "hard") draw(); if (curTab === "envelope") renderEnvelope(); if (curTab === "raw") renderRaw(); if (curTab === "loadfx") renderLoadFx(); if (curTab === "landing") renderLanding(); if (curTab === "eye") eyeView.redraw(); if (curTab === "eyepano") eyePano.redraw(); if (curTab === "checks") runChecks(); }
 
 // small form builders bound to pt_core fields
 function fNum(key, en, zh, unit){ return `<div class="row"><label>${L(en, zh)}</label><input type="number" data-key="${key}" step="any"><span class="unit">${unit || ""}</span></div>`; }
@@ -1505,6 +1533,7 @@ async function openPT(name, text){
   $("saveBtn").disabled = false; $("ghBtn").disabled = false; $("ptList").value = ptName;
   renderTitle(); renderHpTable(); renderHpForm(); renderForms(); showTab(); msg("");
   prefetchJT().then(() => { renderHpTable(); });
+  runChecks();
   wtUnknown = []; renderWtSum(); Promise.all(pt.hp.map(hpNeed)).then(n => { wtUnknown = pt.hp.filter((h, k) => n[k] == null).map(h => h.type); renderWtSum(); });
   history.replaceState(null, "", "?pt=" + encodeURIComponent(ptName));
   eyeView.refresh(true);
@@ -1522,7 +1551,7 @@ $("ptFile").onchange = async e => { const f = e.target.files[0]; if (!f) return;
   if (![...$("ptList").options].some(o => o.value === f.name.toUpperCase())) $("ptList").add(new Option(f.name.toUpperCase() + " " + L("(local)", "（本機）"), f.name.toUpperCase()));
   await openPT(f.name, bytesToStr(new Uint8Array(await f.arrayBuffer()))); };
 $("saveBtn").onclick = async () => {
-  if (!pt) return; const fixed = await autoWeightBeforeSave(); const blob = new Blob([strToBytes(P.serialize(pt))], { type: "application/octet-stream" }), a = document.createElement("a");
+  if (!pt) return; await checksBeforeSave(); const fixed = await autoWeightBeforeSave(); const blob = new Blob([strToBytes(P.serialize(pt))], { type: "application/octet-stream" }), a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = ptName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   dirty = false; renderTitle(); msg(L("Saved ", "已儲存 ") + ptName + fixed);
 };
@@ -1591,7 +1620,7 @@ $("ghBtn").onclick = () => {
 $("ghCancel").onclick = () => $("ghDlg").close();
 $("ghGo").onclick = async () => {
   const key = $("ghKey").value.trim(); if (!key){ $("ghRes").textContent = L("Enter the admin key.", "請輸入管理金鑰。"); return; }
-  $("ghGo").disabled = true; $("ghRes").textContent = L("Committing…", "提交中…"); await autoWeightBeforeSave();
+  $("ghGo").disabled = true; $("ghRes").textContent = L("Committing…", "提交中…"); await checksBeforeSave(); await autoWeightBeforeSave();
   try {
     const bytes = strToBytes(P.serialize(pt)); let b64 = ""; for (let i = 0; i < bytes.length; i += 8192) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
     const r = await fetch(API + "/api/pt-commit", { method: "POST", headers: { "content-type": "application/json" },

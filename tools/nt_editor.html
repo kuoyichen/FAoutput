@@ -83,6 +83,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <script src="sh_editor_core.js"></script>
 <script src="pt_core.js"></script>
 <script src="nt_core.js"></script>
+<script src="fa_checks.js"></script>
 <script src="fa_sh_lib.js"></script>
 <script src="fa_eye.js"></script>
 <script src="fa_hp3d.js"></script>
@@ -114,6 +115,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <section class="panel" id="p-ai"></section>
       <section class="panel" id="p-eye"></section>
       <section class="panel" id="p-eyepano"></section>
+      <section class="panel" id="p-checks"></section>
       <section class="panel" id="p-raw"></section>
     </main>
   </div>
@@ -165,7 +167,38 @@ const msg = (t, err) => { $("msg").textContent = t || ""; $("msg").className = e
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const bytesToStr = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return s; };
 const strToBytes = s => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
-function touch(){ dirty = true; $("saveBtn").disabled = !nt; renderTitle(); }
+function touch(){ dirty = true; $("saveBtn").disabled = !nt; renderTitle(); runChecksSoon(); }
+
+// ---------- project rules (tools/fa_checks.js = same rules as tools/nt_check.py + DOS 8.3 names) ----------
+// PROJ flags of a weapon JT (repo JT/ or a dropped local file): bit16 "Can damage planes", bit17 "Can damage ground targets"
+const PROJ_FLAGS = new Map();   // name -> number | null
+async function projFlagsOf(t){ t = String(t || "").toUpperCase(); if (!/\.JT$/.test(t)) return null;
+  if (!PROJ_FLAGS.has(t)){ const u8 = await fetchAny(["JT/" + t]); let f = null; if (u8){ try { f = P.get(P.parse(bytesToStr(u8)), "PROJ", 0) >>> 0; } catch(e){} } PROJ_FLAGS.set(t, f); }
+  return PROJ_FLAGS.get(t); }
+let chkList = [], chkTimer = 0;
+async function runChecks(){
+  if (!nt){ chkList = []; return chkList; }
+  const n0 = nt; await Promise.all(nt.hp.map(h => projFlagsOf(h.type))); if (nt !== n0) return chkList;
+  chkList = FAChecks.ntChecks(nt, { name: ntName, P, cls: N.getF(nt, "cls"), projFlags: t => PROJ_FLAGS.get(String(t).toUpperCase()) });
+  FAChecks.render($("p-checks"), chkList, L, () => { touch(); if (curTab === "hards") renderHards(); runChecks(); },
+    L("Project rules (primary weapon, ship's single dual-purpose primary, DOS 8.3 names)", "專案規則（主武器、船唯一且雙用途的主武器、DOS 8.3 檔名）"));
+  $("p-checks").insertAdjacentHTML("beforeend", `<p class="note">${esc(L("Same rules as tools/nt_check.py: every NT with weapons needs a Primary weapon hardpoint (flag bit 0x2 clear), or the AI never fires (Essex lesson). A ship has exactly ONE primary; the AI attacks only what that primary JT can damage (JT flags “Can damage planes” / “Can damage ground targets”), so it must have both, e.g. C_105, M1939, 20MM_4, PHALANX. All other weapons Secondary: under FA_MT they pick their own targets within the JT's maximum range. Ships we built are errors, stock ships are warnings. Checked again before Save and Commit.",
+    "與 tools/nt_check.py 相同：有武器的 NT 至少要有一個主武器掛點（flag bit 0x2 不勾），否則 AI 完全不開火（Essex 教訓）。船只能有一個主武器；AI 只攻擊這個主武器 JT 能傷害的目標（JT 的「可傷害飛機」／「可傷害地面目標」），所以兩個都要有，例如 C_105、M1939、20MM_4、PHALANX。其他武器全部設副武器：FA_MT 下它們會在 JT 最大射程內自己選目標。我們做的船算錯誤，原廠船只警告。儲存與提交前會再檢查一次。"))}</p>`);
+  const b = [...$("tabs").children].find(x => x.dataset.tab === "checks"); if (b) chkBadge(b);
+  if (curTab === "hards") renderHpRoles();
+  return chkList;
+}
+function runChecksSoon(){ clearTimeout(chkTimer); chkTimer = setTimeout(runChecks, 300); }
+function chkBadge(b){ b.dataset.tab = "checks"; const n = chkList.filter(x => x.sev === "fail").length, w = chkList.filter(x => x.sev === "warn").length;
+  b.textContent = L("Checks", "檢查") + (n ? ` ✖${n}` : w ? ` ⚠${w}` : nt ? " ✓" : ""); b.style.color = n ? "var(--bad)" : w ? "#ffb347" : ""; }
+// Primary / Secondary + what the JT can hit, in the hardpoint table
+function renderHpRoles(){ document.querySelectorAll("[data-role]").forEach(td => { const h = nt?.hp[+td.dataset.role]; if (!h) return;
+  const w = /\.JT$/i.test(h.type), sec = !!(h.flags & 2), f = PROJ_FLAGS.get(String(h.type).toUpperCase()), rt = w && f !== undefined ? FAChecks.roleText(f) : null;
+  td.innerHTML = !w ? "" : `<b style="color:${sec ? "var(--muted)" : "var(--accent)"}">${esc(sec ? L("Secondary", "副") : L("PRIMARY", "主武器"))}</b>` + (rt ? `<br><span class="hint">${esc(L(rt.en, rt.zh))}</span>` : ""); }); }
+async function checksBeforeSave(){
+  const list = await runChecks(), w = FAChecks.saveWarning(list, L); if (!w) return;
+  if (confirm(w + L("\n\nOK = fix them now, then save.  Cancel = save without fixing.", "\n\n確定 = 先自動修正再儲存。取消 = 不修正直接儲存。"))){ FAChecks.fixAll(list); touch(); if (curTab === "hards") renderHards(); await runChecks(); }
+}
 
 // ---------- form builders ----------
 const gTag = key => N.F[key][3] === "g" ? ` <span class="g" title="${esc(L("Placed by comparing the 188 NT files and the field names in PAC2G.NT; not in the original editor's dialogs.", "由比對 188 個 NT 檔與 PAC2G.NT 的欄位註解推定，原編輯器對話框中沒有。"))}">?</span>` : "";
@@ -193,12 +226,13 @@ function bindPanel(el){
 
 // ---------- tabs (the original editor's toolbar dialogs, in its order) ----------
 const TABS = [["vehicle", "Vehicle", "車輛"], ["class", "Object Class", "物件類別"], ["damage", "Damage Info", "損傷資訊"], ["hards", "Hardpoints", "掛點"],
-  ["sound", "Vehicle Sound", "車輛聲音"], ["ai", "Flags & AI", "旗標與 AI"], ["eye", "Viewpoint", "視點"], ["eyepano", "Viewpoint panorama", "視點全景"], ["raw", "All values", "全部數值"]];
+  ["sound", "Vehicle Sound", "車輛聲音"], ["ai", "Flags & AI", "旗標與 AI"], ["eye", "Viewpoint", "視點"], ["eyepano", "Viewpoint panorama", "視點全景"], ["checks", "Checks", "檢查"], ["raw", "All values", "全部數值"]];
 let curTab = "vehicle"; try { curTab = localStorage.getItem("nt_tab") || "vehicle"; } catch(e){}
 if (!TABS.some(t => t[0] === curTab)) curTab = "vehicle";
 function renderTabs(){
   const nav = $("tabs"); nav.innerHTML = "";
   for (const [id, en, zh] of TABS){ const b = document.createElement("button"); b.textContent = L(en, zh); b.className = id === curTab ? "on" : "";
+    if (id === "checks") chkBadge(b);
     b.onclick = () => { curTab = id; try { localStorage.setItem("nt_tab", id); } catch(e){} renderTabs(); showTab(); }; nav.appendChild(b); }
 }
 // Viewpoint tab (tools/fa_eye.js): the eye FA uses for this object = OBJ values 60..62 (x, up, fwd); all 0 in stock NTs
@@ -210,7 +244,7 @@ function showTab(){ document.querySelectorAll("main .panel").forEach(p => p.clas
   $("wrap").classList.toggle("eyewide", curTab === "eye" || curTab === "eyepano" || curTab === "hards");
   if (curTab === "hards" && hp3d) hp3d.redraw();
   if (curTab === "eye") eyeView.redraw(); if (curTab === "eyepano") eyePano.redraw();
-  if (!nt) return; if (curTab === "raw") renderRaw(); else if (curTab === "hards") renderHards(); else bindPanel($("p-" + curTab)); }
+  if (!nt) return; if (curTab === "checks") runChecks(); else if (curTab === "raw") renderRaw(); else if (curTab === "hards") renderHards(); else bindPanel($("p-" + curTab)); }
 
 const CLASS_ZH = { 0x8000: "戰鬥機", 0x4000: "轟炸機／其他飛機", 0x2000: "船艦", 0x1000: "地對空飛彈（SAM）", 0x800: "防空砲（AAA）", 0x200: "無裝甲車輛", 0x400: "裝甲車輛", 0x100: "建築", 0x80: "飛彈", 0x40: "其他" };
 const SPECIAL_ZH = ["提供預警機（AWACS）資訊", "執行地毯式轟炸"];
@@ -284,6 +318,7 @@ function renderHards(){
     <td><input type="number" data-hf="qty" value="${h.qty}" min="0" max="65535"></td>
     <td><input type="text" data-hf="type" value="${esc(h.type)}" spellcheck="false"></td>
     <td class="desc" data-desc="${k}"></td>
+    <td data-role="${k}" style="font-size:12px;white-space:nowrap"></td>
     <td class="tools"><button data-act="up" title="${esc(L("Move up", "上移"))}">▲</button><button data-act="dn" title="${esc(L("Move down", "下移"))}">▼</button><button data-act="del" title="${esc(L("Remove", "刪除"))}">✕</button>${/\.JT$/i.test(h.type) ? ` <a href="jt_editor.html?jt=${encodeURIComponent(h.type.toUpperCase())}" target="_blank" style="color:var(--accent)">JT ↗</a>` : ""}</td></tr>`).join("");
   const h = nt.hp[selHp];
   const det = h ? box("Hardpoint " + selHp + " details", "掛點 " + selHp + " 細節", `<div class="hpd">
@@ -293,7 +328,7 @@ function renderHards(){
         ${[["slewH", "Default heading", "預設方位"], ["slewP", "Default pitch", "預設俯仰"], ["limH", "Heading limit", "方位限制"], ["limP", "Pitch limit", "俯仰限制"]].map(([f, en, zh]) => `<div class="row"><label>${L(en, zh)}</label><input type="number" data-hdeg="${f}" value="${deg(h[f])}" step="any"><span class="unit">° <span class="hint">(${h[f]})</span></span></div>`).join("")}
         <div class="row"><label>${L("Max weight", "最大重量")}</label><input type="number" data-hf="wt" value="${h.wt}" min="0" max="255"><span class="unit">×100 lbs</span></div></div>
     </div>`, L("Same 12-value hardpoint record as a PT. Angles are FA units (182 per degree; 32760 ≈ 180°, so a turret that can turn all the way round). The yellow dots on the 3D view are the hardpoints; the selected one is larger.", "與 PT 相同的 12 值掛點記錄。角度是 FA 單位（每度 182；32760 ≈ 180°，即可整圈旋轉的砲塔）。3D 圖上的黃點是掛點，選取的較大。") + " " + L("In the 3D view on the left, click a store or its yellow handle to select it and drag it to move it; Shift-drag turns its default heading / pitch.", "左邊的 3D 圖中點外掛或黃色把手即可選取，拖曳移動；Shift + 拖曳改預設方位／俯仰。")) : "";
-  el.innerHTML = `<fieldset><legend>${L("Hardpoints", "掛點")}</legend><div class="tbl-wrap"><table class="hpt"><tr><th></th><th>${L("Location", "位置")}</th><th>${L("Qty", "數量")}</th><th>${L("Store Type", "掛載類型")}</th><th>${L("Store Description", "掛載說明")}</th><th></th></tr>${rows}</table></div>
+  el.innerHTML = `<fieldset><legend>${L("Hardpoints", "掛點")}</legend><div class="tbl-wrap"><table class="hpt"><tr><th></th><th>${L("Location", "位置")}</th><th>${L("Qty", "數量")}</th><th>${L("Store Type", "掛載類型")}</th><th>${L("Store Description", "掛載說明")}</th><th title="${esc(L("Primary / Secondary weapon and what its JT can damage", "主／副武器，以及這個 JT 能傷害什麼"))}">${L("Weapon role", "武器角色")}</th><th></th></tr>${rows}</table></div>
     <div class="row" style="justify-content:flex-start"><button id="hpAdd">＋ ${L("Add hardpoint", "新增掛點")}</button><span class="note" style="margin:0">${L("Qty 32767 = unlimited. The hardpoint count and the two type-size words are updated on save.", "數量 32767 = 無限。存檔時會更新掛點數與兩個類型大小欄位。")}</span></div></fieldset>
     <div style="margin-top:12px">${det}</div>`;
   el.querySelectorAll("tr[data-k]").forEach(tr => { const k = +tr.dataset.k, h = nt.hp[k];
@@ -307,6 +342,7 @@ function renderHards(){
       else if (j >= 0 && j < nt.hp.length){ [nt.hp[k], nt.hp[j]] = [nt.hp[j], nt.hp[k]]; selHp = j; } else return;
       touch(); renderHards(); draw(); });
     const d = tr.querySelector("[data-desc]"); storeDesc(h.type).then(s => { d.textContent = s; });
+    projFlagsOf(h.type).then(renderHpRoles);
   });
   $("hpAdd").onclick = () => { nt.hp.push({ flags: 0x8, x: 0, up: 0, fwd: 0, slewH: 0, slewP: 0, limH: 0, limP: 0, type: "", wt: 0, qty: 1, loc: 0, _orig: -1 }); selHp = nt.hp.length - 1; touch(); renderHards(); draw(); };
   if (!h) return;
@@ -418,7 +454,7 @@ async function openNT(name, text){
   nt = n; ntName = name.toUpperCase(); dirty = false; selHp = 0;
   try { localStorage.setItem("nt_last", ntName); } catch(e){}
   $("saveBtn").disabled = false; $("ghBtn").disabled = false; $("ntList").value = ntName;
-  renderTitle(); renderForms(); msg("");
+  renderTitle(); renderForms(); msg(""); chkList = []; runChecks();
   history.replaceState(null, "", "?nt=" + encodeURIComponent(ntName));
   eyeView.refresh(true);
   await loadPreview();
@@ -462,8 +498,8 @@ async function openLocal(files){
   addEventListener("dragleave", () => { if (--n <= 0){ n = 0; d.style.display = "none"; } });
   addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); n = 0; d.style.display = "none"; openLocal([...e.dataTransfer.files]); }); }
 $("ntFile").accept = ".nt,.NT,.sh,.SH,.pic,.PIC"; $("ntFile").multiple = true;
-$("saveBtn").onclick = () => {
-  if (!nt) return; const blob = new Blob([strToBytes(N.serialize(nt))], { type: "application/octet-stream" }), a = document.createElement("a");
+$("saveBtn").onclick = async () => {
+  if (!nt) return; await checksBeforeSave(); const blob = new Blob([strToBytes(N.serialize(nt))], { type: "application/octet-stream" }), a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = ntName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   dirty = false; renderTitle(); msg(L("Saved ", "已儲存 ") + ntName);
 };
@@ -488,7 +524,7 @@ $("ghBtn").onclick = () => {
 $("ghCancel").onclick = () => $("ghDlg").close();
 $("ghGo").onclick = async () => {
   const key = $("ghKey").value.trim(); if (!key){ $("ghRes").textContent = L("Enter the admin key.", "請輸入管理金鑰。"); return; }
-  $("ghGo").disabled = true; $("ghRes").textContent = L("Committing…", "提交中…");
+  $("ghGo").disabled = true; $("ghRes").textContent = L("Committing…", "提交中…"); await checksBeforeSave();
   try {
     const bytes = strToBytes(N.serialize(nt)); let b64 = ""; for (let i = 0; i < bytes.length; i += 8192) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
     const r = await fetch(API + "/api/pt-commit", { method: "POST", headers: { "content-type": "application/json" },
