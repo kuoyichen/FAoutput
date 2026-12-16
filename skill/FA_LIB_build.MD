@@ -279,6 +279,10 @@ ship that fights (FLETCH, NIMZ, KITT, WASP, IOWA...) has at least one weapon har
 * Check: `python3 tools/nt_check.py NT` (or any files/folders). `falib.py check` and `build` run the same
   check on every NT they pack and stop with `ERROR ...: all N weapon hardpoints are Secondary`.
   `nt_check.LEGACY` lists old third-party NTs that were already like that (AUST, CIM, CLEM, SA5...): warning only.
+  Rule 2 (Kuoyi 2026-12-16, Iowa/Yamato test "非常成功"): for our ships (`nt_check.OUR_SHIPS`) the ONE primary weapon must be a JT
+  whose PROJ flags have bit16 "Can damage planes" AND bit17 "Can damage ground" (C_105, M1939, 20MM_4, PHALANX, AAA30, T30_1):
+  FA's AI attacks only the target class its primary weapon can hit (KS19 = aircraft only, M109 = ground/ships only).
+  JKP601 v019 / FA_WW2 v005 carry the fixed NTs; `tools/shgen/ww2cv/cv_nt.py` picks the first dual-purpose gun automatically.
 
 
 ## Web pages follow the repo SH/PIC/PT/NT folders (2026-12-09)

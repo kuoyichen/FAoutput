@@ -96,8 +96,8 @@
 ;---------------- END OF NPC_TYPE ----------------
 
 :hards
-;-------- hardpoint 0 12.7cm twin stbd fwd (primary)
-    word $8
+;-------- hardpoint 0 12.7cm twin stbd fwd
+    word $a
     word 220
     word 96
     word 920
@@ -200,8 +200,8 @@
     byte 0
     word 32767
     byte 0
-;-------- hardpoint 8 25mm triple port
-    word $a
+;-------- hardpoint 8 25mm triple port (primary)
+    word $8
     word -200
     word 112
     word 400

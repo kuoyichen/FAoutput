@@ -1,4 +1,4 @@
-JKP 601 (build v018)  -  library for Jane's Fighters Anthology  (2026-12-16)
+JKP 601 (build v019)  -  library for Jane's Fighters Anthology  (2026-12-16)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -56,18 +56,18 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 WHAT IS IN EACH LIB
 -------------------
 JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI  493 files
-JKP601_B.LIB  ground units and ships (NT), objects (OT)              310 files
+JKP601_B.LIB  ground units and ships (NT), objects (OT)              311 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      234 files
-JKP601_D.LIB  3D shapes (SH)                                         606 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                  586 files
+JKP601_D.LIB  3D shapes (SH)                                         610 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                  590 files
 JKP601_F.LIB  sound effects                                           30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW           96 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                             2,399 files
+                                                             2,408 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 883 new files, 93 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 892 new files, 94 updated files, 5 removed
 ----------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -135,6 +135,13 @@ New ships
     Japan    Akagi (AKAG, port island), Soryu (SORY), Hiryu (HIRY, port
              island), Ryujo (RYUJ), Shoho (SHOH), Taiho (TAIH), Shinano
              (SHIN, green camouflage)
+  Build v019, WWII battleships, as detailed as FA allows: every turret
+  turns to its target and the barrels elevate, teak wood decks, curved
+  wakes, sinking wrecks:
+    USA      USS Iowa BB-61 in 1944 (IOWA.SH / IOWA.NT replace the factory
+             Iowa; IOWA_A.SH = its own burnt wreck)
+    Japan    IJN Yamato in 1945 (YAMATO.NT / YAMATO.SH), pagoda bridge,
+             46 cm, 15.5 cm and 12.7 cm turrets
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
@@ -143,6 +150,14 @@ Updated ships
   Each ship NT has exactly one primary weapon and all other guns are
   secondary, so with FA.EXE r09 (MT7, multi-target) the turrets engage
   different targets at once (build v011).
+  SHIPS FIGHT AIRCRAFT AND SHIPS (build v019): FA's AI picks what a ship
+  attacks from its one primary weapon: a gun that can only hit aircraft
+  (the 5" KS19 stand-in) made our carriers ignore enemy ships, a gun that
+  can only hit ground targets made a battleship ignore aircraft. The
+  primary weapon of every ship we built is now a gun that hits both
+  (40 mm / 25 mm / 20 mm / 5" C_105 / Phalanx): Iowa, Yamato, Essex,
+  Shokaku, Kaga, Kuznetsov, Arleigh Burke, Ticonderoga and the WWII
+  carriers. All other guns stay secondary and pick their own targets.
   SHIPS SINK (build v017): when one of our ships is destroyed it no longer
   just switches to a burnt hull. The wreck (_A.SH) settles slowly into the
   sea over about 100 s, listing to one side and going down by the bow or
@@ -150,7 +165,8 @@ Updated ships
   with it. Carriers have their own burnt wreck texture (scorched deck
   areas). Done for all ships built for JKP: Essex, Shokaku, Kaga,
   Invincible, Queen Elizabeth, Kuznetsov, Arleigh Burke, Ticonderoga, the
-  Balao submarine and the 12 WWII carriers. Factory ships are unchanged.
+  Balao submarine, the 12 WWII carriers and the battleships Iowa and
+  Yamato (build v019). Other factory ships are unchanged.
 Removed
   ASTOVL.PT, ASTOVLF.PT, ASTOVLV.PT and F22N.PT (an old F-35C stand-in):
   use F35A.PT, F35B.PT, F35C.PT; the game falls back to its own factory files. ARLEIGHB.NT (old Arleigh
@@ -212,7 +228,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.

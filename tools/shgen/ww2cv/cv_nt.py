@@ -11,6 +11,12 @@ def main(ship, src_p, dst_p):
     S = importlib.import_module('ships.' + ship.lower())
     H = [(fl, x, up, fw, sh, 0, 16380, 16380, jt, 32767, note) for fl, x, up, fw, sh, jt, note in S.NT_HP]
     H += [('$8', 0, 0, 0, 0, 0, 0, 0, 'VIS360OL.SEE', 1, 'visual'), ('$8', 0, 0, 0, 0, 0, 0, 0, 'TU160R.SEE', 1, 'radar')]
+    # Kuoyi 2026-12-16（IOWA/YAMATO 測試成功）：唯一主武器必須能打飛機也能打船（JT PROJ bit16+17），
+    # KS19 只打飛機 → 主武器改成第一個雙用途武器（40mm/25mm/20mm），其他全部 $a。
+    DUAL = ('M1939.JT', '20MM_4.JT', 'C_105.JT', 'PHALANX.JT', 'AAA30.JT', 'T30_1.JT')
+    H = [(('$a' if h[0] == '$8' and h[8].endswith('.JT') else h[0]),) + h[1:10] + (h[10].replace(' (primary)', ''),) for h in H]
+    k = next(i for i, h in enumerate(H) if h[8].upper() in DUAL)
+    H[k] = ('$8',) + H[k][1:10] + (H[k][10] + ' (primary)',)
     assert len(H) == 15, f"需要 15 個掛點（OBJ 大小字照 ESSE），現在 {len(H)}"
     assert sum(1 for h in H if h[0] == '$8' and h[8].endswith('.JT')) == 1, '必須剛好一個主武器'
     s = open(src_p, 'rb').read().decode('latin-1').replace('\r\n', '\n')
