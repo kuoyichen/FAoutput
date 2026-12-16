@@ -101,6 +101,7 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
 <script src="sh_editor_core.js"></script>
 <script src="sh_crashfix.js"></script>
 <script src="sh_carrier.js"></script>
+<script src="fa_checks.js"></script>
 <script src="fashion_i18n.js"></script>
 <script src="fashion_editors.js" defer></script>
 </head>
@@ -872,9 +873,12 @@ function modelInfo(){
     : L(`\nFA check (sh_flow.js runs the shape like FA.EXE): ${fl.matched} faces agree, ${fl.added} added${fl.stores ? " (incl. stores)" : ""}, ${fl.fixed} corners fixed, ${fl.hidden} dead faces hidden`,
         `\nFA 核對（sh_flow.js 照 FA.EXE 執行模型）：${fl.matched} 面一致，補上 ${fl.added} 面${fl.stores ? "（含外掛）" : ""}，修正頂點 ${fl.fixed} 面，隱藏 ${fl.hidden} 個死面`);
   const lodsTxt = M.lods.map(l => { const f = M.faces.filter(x => x.lod === l.id); return L(`LOD ${l.id}: ${f.length} faces (${f.filter(x => x.hooked).length} in added blocks)`, `LOD ${l.id}：${f.length} 面（附加區塊 ${f.filter(x => x.hooked).length}）`); }).join("\n");
+  // DOS 8.3 rule (Kuoyi 2026-12-07): the file and its texture names must fit 8.3, _S / _A.._D versions included
+  const bad83 = [cur.name, ...M.texNames].map(n => FAChecks.name83(n)).filter(Boolean);
+  const n83Txt = bad83.length ? { en: "\n⚠ Not DOS 8.3 (FA / LIB break): " + bad83.map(x => x.en).join("; "), zh: "\n⚠ 不是 DOS 8.3 檔名（FA／LIB 會出錯）：" + bad83.map(x => x.zh).join("；") } : { en: "", zh: "" };
   const cs = M.pe.code, nx = M.pe.secs.filter(s => s.va > cs.va).map(s => s.va), room = nx.length ? Math.min(...nx) - cs.va - cs.vs : 0;
-  $("modelInfo").textContent = L(`${cur.name}  ${M.u8.length} bytes, scale 1 unit = ${M.scale} ft\n${M.bufs.length} vertex groups, ${M.verts.length} stored points, ${M.f6.length} F6 normals\n${lodsTxt}\nAdded-block hooks: ${M.hooks.length}${M.insts.length > 1 ? `, ${M.insts.length - 1} C4 placements` : ""}${M.stations.size ? `\nLoadout stations: ${[...M.stations.keys()].sort((a, b) => a - b).join(", ")} (${[...M.stations.values()].reduce((n, x) => n + x.slots.length, 0)} store slots)` : ""}\nCODE ${hex(cs.vs)} bytes, ${room} free before next section\nTexture: ${M.texNames.join(", ") || "none"}${cur.pic ? ` (${cur.pic.w}x${cur.pic.h})` : " (not loaded)"}${flowTxt}`,
-    `${cur.name}  ${M.u8.length} 位元組，比例 1 單位 = ${M.scale} 呎\n${M.bufs.length} 個頂點組，${M.verts.length} 個點，${M.f6.length} 個 F6 法向量\n${lodsTxt}\n附加區塊掛勾：${M.hooks.length}${M.insts.length > 1 ? `，C4 放置 ${M.insts.length - 1} 次` : ""}${M.stations.size ? `\n外掛掛點：${[...M.stations.keys()].sort((a, b) => a - b).join(", ")}（${[...M.stations.values()].reduce((n, x) => n + x.slots.length, 0)} 個外掛位置）` : ""}\nCODE ${hex(cs.vs)} 位元組，下一個區段前還有 ${room} 空間\n貼圖：${M.texNames.join(", ") || "無"}${cur.pic ? `（${cur.pic.w}x${cur.pic.h}）` : "（未載入）"}${flowTxt}`);
+  $("modelInfo").textContent = L(`${cur.name}  ${M.u8.length} bytes, scale 1 unit = ${M.scale} ft\n${M.bufs.length} vertex groups, ${M.verts.length} stored points, ${M.f6.length} F6 normals\n${lodsTxt}\nAdded-block hooks: ${M.hooks.length}${M.insts.length > 1 ? `, ${M.insts.length - 1} C4 placements` : ""}${M.stations.size ? `\nLoadout stations: ${[...M.stations.keys()].sort((a, b) => a - b).join(", ")} (${[...M.stations.values()].reduce((n, x) => n + x.slots.length, 0)} store slots)` : ""}\nCODE ${hex(cs.vs)} bytes, ${room} free before next section\nTexture: ${M.texNames.join(", ") || "none"}${cur.pic ? ` (${cur.pic.w}x${cur.pic.h})` : " (not loaded)"}${flowTxt}${n83Txt.en}`,
+    `${cur.name}  ${M.u8.length} 位元組，比例 1 單位 = ${M.scale} 呎\n${M.bufs.length} 個頂點組，${M.verts.length} 個點，${M.f6.length} 個 F6 法向量\n${lodsTxt}\n附加區塊掛勾：${M.hooks.length}${M.insts.length > 1 ? `，C4 放置 ${M.insts.length - 1} 次` : ""}${M.stations.size ? `\n外掛掛點：${[...M.stations.keys()].sort((a, b) => a - b).join(", ")}（${[...M.stations.values()].reduce((n, x) => n + x.slots.length, 0)} 個外掛位置）` : ""}\nCODE ${hex(cs.vs)} 位元組，下一個區段前還有 ${room} 空間\n貼圖：${M.texNames.join(", ") || "無"}${cur.pic ? `（${cur.pic.w}x${cur.pic.h}）` : "（未載入）"}${flowTxt}${n83Txt.zh}`);
 }
 
 // ---------- loading ----------
@@ -1078,7 +1082,8 @@ async function save(asNew){
         h = await dirHandle.getFileHandle(h.name, { create: true }); await write(h);
       }
       cur.handle = h; cur.name = h.name;
-      $("stFile").innerHTML = `<b>${h.name}</b>${L(" (Save overwrites it)", "（存檔會覆寫它）")}`; msg(L(`Saved ${h.name}: ${sum}`, `已存檔 ${h.name}：${sum}`));
+      const n83 = FAChecks.name83(h.name);
+      $("stFile").innerHTML = `<b>${h.name}</b>${L(" (Save overwrites it)", "（存檔會覆寫它）")}`; msg(L(`Saved ${h.name}: ${sum}`, `已存檔 ${h.name}：${sum}`) + (n83 ? L(` · Not a DOS 8.3 name, FA / the LIB cannot use it: ${n83.en}`, ` · 不是 DOS 8.3 檔名，FA／LIB 不能用：${n83.zh}`) : ""), !!n83);
     } else download();
   } catch(e){ msg(L("Save failed: ", "存檔失敗：") + e.name + " " + e.message, true); console.error(e); return; }
   // the saved bytes become the new baseline (normals included), edits can continue
@@ -1461,7 +1466,7 @@ $("ghName").oninput = ghWhat;
 $("ghCancel").onclick = () => $("ghDlg").close();
 $("ghGo").onclick = async () => {
   const key = $("ghKey").value.trim(); if (!key){ $("ghRes").textContent = L("Enter the admin key.", "請輸入管理金鑰。"); return; }
-  const name = ghName(); if (!/^[A-Z0-9_~\-]{1,12}\.SH$/.test(name)){ $("ghRes").textContent = L("File name: letters, digits, _ ~ - only, at most 12 before .SH.", "檔名只能用英數字和 _ ~ -，.SH 前最多 12 個字。"); return; }
+  const name = ghName(); if (!/^[A-Z0-9_~\-]{1,8}\.SH$/.test(name)){ $("ghRes").textContent = L("File name: DOS 8.3, letters, digits, _ ~ - only, at most 8 before .SH (also for _S, _A.._D versions).", "檔名須符合 DOS 8.3：只能用英數字和 _ ~ -，.SH 前最多 8 個字（_S、_A.._D 版本也一樣）。"); return; }
   $("ghGo").disabled = true; $("ghRes").textContent = L("Committing…", "提交中…");
   try {
     let { bytes } = S.buildFile(M, { renormal: $("optNorm").checked, f6: $("optF6").checked });
