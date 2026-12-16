@@ -20,12 +20,13 @@ from f18g_growler import grow_vas
 from rotor_stop import asm, SIG
 from wake_curve import find_hooks
 import wake_curve as WK
-import iowa_geom as G
+import importlib
+G = importlib.import_module(os.environ.get('BB_GEOM', 'iowa_geom'))   # BB_GEOM=yamato_geom → 大和
 
 m = G.m
-PICNAME = '_IOWA.PIC'
+PICNAME = getattr(G, 'PICNAME', '_IOWA.PIC')
 WAKE_NSLOT = 8                                   # 尾跡 / 砲塔各自最多同時追蹤 8 艘 IOWA（64 KB 限制）
-DECK_X = 17.5                                   # 甲板貼圖 v 方向：x -DECK_X..DECK_X
+DECK_X = getattr(G, 'DECK_X', 17.5)                                  # 甲板貼圖 v 方向：x -DECK_X..DECK_X
 DECK_NS = 3                                     # 甲板貼圖條數（iowa_pic.py 同）
 MAXV = 900
 WRECK = False
@@ -45,12 +46,12 @@ def comp_reset():
 
 # v2：上層結構側牆貼圖（舷窗、門、各層甲板邊線）：PIC v 192-255，u = 沿船長 (f+58 m)，v = 高度
 WALLTEX = [False]
-WALL_F0, WALL_K = -58.0, 2.9
+WALL_F0, WALL_K, WALL_Z0 = getattr(G, 'WALL_F0', -58.0), 2.9, getattr(G, 'WALL_Z0', 5.1)
 _poly0 = E.poly
 def _poly_w(pts, out, ramp=G.HAZE, col=None, uv=None, tcol=None, split_ok=True):
     o = np.asarray(out, float)
     if WALLTEX[0] and uv is None and col is None and abs(o[0]) > 0.7 * np.linalg.norm(o):
-        uv = lambda p: (min(255, max(0, (p[1] / G.VU - WALL_F0) * WALL_K)), min(255, max(192, 192 + (p[2] / G.VU - 5.1) * WALL_K)))
+        uv = lambda p: (min(255, max(0, (p[1] / G.VU - WALL_F0) * WALL_K)), min(255, max(192, 192 + (p[2] / G.VU - WALL_Z0) * WALL_K)))
     return _poly0(pts, out, ramp, col, uv, tcol, split_ok)
 E.poly = _poly_w
 
@@ -208,6 +209,7 @@ def superstructure_lo(detail):
         for f, x in G.CATAPULTS: blk(x - 0.6, x + 0.6, f - 8.0, f + 10.5, G.zd(f), G.zd(f) + 1.2, 0, G.DARK)
 
 def superstructure(detail):
+    if hasattr(G, 'superstructure'): return G.superstructure(sys.modules[__name__], detail)
     if detail < 2: return superstructure_lo(detail)
     WALLTEX[0] = True
     level(G.L01, 5.1, G.Z01, inset=0.0 if detail < 2 else 0.1)
@@ -355,10 +357,12 @@ def barrel_faces(D, X=None, base=(0, 0, 0)):
 
 def barbette_faces(T):
     if T.get('sec'): return
-    oval(T['f'], G.TUR['rb'], G.TUR['rb'], T['z0'], T['zr'], n=8, xc=T.get('x', 0.0))
+    rb = T['D']['rb'] if 'D' in T else G.TUR['rb']
+    oval(T['f'], rb, rb, T['z0'], T['zr'], n=8, xc=T.get('x', 0.0))
 
 
 def mounts():
+    if hasattr(G, 'mounts'): return G.mounts()
     out = []
     for T in G.TURRETS:
         out.append(dict(T, x=0.0, D=G.TUR, kind=0))
@@ -533,8 +537,9 @@ def lod_blob(detail, base_off, stub_at):
             if T['kind']: continue
             static_mount_faces(dict(T, aa=False), detail); cut()
     if detail == 0:
-        for T in MS[:3]:
-            blk(-6.5, 6.5, T['f'] - 6, T['f'] + 6, T['z0'], T['zr'] + 3.3, 0, top=0x99)
+        for T in [T_ for T_ in MS if T_['kind'] == 0]:
+            D = T['D']; hw_ = max(abs(x_) for f_, x_ in D['house']) - 0.8
+            blk(-hw_, hw_, T['f'] - 6, T['f'] + 6, T['z0'], T['zr'] + D['h'], 0, top=0x99)
     cut()
     if detail == 2: ALLV.extend(E.V)
     for fs in COMPS:
@@ -937,7 +942,7 @@ def assemble(src, dst, WL=0):
         stow = deg(T['stow']); stow = stow - 65536 if stow >= 32768 else stow
         row = [int(round(m(T['x']))), int(round(m(T['f']))), int(round(m(T['zr'] + D['trun'][1]))), stow, deg(T['arc']),
                deg(D['trate']), deg(D['erate']), deg(D['elmax']), D['rmax'], I['static'], I['c4'], I['tc4'], I['bc4'],
-               300 if T['kind'] == 0 else 150, 1 if T['kind'] == 0 else 0, 0]
+               D.get('air', 300 if T['kind'] == 0 else 150), D.get('surf', 1 if T['kind'] == 0 else 0), 0]
         assert len(row) == MN
         hdr += row
     ins += struct.pack('<%di' % len(hdr), *hdr)
@@ -968,7 +973,7 @@ if __name__ == '__main__':
     if '--teak' in sys.argv: G.TEAK = True
     if len(args) != 2: sys.exit(__doc__)
     if '--wreck' in sys.argv:
-        STATIC_ONLY = True; WRECK = True; PICNAME = '_IOWA_A.PIC'
+        STATIC_ONLY = True; WRECK = True; PICNAME = getattr(G, 'PICNAME_A', '_IOWA_A.PIC')
         info = assemble_wreck(*args)
     else:
         info = assemble(*args)
