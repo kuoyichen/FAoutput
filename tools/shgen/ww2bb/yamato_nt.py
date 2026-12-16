@@ -14,7 +14,7 @@ def hps():
     TU = G.TUR['trun'][1]
     for k, T in enumerate(G.TURRETS):                      # 46 cm 三聯（M109 = 大砲替身，非原廠 JT，跟船一起給）
         hd = 32760 if T['stow'] == 180 else 0
-        H.append(('$c' if k == 0 else '$e', 0, w(T['zr'] + TU), w(T['f']), hd, 0, 27300, 8190, 'M109.JT', 2000, T['name'] + ' 46cm'))
+        H.append(('$e', 0, w(T['zr'] + TU), w(T['f']), hd, 0, 27300, 8190, 'M109.JT', 2000, T['name'] + ' 46cm'))
     for T in G.SEC3:                                       # 15.5 cm 三聯
         hd = 32760 if T['stow'] == 180 else 0
         H.append(('$a', 0, w(T['zr'] + G.TUR15['trun'][1]), w(T['f']), hd, 0, 27300, 12000, 'C_105.JT', 1500, T['name'] + ' 15.5cm'))
@@ -28,6 +28,9 @@ def hps():
         for sg in (1, -1):
             H.append(('$a', w(sg * x), w(z + 1.0), w(f), 16380 if sg > 0 else 49140, 0, 16380, 16380, 'M1939.JT', 2000, '25mm triple'))
     H.append(('$a', 0, w(G.TURRETS[2]['zr'] + G.TUR['h'] + 1.0), w(G.TURRETS[2]['f']), 32760, 0, 16380, 16380, '20MM_4.JT', 2000, '25mm on T3'))
+    # v2（Kuoyi：船不打飛機，航艦會）：唯一的主武器改成高角砲 KS19，放第一個掛點（跟 ESSE.NT 一樣）；主砲全部次要
+    k = next(i for i, h in enumerate(H) if h[8] == 'KS19.JT')
+    pk = H.pop(k); H.insert(0, ('$8',) + pk[1:])
     H += [('$8', 0, 0, 0, 0, 0, 0, 0, 'VIS360.SEE', 1, 'visual'), ('$8', 0, 0, 0, 0, 0, 0, 0, 'TU160R.SEE', 1, 'radar')]
     return H
 

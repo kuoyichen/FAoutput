@@ -14,7 +14,7 @@ def hps():
     TU = G.TUR['trun'][1]
     for k, T in enumerate(G.TURRETS):                      # 16"/50 Mk 7 三聯裝（M109 = 原廠 Iowa 的大砲替身）
         hd = 32760 if T['stow'] == 180 else 0
-        H.append(('$c' if k == 0 else '$e', 0, w(T['zr'] + TU), w(T['f']), hd, 0, 27300, 8190, 'M109.JT', 2000, T['name'] + ' 16in'))
+        H.append(('$e', 0, w(T['zr'] + TU), w(T['f']), hd, 0, 27300, 8190, 'M109.JT', 2000, T['name'] + ' 16in'))
     S = {s['name']: s for s in G.sec_mounts()}
     for nm, jt in (('S0S', 'C_105.JT'), ('S0P', 'C_105.JT'), ('S3S', 'KS19.JT'), ('S3P', 'KS19.JT')):   # 5"/38 雙聯（對空對海 / 對空）
         s = S[nm]
@@ -24,6 +24,9 @@ def hps():
         for sg in (1, -1):
             H.append(('$a', w(sg * x), w(z + 1.0), w(f), 16380 if sg > 0 else 49140, 0, 16380, 16380, 'M1939.JT', 2000, '40mm quad'))
     H.append(('$a', 0, w(G.QUAD40[3][2] + 1.0), w(G.QUAD40[3][0]), 32760, 0, 16380, 16380, '20MM_4.JT', 2000, '20mm Oerlikon (stern)'))
+    # v2（Kuoyi：船不打飛機，航艦會）：唯一的主武器改成高角砲 KS19，放第一個掛點（跟 ESSE.NT 一樣）；主砲全部次要
+    k = next(i for i, h in enumerate(H) if h[8] == 'KS19.JT')
+    pk = H.pop(k); H.insert(0, ('$8',) + pk[1:])
     H += [('$8', 0, 0, 0, 0, 0, 0, 0, 'VIS360.SEE', 1, 'visual'), ('$8', 0, 0, 0, 0, 0, 0, 0, 'TU160R.SEE', 1, 'radar')]
     return H
 
