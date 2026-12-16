@@ -58,7 +58,10 @@ HOOK = dict(s=41.5)
 PROPS = []
 # MiG-17 canopy: windscreen base s 7.6 z 0.96, rear s 18.5, top z 3.3
 CK = dict(donor='M17', kx=1.10, ky=1.75, kz=1.70, s0=7.6, z0=0.96, pilots=[0.0], snap=0.92, pz=0.0, floor_skin=True)
-STORES = []                                               # 4 x AIM-9B in the PT (not drawn)
+# Kuoyi 2026-12-17: draw the 4 AIM-9B with FA's own F14/F18 Sidewinder shape (SIDEM.SH, 2.9 m) on PT hp 3/4
+AAM = dict(sh='SIDEM.SH', L=29, drop=2.0, pylon=(8, -8))
+STORES = [('R', 3, 2, ST_AAM, (28, -6, -6)), ('L', 3, 1, ST_AAM, (-28, -6, -6)),
+          ('R2', 4, 2, ST_AAM, (38, -6, -10)), ('L2', 4, 1, ST_AAM, (-38, -6, -10))]
 
 OVL = dict(img='/mnt/project-files/korea/F11F/ref/F11F_line.png',
            side=dict(o=(11.25, 76), ppf=PPF, box=(0, 5, 290, 110)),
