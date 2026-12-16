@@ -383,7 +383,8 @@ function visibleFace(f){
   if ($("allParts").checked) return true;
   if (f.hidden) return false;   // dead bytes: FA never reaches this face record (sh_flow.js check)
   // main LOD checked against FA's own run (sh_flow.js): drawn when FA draws that record in this gear state
-  if (f.lod === 0 && M.flowDrawn){ if (!M.flowDrawn(ctlOn().on).has(f.o)) return false; if (f.flow || f.flowVis) return true; }
+  if (f.lod === 0 && M.flowDrawn){ const S = M.flowDrawn(ctlOn().on); if (!S.has(f.o)) return false; if (f.flow || f.flowVis) return true;
+    if (M.flowN && (M.flowN.get(f.o) || 0) >= (S.n.get(f.o) || 1)) return false; }   // FA's placements all drawn by run faces: our copy is extra
   if (f.flap) { const c = ctlOn(); if ((f.flap === "down") !== (c.on._PLleftFlap !== 0 && c.on._PLswingWing === 0 && !c.park)) return false; }   // F-14: deflected flap only with flaps down + wings spread
   return f.refs.every(r => r[1] || M.bufs[M.verts[r[0]].buf].placed);
 }
