@@ -592,14 +592,19 @@ def donor_rows():
 def m17_cockpit_faces(M):
     F = json.load(open(os.path.join(HERE, 'm17_cockpit.json')))
     key, recs = {}, []
-    def mp(p):
+    rk = CK.get('rail_k')                       # Kuoyi 2026-12-16 F86F: side glass under the M17 frame rail (up 6..8)
+    def mp(p, glass=False):                     # showed the dark cockpit as a slit above the sill -> squeeze it by rk
         x, y, z = p
-        return (x * CK['kx'], (S0 - CK['s0']) * U + (y - 32) * CK['ky'], CK['z0'] * U + (z - 6) * CK['kz'])
+        dz = (z - 6) * CK['kz']
+        if glass and rk is not None:
+            ru = CK.get('rail_up', 8)               # glass below M17 up ru squeezed by rk, the rest keeps the top at up 10
+            dz = (z - 6) * CK['kz'] * rk if z <= ru else (ru - 6) * CK['kz'] * rk + (z - ru) * CK['kz'] * (4 - (ru - 6) * rk) / (10 - ru)
+        return (x * CK['kx'], (S0 - CK['s0']) * U + (y - 32) * CK['ky'], CK['z0'] * U + dz)
     for f in F:
         glass = min(u for u, v in f['uv']) >= 160
         ids = []
         for p in f['pts']:
-            q = mp(p)
+            q = mp(p, glass)
             if glass and p[2] <= 6:                 # sill / windscreen base -> on the fuselage skin
                 s_ = S0 - q[1] / U
                 fz, w = fus_surface(s_, 0.0)
@@ -608,6 +613,11 @@ def m17_cockpit_faces(M):
                 q = (np.sign(p[0]) * ax * U if p[0] else 0.0, q[1], z * U - 0.3)
             elif not glass:
                 q = (q[0], q[1], q[2] + CK.get('pz', 0.0) * U)
+                if CK.get('floor_skin'):            # Kuoyi 2026-12-16 F86F: the cockpit (drawn after the body) showed
+                    s_ = S0 - q[1] / U               # through the fuselage side as a dark slit under the canopy:
+                    fz, w = fus_surface(s_, 0.0)     # interior points no lower than the skin under them
+                    z, _ = fus_surface(s_, min(0.95, abs(q[0]) / U / max(w, 0.1)))
+                    q = (q[0], q[1], max(q[2], z * U))
             q = tuple(int(round(c)) for c in q)
             k = (glass,) + q
             if k not in key: key[k] = M.add(q)
