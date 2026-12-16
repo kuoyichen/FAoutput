@@ -102,3 +102,19 @@ max 6,900 lb, load cuts 20 %, load Cd 15 %, landing feel slow rule PLANE[31] 35.
 
 Shared WWII code (2026-12-10): `crackfill_tree`, `tjfix_tree`, `convex`, `open_edges` now live in `../ww2/ww2_meshfix.py`;
 `zero_paint.py` uses `../ww2/ww2_planar.py` (blocks) and `../ww2/ww2_insignia.py` (hinomaru). ZERO21_2/_3/_5/_7 rebuild byte-identically.
+
+## ZERO32 / ZERO52 (2026-12-16, Kuoyi: "two more Zeros, Type 32 and 52, edit the Type 21")
+- **ZERO52** (A6M5): SH = repo ZERO21.SH byte for byte except the texture name `_ZERO52.PIC` (Kuoyi: same SH,
+  folding tips, bombs like the 21).
+- **ZERO32** (A6M3): ZERO21.SH + texture `_ZERO32.PIC`, the rounded tip panels squared off at |x| 55 (11.0 m span;
+  7 points per side of the spread static tip buffers 33575 / 34269 moved) and the tip fold switched off
+  (`mov edi, 1024` -> `mov edi, 0` in the fold target at file 0x1b78, so the tips never leave the spread pose).
+- `zero_var_paint.py 32|52 _ZERO21.PIC OUT.PIC`: the ZERO21 planar blocks (rows 443..952) repainted: dark green 110
+  upper / grey 155 under (side line `zdem`), black cowl, white-rimmed fuselage hinomaru, yellow IFF strips on the
+  inner leading edges, ZERO21_3 seams in darker shades, no red band, no tail code. Stock rows unchanged.
+- `zero_var_pt.cjs ZERO21.PT 32|52 OUT.PT`: names/shape/shadow, year, own 1G envelopes (zero21_fm method, sources in
+  the file), thrust 3,100 / 3,150 (Sakae 21), weights, roll 100 (32, clipped wing) / 90, 20 mm drum 200 rds
+  (52: T992X2.JT). Then `pt_envfix.py fix --inplace`.
+- `zero_var_fairing.py NAME.SH _NAME.PIC` (Kuoyi: grey-white behind the canopy): the 6 rear-fairing faces (ex-KIN
+  glazing behind the pilot) painted body green in place; run after zero_var_paint, before the wrecks.
+- Shadows `shadow_sh.py`, wrecks `wreck_sh.py NAME.SH _NAME.PIC NAME OUT --wing 14 -8 21 --cut -10`.

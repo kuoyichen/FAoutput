@@ -1,4 +1,4 @@
-JKP 601 (build v017)  -  library for Jane's Fighters Anthology  (2026-12-16)
+JKP 601 (build v018)  -  library for Jane's Fighters Anthology  (2026-12-16)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,19 +55,19 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI  491 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI  493 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)              310 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      234 files
-JKP601_D.LIB  3D shapes (SH)                                         594 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                  582 files
+JKP601_D.LIB  3D shapes (SH)                                         606 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                  586 files
 JKP601_F.LIB  sound effects                                           30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW           96 files
 JKP601_M.LIB  maps (MM, T2)                                           20 files
 JKP601_S.LIB  music                                                   24 files
-                                                             2,381 files
+                                                             2,399 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 865 new files, 88 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 883 new files, 93 updated files, 5 removed
 ----------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -115,6 +115,9 @@ New aircraft
              Shiden-Kai (N1K), Ki-45 KAI Toryu (KI45), J7W1 Shinden (J7W1)
   Big airliners and bombers (DC-3, B-29, ...) have window-pane cockpits
   like the B-17 instead of a bubble canopy.
+  Build v018: Zero Fighter Type 32 A6M3 (ZERO32, clipped square wingtips,
+  no fold) and Type 52 A6M5 (ZERO52, folding tips, bombs), dark green /
+  grey with black cowling, own shadows and wrecks, PTs from the real types.
 Updated aircraft
   F-14 family (F14, F14B, F14J, F14S, F14W, FIR, FBC): 72/76 deg sweep,
   moving tails; F/A-18 family (F18, C, E, F, G, T, U) and their PTs;
@@ -191,6 +194,11 @@ Other
   F6F Hellcat: one more face fixed that could crash FA in outside views
   (build v017). The 12 x .303 Browning JT is now BR3X12.JT (the old name
   BR303X12.JT made the loadout screen overflow - delete it if you have it).
+  PILOT GUNS DO NOT FIRE BY THEMSELVES (build v018): since FA.EXE r10 (MT8)
+  a gun hardpoint marked Secondary fires on its own like a gunner. Fixed
+  guns the pilot fires are now Primary in ZERO21, MIG15BIS, MIG17F, MIG19,
+  TU16 and TU16C (the Zero's 20 mm used to fire on its own); gunner
+  positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR DROP TANKS (build v016)
   FA's loadout screen lists at most 250 weapon files (JT, SEE, GAS, ECM).
@@ -204,7 +212,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
