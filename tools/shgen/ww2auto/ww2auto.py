@@ -572,6 +572,76 @@ def make_gears():
 # =============================================================================== cockpit (F51 donor, Kuoyi rule)
 F51_ROWS = [(16, 81), (150, 226)]          # source rows copied under our texture (dst rows set in layout())
 PILOT_KEEP, PILOT_DROP = (0x1650, 0x17B4), (0x18A9, 0x18CA)
+# Kuoyi 2026-12-16 (F-86): Korean War jets use the MiG-17 canopy (stock M17.SH), not the Mustang's.  CK donor='M17':
+# m17_cockpit.json = M17.SH lod-0 colour-0 textured faces in the canopy box (glass/frames u >= 160, pilot + panel
+# u < 136), M17 units (x, fwd, up); its windscreen base front (fwd 32, up 6) -> CK s0 / z0 (ft), scales kx ky kz
+# (mesh units per M17 unit).  _M17.PIC rectangles (u0, v0, u1, v1) are packed into 122 rows (dst du, dv).
+M17_BLOCKS = [((0, 33, 135, 97), (0, 0)), ((0, 122, 72, 149), (0, 66)), ((169, 134, 214, 246), (140, 0)),
+              ((194, 261, 232, 382), (190, 0))]
+M17_ROWS = 122
+
+
+def donor():
+    return (CK or {}).get('donor', 'F51')
+
+
+def donor_rows():
+    return M17_ROWS if donor() == 'M17' else sum(b - a + 1 for a, b in F51_ROWS)
+
+
+def m17_cockpit_faces(M):
+    F = json.load(open(os.path.join(HERE, 'm17_cockpit.json')))
+    key, recs = {}, []
+    def mp(p):
+        x, y, z = p
+        return (x * CK['kx'], (S0 - CK['s0']) * U + (y - 32) * CK['ky'], CK['z0'] * U + (z - 6) * CK['kz'])
+    for f in F:
+        glass = min(u for u, v in f['uv']) >= 160
+        ids = []
+        for p in f['pts']:
+            q = mp(p)
+            if glass and p[2] <= 6:                 # sill / windscreen base -> on the fuselage skin
+                s_ = S0 - q[1] / U
+                fz, w = fus_surface(s_, 0.0)
+                ax = min(abs(q[0]) / U, CK['snap'] * w)
+                z, _ = fus_surface(s_, ax / max(w, 0.1))
+                q = (np.sign(p[0]) * ax * U if p[0] else 0.0, q[1], z * U - 0.3)
+            elif not glass:
+                q = (q[0], q[1], q[2] + CK.get('pz', 0.0) * U)
+            q = tuple(int(round(c)) for c in q)
+            k = (glass,) + q
+            if k not in key: key[k] = M.add(q)
+            ids.append(key[k])
+        uv = [m17_uv(u, v) for u, v in f['uv']]
+        keep = [k for k in range(len(ids)) if ids[k] != ids[k - 1]]
+        ids, uv = [ids[k] for k in keep], [uv[k] for k in keep]
+        if len(set(ids)) < 3: continue
+        recs.append(dict(ids=ids, uv=uv, fl=f['fl'], col=f['col'], glass=glass, pilot=not glass))
+    return recs
+
+
+def m17_uv(u, v):
+    for (u0, v0, u1, v1), (du, dv) in M17_BLOCKS:
+        if u0 <= u <= u1 and v0 <= v <= v1: return (u - u0 + du, v - v0 + dv + LAY['ck'])
+    raise ValueError(('M17 uv outside the copied blocks', u, v))
+
+
+def m17_pic(img):
+    """copy the MiG-17 cockpit rectangles; canopy frame texels (green / brown camouflage) -> body colour ramp"""
+    m17 = readpic(os.path.join(REPO, 'PIC', '_M17.PIC'))
+    col = frame_colour()
+    pal = np.frombuffer(open(os.path.join(REPO, 'PIC', 'PALETTE.PAL'), 'rb').read()[:768], np.uint8).reshape(256, 3).astype(float)
+    if pal.max() < 64: pal *= 4
+    for (u0, v0, u1, v1), (du, dv) in M17_BLOCKS:
+        blk = m17[v0:v1 + 1, u0:u1 + 1].copy()
+        if u0 >= 160 and col is not None:          # glass blocks: frames to the body colour, glass / glints stay
+            for c in np.unique(blk):
+                if c == 255: continue
+                r, g, b = pal[c]
+                if b < max(r, g) - 8:                # greens / browns = frame paint (blue-white glass glints kept)
+                    lum = (r + g + b) / 3
+                    blk[blk == c] = col if lum > 90 else darker(col, 1) if lum > 50 else darker(col, 2)
+        img[LAY['ck'] + dv:LAY['ck'] + dv + blk.shape[0], du:du + blk.shape[1]] = blk
 
 
 def ck_map(p, ky=None):
@@ -592,6 +662,7 @@ def cockpit_faces(M):
     # CK = None: no transparent canopy / pilots (Kuoyi 2026-12-15 DC-3: big airliners and bombers show the cockpit as
     # painted windows in the nose skin, like his B-17; a bolted-on canopy looks wrong there)
     if not CK: return None
+    if donor() == 'M17': return m17_cockpit_faces(M)
     F = json.load(open(os.path.join(HERE, 'f51_cockpit.json')))
     key, recs = {}, []
     ky_g = CK.get('kyg') or CK['ky']
@@ -773,7 +844,7 @@ def layout():
     side_rows = int(np.ceil((zt - zb) * KS)) + 1
     sp2 = span * (2 if SIGNED_TB else 1)
     top_rows = PIC_ROWS.get('top_rows') or int(np.ceil(sp2 * (KX or KS))) + 1
-    fixed = 64 + 32 + sum(b - a + 1 for a, b in F51_ROWS)
+    fixed = 64 + 32 + donor_rows()
     while 4 * side_rows + 2 * top_rows + fixed > 1024:
         KS *= 0.95; side_rows = int(np.ceil((zt - zb) * KS)) + 1; top_rows = int(np.ceil(sp2 * (KX or KS))) + 1
     kx = (top_rows - 1) / sp2
@@ -782,7 +853,9 @@ def layout():
     for k in ('T', 'B'): R[k] = v; v += top_rows
     LAY.update(SPAN=span if SIGNED_TB else 0.0, REG=R, side_rows=side_rows, top_rows=top_rows, KX=kx, prop=v, hub=v + 64)
     v += 96; f51 = []
-    for a, b in F51_ROWS: f51.append(v); v += b - a + 1
+    if donor() == 'M17': LAY['ck'] = v; v += M17_ROWS
+    else:
+        for a, b in F51_ROWS: f51.append(v); v += b - a + 1
     LAY['f51'] = f51; LAY['H'] = v
     HUBS['M'] = (192, LAY['hub'], 32); HUBS['T'] = (224, LAY['hub'], 32)
     LAY['pod'] = (176, LAY['hub'] + 16, 16)
@@ -1397,10 +1470,12 @@ def paint(path, png=None):
             col = 155 if rr > 6.6 else 153
             if any(np.hypot(x - cc - hx, y - cc - hy) <= 0.95 for hx, hy in holes): col = 159
             img[v0 + y, u0 + x] = col
-    f51 = readpic(os.path.join(REPO, 'PIC', '_F51.PIC'))
-    for (a, b), d in zip(F51_ROWS, LAY['f51']): img[d:d + b - a + 1, :] = f51[a:b + 1, :256]
-    frame_recolour(img, LAY['f51'][0])
-    glint_shift(img, LAY['f51'][0])
+    if donor() == 'M17': m17_pic(img)
+    else:
+        f51 = readpic(os.path.join(REPO, 'PIC', '_F51.PIC'))
+        for (a, b), d in zip(F51_ROWS, LAY['f51']): img[d:d + b - a + 1, :] = f51[a:b + 1, :256]
+        frame_recolour(img, LAY['f51'][0])
+        glint_shift(img, LAY['f51'][0])
     write_pic(path, img)
     if png:
         b = open(os.path.join(REPO, 'PIC', 'PALETTE.PAL'), 'rb').read()[:768]
