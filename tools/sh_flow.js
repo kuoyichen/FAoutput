@@ -195,7 +195,7 @@ function run(u8in, opts = {}) {
         case 0xA6: R.lodSwitch.push({ at: p - CB, a6: true, to: p + 6 + h(p + 2) - CB }); p += 6; continue;
         case 0x96: p += 6; continue;
         case 0x72: case 0xAC: case 0xB8: case 0xCA: case 0xDA: p += 4; continue;   // stock shapes (lines, shadows, effects): skipped
-        case 0xB2: p += 2; continue;
+        case 0xB2: case 0x70: p += 2; continue;
         case 0x66: p += 10; continue;
         case 0xD0: case 0xE0: p += 4; continue;
         case 0x7A: p += 10; continue;
@@ -270,7 +270,7 @@ function reach(u8in) {
       if (op === 0xC4) { stack.push(p + 16 + h(p + 14)); p += 16; continue; }
       if (op === 0xC8) { stack.push(p + 8 + h(p + 6)); p += 8; continue; }
       if (op === 0xA6) { stack.push(p + 6 + h(p + 2)); p += 6; continue; }
-      const skip = { 0x96: 6, 0x72: 4, 0xAC: 4, 0xB8: 4, 0xCA: 4, 0xDA: 4, 0xB2: 2, 0x66: 10, 0xD0: 4, 0xE0: 4, 0x7A: 10, 0x78: 12, 0xE2: 16, 0xCE: 0x28, 0xF2: 4 }[op];
+      const skip = { 0x96: 6, 0x72: 4, 0xAC: 4, 0xB8: 4, 0xCA: 4, 0xDA: 4, 0xB2: 2, 0x70: 2, 0x66: 10, 0xD0: 4, 0xE0: 4, 0x7A: 10, 0x78: 12, 0xE2: 16, 0xCE: 0x28, 0xF2: 4 }[op];
       if (skip) { p += skip; continue; }
       if (op === 0x42) { let q = p + 2; while (c[q] && q < L) q++; p = q + 1; continue; }
       if (op === 0xF0) {
