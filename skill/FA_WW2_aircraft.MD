@@ -166,6 +166,7 @@ Kuoyi 2026-12-10 定的標準規則：**以後每一架二戰機都照這份做*
    裝掛畫面能選的武器清單上限 **250 個檔案**（FA.EXE 0x4197D0：依序找 `*.JT`、`*.SEE`、`*.GAS`、`*.ECM`，再找 `types\` 下同樣四種，緩衝區 250 × 13 bytes，滿了就不再加）。JKP601 + 原廠已經有 238 個 JT/SEE，再加二戰槍砲/火箭 JT 34 個 = 272，**`.GAS` 副油箱和 `.ECM` 永遠排不進清單**，掛點設對了也拉不上去。加新 JT 前先算總數。 解法（Kuoyi 2026-12-14 選）：FA_LD2_2.EXE（`FA_BIG/fa_loadout_list.py`，FA_LD1 + 清單上限 500；第一版 FA_LD2 把陣列放在投射物池上，飛行中當機）。
 10. **交件順序**：改 pt json → 產 PT → `pt_envfix.py check` → 重量 / 掛點上限檢查 → `takeoff_sim.cjs` → 新版本資料夾 + WW2_flat 壓縮檔（新 JT 和 `$xxx.PIC` 一起放）。
 11. **檔名不能撞到 JKP 既有的檔**（2026-12-14）：二戰 F4F 野貓的 PT 叫 `F4F4.PT`，因為 JKP 的 `F4F.PT` 是 F-4F Phantom ICE（SH/PIC 沒撞名，照用 F4F）。新機名稱先對 `lib_release/JKP601_*.LIB` 和原廠 `FA_2.LIB` 查一次。
+12. **飛行員自己打的槍砲一律是主武器**（Kuoyi 2026-12-16，ZERO52 的 20 mm 會自己開火）：FA.EXE r10（MT8）起，掛點旗標有 Secondary（0x2）的槍砲會像槍手一樣自己找目標開火。所以飛行員操作的固定槍砲（單座機全部、多座機機頭固定槍）= 主武器（如 `$c`）；只有槍手位置（砲塔、活動機槍）才用 Secondary + Automatic Slewing（如 `$80a` 加轉動角度）。檢查 / 修正：`python3 tools/pt_gun_check.py [--fix] PT/`（槍砲 JT 名單取自 skill/FA_JT_weapons.MD 有口徑的那幾列）。
 
 ## 9. 第二批 29 架的經驗（2026-12-14，大飛機 / 怪飛機）
 

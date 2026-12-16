@@ -285,7 +285,7 @@
     word 0
     byte 1
 ;-------- hardpoint 3
-    word $e
+    word $c
     word -2
     word -5
     word 43

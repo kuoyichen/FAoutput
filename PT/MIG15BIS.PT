@@ -259,7 +259,7 @@
     word 1
     byte 1
 ;-------- hardpoint 1
-    word $a
+    word $8
     word -2
     word -5
     word 43

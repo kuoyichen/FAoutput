@@ -272,7 +272,7 @@
     word 1400
     byte 2
 ;-------- hardpoint 2
-    word $40e
+    word $40c
     word 20
     word -2
     word 13
