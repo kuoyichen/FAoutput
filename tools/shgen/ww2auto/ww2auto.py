@@ -55,6 +55,8 @@ PIC_ROWS = dict(side=64, top=96)
 KS = None                      # px per ft along s (default 250 / length)
 KX = None                      # px per ft across (top / bottom)
 ZTOP = None; ZBOT = None
+FOLD = None                    # Kuoyi 2026-12-17 (F9F): dict(x=hinge |x| ft, roll=deg up, extra=fn(M, sx) for tip tanks
+                               # on the panel): outer wing panels fold up about a fore-aft hinge when parked (C4 roll)
 NACELLES = []                  # dict(x, z, s0, s1): faces inside these boxes use side projections (L/R by own centre)
 EXTRA = None                   # fn(M): more body geometry (radiators, nacelles, spats ...)
 GZ = -5.0                      # main wheel bottoms (ft)
@@ -164,13 +166,17 @@ def wings(M):
     for sx in (1, -1):
         mir = lambda r: [(sx * p[0], p[1], p[2]) for p in r]
         if not has_ail:
-            ids = _loft(M, [mir(wing_ring(x)) for x in xs])
+            xw = [x for x in xs if x < FOLD['x'] - 0.05] + [FOLD['x']] if FOLD else xs
+            ids = _loft(M, [mir(wing_ring(x)) for x in xw])
             roots[sx] = ids[0]
-            M.F.append((list(ids[-1]), 'BODY', False, (sx, 0, 0)))
+            M.F.append((tip_cap(M, ids[-1], sx) if FOLD else list(ids[-1]), 'BODY', False, (sx, 0, 0)))
             continue
         xs_in = [x for x in xs if x < AIL_X[0]] + [AIL_X[0]]
         xs_bay = [AIL_X[0]] + [x for x in xs if AIL_X[0] < x < AIL_X[1]] + [AIL_X[1]]
         xs_tip = [AIL_X[1]] + [x for x in xs if x > AIL_X[1]]
+        if FOLD:                   # F11F: ailerons inboard of the tip-fold hinge; the body wing ends at the hinge
+            assert AIL_X[1] < FOLD['x'] - 0.05, 'FOLD hinge must be outboard of the ailerons'
+            xs_tip = [AIL_X[1]] + [x for x in xs if AIL_X[1] < x < FOLD['x'] - 0.05] + [FOLD['x']]
         roots[sx] = _loft(M, [mir(wing_ring(x)) for x in xs_in])[0]
         bay = [mir([p for k, p in enumerate(wing_ring(x)) if k != 5]) for x in xs_bay]
         _loft(M, bay)
@@ -802,6 +808,7 @@ def cockpit_bytes(recs, V):
             n = np.cross(Pp[1] - Pp[0], Pp[2] - Pp[0]); n = n / max(np.linalg.norm(n), 1e-9)
             return core.tex_face(r['ids'], V, n, r['uv']), None
         f = bsp.Face(r['ids'], Pp, 0); n = f.n
+        if not np.all(np.isfinite(n)): return None, None      # face collapsed to a line on a small canopy (F80)
         fl = (r['fl'] | 0x400) & ~0x300
         c = Pp.mean(0); pt = [int(round(c[0])), int(round(c[2])), int(round(c[1]))]
         nn = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
@@ -813,6 +820,7 @@ def cockpit_bytes(recs, V):
     groups = [[], [], [], [], []]
     for r in recs:
         b, out = enc(r)
+        if b is None: continue
         if r.get('frame'): groups[4].append(b)
         elif r['glass']: groups[3 if out else 0].append(b)
         elif r['pilot']: groups[2].append(b)
@@ -969,6 +977,7 @@ TBL_N = 32
 ROLL_N = 128                   # AI aileron state entries (object handle & (ROLL_N-1)); Kuoyi 2026-12-14: specs short of
                                # room may set 32 (-768 B; >32 aircraft of one type share AI aileron states, looks only)
 PH, PH2 = 0x12345678, 0x23456780
+PH3 = 0x3456789A
 POWER_THR = 20
 
 
@@ -1193,6 +1202,134 @@ def make_ctl_emit(name, kind, sign, field, piv, hdg):
         assert a.here() == c4_at
         a.c4((piv[0], piv[2], piv[1]), rot, 'part_' + name)
     return emit
+
+
+FOLD_THR = 20
+
+
+def fold_tbl(): return tbl_offsets()[2] + 16          # 16 entries x 8 bytes (id, progress 0..1024, time)
+
+
+def fold_x86(disp, sx, fagl):
+    FT = fold_tbl()
+    roll = int(round(FOLD['roll'] * 65536 / 360))
+    return bytes(KSA.asm(f"""
+        pushfd
+        pushad
+        call nxt
+    nxt:
+        pop ebx
+        mov edi, {PH}
+        xor edx, edx
+        movzx ecx, word ptr [0x580bec]
+        test ecx, ecx
+        jz zero
+        cmp cx, word ptr [0x553838]
+        jae zero
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz zero
+        cmp word ptr [{PH3}], 1
+        jne ftgt
+        mov eax, dword ptr [esi + 0x34]
+        add eax, 0xff
+        cmp eax, 0x1fe
+        ja ftgt
+        mov eax, dword ptr [esi + 0x15]
+        sub eax, dword ptr [esi + 0x2f]
+        cmp eax, {fagl}
+        jg ftgt
+        cmp dword ptr [esi + 0x1ee], {FOLD_THR << 8}
+        jge ftgt
+        mov edx, 1024
+    ftgt:
+        mov eax, ecx
+        and eax, 15
+        lea edi, [edi + eax*8 + {FT}]
+        mov eax, dword ptr [0x552928]
+        cmp word ptr [edi], cx
+        jne fsnap
+        mov esi, eax
+        sub esi, dword ptr [edi + 4]
+        cmp esi, 256
+        ja fsnap
+        mov dword ptr [edi + 4], eax
+        movzx eax, word ptr [edi + 2]
+        cmp eax, edx
+        jl fup
+        imul esi, esi, 341
+        shr esi, 8
+        sub eax, esi
+        cmp eax, edx
+        jge fstore
+        mov eax, edx
+        jmp fstore
+    fup:
+        add eax, esi
+        cmp eax, edx
+        jle fstore
+        mov eax, edx
+        jmp fstore
+    fsnap:
+        mov word ptr [edi], cx
+        mov dword ptr [edi + 4], eax
+        mov eax, edx
+    fstore:
+        mov word ptr [edi + 2], ax
+        imul eax, eax, {roll}
+        sar eax, 10
+        {'neg eax' if sx < 0 else ''}
+        mov word ptr [ebx + {disp}], ax
+        jmp fin
+    zero:
+        mov word ptr [ebx + {disp}], 0
+    fin:
+        popad
+        popfd
+    """, 0)[0])
+
+
+def make_fold_emit(name, sx, piv):
+    fagl = int(round(-GZ * U + 3)) << 8
+    def emit(a):
+        P0 = a.here(); nb = 0
+        for _ in range(6):
+            nxt_at = P0 + 2 + 7
+            c4_at = P0 + 2 + nb + 11
+            body = fold_x86(c4_at + 0x0C - nxt_at, sx, fagl)
+            if len(body) == nb: break
+            nb = len(body)
+        else: raise SystemExit('fold x86 size did not settle')
+        ph, ph3 = struct.pack('<I', PH), struct.pack('<I', PH3)
+        assert body.count(ph) == 1 and body.count(ph3) == 1
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        a.abs.append((st + body.find(ph), 'SPIN_TBL', 0))
+        a.abs.append((st + body.find(ph3), 'GEARDOWN', 0))
+        L = a.new('FD'); a.f0_resume(L, 'RESUME'); a.label(L)
+        assert a.here() == c4_at
+        a.c4((piv[0], piv[2], piv[1]), (0, 0, 0), 'part_' + name)
+    return emit
+
+
+def fold_gears():
+    """outer wing panels (hinge |x| -> tip, + tip tanks via FOLD['extra']) as C4 parts rolled up when parked"""
+    out = []
+    hx = FOLD['x']
+    xs = [hx] + [w[0] for w in WING if w[0] > hx + 0.05]
+    for sx, nm in ((1, 'FLDR'), (-1, 'FLDL')):
+        Mw = Mesh()
+        mir = lambda r: [(sx * p[0], p[1], p[2]) for p in r]
+        ids = _loft(Mw, [mir(wing_ring(x)) for x in xs])
+        Mw.F.append((tip_cap(Mw, ids[0], -sx), 'BODY', False, (-sx, 0, 0)))
+        Mw.F.append((tip_cap(Mw, ids[-1], sx), 'BODY', False, (sx, 0, 0)))
+        if FOLD.get('extra'): FOLD['extra'](Mw, sx)
+        dedupe(Mw); G.triangulate_nonplanar(Mw, 0.25); G.drop_flat(Mw)
+        le, te, t_, z = wing_sec(hx)
+        Ml, piv = part_from_world(nm, Mw, P((le + te) / 2, sx * hx, z + t_ / 2))
+        g = core.Gear(nm, Ml, piv, anim=False)
+        g.emit_fn = make_fold_emit(nm, sx, piv)
+        out.append(g)
+    return out
 
 
 def ctl_gears():
@@ -1747,7 +1884,7 @@ def build(outdir, name=None):
     core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = 0
     if FORCE_X:                    # twins: root planes |x| = FORCE_X split off each engine side (nacelle BSP blow-up)
         core.FORCE[:] = [((1.0, 0.0, 0.0), FORCE_X * U), ((-1.0, 0.0, 0.0), FORCE_X * U)]
-    core.SPIN_TBL_SIZE = tbl_offsets()[2] + 16
+    core.SPIN_TBL_SIZE = tbl_offsets()[2] + 16 + (128 if FOLD else 0)
     for k, (r, hw) in WHEELS_FT.items(): core.WHEELS[k] = (r * U, max(1, int(round(hw * U))))
     core.HUB_UV = dict(HUBS)
     M = body_mesh()
@@ -1765,6 +1902,7 @@ def build(outdir, name=None):
         Gb = core.Gear('BLADES%d' % k, blades_mesh(pr), hub, anim=False)
         Gb.emit_fn = make_prop_emit(k, hub, ids, lambda: Vr, agl, [(0, pv, 64), (64, pv, 64), (128, pv, 64)])
         gears.append(Gb)
+    if FOLD: gears = fold_gears() + gears
     gears = ctl_gears() + gears    # control surfaces right after the tree (C4 rel16 range; stable_part wrappers)
     if STORES: snug_slots(M); gears += store_gears()
     out = os.path.join(outdir, name + '.SH')

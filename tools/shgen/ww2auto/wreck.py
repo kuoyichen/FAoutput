@@ -61,6 +61,13 @@ def world_mesh():
     core.FORCE.clear(); W.PARTS.clear(); core.CAMBER_BAND = 0
     core.SPIN_TBL_SIZE = W.tbl_offsets()[2] + 16
     for k, (r, hw) in W.WHEELS_FT.items(): core.WHEELS[k] = (r * W.U, max(1, int(round(hw * W.U))))
+    if W.FOLD:                     # folding wings (F9F): the wreck has the whole wing + the panel extras (tip tanks)
+        ex, old = W.FOLD.get('extra'), W.EXTRA
+        def _extra(M_):
+            if old: old(M_)
+            if ex:
+                for sx in (1, -1): ex(M_, sx)
+        W.FOLD = None; W.EXTRA = _extra
     M = W.body_mesh()
     recs = W.CockpitOrder.pending; W.CockpitOrder.pending = None
     W.make_gears(); W.merge_fixed(M)

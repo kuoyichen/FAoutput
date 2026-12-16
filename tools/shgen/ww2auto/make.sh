@@ -11,6 +11,15 @@ node $H/../stable_part/survey_json.cjs $T/${NAME}_$N.SH $T/T.json > $T/static.lo
 python3 $H/../stable_part/stable_part.py $T/${NAME}_$N.SH $O/${NAME}_$N.SH $T/T.json >> $T/static.log 2>&1
 VERIFY_TOL=${VERIFY_TOL:-1.3} node $H/../stable_part/verify.cjs $T/${NAME}_$N.SH $O/${NAME}_$N.SH >> $T/static.log 2>&1
 cp $T/_$NAME.PIC $O/_${NAME}_$N.PIC
+# Kuoyi 2026-12-17 (F9F): FOLD spec = outer wings fold up when parked -> static spread AND folded poses (fold_static)
+if grep -q "^FOLD *= *dict" $H/specs/$NAME.py; then
+  FR=$(python3 -c "import re;t=open('$H/specs/$NAME.py').read();print(round(float(re.search(r'^FOLD *= *dict\(.*roll=(-?[0-9.]+)',t,re.M).group(1))*65536/360))")
+  node $H/../stable_part/survey_json.cjs $O/${NAME}_$N.SH $T/F.json > /dev/null
+  W=$(python3 -c "import json;print(','.join('%x'%t['c4'] for t in json.load(open('$T/F.json'))['targets'] if t['fold']))")
+  cp $O/${NAME}_$N.SH $T/prefold.SH; FOLDCHK="--fold-orig $T/prefold.SH"
+  python3 $H/../stable_part/fold_static.py $O/${NAME}_$N.SH $T/fold.SH $W 0 0 $FR > $T/fold.log 2>&1 || { tail -3 $T/fold.log; exit 1; }
+  node $H/../stable_part/verify_fold.cjs $O/${NAME}_$N.SH $T/fold.SH | grep "faces compared"; cp $T/fold.SH $O/${NAME}_$N.SH
+fi
 # Kuoyi 2026-12-14: carrier hook = ONE red line like F14.SH (degenerate triangle; FA drew the plate / solid versions badly)
 grep -q "^HOOK *= *dict" $H/specs/$NAME.py && python3 $H/editcheck/wheel_hook_fix.py $O/${NAME}_$N.SH $O/${NAME}_$N.SH --hook-only | tail -1
 node $H/ww2_pt.cjs $H/pt/$NAME.json $BASEPT $O/${NAME}_$N.PT > $T/pt.log
@@ -24,7 +33,7 @@ cp $O/${NAME}_$N.SH $O/$NAME.SH; cp $O/_${NAME}_$N.PIC $O/_$NAME.PIC; cp $O/${NA
 python3 $H/preview.py $O/$NAME.SH $O/_$NAME.PIC $O/${NAME}_${N}_preview.png parked
 python3 $H/overlay.py $H/specs/$NAME.py $T/mesh.json $O/${NAME}_${N}_overlay.png ${OLD_MESH:-} || echo "no overlay (spec has no OVL)"
 cp $T/mesh.json $O/mesh.json
-(cd $R && python3 tools/shgen/ww2/ww2_check.py $O/$NAME.SH $O/_$NAME.PIC $O/$NAME.PT --orig $T/${NAME}_$N.SH) > $O/${NAME}_${N}_check.txt 2>&1 || true
+(cd $R && python3 tools/shgen/ww2/ww2_check.py $O/$NAME.SH $O/_$NAME.PIC $O/$NAME.PT --orig $T/${NAME}_$N.SH ${FOLDCHK:-}) > $O/${NAME}_${N}_check.txt 2>&1 || true
 # Kuoyi 2026-12-12: every WWII plane gets its own shadow (NAME_S.SH, the PT already names it) and real wrecks
 # (NAME_A..D.SH + _NAMEW.PIC, wreck.py + emulator crash fix) in the same folder. NOWRECK=1 skips (quick tests).
 if [ -z "$NOWRECK" ]; then

@@ -1,0 +1,103 @@
+{
+ "_src": "Grumman F11F-1 Tiger (Wright J65-W-18, 7,450 lbf dry / 10,500 lbf afterburner): length 46 ft 11 in (14.31 m), span 31 ft 7.5 in (9.64 m), folded 27 ft 4 in, height 13 ft 3 in (4.04 m), wing 250 ft2; empty 13,428 lb, gross 21,280 lb, max 23,459 lb; 1,049 US gal internal; max 727 mph (632 kt) SL, Mach 1.1 at 35,000 ft; climb 16,300 ft/min; ceiling 41,900 ft; 4 x 20 mm Colt Mk 12 (125 rpg); 4 x AIM-9B Sidewinder (Wikipedia Grumman F-11 Tiger 'Specifications (F11F-1)', Navy F11F-1 standard aircraft characteristics)",
+ "names": [
+  "F11F-1",
+  "F11F-1 Tiger"
+ ],
+ "file": "F11F.PT",
+ "shape": "f11f.SH",
+ "year": 1957,
+ "eye": [
+  11,
+  23
+ ],
+ "groundPitch": 0,
+ "emptyWt": 13900,
+ "fuel": 6800,
+ "maxWt": 23459,
+ "stdWt": 21280,
+ "engines": 1,
+ "stall": 200,
+ "level": [
+  [
+   0,
+   1066
+  ],
+  [
+   10000,
+   1045
+  ],
+  [
+   20000,
+   1015
+  ],
+  [
+   30000,
+   985
+  ],
+  [
+   35000,
+   1080
+  ],
+  [
+   41900,
+   1000
+  ]
+ ],
+ "climb": 9000,
+ "ceiling": 41900,
+ "dive": 1150,
+ "rMax": 0.95,
+ "machCap": 1.2,
+ "gLim": 7.5,
+ "roll": 150,
+ "gDrag": 50,
+ "vne": [
+  700,
+  700
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -4,
+   "fwd": 70,
+   "type": "20MM_4.JT",
+   "wt": 2,
+   "qty": 500,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 28,
+   "up": -6,
+   "fwd": -6,
+   "type": "AIM9B.JT",
+   "wt": 10,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 38,
+   "up": -6,
+   "fwd": -10,
+   "type": "AIM9B.JT",
+   "wt": 10,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "4 x 20 mm Colt Mk 12 (500 rds) | 4 x AIM-9B Sidewinder",
+ "_wt": "emptyWt = empty 13,428 + pilot, oil, ammo; climb 9,000 ft/min used (sustained, full fuel) instead of the 16,300 light-weight afterburner figure so the FA thrust stays near the real 10,500 lbf"
+}

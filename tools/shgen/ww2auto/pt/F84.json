@@ -1,0 +1,104 @@
+{
+ "_src": "Republic F-84E Thunderjet (Allison J35-A-17, 4,900 lbf): length 38 ft 6 in (11.73 m), span 36 ft 5 in (11.10 m), height 12 ft 7 in (3.84 m), wing 260 ft2; empty ~10,200 lb, loaded 15,227 lb, max ~22,400 lb; 452 US gal internal + 2 x 230 gal tip tanks; max 620 mph (539 kt); range 1,485 mi; ceiling 43,240 ft; climb ~6,000 ft/min; 6 x .50 M3 (300 rpg); 8 x 5 in HVAR or 2,000 lb bombs (NMUSAF Republic F-84E fact sheet; Wikipedia Republic F-84 Thunderjet for the F-84G family figures)",
+ "names": [
+  "F-84E",
+  "F-84E Thunderjet"
+ ],
+ "file": "F84E.PT",
+ "shape": "f84.SH",
+ "year": 1950,
+ "eye": [
+  11,
+  23
+ ],
+ "groundPitch": 0,
+ "emptyWt": 10800,
+ "fuel": 5900,
+ "maxWt": 22400,
+ "stdWt": 17200,
+ "engines": 1,
+ "stall": 190,
+ "level": [
+  [
+   0,
+   910
+  ],
+  [
+   10000,
+   890
+  ],
+  [
+   20000,
+   860
+  ],
+  [
+   30000,
+   820
+  ],
+  [
+   40000,
+   760
+  ],
+  [
+   43000,
+   730
+  ]
+ ],
+ "climb": 6060,
+ "ceiling": 43240,
+ "dive": 1000,
+ "rMax": 0.95,
+ "machCap": 1.0,
+ "gLim": 7,
+ "roll": 100,
+ "gDrag": 50,
+ "vne": [
+  600,
+  600
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 4,
+   "fwd": 56,
+   "type": "M2_50X6.JT",
+   "wt": 3,
+   "qty": 1800,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 20,
+   "up": -8,
+   "fwd": 3,
+   "type": "MK82.JT",
+   "wt": 22,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 36,
+   "up": -6,
+   "fwd": 2,
+   "type": "HVAR.JT",
+   "wt": 16,
+   "qty": 8,
+   "loc": 4
+  }
+ ],
+ "armament": "6 x .50 M3 (1,800 rds) | 2 x 1,000 lb bombs (Mk-82 stand-in) | 8 x HVAR",
+ "_wt": "emptyWt = empty ~10,200 + pilot, oil, ammo; fuel = internal 452 gal + tip tanks (fixed, drawn) thrK 1.12: lift <=30 s at full default load (early jets were slow to unstick).",
+ "thrK": 1.12
+}
