@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """_YAMATO.PIC（256x832，v2）：v 0-767 = 整艘主甲板俯視圖（6 條 256x128，bb_build.deck_uv，DECK_X 20 m），從 Kuoyi 的
-說明圖俯視圖最近點取樣再分類（木 → 木板、鋼 → 鋼板焊縫、棕 → 油布、深色 → 細節線），不模糊；平面圖上一號砲塔砲管、三號砲塔砲管、艦艉的飛機改畫成甲板。
+說明圖俯視圖：中段最近點取樣再分類（木 → 木板、深色 → 細節線）；艦首 / 艦艉鋼甲板照 v1 的 3x3 平均取樣（Kuoyi 2026-12-16 指定）；平面圖上一號砲塔砲管、三號砲塔砲管、艦艉的飛機改畫成甲板。
 v 768-831 = 上層結構側牆（舷窗、門、層線）。--wreck = 燒焦版（_YAMATOW.PIC）。
 用法：python3 yamato_pic.py OUT.PIC [png] [--wreck] [--ref YAMATO.png]"""
 import os, sys
@@ -58,11 +58,19 @@ def deck_paint(img, ref, rng):
                 row = NR * s + v
                 if 56.5 < f < 80.0 and abs(x) < 4.6:                   # 一號砲塔砲管的俯視投影 → 木甲板
                     img[row, u] = wood(u, v, rng); continue
-                if -96.0 < f < -72.0 and abs(x) < 4.6:                 # 三號砲塔砲管 → 鋼甲板
-                    img[row, u] = steel(f, x, rng); continue
-                if -129.0 < f < -108.0 and 8.0 < abs(x):               # 艦艉零觀（我們有 3D 的）→ 鋼甲板
-                    img[row, u] = steel(f, x, rng); continue
+                if -96.0 < f < -72.0 and abs(x) < 4.6:                 # 三號砲塔砲管 → 鋼甲板（v1 樣式）
+                    img[row, u] = 0x9a if rng.random() > 0.03 else 0x9b; continue
+                if -129.0 < f < -108.0 and 8.0 < abs(x):               # 艦艉零觀（我們有 3D 的）→ 鋼甲板（v1 樣式）
+                    img[row, u] = 0x9a if rng.random() > 0.03 else 0x9b; continue
                 rx = r['bow_x'] + (r['f_bow'] - f) / k; ry = r['yc'] - x / k  # 艦艏在左 → 右舷在上
+                if f < -66.5 or f > 87.0:                              # 艦艉 / 艦首鋼甲板：照 v1（Kuoyi v2 後指定改回原來的）
+                    y0, x0 = int(round(ry)), int(round(rx))
+                    c = R[y0 - 1:y0 + 2, x0 - 1:x0 + 2].reshape(-1, 3).mean(0)
+                    if c.sum() > 700 or (c[0] > c[2] + 25 and c.sum() > 450):
+                        img[row, u] = wood(u, v, rng)
+                    else:
+                        img[row, u] = PALSET[int(((P - c) ** 2).sum(1).argmin())]
+                    continue
                 c = R[int(round(ry)), int(round(rx))]                  # 最近點取樣（不模糊）
                 kind = classify(c)
                 if kind == 'white' and (f < -66.5 or f > 87.0): kind = 'steel'   # 艦艉 / 艦艏鋼甲板上的白色反光
