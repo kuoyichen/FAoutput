@@ -11,6 +11,7 @@
 # 2026-12-11 (build v015): + Bf 109F-4/Trop (BF109F4.PT/SH, _BF109F4.PIC) and B-17G (B17.PT/SH, _B17.PIC; 9 gunner hardpoints are Secondary so FA.EXE r10 MT8 gunners pick their own targets); F6F.SH/_F6F.PIC = F6F_23 (US 1942 stars instead of FA's national insignia). FA.EXE in the pack = r10 MT8.
 # 2026-12-14 (build v016): + 26 WWII aircraft from the ww2auto batch (WW2_flat_30; own shadows _S + wrecks _A.._D + _xxxW.PIC; the F4F Wildcat PT is F4F4.PT because F4F.PT = F-4F Phantom ICE), WWII gun/rocket JTs + borrowed $ loadout pictures, own shadows/wrecks for ZERO21/BF109F4/F6F/B17, BALAO submarine + TORP.SH + MK14/MK13/MK46 torpedo JTs, 30 PTs with the envelope div-by-zero fix, Kuoyi's F18F2.PT/B17.PT edits. FA.EXE in the pack = r13 LD2_2 (loadout store list 500 files: JKP601 now has > 250 JT/SEE).
 # 2026-12-16 (build v017): + 28 WWII aircraft of batch 2 (own shadows/wrecks), 12 US/IJN WWII carriers (YORK ENTE SARA RANG INDE AKAG SORY HIRY RYUJ SHOH TAIH SHIN), sinking ship wrecks (_A.SH) for our carriers + ARLE/TICON/BALAO, TORP.SH = final aerial torpedo look (bomb-like drop arc, white splash, surface run + wake), MK13 60 kt, torpedo-bomber AI TB.BI (B5N/TBF/G4M1 drop low), F6F_24 crash fix, YAK9/F8F PTs replaced by the WWII ones, BR3X12 (12 x .303) JT, new WWII gun JTs.
+# 2026-12-16 (build v018): + Zero Type 32 A6M3 (ZERO32, square clipped wingtips, no fold) and Type 52 A6M5 (ZERO52, ZERO21 shape) in dark green / grey, own shadows + wrecks; pilot-fired fixed guns made primary (no auto-fire under MT8): ZERO21, MIG15BIS, MIG17F, MIG19, TU16, TU16C PTs.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -2408,3 +2409,21 @@ _YAK9.PIC
 _YAK9W.PIC
 _YORK.PIC
 _YORK_A.PIC
+ZERO32.PT     Zero Fighter Type 32 A6M3
+ZERO52.PT     Zero Fighter Type 52 A6M5
+ZERO32.SH
+ZERO32_A.SH
+ZERO32_B.SH
+ZERO32_C.SH
+ZERO32_D.SH
+ZERO32_S.SH
+ZERO52.SH
+ZERO52_A.SH
+ZERO52_B.SH
+ZERO52_C.SH
+ZERO52_D.SH
+ZERO52_S.SH
+_ZERO32.PIC
+_ZERO32W.PIC
+_ZERO52.PIC
+_ZERO52W.PIC
