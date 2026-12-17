@@ -37,6 +37,7 @@ WING = [(x, _le(x), _te(x), t, _z(x)) for x, t in
        [(17.9, _le(17.9) + 0.10, _te(17.9) - 0.05, 0.47, _z(17.9)), (18.55, _le(18.55) + 0.45, _te(18.55) - 0.25, 0.44, _z(18.55))]
 AIL_X = (9.0, 17.0)
 FLAP = dict(x0=2.4, deg=38)                # Kuoyi 2026-12-17: single-slotted flaps wing root -> aileron, 38 deg
+ORDER_CONORMAL = 0.95   # 2026-12-17: thin side faces inside a plane's EPS band are not 'coplanar' (MIG15 far tank drew over the tail)
 
 FINS = [dict(x=0.0, hinge=35.6,
              out=[(26.0, 2.2), (28.0, 2.9), (29.2, 3.8), (34.9, 9.4), (35.6, 9.65), (36.7, 9.6), (35.5, 3.6),

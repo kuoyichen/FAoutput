@@ -39,7 +39,7 @@ WING = [(x, _le(x), _te(x), t, _z(x)) for x, t in
        [(16.2, _le(16.2) + 0.15, _te(16.2) - 0.10, 0.43, _z(16.2)), (16.55, _le(16.55) + 0.60, _te(16.55) - 0.35, 0.40, _z(16.55))]
 AIL_X = (9.5, 15.6)
 FLAP = dict(x0=2.4, deg=55)                 # Kuoyi 2026-12-17: TsAGI-style landing flaps root -> aileron
-ORDER_EPS = 2.0   # 2026-12-17 flaps: BSP tolerance 2 = no extra fuselage split dents vs the no-flap model (rest_same/surfcmp)
+ORDER_CONORMAL = 0.95   # 2026-12-17: thin side faces inside a plane's EPS band are not 'coplanar' (MIG15 far tank drew over the tail)
 
 # fin: LE base (s 19.5, z 2.4) -> tip LE (29.0, 7.9), tip TE (32.9, 7.6), TE base (27.0, 1.8); rudder hinge ~s 30.4
 FINS = [dict(x=0.0, hinge=30.4,
