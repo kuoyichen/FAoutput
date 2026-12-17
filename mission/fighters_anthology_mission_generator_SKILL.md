@@ -5,15 +5,15 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v28** (2026-11-28). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
-support status live only in this header). v28 is a full reorganisation of v27 by topic: every v27 rule, tuple and
-table is kept; repeated text and version-history prose were removed. No behaviour changed.
+**Version: v29** (2026-12-17). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
+build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`).
 
 ## Version and support status
 
 | Area | Status |
 |---|---|
-| Items profiles | `DEFAULT_ONLY` (factory FA). `DEFAULT_PLUS_JKP`: **JKP600** (`(JKP600 Lib)` markers) and later `JKP<number>` with the same layout, and the older **JKPFA_53b** (`(JKPFA_53b Lib)`). §2 |
+| Items profiles | `DEFAULT_ONLY` (factory FA). `DEFAULT_PLUS_JKP`: **JKP600** (`(JKP600 Lib)` markers) and later `JKP<number>` or `JKP<number>.v<build>` (e.g. `(JKP601.v023 Lib)`) with the same layout, and the older **JKPFA_53b** (`(JKPFA_53b Lib)`). §2 |
 | Maps | 14 companion `.MM.txt`: APA, BAL, CUB, EGY, FRA, GRE, IRA, LFA, NSK, PGU, SPA, TVIET, VLA, WTA. Any other map needs its `.MM.txt`. §3 |
 | Output | `.M` + same-basename `.MT`, 7-character revisioned basename `^[A-Z0-9]{6}[1-9A-Z]$`. §4.6 |
 | Confirmed | header/briefing lines, `sides4`/`nationality3`, coordinates/heading/speed, aliases, flags (success, hide on briefing map, ignore me), all nine reaction classes, search distance, Target/Protect, wings + `npcFlags 2`, `w_wng` formation/spacing/stacking/control, Assignment/Target/Duration (`w_goal 1/4/8/16`), carrier deck start/landing (`w_goal 34`), moving ships, split carriers + Towers, fuel and hardpoints 4–8 (empty and multi-round), bombing corridors, dive bombing. |
@@ -26,7 +26,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text.
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`).
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -72,11 +72,13 @@ Never reject a file for being UTF-16.
 - `DEFAULT_ONLY`: only normal sections (`Aircraft:(*.PT)`, `Ordnance:(*.JT)`, `Vehicles: (*.NT)`, `Scenery: (*.OT)`).
   Use only those Default entries; never import or remember JKP assets from another request.
 - `DEFAULT_PLUS_JKP`: section headers like `Aircraft:(*.PT) (when JKP600 Lib installed)` and/or row tags
-  `(JKP600 Lib)`; also any later `JKP<number>` with the same layout, and the older `(when JKPFA_53b Lib installed)` /
+  `(JKP600 Lib)`; also any later `JKP<number>` with the same layout, with or without a build mark
+  (`(when JKP601.v023 Lib installed)`, `(JKP601.v023 Lib)`; the file name changes with every build, e.g.
+  `FA_items(default+JKP601.v023).txt`, and does not matter), and the older `(when JKPFA_53b Lib installed)` /
   `(JKPFA_53b Lib)`. Whitespace around headers is not significant. JKP600 is the successor of JKPFA_53b (Zephyr's
   JKPFA 4.55–5.3 beta, continued by hawke as JKP). Everywhere this skill says "JKP", read "the JKP library named by
   the uploaded items file". Use only the one items file supplied; never mix JKPFA_53b and JKP600 lists. Report the
-  profile as e.g. `DEFAULT_PLUS_JKP (JKP600)`.
+  profile as e.g. `DEFAULT_PLUS_JKP (JKP601.v023)`.
 
 **Overlay (PT, JT, NT, OT separately):** `EFFECTIVE_X = DEFAULT_X overlaid by JKP_X`, key = filename token,
 case-insensitive; serialise the spelling from the effective row.
