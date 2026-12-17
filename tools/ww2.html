@@ -55,6 +55,14 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
 .games figcaption{font-size:12.5px}
 .tr{display:grid;gap:10px;margin:12px 0}
 .tr div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+a.v3d{color:var(--text);text-decoration:underline dotted var(--cyan);text-underline-offset:3px;cursor:pointer}
+a.v3d:hover{color:var(--cyan)}
+#v3d{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000a;padding:12px}
+#v3d.on{display:flex}
+#v3d .box{position:relative;width:min(560px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#v3d .hd{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:700}
+#v3d .hd button{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:16px;line-height:1;padding:6px 10px;cursor:pointer}
+#v3d iframe{width:100%;height:min(480px,70vh);border:0;border-radius:10px;background:#0b0f13;display:block}
 .tr audio{width:100%;margin-top:6px}
 iframe.gal.big{max-width:none;height:560px}
 </style>
@@ -114,6 +122,7 @@ iframe.gal.big{max-width:none;height:560px}
   <h2 id="aircraft" data-lang="en">62 WWII aircraft</h2><h2 data-lang="zh">62 架二戰飛機</h2>
   <p data-lang="en">Each one was built from a pair of reference pictures (a line drawing for the shape and seams, a colour profile for the paint) and then hand-tuned by Kuoyi in the SH Editor. They all share the same rules: real size (10 units per metre), smooth wingtips, a thin two-sided tailplane, the whole skin textured with panel lines, period markings instead of FA's generic insignia, a transparent canopy with the crew inside (frames between crew members, the rear gunner facing aft), real propellers that stop when the engine is off, and control surfaces drawn flush with the wing at rest.</p>
   <p data-lang="zh">每一架都是從一組參考圖做出來的（線圖決定外形和接縫線，彩色側視圖決定塗裝），再由 Kuoyi 在 SH 編輯器裡手調。全部遵守同一套規則：真實尺寸（1 公尺 = 10 單位）、平順的翼尖、薄的雙面水平尾翼、整架貼圖加上蒙皮接縫線、用當年的國徽而不是 FA 共用的國徽、透明座艙罩裡有機組員（每位乘員之間有框架，後座槍手朝後）、引擎關掉就停的真實螺旋槳，以及靜止時和機翼貼平的舵面。</p>
+  <p class="muted" style="font-size:13px" data-lang="en">Click a name to see it in 3D.</p><p class="muted" style="font-size:13px" data-lang="zh">點飛機名稱可看 3D。</p>
   <div class="scroll"><table>
     <thead><tr><th>PT</th><th data-lang="en">Aircraft</th><th data-lang="zh">飛機</th><th data-lang="en">Default weapons</th><th data-lang="zh">預設武器</th></tr></thead>
     <tbody>
@@ -269,9 +278,28 @@ iframe.gal.big{max-width:none;height:560px}
 </main>
 <footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
 <footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<div id="v3d" role="dialog" aria-modal="true"><div class="box"><div class="hd"><span id="v3dT"></span><button type="button" id="v3dX" aria-label="Close">✕</button></div><iframe id="v3dF" title="3D view"></iframe></div></div>
 <script>
 "use strict";
-FAI18N.register({ "FAshion home": "FAshion 首頁" });
+FAI18N.register({ "FAshion home": "FAshion 首頁", "Click a name to see it in 3D.": "點飛機名稱可看 3D。" });
+(() => {
+  const SHAPE = { F4F4: "F4F" };   // PT name -> SH name where they differ
+  const box = document.getElementById("v3d"), fr = document.getElementById("v3dF"), ttl = document.getElementById("v3dT");
+  const close = () => { box.classList.remove("on"); fr.src = "about:blank"; };
+  document.getElementById("v3dX").onclick = close;
+  box.addEventListener("click", e => { if (e.target === box) close(); });
+  addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  for (const tr of document.querySelector("#aircraft ~ .scroll").querySelectorAll("tbody tr")) {
+    const b = tr.querySelector("td b"); if (!b) continue;
+    const pt = b.textContent.trim(), sh = SHAPE[pt] || pt;
+    for (const td of [...tr.children].slice(1, 3)) {
+      const t = td.firstChild; if (!t || t.nodeType !== 3) continue;
+      const a = document.createElement("a"); a.href = "sh_gallery.html?only=" + sh; a.className = "v3d"; a.textContent = t.textContent.trimEnd();
+      a.onclick = e => { e.preventDefault(); ttl.textContent = a.textContent + " (" + sh + ".SH)"; fr.src = "sh_gallery.html?only=" + sh + "&embed=1"; box.classList.add("on"); };
+      td.replaceChild(a, t); td.insertBefore(document.createTextNode(" "), a.nextSibling);
+    }
+  }
+})();
 document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
 </script>
 </body>
