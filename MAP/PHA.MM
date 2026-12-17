@@ -1610,7 +1610,7 @@ obj
 	name Ewa Sugar Mill
 	.
 obj
-	type CTYBKA.OT
+	type CTYBKB.OT
 	pos 931305 0 634524
 	angle 0 0 0
 	nationality3 0
@@ -1620,7 +1620,7 @@ obj
 	name Honolulu
 	.
 obj
-	type CTYBKB.OT
+	type CTYBKC.OT
 	pos 931065 0 637664
 	angle 0 0 0
 	nationality3 0
@@ -1629,7 +1629,7 @@ obj
 	alias -10268
 	.
 obj
-	type CTYBKC.OT
+	type CTYBKB.OT
 	pos 933225 0 635564
 	angle 0 0 0
 	nationality3 0
@@ -1638,7 +1638,7 @@ obj
 	alias -10269
 	.
 obj
-	type CTYBKD.OT
+	type CTYBKC.OT
 	pos 933065 0 637664
 	angle 0 0 0
 	nationality3 0
@@ -1647,7 +1647,7 @@ obj
 	alias -10270
 	.
 obj
-	type CTYBKE.OT
+	type CTYBKB.OT
 	pos 935145 0 635564
 	angle 0 0 0
 	nationality3 0
@@ -1656,7 +1656,7 @@ obj
 	alias -10271
 	.
 obj
-	type CTYBKF.OT
+	type CTYBKC.OT
 	pos 935065 0 637664
 	angle 0 0 0
 	nationality3 0
@@ -1684,8 +1684,8 @@ obj
 	name Aloha Tower
 	.
 obj
-	type APTLA.OT
-	pos 943308 0 624981
+	type TWNBKE.OT
+	pos 943608 0 624461
 	angle 60 0 0
 	nationality3 0
 	flags $1
@@ -1694,31 +1694,13 @@ obj
 	name Waikiki
 	.
 obj
-	type APTLA.OT
-	pos 943608 0 624461
-	angle 60 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10276
-	.
-obj
-	type APTLA.OT
-	pos 943908 0 623942
-	angle 60 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10277
-	.
-obj
 	type BARKSA.OT
 	pos 925982 0 648949
 	angle 90 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10278
+	alias -10276
 	name Fort Shafter
 	.
 obj
@@ -1728,7 +1710,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10279
+	alias -10277
 	.
 obj
 	type BARKSB.OT
@@ -1737,7 +1719,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10280
+	alias -10278
 	name Fort DeRussy
 	.
 obj
@@ -1747,7 +1729,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10281
+	alias -10279
 	.
 obj
 	type BUNKER.OT
@@ -1756,7 +1738,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10282
+	alias -10280
 	name Fort Ruger
 	.
 obj
@@ -1766,7 +1748,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10283
+	alias -10281
 	.
 obj
 	type BUNKER.OT
@@ -1775,7 +1757,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10284
+	alias -10282
 	.
 obj
 	type COMM.OT
@@ -1784,17 +1766,17 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10285
+	alias -10283
 	name Opana Radar
 	.
 obj
-	type TWNBKB.OT
+	type TWNBKD.OT
 	pos 419476 0 877497
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10286
+	alias -10284
 	name Lihue
 	.
 obj
@@ -1804,7 +1786,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10287
+	alias -10285
 	name Wailuku
 	.
 obj
@@ -1814,7 +1796,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10288
+	alias -10286
 	name Hilo
 	.
 obj
@@ -1824,7 +1806,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10289
+	alias -10287
 	name Lahaina
 	.
 obj
@@ -1834,7 +1816,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10290
+	alias -10288
 	name Nevada
 	skill 1
 	react $0 $0 $0
@@ -1847,7 +1829,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10291
+	alias -10289
 	name Arizona
 	skill 1
 	react $0 $0 $0
@@ -1860,7 +1842,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10292
+	alias -10290
 	name Tennessee
 	skill 1
 	react $0 $0 $0
@@ -1873,7 +1855,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10293
+	alias -10291
 	name West Virginia
 	skill 1
 	react $0 $0 $0
@@ -1886,7 +1868,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10294
+	alias -10292
 	name Maryland
 	skill 1
 	react $0 $0 $0
@@ -1899,7 +1881,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10295
+	alias -10293
 	name Utah
 	skill 1
 	react $0 $0 $0
@@ -1912,7 +1894,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10296
+	alias -10294
 	name Raleigh
 	skill 1
 	react $0 $0 $0
@@ -1925,7 +1907,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10297
+	alias -10295
 	name Detroit
 	skill 1
 	react $0 $0 $0
@@ -1938,7 +1920,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10298
+	alias -10296
 	name Helena
 	skill 1
 	react $0 $0 $0
@@ -1951,7 +1933,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10299
+	alias -10297
 	name New Orleans
 	skill 1
 	react $0 $0 $0
@@ -1964,7 +1946,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10300
+	alias -10298
 	name Phoenix
 	skill 1
 	react $0 $0 $0
@@ -1977,7 +1959,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10301
+	alias -10299
 	name Shaw
 	skill 1
 	react $0 $0 $0
@@ -1990,7 +1972,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10302
+	alias -10300
 	name Phelps
 	skill 1
 	react $0 $0 $0
@@ -2003,7 +1985,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10303
+	alias -10301
 	name MacDonough
 	skill 1
 	react $0 $0 $0
@@ -2016,7 +1998,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10304
+	alias -10302
 	name Worden
 	skill 1
 	react $0 $0 $0
@@ -2029,7 +2011,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10305
+	alias -10303
 	name Dewey
 	skill 1
 	react $0 $0 $0
@@ -2042,7 +2024,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10306
+	alias -10304
 	name Hull
 	skill 1
 	react $0 $0 $0
@@ -2055,7 +2037,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10307
+	alias -10305
 	name Selfridge
 	skill 1
 	react $0 $0 $0
@@ -2068,7 +2050,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10308
+	alias -10306
 	name Case
 	skill 1
 	react $0 $0 $0
@@ -2081,7 +2063,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10309
+	alias -10307
 	name Tucker
 	skill 1
 	react $0 $0 $0
@@ -2094,7 +2076,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10310
+	alias -10308
 	name Reid
 	skill 1
 	react $0 $0 $0
@@ -2107,7 +2089,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10311
+	alias -10309
 	name Conyngham
 	skill 1
 	react $0 $0 $0
@@ -2120,7 +2102,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10312
+	alias -10310
 	name Monaghan
 	skill 1
 	react $0 $0 $0
@@ -2133,7 +2115,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10313
+	alias -10311
 	name Farragut
 	skill 1
 	react $0 $0 $0
@@ -2146,7 +2128,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10314
+	alias -10312
 	name Dale
 	skill 1
 	react $0 $0 $0
@@ -2159,7 +2141,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10315
+	alias -10313
 	name Aylwin
 	skill 1
 	react $0 $0 $0
@@ -2172,7 +2154,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10316
+	alias -10314
 	name Henley
 	skill 1
 	react $0 $0 $0
@@ -2185,7 +2167,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10317
+	alias -10315
 	name Patterson
 	skill 1
 	react $0 $0 $0
@@ -2198,7 +2180,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10318
+	alias -10316
 	name Ralph Talbot
 	skill 1
 	react $0 $0 $0
@@ -2211,7 +2193,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10319
+	alias -10317
 	name Blue
 	skill 1
 	react $0 $0 $0
@@ -2224,7 +2206,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10320
+	alias -10318
 	name Allen
 	skill 1
 	react $0 $0 $0
@@ -2237,7 +2219,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10321
+	alias -10319
 	name Chew
 	skill 1
 	react $0 $0 $0
@@ -2250,7 +2232,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10322
+	alias -10320
 	name Ramsay
 	skill 1
 	react $0 $0 $0
@@ -2263,7 +2245,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10323
+	alias -10321
 	name Gamble
 	skill 1
 	react $0 $0 $0
@@ -2276,7 +2258,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10324
+	alias -10322
 	name Montgomery
 	skill 1
 	react $0 $0 $0
@@ -2289,7 +2271,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10325
+	alias -10323
 	name Trever
 	skill 1
 	react $0 $0 $0
@@ -2302,7 +2284,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10326
+	alias -10324
 	name Breese
 	skill 1
 	react $0 $0 $0
@@ -2315,7 +2297,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10327
+	alias -10325
 	name Zane
 	skill 1
 	react $0 $0 $0
@@ -2328,7 +2310,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10328
+	alias -10326
 	name Perry
 	skill 1
 	react $0 $0 $0
@@ -2341,7 +2323,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10329
+	alias -10327
 	name Wasmuth
 	skill 1
 	react $0 $0 $0
@@ -2354,7 +2336,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10330
+	alias -10328
 	name Helm
 	skill 1
 	react $0 $0 $0
@@ -2409,7 +2391,7 @@ waypoint2 4
 	w_preferredTargetId2 $0
 	w_name 
 
-	w_for -10330
+	w_for -10328
 	.
 obj
 	type FLETCH.NT
@@ -2418,7 +2400,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10331
+	alias -10329
 	name Ward
 	skill 1
 	react $0 $0 $0
@@ -2431,7 +2413,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10332
+	alias -10330
 	name Narwhal
 	skill 1
 	react $0 $0 $0
@@ -2444,7 +2426,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10333
+	alias -10331
 	name Dolphin
 	skill 1
 	react $0 $0 $0
@@ -2457,8 +2439,21 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10334
+	alias -10332
 	name Tautog
+	skill 1
+	react $0 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO2.NT
+	pos 902721 0 657640
+	angle -135 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10333
+	name Vestal
 	skill 1
 	react $0 $0 $0
 	searchDist 0
@@ -2470,7 +2465,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10335
+	alias -10334
 	name Tangier
 	skill 1
 	react $0 $0 $0
@@ -2483,8 +2478,21 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10336
+	alias -10335
 	name Oglala
+	skill 1
+	react $0 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO2.NT
+	pos 902703 0 652767
+	angle -160 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10336
+	name Rigel
 	skill 1
 	react $0 $0 $0
 	searchDist 0
@@ -2504,12 +2512,51 @@ obj
 	.
 obj
 	type CARGO2.NT
+	pos 905053 0 655528
+	angle -160 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10338
+	name Pelias
+	skill 1
+	react $0 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO2.NT
+	pos 900365 0 660290
+	angle -45 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10339
+	name Dobbin
+	skill 1
+	react $0 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO2.NT
+	pos 902127 0 660837
+	angle -45 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10340
+	name Whitney
+	skill 1
+	react $0 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO2.NT
 	pos 903405 0 659490
 	angle -30 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10338
+	alias -10341
 	name Solace
 	skill 1
 	react $0 $0 $0
@@ -2517,39 +2564,26 @@ obj
 	.
 obj
 	type CARGO2.NT
-	pos 894517 0 657111
+	pos 893809 0 657867
 	angle -60 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10339
-	name Curtiss
-	skill 1
-	react $0 $0 $0
-	searchDist 0
-	.
-obj
-	type CARGO.NT
-	pos 900285 0 660290
-	angle -45 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10340
-	name Dobbin
-	skill 1
-	react $0 $0 $0
-	searchDist 0
-	.
-obj
-	type CARGO.NT
-	pos 894409 0 657667
-	angle -60 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10341
+	alias -10342
 	name Medusa
+	skill 1
+	react $0 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO2.NT
+	pos 894437 0 657031
+	angle -60 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10343
+	name Curtiss
 	skill 1
 	react $0 $0 $0
 	searchDist 0
@@ -2561,7 +2595,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10342
+	alias -10344
 	name Ford Island AA 1
 	skill 2
 	react $c000 $0 $0
@@ -2574,7 +2608,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10343
+	alias -10345
 	name Ford Island AA 2
 	skill 2
 	react $c000 $0 $0
@@ -2587,7 +2621,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10344
+	alias -10346
 	name Yukikaze
 	skill 2
 	react $c000 $0 $0
@@ -2630,7 +2664,7 @@ waypoint2 3
 	w_preferredTargetId2 $0
 	w_name 
 
-	w_for -10344
+	w_for -10346
 	.
 obj
 	type YUKI.NT
@@ -2639,7 +2673,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10345
+	alias -10347
 	name Isokaze
 	skill 2
 	react $c000 $0 $0
@@ -2682,7 +2716,7 @@ waypoint2 3
 	w_preferredTargetId2 $0
 	w_name 
 
-	w_for -10345
+	w_for -10347
 	.
 obj
 	type AKAG.NT
@@ -2691,7 +2725,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10346
+	alias -10348
 	name Akagi
 	skill 2
 	react $c000 $0 $0
@@ -2734,7 +2768,7 @@ waypoint2 3
 	w_preferredTargetId2 $0
 	w_name 
 
-	w_for -10346
+	w_for -10348
 	.
 obj
 	type SORY.NT
@@ -2743,7 +2777,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10347
+	alias -10349
 	name Soryu
 	skill 2
 	react $c000 $0 $0
@@ -2786,7 +2820,7 @@ waypoint2 3
 	w_preferredTargetId2 $0
 	w_name 
 
-	w_for -10347
+	w_for -10349
 	.
 obj
 	type SHOK.NT
@@ -2795,7 +2829,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10348
+	alias -10350
 	name Shokaku
 	skill 2
 	react $c000 $0 $0
@@ -2838,7 +2872,7 @@ waypoint2 3
 	w_preferredTargetId2 $0
 	w_name 
 
-	w_for -10348
+	w_for -10350
 	.
 special
 	pos 902453 0 665274
