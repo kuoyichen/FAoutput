@@ -87,6 +87,10 @@ if (S.fixedGear) PL(88, 0);
 { const pf = P.get(pt, 'PLANE', 0); PL(0, S.carrier ? (pf | 0x42) : (pf & ~0x42)); }
 PL(18, -(S.roll || 90)); PL(19, S.roll || 90);
 if (S.vne) { F('vneSL', S.vne[0]); F('vne36', S.vne[1]); }
+// Kuoyi 2026-12-17 (B26M broke up in level flight): vneSL (fps) must stay >= 1.12 x the fastest level speed
+{ const mx = Math.max(...S.level.map(l => l[1])), v4 = P.get(pt, 'PLANE', 4), v5 = P.get(pt, 'PLANE', 5);
+  if (v4 < 1.12 * mx) { const n4 = Math.ceil(mx * 1.12 / 5) * 5; PL(4, n4); PL(5, Math.max(v5, n4 + (v5 - v4)));
+    console.error('vne raised', v4, '->', n4, 'fps (max level', mx, 'fps)'); } }
 PL(31, Math.round(0.3 * S.stall));     // slow-plane landing feel (FA_flight_model.MD 10.3)
 if (S.groundPitch != null) PL(65, S.groundPitch);
 PL(93, S.ldG ?? 20); PL(94, S.ldRoll ?? 20); PL(91, 20);

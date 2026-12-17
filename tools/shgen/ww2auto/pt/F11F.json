@@ -53,8 +53,8 @@
  "roll": 150,
  "gDrag": 50,
  "vne": [
-  700,
-  700
+  825,
+  825
  ],
  "hardpoints": [
   {
@@ -99,5 +99,6 @@
   }
  ],
  "armament": "4 x 20 mm Colt Mk 12 (500 rds) | 4 x AIM-9B Sidewinder",
- "_wt": "emptyWt = empty 13,428 + pilot, oil, ammo; climb 9,000 ft/min used (sustained, full fuel) instead of the 16,300 light-weight afterburner figure so the FA thrust stays near the real 10,500 lbf"
+ "_wt": "emptyWt = empty 13,428 + pilot, oil, ammo; climb 9,000 ft/min used (sustained, full fuel) instead of the 16,300 light-weight afterburner figure so the FA thrust stays near the real 10,500 lbf",
+ "_vne": "Kuoyi 2026-12-17: vneSL >= 1.12 x max level speed (B26M broke up in level flight)"
 }

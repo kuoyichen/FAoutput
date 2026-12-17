@@ -44,8 +44,8 @@
  "roll": 25,
  "gDrag": 55,
  "vne": [
-  270,
-  300
+  402,
+  432
  ],
  "hardpoints": [
   {
@@ -139,5 +139,6 @@
    "loc": 0
   }
  ],
- "armament": "10 x .50 M2 in 4 remote turrets + tail turret (auto-fire) | 20,000 lb bombs (20 x Mk-82 default)"
+ "armament": "10 x .50 M2 in 4 remote turrets + tail turret (auto-fire) | 20,000 lb bombs (20 x Mk-82 default)",
+ "_vne": "Kuoyi 2026-12-17: vneSL >= 1.12 x max level speed (B26M broke up in level flight)"
 }

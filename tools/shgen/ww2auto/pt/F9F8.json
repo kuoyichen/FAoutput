@@ -48,13 +48,13 @@
  "ceiling": 42000,
  "dive": 1050,
  "rMax": 0.95,
- "machCap": 1.0,
+ "machCap": 1,
  "gLim": 7,
  "roll": 110,
  "gDrag": 50,
  "vne": [
-  600,
-  600
+  719,
+  719
  ],
  "hardpoints": [
   {
@@ -90,5 +90,6 @@
  ],
  "armament": "4 x 20 mm M3 (760 rds) | 2 x 1,000 lb bombs (Mk-82 stand-in)",
  "_wt": "emptyWt = empty ~11,900 + pilot, oil, ammo thrK 1.25: lift <=30 s at full default load (early jets were slow to unstick).",
- "thrK": 1.25
+ "thrK": 1.25,
+ "_vne": "Kuoyi 2026-12-17: vneSL >= 1.12 x max level speed (B26M broke up in level flight)"
 }

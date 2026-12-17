@@ -53,8 +53,8 @@
  "roll": 110,
  "gDrag": 50,
  "vne": [
-  580,
-  580
+  668,
+  668
  ],
  "hardpoints": [
   {
@@ -99,5 +99,6 @@
   }
  ],
  "armament": "6 x .50 M3 (1,800 rds) | 2 x 1,000 lb bombs (Mk-82 stand-in) | 8 x HVAR",
- "_wt": "emptyWt = empty 8,240 + pilot, oil, ammo; fuel includes the fixed tip tanks"
+ "_wt": "emptyWt = empty 8,240 + pilot, oil, ammo; fuel includes the fixed tip tanks",
+ "_vne": "Kuoyi 2026-12-17: vneSL >= 1.12 x max level speed (B26M broke up in level flight)"
 }

@@ -102,8 +102,8 @@
 	ptr env
     word -4
     word 8
-    word 851
-    word 851
+    word 980
+    word 980
     word -73
     word 0
     word 73
