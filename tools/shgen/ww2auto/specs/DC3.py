@@ -68,6 +68,7 @@ def EXTRA(M):
 
 # ------------------------------------------------------------------ paint
 NMF, ORG, BLU, WHT, BLK, GLS = 150, 184, 142, 144, 159, 132
+POLISH_BASE = NMF                # Kuoyi 2026-12-17: f10a-style polished natural metal
 CKG = 158                       # cockpit glass: dark, as in Kuoyi's DC-3 photos
 WINDOWS = [12.5 + 3.4 * i for i in range(7)]
 
@@ -82,7 +83,7 @@ def _cockpit(s, z):
     raked front edge, side pane 5.25..7.0, sill z 3.55, top 0.45 ft under the roof line; metal posts between."""
     if not (3.3 < s < 6.6 and 4.1 < z < _roof(s) - 0.35): return None
     if s < 3.35 + 0.75 * (z - 4.0): return None                     # windscreen front edge follows the crease
-    if 4.35 < s < 4.65: return NMF                                   # post between windscreen and side pane
+    if s > 4.35: return None                                         # Kuoyi 2026-12-17: no cockpit side panes (metal)
     return CKG
 
 
@@ -115,8 +116,6 @@ def _top(s, ax, bottom):
     on_fus = a < fus_w(s) + 0.15
     if on_fus and not bottom and 3.4 < s < 4.3 and a < 0.75 * fus_w(s):   # windscreen (steep panel above the crease)
         return NMF if a < 0.15 or s > 4.15 else CKG
-    if on_fus and not bottom and 4.3 <= s < 6.6 and a > 0.62 * fus_w(s):  # side panes on the up-facing upper sides
-        return NMF if 4.35 < s < 4.65 else CKG
     if on_fus: return seam_col(NMF, 'F' if any(on(s, p, 0.08) for p in (24.4, 37.2, 50.1)) else None)
     if s > 52.0:
         if s < 54.6 + 0.42 * a: return ORG                           # orange tailplane leading edge
