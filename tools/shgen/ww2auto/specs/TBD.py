@@ -30,8 +30,6 @@ WING = [(h, le, te, t, _z(h)) for h, le, te, t in
         [(2.2, 8.20, 21.00, 1.75), (4.0, 8.25, 19.70, 1.62), (6.5, 8.30, 18.80, 1.50), (HINGE, 8.45, 16.80, 1.20), (17.8, 8.90, 14.75, 0.85),
          (21.2, 9.20, 13.80, 0.65), (23.7, 10.20, 12.90, 0.50), (24.8, 11.00, 12.10, 0.40)]]
 AIL_X = (0.0, 0.0)                                # ailerons on the folding panel: painted, not moving
-FLAP = dict(x0=2.2, deg=40)                 # Kuoyi 2026-12-17: landing flaps root -> aileron (static at rest)
-ORDER_EPS = 2.0                             # flap group planes: no extra fuselage split dents
 AIL_P = (15.0, 23.4)                              # painted aileron span
 
 FINS = [dict(x=0.0, hinge=32.6,

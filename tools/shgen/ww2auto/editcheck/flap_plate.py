@@ -13,7 +13,10 @@ an F0 that jumps over that side's plate while its flap var is 0, then goes back.
 
 Usage: python3 flap_plate.py IN.SH OUT.SH CONF.json FACES.json
   CONF = {"deg": 85, "hook": 16182, "col": 151, "sides": {"R": [[T,L], ...], "L": [[T,L], ...]}}
-         (body vertex slots: trailing edge T + lower hinge L per station, root -> tip)
+         or "hooks": [[o, "above"], [o, "below"]] + "level": eye-up threshold (units): the plates are drawn at the
+         first hook only while the eye (FA global 0x51cdac, model frame) is at/above the level, at the second only
+         below it -> correct painter order from above AND below (2026-12-17 DO335 / FW200).
+         (body vertex slots or [x, fwd, up] points: trailing edge T + lower hinge L per station, root -> tip)
   FACES = editcheck/dumpall.cjs output (flight)
 """
 import json, math, os, struct, sys
@@ -47,13 +50,15 @@ def run(src, dst, conf, faces_json, log=print):
         for i, p in zip(f['idx'], f['P']):
             if p: pos[i] = tuple(p)
     a = math.radians(conf['deg']); col = conf.get('col', 151)
-    hook = conf['hook']; hn = SP.facelen(c, hook)
-    assert c[hook] == 0xFC and hn >= 7
+    hooks = conf.get('hooks') or [[conf['hook'], 'always']]
+    level = int(round(conf.get('level', 0)))
+    hooks = [h + [None] * (3 - len(h)) for h in hooks]          # [o, cond, side or None]
+    for hook, _, _ in hooks: assert c[hook] == 0xFC and SP.facelen(c, hook) >= 7, hook
     plates = []
     for k, (sd, st) in enumerate(conf['sides'].items()):
         H, T = [], []
         for t, l in st:
-            Lp, Tp = pos[l], pos[t]
+            Lp, Tp = (tuple(l) if isinstance(l, list) else pos[l]), (tuple(t) if isinstance(t, list) else pos[t])
             ch = math.hypot(Lp[1] - Tp[1], Lp[2] - Tp[2])
             H.append(Lp)
             T.append((Lp[0], int(round(Lp[1] - ch * math.cos(a))), int(round(Lp[2] - ch * math.sin(a)))))
@@ -63,44 +68,53 @@ def run(src, dst, conf, faces_json, log=print):
             q = [i, i + 1, n + i + 1, n + i]
             for qq in (q, q[::-1]):
                 b += face_bytes(FL, col, [slot + j for j in qq], [V[j] for j in qq])
-        plates.append((names['_PLrightFlap' if sd == 'R' else '_PLleftFlap'], bytes(b)))
+        plates.append((names['_PLrightFlap' if sd == 'R' else '_PLleftFlap'], bytes(b), sd))
         log(f'  side {sd}: hinge {H}  te {T}')
     tk_off = names['do_start_interp']
 
     def build(L):
-        blk = bytearray(); rel = []
+        blk = bytearray(); rel = []; gates = []
         VA = lambda off: CB + tail + off
         TK = CB + tk_off + L
-        g = SP.asm(f'add esp, 4\npush {VA(0x7777):#x}\npush {TK:#x}\nret', VA(0))   # placeholder COPY address
-        k1 = g.find(struct.pack('<I', VA(0x7777))); blk += g; rel += [k1, g.rfind(struct.pack('<I', TK))]
-        cp = len(blk); struct.pack_into('<I', blk, k1, VA(cp))
-        blk += c[hook:hook + hn]
-        for var, pl in plates:
-            f0 = len(blk)
-            src = [f'cmp word ptr [{CB + var + L:#x}], 0', 'je skip', 'push 0x7e7e0001', 'jmp out',
-                   'skip:', 'push 0x7e7e0002', 'out:', f'push {TK:#x}', 'ret']
-            x = bytearray(SP.asm('\n'.join(src), VA(f0 + 2)))
-            ka = x.find(struct.pack('<I', 0x7e7e0001)); kb = x.find(struct.pack('<I', 0x7e7e0002))
-            kv = x.find(struct.pack('<I', CB + var + L)); kt = x.rfind(struct.pack('<I', TK))
-            blk += b'\xF0\x00' + x
-            rel += [f0 + 2 + ka, f0 + 2 + kb, f0 + 2 + kv, f0 + 2 + kt]
-            ps = len(blk); blk += pl
-            struct.pack_into('<I', blk, f0 + 2 + ka, VA(ps)); struct.pack_into('<I', blk, f0 + 2 + kb, VA(len(blk)))
-        r16 = (hook + hn) - (tail + len(blk) + 3)
-        if -32768 <= r16 <= 32767: blk += struct.pack('<Bh', 0x38, r16)
-        else:
-            blk += b'\xF0\x00\x68'; rel.append(len(blk)); blk += struct.pack('<I', CB + hook + hn)
-            blk += b'\x68'; rel.append(len(blk)); blk += struct.pack('<I', TK) + b'\xC3'
-        if len(blk) % 2: blk += b'\0'
-        return bytes(blk), rel
+        for hook, cond, hs in hooks:
+            hn = SP.facelen(c, hook)
+            gates.append(len(blk))
+            g = SP.asm(f'add esp, 4\npush {VA(0x7777):#x}\npush {TK:#x}\nret', VA(len(blk)))   # placeholder COPY address
+            k1 = len(blk) + g.find(struct.pack('<I', VA(0x7777))); rel += [k1, len(blk) + g.rfind(struct.pack('<I', TK))]
+            blk += g
+            struct.pack_into('<I', blk, k1, VA(len(blk)))
+            blk += c[hook:hook + hn]
+            for var, pl, sd in plates:
+                if hs and sd != hs: continue
+                f0 = len(blk)
+                eye = [] if cond == 'always' else ['movsx eax, word ptr [0x51cdac]', f'cmp eax, {level}',
+                                                   'jl skip' if cond == 'above' else 'jge skip']   # eye up (model units)
+                src = [f'cmp word ptr [{CB + var + L:#x}], 0', 'je skip'] + eye + ['push 0x7e7e0001', 'jmp out',
+                       'skip:', 'push 0x7e7e0002', 'out:', f'push {TK:#x}', 'ret']
+                x = bytearray(SP.asm('\n'.join(src), VA(f0 + 2)))
+                ka = x.find(struct.pack('<I', 0x7e7e0001)); kb = x.find(struct.pack('<I', 0x7e7e0002))
+                kv = x.find(struct.pack('<I', CB + var + L)); kt = x.rfind(struct.pack('<I', TK))
+                blk += b'\xF0\x00' + x
+                rel += [f0 + 2 + ka, f0 + 2 + kb, f0 + 2 + kv, f0 + 2 + kt]
+                ps = len(blk); blk += pl
+                struct.pack_into('<I', blk, f0 + 2 + ka, VA(ps)); struct.pack_into('<I', blk, f0 + 2 + kb, VA(len(blk)))
+            r16 = (hook + hn) - (tail + len(blk) + 3)
+            if -32768 <= r16 <= 32767: blk += struct.pack('<Bh', 0x38, r16)
+            else:
+                blk += b'\xF0\x00\x68'; rel.append(len(blk)); blk += struct.pack('<I', CB + hook + hn)
+                blk += b'\x68'; rel.append(len(blk)); blk += struct.pack('<I', TK) + b'\xC3'
+            if len(blk) % 2: blk += b'\0'
+        return bytes(blk), rel, gates
 
-    blk, rel = build(0)
+    blk, rel, gates = build(0)
     for _ in range(4):
-        L = len(blk); blk, rel = build(L)
+        L = len(blk); blk, rel, gates = build(L)
         if len(blk) == L: break
     assert len(blk) == L
-    if any(CB + hook + k in rl for k in range(-3, 8)): raise SystemExit('reloc in hook face')
-    c[hook:hook + 7] = b'\xF0\x00\xE8' + struct.pack('<i', tail - (hook + 7))
+    for (hook, cond, _), g in zip(hooks, gates):
+        if any(CB + hook + k in rl for k in range(-3, 8)): raise SystemExit('reloc in hook face')
+        c[hook:hook + 7] = b'\xF0\x00\xE8' + struct.pack('<i', (tail + g) - (hook + 7))
+    log(f'  hooks {hooks} eye-up level {level}')
     d2 = bytes(d[:code['ro']]) + bytes(c) + bytes(d[code['ro'] + code['vs']:])
     pe2, _, secs2 = pe_sections(d2)
     code2 = next(s for s in secs2 if s['name'] == 'CODE')
