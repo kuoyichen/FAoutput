@@ -72,8 +72,8 @@ sides4
 time 7 55
 obj
 	type STRIP4.OT
-	pos 898882 0 655841
-	angle 45 0 0
+	pos 899082 0 655841
+	angle 135 0 0
 	nationality3 0
 	flags $4003
 	speed 0
@@ -92,7 +92,7 @@ obj
 	.
 obj
 	type STRIP5A.OT
-	pos 911977 0 642419
+	pos 911977 0 642619
 	angle 0 0 0
 	nationality3 0
 	flags $4003
@@ -112,8 +112,8 @@ obj
 	.
 obj
 	type STRIP2.OT
-	pos 964356 0 687040
-	angle 40 0 0
+	pos 965356 0 686040
+	angle -50 0 0
 	nationality3 0
 	flags $4003
 	speed 0
@@ -132,7 +132,7 @@ obj
 	.
 obj
 	type DTSTRP.OT
-	pos 983403 0 655841
+	pos 983003 0 656041
 	angle 30 0 0
 	nationality3 0
 	flags $4003
@@ -162,7 +162,7 @@ obj
 	.
 obj
 	type DTSTRP.OT
-	pos 1410600 256 458492
+	pos 1410400 256 458492
 	angle 20 0 0
 	nationality3 0
 	flags $4003
@@ -191,60 +191,268 @@ obj
 	name Hilo (Hawaii)
 	.
 obj
-	type HANGRB.OT
-	pos 897494 0 654395
-	angle 135 0 0
+	type DOCK1.OT
+	pos 898012 0 651887
+	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10112
-	name Patrol Plane Hangars
+	name 1010 Dock
 	.
 obj
-	type HANGRB.OT
-	pos 897862 0 654028
-	angle 135 0 0
+	type DOCK1.OT
+	pos 898672 0 651887
+	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10113
 	.
 obj
-	type HANGRB.OT
-	pos 898229 0 653660
-	angle 135 0 0
+	type DOCK1.OT
+	pos 899292 0 651887
+	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10114
 	.
 obj
-	type HANGR.OT
-	pos 896658 0 656569
-	angle 135 0 0
+	type DOCK1.OT
+	pos 899952 0 651887
+	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10115
-	name Utility Plane Hangars
 	.
 obj
-	type HANGR.OT
-	pos 896841 0 656386
-	angle 135 0 0
+	type DOCK1.OT
+	pos 900712 0 651887
+	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10116
 	.
 obj
-	type HANGR.OT
-	pos 897025 0 656202
-	angle 135 0 0
+	type DOCK1.OT
+	pos 901332 0 651887
+	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10117
+	.
+obj
+	type DOCK1.OT
+	pos 901992 0 651887
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10118
+	.
+obj
+	type CRANE.OT
+	pos 900923 0 650763
+	angle 20 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10119
+	.
+obj
+	type CRANE.OT
+	pos 901433 0 650581
+	angle 20 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10120
+	.
+obj
+	type CRANE.OT
+	pos 902323 0 651488
+	angle 20 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10121
+	.
+obj
+	type CRANE.OT
+	pos 903984 0 651670
+	angle 20 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10122
+	.
+obj
+	type CRANE.OT
+	pos 905174 0 651488
+	angle 20 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10123
+	.
+obj
+	type CRANE.OT
+	pos 899902 0 651310
+	angle 20 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10124
+	.
+obj
+	type DOCK1.OT
+	pos 902857 0 651344
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10125
+	.
+obj
+	type DOCK1.OT
+	pos 903041 0 651851
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10126
+	.
+obj
+	type DOCK1.OT
+	pos 903226 0 652359
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10127
+	.
+obj
+	type DOCK1.OT
+	pos 903411 0 652866
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10128
+	.
+obj
+	type DOCK1.OT
+	pos 904897 0 652722
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10129
+	name Submarine Base
+	.
+obj
+	type DOCK1.OT
+	pos 905082 0 653230
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10130
+	.
+obj
+	type DOCK1.OT
+	pos 905267 0 653737
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10131
+	.
+obj
+	type DOCK1.OT
+	pos 905451 0 654245
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10132
+	.
+obj
+	type CRANE.OT
+	pos 905384 0 652718
+	angle 20 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10133
+	.
+obj
+	type DOCK1.OT
+	pos 930833 0 635758
+	angle 30 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10134
+	name Honolulu Harbor
+	.
+obj
+	type DOCK1.OT
+	pos 930285 0 636108
+	angle 30 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10135
+	.
+obj
+	type DOCK1.OT
+	pos 929697 0 636378
+	angle 30 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10136
+	.
+obj
+	type DOCK1.OT
+	pos 928962 0 636838
+	angle 30 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10137
+	.
+obj
+	type DOCK1.OT
+	pos 928414 0 637188
+	angle 30 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10138
+	.
+obj
+	type CRANE.OT
+	pos 929533 0 636952
+	angle 30 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10139
+	.
+obj
+	type HANGRB.OT
+	pos 898302 0 653548
+	angle 135 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10140
 	.
 obj
 	type CTWR1.OT
@@ -253,90 +461,54 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10118
+	alias -10141
 	name Ford Island Tower
 	.
 obj
 	type FUEL.OT
-	pos 900466 0 656684
+	pos 900106 0 656364
 	angle 45 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10119
+	alias -10142
 	.
 obj
 	type FUEL.OT
-	pos 900699 0 656450
+	pos 900419 0 656050
 	angle 45 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10120
+	alias -10143
 	.
 obj
 	type BARKSA.OT
-	pos 899379 0 655118
+	pos 900306 0 655271
 	angle 45 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10121
-	.
-obj
-	type BARKSA.OT
-	pos 899746 0 654751
-	angle 45 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10122
+	alias -10144
 	.
 obj
 	type HANGRB.OT
-	pos 902778 0 646842
+	pos 902938 0 646122
 	angle 160 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10123
+	alias -10145
 	name Hickam Hangar Line
 	.
 obj
 	type HANGRB.OT
-	pos 902956 0 646354
+	pos 902432 0 644777
 	angle 160 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10124
-	.
-obj
-	type HANGRB.OT
-	pos 903134 0 645865
-	angle 160 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10125
-	.
-obj
-	type HANGRB.OT
-	pos 903312 0 645377
-	angle 160 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10126
-	.
-obj
-	type HANGRB.OT
-	pos 903489 0 644888
-	angle 160 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10127
+	alias -10146
 	.
 obj
 	type BARKSA.OT
@@ -345,35 +517,17 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10128
+	alias -10147
 	name Hale Makai Barracks
 	.
 obj
-	type BARKSA.OT
-	pos 901433 0 647316
-	angle 70 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10129
-	.
-obj
-	type BARKSA.OT
-	pos 901611 0 646828
-	angle 70 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10130
-	.
-obj
 	type CTWR1.OT
-	pos 904664 0 645140
+	pos 904984 0 644780
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10131
+	alias -10148
 	name Hickam Tower
 	.
 obj
@@ -383,98 +537,89 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10132
+	alias -10149
 	.
 obj
 	type FUEL.OT
-	pos 899562 0 645502
+	pos 899442 0 645102
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10133
+	alias -10150
 	.
 obj
 	type FUEL.OT
-	pos 899902 0 645502
+	pos 900062 0 645502
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10134
+	alias -10151
 	.
 obj
 	type STORE.OT
-	pos 905582 0 646873
+	pos 905222 0 646833
 	angle 70 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10135
+	alias -10152
 	.
 obj
 	type STORE.OT
-	pos 905650 0 646685
+	pos 906090 0 646685
 	angle 70 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10136
+	alias -10153
 	.
 obj
 	type STORE.OT
-	pos 905719 0 646497
+	pos 906079 0 646257
 	angle 70 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10137
+	alias -10154
 	.
 obj
 	type STORE.OT
-	pos 905787 0 646309
+	pos 906187 0 645909
 	angle 70 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10138
+	alias -10155
 	.
 obj
 	type HANGR.OT
-	pos 912527 0 644777
+	pos 912487 0 644817
 	angle -180 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10139
+	alias -10156
 	name John Rodgers Hangars
 	.
 obj
 	type HANGR.OT
-	pos 912827 0 644777
+	pos 913027 0 645377
 	angle -180 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10140
-	.
-obj
-	type HANGR.OT
-	pos 913127 0 644777
-	angle -180 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10141
+	alias -10157
 	.
 obj
 	type CTWR2.OT
-	pos 913678 0 644595
+	pos 914158 0 644115
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10142
+	alias -10158
 	.
 obj
 	type HANGR.OT
@@ -483,71 +628,53 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10143
+	alias -10159
 	name Wheeler Hangars
 	.
 obj
 	type HANGR.OT
-	pos 873678 1024 700750
+	pos 874118 1024 701030
 	angle 150 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10144
+	alias -10160
 	.
 obj
 	type HANGR.OT
-	pos 873828 1024 700490
+	pos 873988 1024 700050
 	angle 150 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10145
+	alias -10161
 	.
 obj
 	type HANGR.OT
-	pos 873978 1024 700230
+	pos 873418 1024 699990
 	angle 150 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10146
+	alias -10162
 	.
 obj
 	type HANGR.OT
-	pos 874128 1024 699970
+	pos 874568 1024 700050
 	angle 150 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10147
+	alias -10163
 	.
 obj
 	type HANGR.OT
-	pos 874278 1024 699710
+	pos 875028 1024 699091
 	angle 150 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10148
-	.
-obj
-	type HANGR.OT
-	pos 874428 1024 699451
-	angle 150 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10149
-	.
-obj
-	type HANGR.OT
-	pos 874578 1024 699191
-	angle 150 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10150
+	alias -10164
 	.
 obj
 	type CTWR1.OT
@@ -556,7 +683,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10151
+	alias -10165
 	.
 obj
 	type BARKSA.OT
@@ -565,43 +692,43 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10152
+	alias -10166
 	.
 obj
 	type BARKSA.OT
-	pos 875754 1024 701007
+	pos 875794 1024 700967
 	angle 60 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10153
+	alias -10167
 	.
 obj
 	type BARKSA.OT
-	pos 876014 1024 700557
+	pos 876094 1024 700477
 	angle 60 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10154
+	alias -10168
 	.
 obj
 	type FUEL.OT
-	pos 870312 1024 700463
+	pos 869832 1024 700463
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10155
+	alias -10169
 	.
 obj
 	type FUEL.OT
-	pos 870652 1024 700463
+	pos 871052 1024 700743
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10156
+	alias -10170
 	.
 obj
 	type BARKSA.OT
@@ -610,7 +737,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10157
+	alias -10171
 	name Schofield Barracks
 	.
 obj
@@ -620,43 +747,43 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10158
+	alias -10172
 	.
 obj
 	type BARKSA.OT
-	pos 863679 1024 703772
+	pos 864119 1024 703772
 	angle 90 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10159
+	alias -10173
 	.
 obj
 	type BARKSA.OT
-	pos 863679 1024 704772
+	pos 864119 1024 704772
 	angle 90 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10160
+	alias -10174
 	.
 obj
 	type BARKSA.OT
-	pos 864239 1024 703772
+	pos 864239 1024 703212
 	angle 90 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10161
+	alias -10175
 	.
 obj
 	type BARKSA.OT
-	pos 864239 1024 704772
+	pos 864239 1024 705332
 	angle 90 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10162
+	alias -10176
 	.
 obj
 	type BARKSB.OT
@@ -665,25 +792,25 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10163
+	alias -10177
 	.
 obj
 	type BARKSB.OT
-	pos 863679 1024 702821
+	pos 864119 1024 702661
 	angle 90 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10164
+	alias -10178
 	.
 obj
 	type BARKSB.OT
-	pos 864239 1024 702821
+	pos 864239 1024 702101
 	angle 90 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10165
+	alias -10179
 	.
 obj
 	type STORE.OT
@@ -692,61 +819,61 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10166
+	alias -10180
 	.
 obj
 	type STORE.OT
-	pos 865950 1024 704816
+	pos 865950 1024 705056
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10167
+	alias -10181
 	.
 obj
 	type STORE.OT
-	pos 865950 1024 705036
+	pos 865590 1024 705036
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10168
+	alias -10182
 	.
 obj
 	type STORE.OT
-	pos 866170 1024 704596
+	pos 866290 1024 704596
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10169
+	alias -10183
 	.
 obj
 	type STORE.OT
-	pos 866170 1024 704816
+	pos 866290 1024 705056
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10170
+	alias -10184
 	.
 obj
 	type STORE.OT
-	pos 866170 1024 705036
+	pos 866170 1024 705516
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10171
+	alias -10185
 	.
 obj
 	type FLAGR1.OT
-	pos 864870 1024 703546
+	pos 864870 1024 703586
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10172
+	alias -10186
 	.
 obj
 	type HANGRB.OT
@@ -755,35 +882,26 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10173
+	alias -10187
 	name Kaneohe Hangars
 	.
 obj
 	type HANGRB.OT
-	pos 962826 0 684864
+	pos 963186 0 684384
 	angle 130 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10174
-	.
-obj
-	type HANGRB.OT
-	pos 963224 0 684529
-	angle 130 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10175
+	alias -10188
 	.
 obj
 	type CTWR1.OT
-	pos 963676 0 685589
+	pos 963476 0 685629
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10176
+	alias -10189
 	.
 obj
 	type FUEL.OT
@@ -792,16 +910,16 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10177
+	alias -10190
 	.
 obj
 	type FUEL.OT
-	pos 965376 0 683957
+	pos 965696 0 683637
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10178
+	alias -10191
 	.
 obj
 	type HANGR.OT
@@ -810,17 +928,17 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10179
+	alias -10192
 	name Ewa Hangars
 	.
 obj
 	type HANGR.OT
-	pos 870047 0 641926
+	pos 870447 0 642246
 	angle 150 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10180
+	alias -10193
 	.
 obj
 	type TENT1.OT
@@ -829,34 +947,34 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10181
+	alias -10194
 	.
 obj
 	type TENT1.OT
-	pos 870784 0 643209
+	pos 870784 0 643169
 	angle 60 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10182
+	alias -10195
 	.
 obj
 	type TENT1.OT
-	pos 870859 0 643079
+	pos 870899 0 643039
 	angle 60 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10183
+	alias -10196
 	.
 obj
 	type TENT1.OT
-	pos 870934 0 642949
+	pos 870934 0 642869
 	angle 60 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10184
+	alias -10197
 	.
 obj
 	type HANGR.OT
@@ -865,7 +983,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10185
+	alias -10198
 	name Bellows Hangar
 	.
 obj
@@ -875,16 +993,16 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10186
+	alias -10199
 	.
 obj
 	type TENT1.OT
-	pos 984594 0 657293
+	pos 984354 0 657213
 	angle 30 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10187
+	alias -10200
 	.
 obj
 	type TENT1.OT
@@ -893,7 +1011,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10188
+	alias -10201
 	.
 obj
 	type HANGR.OT
@@ -902,136 +1020,18 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10189
+	alias -10202
 	name Haleiwa Hangar
 	.
 obj
-	type DOCK1.OT
-	pos 898012 0 651887
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10190
-	name 1010 Dock
-	.
-obj
-	type DOCK1.OT
-	pos 898552 0 651887
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10191
-	.
-obj
-	type DOCK1.OT
-	pos 899092 0 651887
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10192
-	.
-obj
-	type DOCK1.OT
-	pos 899632 0 651887
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10193
-	.
-obj
-	type DOCK1.OT
-	pos 900172 0 651887
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10194
-	.
-obj
-	type DOCK1.OT
-	pos 900712 0 651887
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10195
-	.
-obj
-	type DOCK1.OT
-	pos 901252 0 651887
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10196
-	.
-obj
-	type DOCK1.OT
-	pos 901792 0 651887
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10197
-	.
-obj
 	type IND1.OT
-	pos 901613 0 649980
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10198
-	name Navy Yard Shops
-	.
-obj
-	type IND1.OT
-	pos 901767 0 650402
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10199
-	.
-obj
-	type IND1.OT
-	pos 902036 0 649826
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10200
-	.
-obj
-	type IND1.OT
-	pos 902190 0 650249
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10201
-	.
-obj
-	type IND1.OT
-	pos 902459 0 649672
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10202
-	.
-obj
-	type IND1.OT
-	pos 902613 0 650095
+	pos 901293 0 649420
 	angle 20 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10203
+	name Navy Yard Shops
 	.
 obj
 	type IND2.OT
@@ -1043,8 +1043,8 @@ obj
 	alias -10204
 	.
 obj
-	type IND2.OT
-	pos 903849 0 649963
+	type STORE.OT
+	pos 899848 0 649686
 	angle 20 0 0
 	nationality3 0
 	flags $1
@@ -1052,8 +1052,8 @@ obj
 	alias -10205
 	.
 obj
-	type IND2.OT
-	pos 904118 0 649386
+	type STORE.OT
+	pos 900004 0 650173
 	angle 20 0 0
 	nationality3 0
 	flags $1
@@ -1061,8 +1061,8 @@ obj
 	alias -10206
 	.
 obj
-	type IND2.OT
-	pos 904272 0 649809
+	type STORE.OT
+	pos 900615 0 649211
 	angle 20 0 0
 	nationality3 0
 	flags $1
@@ -1071,7 +1071,7 @@ obj
 	.
 obj
 	type STORE.OT
-	pos 900168 0 649646
+	pos 900142 0 648936
 	angle 20 0 0
 	nationality3 0
 	flags $1
@@ -1079,8 +1079,8 @@ obj
 	alias -10208
 	.
 obj
-	type STORE.OT
-	pos 900244 0 649853
+	type FACT1.OT
+	pos 902732 0 648350
 	angle 20 0 0
 	nationality3 0
 	flags $1
@@ -1088,8 +1088,8 @@ obj
 	alias -10209
 	.
 obj
-	type STORE.OT
-	pos 900375 0 649571
+	type FACT1.OT
+	pos 903616 0 648185
 	angle 20 0 0
 	nationality3 0
 	flags $1
@@ -1098,7 +1098,7 @@ obj
 	.
 obj
 	type STORE.OT
-	pos 900450 0 649778
+	pos 905950 0 652186
 	angle 20 0 0
 	nationality3 0
 	flags $1
@@ -1107,7 +1107,7 @@ obj
 	.
 obj
 	type STORE.OT
-	pos 900582 0 649496
+	pos 906066 0 652672
 	angle 20 0 0
 	nationality3 0
 	flags $1
@@ -1116,7 +1116,7 @@ obj
 	.
 obj
 	type STORE.OT
-	pos 900657 0 649702
+	pos 906317 0 652110
 	angle 20 0 0
 	nationality3 0
 	flags $1
@@ -1124,8 +1124,8 @@ obj
 	alias -10213
 	.
 obj
-	type FACT1.OT
-	pos 902852 0 648870
+	type STORE.OT
+	pos 906432 0 652597
 	angle 20 0 0
 	nationality3 0
 	flags $1
@@ -1133,8 +1133,8 @@ obj
 	alias -10214
 	.
 obj
-	type FACT1.OT
-	pos 903416 0 648665
+	type STORE.OT
+	pos 906644 0 651915
 	angle 20 0 0
 	nationality3 0
 	flags $1
@@ -1142,185 +1142,13 @@ obj
 	alias -10215
 	.
 obj
-	type CRANE.OT
-	pos 900923 0 650763
+	type STORE.OT
+	pos 906799 0 652402
 	angle 20 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10216
-	.
-obj
-	type CRANE.OT
-	pos 901433 0 650581
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10217
-	.
-obj
-	type CRANE.OT
-	pos 902283 0 651488
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10218
-	.
-obj
-	type CRANE.OT
-	pos 903984 0 651670
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10219
-	.
-obj
-	type CRANE.OT
-	pos 905174 0 651488
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10220
-	.
-obj
-	type CRANE.OT
-	pos 899902 0 651670
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10221
-	.
-obj
-	type DOCK1.OT
-	pos 902857 0 651344
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10222
-	.
-obj
-	type DOCK1.OT
-	pos 903041 0 651851
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10223
-	.
-obj
-	type DOCK1.OT
-	pos 903226 0 652359
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10224
-	.
-obj
-	type DOCK1.OT
-	pos 903411 0 652866
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10225
-	.
-obj
-	type DOCK1.OT
-	pos 904897 0 652722
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10226
-	name Submarine Base
-	.
-obj
-	type DOCK1.OT
-	pos 905082 0 653230
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10227
-	.
-obj
-	type DOCK1.OT
-	pos 905267 0 653737
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10228
-	.
-obj
-	type DOCK1.OT
-	pos 905451 0 654245
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10229
-	.
-obj
-	type STORE.OT
-	pos 905950 0 652186
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10230
-	.
-obj
-	type STORE.OT
-	pos 906026 0 652392
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10231
-	.
-obj
-	type STORE.OT
-	pos 906157 0 652110
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10232
-	.
-obj
-	type STORE.OT
-	pos 906232 0 652317
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10233
-	.
-obj
-	type STORE.OT
-	pos 906364 0 652035
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10234
-	.
-obj
-	type STORE.OT
-	pos 906439 0 652242
-	angle 20 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10235
 	.
 obj
 	type BARKSA.OT
@@ -1329,31 +1157,203 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10236
+	alias -10217
 	.
 obj
 	type BARKSA.OT
-	pos 907289 0 650855
+	pos 907329 0 650815
 	angle 20 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10218
+	.
+obj
+	type CMHQ1.OT
+	pos 906415 0 650138
+	angle 20 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10219
+	name CINCPAC HQ
+	.
+obj
+	type FUEL.OT
+	pos 907263 0 652509
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10220
+	name Oil Storage
+	.
+obj
+	type FUEL.OT
+	pos 907266 0 652887
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10221
+	.
+obj
+	type FUEL.OT
+	pos 907389 0 653306
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10222
+	.
+obj
+	type FUEL.OT
+	pos 907512 0 653684
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10223
+	.
+obj
+	type FUEL.OT
+	pos 907635 0 654062
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10224
+	.
+obj
+	type FUEL.OT
+	pos 907641 0 652386
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10225
+	.
+obj
+	type FUEL.OT
+	pos 907644 0 652764
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10226
+	.
+obj
+	type FUEL.OT
+	pos 907767 0 653142
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10227
+	.
+obj
+	type FUEL.OT
+	pos 907890 0 653521
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10228
+	.
+obj
+	type FUEL.OT
+	pos 908013 0 653899
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10229
+	.
+obj
+	type FUEL.OT
+	pos 908019 0 652263
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10230
+	.
+obj
+	type FUEL.OT
+	pos 908022 0 652641
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10231
+	.
+obj
+	type FUEL.OT
+	pos 908185 0 653019
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10232
+	.
+obj
+	type FUEL.OT
+	pos 908309 0 653398
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10233
+	.
+obj
+	type FUEL.OT
+	pos 908432 0 653776
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10234
+	.
+obj
+	type FUEL.OT
+	pos 908398 0 652140
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10235
+	.
+obj
+	type FUEL.OT
+	pos 908401 0 652518
+	angle 0 0 0
+	nationality3 0
+	flags $1
+	speed 0
+	alias -10236
+	.
+obj
+	type FUEL.OT
+	pos 908564 0 652896
+	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10237
 	.
 obj
-	type CMHQ1.OT
-	pos 906535 0 650218
-	angle 20 0 0
+	type FUEL.OT
+	pos 908687 0 653274
+	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10238
-	name CINCPAC HQ
 	.
 obj
-	type CRANE.OT
-	pos 905344 0 652758
-	angle 20 0 0
+	type FUEL.OT
+	pos 908810 0 653653
+	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
@@ -1361,17 +1361,16 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 907143 0 652509
+	pos 908496 0 651736
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10240
-	name Oil Storage
 	.
 obj
 	type FUEL.OT
-	pos 907266 0 652847
+	pos 908779 0 652355
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -1380,7 +1379,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 907389 0 653186
+	pos 908942 0 652733
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -1389,7 +1388,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 907512 0 653524
+	pos 909105 0 653151
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -1398,7 +1397,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 907635 0 653862
+	pos 909228 0 653530
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -1407,7 +1406,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 907481 0 652386
+	pos 903884 0 648826
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -1416,7 +1415,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 907604 0 652724
+	pos 904047 0 650164
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -1425,7 +1424,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 907727 0 653062
+	pos 904263 0 648662
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -1434,7 +1433,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 907850 0 653401
+	pos 904986 0 649281
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -1443,7 +1442,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 907973 0 653739
+	pos 904761 0 648899
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -1452,192 +1451,12 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 907819 0 652263
+	pos 905124 0 649638
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
 	alias -10250
-	.
-obj
-	type FUEL.OT
-	pos 907942 0 652601
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10251
-	.
-obj
-	type FUEL.OT
-	pos 908065 0 652939
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10252
-	.
-obj
-	type FUEL.OT
-	pos 908189 0 653278
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10253
-	.
-obj
-	type FUEL.OT
-	pos 908312 0 653616
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10254
-	.
-obj
-	type FUEL.OT
-	pos 908158 0 652140
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10255
-	.
-obj
-	type FUEL.OT
-	pos 908281 0 652478
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10256
-	.
-obj
-	type FUEL.OT
-	pos 908404 0 652816
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10257
-	.
-obj
-	type FUEL.OT
-	pos 908527 0 653154
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10258
-	.
-obj
-	type FUEL.OT
-	pos 908650 0 653493
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10259
-	.
-obj
-	type FUEL.OT
-	pos 908496 0 652016
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10260
-	.
-obj
-	type FUEL.OT
-	pos 908619 0 652355
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10261
-	.
-obj
-	type FUEL.OT
-	pos 908742 0 652693
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10262
-	.
-obj
-	type FUEL.OT
-	pos 908865 0 653031
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10263
-	.
-obj
-	type FUEL.OT
-	pos 908988 0 653370
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10264
-	.
-obj
-	type FUEL.OT
-	pos 903924 0 649266
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10265
-	.
-obj
-	type FUEL.OT
-	pos 904047 0 649604
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10266
-	.
-obj
-	type FUEL.OT
-	pos 904263 0 649142
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10267
-	.
-obj
-	type FUEL.OT
-	pos 904386 0 649481
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10268
-	.
-obj
-	type FUEL.OT
-	pos 904601 0 649019
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10269
-	.
-obj
-	type FUEL.OT
-	pos 904724 0 649358
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10270
 	.
 obj
 	type BLDG1.OT
@@ -1646,118 +1465,91 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10271
+	alias -10251
 	name Naval Hospital
 	.
 obj
 	type BLDG1.OT
-	pos 897011 0 648586
+	pos 897171 0 648586
 	angle 30 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10272
+	alias -10252
 	.
 obj
 	type BLDG1.OT
-	pos 897271 0 648436
+	pos 897471 0 648276
 	angle 30 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10273
+	alias -10253
 	.
 obj
 	type BARKSA.OT
-	pos 898963 0 641393
+	pos 898563 0 641393
 	angle 70 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10274
+	alias -10254
 	name Fort Kamehameha
 	.
 obj
 	type BARKSA.OT
-	pos 899141 0 640905
+	pos 899141 0 640745
 	angle 70 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10275
+	alias -10255
 	.
 obj
 	type BUNKER.OT
-	pos 899938 0 640987
+	pos 899938 0 640907
 	angle -160 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10276
+	alias -10256
 	.
 obj
 	type BUNKER.OT
-	pos 899801 0 640611
+	pos 899881 0 640491
 	angle -160 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10277
+	alias -10257
 	.
 obj
 	type BUNKER.OT
-	pos 899664 0 640236
+	pos 899624 0 640156
 	angle -160 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10278
+	alias -10258
 	.
 obj
 	type BUNKER.OT
-	pos 899527 0 639860
+	pos 899447 0 639780
 	angle -160 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10279
+	alias -10259
 	.
 obj
 	type TWNBKA.OT
-	pos 894478 0 663417
+	pos 894971 0 663460
 	angle 40 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10280
+	alias -10260
 	name Pearl City
-	.
-obj
-	type TWNBKA.OT
-	pos 894928 0 663953
-	angle 40 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10281
-	.
-obj
-	type TWNBKA.OT
-	pos 895014 0 662967
-	angle 40 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10282
-	.
-obj
-	type TWNBKA.OT
-	pos 895464 0 663503
-	angle 40 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10283
 	.
 obj
 	type FACT1.OT
@@ -1766,7 +1558,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10284
+	alias -10261
 	name Aiea Sugar Mill
 	.
 obj
@@ -1776,7 +1568,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10285
+	alias -10262
 	name Waipahu Sugar Mill
 	.
 obj
@@ -1786,235 +1578,81 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10286
+	alias -10263
 	name Ewa Sugar Mill
 	.
 obj
 	type CTYBKA.OT
-	pos 931715 0 635714
+	pos 931305 0 634524
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10287
+	alias -10264
 	name Honolulu
 	.
 obj
 	type CTYBKB.OT
-	pos 931715 0 636614
+	pos 931065 0 637664
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10288
+	alias -10265
 	.
 obj
 	type CTYBKC.OT
-	pos 931715 0 637514
+	pos 933225 0 635564
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10289
+	alias -10266
 	.
 obj
 	type CTYBKD.OT
-	pos 932615 0 635714
+	pos 933065 0 637664
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10290
+	alias -10267
 	.
 obj
 	type CTYBKE.OT
-	pos 932615 0 636614
+	pos 935145 0 635564
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10291
+	alias -10268
 	.
 obj
 	type CTYBKF.OT
-	pos 932615 0 637514
+	pos 935065 0 637664
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10292
-	.
-obj
-	type CTYBKG.OT
-	pos 933515 0 635714
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10293
-	.
-obj
-	type CTYBKA.OT
-	pos 933515 0 636614
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10294
-	.
-obj
-	type CTYBKB.OT
-	pos 933515 0 637514
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10295
-	.
-obj
-	type CTYBKC.OT
-	pos 934415 0 635714
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10296
-	.
-obj
-	type CTYBKD.OT
-	pos 934415 0 636614
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10297
-	.
-obj
-	type CTYBKE.OT
-	pos 934415 0 637514
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10298
+	alias -10269
 	.
 obj
 	type CITY2.OT
-	pos 937367 0 633349
+	pos 944969 0 634438
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10299
-	.
-obj
-	type CITY2.OT
-	pos 938967 0 633349
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10300
-	.
-obj
-	type CITY1.OT
-	pos 940768 0 628996
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10301
-	.
-obj
-	type CITY1.OT
-	pos 942368 0 628996
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10302
-	.
-obj
-	type DOCK1.OT
-	pos 930833 0 635758
-	angle 30 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10303
-	name Honolulu Harbor
-	.
-obj
-	type DOCK1.OT
-	pos 930365 0 636028
-	angle 30 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10304
-	.
-obj
-	type DOCK1.OT
-	pos 929897 0 636298
-	angle 30 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10305
-	.
-obj
-	type DOCK1.OT
-	pos 929430 0 636568
-	angle 30 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10306
-	.
-obj
-	type DOCK1.OT
-	pos 928962 0 636838
-	angle 30 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10307
-	.
-obj
-	type DOCK1.OT
-	pos 928494 0 637108
-	angle 30 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10308
-	.
-obj
-	type CRANE.OT
-	pos 929373 0 636752
-	angle 30 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10309
-	.
-obj
-	type CRANE.OT
-	pos 928593 0 637202
-	angle 30 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10310
+	alias -10270
 	.
 obj
 	type TOWER.OT
-	pos 931024 0 635345
+	pos 931304 0 635625
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10311
+	alias -10271
 	name Aloha Tower
 	.
 obj
@@ -2024,7 +1662,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10312
+	alias -10272
 	name Waikiki
 	.
 obj
@@ -2034,7 +1672,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10313
+	alias -10273
 	.
 obj
 	type APTLA.OT
@@ -2043,7 +1681,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10314
+	alias -10274
 	.
 obj
 	type BARKSA.OT
@@ -2052,17 +1690,17 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10315
+	alias -10275
 	name Fort Shafter
 	.
 obj
 	type BARKSA.OT
-	pos 926542 0 648949
+	pos 927022 0 648949
 	angle 90 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10316
+	alias -10276
 	.
 obj
 	type BARKSB.OT
@@ -2071,7 +1709,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10317
+	alias -10277
 	name Fort DeRussy
 	.
 obj
@@ -2081,7 +1719,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10318
+	alias -10278
 	.
 obj
 	type BUNKER.OT
@@ -2090,7 +1728,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10319
+	alias -10279
 	name Fort Ruger
 	.
 obj
@@ -2100,7 +1738,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10320
+	alias -10280
 	.
 obj
 	type BUNKER.OT
@@ -2109,7 +1747,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10321
+	alias -10281
 	.
 obj
 	type COMM.OT
@@ -2118,56 +1756,28 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10322
+	alias -10282
 	name Opana Radar
 	.
 obj
 	type TWNBKB.OT
-	pos 419126 0 877497
+	pos 419476 0 877497
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10323
+	alias -10283
 	name Lihue
 	.
 obj
-	type TWNBKB.OT
-	pos 419826 0 877497
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10324
-	.
-obj
 	type TWNBKC.OT
-	pos 1403787 256 483160
+	pos 1404137 256 483160
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10325
+	alias -10284
 	name Wailuku
-	.
-obj
-	type TWNBKC.OT
-	pos 1404487 256 483160
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10326
-	.
-obj
-	type TWNBKD.OT
-	pos 1875190 256 60890
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10327
-	name Hilo
 	.
 obj
 	type TWNBKD.OT
@@ -2176,44 +1786,27 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10328
-	.
-obj
-	type TWNBKD.OT
-	pos 1876590 256 60890
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10329
+	alias -10285
+	name Hilo
 	.
 obj
 	type TWNBKE.OT
-	pos 1334742 0 476630
+	pos 1335092 0 476630
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10330
+	alias -10286
 	name Lahaina
 	.
 obj
-	type TWNBKE.OT
-	pos 1335442 0 476630
-	angle 0 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10331
-	.
-obj
 	type IOWA.NT
-	pos 902761 0 656968
+	pos 902841 0 657128
 	angle -135 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10332
+	alias -10287
 	name Nevada
 	skill 1
 	react $c000 $0 $0
@@ -2221,51 +1814,25 @@ obj
 	.
 obj
 	type IOWA.NT
-	pos 902198 0 656368
+	pos 903318 0 656688
 	angle -135 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10333
+	alias -10288
 	name Arizona
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
 	.
 obj
-	type CARGO.NT
-	pos 902281 0 656280
-	angle -135 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10334
-	name Vestal
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
 	type IOWA.NT
-	pos 901636 0 655767
+	pos 902998 0 654880
 	angle -135 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10335
-	name Tennessee
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type IOWA.NT
-	pos 901718 0 655680
-	angle -135 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10336
+	alias -10289
 	name West Virginia
 	skill 1
 	react $c000 $0 $0
@@ -2273,12 +1840,12 @@ obj
 	.
 obj
 	type IOWA.NT
-	pos 901073 0 655167
+	pos 900753 0 654047
 	angle -135 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10337
+	alias -10290
 	name Maryland
 	skill 1
 	react $c000 $0 $0
@@ -2286,52 +1853,26 @@ obj
 	.
 obj
 	type IOWA.NT
-	pos 901155 0 655079
+	pos 901155 0 653639
 	angle -135 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10338
+	alias -10291
 	name Oklahoma
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
 	.
 obj
-	type TANKER.NT
-	pos 900510 0 654567
-	angle -135 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10339
-	name Neosho
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
 	type IOWA.NT
-	pos 899818 0 653828
+	pos 899098 0 653108
 	angle -135 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10340
+	alias -10292
 	name California
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type CARGO2.NT
-	pos 896870 0 657187
-	angle -135 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10341
-	name Tangier
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2343,7 +1884,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10342
+	alias -10293
 	name Utah
 	skill 1
 	react $c000 $0 $0
@@ -2351,12 +1892,12 @@ obj
 	.
 obj
 	type STLOU.NT
-	pos 898273 0 658200
+	pos 898513 0 658080
 	angle -135 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10343
+	alias -10294
 	name Raleigh
 	skill 1
 	react $c000 $0 $0
@@ -2364,12 +1905,12 @@ obj
 	.
 obj
 	type STLOU.NT
-	pos 898981 0 658698
+	pos 899581 0 658698
 	angle -135 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10344
+	alias -10295
 	name Detroit
 	skill 1
 	react $c000 $0 $0
@@ -2382,242 +1923,47 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10345
+	alias -10296
 	name Helena
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
 	.
 obj
-	type CARGO2.NT
-	pos 899902 0 652501
-	angle -90 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10346
-	name Oglala
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type IOWA.NT
-	pos 900682 0 650611
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10347
-	name Pennsylvania
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type FLETCH.NT
-	pos 900583 0 650279
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10348
-	name Cassin
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type FLETCH.NT
-	pos 900795 0 650279
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10349
-	name Downes
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type FLETCH.NT
-	pos 897564 0 651821
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10350
-	name Shaw
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
 	type NORL.NT
-	pos 902808 0 651292
+	pos 903728 0 652252
 	angle -160 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10351
+	alias -10297
 	name New Orleans
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
 	.
 obj
-	type NORL.NT
-	pos 903233 0 651186
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10352
-	name San Francisco
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
 	type STLOU.NT
-	pos 903729 0 651443
-	angle -160 0 0
+	pos 904579 0 660739
+	angle -30 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10353
-	name Honolulu
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type STLOU.NT
-	pos 903941 0 651564
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10354
-	name St. Louis
+	alias -10298
+	name Phoenix
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
 	.
 obj
 	type FLETCH.NT
-	pos 904437 0 651216
-	angle -110 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10355
-	name Bagley
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type CARGO.NT
-	pos 902383 0 651367
+	pos 897484 0 651821
 	angle -160 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10356
-	name Rigel
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type TANKER.NT
-	pos 901320 0 652350
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10357
-	name Ramapo
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type CARGO2.NT
-	pos 900469 0 652577
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10358
-	name Argonne
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type BALAO.NT
-	pos 905033 0 653710
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10359
-	name Narwhal
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type BALAO.NT
-	pos 905174 0 653589
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10360
-	name Dolphin
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type BALAO.NT
-	pos 904891 0 653408
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10361
-	name Tautog
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type CARGO.NT
-	pos 904933 0 654088
-	angle -160 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10362
-	name Pelias
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type CARGO.NT
-	pos 900965 0 660890
-	angle -45 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10363
-	name Dobbin
+	alias -10299
+	name Shaw
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2629,7 +1975,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10364
+	alias -10300
 	name Phelps
 	skill 1
 	react $c000 $0 $0
@@ -2637,12 +1983,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 900767 0 661102
+	pos 900927 0 661302
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10365
+	alias -10301
 	name MacDonough
 	skill 1
 	react $c000 $0 $0
@@ -2650,12 +1996,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 900668 0 661208
+	pos 900468 0 661008
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10366
+	alias -10302
 	name Worden
 	skill 1
 	react $c000 $0 $0
@@ -2663,12 +2009,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 900569 0 661313
+	pos 900929 0 661673
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10367
+	alias -10303
 	name Dewey
 	skill 1
 	react $c000 $0 $0
@@ -2676,26 +2022,13 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 900469 0 661419
+	pos 900069 0 661059
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10368
+	alias -10304
 	name Hull
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type CARGO.NT
-	pos 901887 0 661797
-	angle -45 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10369
-	name Whitney
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2707,7 +2040,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10370
+	alias -10305
 	name Selfridge
 	skill 1
 	react $c000 $0 $0
@@ -2715,12 +2048,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 901688 0 662009
+	pos 901848 0 662209
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10371
+	alias -10306
 	name Case
 	skill 1
 	react $c000 $0 $0
@@ -2728,12 +2061,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 901589 0 662114
+	pos 901389 0 661914
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10372
+	alias -10307
 	name Tucker
 	skill 1
 	react $c000 $0 $0
@@ -2741,12 +2074,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 901490 0 662220
+	pos 902130 0 662300
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10373
+	alias -10308
 	name Reid
 	skill 1
 	react $c000 $0 $0
@@ -2754,12 +2087,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 901391 0 662326
+	pos 900871 0 662806
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10374
+	alias -10309
 	name Conyngham
 	skill 1
 	react $c000 $0 $0
@@ -2772,7 +2105,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10375
+	alias -10310
 	name Monaghan
 	skill 1
 	react $c000 $0 $0
@@ -2780,12 +2113,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 899662 0 662961
+	pos 899822 0 663161
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10376
+	alias -10311
 	name Farragut
 	skill 1
 	react $c000 $0 $0
@@ -2793,12 +2126,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 899562 0 663067
+	pos 899362 0 662867
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10377
+	alias -10312
 	name Dale
 	skill 1
 	react $c000 $0 $0
@@ -2806,12 +2139,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 899463 0 663173
+	pos 899823 0 663533
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10378
+	alias -10313
 	name Aylwin
 	skill 1
 	react $c000 $0 $0
@@ -2819,12 +2152,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 900469 0 662099
+	pos 899989 0 661939
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10379
+	alias -10314
 	name Henley
 	skill 1
 	react $c000 $0 $0
@@ -2832,12 +2165,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 900370 0 662205
+	pos 899610 0 661965
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10380
+	alias -10315
 	name Patterson
 	skill 1
 	react $c000 $0 $0
@@ -2845,12 +2178,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 900271 0 662311
+	pos 899191 0 661991
 	angle -45 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10381
+	alias -10316
 	name Ralph Talbot
 	skill 1
 	react $c000 $0 $0
@@ -2863,34 +2196,8 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10382
+	alias -10317
 	name Blue
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type STLOU.NT
-	pos 904579 0 660739
-	angle -30 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10383
-	name Phoenix
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type CARGO2.NT
-	pos 903445 0 659530
-	angle -30 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10384
-	name Solace
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2902,7 +2209,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10385
+	alias -10318
 	name Allen
 	skill 1
 	react $c000 $0 $0
@@ -2910,12 +2217,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 904296 0 658729
+	pos 904456 0 658849
 	angle -30 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10386
+	alias -10319
 	name Chew
 	skill 1
 	react $c000 $0 $0
@@ -2928,7 +2235,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10387
+	alias -10320
 	name Ramsay
 	skill 1
 	react $c000 $0 $0
@@ -2936,12 +2243,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 891513 0 659983
+	pos 891633 0 660143
 	angle -60 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10388
+	alias -10321
 	name Gamble
 	skill 1
 	react $c000 $0 $0
@@ -2949,12 +2256,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 891626 0 659983
+	pos 891426 0 659663
 	angle -60 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10389
+	alias -10322
 	name Montgomery
 	skill 1
 	react $c000 $0 $0
@@ -2967,7 +2274,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10390
+	alias -10323
 	name Trever
 	skill 1
 	react $c000 $0 $0
@@ -2975,12 +2282,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 892363 0 658925
+	pos 892563 0 659045
 	angle -60 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10391
+	alias -10324
 	name Breese
 	skill 1
 	react $c000 $0 $0
@@ -2988,12 +2295,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 892476 0 658925
+	pos 892276 0 658605
 	angle -60 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10392
+	alias -10325
 	name Zane
 	skill 1
 	react $c000 $0 $0
@@ -3001,12 +2308,12 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 892590 0 658925
+	pos 892790 0 659205
 	angle -60 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10393
+	alias -10326
 	name Perry
 	skill 1
 	react $c000 $0 $0
@@ -3014,39 +2321,13 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 892703 0 658925
+	pos 893023 0 659365
 	angle -60 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10394
+	alias -10327
 	name Wasmuth
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type CARGO.NT
-	pos 893809 0 657867
-	angle -60 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10395
-	name Medusa
-	skill 1
-	react $c000 $0 $0
-	searchDist 0
-	.
-obj
-	type CARGO2.NT
-	pos 894517 0 657111
-	angle -60 0 0
-	nationality3 0
-	flags $3
-	speed 0
-	alias -10396
-	name Curtiss
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -3058,7 +2339,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10397
+	alias -10328
 	name Helm
 	skill 1
 	react $c000 $0 $0
@@ -3071,8 +2352,125 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10398
+	alias -10329
 	name Ward
+	skill 1
+	react $c000 $0 $0
+	searchDist 0
+	.
+obj
+	type BALAO.NT
+	pos 904713 0 653550
+	angle -160 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10330
+	name Narwhal
+	skill 1
+	react $c000 $0 $0
+	searchDist 0
+	.
+obj
+	type BALAO.NT
+	pos 904414 0 653269
+	angle -160 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10331
+	name Dolphin
+	skill 1
+	react $c000 $0 $0
+	searchDist 0
+	.
+obj
+	type BALAO.NT
+	pos 904411 0 652648
+	angle -160 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10332
+	name Tautog
+	skill 1
+	react $c000 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO2.NT
+	pos 896630 0 657387
+	angle -135 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10333
+	name Tangier
+	skill 1
+	react $c000 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO2.NT
+	pos 901589 0 653097
+	angle -160 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10334
+	name Argonne
+	skill 1
+	react $c000 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO2.NT
+	pos 903405 0 659490
+	angle -30 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10335
+	name Solace
+	skill 1
+	react $c000 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO2.NT
+	pos 894517 0 657111
+	angle -60 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10336
+	name Curtiss
+	skill 1
+	react $c000 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO.NT
+	pos 900285 0 660290
+	angle -45 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10337
+	name Dobbin
+	skill 1
+	react $c000 $0 $0
+	searchDist 0
+	.
+obj
+	type CARGO.NT
+	pos 894409 0 657667
+	angle -60 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10338
+	name Medusa
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
