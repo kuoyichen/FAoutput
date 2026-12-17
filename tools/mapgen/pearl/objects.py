@@ -14,7 +14,7 @@ def along(d_m, out_m=0):
 for nt, nm, d, o in [('IOWA.NT','Nevada',-260,0), ('IOWA.NT','Arizona',0,0), ('CARGO.NT','Vestal',0,38),
                      ('IOWA.NT','Tennessee',260,0), ('IOWA.NT','West Virginia',260,38),
                      ('IOWA.NT','Maryland',520,0), ('IOWA.NT','Oklahoma',520,38),
-                     ('TANKER.NT','Neosho',780,0), ('IOWA.NT','California',1100,0)]:
+                     ('CIM.NT','Neosho',780,0), ('IOWA.NT','California',1100,0)]:
     x, y = along(d, o); lon, lat = hp(x, y); SHIPS.append((nt, lon, lat, BBH, nm))
 # Ford Island NW side (F-10..F-13), heading 45 along the shore
 for nt, nm, x, y in [('CARGO2.NT','Tangier',686,655), ('IOWA.NT','Utah',735,620), ('STLOU.NT','Raleigh',785,588), ('STLOU.NT','Detroit',835,555)]:
@@ -26,7 +26,7 @@ for nt, nm, x, y, h in [('STLOU.NT','Helena',900,975,270), ('CARGO2.NT','Oglala'
                         ('NORL.NT','New Orleans',1105,1045,200), ('NORL.NT','San Francisco',1135,1052,200),
                         ('STLOU.NT','Honolulu',1170,1035,200), ('STLOU.NT','St. Louis',1185,1027,200),
                         ('FLETCH.NT','Bagley',1220,1050,250), ('CARGO.NT','Rigel',1075,1040,200),
-                        ('TANKER.NT','Ramapo',1000,975,200), ('CARGO2.NT','Argonne',940,960,200)]:
+                        ('CIM.NT','Ramapo',1000,975,200), ('CARGO2.NT','Argonne',940,960,200)]:
     lon, lat = hp(x, y); SHIPS.append((nt, lon, lat, h, nm))
 # Submarine base / Southeast Loch
 for nt, nm, x, y, h in [('BALAO.NT','Narwhal',1262,885,200), ('BALAO.NT','Dolphin',1272,893,200), ('BALAO.NT','Tautog',1252,905,200),
@@ -112,12 +112,12 @@ grid('FUEL.OT', -157.9445, 21.3460, 20, 3, 2, 360, 360, 0)
 # Naval Hospital, Fort Kamehameha, Pearl City, Aiea / Waipahu / Ewa sugar mills
 grid('BLDG1.OT', -157.9660, 21.3440, 30, 3, 1, 300, 0, 30, 'Naval Hospital')
 grid('BARKSA.OT', -157.9600, 21.3235, 70, 2, 1, 520, 0, 70, 'Fort Kamehameha'); grid('BUNKER.OT', -157.9580, 21.3215, 110, 4, 1, 400, 0, 200)
-grid('TWNBKA.OT', -157.9720, 21.3850, 40, 2, 2, 700, 700, 40, 'Pearl City')
+grid('TWNBKA.OT', -157.9720, 21.3850, 40, 1, 1, 0, 0, 40, 'Pearl City')
 one('FACT1.OT', -157.9300, 21.3830, 0, 'Aiea Sugar Mill'); one('FACT1.OT', -158.0110, 21.3880, 0, 'Waipahu Sugar Mill'); one('FACT1.OT', -158.0060, 21.3450, 0, 'Ewa Sugar Mill')
 # Honolulu: downtown blocks, harbor piers, Aloha Tower, Waikiki, Army posts
-for k, (dx, dz) in enumerate([(i, j) for i in range(4) for j in range(3)]):
-    one('CTYBK%s.OT' % 'ABCDEFG'[k % 7], *at(-157.8600, 21.3110, (dx-1.5)*900, (dz-1)*900, 0), 0, 'Honolulu' if k == 0 else None)
-grid('CITY2.OT', -157.8450, 21.3020, 0, 2, 1, 1600, 0); grid('CITY1.OT', -157.8350, 21.2900, 0, 2, 1, 1600, 0)
+for k, (dx, dz) in enumerate([(i, j) for i in range(3) for j in range(2)]):
+    one('CTYBK%s.OT' % 'ABCDEFG'[k % 7], *at(-157.8600, 21.3110, (dx-1)*2000, (dz-0.5)*2100, 0), 0, 'Honolulu' if k == 0 else None)
+one('CITY2.OT', -157.8250, 21.3050, 0)
 grid('DOCK1.OT', -157.8700, 21.3105, 300, 1, 6, 0, 540, 30, 'Honolulu Harbor'); grid('CRANE.OT', -157.8720, 21.3120, 300, 1, 2, 0, 900, 30)
 one('TOWER.OT', -157.8660, 21.3075, 0, 'Aloha Tower')
 grid('APTLA.OT', -157.8290, 21.2775, 60, 3, 1, 600, 0, 60, 'Waikiki')
@@ -128,9 +128,17 @@ one('COMM.OT', -158.0280, 21.6990, 0, 'Opana Radar')
 # Other islands: airfields and towns
 AIRFIELDS += [('DTSTRP.OT', -159.3400, 21.9800, 20, 'Lihue (Kauai)'), ('DTSTRP.OT', -156.4560, 20.8200, 20, 'Puunene (Maui)'),
               ('DTSTRP.OT', -157.0960, 21.1530, 50, 'Homestead (Molokai)'), ('STRIP1.OT', -155.0480, 19.7200, 80, 'Hilo (Hawaii)')]
-grid('TWNBKB.OT', -159.3700, 21.9750, 0, 2, 1, 700, 0, 0, 'Lihue'); grid('TWNBKC.OT', -156.4750, 20.8880, 0, 2, 1, 700, 0, 0, 'Wailuku')
-grid('TWNBKD.OT', -155.0880, 19.7240, 0, 3, 1, 700, 0, 0, 'Hilo'); grid('TWNBKE.OT', -156.6780, 20.8700, 0, 2, 1, 700, 0, 0, 'Lahaina')
+grid('TWNBKB.OT', -159.3700, 21.9750, 0, 1, 1, 0, 0, 0, 'Lihue'); grid('TWNBKC.OT', -156.4750, 20.8880, 0, 1, 1, 0, 0, 0, 'Wailuku')
+grid('TWNBKD.OT', -155.0880, 19.7240, 0, 1, 1, 0, 0, 0, 'Hilo'); grid('TWNBKE.OT', -156.6780, 20.8700, 0, 1, 1, 0, 0, 0, 'Lahaina')
 
 LABELS = [('Pearl Harbor', -157.9500, 21.3900), ('Honolulu', -157.8580, 21.3150), ('Oahu', -158.0000, 21.5600),
           ('Kauai', -159.5300, 22.0700), ('Niihau', -160.1500, 21.9000), ('Molokai', -157.0200, 21.1800), ('Lanai', -156.9300, 20.8300),
           ('Maui', -156.3300, 20.8000), ('Kahoolawe', -156.6100, 20.5500), ('Hawaii', -155.5000, 19.9000), ('Kaena Point', -158.2800, 21.5750)]
+
+# overlap-free placement (declutter.py, cached in objects_dc.json; delete it to recompute)
+import json as _json, os as _os
+if _os.path.exists('objects_dc.json'):
+    _d=_json.load(open('objects_dc.json'))
+    if _d.get('src')==[list(r) for r in AIRFIELDS+BUILD+SHIPS]:
+        AIRFIELDS=[tuple(r) for r in _d['A']]; BUILD=[tuple(r) for r in _d['B']]; SHIPS=[tuple(r) for r in _d['S']]
+    else: print('objects_dc.json is stale: run declutter_run.py')

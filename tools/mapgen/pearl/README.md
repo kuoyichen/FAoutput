@@ -29,3 +29,8 @@ Names in obj/special blocks must be wrapped in 0x01 bytes (`name \x01Ford Island
 
 ## In-flight map IFMPHA.PIC
 At mission start FA loads `IFM<map>.PIC` (stock IFMWTA.PIC etc. in FA_1.LIB). PHA_3 lacked it -> `LoadFile: can't load "IFMPHA.PIC"`. `python3 ifm.py PHA.T2 IFMWTA.PIC IFMPHA.PIC` builds it (256x256, 1 px/cell, north up). Shipped from PHA_4.
+
+## v5 (2026-12-17): no overlapping objects, calmer ground textures
+- Overlaps: `python3 footprints_run.py` (top view of every face each object's SH draws, via shfoot.cjs + tools/sh_editor_core.js, 40 ft cells -> footprints.json), then `python3 declutter_run.py` -> objects_dc.json (objects.py loads it). Order: airfields (slid/turned 90 deg steps to sit on land as much as possible), docks/cranes, ships (battleships first, moved up to 1500 ft on water), buildings (up to 900 ft, centre on land). No room -> dropped (declutter_log.txt). `dcview.py out.png` draws the harbor layout. FA objects are about 3x real size, so a true-scale harbor cannot hold every 1941 ship: 282 -> 239 objects.
+- Ground palette (DAY2.LAY, read at offset 1427+3*i): 192-197 greens light->dark, 198 white, 199-207 sand -> dark brown, 208-216 teal, 217-223 blue-teal. v1-v4 shifted the green stock tiles into the brown/white range -> harsh mosaic. Now vegetation uses stock WTA30/32/33 as is, crop = light greens, bare = 201-203, city WTA1 squeezed to 200-204, beach 199-201, 5x5 majority filter on land cover.
+- TANKER.NT is a fuel truck: Neosho/Ramapo now CIM.NT (Cimarron-class oiler, which Neosho was).

@@ -6,11 +6,15 @@ OUT='/tmp/ph/out'; os.makedirs(OUT+'/tiles', exist_ok=True)
 wc_load(2)
 def rd(n):
     b=open('/tmp/fa1/%s.PIC'%n,'rb').read(); return np.frombuffer(b[64:64+65536],np.uint8).reshape(256,256)
-MAT={'forest':rd('WTA33'),'grass':rd('WTA30'),'shrub':rd('WTA32'),'crop':np.concatenate([rd('WTA51')[:128],rd('WTA52')[:128]]),'city':rd('WTA1'),'bare':rd('WTA31')}
-def sh(a,base): return (base+(a.astype(int)-192)).clip(192,207).astype(np.uint8)
-MAT['forest']=sh(MAT['forest'],199); MAT['shrub']=sh(MAT['shrub'],201); MAT['grass']=sh(MAT['grass'],202); MAT['bare']=sh(MAT['bare'],193)
-MAT['wet']=sh(rd('WTA30'),200)
-MAT['crop']=(196+np.round((MAT['crop'].astype(int)-192)*11/12)).clip(192,207).astype(np.uint8)
+MAT={'forest':rd('WTA33'),'grass':rd('WTA30'),'shrub':rd('WTA32'),'city':rd('WTA1')}
+# DAY2.LAY ground ramp (read 2026-12-17): 192-197 greens light->dark, 198 white, 199-207 sand/beige->dark brown,
+# 208-216 teal greens, 217-223 blue-teal. Stock vegetation tiles stay inside 192-197, so they are used as is.
+def remap(a,lut): return np.array(lut,np.uint8)[np.clip(a.astype(int)-192,0,len(lut)-1)]
+MAT['bare']=remap(rd('WTA31'),[201,201,202,202,203,203])      # dry red-brown ground, 2-3 close shades
+MAT['crop']=remap(rd('WTA51'),[192,193,193,194,194,195,195,195,194,194,194,194,194,194,194,194])  # cane fields: light greens only
+_c=np.arange(256,dtype=np.uint8); _c[196:208]=[195,196,200,200,201,201,202,202,203,203,204,204]
+MAT['city']=_c[MAT['city']]                                    # 1941 town/base ground: soft beige-brown, low contrast
+MAT['wet']=remap(rd('WTA30'),[195,196,196,197,197,197])
 # shore index distribution from stock coast tiles
 sh=[]
 for n in ['WTA10','WTA11','WTA12','WTA13','WTA14','WTA45','WTA46','WTA47','WTA48','WTA49']:
@@ -62,6 +66,9 @@ for ty in range(64):
         for v in (10,20,30,40,50,60,90,95,100):
             cnt=(cls==v).sum(-1); m=cnt>=2; cl[m]=v
         cl[land&(cl==0)]=30
+        # majority filter (5x5 px = 640 ft): no single-pixel speckle of other classes
+        vals=np.array([10,20,30,40,50,60,90,95,100]); cnt=np.stack([ndimage.uniform_filter((cl==v).astype(float),5) for v in vals])
+        cl=np.where(land,vals[cnt.argmax(0)],0).astype(np.uint8)
         # world pixel coords for seamless materials
         gy=(16383-(ty*256+np.arange(256)))%256; gx=(tx*256+np.arange(256))%256
         GY,GX=np.meshgrid(gy,gx,indexing='ij')
@@ -81,7 +88,7 @@ for ty in range(64):
         near=water&ndimage.binary_dilation(land,iterations=2)
         img[near]=rng.choice([248,249,249,250],size=near.sum())
         ring=land&ndimage.binary_dilation(water)&(cl!=50)
-        img[ring]=rng.choice([217,218,219,220,221,221,222,223],size=ring.sum())
+        img[ring]=rng.choice([199,199,200,200,201],size=ring.sum())   # light sand beach
         tiles.append((tx,ty,img))
 print('tiles',len(tiles))
 np.save('tiles.npy',np.array([t[2] for t in tiles])); np.save('tilepos.npy',np.array([(t[0],t[1]) for t in tiles]))
