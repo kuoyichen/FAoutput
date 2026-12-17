@@ -1,0 +1,56 @@
+moved DOCK1.OT Seaplane Ramps 362 ft
+moved DOCK1.OT  480 ft
+moved BLDG2.OT  200 ft
+moved TOWER.OT  160 ft
+moved BARKSA.OT  80 ft
+moved STORE.OT  80 ft
+moved STORE.OT  200 ft
+moved STORE.OT  400 ft
+moved FUEL.OT  80 ft
+moved FUEL.OT  80 ft
+moved FUEL.OT  144 ft
+moved FUEL.OT  160 ft
+moved FUEL.OT  233 ft
+moved BLDG3.OT Eastern Island Power Plant 268 ft
+moved CMHQ1.OT Eastern Island Command Post 536 ft
+moved FUEL.OT  80 ft
+moved FUEL.OT  268 ft
+moved TENT1.OT  288 ft
+moved TENT1.OT  164 ft
+moved TENT1.OT  144 ft
+moved TENT1.OT  126 ft
+moved STORE.OT  368 ft
+moved STORE.OT  501 ft
+moved KS19.NT Battery C 5-inch 1131 ft
+moved KS19.NT  1127 ft
+moved KS12.NT Naval 3-inch Battery 252 ft
+moved KS12.NT  200 ft
+moved KS12.NT  40 ft
+moved KS12.NT  40 ft
+moved KS19.NT  126 ft
+moved KS12.NT Battery D 3-inch AA 411 ft
+moved KS12.NT  360 ft
+moved KS12.NT  312 ft
+moved KS12.NT  200 ft
+moved KS19.NT  40 ft
+moved KS19.NT  40 ft
+moved KS12.NT  40 ft
+moved KS12.NT  40 ft
+moved KS19.NT 7-inch Battery (Eastern) 40 ft
+moved KS19.NT  40 ft
+moved KS12.NT 3-inch AA Battery (north) 990 ft
+moved KS12.NT  1000 ft
+moved KS12.NT  1056 ft
+moved KS12.NT  1043 ft
+moved KS12.NT  40 ft
+moved KS12.NT  56 ft
+moved M1939.NT 37 mm AA 89 ft
+moved M1939.NT  555 ft
+moved M1939.NT  823 ft
+moved M1939.NT  200 ft
+moved ZPU.NT 20 mm AA 1127 ft
+moved ZPU.NT  160 ft
+moved ZPU.NT  894 ft
+moved ZPU.NT  291 ft
+moved ZPU.NT  233 ft
+moved ZPU.NT  200 ft

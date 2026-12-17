@@ -250,3 +250,11 @@ First map built from scratch: `MAP/PHA.*` (map files MUST be 3 letters: the edit
 True scale 256 x 256 cells, unique `tmap_named` ground tiles (200 of the 300 allowed) painted from 10 m land cover,
 real heights, 299 objects incl. 67 ships at their 1941 berths. tdic masks decoded from KURILE: mask 1 = sub-cell fully
 opaque, mask 2 = fully transparent, rows south first, PIC row 0 = north edge.
+
+## 11. Second real theater: MDW (Midway, 4 June 1942, 2026-12-18)
+Generator `tools/mapgen/midway/` (README). Same method as PHA with two changes: (1) ESA WorldCover has no tiles in the NW
+Hawaiian Islands, so land / reef / lagoon come from Sentinel-2 L2A (AWS `sentinel-cogs`, S3 listing works, pick scenes by
+the item JSON `eo:cloud_cover` + `s2:nodata_pixel_percentage`; NIR B08 > 1000 = land or surf, a 50 m opening drops the surf
+line). (2) Atolls are far smaller than FA airfield objects and cells (Eastern Island 2.6 km), so whole atolls (>= 30%)
+become land cells with the lagoon painted as water, and Eastern Island's runways are chains of 1,200 ft DTSTRP pieces
+along the real 1942 runway lines. Only 14 ground tiles.
