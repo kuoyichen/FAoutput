@@ -1,4 +1,4 @@
-// node flowdump.cjs X.SH out.json state az el [dist]   (state: flight | parked | player)
+// node flowdump.cjs X.SH out.json state az el [dist]   (state: flight | parked | player | flaps)
 // Runs the SH like FA.EXE (tools/sh_flow.js) for one eye and writes the drawn faces in draw order (x, fwd, up + uv).
 const fs = require("fs"), path = require("path");
 const T = path.join(__dirname, "..", "..");
@@ -10,6 +10,7 @@ const fl = { speed: 400, thrust: 80, g: 256, alt: 5000, agl: 5000 };
 const ST = {
   flight: { obj: fl, vars: { _PLgearDown: 0, _PLgearPos: 0, _PLleftFlap: 0, _PLrightFlap: 0 } },
   player: { obj: { ...fl, player: true }, vars: { _PLgearDown: 0, _PLgearPos: 0, _PLleftFlap: 0, _PLrightFlap: 0 } },
+  flaps: { obj: { ...fl, player: true }, vars: { _PLgearDown: 0, _PLgearPos: 0, _PLleftFlap: -1, _PLrightFlap: -1 } },   // ww2auto FLAP preview
   parked: { obj: { speed: 0, thrust: 0, g: 256, alt: 17, agl: 0 }, vars: { _PLgearDown: 1, _PLgearPos: 0, _PLleftFlap: -1, _PLrightFlap: -1 }, clock: 600000 },
 };
 const st = ST[state || "parked"], a = (+azs) * Math.PI / 180, e = (+els) * Math.PI / 180, dist = +ds || 3000;

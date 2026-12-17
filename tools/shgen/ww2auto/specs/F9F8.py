@@ -36,6 +36,8 @@ def _z(x): return -0.40
 WING = [(x, _le(x), _te(x), t, _z(x)) for x, t in
         [(2.7, 1.30), (HINGE, 1.10), (11.5, 0.80), (TIP, 0.55)]]
 AIL_X = (0.0, 0.0)                                        # F9F-8 rolls with spoilers: no ailerons
+FLAP = dict(x0=2.7, deg=40)                 # Kuoyi 2026-12-17: inner-wing flaps up to the fold hinge
+ORDER_EPS = 2.0   # 2026-12-17 flaps: BSP tolerance 2 = no extra fuselage split dents vs the no-flap model (rest_same/surfcmp)
 
 # fin (side): LE root s 28.5 -> tip z 9.86 s 37.7..39.0 -> TE down to s 40.8 z 2.5; rudder hinge s 38.2
 FINS = [dict(x=0.0, hinge=38.2,

@@ -46,6 +46,7 @@ def _z(x): return -1.35 + (x - 2.4) * DH
 WING = [(x, _le(x), _te(x), t, _z(x)) for x, t in
         [(2.4, 1.10), (HINGE, 0.95), (11.0, 0.77), (TIP, 0.58)]]
 AIL_X = (0.0, 0.0)                                        # ailerons on the folding panel: painted, not moving
+FLAP = dict(x0=2.4, deg=40)                 # Kuoyi 2026-12-17: inner-wing flaps up to the fold hinge
 
 # fin (side): LE root s 27.0 -> tip z 9.2 at s 35.7 -> TE s 37.4, rudder down to z 1.0 under the fuselage end
 FINS = [dict(x=0.0, hinge=35.7,
