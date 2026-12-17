@@ -137,7 +137,7 @@ LABELS = [('Pearl Harbor', -157.9500, 21.3900), ('Honolulu', -157.8580, 21.3150)
 
 # Ford Island AA (Kuoyi 2026-12-17: two heavy AA guns that fire, flak bursts): KS-12 85 mm stands in for the 3-inch/5-inch guns
 AAA = [('KS12.NT', -157.9580, 21.3655, 45, 'Ford Island AA 1'), ('KS12.NT', -157.9630, 21.3612, 45, 'Ford Island AA 2')]
-ACTIVE_SHIPS = {'Monaghan'}     # ready-duty destroyer: the only ship whose crew is at the guns
+ACTIVE_SHIPS = set()   # v11: Kuoyi - Monaghan does not fire either; only the Ford Island AA guns are manned     # ready-duty destroyer: the only ship whose crew is at the guns
 # overlap-free placement (declutter.py, cached in objects_dc.json; delete it to recompute)
 import json as _json, os as _os
 if _os.path.exists('objects_dc.json'):
