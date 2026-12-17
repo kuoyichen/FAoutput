@@ -78,7 +78,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10100
-	name Ford Island NAS
+	name Ford Island NAS
 	.
 obj
 	type STRIP6A.OT
@@ -88,7 +88,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10101
-	name Hickam Field
+	name Hickam Field
 	.
 obj
 	type STRIP5A.OT
@@ -98,7 +98,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10102
-	name John Rodgers Airport
+	name John Rodgers Airport
 	.
 obj
 	type STRIP4.OT
@@ -108,7 +108,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10103
-	name Wheeler Field
+	name Wheeler Field
 	.
 obj
 	type STRIP2.OT
@@ -118,7 +118,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10104
-	name Kaneohe NAS
+	name Kaneohe NAS
 	.
 obj
 	type DTSTRP.OT
@@ -128,7 +128,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10105
-	name Ewa MCAS
+	name Ewa MCAS
 	.
 obj
 	type DTSTRP.OT
@@ -138,7 +138,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10106
-	name Bellows Field
+	name Bellows Field
 	.
 obj
 	type DTSTRP.OT
@@ -148,7 +148,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10107
-	name Haleiwa Field
+	name Haleiwa Field
 	.
 obj
 	type DTSTRP.OT
@@ -158,7 +158,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10108
-	name Lihue (Kauai)
+	name Lihue (Kauai)
 	.
 obj
 	type DTSTRP.OT
@@ -168,7 +168,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10109
-	name Puunene (Maui)
+	name Puunene (Maui)
 	.
 obj
 	type DTSTRP.OT
@@ -178,7 +178,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10110
-	name Homestead (Molokai)
+	name Homestead (Molokai)
 	.
 obj
 	type STRIP1.OT
@@ -188,7 +188,7 @@ obj
 	flags $4003
 	speed 0
 	alias -10111
-	name Hilo (Hawaii)
+	name Hilo (Hawaii)
 	.
 obj
 	type HANGRB.OT
@@ -198,7 +198,7 @@ obj
 	flags $1
 	speed 0
 	alias -10112
-	name Patrol Plane Hangars
+	name Patrol Plane Hangars
 	.
 obj
 	type HANGRB.OT
@@ -226,7 +226,7 @@ obj
 	flags $1
 	speed 0
 	alias -10115
-	name Utility Plane Hangars
+	name Utility Plane Hangars
 	.
 obj
 	type HANGR.OT
@@ -254,7 +254,7 @@ obj
 	flags $1
 	speed 0
 	alias -10118
-	name Ford Island Tower
+	name Ford Island Tower
 	.
 obj
 	type FUEL.OT
@@ -300,7 +300,7 @@ obj
 	flags $1
 	speed 0
 	alias -10123
-	name Hickam Hangar Line
+	name Hickam Hangar Line
 	.
 obj
 	type HANGRB.OT
@@ -346,7 +346,7 @@ obj
 	flags $1
 	speed 0
 	alias -10128
-	name Hale Makai Barracks
+	name Hale Makai Barracks
 	.
 obj
 	type BARKSA.OT
@@ -374,7 +374,7 @@ obj
 	flags $1
 	speed 0
 	alias -10131
-	name Hickam Tower
+	name Hickam Tower
 	.
 obj
 	type FUEL.OT
@@ -447,7 +447,7 @@ obj
 	flags $1
 	speed 0
 	alias -10139
-	name John Rodgers Hangars
+	name John Rodgers Hangars
 	.
 obj
 	type HANGR.OT
@@ -484,7 +484,7 @@ obj
 	flags $1
 	speed 0
 	alias -10143
-	name Wheeler Hangars
+	name Wheeler Hangars
 	.
 obj
 	type HANGR.OT
@@ -611,7 +611,7 @@ obj
 	flags $1
 	speed 0
 	alias -10157
-	name Schofield Barracks
+	name Schofield Barracks
 	.
 obj
 	type BARKSA.OT
@@ -756,7 +756,7 @@ obj
 	flags $1
 	speed 0
 	alias -10173
-	name Kaneohe Hangars
+	name Kaneohe Hangars
 	.
 obj
 	type HANGRB.OT
@@ -811,7 +811,7 @@ obj
 	flags $1
 	speed 0
 	alias -10179
-	name Ewa Hangars
+	name Ewa Hangars
 	.
 obj
 	type HANGR.OT
@@ -866,7 +866,7 @@ obj
 	flags $1
 	speed 0
 	alias -10185
-	name Bellows Hangar
+	name Bellows Hangar
 	.
 obj
 	type TENT1.OT
@@ -903,7 +903,7 @@ obj
 	flags $1
 	speed 0
 	alias -10189
-	name Haleiwa Hangar
+	name Haleiwa Hangar
 	.
 obj
 	type DOCK1.OT
@@ -913,7 +913,7 @@ obj
 	flags $1
 	speed 0
 	alias -10190
-	name 1010 Dock
+	name 1010 Dock
 	.
 obj
 	type DOCK1.OT
@@ -986,7 +986,7 @@ obj
 	flags $1
 	speed 0
 	alias -10198
-	name Navy Yard Shops
+	name Navy Yard Shops
 	.
 obj
 	type IND1.OT
@@ -1239,7 +1239,7 @@ obj
 	flags $1
 	speed 0
 	alias -10226
-	name Submarine Base
+	name Submarine Base
 	.
 obj
 	type DOCK1.OT
@@ -1348,7 +1348,7 @@ obj
 	flags $1
 	speed 0
 	alias -10238
-	name CINCPAC HQ
+	name CINCPAC HQ
 	.
 obj
 	type CRANE.OT
@@ -1367,7 +1367,7 @@ obj
 	flags $1
 	speed 0
 	alias -10240
-	name Oil Storage
+	name Oil Storage
 	.
 obj
 	type FUEL.OT
@@ -1647,7 +1647,7 @@ obj
 	flags $1
 	speed 0
 	alias -10271
-	name Naval Hospital
+	name Naval Hospital
 	.
 obj
 	type BLDG1.OT
@@ -1675,7 +1675,7 @@ obj
 	flags $1
 	speed 0
 	alias -10274
-	name Fort Kamehameha
+	name Fort Kamehameha
 	.
 obj
 	type BARKSA.OT
@@ -1730,7 +1730,7 @@ obj
 	flags $1
 	speed 0
 	alias -10280
-	name Pearl City
+	name Pearl City
 	.
 obj
 	type TWNBKA.OT
@@ -1767,7 +1767,7 @@ obj
 	flags $1
 	speed 0
 	alias -10284
-	name Aiea Sugar Mill
+	name Aiea Sugar Mill
 	.
 obj
 	type FACT1.OT
@@ -1777,7 +1777,7 @@ obj
 	flags $1
 	speed 0
 	alias -10285
-	name Waipahu Sugar Mill
+	name Waipahu Sugar Mill
 	.
 obj
 	type FACT1.OT
@@ -1787,7 +1787,7 @@ obj
 	flags $1
 	speed 0
 	alias -10286
-	name Ewa Sugar Mill
+	name Ewa Sugar Mill
 	.
 obj
 	type CTYBKA.OT
@@ -1797,7 +1797,7 @@ obj
 	flags $1
 	speed 0
 	alias -10287
-	name Honolulu
+	name Honolulu
 	.
 obj
 	type CTYBKB.OT
@@ -1942,7 +1942,7 @@ obj
 	flags $1
 	speed 0
 	alias -10303
-	name Honolulu Harbor
+	name Honolulu Harbor
 	.
 obj
 	type DOCK1.OT
@@ -2015,7 +2015,7 @@ obj
 	flags $1
 	speed 0
 	alias -10311
-	name Aloha Tower
+	name Aloha Tower
 	.
 obj
 	type APTLA.OT
@@ -2025,7 +2025,7 @@ obj
 	flags $1
 	speed 0
 	alias -10312
-	name Waikiki
+	name Waikiki
 	.
 obj
 	type APTLA.OT
@@ -2053,7 +2053,7 @@ obj
 	flags $1
 	speed 0
 	alias -10315
-	name Fort Shafter
+	name Fort Shafter
 	.
 obj
 	type BARKSA.OT
@@ -2072,7 +2072,7 @@ obj
 	flags $1
 	speed 0
 	alias -10317
-	name Fort DeRussy
+	name Fort DeRussy
 	.
 obj
 	type BARKSB.OT
@@ -2091,7 +2091,7 @@ obj
 	flags $1
 	speed 0
 	alias -10319
-	name Fort Ruger
+	name Fort Ruger
 	.
 obj
 	type BUNKER.OT
@@ -2119,7 +2119,7 @@ obj
 	flags $1
 	speed 0
 	alias -10322
-	name Opana Radar
+	name Opana Radar
 	.
 obj
 	type TWNBKB.OT
@@ -2129,7 +2129,7 @@ obj
 	flags $1
 	speed 0
 	alias -10323
-	name Lihue
+	name Lihue
 	.
 obj
 	type TWNBKB.OT
@@ -2148,7 +2148,7 @@ obj
 	flags $1
 	speed 0
 	alias -10325
-	name Wailuku
+	name Wailuku
 	.
 obj
 	type TWNBKC.OT
@@ -2167,7 +2167,7 @@ obj
 	flags $1
 	speed 0
 	alias -10327
-	name Hilo
+	name Hilo
 	.
 obj
 	type TWNBKD.OT
@@ -2195,7 +2195,7 @@ obj
 	flags $1
 	speed 0
 	alias -10330
-	name Lahaina
+	name Lahaina
 	.
 obj
 	type TWNBKE.OT
@@ -2214,7 +2214,7 @@ obj
 	flags $3
 	speed 0
 	alias -10332
-	name Nevada
+	name Nevada
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2227,7 +2227,7 @@ obj
 	flags $3
 	speed 0
 	alias -10333
-	name Arizona
+	name Arizona
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2240,7 +2240,7 @@ obj
 	flags $3
 	speed 0
 	alias -10334
-	name Vestal
+	name Vestal
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2253,7 +2253,7 @@ obj
 	flags $3
 	speed 0
 	alias -10335
-	name Tennessee
+	name Tennessee
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2266,7 +2266,7 @@ obj
 	flags $3
 	speed 0
 	alias -10336
-	name West Virginia
+	name West Virginia
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2279,7 +2279,7 @@ obj
 	flags $3
 	speed 0
 	alias -10337
-	name Maryland
+	name Maryland
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2292,7 +2292,7 @@ obj
 	flags $3
 	speed 0
 	alias -10338
-	name Oklahoma
+	name Oklahoma
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2305,7 +2305,7 @@ obj
 	flags $3
 	speed 0
 	alias -10339
-	name Neosho
+	name Neosho
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2318,7 +2318,7 @@ obj
 	flags $3
 	speed 0
 	alias -10340
-	name California
+	name California
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2331,7 +2331,7 @@ obj
 	flags $3
 	speed 0
 	alias -10341
-	name Tangier
+	name Tangier
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2344,7 +2344,7 @@ obj
 	flags $3
 	speed 0
 	alias -10342
-	name Utah
+	name Utah
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2357,7 +2357,7 @@ obj
 	flags $3
 	speed 0
 	alias -10343
-	name Raleigh
+	name Raleigh
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2370,7 +2370,7 @@ obj
 	flags $3
 	speed 0
 	alias -10344
-	name Detroit
+	name Detroit
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2383,7 +2383,7 @@ obj
 	flags $3
 	speed 0
 	alias -10345
-	name Helena
+	name Helena
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2396,7 +2396,7 @@ obj
 	flags $3
 	speed 0
 	alias -10346
-	name Oglala
+	name Oglala
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2409,7 +2409,7 @@ obj
 	flags $3
 	speed 0
 	alias -10347
-	name Pennsylvania
+	name Pennsylvania
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2422,7 +2422,7 @@ obj
 	flags $3
 	speed 0
 	alias -10348
-	name Cassin
+	name Cassin
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2435,7 +2435,7 @@ obj
 	flags $3
 	speed 0
 	alias -10349
-	name Downes
+	name Downes
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2448,7 +2448,7 @@ obj
 	flags $3
 	speed 0
 	alias -10350
-	name Shaw
+	name Shaw
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2461,7 +2461,7 @@ obj
 	flags $3
 	speed 0
 	alias -10351
-	name New Orleans
+	name New Orleans
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2474,7 +2474,7 @@ obj
 	flags $3
 	speed 0
 	alias -10352
-	name San Francisco
+	name San Francisco
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2487,7 +2487,7 @@ obj
 	flags $3
 	speed 0
 	alias -10353
-	name Honolulu
+	name Honolulu
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2500,7 +2500,7 @@ obj
 	flags $3
 	speed 0
 	alias -10354
-	name St. Louis
+	name St. Louis
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2513,7 +2513,7 @@ obj
 	flags $3
 	speed 0
 	alias -10355
-	name Bagley
+	name Bagley
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2526,7 +2526,7 @@ obj
 	flags $3
 	speed 0
 	alias -10356
-	name Rigel
+	name Rigel
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2539,7 +2539,7 @@ obj
 	flags $3
 	speed 0
 	alias -10357
-	name Ramapo
+	name Ramapo
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2552,7 +2552,7 @@ obj
 	flags $3
 	speed 0
 	alias -10358
-	name Argonne
+	name Argonne
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2565,7 +2565,7 @@ obj
 	flags $3
 	speed 0
 	alias -10359
-	name Narwhal
+	name Narwhal
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2578,7 +2578,7 @@ obj
 	flags $3
 	speed 0
 	alias -10360
-	name Dolphin
+	name Dolphin
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2591,7 +2591,7 @@ obj
 	flags $3
 	speed 0
 	alias -10361
-	name Tautog
+	name Tautog
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2604,7 +2604,7 @@ obj
 	flags $3
 	speed 0
 	alias -10362
-	name Pelias
+	name Pelias
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2617,7 +2617,7 @@ obj
 	flags $3
 	speed 0
 	alias -10363
-	name Dobbin
+	name Dobbin
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2630,7 +2630,7 @@ obj
 	flags $3
 	speed 0
 	alias -10364
-	name Phelps
+	name Phelps
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2643,7 +2643,7 @@ obj
 	flags $3
 	speed 0
 	alias -10365
-	name MacDonough
+	name MacDonough
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2656,7 +2656,7 @@ obj
 	flags $3
 	speed 0
 	alias -10366
-	name Worden
+	name Worden
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2669,7 +2669,7 @@ obj
 	flags $3
 	speed 0
 	alias -10367
-	name Dewey
+	name Dewey
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2682,7 +2682,7 @@ obj
 	flags $3
 	speed 0
 	alias -10368
-	name Hull
+	name Hull
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2695,7 +2695,7 @@ obj
 	flags $3
 	speed 0
 	alias -10369
-	name Whitney
+	name Whitney
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2708,7 +2708,7 @@ obj
 	flags $3
 	speed 0
 	alias -10370
-	name Selfridge
+	name Selfridge
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2721,7 +2721,7 @@ obj
 	flags $3
 	speed 0
 	alias -10371
-	name Case
+	name Case
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2734,7 +2734,7 @@ obj
 	flags $3
 	speed 0
 	alias -10372
-	name Tucker
+	name Tucker
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2747,7 +2747,7 @@ obj
 	flags $3
 	speed 0
 	alias -10373
-	name Reid
+	name Reid
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2760,7 +2760,7 @@ obj
 	flags $3
 	speed 0
 	alias -10374
-	name Conyngham
+	name Conyngham
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2773,7 +2773,7 @@ obj
 	flags $3
 	speed 0
 	alias -10375
-	name Monaghan
+	name Monaghan
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2786,7 +2786,7 @@ obj
 	flags $3
 	speed 0
 	alias -10376
-	name Farragut
+	name Farragut
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2799,7 +2799,7 @@ obj
 	flags $3
 	speed 0
 	alias -10377
-	name Dale
+	name Dale
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2812,7 +2812,7 @@ obj
 	flags $3
 	speed 0
 	alias -10378
-	name Aylwin
+	name Aylwin
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2825,7 +2825,7 @@ obj
 	flags $3
 	speed 0
 	alias -10379
-	name Henley
+	name Henley
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2838,7 +2838,7 @@ obj
 	flags $3
 	speed 0
 	alias -10380
-	name Patterson
+	name Patterson
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2851,7 +2851,7 @@ obj
 	flags $3
 	speed 0
 	alias -10381
-	name Ralph Talbot
+	name Ralph Talbot
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2864,7 +2864,7 @@ obj
 	flags $3
 	speed 0
 	alias -10382
-	name Blue
+	name Blue
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2877,7 +2877,7 @@ obj
 	flags $3
 	speed 0
 	alias -10383
-	name Phoenix
+	name Phoenix
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2890,7 +2890,7 @@ obj
 	flags $3
 	speed 0
 	alias -10384
-	name Solace
+	name Solace
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2903,7 +2903,7 @@ obj
 	flags $3
 	speed 0
 	alias -10385
-	name Allen
+	name Allen
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2916,7 +2916,7 @@ obj
 	flags $3
 	speed 0
 	alias -10386
-	name Chew
+	name Chew
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2929,7 +2929,7 @@ obj
 	flags $3
 	speed 0
 	alias -10387
-	name Ramsay
+	name Ramsay
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2942,7 +2942,7 @@ obj
 	flags $3
 	speed 0
 	alias -10388
-	name Gamble
+	name Gamble
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2955,7 +2955,7 @@ obj
 	flags $3
 	speed 0
 	alias -10389
-	name Montgomery
+	name Montgomery
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2968,7 +2968,7 @@ obj
 	flags $3
 	speed 0
 	alias -10390
-	name Trever
+	name Trever
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2981,7 +2981,7 @@ obj
 	flags $3
 	speed 0
 	alias -10391
-	name Breese
+	name Breese
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -2994,7 +2994,7 @@ obj
 	flags $3
 	speed 0
 	alias -10392
-	name Zane
+	name Zane
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -3007,7 +3007,7 @@ obj
 	flags $3
 	speed 0
 	alias -10393
-	name Perry
+	name Perry
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -3020,7 +3020,7 @@ obj
 	flags $3
 	speed 0
 	alias -10394
-	name Wasmuth
+	name Wasmuth
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -3033,7 +3033,7 @@ obj
 	flags $3
 	speed 0
 	alias -10395
-	name Medusa
+	name Medusa
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -3046,7 +3046,7 @@ obj
 	flags $3
 	speed 0
 	alias -10396
-	name Curtiss
+	name Curtiss
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -3059,7 +3059,7 @@ obj
 	flags $3
 	speed 0
 	alias -10397
-	name Helm
+	name Helm
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
@@ -3072,84 +3072,84 @@ obj
 	flags $3
 	speed 0
 	alias -10398
-	name Ward
+	name Ward
 	skill 1
 	react $c000 $0 $0
 	searchDist 0
 	.
 special
 	pos 902453 0 665274
-	name Pearl Harbor
+	name Pearl Harbor
 	color 48
 	icon -1
 	flags $0
 	.
 special
 	pos 933745 0 638065
-	name Honolulu
+	name Honolulu
 	color 48
 	icon -1
 	flags $0
 	.
 special
 	pos 885447 0 726945
-	name Oahu
+	name Oahu
 	color 48
 	icon -1
 	flags $0
 	.
 special
 	pos 365056 0 911961
-	name Kauai
+	name Kauai
 	color 48
 	icon -1
 	flags $0
 	.
 special
 	pos 154179 0 850289
-	name Niihau
+	name Niihau
 	color 48
 	icon -1
 	flags $0
 	.
 special
 	pos 1218769 0 589091
-	name Molokai
+	name Molokai
 	color 48
 	icon -1
 	flags $0
 	.
 special
 	pos 1249381 0 462119
-	name Lanai
+	name Lanai
 	color 48
 	icon -1
 	flags $0
 	.
 special
 	pos 1453455 0 451236
-	name Maui
+	name Maui
 	color 48
 	icon -1
 	flags $0
 	.
 special
 	pos 1358220 0 360542
-	name Kahoolawe
+	name Kahoolawe
 	color 48
 	icon -1
 	flags $0
 	.
 special
 	pos 1735759 0 124738
-	name Hawaii
+	name Hawaii
 	color 48
 	icon -1
 	flags $0
 	.
 special
 	pos 790212 0 732387
-	name Kaena Point
+	name Kaena Point
 	color 48
 	icon -1
 	flags $0
