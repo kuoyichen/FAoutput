@@ -9,7 +9,7 @@ export const MODEL = "claude-opus-5-5";
 export const SKILL_PATH = "mission/fighters_anthology_mission_generator_SKILL.md";
 export const ITEMS = {
   default: "mission/items/FA_items(default).txt",
-  jkp600: "mission/items/FA_items(default+JKP600).txt",
+  jkp600: "mission/items/FA_items(default+JKP601.v023).txt",
 };
 export const MAPS = [
   ["WTA", "Taiwan", "台灣"], ["CUB", "Cuba", "古巴"], ["NSK", "Korea", "朝鮮半島"], ["PGU", "Persian Gulf", "波斯灣"],
