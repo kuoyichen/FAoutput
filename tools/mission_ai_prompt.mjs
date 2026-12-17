@@ -11,6 +11,14 @@ export const ITEMS = {
   default: "mission/items/FA_items(default).txt",
   jkp600: "mission/items/FA_items(default+JKP601.v024).txt",
 };
+// which stations every aircraft really has and what fits on them (tools/mission_hardpoints.py; skill section 8)
+export const HARDPOINTS = "mission/items/FA_hardpoints.txt";
+// the Default profile gets only the factory sections of the hardpoint table
+export function hardpointsFor(text, profile) {
+  if (!text || profile !== "default") return text || "";
+  const i = text.indexOf("PT hardpoints (JKP"), j = text.indexOf("PT hardpoints (Default");
+  return i >= 0 && j > i ? text.slice(0, i) + text.slice(j) : text;
+}
 export const MAPS = [
   ["WTA", "Taiwan", "台灣"], ["CUB", "Cuba", "古巴"], ["NSK", "Korea", "朝鮮半島"], ["PGU", "Persian Gulf", "波斯灣"],
   ["IRA", "Iraq", "伊拉克"], ["TVIET", "North Vietnam", "北越"], ["VLA", "Vladivostok", "海參崴"], ["BAL", "Baltics", "波羅的海"],
@@ -57,7 +65,7 @@ You are running inside the FAshion "Mission Generator" web page. It cannot recei
 
 // The request: system = skill + items list + web note (one cached prefix, shared by every map), then the map's .MM
 // as the first user block (second cache breakpoint, shared by every request on that map), then the player's text.
-export function buildParams({ skill, items, mm, mapCode, prompt, previous, model }) {
+export function buildParams({ skill, items, hardpoints, mm, mapCode, prompt, previous, model }) {
   const mapName = (MAPS.find(m => m[0] === mapCode) || [mapCode, mapCode])[1];
   let ask = `Map: ${mapCode}.T2 (${mapName}).\n\nMission description from the player:\n${String(prompt).slice(0, MAX_PROMPT)}`;
   if (previous && (previous.m || previous.mt)) {
@@ -74,6 +82,7 @@ export function buildParams({ skill, items, mm, mapCode, prompt, previous, model
     system: [
       { type: "text", text: skill },
       { type: "text", text: "# Active items reference (FA_items file supplied by the player)\n\n" + items },
+      ...(hardpoints ? [{ type: "text", text: "# Hardpoint table (FA_hardpoints.txt: read skill section 8 before writing any hardpoint line)\n\n" + hardpoints }] : []),
       { type: "text", text: WEB_NOTE, cache_control: { type: "ephemeral" } },
     ],
     messages: [{ role: "user", content: [

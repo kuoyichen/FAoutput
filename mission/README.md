@@ -13,9 +13,10 @@ Made by hawke (kuoyichen). Web page: https://fashion-hawke.vercel.app/tools/miss
 
 | File / 檔案 | What / 說明 |
 |---|---|
-| `fighters_anthology_mission_generator_SKILL.md` | The generator rules; the version (now v29) and what is supported are at the top of the file. 產生規則；版本（目前 v29）和支援狀態寫在檔案開頭。 |
+| `fighters_anthology_mission_generator_SKILL.md` | The generator rules; the version (now v30) and what is supported are at the top of the file. 產生規則；版本（目前 v30）和支援狀態寫在檔案開頭。 |
 | `items/FA_items(default).txt` | Asset list for a factory FA install. 原版 FA 的物件清單。 |
 | `items/FA_items(default+JKP601.v024).txt` | Asset list for FA with the newest JKP library (now JKP601.v024; rows tagged `(JKP601.v024 Lib)`, refreshed with every JKP build). 安裝最新 JKP 函式庫後的物件清單（目前 JKP601.v024，每次打包 JKP 都會更新）。 |
+| `items/FA_hardpoints.txt` | Every aircraft's real loadable stations (from its PT) and what each store needs, so custom loadouts are not dropped by FA. 每架飛機 PT 裡真正可掛的掛點，以及每種外掛需要的掛點類型，避免掛錯變成空掛。 |
 | `maps/<MAP>.MM.txt` | The 15 theater maps (incl. Pearl Harbor PHA) (`.MM` with a `.txt` suffix so chat apps accept it): airfields, cities, defenses and their coordinates. 15 個戰區地圖（含珍珠港 PHA）。 |
 
 Maps / 地圖: APA Panama, BAL Baltics, CUB Cuba, EGY Egypt, FRA France, GRE Greece, IRA Iraq, LFA Falklands,
@@ -23,14 +24,14 @@ NSK Korea, PGU Persian Gulf, SPA Pakistan, TVIET North Vietnam, VLA Vladivostok,
 
 ## How to use / 使用方法
 
-1. Give your AI three things: the skill file, **one** items file (the one that matches your FA install) and the
-   `.MM.txt` of the map you want. In Claude you can put them in a Project, or attach them to a chat.
-   給 AI 三樣東西：skill 檔、**一個**和你的 FA 安裝相符的 items 檔、你要的地圖 `.MM.txt`。
+1. Give your AI four things: the skill file, **one** items file (the one that matches your FA install),
+   `FA_hardpoints.txt` and the `.MM.txt` of the map you want. In Claude you can put them in a Project, or attach them to a chat.
+   給 AI 四樣東西：skill 檔、**一個**和你的 FA 安裝相符的 items 檔、`FA_hardpoints.txt`、你要的地圖 `.MM.txt`。
    在 Claude 可以放進 Project，或直接附加在對話裡。
 2. Send this first message (once): / 先送這段訊息（一次就好）：
 
    > Follow the attached Fighters Anthology mission generator skill exactly. Use the attached items file as the
-   > asset catalog and the attached .MM.txt as the map reference.
+   > asset catalog, FA_hardpoints.txt for every hardpoint line and the attached .MM.txt as the map reference.
    > Give me the .M and .MT as downloadable files.
 
 3. Describe the mission, in English or Chinese, for example: / 描述任務，中英文都可以，例如：

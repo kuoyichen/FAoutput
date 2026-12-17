@@ -12,7 +12,7 @@
 // The daily count is kept as tiny files in the site's Blob store: ai-quota/<UTC date>/<address hash>-<time>.txt
 import Anthropic from "@anthropic-ai/sdk";
 import { list, put } from "@vercel/blob";
-import { buildParams, runStream, decodeText, SKILL_PATH, ITEMS, MAPS, mapPath, MAX_PROMPT, MAX_PREVIOUS, MODEL } from "../tools/mission_ai_prompt.mjs";
+import { buildParams, runStream, decodeText, SKILL_PATH, ITEMS, HARDPOINTS, hardpointsFor, MAPS, mapPath, MAX_PROMPT, MAX_PREVIOUS, MODEL } from "../tools/mission_ai_prompt.mjs";
 import { json, configured, blobOpts, rateLimited } from "./_missions.js";
 
 export const maxDuration = 300;
@@ -73,8 +73,8 @@ export async function POST(request) {
 
   let params;
   try {
-    const [skill, items, mm] = await Promise.all([source(SKILL_PATH), source(ITEMS[profile]), source(mapPath(map))]);
-    params = buildParams({ skill, items, mm, mapCode: map, prompt, previous: prev, model: model() });
+    const [skill, items, hp, mm] = await Promise.all([source(SKILL_PATH), source(ITEMS[profile]), source(HARDPOINTS).catch(() => ""), source(mapPath(map))]);
+    params = buildParams({ skill, items, hardpoints: hardpointsFor(hp, profile), mm, mapCode: map, prompt, previous: prev, model: model() });
   } catch (e) { return json({ error: String(e.message || e) }, 502); }
   // count it before the call, so parallel requests can't run past the limit
   await put(`ai-quota/${today()}/${hash}-${Date.now().toString(36)}.txt`, map, {
