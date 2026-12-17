@@ -26,6 +26,8 @@ def _z(x): return -0.3 + max(0.0, x - 2.5) * DH
 WING = [(x, le, te, t, _z(x)) for x, le, te, t in
         [(2.5, 7.1, 14.1, 1.50), (6.4, 7.2, 14.4, 1.35), (19.9, 7.8, 12.8, 0.80), (24.1, 8.6, 11.2, 0.50), (24.9, 9.3, 10.5, 0.40)]]
 AIL_X = (14.5, 23.5)
+FLAP = dict(x0=2.5, deg=40)                 # Kuoyi 2026-12-17: landing flaps root -> aileron (static at rest)
+ORDER_EPS = 2.0                             # flap group planes: no extra fuselage split dents
 
 FINS = [dict(x=0.0, hinge=33.2,
              out=[(27.5, 2.0), (30.0, 4.3), (32.3, 6.4), (33.6, 7.1), (35.6, 5.6), (36.1, 3.0), (35.4, 0.4), (33.6, 0.0),

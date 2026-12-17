@@ -47,6 +47,12 @@ def main():
     for ia, a in enumerate(ob):
         A = verts(Ob, oo, a); Hh = verts(Hb, oo, a)
         dl = {k: np.array(Hh[k]) - np.array(A[k]) for k in range(len(A)) if Hh[k] != A[k]}
+        # PORT_MAXMOVE (2026-12-17 WWII flaps): his raw file may predate later spec changes, so some ORIG buffers no
+        # longer line up with HIS and read as huge 'moves'; his hand moves are a few units, skip anything bigger
+        mm = float(os.environ.get('PORT_MAXMOVE', 'inf'))
+        skipped = [k for k, d in dl.items() if np.abs(d).max() > mm]
+        for k in skipped: del dl[k]
+        if skipped: print('  buffer %d: %d moves > %g units skipped (layout mismatch)' % (a['o'], len(skipped), mm))
         if not dl: continue
         if pairs: b = pairs[ia][1]
         else:      # NEW has other buffers (e.g. added rocket parts): the same-kind buffer sharing most ORIG positions

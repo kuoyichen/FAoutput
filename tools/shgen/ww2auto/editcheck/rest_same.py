@@ -13,14 +13,15 @@ TMP=tempfile.mktemp(suffix='.json')
 def faces(sh, st):
     F={}
     for az,el in [(0,89),(0,-89),(90,0),(270,0),(0,0),(180,0),(45,40),(225,-40),(135,40),(315,-40)]:
-        subprocess.run(['node',H+'/flowdump.cjs',sh,TMP,st,str(az),str(el)],check=True,capture_output=True)
+        subprocess.run(['node',H+'/flowdump.cjs',sh,TMP,st,str(az),str(el),os.environ.get('RS_DIST','3000')],check=True,capture_output=True)
         for f in json.load(open(TMP))['faces']:
             P=tuple(tuple(p) for p in f['P'])
             if len(set(P))>=3: F[tuple(sorted(P))]=np.array(P,float)
     return list(F.values())
 R=4  # cells per unit
+LIM=80  # half-size of the grid in units; raised below for big planes (B-29, DC-3 ...)
 def hmaps(Fs, ax):  # ax: (a,b,h) indices: grid over a,b, height h
-    a,b,h=ax; lo=np.array([-80,-80]); N=640
+    a,b,h=ax; lo=np.array([-LIM,-LIM]); N=int(2*LIM*R)
     top=np.full((N,N),-1e9); bot=np.full((N,N),1e9)
     for P in Fs:
         for i in range(1,len(P)-1):
@@ -40,6 +41,7 @@ def hmaps(Fs, ax):  # ax: (a,b,h) indices: grid over a,b, height h
     return top,bot
 o,n=sys.argv[1],sys.argv[2]; st=sys.argv[3] if len(sys.argv)>3 else 'flight'
 FO,FN=faces(o,st),faces(n,st)
+LIM=max(80,int(np.ceil(max(np.abs(P).max() for P in FO+FN)))+2)
 tot=0
 for nm,ax in (('top/bottom (x,fwd)',(0,1,2)),('side (fwd,up)',(1,2,0))):
     to,bo=hmaps(FO,ax); tn,bn=hmaps(FN,ax)
