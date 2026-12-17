@@ -12,6 +12,7 @@ CARRIERS=[('AKAG.NT','Akagi',  -158.000,21.10,'ZERO21.PT','fighter'),
 ESCORTS=[('YUKI.NT','Yukikaze',-158.025,21.125),('YUKI.NT','Isokaze',-157.895,21.125)]
 CV_HDG=0; CV_SPEED=40              # 24 kt toward Oahu
 CV_GOAL_LAT=21.21                  # last waypoint ~6 NM off the south shore
+PLANES_ON_MAP=False               # v14 (Kuoyi): no planes in the map; missions add them
 NPLANES=9                          # wing members 0..8 (stock missions use up to 10)
 SPOTS=[(x,z) for z in (-1100,-960,-820,-680,-540) for x in (-80,80)][:NPLANES]   # aft deck, 2 abreast
 FT_NM=6076.12
@@ -65,6 +66,7 @@ def strike(NAMEALIAS):
                  P(*D,150,sp,goal=4,react='$2000 $8000 $0',sd=0,tgt=tgt16(ta),name='Torpedo drop'),
                  P(*toward(T[1],T[2],225,2*FT_NM),2000,sp,name='Egress')]
         route=common+mid+[land]
+        if not PLANES_ON_MAP: continue
         assert len(route)<=8
         for m,(x,z) in enumerate(SPOTS):
             px,pz=rot(cx,cz,CV_HDG,x,z); plo,pla=ft2ll(px,pz)
