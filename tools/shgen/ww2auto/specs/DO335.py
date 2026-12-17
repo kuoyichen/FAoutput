@@ -28,8 +28,6 @@ WING = [(h, le, te, t, _z(h)) for h, le, te, t in
         [(2.0, 13.8, 26.1, 1.90), (12.0, 16.0, 25.6, 1.30), (20.5, 17.9, 25.1, 0.80),
          (22.2, 18.8, 24.6, 0.55), (22.6, 20.0, 23.8, 0.35)]]
 AIL_X = (13.5, 21.5)
-FLAP = dict(x0=2.0, deg=40)                 # Kuoyi 2026-12-17: landing flaps root -> aileron (static at rest)
-ORDER_EPS = 2.0                             # flap group planes: no extra fuselage split dents
 
 FINS = [dict(x=0.0, hinge=42.0,
              out=[(36.5, 1.5), (40.3, 6.0), (41.8, 6.6), (43.4, 6.3), (43.8, 1.0), (43.8, -1.0), (43.4, -4.6),

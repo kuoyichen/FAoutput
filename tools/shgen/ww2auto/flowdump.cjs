@@ -12,6 +12,7 @@ const ST = {
   player: { obj: { ...fl, player: true }, vars: { _PLgearDown: 0, _PLgearPos: 0, _PLleftFlap: 0, _PLrightFlap: 0 } },
   flaps: { obj: { ...fl, player: true }, vars: { _PLgearDown: 0, _PLgearPos: 0, _PLleftFlap: -1, _PLrightFlap: -1 } },   // ww2auto FLAP preview
   parked: { obj: { speed: 0, thrust: 0, g: 256, alt: 17, agl: 0 }, vars: { _PLgearDown: 1, _PLgearPos: 0, _PLleftFlap: -1, _PLrightFlap: -1 }, clock: 600000 },
+  parkednf: { obj: { speed: 0, thrust: 0, g: 256, alt: 17, agl: 0 }, vars: { _PLgearDown: 1, _PLgearPos: 0, _PLleftFlap: 0, _PLrightFlap: 0 }, clock: 600000 },   // parked with flaps up (gear checks vs no-flap masters)
 };
 const st = ST[state || "parked"], a = (+azs) * Math.PI / 180, e = (+els) * Math.PI / 180, dist = +ds || 3000;
 const ex = dist * Math.cos(e) * Math.sin(a), ef = dist * Math.cos(e) * Math.cos(a), eu = dist * Math.sin(e);
