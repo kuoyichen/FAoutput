@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midway 1942 map for FA</title>
+<meta name="description" content="FAshion release #34: a true-scale Midway, 4 June 1942 theater for Fighters Anthology: Kure, Midway and Pearl and Hermes atolls, Eastern Island's runway triangle, the 6th Defense Battalion guns, the Kido Butai and Task Forces 16 and 17.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+iframe.gal{width:100%;max-width:330px;height:400px;border:1px solid var(--line);border-radius:12px;background:#0b0f13;display:block;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.games figure{margin:0}.games img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.games figcaption{font-size:12.5px;margin-top:4px}
+.game{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;aspect-ratio:3/4;padding:12px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:linear-gradient(160deg,rgba(120,100,60,.25),rgba(40,40,40,.15));text-decoration:none;color:inherit}.game b{font-size:15px;line-height:1.25}.game span{opacity:.7;font-size:13px}.game i{font-size:12px;opacity:.8}
+.games figcaption{font-size:12.5px}
+.tr{display:grid;gap:10px;margin:12px 0}
+.tr div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+a.v3d{color:var(--text);text-decoration:underline dotted var(--cyan);text-underline-offset:3px;cursor:pointer}
+a.v3d:hover{color:var(--cyan)}
+#v3d{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000a;padding:12px}
+#v3d.on{display:flex}
+#v3d .box{position:relative;width:min(560px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#v3d .hd{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:700}
+#v3d .hd button{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:16px;line-height:1;padding:6px 10px;cursor:pointer}
+#v3d iframe{width:100%;height:min(480px,70vh);border:0;border-radius:10px;background:#0b0f13;display:block}
+.tr audio{width:100%;margin-top:6px}
+iframe.gal.big{max-width:none;height:560px}
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">Midway 1942 map</span><span data-lang="zh">中途島 1942 地圖</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #34 · Dec 18, 2026</span><span data-lang="zh">發布 #34 · 2026 年 12 月 18 日</span></div>
+  <h1 data-lang="en"><b>Midway</b>, 4 June 1942: a new theater</h1>
+  <h1 data-lang="zh"><b>中途島</b> 1942 年 6 月 4 日：新戰區</h1>
+  <p class="lead" data-lang="en">A new map for Fighters Anthology at true scale: Midway Atoll with its neighbours Kure and Pearl and Hermes, alone in 640 km of open Pacific. Eastern Island's runway triangle, the Sand Island seaplane base and the Marine guns are where they were on the morning of 4 June 1942. About 150 NM to the northwest the four carriers of the Kido Butai, about 150 to 200 NM to the northeast Enterprise, Hornet and Yorktown. Fly the battle that turned the Pacific war.</p>
+  <p class="lead" data-lang="zh">Fighters Anthology 的新地圖，真實比例：中途島環礁和鄰近的 Kure、Pearl and Hermes 環礁，四周是 640 公里的太平洋。Eastern 島的三角形跑道、Sand 島水上飛機基地和陸戰隊火砲，都放在 1942 年 6 月 4 日早上的位置。西北方約 150 浬是日本機動部隊的四艘航艦，東北方約 150 到 200 浬是 Enterprise、Hornet 和 Yorktown。來飛這場扭轉太平洋戰爭的戰役。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v026.zip" download>⬇ JKP601.v026.zip</a>
+    <a class="btn ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/midway/MDW.v001.zip" download>MDW.v001.zip <span class="muted">(60 KB, <span data-lang="en">map files only</span><span data-lang="zh">只有地圖檔</span>)</span></a>
+    <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
+    <span class="muted" style="font-size:13px">JKP601 build v026 · ZIP 33.8 MB · CRC32 C9B4679E · MDW.v001 CRC32 CA9E5673</span>
+  </div>
+
+  <h2 data-lang="en">The theater</h2><h2 data-lang="zh">戰區</h2>
+  <figure><img src="img/midway/theater.jpg" alt="MDW theater map" loading="lazy">
+    <figcaption data-lang="en">The whole map: 256 × 256 cells of 8,192 ft, about 345 NM a side, grid lines every 40 km. Light blue = the three atolls, red = the Japanese ships, green = the US ships. The carriers sit where the records put them: Kaga, Soryu and Akagi where they sank, Hiryu where Enterprise's scouts found her at 16:45, Yorktown where she went down.</figcaption>
+    <figcaption data-lang="zh">整張地圖：256 × 256 格、每格 8,192 呎，每邊約 345 浬，格線每 40 公里一條。淺藍是三個環礁，紅點是日本船艦，綠點是美國船艦。航艦放在史料記載的位置：加賀、蒼龍、赤城在沉沒處，飛龍在 Enterprise 偵察機 16:45 發現她的地方，Yorktown 在沉沒處。</figcaption></figure>
+  <figure><img src="img/midway/ground.jpg" alt="Midway Atoll ground textures" loading="lazy">
+    <figcaption data-lang="en">Midway Atoll as FA draws it: reef, lagoon and islands traced from Sentinel-2 satellite images (10 m), painted in FA's own day palette. Sand Island on the left, Eastern Island on the right, Brooks Channel between them, the deep lagoon in the middle.</figcaption>
+    <figcaption data-lang="zh">FA 畫出來的中途島環礁：礁石、潟湖和島嶼依 Sentinel-2 衛星影像（10 公尺）描出，用 FA 自己的白天調色盤上色。左邊是 Sand 島，右邊是 Eastern 島，中間是 Brooks 水道，正中是較深的潟湖。</figcaption></figure>
+  <figure><img src="img/midway/atoll.jpg" alt="Sand and Eastern Island object layout" loading="lazy">
+    <figcaption data-lang="en">The two islands close up, with the footprint of every object: Eastern Island's three runways (grey), buildings (red) and guns (yellow). Any FA airfield object is larger than Eastern Island, so each runway is a chain of 1,200 ft strips laid along the real 1942 runway lines; objects are placed from their real top-view outlines so nothing overlaps.</figcaption>
+    <figcaption data-lang="zh">兩個島近看，畫出每個物件的佔地：Eastern 島的三條跑道（灰）、建築（紅）和火砲（黃）。FA 任何機場物件都比 Eastern 島大，所以每條跑道用 1,200 呎的短跑道一段段沿著 1942 年真實跑道方向接成；物件依真正的俯視外形擺放，不會重疊。</figcaption></figure>
+
+  <h2 data-lang="en">What is on the map</h2><h2 data-lang="zh">地圖上有什麼</h2>
+  <div class="flow">
+    <div data-lang="en"><b>Eastern Island.</b> The 1942 runway triangle (about 5,300, 3,800 and 2,600 ft), the power plant the Japanese bombed that morning, the command post, aviation fuel, the tower and tents. All 107 aircraft of 4 June were based here; missions add them.</div>
+    <div data-lang="zh"><b>Eastern 島。</b>1942 年的三角形跑道（約 5,300、3,800 和 2,600 呎）、當天早上被日軍炸中的發電廠、指揮所、航空燃油、塔台和帳篷。6 月 4 日的 107 架飛機都駐在這裡，由任務檔加入。</div>
+    <div data-lang="en"><b>Sand Island.</b> The Naval Air Station's seaplane hangars and ramps on the harbor, the Cable Station, the Pan Am hotel, the radio station, Marine barracks, the command post, the power house and the fuel tanks that burned on 4 June.</div>
+    <div data-lang="zh"><b>Sand 島。</b>海軍航空站在港邊的水上飛機機棚和滑台、海底電纜站、泛美航空旅館、無線電站、陸戰隊營房、指揮所、發電廠，以及 6 月 4 日起火的油槽。</div>
+    <div data-lang="en"><b>The guns.</b> 56 guns of the 6th Defense Battalion and the 3d Defense Battalion's AA group, placed from the historic-landmark survey (Sand Island batteries clockwise from the northwest corner; Eastern Island's 7-inch and naval 3-inch side by side on the south shore): 3-inch AA (KS-12 stand-in), 5-inch and 7-inch (KS-19), 37 mm (M1939) and 20 mm (ZPU). All are manned and fire at attacking aircraft.</div>
+    <div data-lang="zh"><b>火砲。</b>陸戰隊第 6 防衛營和第 3 防衛營防空群的 56 門砲，依歷史地標調查擺放（Sand 島的砲陣地從西北角順時針排列；Eastern 島的 7 吋砲和海軍 3 吋砲並排在南岸靠西端）：3 吋高射砲（用 KS-12 代替）、5 吋和 7 吋砲（KS-19）、37 公厘（M1939）和 20 公厘（ZPU）。全部有人操作，會對來襲飛機開火。</div>
+    <div data-lang="en"><b>The Kido Butai.</b> Akagi, Kaga (Shokaku stands in: JKP has no 1942 Kaga), Soryu and Hiryu with the battleships Kirishima and Haruna, the cruisers Tone, Chikuma and Nagara, and 12 destroyers (Yukikaze, a Kagero-class sister, stands in), heading 070 like Nagumo after 09:17.</div>
+    <div data-lang="zh"><b>日本機動部隊。</b>赤城、加賀（JKP 沒有 1942 年的加賀，用翔鶴代替）、蒼龍、飛龍，加上戰艦霧島、榛名，巡洋艦利根、筑摩、長良和 12 艘驅逐艦（用同屬陽炎型的雪風代替），航向 070，就像南雲在 09:17 轉向之後。</div>
+    <div data-lang="en"><b>Task Forces 16 and 17.</b> Enterprise and Hornet near their 06:30 rendezvous, Yorktown with Astoria and Portland, New Orleans-class and Northampton-class cruisers, Atlanta and their destroyers (Yorktown-class sisters stand in for Enterprise and Hornet). The submarine Nautilus lurks among the Japanese ships. Every ship's AA is manned.</div>
+    <div data-lang="zh"><b>第 16、17 特遣艦隊。</b>Enterprise 和 Hornet 在 06:30 會合點附近，Yorktown 帶著 Astoria 和 Portland，還有 New Orleans 級、Northampton 級巡洋艦、Atlanta 和各自的驅逐艦（Enterprise、Hornet 用同級的 Yorktown 代替）。潛艦 Nautilus 潛伏在日本艦隊之間。每艘船的防空砲都有人操作。</div>
+  </div>
+
+  <h2 id="install" data-lang="en">How to install</h2><h2 data-lang="zh">安裝方式</h2>
+  <ol class="steps" data-lang="en">
+    <li>Download <code>JKP601.v026.zip</code> and copy the nine <code>JKP601_*.LIB</code> into your FA folder (see the <a href="jkp601.html">JKP 601 page</a>). The map is in <code>JKP601_M.LIB</code>: <code>MDW.MM</code>, <code>MDW.T2</code>, the editor map <code>MDW.PIC</code>, the in-flight map <code>IFMMDW.PIC</code> and the 14 ground tiles.</li>
+    <li>Or take only <code>MDW.v001.zip</code> and unzip its files into the FA folder (the ships still come from JKP 601).</li>
+    <li>In the mission editor pick the map <b>mdw</b>. FA only accepts three-letter map names, so the theater is MDW.</li>
+    <li>To make a mission with the AI mission generator, give it <code>maps/MDW.MM.txt</code> from the <a href="mission_gen.html">mission generator pack</a>.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>下載 <code>JKP601.v026.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 資料夾（見 <a href="jkp601.html">JKP 601 頁面</a>）。地圖在 <code>JKP601_M.LIB</code>：<code>MDW.MM</code>、<code>MDW.T2</code>、編輯器地圖 <code>MDW.PIC</code>、飛行中地圖 <code>IFMMDW.PIC</code> 和 14 張地面貼圖。</li>
+    <li>或只下載 <code>MDW.v001.zip</code>，把裡面的檔案解壓到 FA 資料夾（船艦還是來自 JKP 601）。</li>
+    <li>在任務編輯器選地圖 <b>mdw</b>。FA 只接受三個字的地圖名稱，所以戰區叫 MDW。</li>
+    <li>要用 AI 任務產生器做任務，給它<a href="mission_gen.html">任務產生器包</a>裡的 <code>maps/MDW.MM.txt</code>。</li>
+  </ol>
+  <p class="muted" data-lang="en">Sources: R. D. Heinl, <i>Marines at Midway</i> (USMC, 1948); NPS / Wikipedia "World War II Facilities at Midway"; Wikipedia "Midway order of battle" and "List of shipwrecks in the Pacific Ocean"; USS Enterprise action report; Britannica's Battle of Midway map; Copernicus Sentinel-2 imagery (2024). Generator: <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/mapgen/midway">tools/mapgen/midway</a>. Map format notes in <code>skill/FA_map.MD</code>.</p>
+  <p class="muted" data-lang="zh">資料來源：R. D. Heinl《Marines at Midway》（美國陸戰隊，1948）；美國國家公園署 / Wikipedia〈World War II Facilities at Midway〉；Wikipedia〈Midway order of battle〉和〈List of shipwrecks in the Pacific Ocean〉；USS Enterprise 戰鬥報告；Britannica 中途島海戰地圖；Copernicus Sentinel-2 衛星影像（2024）。產生程式：<a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/mapgen/midway">tools/mapgen/midway</a>。地圖格式說明在 <code>skill/FA_map.MD</code>。</p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>

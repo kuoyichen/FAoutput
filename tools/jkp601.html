@@ -78,11 +78,11 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <p class="lead" data-lang="en">The next build of the <a href="jkp_lib.html">JKP library</a>. It brings in every aircraft and ship finished since JKP 600: the production F-22, all three F-35s, the F6F Hellcat with its own cockpit HUD, the Su-30MKM, the Su-57, the SR-71, the KC-10, the Space Shuttle, the Macchi M.33 flying boat, the Curtiss R3C-3 racing seaplane, the A6M2b Zero, 56 WWII aircraft (26 in build v016, 28 more in build v017, the Zero Type 32 and 52 in build v018), a Balao class submarine, WWII aerial torpedoes that fall, splash and run on the surface, six new carriers and warships, 12 WWII aircraft carriers, the WWII battleships Iowa and Yamato with turning turrets and 13 more WWII warships from destroyers to Bismarck and Hood, plus the I-58 and a Type VIIC U-boat (every ship now leaves a curved wake that follows its path and grows with its speed), plus the latest F-14 and F/A-18 families. New in build v017: our ships sink slowly when destroyed. New in build v019: our ships fight aircraft and ships alike. New in build v020: 13 WWII warships. New in build v021: the F-86F Sabre and white wingtip vapour trails on all our WWII aircraft. Build v022 fixes a crash those trails could cause in dogfights. New in build v023: six Korean War jets (MiG-15bis, F-80C, F-84E, F9F-2 Panther, F9F-8 Cougar, F11F-1 Tiger) and flaps on the F-86F. Nine LIBs now: the new <code>JKP601_H.LIB</code> holds the large cockpit HUD art of 30 aircraft for high resolutions (needs the FAex launcher with <code>largerHUDpic</code>; leave it out at plain 800x600).</p>
   <p class="lead" data-lang="zh"><a href="jkp_lib.html">JKP 資料庫</a>的下一版。JKP 600 之後完成的飛機和船艦全部收進來了：量產型 F-22、三種 F-35、有自己座艙 HUD 的 F6F 地獄貓、Su-30MKM、Su-57、SR-71、KC-10、太空梭、Macchi M.33 飛行艇、Curtiss R3C-3 競速水上飛機、零戰二一型、56 架二戰飛機（build v016 的 26 架、build v017 的 28 架，加上 build v018 的零戰 32 型和 52 型）、會潛航的巴勞級潛艇、會落水濺起水花再貼著水面跑的二戰空投魚雷，六艘新的航艦和軍艦、12 艘二戰航艦、砲塔會轉動的二戰戰艦愛荷華號和大和號，以及從驅逐艦到俾斯麥號、胡德號的 13 艘二戰軍艦（含伊 58 和 VIIC 型 U 艇）（每艘船現在都會拖出跟著航線彎曲、隨航速變長的航跡），再加上最新的 F-14 和 F/A-18 家族。build v017 新增：我們做的船被擊毀後會慢慢沉沒。build v019 新增：我們做的船對空對艦都會攻擊。build v020 新增：13 艘二戰軍艦。build v021 新增：F-86F 軍刀機，以及我們所有二戰機的翼端白線。build v022 修正白線在纏鬥中可能造成的當機。build v023 新增：六架韓戰噴射機（MiG-15bis、F-80C、F-84E、F9F-2 黑豹、F9F-8 美洲獅、F11F-1 虎式），F-86F 加上襟翼。現在共 9 個 LIB：新的 <code>JKP601_H.LIB</code> 放 30 架飛機的高解析度大座艙 HUD 圖（需要 FAex 啟動器並開啟 <code>largerHUDpic</code>；只用 800x600 的話不要放這個 LIB）。</p>
   <div class="dl">
-    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v025.zip" download>⬇ <span data-lang="en">Download JKP601.v025.zip</span><span data-lang="zh">下載 JKP601.v025.zip</span></a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v026.zip" download>⬇ <span data-lang="en">Download JKP601.v026.zip</span><span data-lang="zh">下載 JKP601.v026.zip</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
     <a class="btn ghost" href="#shapes"><span data-lang="en">See the shapes</span><span data-lang="zh">看模型</span></a>
     <a class="btn ghost" href="#hud"><span data-lang="en">See the HUDs</span><span data-lang="zh">看 HUD</span></a>
-    <span class="muted" style="font-size:13px">ZIP 33.7 MB · 9 LIB · 2,727 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · build v025 · CRC32 B294F78E · 2026-12-17</span>
+    <span class="muted" style="font-size:13px">ZIP 33.8 MB · 9 LIB · 2,745 <span data-lang="en">files</span><span data-lang="zh">個檔</span> · build v026 · CRC32 C9B4679E · 2026-12-18</span>
   </div>
 
   <div class="grid3">
@@ -161,6 +161,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
     <li><b>Build v022: white-line crash fix.</b> In v021 the trail draw commands ran before the shape's distance checks, and FA.EXE could crash in dogfights. They now run where the factory jets run them; only <code>JKP601_D.LIB</code> changed. The F6F now really draws its white lines (it had none).</li>
     <li><b>Build v023: Korean War jets.</b> MiG-15bis, F-80C, F-84E, F9F-2, F9F-8 and F11F-1, plus flaps on the F-86F. Natural-metal planes no longer look white in the game: their skins use FA's polished-metal colour bands (like the factory F-10A). Also <code>DRNA3.PT</code> (nEUROn) no longer asks for the missing <code>SLOT2.JT</code>, and the Korean PTs have a higher break-up speed so they don't fall apart at full throttle. <code>JKP601_A</code>, <code>_D</code> and <code>_E</code> changed. 10,028 files with the factory LIBs: use FA.exe Rev r01 (FA_BIG) or later.</li></ul>
     <li><b>Build v024: Pearl Harbor 1941</b> (<a href="pearl.html">release #33</a>). A new theater <code>PHA</code> (pick map "pha" in the mission editor), all in <code>JKP601_M</code>: true-scale Kauai to Maui, mostly open sea, with the 1941 Navy Yard, submarine base, oil farms, Army posts and 12 airfields, the Pacific Fleet at its berths (holding fire: Sunday morning), the destroyer Helm sailing out, two manned AA guns on Ford Island and a Japanese force (Akagi, Soryu, Shokaku, Yukikaze, Isokaze) south of Oahu steaming north. Missions add the aircraft. The Zero Type 21/32/52 get a reshaped canopy and windscreen.</li>
+    <li><b>Build v026: new Midway 4 June 1942 map (MDW).</b> True-scale Kure, Midway and Pearl and Hermes atolls from satellite images, Eastern Island's 1942 runway triangle, the Sand Island seaplane base, 56 manned guns, and the Kido Butai and Task Forces 16/17 at their documented positions. Only <code>JKP601_M</code> changed. See the <a href="midway.html">Midway page</a>.</li>
     <li><b>Build v025: Pearl Harbor map, 1941 only.</b> No container ships (the tenders are small cargo ships) and no high-rise blocks in Honolulu, Waikiki and Lihue. Only <code>JKP601_M</code> changed.</li>
   </div>
   <div data-lang="zh">
@@ -231,6 +232,7 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
     <li><b>build v022：修正白線當機。</b>v021 的白線繪圖指令在模型的距離判斷之前就執行，纏鬥中可能讓 FA.EXE 當機；現在改到跟原廠噴射機一樣的位置，只有 <code>JKP601_D.LIB</code> 改變。F6F 這次才真正會拉白線（之前沒有）。</li>
     <li><b>build v023：韓戰噴射機。</b>MiG-15bis、F-80C、F-84E、F9F-2、F9F-8 和 F11F-1，加上 F-86F 的襟翼。金屬原色飛機在遊戲裡不再看起來一片白：蒙皮改用 FA 的拋光金屬色帶（跟原廠 F-10A 一樣）。另外 <code>DRNA3.PT</code>（nEUROn）不再要求不存在的 <code>SLOT2.JT</code>，韓戰機的 PT 調高了結構極限速度，全速飛行不會解體。改變的是 <code>JKP601_A</code>、<code>_D</code>、<code>_E</code>。加上原廠 LIB 共 10,028 個檔：請用 FA.exe Rev r01（FA_BIG）或更新版。</li></ul>
     <li><b>build v024：珍珠港 1941</b>（<a href="pearl.html">release #33</a>）。新戰區 <code>PHA</code>（任務編輯器選地圖「pha」），全部在 <code>JKP601_M</code>：考艾島到茂宜島的真實比例，大部分是海；1941 年的海軍造船廠、潛艦基地、油庫、陸軍營區和 12 座機場，太平洋艦隊停在原泊位（星期天早上，不開火），驅逐艦 Helm 正開出港口，福特島兩門有人操作的高射砲，以及歐胡島南方往北開的日軍艦隊（赤城、蒼龍、翔鶴、雪風、磯風）。飛機由任務檔加入。零戰 21/32/52 型座艙罩和擋風玻璃重新修形。</li>
+    <li><b>build v026：新增中途島 1942 年 6 月 4 日地圖（MDW）。</b>依衛星影像做的真實比例 Kure、中途島、Pearl and Hermes 環礁，Eastern 島 1942 年三角形跑道、Sand 島水上飛機基地、56 門有人操作的火砲，以及照史料位置擺放的日本機動部隊和美軍第 16、17 特遣艦隊。只有 <code>JKP601_M</code> 改變。見<a href="midway.html">中途島頁面</a>。</li>
     <li><b>build v025：珍珠港地圖只留 1941 年有的東西。</b>移除貨櫃輪（補給艦改成小型貨輪），檀香山、威基基和 Lihue 不再有高樓。只有 <code>JKP601_M</code> 改變。</li>
   </div>
 
@@ -1559,12 +1561,12 @@ details summary{cursor:pointer;color:var(--cyan);margin:8px 0}
   <ol class="steps" data-lang="en">
     <li>Keep the original LIBs in your FA folder: <code>FA_1.LIB</code>, <code>FA_2.LIB</code>, <code>FA_4B.LIB</code>, <code>FA_4D.LIB</code> (and <code>_HUD.LIB</code> if you have it).</li>
     <li>Remove the <code>JKP600_*.LIB</code> files and any older JKPFA LIB (<code>FA_JKPFA54_*.LIB</code>, <code>_MAP.LIB</code>, <code>_MUSIC.LIB</code>). Two versions must never be loaded together.</li>
-    <li>Unzip <code>JKP601.v025.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
+    <li>Unzip <code>JKP601.v026.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder.</li>
   </ol>
   <ol class="steps" data-lang="zh">
     <li>FA 目錄裡保留原版 LIB：<code>FA_1.LIB</code>、<code>FA_2.LIB</code>、<code>FA_4B.LIB</code>、<code>FA_4D.LIB</code>（有 <code>_HUD.LIB</code> 的話也留著）。</li>
     <li>移走 <code>JKP600_*.LIB</code> 和任何舊版 JKPFA 的 LIB（<code>FA_JKPFA54_*.LIB</code>、<code>_MAP.LIB</code>、<code>_MUSIC.LIB</code>）。兩個版本絕對不能同時載入。</li>
-    <li>解壓 <code>JKP601.v025.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
+    <li>解壓 <code>JKP601.v026.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 目錄。</li>
   </ol>
   <h3 data-lang="en">Without JKP601_H.LIB</h3><h3 data-lang="zh">不裝 JKP601_H.LIB 的話</h3>
   <p data-lang="en">You can leave <code>JKP601_H.LIB</code> out; the game does not crash (tested). A plane whose PT names its own cockpit <code>.HUD</code> that is then missing (F6F, F-15C, F-15SE, F-35A/B/C, Zero) behaves like this:</p>
