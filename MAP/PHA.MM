@@ -2122,9 +2122,9 @@ obj
 	speed 0
 	alias -10312
 	name Monaghan
-	skill 1
-	react $0 $0 $0
-	searchDist 0
+	skill 2
+	react $c000 $0 $0
+	searchDist 25
 	.
 obj
 	type FLETCH.NT
@@ -2553,6 +2553,32 @@ obj
 	skill 1
 	react $0 $0 $0
 	searchDist 0
+	.
+obj
+	type KS12.NT
+	pos 899732 0 656386
+	angle 45 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10342
+	name Ford Island AA 1
+	skill 2
+	react $c000 $0 $0
+	searchDist 25
+	.
+obj
+	type KS12.NT
+	pos 898032 0 654826
+	angle 45 0 0
+	nationality3 0
+	flags $3
+	speed 0
+	alias -10343
+	name Ford Island AA 2
+	skill 2
+	react $c000 $0 $0
+	searchDist 25
 	.
 special
 	pos 902453 0 665274

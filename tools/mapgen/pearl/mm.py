@@ -21,12 +21,13 @@ def cellh(lon,lat):
     X,Z=ll2ft(lon,lat); return int(H[int(Z//CELL_FT),int(X//CELL_FT)])*256
 def ang(h):
     h=((h+180)%360)-180; return int(round(h))
-def obj(t,lon,lat,h,flags,name=None,unit=False,alt=None):
+def obj(t,lon,lat,h,flags,name=None,unit=False,alt=None,fight=False):
     X,Z=ft(lon,lat); a=cellh(lon,lat) if alt is None else alt
     A('obj'); A('\ttype '+t); A('\tpos %d %d %d'%(X,a,Z)); A('\tangle %d 0 0'%ang(h)); A('\tnationality3 0')
     A('\tflags '+flags); A('\tspeed 0'); A('\talias %d'%alias[0]); alias[0]-=1
     if name: A('\tname \x01'+name+'\x01')  # FA strings are wrapped in \x01
-    if unit: A('\tskill 1'); A('\treact $0 $0 $0'); A('\tsearchDist 0')  # Sunday morning: ships ignore everything (Kuoyi) until a mission sets react
+    if unit and fight: A('\tskill 2'); A('\treact $c000 $0 $0'); A('\tsearchDist 25')   # manned: attack fighters/bombers
+    elif unit: A('\tskill 1'); A('\treact $0 $0 $0'); A('\tsearchDist 0')  # Sunday morning: ships ignore everything (Kuoyi) until a mission sets react
     A('\t.')
     return alias[0]+1
 for t,lo,la,h,n in AIRFIELDS: obj(t,lo,la,h,'$4003',n)
@@ -51,7 +52,8 @@ for t,lo,la,h,n in SHIPS:
     if ROUTE and n==ROUTE['ship']:
         P=ROUTE['points']; h=leg_heading(P[0],P[1])
         al=obj(t,P[0][0],P[0][1],h,'$3',n,unit=True,alt=0); waypoints(al,P)
-    else: obj(t,lo,la,h,'$3',n,unit=True,alt=0)
+    else: obj(t,lo,la,h,'$3',n,unit=True,alt=0,fight=n in ACTIVE_SHIPS)
+for t,lo,la,h,n in AAA: obj(t,lo,la,h,'$3',n,unit=True,fight=True)
 for n,lo,la in LABELS:
     X,Z=ft(lo,la); A('special'); A('\tpos %d 0 %d'%(X,Z)); A('\tname \x01'+n+'\x01'); A('\tcolor 48'); A('\ticon -1'); A('\tflags $0'); A('\t.')
 for n,x,y,img in names: A('tmap_named %s %d %d'%(n.lower(),x,y))
