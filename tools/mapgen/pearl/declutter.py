@@ -53,8 +53,8 @@ def fit_airfield(rec, occ, maxd=1600):
     f,dx,dz,hh,lf=best; lo2,la2=ft2ll(X+dx*R,Z+dz*R)
     print('airfield %-22s land %.2f -> %.2f  moved %d ft turn %d'%(n,_landfrac(world_cells(t,X,Z,h,0)),lf,math.hypot(dx,dz)*R,(hh-h)%360))
     return (t,float(lo2),float(la2),hh%360,n)
-def declutter(AIRFIELDS,BUILD,SHIPS,report=None):
-    occ=set(); out={'A':[],'B':[],'S':[]}; log=[]
+def declutter(AIRFIELDS,BUILD,SHIPS,report=None,AAA=()):
+    occ=set(); out={'A':[],'B':[],'S':[],'G':[]}; log=[]
     def put(kind,rec,maxd,fixed=False,need=None):
         t,lo,la,h,n=rec; X,Z=ll2ft(lo,la)
         base=world_cells(t,X,Z,h); core=world_cells(t,X,Z,h,0)
@@ -76,15 +76,16 @@ def declutter(AIRFIELDS,BUILD,SHIPS,report=None):
         log.append('DROPPED %s %s'%(t,n or ''))
     global RESERVED
     RESERVED=set()
-    for t,lo,la,h,n in BUILD+SHIPS:
+    for t,lo,la,h,n in list(BUILD)+list(SHIPS)+list(AAA):
         X,Z=ll2ft(lo,la); RESERVED.update(_key(world_cells(t,X,Z,h,3)).tolist())
     for r in AIRFIELDS: put('A',fit_airfield(r,occ),0,fixed=True)
     docks=[r for r in BUILD if r[0].upper().startswith(('DOCK','PIER','CRANE'))]
     rest=[r for r in BUILD if r not in docks]
     for r in docks: put('B',r,300)
+    for r in AAA: put('G',r,900,need='land')
     pri={'IOWA.NT':0,'NORL.NT':1,'STLOU.NT':1,'FLETCH.NT':2,'BALAO.NT':3,'CIM.NT':4,'CARGO2.NT':4,'CARGO.NT':5}
     for r in sorted(SHIPS,key=lambda r:pri.get(r[0],6)): put('S',r,1500,need='water')   # battleships first
     for r in rest: put('B',r,900,need='land')
     # a group name lost with a dropped object goes to the next survivor of the same type nearby
     if report: open(report,'w').write('\n'.join(log)+'\n')
-    return out['A'],out['B'],out['S'],log
+    return out['A'],out['B'],out['S'],out['G'],log

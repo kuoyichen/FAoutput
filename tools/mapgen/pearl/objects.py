@@ -135,10 +135,13 @@ LABELS = [('Pearl Harbor', -157.9500, 21.3900), ('Honolulu', -157.8580, 21.3150)
           ('Kauai', -159.5300, 22.0700), ('Niihau', -160.1500, 21.9000), ('Molokai', -157.0200, 21.1800), ('Lanai', -156.9300, 20.8300),
           ('Maui', -156.3300, 20.8000), ('Kahoolawe', -156.6100, 20.5500), ('Hawaii', -155.5000, 19.9000), ('Kaena Point', -158.2800, 21.5750)]
 
+# Ford Island AA (Kuoyi 2026-12-17: two heavy AA guns that fire, flak bursts): KS-12 85 mm stands in for the 3-inch/5-inch guns
+AAA = [('KS12.NT', -157.9580, 21.3655, 45, 'Ford Island AA 1'), ('KS12.NT', -157.9630, 21.3612, 45, 'Ford Island AA 2')]
+ACTIVE_SHIPS = {'Monaghan'}     # ready-duty destroyer: the only ship whose crew is at the guns
 # overlap-free placement (declutter.py, cached in objects_dc.json; delete it to recompute)
 import json as _json, os as _os
 if _os.path.exists('objects_dc.json'):
     _d=_json.load(open('objects_dc.json'))
-    if _d.get('src')==[list(r) for r in AIRFIELDS+BUILD+SHIPS]:
-        AIRFIELDS=[tuple(r) for r in _d['A']]; BUILD=[tuple(r) for r in _d['B']]; SHIPS=[tuple(r) for r in _d['S']]
+    if _d.get('src')==[list(r) for r in AIRFIELDS+BUILD+SHIPS+AAA]:
+        AIRFIELDS=[tuple(r) for r in _d['A']]; BUILD=[tuple(r) for r in _d['B']]; SHIPS=[tuple(r) for r in _d['S']]; AAA=[tuple(r) for r in _d['G']]
     else: print('objects_dc.json is stale: run declutter_run.py')
