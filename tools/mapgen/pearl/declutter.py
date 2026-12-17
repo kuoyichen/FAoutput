@@ -28,18 +28,30 @@ def _key(c): return c[:,0]*1000003+c[:,1]
 def _landfrac(c):
     lo,la=ft2ll((c[:,0]+0.5)*R,(c[:,1]+0.5)*R)
     return float(np.mean(is_land(lc(lo,la))))
-def fit_airfield(rec, maxd=1600):
-    # FA objects are ~3x real size: slide/turn (90 deg steps) the airfield so as much of it as possible is on land
-    t,lo,la,h,n=rec; X,Z=ll2ft(lo,la); best=None
-    for hh in (h,h+90,h+180,h+270):
-        core=world_cells(t,X,Z,hh,0)[::3]
-        for dx in range(-maxd//R,maxd//R+1,5):
-            for dz in range(-maxd//R,maxd//R+1,5):
-                if dx*dx+dz*dz>(maxd//R)**2: continue
-                f=_landfrac(core+[dx,dz])-0.02*math.hypot(dx,dz)*R/1000-(0.01 if hh!=h else 0)
-                if best is None or f>best[0]: best=(f,dx,dz,hh)
-    f,dx,dz,hh=best; lo2,la2=ft2ll(X+dx*R,Z+dz*R)
-    print('airfield %-22s land %.2f -> %.2f  moved %d ft turn %d'%(n,_landfrac(world_cells(t,X,Z,h,0)),f,math.hypot(dx,dz)*R,(hh-h)%360))
+def fit_airfield(rec, occ, maxd=1600):
+    # FA objects are ~3x real size: slide/turn (90 deg steps) the airfield so as much of it as possible is on land.
+    # If it still does not fit (Ford Island is smaller than any FA airfield, Kuoyi 2026-12-17) search further out
+    # (up to 40,000 ft) for the nearest open land where it fits whole and touches no other airfield.
+    t,lo,la,h,n=rec; X,Z=ll2ft(lo,la)
+    def search(md,step,need):
+        best=None
+        for hh in (h,h+90,h+180,h+270):
+            full=world_cells(t,X,Z,hh); core=world_cells(t,X,Z,hh,0)[::3]
+            for dx in range(-md,md+1,step):
+                for dz in range(-md,md+1,step):
+                    if dx*dx+dz*dz>md*md: continue
+                    if occ and not occ.isdisjoint(_key(full+[dx,dz]).tolist()): continue
+                    lf=_landfrac(core+[dx,dz])
+                    if need and lf<need: continue
+                    f=(-math.hypot(dx,dz)) if need else lf-0.02*math.hypot(dx,dz)*R/1000-(0.01 if hh!=h else 0)
+                    if best is None or f>best[0]: best=(f,dx,dz,hh,lf)
+        return best
+    best=search(maxd//R,5,None)
+    if best[4]<0.95:
+        occ=set(occ)|RESERVED     # keep clear of the 1941 buildings and berths: it goes to open ground
+        best=search(40000//R,25,0.98) or best
+    f,dx,dz,hh,lf=best; lo2,la2=ft2ll(X+dx*R,Z+dz*R)
+    print('airfield %-22s land %.2f -> %.2f  moved %d ft turn %d'%(n,_landfrac(world_cells(t,X,Z,h,0)),lf,math.hypot(dx,dz)*R,(hh-h)%360))
     return (t,float(lo2),float(la2),hh%360,n)
 def declutter(AIRFIELDS,BUILD,SHIPS,report=None):
     occ=set(); out={'A':[],'B':[],'S':[]}; log=[]
@@ -62,7 +74,11 @@ def declutter(AIRFIELDS,BUILD,SHIPS,report=None):
             if dx or dz: log.append('moved %s %s %d ft'%(t,n or '',math.hypot(dx,dz)*R))
             return
         log.append('DROPPED %s %s'%(t,n or ''))
-    for r in AIRFIELDS: put('A',fit_airfield(r),0,fixed=True)
+    global RESERVED
+    RESERVED=set()
+    for t,lo,la,h,n in BUILD+SHIPS:
+        X,Z=ll2ft(lo,la); RESERVED.update(_key(world_cells(t,X,Z,h,3)).tolist())
+    for r in AIRFIELDS: put('A',fit_airfield(r,occ),0,fixed=True)
     docks=[r for r in BUILD if r[0].upper().startswith(('DOCK','PIER','CRANE'))]
     rest=[r for r in BUILD if r not in docks]
     for r in docks: put('B',r,300)
