@@ -94,3 +94,5 @@ open(PACK, "wb").write(buf.getvalue())
 print(f"{newname} (was {oldname}): " + ", ".join(f"{len(rows[e])} {e}" for e, _, _ in SECTIONS) + f" tagged {tag}; pack rebuilt")
 # the hardpoint table (skill section 8) follows the repo PT/ and JT/ folders; it also refreshes the pack
 subprocess.run([sys.executable, os.path.join(ROOT, "tools", "mission_hardpoints.py")], check=True)
+# the terrain height tables (skill section 6.1) follow repo MAP/ and MAP/my_work/
+subprocess.run([sys.executable, os.path.join(ROOT, "tools", "mission_heights.py")], check=True)

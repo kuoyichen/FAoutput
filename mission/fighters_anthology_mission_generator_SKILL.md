@@ -5,18 +5,19 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v31** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v32** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
 v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
-old stations 4–8 limit: any station the PT lists may be written.
+old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
+placement, waypoint and leg (§6.1, `<MAP>.HT.txt`).
 
 ## Version and support status
 
 | Area | Status |
 |---|---|
 | Items profiles | `DEFAULT_ONLY` (factory FA). `DEFAULT_PLUS_JKP`: **JKP600** (`(JKP600 Lib)` markers) and later `JKP<number>` or `JKP<number>.v<build>` (e.g. `(JKP601.v023 Lib)`) with the same layout, and the older **JKPFA_53b** (`(JKPFA_53b Lib)`). §2 |
-| Maps | 14 companion `.MM.txt`: APA, BAL, CUB, EGY, FRA, GRE, IRA, LFA, NSK, PGU, SPA, TVIET, VLA, WTA. Any other map needs its `.MM.txt`. §3 |
+| Maps | 14 companion `.MM.txt` (plus `<MAP>.HT.txt` terrain heights, §6.1): APA, BAL, CUB, EGY, FRA, GRE, IRA, LFA, NSK, PGU, SPA, TVIET, VLA, WTA. Any other map needs its `.MM.txt`. §3 |
 | Output | `.M` + same-basename `.MT`, 7-character revisioned basename `^[A-Z0-9]{6}[1-9A-Z]$`. §4.6 |
 | Confirmed | header/briefing lines, `sides4`/`nationality3`, coordinates/heading/speed, aliases, flags (success, hide on briefing map, ignore me), all nine reaction classes, search distance, Target/Protect, wings + `npcFlags 2`, `w_wng` formation/spacing/stacking/control, Assignment/Target/Duration (`w_goal 1/4/8/16`), carrier deck start/landing (`w_goal 34`), moving ships, split carriers + Towers, fuel and hardpoints (stations per the aircraft's PT, empty and multi-round), bombing corridors, dive bombing. |
 | Not decoded | see §17. Never invent. |
@@ -28,7 +29,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed.
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`).
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -247,6 +248,31 @@ Zero-based country index:
   Verified: 50 ≈ 29.6 kt, 676 ≈ 400 kt, 683 ≈ 405 kt, 795 ≈ 471 kt.
 
 ---
+
+## 6.1 Terrain clearance (v32, Kuoyi 2026-12-18)
+
+Every map has hills, and the JKP maps are much higher than the factory ones (JKP `NSK.T2` rises to 20,480 ft almost
+everywhere inland; factory Korea stops at 7,168 ft). An aircraft placed below the ground crashes at once, and a
+route that runs into a ridge makes the AI climb or weave and break formation. So **before writing any aircraft `pos`
+or any air waypoint, look up the ground** in `<MAP>.HT.txt` (supplied with the `.MM.txt`; built by
+`tools/mission_heights.py` from the factory and JKP `.T2` files):
+
+- Use its **JKP section** under `DEFAULT_PLUS_JKP` and its **Default section** under `DEFAULT_ONLY`.
+- One character per block of 4 × 4 cells (32,768 ft ≈ 5.4 nm): the highest ground in the block in thousands of feet,
+  rounded up (`0`–`9`, then `A` = 10 … `K` = 20 …); `~` = open sea at 0 ft. Block of a point: `bx = floor(X / 32768)`,
+  `bz = floor(Z / 32768)`; the table's top line is the north edge. All `.M` altitudes are feet above sea level.
+- **Placements:** an airborne aircraft's `pos` Y ≥ (value of its block and the 8 blocks around it) × 1000 + 1,500 ft.
+- **Waypoints and legs:** every visible air waypoint, and every block the straight leg to it passes over (plus one
+  block either side for formations), must leave the same 1,500 ft margin; for wings in formation, bombers and
+  bombing corridors use + 2,500 ft so the wing can hold formation without weaving. Check the leg from the object's
+  start to point A too.
+- If the requested altitude is too low (e.g. a low-level ingress over JKP mountains), first route along valleys or
+  over sea (`~`, low digits) at the requested height; if no such route exists, raise the altitude to the minimum
+  and say so in the summary. Never lower a point below the minimum to honour a number.
+- Parked / deck starts at 0 ft and landing points stay at 0 ft (§12.4); ground objects keep `pos` Y = 0 (the game
+  puts them on the ground). Ships and carriers start and move only over `~` blocks (or a confirmed `.MM` port).
+- Without the height table, keep every airborne aircraft and air waypoint at least 8,000 ft (factory maps) or
+  22,000 ft (JKP maps) above sea level over land and say that the terrain could not be checked.
 
 # 7. Objects
 
@@ -980,10 +1006,11 @@ differential; never fill in a plausible number.
    (first Attack, intermediate turns, final pass, hostile-area exit), fuel/hardpoint requests, ambience opt-out,
    briefing title/area/date and `.MT` content.
 2. **Items and map:** decode the items file, select the profile, build effective catalogs (§2) before any asset
-   lookup. Verify and index the `.MM` (§3). Resolve every asset in the effective catalog; never fall back to an
+   lookup. Verify and index the `.MM` (§3) and read the matching section of `<MAP>.HT.txt` (§6.1). Resolve every asset in the effective catalog; never fall back to an
    overwritten Default meaning; never fabricate files or locations.
 3. **Add** ambient units (§14) and split-carrier Towers (§12.6), then **choose anchors** (§3 priority) and compute
-   relative positions (§6), keeping `.MM` airfield angles where orientation matters.
+   relative positions (§6), keeping `.MM` airfield angles where orientation matters; check every airborne placement,
+   waypoint and leg against the terrain (§6.1).
 4. **Aliases** `-1, -2, …`; then resolve Target/Protect (`.MM` aliases only for bombing targets).
 5. **sides4** and `nationality3`; skills 3 everywhere.
 6. **Flags** per §7.3 (player wing Not affected, enemies hidden, Towers `$4011`).
@@ -1104,7 +1131,8 @@ landing at the carrier's initial X/Z, not projected; no invented land-airfield f
 `w_goal`; every ship moves; task groups share course/speed and keep offsets; split carriers have Towers (Queen
 Elizabeth two) with copied angle/nationality, `$4011`, speed 0, no route; ambient units move.
 
-**Geometry:** feet altitude; 6076.12 ft/NM; headings match direction; plausible ft/s; `.MM` anchors used when available.
+**Geometry:** feet altitude; every airborne `pos`, air waypoint and leg clears the `<MAP>.HT.txt` ground of the
+active profile by the §6.1 margin; ships over `~`; 6076.12 ft/NM; headings match direction; plausible ft/s; `.MM` anchors used when available.
 
 ---
 
