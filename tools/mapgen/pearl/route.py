@@ -12,6 +12,7 @@ GOAL=(-157.9700,21.2850)         # open sea ~2 NM south of the channel mouth
 MARGIN=80                         # ft clear water on each side beyond the hull
 d=json.load(open('objects_dc.json'))
 me=[r for r in d['S'] if r[4]==SHIP][0]
+if len(sys.argv)>3: me=[me[0],float(sys.argv[2]),float(sys.argv[3]),me[3],me[4]]   # start point chosen by Kuoyi
 lo0,lo1,la0,la1=-158.01,-157.92,21.27,21.40
 X0,Z0=ll2ft(lo0,la0); X1,Z1=ll2ft(lo1,la1)
 nx=int((X1-X0)//R)+1; nz=int((Z1-Z0)//R)+1
@@ -32,7 +33,8 @@ def cell(lon,lat):
     X,Z=ll2ft(lon,lat); return int(X//R)-ix0, int(Z//R)-iz0
 s=cell(me[1],me[2]); g=cell(*GOAL)
 print('ship',me,'half-beam',half,'grow cells',k,'start free',not blk[s[1],s[0]],'goal free',not blk[g[1],g[0]])
-blk[s[1],s[0]]=False
+if blk[s[1],s[0]]:          # move the start to the nearest cell with full clearance
+    fz,fx=np.nonzero(~blk); i=np.argmin((fx-s[0])**2+(fz-s[1])**2); print('start moved',int(math.hypot(fx[i]-s[0],fz[i]-s[1])*R),'ft'); s=(int(fx[i]),int(fz[i]))
 # start may sit inside the grown zone (berth): allow leaving it through cells free of the un-grown obstacles
 startzone=ndimage.binary_dilation(np.zeros_like(blk),structure=disk)
 # A*

@@ -2349,8 +2349,8 @@ obj
 	.
 obj
 	type FLETCH.NT
-	pos 894500 0 646700
-	angle 162 0 0
+	pos 895660 0 655540
+	angle 180 0 0
 	nationality3 0
 	flags $3
 	speed 0
@@ -2360,12 +2360,12 @@ obj
 	react $0 $0 $0
 	searchDist 0
 	.
-waypoint2 5
+waypoint2 4
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   894500 0 646700
+	w_pos2 0   0   895660 0 655540
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -2377,7 +2377,7 @@ waypoint2 5
 	w_flags $4
 	w_goal 1
 	w_next 0
-	w_pos2 1   0   894940 0 645380
+	w_pos2 1   0   895780 0 639260
 	w_speed 17
 	w_wng 1 0 256 0
 	w_react $0 $0 $0
@@ -2389,18 +2389,6 @@ waypoint2 5
 	w_flags $4
 	w_goal 1
 	w_next 0
-	w_pos2 1   0   895780 0 641900
-	w_speed 17
-	w_wng 1 0 256 0
-	w_react $0 $0 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name 
-
-	w_index 3
-	w_flags $4
-	w_goal 1
-	w_next 0
 	w_pos2 1   0   895660 0 627180
 	w_speed 17
 	w_wng 1 0 256 0
@@ -2409,7 +2397,7 @@ waypoint2 5
 	w_preferredTargetId2 $0
 	w_name 
 
-	w_index 4
+	w_index 3
 	w_flags $2
 	w_goal 0
 	w_next 0
