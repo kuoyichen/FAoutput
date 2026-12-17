@@ -2581,14 +2581,14 @@ obj
 	searchDist 25
 	.
 obj
-	type AKAG.NT
-	pos 871842 0 1938616
-	angle -180 0 0
+	type YUKI.NT
+	pos 876944 0 569138
+	angle 0 0 0
 	nationality3 136
 	flags $3
 	speed 0
 	alias -10344
-	name Akagi
+	name Yukikaze
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -2598,7 +2598,7 @@ waypoint2 3
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   871842 0 1938616
+	w_pos2 0   0   876944 0 569138
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -2610,7 +2610,7 @@ waypoint2 3
 	w_flags $4
 	w_goal 1
 	w_next 0
-	w_pos2 1   0   871842 0 940983
+	w_pos2 1   0   876944 0 609043
 	w_speed 40
 	w_wng 1 0 256 0
 	w_react $c000 $0 $0
@@ -2633,26 +2633,24 @@ waypoint2 3
 	w_for -10344
 	.
 obj
-	type ZERO21.PT
-	pos 871922 0 1939716
-	angle -180 0 0
+	type YUKI.NT
+	pos 921160 0 569138
+	angle 0 0 0
 	nationality3 136
-	flags $4017
+	flags $3
 	speed 0
 	alias -10345
-	name Akagi 1
-	skill 3
+	name Isokaze
+	skill 2
 	react $c000 $0 $0
 	searchDist 25
-	wing 10 0
-	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 3
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   871922 0 1939716
+	w_pos2 0   0   921160 0 569138
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -2661,78 +2659,18 @@ waypoint2 8
 	w_name 
 
 	w_index 1
-	w_flags $0
+	w_flags $4
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   871842 9000 1847474
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
+	w_pos2 1   0   921160 0 609043
+	w_speed 40
+	w_wng 1 0 256 0
+	w_react $c000 $0 $0
+	w_searchDist 25
 	w_preferredTargetId2 $0
-	w_name Rendezvous
+	w_name 
 
 	w_index 2
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   902453 5000 656204
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $ffff $0 $0
-	w_searchDist 10
-	w_preferredTargetId2 $0
-	w_name Pearl Harbor
-
-	w_index 4
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   904154 3000 645321
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $ffff $0 $0
-	w_searchDist 10
-	w_preferredTargetId2 $0
-	w_name Hickam
-
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
-	w_flags $0
-	w_goal 34
-	w_next 0
-	w_pos2 1   0   871842 0 1938616
-	w_speed 0
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Recover
-
-	w_index 7
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -2747,26 +2685,24 @@ waypoint2 8
 	w_for -10345
 	.
 obj
-	type ZERO21.PT
-	pos 871762 0 1939716
-	angle -180 0 0
+	type AKAG.NT
+	pos 885447 0 560069
+	angle 0 0 0
 	nationality3 136
-	flags $4017
+	flags $3
 	speed 0
 	alias -10346
-	name Akagi 2
-	skill 3
+	name Akagi
+	skill 2
 	react $c000 $0 $0
 	searchDist 25
-	wing 10 1
-	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 3
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   871762 0 1939716
+	w_pos2 0   0   885447 0 560069
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -2775,78 +2711,18 @@ waypoint2 8
 	w_name 
 
 	w_index 1
-	w_flags $0
+	w_flags $4
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   871842 9000 1847474
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
+	w_pos2 1   0   885447 0 599974
+	w_speed 40
+	w_wng 1 0 256 0
+	w_react $c000 $0 $0
+	w_searchDist 25
 	w_preferredTargetId2 $0
-	w_name Rendezvous
+	w_name 
 
 	w_index 2
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   902453 5000 656204
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $ffff $0 $0
-	w_searchDist 10
-	w_preferredTargetId2 $0
-	w_name Pearl Harbor
-
-	w_index 4
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   904154 3000 645321
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $ffff $0 $0
-	w_searchDist 10
-	w_preferredTargetId2 $0
-	w_name Hickam
-
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
-	w_flags $0
-	w_goal 34
-	w_next 0
-	w_pos2 1   0   871842 0 1938616
-	w_speed 0
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Recover
-
-	w_index 7
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -2862,25 +2738,25 @@ waypoint2 8
 	.
 obj
 	type ZERO21.PT
-	pos 871922 0 1939576
-	angle -180 0 0
+	pos 885367 0 558969
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10347
-	name Akagi 3
+	name Akagi 1
 	skill 3
 	react $c000 $0 $0
 	searchDist 25
-	wing 10 2
+	wing 10 0
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   871922 0 1939576
+	w_pos2 0   0   885367 0 558969
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -2892,7 +2768,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   871842 9000 1847474
+	w_pos2 0   0   885447 5000 578297
 	w_speed 300
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -2904,18 +2780,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902453 5000 656204
 	w_speed 300
 	w_wng 1 0 2048 0
@@ -2924,7 +2788,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Pearl Harbor
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 1
 	w_next 0
@@ -2936,23 +2800,11 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Hickam
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   871842 0 1938616
+	w_pos2 1   0   885447 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -2960,7 +2812,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -2976,25 +2828,25 @@ waypoint2 8
 	.
 obj
 	type ZERO21.PT
-	pos 871762 0 1939576
-	angle -180 0 0
+	pos 885527 0 558969
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10348
-	name Akagi 4
+	name Akagi 2
 	skill 3
 	react $c000 $0 $0
 	searchDist 25
-	wing 10 3
+	wing 10 1
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   871762 0 1939576
+	w_pos2 0   0   885527 0 558969
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -3006,7 +2858,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   871842 9000 1847474
+	w_pos2 0   0   885447 5000 578297
 	w_speed 300
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3018,18 +2870,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902453 5000 656204
 	w_speed 300
 	w_wng 1 0 2048 0
@@ -3038,7 +2878,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Pearl Harbor
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 1
 	w_next 0
@@ -3050,23 +2890,11 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Hickam
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   871842 0 1938616
+	w_pos2 1   0   885447 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3074,7 +2902,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -3090,25 +2918,25 @@ waypoint2 8
 	.
 obj
 	type ZERO21.PT
-	pos 871922 0 1939436
-	angle -180 0 0
+	pos 885367 0 559109
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10349
-	name Akagi 5
+	name Akagi 3
 	skill 3
 	react $c000 $0 $0
 	searchDist 25
-	wing 10 4
+	wing 10 2
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   871922 0 1939436
+	w_pos2 0   0   885367 0 559109
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -3120,7 +2948,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   871842 9000 1847474
+	w_pos2 0   0   885447 5000 578297
 	w_speed 300
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3132,18 +2960,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902453 5000 656204
 	w_speed 300
 	w_wng 1 0 2048 0
@@ -3152,7 +2968,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Pearl Harbor
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 1
 	w_next 0
@@ -3164,23 +2980,11 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Hickam
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   871842 0 1938616
+	w_pos2 1   0   885447 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3188,7 +2992,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -3204,25 +3008,25 @@ waypoint2 8
 	.
 obj
 	type ZERO21.PT
-	pos 871762 0 1939436
-	angle -180 0 0
+	pos 885527 0 559109
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10350
-	name Akagi 6
+	name Akagi 4
 	skill 3
 	react $c000 $0 $0
 	searchDist 25
-	wing 10 5
+	wing 10 3
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   871762 0 1939436
+	w_pos2 0   0   885527 0 559109
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -3234,7 +3038,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   871842 9000 1847474
+	w_pos2 0   0   885447 5000 578297
 	w_speed 300
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3246,18 +3050,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902453 5000 656204
 	w_speed 300
 	w_wng 1 0 2048 0
@@ -3266,7 +3058,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Pearl Harbor
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 1
 	w_next 0
@@ -3278,23 +3070,11 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Hickam
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   871842 0 1938616
+	w_pos2 1   0   885447 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3302,7 +3082,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -3318,25 +3098,25 @@ waypoint2 8
 	.
 obj
 	type ZERO21.PT
-	pos 871922 0 1939296
-	angle -180 0 0
+	pos 885367 0 559249
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10351
-	name Akagi 7
+	name Akagi 5
 	skill 3
 	react $c000 $0 $0
 	searchDist 25
-	wing 10 6
+	wing 10 4
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   871922 0 1939296
+	w_pos2 0   0   885367 0 559249
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -3348,7 +3128,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   871842 9000 1847474
+	w_pos2 0   0   885447 5000 578297
 	w_speed 300
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3360,18 +3140,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902453 5000 656204
 	w_speed 300
 	w_wng 1 0 2048 0
@@ -3380,7 +3148,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Pearl Harbor
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 1
 	w_next 0
@@ -3392,23 +3160,11 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Hickam
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   871842 0 1938616
+	w_pos2 1   0   885447 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3416,7 +3172,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -3432,25 +3188,25 @@ waypoint2 8
 	.
 obj
 	type ZERO21.PT
-	pos 871762 0 1939296
-	angle -180 0 0
+	pos 885527 0 559249
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10352
-	name Akagi 8
+	name Akagi 6
 	skill 3
 	react $c000 $0 $0
 	searchDist 25
-	wing 10 7
+	wing 10 5
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   871762 0 1939296
+	w_pos2 0   0   885527 0 559249
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -3462,7 +3218,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   871842 9000 1847474
+	w_pos2 0   0   885447 5000 578297
 	w_speed 300
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3474,18 +3230,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902453 5000 656204
 	w_speed 300
 	w_wng 1 0 2048 0
@@ -3494,7 +3238,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Pearl Harbor
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 1
 	w_next 0
@@ -3506,23 +3250,11 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Hickam
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   871842 0 1938616
+	w_pos2 1   0   885447 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3530,7 +3262,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -3546,25 +3278,25 @@ waypoint2 8
 	.
 obj
 	type ZERO21.PT
-	pos 871922 0 1939156
-	angle -180 0 0
+	pos 885367 0 559389
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10353
-	name Akagi 9
+	name Akagi 7
 	skill 3
 	react $c000 $0 $0
 	searchDist 25
-	wing 10 8
+	wing 10 6
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   871922 0 1939156
+	w_pos2 0   0   885367 0 559389
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -3576,7 +3308,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   871842 9000 1847474
+	w_pos2 0   0   885447 5000 578297
 	w_speed 300
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3588,18 +3320,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902453 5000 656204
 	w_speed 300
 	w_wng 1 0 2048 0
@@ -3608,7 +3328,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Pearl Harbor
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 1
 	w_next 0
@@ -3620,23 +3340,11 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Hickam
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 300
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   871842 0 1938616
+	w_pos2 1   0   885447 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3644,7 +3352,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -3659,24 +3367,26 @@ waypoint2 8
 	w_for -10353
 	.
 obj
-	type KAGA.NT
-	pos 885447 0 1938616
-	angle -180 0 0
+	type ZERO21.PT
+	pos 885527 0 559389
+	angle 0 0 0
 	nationality3 136
-	flags $3
+	flags $4017
 	speed 0
 	alias -10354
-	name Kaga
-	skill 2
+	name Akagi 8
+	skill 3
 	react $c000 $0 $0
 	searchDist 25
+	wing 10 7
+	wng 1 0 2048 0
 	.
-waypoint2 3
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   885447 0 1938616
+	w_pos2 0   0   885527 0 559389
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -3685,18 +3395,54 @@ waypoint2 3
 	w_name 
 
 	w_index 1
-	w_flags $4
+	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 1   0   885447 0 940983
-	w_speed 40
-	w_wng 1 0 256 0
-	w_react $c000 $0 $0
-	w_searchDist 25
+	w_pos2 0   0   885447 5000 578297
+	w_speed 300
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
 	w_preferredTargetId2 $0
-	w_name 
+	w_name Rendezvous
 
 	w_index 2
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   902453 5000 656204
+	w_speed 300
+	w_wng 1 0 2048 0
+	w_react $ffff $0 $0
+	w_searchDist 10
+	w_preferredTargetId2 $0
+	w_name Pearl Harbor
+
+	w_index 3
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   904154 3000 645321
+	w_speed 300
+	w_wng 1 0 2048 0
+	w_react $ffff $0 $0
+	w_searchDist 10
+	w_preferredTargetId2 $0
+	w_name Hickam
+
+	w_index 4
+	w_flags $0
+	w_goal 34
+	w_next 0
+	w_pos2 1   0   885447 0 560069
+	w_speed 0
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Recover
+
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -3711,26 +3457,26 @@ waypoint2 3
 	w_for -10354
 	.
 obj
-	type B5N.PT
-	pos 885527 0 1939716
-	angle -180 0 0
+	type ZERO21.PT
+	pos 885367 0 559529
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10355
-	name Kaga 1
+	name Akagi 9
 	skill 3
-	react $0 $c000 $0
+	react $c000 $0 $0
 	searchDist 25
-	wing 11 0
+	wing 10 8
 	wng 1 0 2048 0
 	.
-waypoint2 9
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   885527 0 1939716
+	w_pos2 0   0   885367 0 559529
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -3742,8 +3488,8 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   885447 9000 1847474
-	w_speed 255
+	w_pos2 0   0   885447 5000 578297
+	w_speed 300
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
 	w_searchDist 0
@@ -3754,67 +3500,31 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 255
+	w_pos2 0   0   902453 5000 656204
+	w_speed 300
 	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
+	w_react $ffff $0 $0
+	w_searchDist 10
 	w_preferredTargetId2 $0
-	w_name Kahuku Point
+	w_name Pearl Harbor
 
 	w_index 3
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   924160 1500 633157
-	w_speed 255
+	w_pos2 0   0   904154 3000 645321
+	w_speed 300
 	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
+	w_react $ffff $0 $0
+	w_searchDist 10
 	w_preferredTargetId2 $0
-	w_name Torpedo run in
+	w_name Hickam
 
 	w_index 4
 	w_flags $0
-	w_goal 4
-	w_next 0
-	w_pos2 0   0   905506 150 651811
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $2000 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $d7cb
-	w_name Torpedo drop
-
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   889788 3000 667529
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Egress
-
-	w_index 6
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 6000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 7
-	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   885447 0 1938616
+	w_pos2 1   0   885447 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -3822,7 +3532,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 8
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -3837,26 +3547,24 @@ waypoint2 9
 	w_for -10355
 	.
 obj
-	type B5N.PT
-	pos 885367 0 1939716
-	angle -180 0 0
+	type SORY.NT
+	pos 899052 0 560069
+	angle 0 0 0
 	nationality3 136
-	flags $4017
+	flags $3
 	speed 0
 	alias -10356
-	name Kaga 2
-	skill 3
-	react $0 $c000 $0
+	name Soryu
+	skill 2
+	react $c000 $0 $0
 	searchDist 25
-	wing 11 1
-	wng 1 0 2048 0
 	.
-waypoint2 9
+waypoint2 3
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   885367 0 1939716
+	w_pos2 0   0   899052 0 560069
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -3865,90 +3573,18 @@ waypoint2 9
 	w_name 
 
 	w_index 1
-	w_flags $0
+	w_flags $4
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   885447 9000 1847474
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
+	w_pos2 1   0   899052 0 599974
+	w_speed 40
+	w_wng 1 0 256 0
+	w_react $c000 $0 $0
+	w_searchDist 25
 	w_preferredTargetId2 $0
-	w_name Rendezvous
+	w_name 
 
 	w_index 2
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   924160 1500 633157
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Torpedo run in
-
-	w_index 4
-	w_flags $0
-	w_goal 4
-	w_next 0
-	w_pos2 0   0   905506 150 651811
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $2000 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $d7cb
-	w_name Torpedo drop
-
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   889788 3000 667529
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Egress
-
-	w_index 6
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 6000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 7
-	w_flags $0
-	w_goal 34
-	w_next 0
-	w_pos2 1   0   885447 0 1938616
-	w_speed 0
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Recover
-
-	w_index 8
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -3964,25 +3600,25 @@ waypoint2 9
 	.
 obj
 	type B5N.PT
-	pos 885527 0 1939576
-	angle -180 0 0
+	pos 898972 0 558969
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10357
-	name Kaga 3
+	name Soryu 1
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 11 2
+	wing 11 0
 	wng 1 0 2048 0
 	.
-waypoint2 9
+waypoint2 7
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   885527 0 1939576
+	w_pos2 0   0   898972 0 558969
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -3994,7 +3630,7 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   885447 9000 1847474
+	w_pos2 0   0   899052 1500 578297
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4006,18 +3642,6 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   924160 1500 633157
 	w_speed 255
 	w_wng 1 0 2048 0
@@ -4026,7 +3650,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Torpedo run in
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -4038,11 +3662,11 @@ waypoint2 9
 	w_preferredTargetId2 $d7cb
 	w_name Torpedo drop
 
-	w_index 5
+	w_index 4
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   889788 3000 667529
+	w_pos2 0   0   894085 2000 646047
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4050,23 +3674,11 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Egress
 
-	w_index 6
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 6000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 7
+	w_index 5
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   885447 0 1938616
+	w_pos2 1   0   899052 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4074,7 +3686,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 8
+	w_index 6
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -4090,25 +3702,25 @@ waypoint2 9
 	.
 obj
 	type B5N.PT
-	pos 885367 0 1939576
-	angle -180 0 0
+	pos 899132 0 558969
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10358
-	name Kaga 4
+	name Soryu 2
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 11 3
+	wing 11 1
 	wng 1 0 2048 0
 	.
-waypoint2 9
+waypoint2 7
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   885367 0 1939576
+	w_pos2 0   0   899132 0 558969
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -4120,7 +3732,7 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   885447 9000 1847474
+	w_pos2 0   0   899052 1500 578297
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4132,18 +3744,6 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   924160 1500 633157
 	w_speed 255
 	w_wng 1 0 2048 0
@@ -4152,7 +3752,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Torpedo run in
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -4164,11 +3764,11 @@ waypoint2 9
 	w_preferredTargetId2 $d7cb
 	w_name Torpedo drop
 
-	w_index 5
+	w_index 4
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   889788 3000 667529
+	w_pos2 0   0   894085 2000 646047
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4176,23 +3776,11 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Egress
 
-	w_index 6
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 6000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 7
+	w_index 5
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   885447 0 1938616
+	w_pos2 1   0   899052 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4200,7 +3788,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 8
+	w_index 6
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -4216,25 +3804,25 @@ waypoint2 9
 	.
 obj
 	type B5N.PT
-	pos 885527 0 1939436
-	angle -180 0 0
+	pos 898972 0 559109
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10359
-	name Kaga 5
+	name Soryu 3
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 11 4
+	wing 11 2
 	wng 1 0 2048 0
 	.
-waypoint2 9
+waypoint2 7
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   885527 0 1939436
+	w_pos2 0   0   898972 0 559109
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -4246,7 +3834,7 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   885447 9000 1847474
+	w_pos2 0   0   899052 1500 578297
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4258,18 +3846,6 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   924160 1500 633157
 	w_speed 255
 	w_wng 1 0 2048 0
@@ -4278,7 +3854,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Torpedo run in
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -4290,11 +3866,11 @@ waypoint2 9
 	w_preferredTargetId2 $d7cb
 	w_name Torpedo drop
 
-	w_index 5
+	w_index 4
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   889788 3000 667529
+	w_pos2 0   0   894085 2000 646047
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4302,23 +3878,11 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Egress
 
-	w_index 6
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 6000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 7
+	w_index 5
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   885447 0 1938616
+	w_pos2 1   0   899052 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4326,7 +3890,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 8
+	w_index 6
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -4342,25 +3906,25 @@ waypoint2 9
 	.
 obj
 	type B5N.PT
-	pos 885367 0 1939436
-	angle -180 0 0
+	pos 899132 0 559109
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10360
-	name Kaga 6
+	name Soryu 4
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 11 5
+	wing 11 3
 	wng 1 0 2048 0
 	.
-waypoint2 9
+waypoint2 7
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   885367 0 1939436
+	w_pos2 0   0   899132 0 559109
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -4372,7 +3936,7 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   885447 9000 1847474
+	w_pos2 0   0   899052 1500 578297
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4384,18 +3948,6 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   924160 1500 633157
 	w_speed 255
 	w_wng 1 0 2048 0
@@ -4404,7 +3956,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Torpedo run in
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -4416,11 +3968,11 @@ waypoint2 9
 	w_preferredTargetId2 $d7cb
 	w_name Torpedo drop
 
-	w_index 5
+	w_index 4
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   889788 3000 667529
+	w_pos2 0   0   894085 2000 646047
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4428,23 +3980,11 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Egress
 
-	w_index 6
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 6000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 7
+	w_index 5
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   885447 0 1938616
+	w_pos2 1   0   899052 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4452,7 +3992,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 8
+	w_index 6
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -4468,25 +4008,25 @@ waypoint2 9
 	.
 obj
 	type B5N.PT
-	pos 885527 0 1939296
-	angle -180 0 0
+	pos 898972 0 559249
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10361
-	name Kaga 7
+	name Soryu 5
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 11 6
+	wing 11 4
 	wng 1 0 2048 0
 	.
-waypoint2 9
+waypoint2 7
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   885527 0 1939296
+	w_pos2 0   0   898972 0 559249
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -4498,7 +4038,7 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   885447 9000 1847474
+	w_pos2 0   0   899052 1500 578297
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4510,18 +4050,6 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   924160 1500 633157
 	w_speed 255
 	w_wng 1 0 2048 0
@@ -4530,7 +4058,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Torpedo run in
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -4542,11 +4070,11 @@ waypoint2 9
 	w_preferredTargetId2 $d7cb
 	w_name Torpedo drop
 
-	w_index 5
+	w_index 4
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   889788 3000 667529
+	w_pos2 0   0   894085 2000 646047
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4554,23 +4082,11 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Egress
 
-	w_index 6
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 6000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 7
+	w_index 5
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   885447 0 1938616
+	w_pos2 1   0   899052 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4578,7 +4094,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 8
+	w_index 6
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -4594,25 +4110,25 @@ waypoint2 9
 	.
 obj
 	type B5N.PT
-	pos 885367 0 1939296
-	angle -180 0 0
+	pos 899132 0 559249
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10362
-	name Kaga 8
+	name Soryu 6
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 11 7
+	wing 11 5
 	wng 1 0 2048 0
 	.
-waypoint2 9
+waypoint2 7
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   885367 0 1939296
+	w_pos2 0   0   899132 0 559249
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -4624,7 +4140,7 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   885447 9000 1847474
+	w_pos2 0   0   899052 1500 578297
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4636,18 +4152,6 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   924160 1500 633157
 	w_speed 255
 	w_wng 1 0 2048 0
@@ -4656,7 +4160,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Torpedo run in
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -4668,11 +4172,11 @@ waypoint2 9
 	w_preferredTargetId2 $d7cb
 	w_name Torpedo drop
 
-	w_index 5
+	w_index 4
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   889788 3000 667529
+	w_pos2 0   0   894085 2000 646047
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4680,23 +4184,11 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Egress
 
-	w_index 6
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 6000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 7
+	w_index 5
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   885447 0 1938616
+	w_pos2 1   0   899052 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4704,7 +4196,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 8
+	w_index 6
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -4720,25 +4212,25 @@ waypoint2 9
 	.
 obj
 	type B5N.PT
-	pos 885527 0 1939156
-	angle -180 0 0
+	pos 898972 0 559389
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10363
-	name Kaga 9
+	name Soryu 7
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 11 8
+	wing 11 6
 	wng 1 0 2048 0
 	.
-waypoint2 9
+waypoint2 7
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   885527 0 1939156
+	w_pos2 0   0   898972 0 559389
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -4750,7 +4242,7 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   885447 9000 1847474
+	w_pos2 0   0   899052 1500 578297
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4762,18 +4254,6 @@ waypoint2 9
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   924160 1500 633157
 	w_speed 255
 	w_wng 1 0 2048 0
@@ -4782,7 +4262,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Torpedo run in
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -4794,11 +4274,11 @@ waypoint2 9
 	w_preferredTargetId2 $d7cb
 	w_name Torpedo drop
 
-	w_index 5
+	w_index 4
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   889788 3000 667529
+	w_pos2 0   0   894085 2000 646047
 	w_speed 255
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4806,23 +4286,11 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Egress
 
-	w_index 6
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 6000 781362
-	w_speed 255
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 7
+	w_index 5
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   885447 0 1938616
+	w_pos2 1   0   899052 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4830,7 +4298,7 @@ waypoint2 9
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 8
+	w_index 6
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -4845,13 +4313,217 @@ waypoint2 9
 	w_for -10363
 	.
 obj
+	type B5N.PT
+	pos 899132 0 559389
+	angle 0 0 0
+	nationality3 136
+	flags $4017
+	speed 0
+	alias -10364
+	name Soryu 8
+	skill 3
+	react $0 $c000 $0
+	searchDist 25
+	wing 11 7
+	wng 1 0 2048 0
+	.
+waypoint2 7
+	w_index 0
+	w_flags $1
+	w_goal 0
+	w_next 0
+	w_pos2 0   0   899132 0 559389
+	w_speed 0
+	w_wng 0 0 0 0
+	w_react $0 $0 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name 
+
+	w_index 1
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   899052 1500 578297
+	w_speed 255
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Rendezvous
+
+	w_index 2
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   924160 1500 633157
+	w_speed 255
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Torpedo run in
+
+	w_index 3
+	w_flags $0
+	w_goal 4
+	w_next 0
+	w_pos2 0   0   905506 150 651811
+	w_speed 255
+	w_wng 1 0 2048 0
+	w_react $2000 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $d7cb
+	w_name Torpedo drop
+
+	w_index 4
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   894085 2000 646047
+	w_speed 255
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Egress
+
+	w_index 5
+	w_flags $0
+	w_goal 34
+	w_next 0
+	w_pos2 1   0   899052 0 560069
+	w_speed 0
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Recover
+
+	w_index 6
+	w_flags $2
+	w_goal 0
+	w_next 0
+	w_pos2 0   0   0 0 0
+	w_speed 0
+	w_wng 0 0 0 0
+	w_react $0 $0 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name 
+
+	w_for -10364
+	.
+obj
+	type B5N.PT
+	pos 898972 0 559529
+	angle 0 0 0
+	nationality3 136
+	flags $4017
+	speed 0
+	alias -10365
+	name Soryu 9
+	skill 3
+	react $0 $c000 $0
+	searchDist 25
+	wing 11 8
+	wng 1 0 2048 0
+	.
+waypoint2 7
+	w_index 0
+	w_flags $1
+	w_goal 0
+	w_next 0
+	w_pos2 0   0   898972 0 559529
+	w_speed 0
+	w_wng 0 0 0 0
+	w_react $0 $0 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name 
+
+	w_index 1
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   899052 1500 578297
+	w_speed 255
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Rendezvous
+
+	w_index 2
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   924160 1500 633157
+	w_speed 255
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Torpedo run in
+
+	w_index 3
+	w_flags $0
+	w_goal 4
+	w_next 0
+	w_pos2 0   0   905506 150 651811
+	w_speed 255
+	w_wng 1 0 2048 0
+	w_react $2000 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $d7cb
+	w_name Torpedo drop
+
+	w_index 4
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   894085 2000 646047
+	w_speed 255
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Egress
+
+	w_index 5
+	w_flags $0
+	w_goal 34
+	w_next 0
+	w_pos2 1   0   899052 0 560069
+	w_speed 0
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Recover
+
+	w_index 6
+	w_flags $2
+	w_goal 0
+	w_next 0
+	w_pos2 0   0   0 0 0
+	w_speed 0
+	w_wng 0 0 0 0
+	w_react $0 $0 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name 
+
+	w_for -10365
+	.
+obj
 	type SHOK.NT
-	pos 899052 0 1938616
-	angle -180 0 0
+	pos 912657 0 560069
+	angle 0 0 0
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10364
+	alias -10366
 	name Shokaku
 	skill 2
 	react $c000 $0 $0
@@ -4862,7 +4534,7 @@ waypoint2 3
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   899052 0 1938616
+	w_pos2 0   0   912657 0 560069
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -4874,7 +4546,7 @@ waypoint2 3
 	w_flags $4
 	w_goal 1
 	w_next 0
-	w_pos2 1   0   899052 0 940983
+	w_pos2 1   0   912657 0 599974
 	w_speed 40
 	w_wng 1 0 256 0
 	w_react $c000 $0 $0
@@ -4894,16 +4566,16 @@ waypoint2 3
 	w_preferredTargetId2 $0
 	w_name 
 
-	w_for -10364
+	w_for -10366
 	.
 obj
 	type D3A.PT
-	pos 899132 0 1939716
-	angle -180 0 0
+	pos 912577 0 558969
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
-	alias -10365
+	alias -10367
 	name Shokaku 1
 	skill 3
 	react $0 $c000 $0
@@ -4911,12 +4583,12 @@ obj
 	wing 12 0
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   899132 0 1939716
+	w_pos2 0   0   912577 0 558969
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -4928,7 +4600,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   899052 9000 1847474
+	w_pos2 0   0   912657 9000 578297
 	w_speed 270
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -4940,18 +4612,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902938 12000 650540
 	w_speed 270
 	w_wng 3 0 512 0
@@ -4960,7 +4620,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Dive setup
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -4972,137 +4632,11 @@ waypoint2 8
 	w_preferredTargetId2 $d85c
 	w_name Dive
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
-	w_flags $0
-	w_goal 34
-	w_next 0
-	w_pos2 1   0   899052 0 1938616
-	w_speed 0
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Recover
-
-	w_index 7
-	w_flags $2
-	w_goal 0
-	w_next 0
-	w_pos2 0   0   0 0 0
-	w_speed 0
-	w_wng 0 0 0 0
-	w_react $0 $0 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name 
-
-	w_for -10365
-	.
-obj
-	type D3A.PT
-	pos 898972 0 1939716
-	angle -180 0 0
-	nationality3 136
-	flags $4017
-	speed 0
-	alias -10366
-	name Shokaku 2
-	skill 3
-	react $0 $c000 $0
-	searchDist 25
-	wing 12 1
-	wng 1 0 2048 0
-	.
-waypoint2 8
-	w_index 0
-	w_flags $1
-	w_goal 0
-	w_next 0
-	w_pos2 0   0   898972 0 1939716
-	w_speed 0
-	w_wng 0 0 0 0
-	w_react $0 $0 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name 
-
-	w_index 1
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   899052 9000 1847474
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Rendezvous
-
-	w_index 2
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   902938 12000 650540
-	w_speed 270
-	w_wng 3 0 512 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Dive setup
-
 	w_index 4
 	w_flags $0
-	w_goal 4
-	w_next 0
-	w_pos2 0   0   902938 12000 647402
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $ffff $0 $0
-	w_searchDist 0
-	w_preferredTargetId2 $d85c
-	w_name Dive
-
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
-	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   899052 0 1938616
+	w_pos2 1   0   912657 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5110,121 +4644,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
-	w_flags $2
-	w_goal 0
-	w_next 0
-	w_pos2 0   0   0 0 0
-	w_speed 0
-	w_wng 0 0 0 0
-	w_react $0 $0 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name 
-
-	w_for -10366
-	.
-obj
-	type D3A.PT
-	pos 899132 0 1939576
-	angle -180 0 0
-	nationality3 136
-	flags $4017
-	speed 0
-	alias -10367
-	name Shokaku 3
-	skill 3
-	react $0 $c000 $0
-	searchDist 25
-	wing 12 2
-	wng 1 0 2048 0
-	.
-waypoint2 8
-	w_index 0
-	w_flags $1
-	w_goal 0
-	w_next 0
-	w_pos2 0   0   899132 0 1939576
-	w_speed 0
-	w_wng 0 0 0 0
-	w_react $0 $0 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name 
-
-	w_index 1
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   899052 9000 1847474
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Rendezvous
-
-	w_index 2
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   902938 12000 650540
-	w_speed 270
-	w_wng 3 0 512 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Dive setup
-
-	w_index 4
-	w_flags $0
-	w_goal 4
-	w_next 0
-	w_pos2 0   0   902938 12000 647402
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $ffff $0 $0
-	w_searchDist 0
-	w_preferredTargetId2 $d85c
-	w_name Dive
-
 	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
-	w_flags $0
-	w_goal 34
-	w_next 0
-	w_pos2 1   0   899052 0 1938616
-	w_speed 0
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Recover
-
-	w_index 7
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -5240,25 +4660,25 @@ waypoint2 8
 	.
 obj
 	type D3A.PT
-	pos 898972 0 1939576
-	angle -180 0 0
+	pos 912737 0 558969
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10368
-	name Shokaku 4
+	name Shokaku 2
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 12 3
+	wing 12 1
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   898972 0 1939576
+	w_pos2 0   0   912737 0 558969
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -5270,7 +4690,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   899052 9000 1847474
+	w_pos2 0   0   912657 9000 578297
 	w_speed 270
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5282,18 +4702,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902938 12000 650540
 	w_speed 270
 	w_wng 3 0 512 0
@@ -5302,7 +4710,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Dive setup
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -5314,23 +4722,11 @@ waypoint2 8
 	w_preferredTargetId2 $d85c
 	w_name Dive
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   899052 0 1938616
+	w_pos2 1   0   912657 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5338,7 +4734,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -5354,25 +4750,25 @@ waypoint2 8
 	.
 obj
 	type D3A.PT
-	pos 899132 0 1939436
-	angle -180 0 0
+	pos 912577 0 559109
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10369
-	name Shokaku 5
+	name Shokaku 3
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 12 4
+	wing 12 2
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   899132 0 1939436
+	w_pos2 0   0   912577 0 559109
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -5384,7 +4780,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   899052 9000 1847474
+	w_pos2 0   0   912657 9000 578297
 	w_speed 270
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5396,18 +4792,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902938 12000 650540
 	w_speed 270
 	w_wng 3 0 512 0
@@ -5416,7 +4800,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Dive setup
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -5428,23 +4812,11 @@ waypoint2 8
 	w_preferredTargetId2 $d85c
 	w_name Dive
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   899052 0 1938616
+	w_pos2 1   0   912657 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5452,7 +4824,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -5468,25 +4840,25 @@ waypoint2 8
 	.
 obj
 	type D3A.PT
-	pos 898972 0 1939436
-	angle -180 0 0
+	pos 912737 0 559109
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10370
-	name Shokaku 6
+	name Shokaku 4
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 12 5
+	wing 12 3
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   898972 0 1939436
+	w_pos2 0   0   912737 0 559109
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -5498,7 +4870,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   899052 9000 1847474
+	w_pos2 0   0   912657 9000 578297
 	w_speed 270
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5510,18 +4882,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902938 12000 650540
 	w_speed 270
 	w_wng 3 0 512 0
@@ -5530,7 +4890,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Dive setup
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -5542,23 +4902,11 @@ waypoint2 8
 	w_preferredTargetId2 $d85c
 	w_name Dive
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   899052 0 1938616
+	w_pos2 1   0   912657 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5566,7 +4914,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -5582,25 +4930,25 @@ waypoint2 8
 	.
 obj
 	type D3A.PT
-	pos 899132 0 1939296
-	angle -180 0 0
+	pos 912577 0 559249
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10371
-	name Shokaku 7
+	name Shokaku 5
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 12 6
+	wing 12 4
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   899132 0 1939296
+	w_pos2 0   0   912577 0 559249
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -5612,7 +4960,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   899052 9000 1847474
+	w_pos2 0   0   912657 9000 578297
 	w_speed 270
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5624,18 +4972,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902938 12000 650540
 	w_speed 270
 	w_wng 3 0 512 0
@@ -5644,7 +4980,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Dive setup
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -5656,23 +4992,11 @@ waypoint2 8
 	w_preferredTargetId2 $d85c
 	w_name Dive
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   899052 0 1938616
+	w_pos2 1   0   912657 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5680,7 +5004,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -5696,25 +5020,25 @@ waypoint2 8
 	.
 obj
 	type D3A.PT
-	pos 898972 0 1939296
-	angle -180 0 0
+	pos 912737 0 559249
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10372
-	name Shokaku 8
+	name Shokaku 6
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 12 7
+	wing 12 5
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   898972 0 1939296
+	w_pos2 0   0   912737 0 559249
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -5726,7 +5050,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   899052 9000 1847474
+	w_pos2 0   0   912657 9000 578297
 	w_speed 270
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5738,18 +5062,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902938 12000 650540
 	w_speed 270
 	w_wng 3 0 512 0
@@ -5758,7 +5070,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Dive setup
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -5770,23 +5082,11 @@ waypoint2 8
 	w_preferredTargetId2 $d85c
 	w_name Dive
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   899052 0 1938616
+	w_pos2 1   0   912657 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5794,7 +5094,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -5810,25 +5110,25 @@ waypoint2 8
 	.
 obj
 	type D3A.PT
-	pos 899132 0 1939156
-	angle -180 0 0
+	pos 912577 0 559389
+	angle 0 0 0
 	nationality3 136
 	flags $4017
 	speed 0
 	alias -10373
-	name Shokaku 9
+	name Shokaku 7
 	skill 3
 	react $0 $c000 $0
 	searchDist 25
-	wing 12 8
+	wing 12 6
 	wng 1 0 2048 0
 	.
-waypoint2 8
+waypoint2 6
 	w_index 0
 	w_flags $1
 	w_goal 0
 	w_next 0
-	w_pos2 0   0   899132 0 1939156
+	w_pos2 0   0   912577 0 559389
 	w_speed 0
 	w_wng 0 0 0 0
 	w_react $0 $0 $0
@@ -5840,7 +5140,7 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   899052 9000 1847474
+	w_pos2 0   0   912657 9000 578297
 	w_speed 270
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5852,18 +5152,6 @@ waypoint2 8
 	w_flags $0
 	w_goal 1
 	w_next 0
-	w_pos2 0   0   888848 9000 781362
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kahuku Point
-
-	w_index 3
-	w_flags $0
-	w_goal 1
-	w_next 0
 	w_pos2 0   0   902938 12000 650540
 	w_speed 270
 	w_wng 3 0 512 0
@@ -5872,7 +5160,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Dive setup
 
-	w_index 4
+	w_index 3
 	w_flags $0
 	w_goal 4
 	w_next 0
@@ -5884,23 +5172,11 @@ waypoint2 8
 	w_preferredTargetId2 $d85c
 	w_name Dive
 
-	w_index 5
-	w_flags $0
-	w_goal 1
-	w_next 0
-	w_pos2 0   0   790212 6000 734201
-	w_speed 270
-	w_wng 1 0 2048 0
-	w_react $0 $8000 $0
-	w_searchDist 0
-	w_preferredTargetId2 $0
-	w_name Kaena Point
-
-	w_index 6
+	w_index 4
 	w_flags $0
 	w_goal 34
 	w_next 0
-	w_pos2 1   0   899052 0 1938616
+	w_pos2 1   0   912657 0 560069
 	w_speed 0
 	w_wng 1 0 2048 0
 	w_react $0 $8000 $0
@@ -5908,7 +5184,7 @@ waypoint2 8
 	w_preferredTargetId2 $0
 	w_name Recover
 
-	w_index 7
+	w_index 5
 	w_flags $2
 	w_goal 0
 	w_next 0
@@ -5921,6 +5197,186 @@ waypoint2 8
 	w_name 
 
 	w_for -10373
+	.
+obj
+	type D3A.PT
+	pos 912737 0 559389
+	angle 0 0 0
+	nationality3 136
+	flags $4017
+	speed 0
+	alias -10374
+	name Shokaku 8
+	skill 3
+	react $0 $c000 $0
+	searchDist 25
+	wing 12 7
+	wng 1 0 2048 0
+	.
+waypoint2 6
+	w_index 0
+	w_flags $1
+	w_goal 0
+	w_next 0
+	w_pos2 0   0   912737 0 559389
+	w_speed 0
+	w_wng 0 0 0 0
+	w_react $0 $0 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name 
+
+	w_index 1
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   912657 9000 578297
+	w_speed 270
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Rendezvous
+
+	w_index 2
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   902938 12000 650540
+	w_speed 270
+	w_wng 3 0 512 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Dive setup
+
+	w_index 3
+	w_flags $0
+	w_goal 4
+	w_next 0
+	w_pos2 0   0   902938 12000 647402
+	w_speed 270
+	w_wng 1 0 2048 0
+	w_react $ffff $0 $0
+	w_searchDist 0
+	w_preferredTargetId2 $d85c
+	w_name Dive
+
+	w_index 4
+	w_flags $0
+	w_goal 34
+	w_next 0
+	w_pos2 1   0   912657 0 560069
+	w_speed 0
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Recover
+
+	w_index 5
+	w_flags $2
+	w_goal 0
+	w_next 0
+	w_pos2 0   0   0 0 0
+	w_speed 0
+	w_wng 0 0 0 0
+	w_react $0 $0 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name 
+
+	w_for -10374
+	.
+obj
+	type D3A.PT
+	pos 912577 0 559529
+	angle 0 0 0
+	nationality3 136
+	flags $4017
+	speed 0
+	alias -10375
+	name Shokaku 9
+	skill 3
+	react $0 $c000 $0
+	searchDist 25
+	wing 12 8
+	wng 1 0 2048 0
+	.
+waypoint2 6
+	w_index 0
+	w_flags $1
+	w_goal 0
+	w_next 0
+	w_pos2 0   0   912577 0 559529
+	w_speed 0
+	w_wng 0 0 0 0
+	w_react $0 $0 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name 
+
+	w_index 1
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   912657 9000 578297
+	w_speed 270
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Rendezvous
+
+	w_index 2
+	w_flags $0
+	w_goal 1
+	w_next 0
+	w_pos2 0   0   902938 12000 650540
+	w_speed 270
+	w_wng 3 0 512 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Dive setup
+
+	w_index 3
+	w_flags $0
+	w_goal 4
+	w_next 0
+	w_pos2 0   0   902938 12000 647402
+	w_speed 270
+	w_wng 1 0 2048 0
+	w_react $ffff $0 $0
+	w_searchDist 0
+	w_preferredTargetId2 $d85c
+	w_name Dive
+
+	w_index 4
+	w_flags $0
+	w_goal 34
+	w_next 0
+	w_pos2 1   0   912657 0 560069
+	w_speed 0
+	w_wng 1 0 2048 0
+	w_react $0 $8000 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name Recover
+
+	w_index 5
+	w_flags $2
+	w_goal 0
+	w_next 0
+	w_pos2 0   0   0 0 0
+	w_speed 0
+	w_wng 0 0 0 0
+	w_react $0 $0 $0
+	w_searchDist 0
+	w_preferredTargetId2 $0
+	w_name 
+
+	w_for -10375
 	.
 special
 	pos 902453 0 665274
