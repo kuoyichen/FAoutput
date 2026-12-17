@@ -1,13 +1,14 @@
 ---
 name: fighters-anthology-mission-generator
-description: Generate a complete Jane's Fighters Anthology Mission Creator .M mission file plus a same-basename .MT briefing/debriefing file from a natural-language scenario. Uses the user-supplied FA_items reference (Default only, Default + JKP600, or Default + JKPFA_53b, auto-detected), the companion <MAP>.MM.txt map data, and verified reverse-engineered samples. Covers sides/nationality, objects, flags, reactions, Target/Protect, wings and formation, Assignment/Target/Duration waypoints, carriers (deck start, recovery, split hull+Tower carriers), moving ships, high-altitude and dive bombing, fuel/hardpoints 4-8 (empty and multi-round), ambient units, and 7-character revisioned filenames. Never invents undecoded fields.
+description: Generate a complete Jane's Fighters Anthology Mission Creator .M mission file plus a same-basename .MT briefing/debriefing file from a natural-language scenario. Uses the user-supplied FA_items reference (Default only, Default + JKP600, or Default + JKPFA_53b, auto-detected), the companion <MAP>.MM.txt map data, and verified reverse-engineered samples. Covers sides/nationality, objects, flags, reactions, Target/Protect, wings and formation, Assignment/Target/Duration waypoints, carriers (deck start, recovery, split hull+Tower carriers), moving ships, high-altitude and dive bombing, fuel/hardpoints checked against each aircraft's PT hardpoints via FA_hardpoints.txt (empty and multi-round), ambient units, and 7-character revisioned filenames. Never invents undecoded fields.
 ---
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v29** (2026-12-17). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v30** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
-build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`).
+build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
+v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`).
 
 ## Version and support status
 
@@ -16,7 +17,7 @@ build marks such as `(JKP601.v023 Lib)` and items files named after the build (`
 | Items profiles | `DEFAULT_ONLY` (factory FA). `DEFAULT_PLUS_JKP`: **JKP600** (`(JKP600 Lib)` markers) and later `JKP<number>` or `JKP<number>.v<build>` (e.g. `(JKP601.v023 Lib)`) with the same layout, and the older **JKPFA_53b** (`(JKPFA_53b Lib)`). §2 |
 | Maps | 14 companion `.MM.txt`: APA, BAL, CUB, EGY, FRA, GRE, IRA, LFA, NSK, PGU, SPA, TVIET, VLA, WTA. Any other map needs its `.MM.txt`. §3 |
 | Output | `.M` + same-basename `.MT`, 7-character revisioned basename `^[A-Z0-9]{6}[1-9A-Z]$`. §4.6 |
-| Confirmed | header/briefing lines, `sides4`/`nationality3`, coordinates/heading/speed, aliases, flags (success, hide on briefing map, ignore me), all nine reaction classes, search distance, Target/Protect, wings + `npcFlags 2`, `w_wng` formation/spacing/stacking/control, Assignment/Target/Duration (`w_goal 1/4/8/16`), carrier deck start/landing (`w_goal 34`), moving ships, split carriers + Towers, fuel and hardpoints 4–8 (empty and multi-round), bombing corridors, dive bombing. |
+| Confirmed | header/briefing lines, `sides4`/`nationality3`, coordinates/heading/speed, aliases, flags (success, hide on briefing map, ignore me), all nine reaction classes, search distance, Target/Protect, wings + `npcFlags 2`, `w_wng` formation/spacing/stacking/control, Assignment/Target/Duration (`w_goal 1/4/8/16`), carrier deck start/landing (`w_goal 34`), moving ships, split carriers + Towers, fuel and hardpoints (stations per the aircraft's PT, empty and multi-round), bombing corridors, dive bombing. |
 | Not decoded | see §17. Never invent. |
 
 Rule origin (kept so old discussions can be matched; the rule text is in the topic sections):
@@ -26,7 +27,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`).
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`).
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -325,9 +326,32 @@ or anything else. If the user asks for one on an ineligible object, do not seria
 hardpoints. The user's value wins; otherwise the generator may add one whenever role, route length, endurance, loiter,
 recovery or reserve justify it, or omit it when default fuel is fine. No fuel-burn model is decoded.
 
-**Stations:** `1–3` reserved (never emit), `4–5` fuselage, `6–8` wing, `9` prohibited (never emit, even if requested
-or seen in old samples). Valid stations are exactly `{4,5,6,7,8}`. No real-world pylon, weight, symmetry, launcher,
-era or nationality limits.
+**Stations come from the aircraft's PT (v30, Kuoyi 2026-12-18).** The station number of `hardpoint <station> ...`
+is the hardpoint index inside that aircraft's `*.PT` (`:hards` list, counted from 0). Every PT is different: index 0–3
+are sensors/ECM/gun on most jets, but a WWII fighter may have only stations 2–4, a B-17's 4–8 are gunner turrets and
+its bombs are on 10–11. Earlier skills loaded stations blindly and many missions came out with empty loadouts, because
+FA drops a store the station cannot take. So **before writing any hardpoint line, look the aircraft up**:
+
+- `FA_hardpoints.txt` (supplied with the items file; built from the repo `PT/` and `JT/` folders and the factory
+  FA_2.LIB by `tools/mission_hardpoints.py`). Use its JKP section under `DEFAULT_PLUS_JKP` (a JKP line replaces the
+  Default line of the same name) and only its Default section under `DEFAULT_ONLY`. If it is not supplied and you can
+  read the web, read the PT itself: `https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/<NAME>.PT`
+  (`:hards`: per hardpoint `word flags`, three offset words, four zero words, `ptr` default store, `byte` max weight
+  ÷100 lb, `word` max quantity, `byte` location 0 centerline / 1 fuselage / 2 internal gun / 3 bay / 4 wing / 5 tip).
+- A station may be written only if the table lists it for that PT (sensors, required ECM and internal guns are left
+  out on purpose: never write them). A PT with "(no loadable stations)" gets no hardpoint lines. Never write a
+  station the PT does not have.
+- The store must fit the station: the store line's *needs* (`Tank` for `*.GAS`; `IR`, `SARH`, `ARH|Phoenix`,
+  `OtherMsl|Store`, `Store` for `*.JT`) must share at least one flag with the station's `[accepts]`; nothing
+  air-to-air on a `NoA2A` station; quantity ≤ the station's `max`; quantity × store weight ≤ the station's weight.
+  These matches are read from the files but FA's own test is not fully decoded, so when unsure keep the station's
+  **default store** (always valid) or use a store that the same station carries by default on another aircraft.
+- Stations outside `4–8` are not yet tested in a `.M`; when the loadable stations are all outside 4–8 (most WWII
+  aircraft, B-17, B-24), leave them out (the aircraft flies its PT default loadout) unless the user insists, and say so.
+- Omitting a station's line keeps the PT default on it. If the user's wish cannot fit the PT, keep the closest valid
+  load and say what was changed in the summary.
+
+No real-world pylon, era or nationality limits beyond what the PT allows.
 
 **Syntax:**
 
@@ -343,9 +367,10 @@ hardpoint <station> 0
   `null`, `-`, quotes or comment). The space is syntax: without it the mission errors. An explicit empty override is
   not the same as omitting the line. Never auto-fill an explicitly empty station, turn a user's `0` into a
   positive quantity, or add an equipped line for the same station.
-- User mappings for stations 4–8 win and are emitted exactly (keep quantities). Requests for 1–3 or 9 are not
-  serialised.
-- Without user mappings, a role-aware loadout on 4–8 may be built from catalog descriptions: CAP/BARCAP/escort/sweep/
+- User mappings win and are emitted exactly (keep quantities) when the station exists and can take that store
+  (above); otherwise explain and use the closest valid load. Sensor, ECM and gun stations are never serialised.
+- Without user mappings, a role-aware loadout on the PT's loadable stations may be built from catalog descriptions
+  and the hardpoint table (start from each station's default store, swap only for stores that fit): CAP/BARCAP/escort/sweep/
   intercept → air-to-air; strike/bombing/interdiction/CAS → air-to-ground plus self-defence; SEAD/DEAD → suppression
   weapons (never invent an anti-radiation token); anti-ship → anti-ship weapons or heavy strike ordnance; recon/EW →
   pods/equipment when representable; ambiguous multirole → balanced. Fuel and loadout are independent.
@@ -1045,7 +1070,7 @@ matches the `.M` (objective, support, threats, success flags); no visibility dir
 **Objects:** types exist; aliases unique; `nationality3` correct; exactly one `controller $80`; only known flag
 compositions; enemies `0x400` unless shown, friends not hidden by type; success bits as requested; player wing both
 bits clear; all `skill 3` unless requested; fuel/hardpoints only on `*.PT`, fuel explicit or justified; stations only
-4–8; items in catalog (`*.JT`, listed `*.GAS`); empty stations are `hardpoint N 0 ` with the space in the raw bytes and
+those `FA_hardpoints.txt` lists for that PT (normally inside 4–8) and stores that fit them (§8); items in catalog (`*.JT`, listed `*.GAS`); empty stations are `hardpoint N 0 ` with the space in the raw bytes and
 no item; multi-round quantities preserved, one item type per station; no realism rule blocked a valid request; auto
 loadouts match the role.
 
@@ -1093,7 +1118,7 @@ Elizabeth two) with copied angle/nationality, `$4011`, speed 0, no route; ambien
    (deck start → A, recovery at initial carrier X/Z, 0/0); split carriers (hull, Tower types, heading, offsets, rotated
    positions, no Tower route, both Queen Elizabeth Towers); formation choices including the bombing corridor
    (switch point, coverage, return) and attack lead; bomb-target handling and reaction corridor; fuel/hardpoint
-   handling (explicit or automatic, eligible type, stations 4–8); ambient units; `.MM` anchors used; items profile and
+   handling (explicit or automatic, eligible type, stations and stores checked in `FA_hardpoints.txt`); ambient units; `.MM` anchors used; items profile and
    any JKP override that mattered; defaults used.
 6. Disclose any extrapolated (not directly confirmed) field. Skip reverse-engineering commentary unless asked.
 

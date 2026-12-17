@@ -1,0 +1,789 @@
+FA hardpoint table for the mission generator (tools/mission_hardpoints.py; read skill section 8).
+PT line: NAME.PT  station:default xQTY maxN WEIGHTlb [sym] location [accepts] | ...
+  station = the number of the .M line `hardpoint <station> <qty> <item>`; only the stations listed can be loaded
+  (sensors, required ECM and internal guns are left out: never write them). maxN = the most rounds the station
+  takes; WEIGHT = its maximum load; accepts = Phoenix / ARH (active radar AAM) / SARH (semi-active AAM) / IR /
+  OtherMsl / Tank (.GAS) / Store (bombs, rockets, pods) / NoA2A (no air-to-air at all).
+Store line: NAME.JT  needs (one of these must be in the station's accepts)  weight per round  kind  (real name).
+JKP sections = repo PT/ and JT/ (https://github.com/kuoyichen/FAoutput/tree/main/PT); Default = factory FA_2.LIB.
+With JKP installed a JKP line replaces the Default line of the same name.
+
+
+PT hardpoints (JKP, repo PT/)
+-----------------------------------------------------------
+2S6M.PT       (no loadable stations)
+A1.PT         2:F250.GAS x1 max1 3500lb centerline [OtherMsl|Tank|Store|NoA2A] | 3:MK82.JT x4 max4 2200lb sym wing [OtherMsl|Store|NoA2A] | 4:LAU61.JT x2 max2 1700lb sym wing [OtherMsl|Store|NoA2A] | 5:M163.JT x2 max2 1100lb sym wing [OtherMsl|Store|NoA2A] | 6:LAU10.JT x4 max4 1400lb sym wing [OtherMsl|Store|NoA2A]
+A10.PT        2:MK82.JT x2 max2 7000lb sym fuselage [IR|OtherMsl|NoA2A] | 3:MK82.JT x2 max2 7000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 4:AGM65D.JT x2 max2 5000lb sym wing [IR|OtherMsl|Store|NoA2A] | 5:LAU10.JT x2 max2 2200lb sym wing [IR|OtherMsl|Store|NoA2A] | 6:AIM9M.JT x2 max2 1100lb wing [IR|OtherMsl|Store]
+A10C.PT       2:GBU30.JT x2 max2 7000lb sym fuselage [IR|OtherMsl|NoA2A] | 3:CBU89.JT x2 max2 7000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 4:PAVEWAY.JT x2 max2 5000lb sym wing [IR|OtherMsl|Store|NoA2A] | 5:LAU10.JT x1 max1 1100lb wing [IR|OtherMsl|Store|NoA2A] | 6:AIM9M.JT x2 max2 1100lb wing [IR|OtherMsl|Store]
+A10E.PT       2:empty max2 7000lb sym fuselage [IR|OtherMsl|NoA2A] | 3:MK82X2.JT x2 max2 7000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 4:AGM65D.JT x2 max2 5000lb sym wing [IR|OtherMsl|Store|NoA2A] | 5:empty max2 2200lb sym wing [IR|OtherMsl|Store|NoA2A] | 6:AIM9M.JT x2 max2 1100lb wing [IR|OtherMsl|Store]
+A310.PT       (no loadable stations)
+A340.PT       (no loadable stations)
+A37.PT        2:F150.GAS x2 max2 1800lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:F150.GAS x2 max2 1800lb sym wing [OtherMsl|Tank|Store|NoA2A] | 4:M163.JT x2 max2 1200lb sym wing [OtherMsl|Store|NoA2A] | 5:MK82.JT x2 max2 1100lb sym wing [OtherMsl|Store|NoA2A] | 6:F150.GAS x2 max2 1800lb sym wingtip [OtherMsl|Tank|Store|NoA2A]
+A4E.PT        2:F250.GAS x1 max1 3500lb centerline [OtherMsl|Tank|Store|NoA2A] | 3:MK82HD.JT x1 max1 2600lb wing [OtherMsl|Tank|Store] | 4:MK82HD.JT x1 max1 2300lb wing [OtherMsl|Tank|Store] | 5:LAU61.JT x1 max1 1000lb wing [OtherMsl|Store] | 6:LAU61.JT x1 max1 1000lb wing [OtherMsl|Store]
+A4M.PT        2:F250.GAS x1 max1 3500lb centerline [IR|OtherMsl|Tank|Store|NoA2A] | 3:MK82HD.JT x1 max1 2300lb wing [IR|OtherMsl|Tank|Store] | 4:MK82HD.JT x1 max1 2300lb wing [IR|OtherMsl|Store] | 5:AGM65G.JT x1 max1 1000lb wing [IR|OtherMsl|Store] | 6:AGM45.JT x1 max1 1000lb wing [IR|OtherMsl|Store]
+A50G.PT       4:F250.GAS x1 max1 1900lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:AGM65G.JT x1 max1 1100lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:GBU30.JT x1 max1 1100lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:MK82.JT x2 max2 2200lb sym wing [ARH|IR|OtherMsl|Store] | 8:AIM9M.JT x2 max2 500lb sym wingtip [IR]
+A5M4.PT       2:empty max1 1000lb centerline [OtherMsl|Tank|Store|NoA2A]
+A6.PT         3:F350.GAS x1 max1 3600lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 4:MK82AIR.JT x1 max1 3600lb wing [IR|OtherMsl|Tank|Store] | 5:MK82AIR.JT x1 max1 3600lb wing [IR|OtherMsl|Tank|Store] | 6:AGM88.JT x1 max1 3600lb wing [IR|OtherMsl|Tank|Store] | 7:AGM88.JT x1 max1 3600lb wing [IR|OtherMsl|Tank|Store]
+A6V.PT        3:F350.GAS x1 max1 3600lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 4:MK82AIR.JT x1 max1 3600lb wing [IR|OtherMsl|Tank|Store] | 5:MK82AIR.JT x1 max1 3600lb wing [IR|OtherMsl|Tank|Store] | 6:MK82AIR.JT x1 max1 3600lb wing [IR|OtherMsl|Tank|Store] | 7:MK82AIR.JT x1 max1 3600lb wing [IR|OtherMsl|Tank|Store]
+A7.PT         4:AIM9M.JT x2 max2 1000lb sym fuselage [IR] | 5:F350.GAS x1 max1 2600lb wing [OtherMsl|Tank|Store|NoA2A] | 6:F350.GAS x1 max1 2600lb wing [OtherMsl|Tank|Store|NoA2A] | 7:MK82HD.JT x2 max2 7000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 8:AGM88.JT x2 max2 7000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A]
+A7D.PT        4:AIM9D.JT x2 max2 1000lb sym fuselage [IR] | 5:F350.GAS x1 max1 2600lb wing [OtherMsl|Tank|Store|NoA2A] | 6:F350.GAS x1 max1 2600lb wing [OtherMsl|Tank|Store|NoA2A] | 7:MK82HD.JT x2 max2 7000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 8:AGM65A.JT x2 max2 7000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A]
+A7V.PT        4:AIM9B.JT x2 max2 1000lb sym fuselage [IR] | 5:F350.GAS x1 max1 2600lb wing [IR|OtherMsl|Tank|Store|NoA2A] | 6:F350.GAS x1 max1 2600lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 7:MK82HD.JT x2 max2 7000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 8:LAU61.JT x2 max2 7000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A]
+AC130.PT      (no loadable stations)
+AC47.PT       (no loadable stations)
+AF1.PT        (no loadable stations)
+AH1.PT        2:LAU61.JT x2 max2 2000lb sym wing [IR|OtherMsl|Store|NoA2A] | 3:AGM114A.JT x2 max2 2000lb sym wing [IR|OtherMsl|Store]
+AH1S.PT       3:LAU61.JT x2 max2 2000lb sym wing [IR|OtherMsl|Store|NoA2A] | 4:SMLARMS.JT x2 max2 2000lb sym wing [IR|OtherMsl|Store|NoA2A]
+AH64.PT       2:AGM114A.JT x1 max1 1000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 3:AGM114A.JT x1 max1 1000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 4:LAU61.JT x1 max1 1000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 5:LAU61.JT x1 max1 1000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A]
+AH64D.PT      4:AGM114.JT x2 max2 2000lb sym wing [ARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:LAU61.JT x2 max2 2000lb sym wing [ARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:empty max2 400lb sym wingtip [IR|Store]
+ALIZE.PT      3:MK46.JT x1 max1 800lb bay [IR|OtherMsl|Store|NoA2A] | 4:LAU10.JT x2 max2 1200lb sym wing [OtherMsl|Store|NoA2A] | 5:LAU10.JT x2 max2 1600lb sym wing [OtherMsl|Store|NoA2A]
+ALPH.PT       2:F150.GAS x1 max1 1100lb sym centerline [Tank|Store] | 3:MK82X2.JT x1 max1 1200lb wing [IR|OtherMsl|Store|NoA2A] | 4:MK82X2.JT x1 max1 1200lb wing [IR|OtherMsl|Store|NoA2A] | 5:F150.GAS x1 max1 1200lb wing [IR|OtherMsl|Tank|Store] | 6:F150.GAS x1 max1 1200lb wing [IR|OtherMsl|Tank|Store]
+AMX.PT        2:MK82.JT x2 max2 1100lb fuselage [OtherMsl|Store|NoA2A] | 3:MK82X2.JT x1 max1 2300lb wing [IR|OtherMsl|Tank|Store|NoA2A] | 4:MK82X2.JT x1 max1 2300lb wing [IR|OtherMsl|Tank|Store|NoA2A] | 5:F150.GAS x2 max2 2200lb sym wing [OtherMsl|Tank|Store]
+AN12.PT       2:empty max8 4400lb bay [OtherMsl|NoA2A]
+AN124.PT      (no loadable stations)
+AN74.PT       3:GSH23.JT x1 max1 1000lb fuselage [OtherMsl|Store] | 4:B32.JT x1 max1 600lb wing [OtherMsl|Store|NoA2A] | 5:B32.JT x1 max1 600lb wing [OtherMsl|Store|NoA2A]
+AR234.PT      1:FAB500.JT x2 max2 2300lb centerline [OtherMsl|Tank|Store|NoA2A]
+ARLB.PT       (no loadable stations)
+ASTOVLE.PT    4:AIM120.JT x2 max2 1300lb sym fuselage [ARH|SARH|Store] | 5:AGM88.JT x2 max2 5400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:GBU29.JT x2 max2 4600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:ASROC.JT x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl] | 8:AIM9M.JT x2 max2 1200lb sym wingtip [ARH|IR]
+ATL.PT        3:AM39.JT x2 max2 4000lb sym bay [ARH|SARH|IR|OtherMsl|NoA2A] | 4:MK46.JT x1 max1 2000lb sym bay [ARH|SARH|IR|OtherMsl|NoA2A] | 5:AM39.JT x1 max1 2200lb wing [ARH|SARH|IR|OtherMsl] | 6:AM39.JT x1 max1 2200lb wing [ARH|SARH|IR|OtherMsl] | 7:R550.JT x2 max2 3300lb sym wing [ARH|SARH|IR|OtherMsl]
+AURORA.PT     3:empty max1 2400lb bay [IR|OtherMsl|NoA2A] | 4:empty max1 2400lb bay [IR|OtherMsl|NoA2A]
+AV8.PT        4:ALQ167.ECM x1 max1 1200lb sym centerline [OtherMsl|Store|NoA2A] | 5:MK82X2.JT x1 max1 2600lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AGM65D.JT x1 max1 2600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:F350.GAS x2 max2 5200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AIM9M.JT x2 max2 1200lb sym wing [IR|OtherMsl|Store]
+B1.PT         3:GBU29.JT x4 max4 10300lb sym bay [ARH|IR|OtherMsl|Store|NoA2A] | 4:GBU29.JT x4 max4 9000lb sym bay [ARH|IR|OtherMsl|Store|NoA2A] | 5:MK82AIR.JT x4 max4 9000lb sym bay [ARH|IR|OtherMsl|Store|NoA2A] | 6:MK82AIR.JT x4 max4 9000lb sym bay [ARH|IR|OtherMsl|Store|NoA2A] | 7:AGM157.JT x4 max4 9000lb sym bay [ARH|IR|OtherMsl|Store|NoA2A] | 8:AGM157.JT x4 max4 9000lb sym bay [ARH|IR|OtherMsl|Store|NoA2A]
+B17.PT        10:MK82.JT x6 max6 3400lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 11:MK82.JT x6 max6 3400lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A]
+B1A.PT        3:SSN9.JT x3 max3 25000lb sym bay [ARH|OtherMsl|NoA2A] | 4:SSN9.JT x3 max3 25000lb sym bay [ARH|OtherMsl|NoA2A] | 5:MK84.JT x8 max8 25000lb sym bay [ARH|OtherMsl|Store|NoA2A] | 6:empty max4 14000lb sym fuselage [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 7:empty max6 20000lb sym fuselage [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 8:empty max4 14000lb sym fuselage [ARH|SARH|IR|OtherMsl|Store|NoA2A]
+B2.PT         3:GBU29.JT x4 max4 16000lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 4:GBU29.JT x4 max4 16000lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 5:GBU29.JT x4 max4 16000lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 6:GBU29.JT x4 max4 16000lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A]
+B24.PT        7:MK82.JT x16 max16 8600lb centerline [OtherMsl|Tank|Store|NoA2A]
+B25.PT        6:MK82.JT x6 max6 3300lb centerline [OtherMsl|Tank|Store|NoA2A]
+B26.PT        2:MK82.JT x4 max4 4400lb sym bay [OtherMsl|Store|NoA2A] | 3:F150.GAS x2 max2 1700lb sym wing [OtherMsl|Tank|Store|NoA2A] | 4:M163.JT x2 max2 1700lb sym wing [OtherMsl|Store|NoA2A] | 5:LAU10.JT x2 max2 1100lb sym wing [OtherMsl|Store|NoA2A] | 6:empty max2 1100lb sym wing [OtherMsl|Store|NoA2A]
+B26M.PT       6:MK82.JT x8 max8 4100lb centerline [OtherMsl|Tank|Store|NoA2A]
+B29.PT        6:MK82.JT x20 max20 10800lb centerline [OtherMsl|Tank|Store|NoA2A]
+B52.PT        4:MK82HD.JT x3 max3 9800lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 5:MK82HD.JT x3 max3 9800lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 6:MK82HD.JT x3 max3 9800lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 7:SSN9.JT x6 max6 20000lb wing [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 8:SSN9.JT x6 max6 20000lb wing [ARH|SARH|IR|OtherMsl|Store|NoA2A]
+B52D.PT       4:MK82X2.JT x14 max14 17000lb sym bay [OtherMsl|Store|NoA2A] | 5:MK82X2.JT x14 max14 17000lb sym bay [OtherMsl|Store|NoA2A] | 6:MK82X2.JT x14 max14 17000lb sym bay [OtherMsl|Store|NoA2A] | 7:MK82X2.JT x6 max6 20000lb wing [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 8:MK82X2.JT x6 max6 20000lb wing [ARH|SARH|IR|OtherMsl|Store|NoA2A]
+B5N.PT        2:MK13.JT x1 max1 2400lb centerline [OtherMsl|Tank|Store|NoA2A] | 3:empty max2 1700lb sym wing [OtherMsl|Tank|Store|NoA2A]
+B70.PT        3:BMP2.JT x7 max7 25000lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 4:BMP2.JT x7 max7 25000lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A]
+B707.PT       (no loadable stations)
+B747.PT       (no loadable stations)
+BALM.PT       (no loadable stations)
+BEAU.PT       (no loadable stations)
+BF109F4.PT    3:F150.GAS x1 max1 1600lb centerline [OtherMsl|Tank|Store|NoA2A] | 4:empty max2 3300lb sym wing [OtherMsl|Tank|Store|NoA2A]
+BF109G.PT     3:empty max1 1000lb centerline [OtherMsl|Tank|Store|NoA2A]
+BLIMP.PT      (no loadable stations)
+BLIMP2.PT     (no loadable stations)
+BMP2.PT       (no loadable stations)
+BUC.PT        3:BMP2.JT x4 max4 4200lb sym bay [OtherMsl|Tank|Store] | 4:F250.GAS x1 max1 3000lb wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:F250.GAS x1 max1 3000lb wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:ALE40.ECM x1 max1 3000lb wing [ARH|SARH|IR|OtherMsl|Store] | 7:ALQ72.ECM x1 max1 3000lb wing [ARH|SARH|IR|OtherMsl|Store]
+C130.PT       (no loadable stations)
+C17.PT        (no loadable stations)
+C5.PT         (no loadable stations)
+CF105.PT      3:AIM4C.JT x2 max2 2000lb sym bay [SARH|IR] | 4:AIM4D.JT x2 max2 2000lb sym bay [SARH|IR] | 5:AIR2A.JT x2 max2 2000lb sym bay [OtherMsl|Store]
+CH47.PT       (no loadable stations)
+CH47A.PT      2:LAU61.JT x2 max2 0lb sym wing [-]
+CH53.PT       4:F500.GAS x2 max2 0lb sym wingtip [Tank|NoA2A]
+CH53E.PT      4:F500.GAS x2 max2 0lb sym wingtip [OtherMsl|Tank|NoA2A]
+CHEE.PT       4:MK82HD.JT x1 max1 2200lb centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:empty max1 1100lb fuselage [IR|OtherMsl|Store|NoA2A] | 7:F250.GAS x2 max2 4400lb sym wing [ARH|IR|OtherMsl|Tank|Store] | 8:DERB.JT x2 max2 700lb sym wing [ARH|IR]
+CKUO.PT       4:AIM120.JT x2 max2 2200lb centerline [ARH|SARH|OtherMsl|Tank|Store] | 5:F250.GAS x1 max1 1600lb wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:F250.GAS x1 max1 1600lb wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 7:AIM9M.JT x2 max2 1100lb sym wing [IR|OtherMsl] | 8:AIM9M.JT x2 max2 600lb sym wingtip [IR]
+CKUO2.PT      4:AIM120.JT x2 max2 2200lb centerline [ARH|SARH|OtherMsl|Tank|Store] | 5:F250.GAS x2 max2 3200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM120.JT x2 max2 1100lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM9M.JT x2 max2 1100lb sym wing [IR|OtherMsl] | 8:AIM9M.JT x2 max2 600lb sym wingtip [IR]
+CMCHE.PT      1:FIM92.JT x1 max1 800lb wing [IR|OtherMsl|Store] | 2:LAU61.JT x1 max1 800lb wing [IR|OtherMsl|Store]
+CMCHE2.PT     4:AGM114.JT x1 max1 500lb sym bay [ARH|IR|OtherMsl|Store] | 5:FIM92.JT x1 max1 300lb bay [IR] | 6:FIM92.JT x1 max1 300lb bay [IR] | 7:empty max1 1000lb wing [ARH|IR|OtherMsl|Tank|Store|NoA2A] | 8:empty max1 1000lb wing [ARH|IR|OtherMsl|Tank|Store|NoA2A]
+D3A.PT        2:MK82.JT x1 max1 900lb centerline [OtherMsl|Tank|Store|NoA2A] | 3:empty max2 1700lb sym wing [OtherMsl|Tank|Store|NoA2A]
+DC3.PT        (no loadable stations)
+DO217.PT      2:FAB500.JT x4 max4 4500lb centerline [OtherMsl|Tank|Store|NoA2A]
+DO335.PT      3:FAB500.JT x1 max1 1200lb centerline [OtherMsl|Tank|Store|NoA2A]
+DRAK.PT       4:empty max1 1100lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:F150.GAS x2 max2 2200lb sym fuselage [OtherMsl|Tank|Store|NoA2A] | 6:AIM9B.JT x2 max2 2200lb sym wing [SARH|IR|OtherMsl|Tank|Store] | 7:AIM4C.JT x2 max2 1100lb sym wing [SARH|IR|OtherMsl|Store]
+DRNA1.PT      1:KAB50.JT x1 max1 2400lb bay [ARH|IR|OtherMsl|Store] | 2:HQ61.JT x1 max1 2400lb bay [ARH|IR|OtherMsl|Store|NoA2A]
+DRNA2.PT      3:GBU29.JT x1 max1 2200lb bay [IR|OtherMsl|Store|NoA2A] | 4:GAU13.JT x1 max1 2200lb bay [IR|OtherMsl|Store|NoA2A]
+DRNA3.PT      1:PAVEWAY.JT x1 max1 2400lb bay [IR|OtherMsl|Store] | 2:PAVEWAY.JT x1 max1 2400lb bay [IR|OtherMsl|Store|NoA2A]
+DRNA4.PT      3:PAVEWAY.JT x1 max1 1500lb wing [IR|OtherMsl|Tank|Store|NoA2A] | 4:PAVEWAY.JT x1 max1 1500lb wing [IR|OtherMsl|Tank|Store|NoA2A] | 5:AGM114A.JT x1 max1 600lb wing [IR|OtherMsl|Store|NoA2A] | 6:empty max1 600lb wing [IR|OtherMsl|Store|NoA2A] | 7:FIM92.JT x1 max1 200lb wing [IR] | 8:AIM9M.JT x1 max1 200lb wing [IR]
+DRND1.PT      (no loadable stations)
+DRND2.PT      (no loadable stations)
+DRND3.PT      (no loadable stations)
+DRNR1.PT      (no loadable stations)
+DRNR2.PT      (no loadable stations)
+DRNR2E.PT     (no loadable stations)
+DRNR3.PT      (no loadable stations)
+E2.PT         (no loadable stations)
+E2000.PT      4:MK82P3.JT x4 max4 2700lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 5:APACHE.JT x2 max2 6600lb sym wing [ARH|IR|OtherMsl|Store] | 6:F250.GAS x2 max2 5800lb sym wing [ARH|IR|OtherMsl|Tank|Store|NoA2A] | 7:AIM120.JT x2 max2 2200lb sym wing [ARH|IR|OtherMsl] | 8:GBU29P.JT x2 max2 700lb sym wing [IR]
+E3.PT         (no loadable stations)
+E8.PT         (no loadable stations)
+EA6.PT        1:AGM88.JT x1 max1 800lb wing [OtherMsl|Tank|Store|NoA2A] | 2:AGM88.JT x1 max1 800lb wing [OtherMsl|Tank|Store|NoA2A]
+EB52.PT       4:AGM88.JT x8 max8 14000lb sym bay [ARH|SARH|IR|OtherMsl|Store] | 5:GBU29.JT x4 max4 12000lb sym bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 6:AGM84E.JT x4 max4 12000lb sym bay [ARH|SARH|IR|OtherMsl|Store] | 7:AIM120.JT x6 max6 20000lb sym wing [ARH|SARH|IR|OtherMsl] | 8:AIM120.JT x6 max6 20000lb wing [ARH|SARH|IR|OtherMsl]
+EC121.PT      (no loadable stations)
+EF111.PT      3:AIM9M.JT x2 max2 800lb sym wing [IR]
+ENT.PT        4:empty max1 1300lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 5:F150.GAS x1 max1 1700lb wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:F150.GAS x1 max1 1700lb wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 7:LAU10.JT x1 max1 800lb wing [IR|OtherMsl|Store|NoA2A] | 8:LAU10.JT x1 max1 800lb wing [IR|OtherMsl|Store|NoA2A]
+F100D.PT      4:AIM9B.JT x2 max2 1200lb sym wing [IR|OtherMsl|Tank|Store] | 5:AIM9B.JT x2 max2 1200lb sym wing [IR|OtherMsl|Tank|Store] | 6:F250.GAS x2 max2 5200lb sym wing [OtherMsl|Tank|Store] | 7:MK82.JT x1 max1 900lb wing [OtherMsl|Tank|Store|NoA2A] | 8:MK82.JT x1 max1 900lb wing [OtherMsl|Tank|Store|NoA2A]
+F101B.PT      3:F350.GAS x2 max2 5100lb sym fuselage [OtherMsl|Tank|Store] | 4:AIM4D.JT x1 max1 200lb sym bay [SARH|IR] | 5:AIM4C.JT x1 max1 200lb sym bay [SARH|IR] | 6:AIR2A.JT x2 max2 2000lb sym bay [SARH|IR|OtherMsl]
+F102A.PT      3:272FFAR.JT x24 max24 600lb sym bay [OtherMsl|Store] | 4:AIM4D.JT x3 max3 500lb sym bay [SARH|IR|OtherMsl] | 5:AIM4C.JT x3 max3 0lb sym bay [IR|OtherMsl] | 6:empty max2 2800lb sym wing [Tank]
+F104.PT       4:F150.GAS x2 max2 2200lb sym wingtip [IR|Tank]
+F104G.PT      4:F150.GAS x1 max1 2000lb centerline [Tank|Store|NoA2A] | 5:MK82X2.JT x2 max2 2400lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 6:AIM9D.JT x2 max2 1100lb sym wing [IR|OtherMsl|Store] | 7:F150.GAS x2 max2 2200lb sym wingtip [IR|Tank]
+F104S.PT      4:F150.GAS x1 max1 1100lb sym centerline [Tank|Store|NoA2A] | 5:AIM9M.JT x2 max2 1100lb sym fuselage [IR|OtherMsl|Tank|Store] | 6:F150.GAS x2 max2 2400lb sym wing [IR|OtherMsl|Tank|Store] | 7:AIM7.JT x2 max2 1100lb sym wing [SARH|IR|OtherMsl|Store] | 8:F150.GAS x2 max2 2200lb sym wingtip [IR|Tank]
+F105.PT       4:F350.GAS x1 max1 8000lb bay [OtherMsl|Tank|Store|NoA2A] | 5:MK82HD.JT x2 max2 5200lb centerline [OtherMsl|Tank|Store|NoA2A] | 6:F350.GAS x2 max2 6400lb sym wing [OtherMsl|Tank|Store|NoA2A] | 7:ALQ72.ECM x1 max1 1600lb wing [IR|OtherMsl|Store] | 8:AIM9B.JT x1 max1 1600lb wing [IR|OtherMsl|Store]
+F105G.PT      4:F350.GAS x1 max1 8000lb bay [OtherMsl|Tank|Store|NoA2A] | 5:F500.GAS x2 max2 5200lb centerline [OtherMsl|Tank|Store|NoA2A] | 6:SAN8.JT x1 max1 3200lb wing [OtherMsl|Tank|Store|NoA2A] | 7:MK82HD.JT x1 max1 3200lb wing [OtherMsl|Tank|Store|NoA2A] | 8:AGM45.JT x2 max2 3200lb sym wing [IR|OtherMsl|Store]
+F106.PT       3:AIR2A.JT x2 max2 900lb bay [SARH|IR|OtherMsl|Store] | 4:AIM4C.JT x2 max2 1200lb bay [SARH|IR] | 5:AIM4D.JT x2 max2 1200lb bay [SARH|IR] | 6:F350.GAS x2 max2 8000lb sym wing [Tank|NoA2A]
+F111.PT       4:ALQ167.ECM x1 max1 0lb fuselage [Store|NoA2A] | 5:PAVEWA3.JT x2 max2 10000lb sym wing [IR|OtherMsl|Tank|Store] | 6:MK82AIR.JT x2 max2 10000lb sym wing [IR|OtherMsl|Tank|Store] | 7:AIM9M.JT x2 max2 800lb sym wing [IR] | 8:empty max2 10000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A]
+F111C.PT      3:MK82HD.JT x2 max2 5000lb sym bay [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 4:AGM84A.JT x2 max2 12000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:GBU10.JT x2 max2 12000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:AIM9M.JT x2 max2 800lb sym wing [IR] | 7:empty max2 12000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 8:empty max2 12000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A]
+F117.PT       1:PAVEWA3.JT x1 max1 2500lb bay [IR|OtherMsl|NoA2A] | 2:PAVEWA3.JT x1 max1 2500lb bay [IR|OtherMsl|NoA2A]
+F11F.PT       2:AIM9B.JT x2 max2 1000lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:AIM9B.JT x2 max2 1000lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F12.PT        3:AIM54C.JT x2 max2 3300lb bay [Phoenix|SARH|IR] | 4:AIM54C.JT x2 max2 3300lb bay [Phoenix|SARH|IR]
+F14.PT        4:AIM7.JT x4 max4 9600lb sym fuselage [Phoenix|SARH|OtherMsl|Store] | 5:F250.GAS x2 max2 3800lb sym fuselage [Tank] | 6:AIM54C.JT x2 max2 5000lb sym wing [Phoenix|ARH|SARH|IR] | 7:AIM9M.JT x2 max2 800lb sym wing [IR]
+F14B.PT       4:AIM7.JT x4 max4 9600lb sym fuselage [Phoenix|SARH|OtherMsl|Store] | 5:F250.GAS x2 max2 3800lb sym fuselage [Tank] | 6:AIM54C.JT x2 max2 5000lb sym wing [Phoenix|ARH|SARH|IR] | 7:AIM9M.JT x2 max2 800lb sym wing [IR]
+F14D.PT       4:GBU29.JT x4 max4 9600lb sym fuselage [Phoenix|SARH|IR|OtherMsl|Store] | 5:F250.GAS x2 max2 3200lb sym fuselage [Tank] | 6:AIM7.JT x2 max2 8000lb sym wing [Phoenix|SARH|IR] | 7:AIM9M.JT x2 max2 800lb sym wing [IR]
+F14I.PT       4:AIM7E.JT x4 max4 9600lb sym fuselage [Phoenix|SARH|OtherMsl|Store] | 5:F250.GAS x2 max2 3800lb sym fuselage [Tank] | 6:MIM23.JT x2 max2 5000lb sym wing [Phoenix|SARH|IR] | 7:AIM9D.JT x2 max2 800lb sym wing [IR]
+F14J.PT       4:MK84.JT x4 max4 9600lb sym fuselage [Phoenix|SARH|OtherMsl|Store] | 5:F250.GAS x2 max2 3800lb sym fuselage [Tank] | 6:AIM7.JT x2 max2 5000lb sym wing [Phoenix|ARH|SARH|IR] | 7:AIM9M.JT x2 max2 800lb sym wing [IR]
+F14S.PT       4:AIM7.JT x4 max4 9600lb sym fuselage [Phoenix|SARH|OtherMsl|Store] | 5:F250.GAS x2 max2 3800lb sym fuselage [Tank] | 6:AIM54C.JT x2 max2 5000lb sym wing [Phoenix|ARH|SARH|IR] | 7:AIM9M.JT x2 max2 800lb sym wing [IR]
+F14W.PT       4:AIM7.JT x4 max4 9600lb sym fuselage [Phoenix|SARH|OtherMsl|Store] | 5:F250.GAS x2 max2 3800lb sym fuselage [Tank] | 6:AIM54C.JT x2 max2 5000lb sym wing [Phoenix|ARH|SARH|IR] | 7:AIM9M.JT x2 max2 800lb sym wing [IR]
+F14X.PT       4:AIM54C.JT x4 max4 9600lb sym fuselage [Phoenix|SARH|OtherMsl|Store] | 5:F250.GAS x2 max2 3800lb sym fuselage [Tank] | 6:AIM7.JT x2 max2 5000lb sym wing [Phoenix|SARH|IR] | 7:AIM9M.JT x2 max2 800lb sym wing [IR]
+F15.PT        4:empty max1 4700lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:AIM120.JT x4 max4 2700lb sym fuselage [ARH|SARH|OtherMsl] | 6:F500.GAS x2 max2 10200lb sym wing [OtherMsl|Tank|Store|NoA2A] | 7:AIM9M.JT x2 max2 800lb sym wing [ARH|IR] | 8:AIM120.JT x2 max2 800lb sym wing [ARH|IR]
+F15E.PT       4:GBU10A.JT x1 max1 4700lb sym centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:MK82HD.JT x4 max4 8000lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:F500.GAS x2 max2 10200lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 7:AIM9M.JT x2 max2 800lb sym wing [ARH|IR] | 8:AIM9M.JT x2 max2 800lb sym wing [ARH|IR]
+F15E2.PT      4:GBU29.JT x1 max1 4700lb sym fuselage [IR|OtherMsl|Tank|Store|NoA2A] | 5:PAVEWAY.JT x4 max4 8000lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:F500.GAS x2 max2 10200lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 7:AIM9M.JT x2 max2 800lb sym wing [ARH|IR] | 8:AIM120.JT x2 max2 800lb sym wing [ARH|IR]
+F15H.PT       4:MK12.JT x4 max4 2700lb sym fuselage [ARH|SARH|OtherMsl] | 5:F500.GAS x2 max2 10200lb sym wing [OtherMsl|Tank|Store|NoA2A] | 6:AIM9X.JT x2 max2 800lb sym wing [ARH|IR] | 7:MK12.JT x2 max2 800lb sym wing [ARH|IR]
+F15I.PT       4:GBU28.JT x1 max1 4700lb sym centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:GBU30.JT x4 max4 8000lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:F500.GAS x2 max2 10200lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 7:PYTHON4.JT x2 max2 800lb sym wing [ARH|IR] | 8:AIM120.JT x2 max2 800lb sym wing [ARH|IR]
+F15J.PT       4:empty max1 9500lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:AIM7.JT x4 max4 2700lb sym fuselage [SARH|IR|Store] | 6:F500.GAS x2 max2 10200lb sym wing [OtherMsl|Tank|Store|NoA2A] | 7:AIM9M.JT x2 max2 800lb sym wing [IR] | 8:AIM9M.JT x2 max2 800lb sym wing [IR]
+F15M.PT       4:SA14.JT x4 max4 2700lb sym fuselage [ARH|SARH|OtherMsl] | 6:AIM9X.JT x2 max2 800lb sym wing [ARH|IR] | 7:MK12.JT x2 max2 800lb sym wing [ARH|IR]
+F15SE.PT      4:empty max1 4700lb sym centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:AIM120.JT x2 max2 2200lb sym bay [ARH|IR|OtherMsl|Store] | 6:AIM120.JT x2 max2 1200lb sym bay [ARH|IR|OtherMsl] | 7:empty max2 10200lb sym wing [IR|OtherMsl|Tank|Store|NoA2A]
+F16.PT        4:ALQ72.ECM x1 max1 2200lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 5:F350.GAS x2 max2 9000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 6:MK82X2.JT x2 max2 7000lb sym wing [IR|OtherMsl|Store] | 7:AIM9M.JT x2 max2 1400lb sym wing [IR|OtherMsl|Store] | 8:AIM9M.JT x2 max2 800lb sym wingtip [IR]
+F16C.PT       4:ALQ167.ECM x1 max1 2200lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:F350.GAS x2 max2 9000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:AGM88.JT x2 max2 7000lb sym wing [ARH|IR|OtherMsl|Store] | 7:AIM9M.JT x2 max2 1400lb sym wing [ARH|IR|OtherMsl|Store] | 8:AIM120.JT x2 max2 800lb sym wingtip [ARH|IR]
+F16E.PT       4:ALQ167.ECM x1 max1 2200lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:F350.GAS x2 max2 9000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:GBU10.JT x2 max2 7000lb sym wing [ARH|IR|OtherMsl|Store] | 7:AGM65D.JT x2 max2 1400lb sym wing [ARH|IR|OtherMsl|Store] | 8:AIM9M.JT x2 max2 800lb sym wingtip [ARH|IR]
+F16F.PT       4:ALQ167.ECM x1 max1 2200lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:F350.GAS x2 max2 9000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:AGM65D.JT x2 max2 7000lb sym wing [ARH|IR|OtherMsl|Store] | 7:AIM9M.JT x2 max2 1400lb sym wing [ARH|IR|OtherMsl|Store] | 8:AIM120.JT x2 max2 800lb sym wingtip [ARH|IR]
+F16G.PT       4:ALQ72.ECM x1 max1 2200lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:F350.GAS x2 max2 9000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 6:R440.JT x2 max2 7000lb sym wing [IR|OtherMsl|Store] | 7:PL8.JT x2 max2 1400lb sym wing [IR|OtherMsl|Store] | 8:PL8.JT x2 max2 800lb sym wingtip [IR]
+F16U.PT       4:F250.GAS x1 max1 2200lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:F500.GAS x2 max2 9000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:GBU29.JT x2 max2 7000lb sym wing [ARH|IR|OtherMsl|Store] | 7:PYTHON4.JT x2 max2 1400lb sym wing [ARH|IR|OtherMsl|Store] | 8:AIM120.JT x2 max2 800lb sym wingtip [ARH|IR]
+F16X.PT       4:empty max1 2200lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 5:F350.GAS x2 max2 9000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 6:empty max2 7000lb sym wing [IR|OtherMsl|Store] | 7:empty max2 1400lb sym wing [IR|OtherMsl|Store] | 8:AIM9M.JT x2 max2 800lb sym wingtip [IR]
+F18.PT        4:F350.GAS x1 max1 2700lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:AIM120.JT x2 max2 900lb sym fuselage [ARH|SARH|Store] | 6:GBU10.JT x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AGM88.JT x2 max2 1800lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AIM9M.JT x2 max2 600lb sym wingtip [IR]
+F18A.PT       4:F350.GAS x1 max1 3300lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 5:AIM7.JT x2 max2 2600lb sym fuselage [SARH|Store] | 6:MK84.JT x2 max2 5400lb sym wing [SARH|IR|OtherMsl|Tank|Store] | 7:MK82X2.JT x2 max2 4600lb sym wing [IR|OtherMsl|Store] | 8:AIM9M.JT x2 max2 1200lb sym wingtip [IR]
+F18C.PT       4:F350.GAS x1 max1 3300lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 5:AIM120.JT x2 max2 2600lb sym fuselage [ARH|SARH|Store] | 6:AGM84E.JT x2 max2 5400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:MK82X2.JT x2 max2 4600lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AIM9M.JT x2 max2 1200lb sym wingtip [IR]
+F18E.PT       4:AIM120.JT x2 max2 1300lb sym fuselage [ARH|SARH|Store] | 5:ASROC.JT x2 max2 5400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:GBU29.JT x2 max2 4600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:MK12.JT x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl] | 8:AIM9M.JT x2 max2 1200lb sym wingtip [ARH|IR] | 9:F500.GAS x1 max1 0lb centerline [-]
+F18F.PT       4:MK12.JT x2 max2 700lb sym fuselage [ARH|SARH|Store] | 5:AGM88.JT x2 max2 5800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AGM65G.JT x2 max2 5000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:MK12.JT x2 max2 2300lb sym wing [ARH|SARH|IR|OtherMsl] | 8:AIM9X.JT x2 max2 800lb sym wingtip [ARH|IR] | 9:F500.GAS x1 max1 0lb centerline [-]
+F18F2.PT      4:F350.GAS x2 max2 5400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AA11B.JT x2 max2 4600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:MK12.JT x4 max4 4400lb sym wing [ARH|SARH|IR|OtherMsl] | 7:AIM9X.JT x2 max2 1200lb sym wingtip [ARH|IR]
+F18G.PT       4:AIM120.JT x2 max2 700lb sym fuselage [ARH|SARH|Store] | 5:AGM88.JT x2 max2 5000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+F18M.PT       4:AIM120.JT x2 max2 1300lb sym fuselage [ARH|SARH|Store] | 5:ASROC.JT x2 max2 5400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:GBU29.JT x2 max2 4600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:MK12.JT x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl] | 8:AIM9M.JT x2 max2 1200lb sym wingtip [ARH|IR] | 9:F500.GAS x1 max1 0lb centerline [-]
+F18T.PT       4:empty max0 1100lb sym centerline [Tank|Store] | 5:empty max0 2000lb sym fuselage [IR|OtherMsl] | 6:empty max0 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:empty max0 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AIM9X.JT x2 max2 400lb sym wingtip [IR]
+F18U.PT       4:empty max0 5400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:empty max0 4600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:empty max0 4400lb sym wing [ARH|SARH|IR|OtherMsl] | 7:AIM9X.JT x2 max2 1200lb sym wingtip [ARH|IR]
+F22.PT        4:AIM120.JT x6 max6 8400lb sym bay [ARH|IR|OtherMsl|Store] | 5:AIM9X.JT x2 max2 2200lb sym bay [ARH|IR|OtherMsl|Store] | 6:empty max2 25500lb sym wing [Phoenix|ARH|SARH|IR|OtherMsl|Tank|Store] | 7:empty max2 25500lb sym wing [Phoenix|ARH|SARH|IR|OtherMsl|Tank|Store]
+F222.PT       4:MK12.JT x6 max6 25500lb sym bay [Phoenix|ARH|SARH|IR|OtherMsl|Store] | 5:AIM9X.JT x2 max2 2200lb sym bay [ARH|IR|OtherMsl|Store] | 6:empty max2 25500lb sym wing [Phoenix|ARH|SARH|IR|OtherMsl|Tank|Store] | 7:empty max2 25500lb sym wing [Phoenix|ARH|SARH|IR|OtherMsl|Tank]
+F23.PT        4:AIM120.JT x6 max6 8400lb sym bay [ARH|IR|OtherMsl|Store] | 5:AIM9X.JT x2 max2 2200lb sym bay [ARH|IR|OtherMsl|Store] | 7:AIM9X.JT x0 max0 25500lb sym wing [ARH|Tank]
+F260.PT       1:LAU10.JT x1 max1 600lb wing [OtherMsl|Store|NoA2A] | 2:LAU10.JT x1 max1 600lb wing [OtherMsl|Store|NoA2A]
+F29.PT        4:AIM120.JT x2 max2 1400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 5:AIM120.JT x2 max2 800lb sym wing [ARH|SARH|IR] | 6:AIM9X.JT x2 max2 800lb sym wing [ARH|SARH|IR]
+F2H2.PT       2:empty max2 1100lb sym wing [OtherMsl|Store|NoA2A] | 3:F250.GAS x2 max2 2800lb sym wingtip [Tank|NoA2A]
+F31.PT        4:AIM120.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 5:AGM65G.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 6:AIM9X.JT x2 max2 400lb sym wing [IR]
+F31E.PT       4:F250.GAS x1 max1 2200lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:F350.GAS x2 max2 9000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:PAVEWA3.JT x2 max2 7000lb sym wing [ARH|IR|OtherMsl|Store] | 7:AIM9M.JT x2 max2 1400lb sym wing [ARH|IR|OtherMsl|Store] | 8:PYTHON4.JT x2 max2 800lb sym wingtip [ARH|IR]
+F31F.PT       4:F250.GAS x1 max1 2200lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:GBU29.JT x2 max2 9000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:SA16.JT x2 max2 7000lb sym wing [ARH|IR|OtherMsl|Store] | 7:AIM120.JT x2 max2 1400lb sym wing [ARH|IR|OtherMsl|Store] | 8:AIM120.JT x2 max2 800lb sym wingtip [ARH|IR]
+F31V.PT       4:empty max1 2200lb centerline [Tank|Store|NoA2A] | 5:F500.GAS x2 max2 8600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:AGM84A.JT x4 max4 6600lb sym wing [ARH|SARH|IR|OtherMsl] | 7:MK12.JT x2 max2 800lb sym wing [ARH|SARH|IR] | 8:AIM9M.JT x2 max2 800lb sym wingtip [IR]
+F35A.PT       4:GBU29.JT x2 max2 5000lb sym bay [ARH|IR|OtherMsl|Store] | 5:MK12.JT x2 max2 800lb sym bay [ARH|IR] | 6:empty max2 10000lb sym wing [ARH|IR|OtherMsl|Tank|Store] | 7:empty max2 5000lb sym wing [ARH|IR|OtherMsl|Store]
+F35B.PT       4:GBU29.JT x2 max2 5000lb sym bay [ARH|IR|OtherMsl|Store] | 5:MK12.JT x2 max2 800lb sym bay [ARH|IR] | 6:empty max2 10000lb sym wing [ARH|IR|OtherMsl|Tank|Store] | 7:empty max2 5000lb sym wing [ARH|IR|OtherMsl|Store]
+F35C.PT       4:GBU29.JT x2 max2 5000lb sym bay [ARH|IR|OtherMsl|Store] | 5:MK12.JT x2 max2 800lb sym bay [ARH|IR] | 6:AGM157.JT x2 max2 10000lb sym wing [ARH|IR|OtherMsl|Tank|Store] | 7:PAVEWAY.JT x2 max2 25500lb sym wing [ARH|IR|OtherMsl|Store]
+F4.PT         3:F500.GAS x1 max1 4300lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 4:AIM7.JT x3 max3 1100lb sym fuselage [SARH|Store] | 5:ALQ72.ECM x1 max1 3000lb fuselage [SARH|Store] | 6:AGM65D.JT x1 max1 3000lb wing [IR|OtherMsl|Store|NoA2A] | 7:SAN8.JT x1 max1 3000lb wing [IR|OtherMsl|Store|NoA2A] | 8:AGM88.JT x2 max2 6900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F4B.PT        3:MK82HD.JT x1 max1 4300lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 4:AIM7E.JT x4 max4 2100lb sym fuselage [SARH|Store] | 5:AIM9B.JT x2 max2 500lb sym wing [IR] | 6:LAU61.JT x2 max2 6000lb sym wing [SARH|IR|OtherMsl|Store] | 7:F350.GAS x1 max1 3500lb wing [OtherMsl|Tank|Store|NoA2A] | 8:F350.GAS x1 max1 3500lb wing [OtherMsl|Tank|Store|NoA2A]
+F4E.PT        4:MK82AIR.JT x1 max1 4300lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:AIM7.JT x4 max4 2100lb sym fuselage [SARH|Store] | 6:AIM9M.JT x4 max4 1100lb sym wing [IR] | 7:empty max2 6000lb sym wing [ARH|IR|OtherMsl|Store|NoA2A] | 8:F350.GAS x2 max2 6900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F4EE.PT       4:ALE40.ECM x1 max1 4300lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:AIM7E.JT x3 max3 1600lb sym fuselage [SARH|Store] | 6:empty max4 1100lb sym wing [IR] | 7:MK82HD.JT x2 max2 6000lb sym wing [ARH|IR|OtherMsl|Store|NoA2A] | 8:F350.GAS x2 max2 6900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F4EV.PT       4:MK82AIR.JT x1 max1 4300lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:AIM7E.JT x4 max4 2100lb sym fuselage [SARH|Store] | 6:AIM9B.JT x4 max4 1100lb sym wing [IR] | 7:empty max2 6000lb sym wing [ARH|IR|OtherMsl|Store|NoA2A] | 8:F350.GAS x2 max2 6900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F4F.PT        4:empty max1 4300lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:AIM120.JT x4 max4 2100lb sym fuselage [ARH|SARH|Store] | 6:AIM9M.JT x4 max4 1100lb sym wing [IR] | 7:empty max2 6000lb sym wing [ARH|IR|OtherMsl|Store|NoA2A] | 8:F350.GAS x2 max2 6900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F4F4.PT       2:F150.GAS x2 max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F4J.PT        3:empty max1 4300lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 4:AIM7E.JT x4 max4 2100lb sym fuselage [SARH|Store] | 5:AIM9B.JT x2 max2 500lb sym wing [IR] | 6:AIM9B.JT x2 max2 6000lb sym wing [IR|OtherMsl|Store] | 7:F350.GAS x1 max1 3500lb wing [OtherMsl|Tank|Store|NoA2A] | 8:F350.GAS x1 max1 3500lb wing [OtherMsl|Tank|Store|NoA2A]
+F4M.PT        3:SUU16.JT x1 max1 4300lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 4:AIM7.JT x4 max4 2100lb sym fuselage [SARH|Store] | 5:AIM9D.JT x4 max4 1100lb sym wing [IR] | 6:empty max2 6000lb sym wing [IR|OtherMsl|Store|NoA2A] | 7:F350.GAS x1 max1 3500lb sym wing [OtherMsl|Tank|Store|NoA2A] | 8:F350.GAS x1 max1 3500lb wing [OtherMsl|Tank|Store|NoA2A]
+F4U.PT        2:F150.GAS x1 max1 1000lb centerline [OtherMsl|Tank|Store|NoA2A] | 3:empty max2 1700lb sym wing [OtherMsl|Tank|Store|NoA2A] | 4:HVAR.JT x8 max8 1400lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F4X.PT        3:empty max1 4300lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 4:AIM7.JT x4 max4 2100lb sym fuselage [SARH|Store] | 5:AIM9D.JT x2 max2 500lb sym wing [IR] | 6:AIM9D.JT x2 max2 6000lb sym wing [IR|OtherMsl|Store] | 7:F350.GAS x1 max1 3500lb wing [OtherMsl|Tank|Store|NoA2A] | 8:F350.GAS x1 max1 3500lb wing [OtherMsl|Tank|Store|NoA2A]
+F51.PT        2:F150.GAS x2 max2 1100lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:LAU10.JT x2 max2 1100lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F5A.PT        4:F250.GAS x1 max1 2000lb sym centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:M163.JT x2 max2 2200lb sym wing [IR|OtherMsl|Tank|Store] | 6:MK82.JT x2 max2 2000lb sym wing [IR|OtherMsl|Store] | 7:AIM9B.JT x2 max2 1800lb sym wingtip [IR|Tank]
+F5E.PT        4:F250.GAS x1 max1 2000lb sym centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:MK82X2.JT x2 max2 3000lb sym wing [IR|OtherMsl|Tank|Store] | 6:AIM9D.JT x2 max2 2000lb sym wing [IR|OtherMsl|Store] | 7:AIM9D.JT x2 max2 1200lb sym wingtip [IR]
+F5ED.PT       4:F250.GAS x1 max1 2000lb sym centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:MK82.JT x2 max2 3000lb sym wing [IR|OtherMsl|Tank|Store] | 6:AIM9D.JT x2 max2 2000lb sym wing [IR|OtherMsl|Store] | 7:AIM9D.JT x2 max2 1200lb sym wingtip [IR]
+F5EE.PT       4:F250.GAS x1 max1 1400lb sym centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:R550.JT x2 max2 1100lb sym wing [IR|OtherMsl|Tank|Store] | 6:F150.GAS x2 max2 2200lb sym wing [IR|OtherMsl|Tank|Store]
+F5EV.PT       4:F250.GAS x1 max1 3200lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:PL7.JT x2 max2 2700lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 6:PL8.JT x2 max2 1600lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:F150.GAS x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+F6F.PT        2:F250.GAS x1 max1 1500lb fuselage [OtherMsl|Tank|Store|NoA2A] | 3:MK82.JT x2 max2 1300lb sym wing [Store] | 4:empty max2 1000lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F80.PT        2:MK82.JT x2 max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:HVAR.JT x8 max8 1600lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F84E.PT       2:MK82.JT x2 max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:HVAR.JT x8 max8 1600lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F84F.PT       5:F250.GAS x2 max2 5100lb sym wing [OtherMsl|Tank|Store|NoA2A] | 6:BMP2.JT x2 max2 2200lb sym wing [OtherMsl|Store|NoA2A]
+F86D.PT       3:272FFAR.JT x24 max24 0lb sym bay [-] | 4:F150.GAS x1 max1 2000lb wing [OtherMsl|Tank|Store|NoA2A] | 5:F150.GAS x1 max1 2000lb wing [OtherMsl|Tank|Store|NoA2A]
+F86F.PT       2:F150.GAS x2 max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:empty max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F86K.PT       4:F150.GAS x1 max1 2000lb wing [OtherMsl|Tank|Store|NoA2A] | 5:F150.GAS x1 max1 2000lb wing [OtherMsl|Tank|Store|NoA2A] | 6:AIM9B.JT x2 max2 500lb sym wing [IR]
+F89J.PT       3:AIM4C.JT x2 max2 400lb sym wing [SARH|IR] | 4:AIM4D.JT x2 max2 0lb sym wing [SARH|IR] | 5:AIR2A.JT x2 max2 0lb sym wing [OtherMsl|Store] | 6:272FFAR.JT x104 max104 2500lb sym bay [OtherMsl|Store] | 7:F500.GAS x2 max2 0lb sym wingtip [Tank|Store|NoA2A]
+F8EFN.PT      4:ALE40.ECM x1 max1 1500lb centerline [Tank] | 5:R550.JT x2 max2 1000lb sym fuselage [SARH|IR|OtherMsl|Store] | 6:empty max2 1000lb sym fuselage [SARH|IR|OtherMsl|Store] | 7:F250.GAS x1 max1 2200lb wing [OtherMsl|Tank|Store|NoA2A] | 8:F250.GAS x1 max1 2200lb wing [OtherMsl|Tank|Store|NoA2A]
+F8F.PT        2:F150.GAS x1 max1 1000lb centerline [OtherMsl|Tank|Store|NoA2A] | 3:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A] | 4:HVAR.JT x4 max4 800lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F8J.PT        4:empty max1 1500lb centerline [Tank] | 5:AIM9B.JT x2 max2 1000lb sym fuselage [IR|OtherMsl|Store] | 6:empty max2 1000lb sym fuselage [IR|OtherMsl|Store] | 7:empty max1 2200lb wing [OtherMsl|Tank|Store|NoA2A] | 8:empty max1 2200lb wing [OtherMsl|Tank|Store|NoA2A]
+F94.PT        4:F150.GAS x2 max2 1700lb sym wingtip [Tank|NoA2A]
+F9F.PT        2:MK82.JT x2 max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F9F6.PT       2:BMP2.JT x2 max2 2100lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:AIM9B.JT x4 max4 1800lb sym wing [IR|OtherMsl|Tank|Store]
+F9F8.PT       2:MK82.JT x2 max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A]
+FC1.PT        4:empty max1 2400lb centerline [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:F250.GAS x2 max2 3400lb sym wing [ARH|IR|OtherMsl|Tank|Store] | 6:PL12.JT x2 max2 2800lb sym wing [ARH|IR|OtherMsl|Tank|Store] | 7:PL8.JT x2 max2 900lb sym wingtip [ARH|IR]
+FSX.PT        4:F250.GAS x1 max1 1400lb centerline [Tank] | 5:FAB250.JT x4 max4 4400lb sym fuselage [OtherMsl|Store|NoA2A] | 6:F350.GAS x2 max2 5200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:PL12.JT x2 max2 2400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:PL8.JT x2 max2 800lb sym wing [IR]
+FSX2.PT       4:F250.GAS x1 max1 1400lb centerline [Tank] | 5:FAB250.JT x3 max3 4400lb sym fuselage [OtherMsl|Store|NoA2A] | 6:KAB50.JT x2 max2 5200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:PL12.JT x4 max4 2400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:PL8.JT x2 max2 800lb sym wing [IR]
+FW190A.PT     3:MK82.JT x1 max1 900lb centerline [OtherMsl|Tank|Store|NoA2A]
+FW190D.PT     3:F150.GAS x1 max1 1000lb centerline [OtherMsl|Tank|Store|NoA2A]
+FW200.PT      2:FAB250.JT x4 max4 2400lb centerline [OtherMsl|Tank|Store|NoA2A]
+G4.PT         2:FAB250.JT x1 max1 1100lb wing [OtherMsl|Tank|Store|NoA2A] | 3:FAB250.JT x1 max1 1100lb wing [OtherMsl|Tank|Store|NoA2A] | 4:B13.JT x1 max1 800lb wing [OtherMsl|Store|NoA2A] | 5:B13.JT x1 max1 800lb wing [OtherMsl|Store|NoA2A]
+G4M1.PT       6:MK13.JT x2 max2 4600lb centerline [OtherMsl|Tank|Store|NoA2A]
+G91.PT        2:F150.GAS x1 max1 900lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:F150.GAS x1 max1 900lb sym wing [OtherMsl|Tank|Store|NoA2A] | 4:LAU61.JT x1 max1 900lb wing [OtherMsl|Tank|Store|NoA2A] | 5:LAU61.JT x1 max1 900lb wing [OtherMsl|Tank|Store|NoA2A]
+GAZ.PT        2:SMLARMS.JT x1 max1 700lb wing [IR|OtherMsl|Tank|Store] | 3:FIM92.JT x1 max1 700lb wing [IR|OtherMsl|Tank|Store]
+GAZE.PT       2:LAU61.JT x1 max1 700lb wing [IR|OtherMsl|Tank|Store] | 3:FIM92.JT x1 max1 700lb wing [IR|OtherMsl|Tank|Store]
+GAZV.PT       1:B13.JT x1 max1 800lb wing [IR|OtherMsl|Store] | 2:MIS.JT x1 max1 800lb wing [IR|OtherMsl|Store]
+GNAT.PT       4:F150.GAS x1 max1 1100lb wing [OtherMsl|Tank|Store|NoA2A] | 5:F150.GAS x1 max1 1100lb sym wing [OtherMsl|Tank|Store|NoA2A] | 6:B13.JT x1 max1 500lb wing [OtherMsl|Tank|Store|NoA2A] | 7:B13.JT x1 max1 500lb wing [OtherMsl|Tank|Store|NoA2A]
+GRIPEN.PT     4:F350.GAS x2 max2 4000lb fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AGM65G.JT x1 max1 2400lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AGM65G.JT x1 max1 2400lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM120.JT x2 max2 4800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AIM9M.JT x2 max2 800lb sym wingtip [IR]
+H6.PT         3:empty max6 10000lb sym bay [OtherMsl|NoA2A] | 4:empty max6 0lb sym bay [OtherMsl|Store|NoA2A] | 5:YJ6.JT x1 max1 0lb wing [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 6:YJ6.JT x1 max1 0lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:empty max1 2500lb sym wing [ARH|IR|OtherMsl|NoA2A] | 8:empty max1 2500lb wing [ARH|IR|OtherMsl|NoA2A]
+HALI.PT       4:MK82.JT x12 max12 6500lb centerline [OtherMsl|Tank|Store|NoA2A]
+HAR3.PT       1:ADEN.JT x260 max260 0lb sym fuselage [-] | 2:MK82.JT x2 max2 4600lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:LAU61.JT x2 max2 3000lb sym wing [IR|OtherMsl|Tank|Store] | 4:AIM9D.JT x2 max2 1200lb sym wing [IR|OtherMsl|Store]
+HAR7.PT       1:ADEN.JT x100 max100 500lb fuselage [-] | 2:empty max1 500lb sym centerline [OtherMsl|Store|NoA2A] | 3:GBU10.JT x2 max2 5800lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 4:AIM9M.JT x2 max2 800lb sym wing [IR] | 5:F250.GAS x2 max2 3200lb sym wing [IR|OtherMsl|Store] | 6:AGM65D.JT x2 max2 1200lb sym wing [IR|OtherMsl|Store]
+HE111.PT      2:FAB250.JT x8 max8 4500lb centerline [OtherMsl|Tank|Store|NoA2A]
+HE162.PT      (no loadable stations)
+HE177.PT      2:FAB500.JT x6 max6 6700lb centerline [OtherMsl|Tank|Store|NoA2A]
+HE219.PT      3:empty max1 2400lb centerline [OtherMsl|Tank|Store|NoA2A] | 4:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+HH3.PT        (no loadable stations)
+HUNTER.PT     4:F150.GAS x1 max1 2000lb wing [OtherMsl|Tank|Store|NoA2A] | 5:F150.GAS x1 max1 2000lb wing [OtherMsl|Tank|Store|NoA2A] | 6:LAU61.JT x1 max1 1000lb wing [OtherMsl|Tank|Store|NoA2A] | 7:LAU61.JT x1 max1 1000lb wing [OtherMsl|Tank|Store|NoA2A]
+HURR.PT       2:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+HWK.PT        1:ADEN.JT x120 max120 1200lb sym centerline [-] | 2:F150.GAS x1 max1 1300lb wing [IR|OtherMsl|Tank|Store] | 3:F150.GAS x1 max1 1300lb wing [IR|OtherMsl|Tank|Store] | 4:MK82X2.JT x1 max1 1200lb wing [IR|OtherMsl|Tank|Store] | 5:MK82X2.JT x1 max1 1200lb wing [IR|OtherMsl|Tank|Store] | 6:AIM9M.JT x2 max2 600lb sym wingtip [IR]
+I16.PT        3:empty max2 1700lb sym wing [OtherMsl|Tank|Store|NoA2A] | 4:RS82.JT x6 max6 300lb sym wing [OtherMsl|Tank|Store|NoA2A]
+IL10.PT       3:FAB250.JT x2 max2 1300lb sym wing [OtherMsl|Store|NoA2A]
+IL18.PT       (no loadable stations)
+IL2.PT        3:FAB2X2.JT x1 max1 1300lb centerline [OtherMsl|Tank|Store|NoA2A] | 4:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A] | 5:RS82.JT x8 max8 400lb sym wing [OtherMsl|Tank|Store|NoA2A]
+IL28.PT       5:FAB250.JT x6 max6 8800lb sym bay [IR|OtherMsl|Store|NoA2A]
+IL38MAYA.PT   3:APSET95.JT x4 max4 5500lb sym bay [IR|OtherMsl|NoA2A] | 4:FAB250.JT x4 max4 5500lb sym bay [IR|OtherMsl|Store|NoA2A] | 5:empty max2 0lb sym fuselage [ARH|IR|NoA2A] | 6:empty max2 2600lb sym fuselage [ARH|NoA2A]
+IL76.PT       (no loadable stations)
+IL96.PT       (no loadable stations)
+J12.PT        4:PL12.JT x4 max4 4400lb sym bay [ARH|SARH|IR|OtherMsl|Store] | 5:AA11.JT x2 max2 900lb sym bay [ARH|SARH|IR|OtherMsl|Store] | 6:empty max2 7000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:empty max2 3400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:empty max2 800lb sym wing [ARH|IR]
+J22.PT        4:F150.GAS x1 max1 1100lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:FAB250.JT x2 max2 1500lb sym wing [IR|OtherMsl|Tank|Store] | 6:B13.JT x2 max2 2200lb sym wing [IR|OtherMsl|Tank|Store] | 7:AA8.JT x2 max2 500lb sym wingtip [IR]
+J2M.PT        2:empty max1 1000lb centerline [OtherMsl|Tank|Store|NoA2A] | 3:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+J6.PT         5:PL7.JT x2 max2 1100lb sym wing [IR|OtherMsl] | 6:F150.GAS x2 max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A]
+J72.PT        4:F250.GAS x1 max1 1400lb sym centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:AA2.JT x2 max2 1100lb sym wing [IR|OtherMsl|Tank|Store]
+J7E.PT        4:F250.GAS x1 max1 1400lb sym centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:PL7.JT x2 max2 1100lb sym wing [IR|OtherMsl|Tank|Store] | 6:AA2.JT x2 max2 2200lb sym wing [IR|OtherMsl|Tank|Store]
+J7P.PT        4:F150.GAS x1 max1 1400lb sym centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:PL7.JT x2 max2 1100lb sym wing [IR|OtherMsl|Tank|Store] | 6:AIM9M.JT x2 max2 2200lb sym wing [IR|OtherMsl|Tank|Store]
+J7W1.PT       2:empty max2 1000lb centerline [OtherMsl|Tank|Store|NoA2A]
+JAG.PT        2:BMP2.JT x2 max2 2600lb centerline [ARH|OtherMsl|Tank|Store|NoA2A] | 3:F350.GAS x2 max2 5200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 4:A102.ECM x1 max1 1300lb wing [IR|OtherMsl|Store] | 5:ALQ72.ECM x1 max1 1300lb wing [IR|OtherMsl|Store] | 6:AIM9M.JT x2 max2 1000lb sym wing [IR]
+JAGS.PT       2:CBU87.JT x2 max2 2600lb centerline [ARH|OtherMsl|Tank|Store|NoA2A] | 3:F350.GAS x2 max2 5200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 4:MK82X2.JT x1 max1 1300lb wing [IR|OtherMsl|Store] | 5:A7.ECM x1 max1 1300lb wing [IR|OtherMsl|Store] | 6:R550.JT x2 max2 1000lb sym wing [IR]
+JU87.PT       2:FAB500.JT x1 max1 1200lb centerline [OtherMsl|Tank|Store|NoA2A] | 3:MK82.JT x2 max2 1700lb sym wing [OtherMsl|Tank|Store|NoA2A]
+JU88.PT       2:FAB250.JT x4 max4 2400lb sym wing [OtherMsl|Tank|Store|NoA2A]
+KA25.PT       (no loadable stations)
+KA27.PT       3:APSET95.JT x2 max2 2000lb sym bay [IR|OtherMsl|NoA2A] | 4:RBK500.JT x2 max2 3000lb sym fuselage [OtherMsl|Store|NoA2A]
+KA50.PT       4:AT12.JT x1 max1 1100lb wing [IR|OtherMsl|Store] | 5:AT12.JT x1 max1 1100lb wing [IR|OtherMsl|Store] | 6:B32.JT x1 max1 1100lb wing [IR|OtherMsl|Store] | 7:MIS.JT x1 max1 1100lb wing [IR|OtherMsl|Store]
+KA50A.PT      2:B8.JT x1 max1 1100lb sym wing [IR|OtherMsl|Store] | 3:B8.JT x1 max1 1100lb wing [IR|OtherMsl|Store] | 4:AT12.JT x1 max1 1100lb wing [IR|OtherMsl|Store] | 5:MIS.JT x1 max1 1100lb wing [IR|OtherMsl|Store]
+KC10.PT       (no loadable stations)
+KC130.PT      2:AGM114A.JT x1 max1 500lb wing [IR|Store|NoA2A] | 3:empty max1 1200lb wing [IR|OtherMsl|Store] | 4:empty max1 1200lb wing [IR|OtherMsl|Store]
+KC135.PT      (no loadable stations)
+KFIR.PT       4:MK82HD.JT x1 max1 2200lb centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:BMP2.JT x2 max2 2200lb fuselage [IR|OtherMsl|NoA2A] | 6:BMP2.JT x2 max2 2200lb fuselage [IR|OtherMsl|NoA2A] | 7:F250.GAS x2 max2 4400lb sym wing [IR|OtherMsl|Tank|Store] | 8:PL8.JT x2 max2 700lb sym wing [IR]
+KI100.PT      3:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+KI43.PT       2:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+KI44.PT       2:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+KI45.PT       3:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+KI61.PT       3:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+L39.PT        2:B13.JT x1 max1 600lb sym wing [IR|OtherMsl|Store|NoA2A] | 3:B13.JT x1 max1 600lb wing [IR|OtherMsl|Store] | 4:FAB250.JT x1 max1 600lb wing [IR|OtherMsl|Tank|Store] | 5:FAB250.JT x1 max1 600lb wing [IR|OtherMsl|Tank|Store]
+LANCA.PT      4:MK84.JT x5 max5 10000lb centerline [OtherMsl|Tank|Store|NoA2A]
+LAVI.PT       4:ALQ72.ECM x1 max1 3200lb centerline [Tank|Store] | 5:MK82HD.JT x2 max2 7000lb sym fuselage [IR|OtherMsl|Store|NoA2A] | 6:F350.GAS x2 max2 5200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 7:AGM65G.JT x2 max2 2400lb sym wing [IR|OtherMsl|Store] | 8:PYTHON4.JT x2 max2 800lb sym wingtip [IR]
+LCA.PT        4:FAB2X2.JT x1 max1 2600lb centerline [OtherMsl|Tank|Store|NoA2A] | 6:F250.GAS x2 max2 5200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA12.JT x2 max2 2800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+LCAN.PT       4:F350.GAS x1 max1 2600lb centerline [OtherMsl|Tank|Store|NoA2A] | 6:AGM84A.JT x2 max2 5200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA12.JT x2 max2 2800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+LI2.PT        3:FAB250.JT x2 max2 1200lb sym fuselage [OtherMsl|NoA2A] | 4:FAB250.JT x2 max2 1200lb sym fuselage [OtherMsl|NoA2A] | 5:B8.JT x1 max1 1200lb sym wing [OtherMsl|Store|NoA2A]
+LIGHTN.PT     5:AIM4D.JT x2 max2 700lb sym fuselage [IR] | 6:LAU61.JT x2 max2 1400lb sym wing [OtherMsl|Store|NoA2A] | 7:F150.GAS x2 max2 5100lb sym wing [Tank|NoA2A] | 8:empty max4 2800lb sym wing [OtherMsl|Store|NoA2A]
+LYNX.PT       4:MK46.JT x2 max2 2200lb wing [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 5:empty max2 2200lb wing [ARH|SARH|IR|OtherMsl|Store|NoA2A]
+M1097.PT      (no loadable stations)
+M1A1.PT       (no loadable stations)
+M2.PT         (no loadable stations)
+M2000.PT      4:F350.GAS x1 max1 3900lb centerline [ARH|OtherMsl|Tank|Store|NoA2A] | 5:MICA.JT x3 max3 2700lb sym fuselage [ARH|OtherMsl|Store] | 6:MICA.JT x1 max1 900lb sym fuselage [ARH|OtherMsl|Store] | 7:F500.GAS x2 max2 8600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:R550.JT x2 max2 1300lb sym wing [ARH|IR|Store]
+M2000D.PT     3:SA16.JT x1 max1 3900lb sym centerline [ARH|IR|OtherMsl|Tank|Store|NoA2A] | 4:MK82.JT x3 max3 2700lb sym fuselage [IR|OtherMsl|Store|NoA2A] | 6:F350.GAS x1 max1 4300lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:F350.GAS x1 max1 4300lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:R550.JT x2 max2 1300lb sym wing [IR|Store]
+M2000E.PT     4:F350.GAS x1 max1 3900lb sym centerline [ARH|OtherMsl|Tank|Store|NoA2A] | 5:empty max3 2700lb sym fuselage [IR|OtherMsl|Store|NoA2A] | 6:A7.ECM x1 max1 900lb sym fuselage [IR|OtherMsl|Store|NoA2A] | 7:R530.JT x2 max2 7900lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:R550.JT x2 max2 1300lb sym wing [ARH|IR|Store]
+M25.PT        3:empty max2 0lb centerline [Tank|NoA2A] | 4:AA6.JT x1 max1 2200lb wing [SARH|IR] | 5:AA6.JT x1 max1 2200lb wing [SARH|IR] | 6:AA8.JT x2 max2 2000lb wing [SARH|IR] | 7:AA8.JT x2 max2 2000lb wing [SARH|IR]
+M25R.PT       3:empty max2 0lb centerline [Tank] | 4:empty max6 6600lb sym fuselage [OtherMsl|Store|NoA2A] | 5:empty max2 2200lb wing [OtherMsl|Store|NoA2A] | 6:empty max2 2200lb wing [OtherMsl|Store|NoA2A]
+M33.PT        (no loadable stations)
+M5.PT         4:MK82X2.JT x1 max1 2200lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:F250.GAS x2 max2 5600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:R530.JT x1 max1 1100lb wing [SARH|IR|OtherMsl|Store] | 7:R530.JT x1 max1 1100lb wing [SARH|IR|OtherMsl|Store] | 8:R550.JT x2 max2 500lb sym wingtip [IR]
+M50.PT        4:MK82HD.JT x1 max1 2600lb centerline [IR|OtherMsl|Tank|Store|NoA2A] | 5:MK82.JT x1 max1 3800lb wing [IR|OtherMsl|NoA2A] | 6:MK82.JT x1 max1 1900lb wing [IR|OtherMsl|NoA2A] | 7:F250.GAS x2 max2 3700lb sym wing [IR|OtherMsl|Tank|Store] | 8:R550.JT x2 max2 700lb sym wing [IR]
+MAR1.PT       (no loadable stations)
+MC130.PT      (no loadable stations)
+MC130X.PT     (no loadable stations)
+MD500.PT      2:FIM92.JT x1 max1 800lb wing [IR|OtherMsl|Store] | 3:SMLARMS.JT x1 max1 800lb wing [IR|OtherMsl|Store]
+ME110.PT      3:FAB500.JT x1 max1 1200lb centerline [OtherMsl|Tank|Store|NoA2A] | 4:F250.GAS x2 max2 3000lb sym wing [OtherMsl|Tank|Store|NoA2A]
+ME163.PT      (no loadable stations)
+ME262.PT      2:MK82.JT x2 max2 1700lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:R4M.JT x24 max24 400lb sym wing [OtherMsl|Tank|Store|NoA2A]
+MF1.PT        4:F250.GAS x1 max1 2200lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:MK82X2.JT x2 max2 5600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:R530.JT x1 max1 1100lb wing [SARH|IR|OtherMsl|Store] | 7:A7.ECM x1 max1 1100lb wing [SARH|IR|OtherMsl|Store] | 8:R550.JT x2 max2 500lb sym wingtip [IR]
+MH53.PT       (no loadable stations)
+MI17.PT       2:B32.JT x4 max4 4400lb sym wing [OtherMsl|Tank|Store|NoA2A]
+MI24.PT       2:B32.JT x2 max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:AT2.JT x1 max1 1100lb wing [OtherMsl|Tank|Store|NoA2A] | 4:AT2.JT x1 max1 1100lb wing [OtherMsl|Tank|Store|NoA2A] | 5:AT2.JT x1 max1 300lb wing [IR|OtherMsl|Store] | 6:AT2.JT x1 max1 300lb wing [IR|OtherMsl|Store]
+MI28.PT       4:B8.JT x1 max1 1100lb sym wing [ARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:B8.JT x1 max1 1100lb sym wing [ARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:AT12.JT x1 max1 1100lb sym wing [IR|OtherMsl|Tank|Store] | 7:AT12.JT x1 max1 1100lb sym wing [IR|OtherMsl|Tank|Store]
+MIG15BIS.PT   3:F150.GAS x2 max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A]
+MIG17F.PT     5:empty max1 500lb wing [OtherMsl|Store|NoA2A] | 6:empty max1 500lb wing [OtherMsl|Store|NoA2A] | 7:F150.GAS x1 max1 1100lb wing [OtherMsl|Tank|Store|NoA2A] | 8:F150.GAS x1 max1 1100lb wing [OtherMsl|Tank|Store|NoA2A]
+MIG19.PT      5:empty max2 1100lb sym wing [SARH|IR|OtherMsl] | 6:F150.GAS x2 max2 2200lb sym wing [Tank|Store|NoA2A]
+MIG19P.PT     3:AA1.JT x4 max4 800lb sym wing [SARH|IR|OtherMsl] | 4:F150.GAS x2 max2 2200lb sym wing [Tank|Store|NoA2A]
+MIG21.PT      3:GSH23.JT x1 max1 0lb fuselage [Store] | 4:F250.GAS x1 max1 1400lb centerline [OtherMsl|Tank|NoA2A] | 5:B13.JT x2 max2 1100lb sym wing [SARH|IR|OtherMsl|Store] | 6:AA2.JT x2 max2 2200lb sym wing [SARH|IR|OtherMsl|Tank|Store]
+MIG2193.PT    3:GSH23.JT x1 max1 0lb fuselage [Store] | 4:FAB250.JT x1 max1 1400lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:AA11.JT x1 max1 2200lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 6:AA12.JT x1 max1 2200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:F150.GAS x1 max1 1100lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:F150.GAS x1 max1 1100lb wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+MIG21B.PT     3:GSH23.JT x1 max1 0lb fuselage [Store] | 4:F250.GAS x1 max1 1400lb centerline [OtherMsl|Tank|NoA2A] | 5:AA8.JT x4 max4 1100lb sym wing [SARH|IR|OtherMsl|Store] | 6:AA2.JT x2 max2 2200lb sym wing [SARH|IR|OtherMsl|Tank|Store]
+MIG21C.PT     4:F250.GAS x1 max1 1400lb sym centerline [Tank|NoA2A] | 5:AA2.JT x2 max2 1000lb sym wing [IR|OtherMsl|Store]
+MIG21F.PT     3:F250.GAS x1 max1 1400lb centerline [OtherMsl|Tank|Store|NoA2A] | 4:AA2.JT x2 max2 1000lb sym wing [SARH|IR|OtherMsl|Store]
+MIG21LA.PT    3:GSH23.JT x1 max1 0lb fuselage [Store] | 5:PAVEWAY.JT x1 max1 2200lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 6:PAVEWAY.JT x1 max1 2200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:PL8.JT x1 max1 1100lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:F150.GAS x1 max1 1100lb wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+MIG21LC.PT    3:GSH23.JT x1 max1 0lb fuselage [Store] | 4:F150.GAS x1 max1 1400lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:PL8.JT x1 max1 2200lb sym wing [IR|OtherMsl|Store] | 6:PL8.JT x1 max1 2200lb sym wing [IR|OtherMsl|Tank|Store] | 7:AA11.JT x1 max1 1100lb wing [IR|OtherMsl|Tank|Store] | 8:AA11.JT x1 max1 1100lb wing [IR|OtherMsl|Tank|Store]
+MIG23.PT      3:GSH23.JT x1 max1 0lb fuselage [Store] | 4:F250.GAS x1 max1 1400lb centerline [Tank] | 5:AA8.JT x2 max2 2000lb sym fuselage [IR|OtherMsl|Store] | 6:AA8.JT x2 max2 300lb sym fuselage [IR] | 7:AA7B.JT x2 max2 800lb wing [SARH|IR|OtherMsl] | 8:AA7D.JT x2 max2 800lb wing [SARH|IR|OtherMsl]
+MIG23M.PT     1:GSH23.JT x1 max1 0lb fuselage [Store] | 2:F250.GAS x1 max1 1400lb centerline [Tank] | 3:empty max2 2400lb sym fuselage [OtherMsl|Store] | 4:B32.JT x2 max2 4800lb sym fuselage [OtherMsl|Store] | 5:FAB2X2.JT x2 max2 3000lb sym wing [OtherMsl|Store] | 6:empty max2 2800lb sym wing [Tank|NoA2A]
+MIG27.PT      2:F250.GAS x1 max1 2200lb sym centerline [Tank|NoA2A] | 3:FAB500.JT x2 max2 2400lb sym fuselage [OtherMsl|Store|NoA2A] | 4:FAB500.JT x2 max2 4800lb sym fuselage [OtherMsl|Store|NoA2A] | 5:B32.JT x2 max2 3100lb sym wing [IR|OtherMsl|Store]
+MIG29.PT      4:empty max1 3500lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 5:AA10.JT x2 max2 4400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AA11.JT x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:AA8.JT x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl|Store]
+MIG29K.PT     4:empty max1 3500lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 5:F350.GAS x2 max2 5200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:GSH6_30.JT x2 max2 2400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:AA12.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AA11.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store]
+MIG29M.PT     4:F350.GAS x1 max1 3500lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 5:AS14.JT x2 max2 8600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AA12.JT x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:AA11.JT x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl|Store]
+MIG29V.PT     4:F250.GAS x1 max1 3200lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:PL12.JT x2 max2 2700lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 6:PL12.JT x2 max2 1600lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:PL8.JT x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+MIG3.PT       3:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A] | 4:RS82.JT x6 max6 300lb sym wing [OtherMsl|Tank|Store|NoA2A]
+MIG31.PT      4:AA9.JT x4 max4 4400lb sym fuselage [SARH] | 5:AA8.JT x2 max2 1100lb wing [SARH|IR|Store] | 6:AA8.JT x2 max2 1100lb wing [SARH|IR|Tank] | 7:empty max1 4400lb wing [Tank|NoA2A] | 8:empty max1 4400lb wing [Tank|NoA2A]
+MIG31B.PT     4:AA9.JT x4 max4 5400lb sym fuselage [ARH|SARH] | 5:AA12.JT x1 max1 4300lb wing [ARH|IR|OtherMsl|Tank] | 6:AA12.JT x1 max1 4300lb sym wing [ARH|IR|OtherMsl|Tank] | 7:AA11.JT x1 max1 4400lb wing [ARH|IR|OtherMsl|Tank|Store] | 8:AA11.JT x1 max1 4400lb wing [ARH|IR|OtherMsl|Tank|Store]
+MIG31M.PT     3:2S6.JT x2 max2 3400lb centerline [Phoenix|ARH|SARH|IR|OtherMsl|Store] | 4:2S6.JT x4 max4 5300lb sym fuselage [Phoenix|ARH|SARH|IR|OtherMsl|Store] | 5:KAB50.JT x1 max1 4300lb wing [Phoenix|ARH|SARH|IR|OtherMsl|Tank|Store] | 6:SAN5.JT x1 max1 4300lb wing [Phoenix|ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA12.JT x1 max1 4400lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AA12.JT x1 max1 4400lb wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+MIG35.PT      4:F350.GAS x1 max1 3500lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 5:SA15.JT x2 max2 6900lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AA10E.JT x2 max2 2400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:AA12.JT x2 max2 2200lb sym wing [ARH|IR|OtherMsl|Store] | 8:AA11.JT x2 max2 1100lb sym wing [ARH|IR|OtherMsl|Store]
+MIG392.PT     4:AA10B.JT x4 max4 2200lb sym bay [ARH|IR|OtherMsl|Store] | 5:empty max2 7200lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 6:empty max2 4400lb sym wing [ARH|IR|OtherMsl|Store] | 7:empty max2 4400lb sym wing [ARH|SARH|IR|OtherMsl|Store]
+MISSILE.PT    1:MK84.JT x2 max2 0lb bay [OtherMsl|Store]
+MOSQ.PT       3:MK82.JT x2 max2 1200lb centerline [OtherMsl|Tank|Store|NoA2A] | 4:MK82.JT x2 max2 1700lb sym wing [OtherMsl|Tank|Store|NoA2A] | 5:RP3.JT x8 max8 1100lb sym wing [OtherMsl|Tank|Store|NoA2A]
+MR3.PT        4:MK82HD.JT x1 max1 2600lb sym centerline [SARH|IR|OtherMsl|Tank|Store] | 5:F250.GAS x1 max1 1900lb wing [SARH|IR|OtherMsl|Tank|Store] | 6:F250.GAS x1 max1 1900lb wing [SARH|IR|OtherMsl|Tank|Store] | 7:R550.JT x1 max1 400lb wing [IR|Store] | 8:R550.JT x1 max1 400lb wing [IR|Store]
+MR3E.PT       2:M2.JT x1 max1 2600lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 3:MK82.JT x1 max1 1900lb wing [OtherMsl|Tank|Store|NoA2A] | 4:MK82.JT x1 max1 1900lb sym wing [OtherMsl|Tank|Store|NoA2A] | 5:F250.GAS x2 max2 3700lb sym wing [OtherMsl|Tank|Store|NoA2A] | 6:R550.JT x2 max2 700lb sym wing [IR|Store]
+MTF1.PT       4:F350.GAS x1 max1 2800lb centerline [Tank|Store] | 5:AGM84A.JT x1 max1 2600lb wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:AGM84A.JT x1 max1 2600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 7:ALE40.ECM x2 max2 3100lb sym wing [IR|OtherMsl|Tank|Store] | 8:AIM9D.JT x2 max2 500lb sym wingtip [IR]
+MYST4.PT      2:F150.GAS x1 max1 900lb wing [OtherMsl|Tank|Store|NoA2A] | 3:F150.GAS x1 max1 900lb wing [OtherMsl|Tank|Store|NoA2A] | 4:LAU10.JT x1 max1 600lb wing [OtherMsl|Store|NoA2A] | 5:LAU10.JT x1 max1 600lb wing [OtherMsl|Store|NoA2A]
+N1K.PT        2:empty max1 1000lb centerline [OtherMsl|Tank|Store|NoA2A] | 3:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+NIMROD2.PT    3:MK46.JT x4 max4 10500lb sym bay [IR|OtherMsl|Store|NoA2A] | 4:MK46.JT x4 max4 10500lb sym bay [IR|OtherMsl|Store|NoA2A] | 5:MK46.JT x4 max4 10500lb sym bay [IR|OtherMsl|Store|NoA2A] | 6:AGM84A.JT x2 max2 1500lb wing [IR|OtherMsl] | 7:AGM84A.JT x2 max2 1500lb wing [IR|OtherMsl]
+OH6.PT        (no loadable stations)
+P2.PT         4:MK82HD.JT x4 max4 10000lb sym bay [IR|OtherMsl|NoA2A] | 5:LAU10.JT x2 max2 1100lb sym wing [OtherMsl|Store|NoA2A] | 6:LAU10.JT x2 max2 1100lb sym wing [OtherMsl|Store|NoA2A] | 7:F250.GAS x2 max2 2800lb sym wingtip [Tank|NoA2A]
+P3.PT         3:MK46.JT x8 max8 5000lb sym bay [SARH|IR|OtherMsl|NoA2A] | 4:AGM84A.JT x2 max2 4000lb sym wing [ARH|SARH|IR|OtherMsl|NoA2A] | 5:AGM84A.JT x1 max1 2000lb wing [ARH|SARH|IR|OtherMsl|NoA2A] | 6:AGM84A.JT x2 max2 2400lb sym wing [ARH|IR|OtherMsl|NoA2A] | 7:AGM65D.JT x2 max2 2000lb sym wing [IR|OtherMsl|NoA2A] | 8:AIM9M.JT x2 max2 1400lb sym wing [IR|OtherMsl]
+P38.PT        3:F150.GAS x2 max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A] | 4:HVAR.JT x10 max10 1600lb sym wing [OtherMsl|Tank|Store|NoA2A]
+P39.PT        3:F150.GAS x1 max1 1000lb centerline [OtherMsl|Tank|Store|NoA2A]
+P40.PT        2:F150.GAS x1 max1 1000lb centerline [OtherMsl|Tank|Store|NoA2A]
+P47.PT        2:F150.GAS x1 max1 1000lb centerline [OtherMsl|Tank|Store|NoA2A] | 3:MK82.JT x2 max2 1700lb sym wing [OtherMsl|Tank|Store|NoA2A] | 4:HVAR.JT x10 max10 1600lb sym wing [OtherMsl|Tank|Store|NoA2A]
+P51D.PT       2:F150.GAS x2 max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:empty max6 1100lb sym wing [OtherMsl|Tank|Store|NoA2A]
+P8.PT         3:MK46.JT x4 max4 4000lb sym bay [IR|OtherMsl|Store|NoA2A] | 4:MK46.JT x4 max4 4400lb sym bay [IR|OtherMsl|Store|NoA2A] | 5:AGM84A.JT x1 max1 2000lb sym wing [ARH|IR|OtherMsl|Store|NoA2A] | 6:AGM84A.JT x1 max1 2000lb sym wing [ARH|IR|OtherMsl|Store|NoA2A] | 7:AGM84A.JT x1 max1 2000lb wing [ARH|IR|OtherMsl|Store] | 8:AIM9X.JT x1 max1 2000lb wing [ARH|IR|OtherMsl|Store]
+Q5.PT         2:FAB250.JT x4 max4 1100lb sym fuselage [OtherMsl|Store|NoA2A] | 3:B13.JT x2 max2 2200lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 4:F150.GAS x2 max2 2400lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 5:PL7.JT x2 max2 1100lb sym wing [IR|OtherMsl|Store]
+R3C.PT        (no loadable stations)
+RA5.PT        3:empty max1 1100lb bay [OtherMsl|NoA2A] | 4:F350.GAS x2 max2 5200lb bay [OtherMsl|Tank|NoA2A] | 5:empty max2 4400lb wing [OtherMsl|Tank|NoA2A] | 6:empty max2 4400lb wing [OtherMsl|Tank|NoA2A] | 7:empty max2 2600lb wing [OtherMsl|Tank|NoA2A] | 8:empty max2 2600lb wing [OtherMsl|Tank|NoA2A]
+RAFALE.PT     4:F350.GAS x2 max2 4000lb centerline [ARH|IR|OtherMsl|Tank|Store] | 5:MICA.JT x2 max2 1100lb sym fuselage [ARH|IR|OtherMsl] | 6:AS30.JT x2 max2 5800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 7:MICA.JT x2 max2 5800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:ADENIN.JT x2 max2 500lb sym wingtip [ARH|IR]
+RAFALEE.PT    4:F350.GAS x2 max2 4000lb centerline [ARH|IR|OtherMsl|Tank|Store] | 5:MK82P3.JT x2 max2 1100lb sym fuselage [ARH|IR|OtherMsl] | 6:APACHE.JT x2 max2 5800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 7:MK82P3.JT x2 max2 5800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:ADENIN.JT x4 max4 1000lb sym wingtip [ARH|IR]
+RAFALEF.PT    5:MICA.JT x2 max2 1100lb sym fuselage [ARH|IR|OtherMsl] | 6:F350.GAS x2 max2 5800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 7:SA16.JT x2 max2 5800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:ADENIN.JT x2 max2 500lb sym wingtip [ARH|IR]
+REDA.PT       4:empty max0 1100lb sym centerline [Tank|Store] | 5:empty max0 3000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:empty max0 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:empty max0 400lb sym wingtip [IR]
+RF101C.PT     1:F500.GAS x1 max1 0lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 2:F350.GAS x2 max2 5100lb sym fuselage [OtherMsl|Tank|NoA2A]
+S2.PT         3:empty max1 4800lb bay [OtherMsl|Store|NoA2A] | 4:MK46.JT x2 max2 1100lb sym wing [OtherMsl|Store|NoA2A] | 5:empty max1 600lb wing [OtherMsl|Store|NoA2A] | 6:empty max1 600lb wing [OtherMsl|Store|NoA2A] | 7:LAU10.JT x1 max1 600lb wing [OtherMsl|Store|NoA2A] | 8:LAU10.JT x1 max1 600lb wing [OtherMsl|Store|NoA2A]
+S3.PT         3:MK82HD.JT x1 max1 1700lb bay [IR|OtherMsl|Store|NoA2A] | 4:MK82HD.JT x1 max1 1700lb bay [IR|OtherMsl|Store|NoA2A] | 5:AGM84A.JT x1 max1 1700lb wing [ARH|OtherMsl|Tank|Store|NoA2A] | 6:AGM84A.JT x1 max1 1700lb wing [ARH|OtherMsl|Store|NoA2A]
+S37.PT        4:AA12.JT x4 max4 2200lb sym bay [ARH|IR|OtherMsl|Store] | 5:empty max1 2200lb wing [ARH|SARH|IR|OtherMsl|Store] | 6:empty max1 2200lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:empty max2 2200lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:empty max2 1200lb sym wing [ARH|IR|Store]
+SBD.PT        3:MK82.JT x2 max2 1200lb centerline [OtherMsl|Tank|Store|NoA2A] | 4:MK82.JT x2 max2 1700lb sym wing [OtherMsl|Tank|Store|NoA2A]
+SEAHAR.PT     3:empty max1 2000lb centerline [OtherMsl|Store|NoA2A] | 4:ADEN.JT x260 max260 2000lb sym fuselage [-] | 5:F250.GAS x2 max2 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM120.JT x2 max2 1300lb sym wing [ARH|IR|OtherMsl|Store] | 7:AIM9M.JT x2 max2 500lb sym wing [IR]
+SEAHAR1.PT    3:empty max1 2000lb centerline [OtherMsl|Store|NoA2A] | 4:ADEN.JT x260 max260 2000lb sym fuselage [-] | 5:F250.GAS x2 max2 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM9M.JT x2 max2 1300lb sym wing [ARH|IR|OtherMsl|Store]
+SFR.PT        3:AM39.JT x2 max2 1500lb fuselage [ARH|IR|NoA2A] | 4:AM39.JT x2 max2 1500lb fuselage [ARH|IR|NoA2A]
+SFRV.PT       3:MK46.JT x1 max1 1500lb fuselage [ARH|IR|NoA2A] | 4:MK46.JT x1 max1 1500lb fuselage [ARH|IR|NoA2A]
+SH3A.PT       1:MK46.JT x2 max2 0lb sym wing [IR|OtherMsl|Store|NoA2A]
+SH60.PT       3:F150.GAS x1 max1 1100lb wing [IR|OtherMsl|Tank|Store|NoA2A] | 4:MK46.JT x1 max1 1100lb wing [IR|OtherMsl|Store|NoA2A] | 5:MK46.JT x1 max1 700lb wing [IR|OtherMsl|Store|NoA2A]
+SHUTTLE.PT    4:F500.GAS x1 max1 25500lb sym centerline [OtherMsl|Tank|Store|NoA2A] | 5:MK84.JT x2 max2 5400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+SPE.PT        5:F250.GAS x1 max1 2400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:SA16.JT x1 max1 2400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 7:PAVEWAY.JT x1 max1 800lb wing [IR|OtherMsl|Store] | 8:R550.JT x1 max1 800lb wing [IR|OtherMsl|Store]
+SPIT.PT       3:MK82.JT x1 max1 900lb centerline [OtherMsl|Tank|Store|NoA2A] | 4:MK82.JT x2 max2 1700lb sym wing [OtherMsl|Tank|Store|NoA2A]
+SR71.PT       3:AIM54C.JT x2 max2 3300lb bay [Phoenix|SARH|IR] | 4:AIM54C.JT x2 max2 3300lb bay [Phoenix|SARH|IR]
+STRK.PT       2:empty max2 1100lb sym wing [OtherMsl|Store|NoA2A] | 3:F150.GAS x2 max2 2400lb sym wing [OtherMsl|Tank|Store|NoA2A] | 4:MK82.JT x2 max2 2400lb sym wing [OtherMsl|Tank|Store|NoA2A] | 5:LAU10.JT x2 max2 1100lb sym wing [OtherMsl|Store|NoA2A] | 6:F150.GAS x2 max2 2400lb sym wingtip [Tank|NoA2A]
+SU17.PT       4:B32.JT x2 max2 4800lb sym fuselage [IR|OtherMsl|Tank|Store|NoA2A] | 5:FAB250.JT x1 max1 1500lb wing [IR|OtherMsl|Store] | 6:FAB250.JT x1 max1 1500lb wing [IR|OtherMsl|Store] | 7:F250.GAS x1 max1 1400lb wing [IR|OtherMsl|Tank|Store] | 8:F250.GAS x1 max1 1400lb wing [IR|OtherMsl|Tank|Store|NoA2A]
+SU21.PT       3:GSH23.JT x2 max2 1900lb sym fuselage [Tank|Store] | 4:AA8.JT x2 max2 1500lb sym wing [SARH|IR|OtherMsl] | 5:AA7B.JT x1 max1 900lb wing [SARH|IR|OtherMsl] | 6:AA7D.JT x1 max1 900lb wing [SARH|IR|OtherMsl]
+SU22F.PT      4:F250.GAS x2 max2 4800lb sym fuselage [IR|OtherMsl|Tank|Store|NoA2A] | 5:FAB250.JT x2 max2 3000lb sym wing [IR|OtherMsl|Store] | 6:AA2.JT x2 max2 500lb sym wing [IR] | 7:empty max1 1400lb wing [IR|OtherMsl|Tank|Store|NoA2A] | 8:empty max1 1400lb wing [IR|OtherMsl|Tank|Store|NoA2A]
+SU22K.PT      4:AS12.JT x2 max2 4800lb sym fuselage [IR|OtherMsl|Tank|Store|NoA2A] | 5:FAB250.JT x2 max2 3000lb sym wing [IR|OtherMsl|Store] | 6:AA8.JT x2 max2 500lb sym wing [IR] | 7:B32.JT x1 max1 1400lb wing [IR|OtherMsl|Tank|Store|NoA2A]
+SU24.PT       5:FAB2X2.JT x2 max2 4000lb sym fuselage [OtherMsl|Store|NoA2A] | 6:AS11.JT x2 max2 8600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 7:AA8.JT x1 max1 1500lb wing [IR|OtherMsl|Store] | 8:AA8.JT x1 max1 1500lb wing [IR|OtherMsl|Store]
+SU25.PT       2:F250.GAS x2 max2 3000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 3:FAB500.JT x2 max2 3000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 4:B8.JT x2 max2 2200lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 5:B32.JT x2 max2 1500lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 6:AA8.JT x2 max2 400lb sym wing [IR]
+SU27.PT       4:AA10C.JT x2 max2 3400lb sym centerline [SARH|OtherMsl|Store] | 5:AA10C.JT x2 max2 3400lb sym fuselage [SARH|OtherMsl|Store] | 6:AA10B.JT x2 max2 3400lb sym wing [SARH|IR|OtherMsl|Store] | 7:AA11.JT x2 max2 1500lb sym wing [IR|OtherMsl|Store] | 8:AA11.JT x2 max2 1000lb sym wingtip [IR|Store]
+SU27V.PT      4:AA10.JT x2 max2 3400lb sym centerline [SARH|OtherMsl|Store] | 5:AA10.JT x2 max2 3400lb sym fuselage [SARH|OtherMsl|Store] | 6:AA10C.JT x2 max2 3400lb sym wing [SARH|IR|OtherMsl|Store] | 7:AA11.JT x2 max2 1500lb sym wing [IR|OtherMsl|Store] | 8:AA11.JT x2 max2 1000lb sym wingtip [IR|Store]
+SU27W.PT      4:PL12.JT x2 max2 3400lb sym centerline [ARH|SARH|IR|OtherMsl|Store] | 5:PL12.JT x2 max2 3400lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:PL12.JT x2 max2 3400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:PL8.JT x2 max2 1500lb sym wing [ARH|IR|OtherMsl|Store] | 8:AA11.JT x2 max2 1000lb sym wingtip [IR|Store]
+SU27X.PT      4:PL12.JT x2 max2 3400lb sym centerline [ARH|SARH|IR|OtherMsl|Store] | 5:PL12.JT x2 max2 3400lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:SAN9.JT x2 max2 3400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:PL8.JT x2 max2 1500lb sym wing [ARH|IR|OtherMsl|Store] | 8:PL8.JT x2 max2 1000lb sym wingtip [IR|Store]
+SU30.PT       4:AA12.JT x2 max2 5600lb sym centerline [ARH|SARH|IR|OtherMsl|Store] | 5:KAB50.JT x2 max2 5400lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:AA10C.JT x2 max2 11200lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:AA12.JT x2 max2 3400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AA11.JT x4 max4 1000lb sym wingtip [ARH|IR]
+SU30K.PT      4:AA12.JT x2 max2 3500lb sym centerline [ARH|SARH|OtherMsl|Store] | 6:AS13.JT x2 max2 5400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:AS14.JT x2 max2 3400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AA11.JT x2 max2 1000lb sym wingtip [ARH|IR]
+SU30MKM.PT    4:HQ61.JT x2 max2 2900lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:FAB500.JT x2 max2 2400lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AS11.JT x2 max2 3100lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:B32.JT x2 max2 1400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AA11.JT x2 max2 700lb sym wing [ARH|IR]
+SU33.PT       5:AA12.JT x2 max2 1000lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:empty max2 1000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:empty max4 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AA11.JT x2 max2 1000lb sym wingtip [IR]
+SU34.PT       4:HQ61.JT x2 max2 10000lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:RBK500.JT x2 max2 5400lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:AS14.JT x4 max4 11200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA12.JT x2 max2 1500lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AA11.JT x2 max2 1000lb sym wingtip [ARH|IR]
+SU34E.PT      4:AS11.JT x1 max1 3800lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:KAB50.JT x1 max1 3800lb wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:HQ61.JT x2 max2 3600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA12.JT x2 max2 1500lb sym wing [ARH|SARH|IR|OtherMsl|Store]
+SU35.PT       4:AA12.JT x2 max2 5600lb sym centerline [Phoenix|ARH|SARH|IR|OtherMsl|Store] | 5:HQ61.JT x2 max2 3400lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:2S6.JT x2 max2 11200lb sym wing [Phoenix|ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA12.JT x2 max2 3400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AA11.JT x2 max2 1000lb sym wing [ARH|IR]
+SU35B.PT      4:AA10C.JT x2 max2 3400lb sym centerline [ARH|SARH|IR|OtherMsl|Store] | 5:HQ61.JT x2 max2 3400lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:KAB50.JT x2 max2 5400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:AA12.JT x2 max2 3400lb sym wing [ARH|IR|OtherMsl|Store] | 8:AA11.JT x2 max2 1000lb sym wing [ARH|IR|Store]
+SU35O.PT      4:AA12.JT x2 max2 3500lb sym centerline [Phoenix|ARH|SARH|OtherMsl|Store] | 5:AA10C.JT x2 max2 3400lb sym fuselage [ARH|SARH|OtherMsl|Store] | 6:AA10D.JT x2 max2 5400lb sym wing [Phoenix|ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA12.JT x2 max2 3400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AA11.JT x4 max4 1000lb sym wing [ARH|IR]
+SU37.PT       4:empty max1 2800lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:SAN9.JT x2 max2 4400lb sym wing [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 6:F250.GAS x2 max2 3500lb sym wing [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 7:PL8.JT x2 max2 1100lb sym wing [SARH|IR|OtherMsl|Store] | 8:PL7.JT x2 max2 600lb sym wingtip [IR]
+SU39.PT       2:F250.GAS x2 max2 3000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 3:RBK250.JT x2 max2 3000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 4:AT12.JT x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:B8.JT x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AA11.JT x2 max2 600lb sym wing [IR]
+SU57A.PT      4:AA10B.JT x3 max3 3000lb sym bay [Phoenix|ARH|IR|OtherMsl|Store] | 5:2S6.JT x3 max3 3000lb sym bay [Phoenix|ARH|IR|OtherMsl|Store] | 6:AA11.JT x2 max2 600lb sym bay [IR] | 7:empty max4 17200lb sym wing [Phoenix|ARH|IR|OtherMsl|Tank|Store]
+SU7.PT        4:F150.GAS x2 max2 2800lb sym fuselage [OtherMsl|Tank|Store|NoA2A] | 5:B13.JT x1 max1 1500lb wing [OtherMsl|Store|NoA2A] | 6:B13.JT x1 max1 1500lb wing [OtherMsl|Store|NoA2A] | 7:FAB250.JT x1 max1 1400lb wing [OtherMsl|Tank|Store|NoA2A] | 8:A7.ECM x1 max1 1400lb wing [OtherMsl|Tank|Store|NoA2A]
+SU9.PT        3:F150.GAS x2 max2 1700lb sym fuselage [OtherMsl|Tank|Store|NoA2A] | 4:AA1.JT x4 max4 1000lb sym wing [SARH|IR|OtherMsl|Store]
+T50.PT        4:AA10B.JT x3 max3 3000lb sym bay [Phoenix|ARH|IR|OtherMsl|Store] | 5:2S6.JT x3 max3 3000lb sym bay [Phoenix|ARH|IR|OtherMsl|Store] | 6:AA11.JT x2 max2 600lb sym bay [IR] | 7:empty max4 17200lb sym wing [Phoenix|ARH|IR|OtherMsl|Tank|Store]
+T50I.PT       4:AA10B.JT x3 max3 3000lb sym bay [Phoenix|ARH|IR|OtherMsl|Store] | 5:AA10B.JT x3 max3 3000lb sym bay [Phoenix|ARH|IR|OtherMsl|Store] | 6:AA11.JT x2 max2 600lb sym bay [IR] | 7:empty max4 17200lb sym wing [Phoenix|ARH|IR|OtherMsl|Tank|Store]
+T80.PT        (no loadable stations)
+T90.PT        (no loadable stations)
+TBD.PT        3:MK13.JT x1 max1 2400lb centerline [OtherMsl|Tank|Store|NoA2A] | 4:empty max2 1200lb sym wing [OtherMsl|Tank|Store|NoA2A]
+TBF.PT        3:MK13.JT x1 max1 2400lb centerline [OtherMsl|Tank|Store|NoA2A]
+TIGRE.PT      2:AGM114A.JT x1 max1 1000lb wing [IR|OtherMsl|Store] | 3:LAU61.JT x1 max1 1000lb wing [IR|OtherMsl|Store] | 4:FIM92.JT x1 max1 800lb wing [IR|OtherMsl|Store] | 5:FIM92.JT x1 max1 800lb wing [IR|OtherMsl|Store]
+TOR.PT        4:MK82HD.JT x4 max4 4800lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:F350.GAS x2 max2 8600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:AIM9M.JT x2 max2 2000lb sym wing [IR|OtherMsl] | 7:A102.ECM x1 max1 0lb wing [Store|NoA2A] | 8:ALQ72.ECM x1 max1 0lb wing [Store|NoA2A]
+TOR4.PT       4:PAVEWA3.JT x4 max4 5800lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:F500.GAS x2 max2 8600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:AIM9M.JT x2 max2 1000lb sym wing [IR|OtherMsl] | 7:ALARM.JT x2 max2 1000lb wing [Store|NoA2A] | 8:ALQ72.ECM x1 max1 0lb wing [Store|NoA2A]
+TORADV.PT     4:AIM7.JT x4 max4 2500lb sym fuselage [SARH] | 5:F500.GAS x2 max2 8600lb sym wing [Tank] | 6:AIM9M.JT x2 max2 1000lb sym wing [IR|OtherMsl] | 7:AIM9M.JT x2 max2 1000lb sym wing [IR|OtherMsl] | 8:empty max2 0lb sym wing [Store|NoA2A]
+TORECR.PT     3:AGM88.JT x2 max2 4800lb sym fuselage [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 4:F350.GAS x1 max1 4300lb wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:F350.GAS x1 max1 4300lb wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:AIM9M.JT x2 max2 1000lb sym wing [IR] | 7:A102.ECM x1 max1 0lb wing [Store|NoA2A] | 8:ALQ72.ECM x1 max1 0lb wing [Store|NoA2A]
+TR3.PT        3:PAVEWA3.JT x1 max1 4000lb bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 4:PAVEWA3.JT x1 max1 4000lb bay [ARH|SARH|IR|OtherMsl|Store|NoA2A]
+TSR2.PT       3:BMP2.JT x6 max6 8000lb sym bay [IR|OtherMsl|Store|NoA2A] | 4:empty max2 3000lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 5:empty max1 1500lb wing [IR|OtherMsl|Tank|Store|NoA2A] | 6:empty max1 1500lb wing [IR|OtherMsl|Tank|Store|NoA2A]
+TU142.PT      4:APSET95.JT x6 max6 11000lb sym bay [IR|OtherMsl|Store|NoA2A] | 5:FAB500.JT x6 max6 11000lb sym bay [IR|OtherMsl|Store|NoA2A] | 6:GSH6_30.JT x4 max4 23000lb wing [ARH|SARH|IR|NoA2A] | 7:GSH6_30.JT x4 max4 23000lb sym wing [ARH|SARH|IR|NoA2A]
+TU16.PT       7:empty max12 20000lb sym bay [OtherMsl|NoA2A] | 8:AS5.JT x2 max2 0lb sym wing [SARH|IR|OtherMsl|Store|NoA2A]
+TU160.PT      3:SSN9.JT x6 max6 22000lb bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 4:empty max6 22000lb bay [IR|OtherMsl|Store|NoA2A] | 5:SSN9.JT x6 max6 22000lb bay [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 6:empty max6 22000lb bay [IR|OtherMsl|Store|NoA2A]
+TU16C.PT      7:M113.JT x1 max1 0lb wing [ARH|SARH|IR|OtherMsl|Store|NoA2A] | 8:empty max1 0lb wing [ARH|SARH|IR|OtherMsl|Store|NoA2A]
+TU221.PT      4:FAB500.JT x12 max12 11000lb sym bay [OtherMsl|NoA2A] | 5:empty max12 12000lb sym bay [OtherMsl|NoA2A] | 6:empty max1 13500lb centerline [ARH|SARH|IR|OtherMsl|NoA2A]
+TU26.PT       4:FAB250.JT x18 max18 18000lb sym bay [ARH|OtherMsl|NoA2A] | 5:empty max18 14000lb centerline [ARH|OtherMsl|NoA2A] | 6:M113.JT x2 max2 0lb wing [ARH|NoA2A] | 7:empty max9 5600lb wing [ARH|OtherMsl|NoA2A] | 8:empty max9 5600lb sym wing [ARH|OtherMsl|NoA2A]
+TU95.PT       4:empty max22 22000lb sym bay [OtherMsl|Store|NoA2A] | 5:empty max22 22000lb sym bay [OtherMsl|Store|NoA2A] | 6:empty max1 0lb centerline [ARH|OtherMsl|NoA2A] | 7:M113.JT x1 max1 0lb wing [ARH|NoA2A] | 8:M113.JT x1 max1 0lb wing [ARH|NoA2A]
+TU95D.PT      (no loadable stations)
+TYPH.PT       2:MK82.JT x2 max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:empty max8 1000lb sym wing [OtherMsl|Tank|Store|NoA2A]
+U2.PT         (no loadable stations)
+UH1.PT        (no loadable stations)
+UH1B.PT       5:LAU61.JT x1 max1 800lb sym fuselage [OtherMsl|Store]
+UH60.PT       (no loadable stations)
+V22.PT        (no loadable stations)
+VIG.PT        4:F350.GAS x1 max1 4400lb sym centerline [Tank] | 5:AIM9M.JT x2 max2 2200lb sym fuselage [ARH|IR|Store] | 6:AIM7.JT x1 max1 2200lb sym wing [ARH|SARH|IR|Store] | 7:AIM7.JT x1 max1 2200lb wing [ARH|SARH|IR|Store] | 8:AIM9M.JT x2 max2 500lb sym wing [IR]
+VIGAJ.PT      3:F350.GAS x1 max1 4400lb sym centerline [ARH|Tank|NoA2A] | 4:AGM65D.JT x1 max1 1100lb sym fuselage [IR|OtherMsl|Store] | 5:AGM65D.JT x1 max1 1100lb fuselage [IR|OtherMsl|Store] | 6:ALE40.ECM x1 max1 2200lb wing [ARH|IR|OtherMsl|Store|NoA2A] | 7:LAU61.JT x1 max1 2200lb wing [ARH|IR|OtherMsl|Store] | 8:AIM9D.JT x2 max2 500lb sym wing [IR]
+WELL.PT       2:MK82.JT x6 max6 3300lb centerline [OtherMsl|Tank|Store|NoA2A]
+WZ10.PT       2:B32.JT x1 max1 1000lb wing [OtherMsl|Store|NoA2A] | 3:B32.JT x1 max1 1000lb wing [OtherMsl|Store|NoA2A] | 4:AGM114A.JT x1 max1 1000lb wing [IR|OtherMsl|Store] | 5:MIS.JT x1 max1 1000lb wing [IR|OtherMsl|Store]
+YAK141.PT     4:empty max1 4300lb sym centerline [Tank|NoA2A] | 5:AA10.JT x1 max1 1400lb wing [ARH|SARH|IR|OtherMsl] | 6:AA10.JT x1 max1 1400lb wing [ARH|SARH|IR|OtherMsl] | 7:AA11.JT x1 max1 1400lb wing [ARH|SARH|IR|OtherMsl] | 8:AA11.JT x1 max1 1400lb wing [ARH|SARH|IR|OtherMsl]
+YAK38.PT      3:AA8.JT x1 max1 2200lb wing [IR|OtherMsl|Tank|Store] | 4:GSH23.JT x1 max1 2200lb wing [IR|OtherMsl|Tank|Store] | 5:B13.JT x1 max1 2200lb wing [IR|OtherMsl|Store] | 6:B13.JT x1 max1 2200lb wing [IR|OtherMsl|Store]
+YAK9.PT       3:empty max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A]
+ZEPH.PT       2:LAU10.JT x1 max1 600lb wing [OtherMsl|Store] | 3:LAU10.JT x1 max1 600lb wing [OtherMsl|Store]
+ZERO21.PT     3:empty max1 1000lb centerline [OtherMsl|Tank|Store] | 4:empty max2 1000lb sym wing [OtherMsl|Store]
+ZERO32.PT     3:empty max1 1000lb centerline [OtherMsl|Tank|Store] | 4:empty max2 1000lb sym wing [OtherMsl|Store]
+ZERO52.PT     3:empty max1 1000lb centerline [OtherMsl|Tank|Store] | 4:empty max2 1000lb sym wing [OtherMsl|Store]
+~BGUN.PT      (no loadable stations)
+~MOTH.PT      (no loadable stations)
+~QUE.PT       2:~BLDR.JT x4 max4 0lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A]
+-----------------------------------------------------------
+
+Stores (JT / GAS) (JKP, repo PT/)  name, station flag it needs, weight, kind
+-----------------------------------------------------------
+272FFAR.JT    OtherMsl           24lb  air-to-air  (MK 4 Mighty Mouse)
+2S6.JT        ARH|Phoenix      1320lb  air-to-air active radar  (R-37 Arrow)
+AA1.JT        SARH              183lb  air-to-air semi-active radar  (RS-2U Alkali)
+AA10.JT       SARH              558lb  air-to-air semi-active radar  (R-27R Alamo-A)
+AA10B.JT      ARH|Phoenix       498lb  air-to-air active radar  (R-77M1 Adder)
+AA10C.JT      SARH              772lb  air-to-air semi-active radar  (R-27ER Alamo-C)
+AA10D.JT      IR                756lb  air-to-air IR  (R-27ET Alamo-D)
+AA10E.JT      OtherMsl          772lb  air-to-air  (R-27EP Alamo-E)
+AA11.JT       IR                231lb  air-to-air IR  (R-73M1 Archer)
+AA11B.JT      ARH|Phoenix       917lb  air-to-air active radar  (AIM-120C AMRAAM)
+AA12.JT       ARH|Phoenix       386lb  air-to-air active radar  (R-77 Adder)
+AA2.JT        IR                154lb  air-to-air IR  (R-3S Atoll-A)
+AA6.JT        SARH             1047lb  air-to-air semi-active radar  (R-40RD Acrid-C)
+AA6A.JT       IR               1047lb  air-to-air IR  (R-40TD Acrid-D)
+AA7B.JT       SARH              492lb  air-to-air semi-active radar  (R-23R Apex-A)
+AA7D.JT       IR                478lb  air-to-air IR  (R-23T Apex-B)
+AA8.JT        IR                 96lb  air-to-air IR  (R-60M Aphid-B)
+AA9.JT        SARH             1080lb  air-to-air semi-active radar  (R-33 Amos)
+AAML.JT       ARH|Phoenix       688lb  air-to-air active radar  (AIM-104F Patriot)
+ADENIN.JT     IR                242lb  air-to-air IR  (Mica IR)
+AGM114.JT     OtherMsl|Store    441lb  air-to-ground radar  (AGM-114L Longbow)
+AGM114A.JT    OtherMsl|Store    403lb  air-to-ground laser  (AGM-114A Hellfire)
+AGM12B.JT     OtherMsl|Store    571lb  air-to-ground  (AGM-12B Bullpup-A)
+AGM130A.JT    OtherMsl|Store   2998lb  air-to-ground IR/TV  (AGM-142D Popeye)
+AGM157.JT     OtherMsl|Store   2250lb  anti-ship IR/TV  (AGM-158 JSSAM)
+AGM45.JT      OtherMsl|Store    390lb  air-to-ground anti-radiation  (AGM-45B Shrike)
+AGM62A.JT     OtherMsl|Store   2340lb  air-to-ground  (AGM-62 Walleye II)
+AGM65A.JT     OtherMsl|Store   1485lb  air-to-ground  (AGM-65A x3)
+AGM65D.JT     OtherMsl|Store    485lb  air-to-ground IR/TV  (AGM-65D Maverick)
+AGM65G.JT     OtherMsl|Store    670lb  air-to-ground IR/TV  (AGM-65G Maverick)
+AGM84A.JT     OtherMsl|Store   1200lb  anti-ship radar  (AGM-84D Harpoon)
+AGM84E.JT     OtherMsl|Store   1600lb  anti-ship IR/TV  (AGM-84K SLAM-ER)
+AGM88.JT      OtherMsl|Store    795lb  air-to-ground anti-radiation  (AGM-88C HARM IV)
+AIM120.JT     ARH|Phoenix       346lb  air-to-air active radar  (AIM-120C AMRAAM)
+AIM4C.JT      SARH              150lb  air-to-air semi-active radar  (AIM-4F Falcon)
+AIM4D.JT      IR                145lb  air-to-air IR  (AIM-4G Falcon)
+AIM54C.JT     ARH|Phoenix      1028lb  air-to-air active radar  (AIM-54C Phoenix)
+AIM7.JT       SARH              501lb  air-to-air semi-active radar  (AIM-7F Sparrow)
+AIM7E.JT      SARH              452lb  air-to-air semi-active radar  (AIM-7E Sparrow)
+AIM9B.JT      IR                155lb  air-to-air IR  (AIM-9B Sidewinder)
+AIM9D.JT      IR                172lb  air-to-air IR  (AIM-9J Sidewinder)
+AIM9M.JT      IR                191lb  air-to-air IR  (AIM-9L Sidewinder)
+AIM9X.JT      IR                190lb  air-to-air IR  (AIM-9X Sidewinder)
+AIR2A.JT      OtherMsl          833lb  air-to-air  (AIR-2A Genie)
+ALARM.JT      OtherMsl|Store    441lb  anti-ship anti-radiation  (ALARM)
+AM39.JT       OtherMsl|Store   1444lb  anti-ship radar  (AM.39 Exocet)
+APACHE.JT     OtherMsl|Store   2860lb  air-to-ground IR/TV  (Storm Shadow)
+APSET95.JT    OtherMsl|Store    545lb  air-to-ground IR/TV  (APSET-95 40cm)
+AS11.JT       OtherMsl|Store   1411lb  air-to-ground anti-radiation  (Kh-58 Kilter)
+AS12.JT       OtherMsl|Store    706lb  air-to-ground anti-radiation  (Kh-25MP Kegler)
+AS13.JT       OtherMsl|Store   2051lb  air-to-ground  (Kh-59ME Kazoo)
+AS14.JT       OtherMsl|Store   1510lb  air-to-ground  (Kh-29T Kedge)
+AS15.JT       OtherMsl|Store   1435lb  air-to-ground IR/TV  (AGM-154A JSOW)
+AS30.JT       OtherMsl|Store   2349lb  air-to-ground IR/TV  (Arm. Air-Sol Mod.)
+AS5.JT        OtherMsl|Store   6615lb  air-to-ground radar  (KSR-2M Kelt)
+AT12.JT       OtherMsl|Store    645lb  air-to-ground  (9K120M Spiral-2 x6)
+AT2.JT        OtherMsl|Store    240lb  air-to-ground  (9K114 Spiral x2)
+B13.JT        Store             304lb  gun pod / rockets  (UB-16-57UMP HE)
+B32.JT        Store             582lb  gun pod / rockets  (UV-32-57 HE)
+B8.JT         Store             851lb  gun pod / rockets  (UB-8M AP)
+BMP2.JT       Store            1014lb  bomb  (MK-83 Slick)
+CBU87.JT      Store            1146lb  air-to-ground  (RBK-500U-PTAB)
+CBU89.JT      Store             927lb  air-to-ground  (CBU-97 SFW)
+DERB.JT       ARH|Phoenix       260lb  air-to-air active radar  (Derby)
+FAB1000.JT    Store            2272lb  bomb  (FAB-1000)
+FAB250.JT     Store             550lb  bomb  (FAB-250)
+FAB2X2.JT     Store            1200lb  bomb  (FAB-250 x2)
+FAB500.JT     Store            1093lb  bomb  (FAB-500)
+FIM92.JT      OtherMsl|Store     70lb  gun pod / rockets IR/TV  (FIM-92A Stinger x2)
+GAU13.JT      OtherMsl|Store   1172lb  air-to-ground IR/TV  (GBU-39/B SBD x4)
+GBU10.JT      OtherMsl|Store    999lb  air-to-ground laser  (GBU-16 Paveway II)
+GBU10A.JT     OtherMsl|Store   2081lb  air-to-ground laser  (GBU-10A Paveway I)
+GBU28.JT      OtherMsl|Store   4637lb  air-to-ground IR/TV  (GBU-28C/B)
+GBU29.JT      OtherMsl|Store   2085lb  air-to-ground IR/TV  (GBU-31 JDAM)
+GBU29P.JT     IR                191lb  air-to-air IR  (AIM-132A ASRAAM)
+GBU30.JT      OtherMsl|Store   1032lb  air-to-ground IR/TV  (GBU-32 JDAM)
+GSH23.JT      Store             551lb  gun pod / rockets  (UPK-23 23mm)
+GSH6_30.JT    OtherMsl|Store   1058lb  anti-ship radar  (Kh-35 Kayak)
+HQ61.JT       OtherMsl|Store   1323lb  air-to-ground anti-radiation  (Kh-31P Krypton)
+HVAR.JT       Store             140lb  gun pod / rockets  (HVAR 5-inch rocket)
+IRIST.JT      IR                194lb  air-to-air IR  (IRIS-T)
+KAB50.JT      OtherMsl|Store   1177lb  air-to-ground laser  (KAB-500L)
+LAU10.JT      Store             503lb  gun pod / rockets  (LAU-10 Zuni)
+LAU61.JT      Store             660lb  gun pod / rockets  (LAU-61 Hydra)
+M113.JT       OtherMsl|Store  13007lb  air-to-ground radar  (Kh-22 Kitchen)
+M163.JT       Store             500lb  air-to-ground  (BLU-32 Napalm)
+M2.JT         Store            1323lb  air-to-ground  (BLU-107 Durandal x3)
+MICA.JT       ARH|Phoenix       242lb  air-to-air active radar  (Mica EM)
+MIM23.JT      OtherMsl|Store   1400lb  gun pod / rockets radar  (AIM-23C Sedjil)
+MIS.JT        IR                 78lb  air-to-air IR  (9K38 Grouse x2)
+MK12.JT       ARH|Phoenix       346lb  air-to-air active radar  (AIM-120D AMRAAM)
+MK13.JT       OtherMsl|Store   2216lb  air-to-ground IR/TV  (Mk-13 Aerial Torpedo (WWII))
+MK20.JT       Store             490lb  air-to-ground  (Mk 20 Rockeye II)
+MK46.JT       OtherMsl|Store    518lb  air-to-ground IR/TV  (Mk-46 Torpedo)
+MK82.JT       Store             531lb  bomb  (Mk-82 Slick)
+MK82AIR.JT    Store            3412lb  bomb  (Mk-82 Slick x6)
+MK82HD.JT     Store            1692lb  bomb  (Mk-82 Slick x3)
+MK82P3.JT     ARH|Phoenix       352lb  air-to-air active radar  (Meteor BVRAAM)
+MK82X2.JT     Store            1161lb  bomb  (Mk-82 Slick x2)
+MK84.JT       Store            1970lb  bomb  (Mk-84 Slick)
+PAVEWA3.JT    OtherMsl|Store   2350lb  air-to-ground laser  (GBU-24A/B BLU-109)
+PAVEWAY.JT    OtherMsl|Store    611lb  air-to-ground laser  (GBU-12D Paveway II)
+PL10.JT       OtherMsl|Store    330lb  air-to-ground IR/TV  (Brimstone x3)
+PL12.JT       ARH|Phoenix       397lb  air-to-air active radar  (PL-12)
+PL7.JT        IR                187lb  air-to-air IR  (PL-5B)
+PL8.JT        IR                265lb  air-to-air IR  (Python 3)
+PYTHON4.JT    IR                233lb  air-to-air IR  (Python 4)
+R440.JT       Store            1569lb  air-to-ground  (Mk 20 Rockeye II x3)
+R4M.JT        Store               8lb  gun pod / rockets  (R4M Orkan rocket)
+R530.JT       SARH              595lb  air-to-air semi-active radar  (Super 530D)
+R550.JT       IR                196lb  air-to-air IR  (R.550 Magic 2)
+RBK500.JT     Store            1423lb  bomb  (FAB-100 x6)
+RP3.JT        Store             104lb  gun pod / rockets  (RP-3 60 lb rocket)
+RS82.JT       Store              15lb  gun pod / rockets  (RS-82 rocket)
+SA13.JT       OtherMsl|Store    660lb  air-to-ground laser  (APKWS II)
+SA14.JT       ARH|Phoenix       318lb  air-to-air active radar  (NCADE)
+SA15.JT       OtherMsl|Store   1177lb  air-to-ground IR/TV  (KAB-500S)
+SA16.JT       OtherMsl|Store   1322lb  air-to-ground laser  (GBU-12D x2)
+SA7.JT        OtherMsl|Store     44lb  gun pod / rockets IR/TV  (9M32M Grail x2)
+SA9.JT        OtherMsl|Store   3440lb  air-to-ground laser  (KAB-1500L)
+SAN11.JT      Store            3166lb  air-to-ground  (Mk 20 Rockeye II x6)
+SAN3.JT       OtherMsl|Store    661lb  air-to-ground laser  (Kh-25ML Karen)
+SAN5.JT       OtherMsl|Store   1345lb  air-to-ground radar  (Kh-31A Krypton)
+SAN8.JT       OtherMsl|Store   1356lb  air-to-ground anti-radiation  (AGM-78B Standard)
+SAN9.JT       OtherMsl|Store   1345lb  anti-ship radar  (YJ-82K Saccade)
+SMLARMS.JT    OtherMsl|Store    430lb  air-to-ground  (AGM-71A TOW x4)
+SSN9.JT       OtherMsl|Store   3250lb  air-to-ground radar  (AGM-86C CALCM)
+SUU130.JT     Store             255lb  bomb  (SUU-130 Smoke)
+SUU130G.JT    Store             255lb  bomb  (SUU-130 Grey)
+SUU16.JT      Store            1720lb  gun pod / rockets  (SUU-23/A Vulcan)
+T20_1.JT      OtherMsl|Store    728lb  air-to-ground IR/TV  (Kh-38M)
+T72.JT        OtherMsl|Store   5513lb  air-to-ground radar  (Kh-61 Yakhont)
+YJ6.JT        OtherMsl|Store   6589lb  air-to-ground radar  (YJ-6 Kraken)
+~BLDR.JT      Store             719lb  bomb  (B61 Mod-10)
+~MOOSE.JT     OtherMsl|Store  24250lb  air-to-ground  (Kh-20M Kangaroo)
+F150.GAS      Tank                    fuel tank
+F250.GAS      Tank                    fuel tank
+F350.GAS      Tank                    fuel tank
+F500.GAS      Tank                    fuel tank
+-----------------------------------------------------------
+
+
+PT hardpoints (Default, factory FA_2.LIB)
+-----------------------------------------------------------
+A1.PT         4:F250.GAS x2 max2 2000lb centerline [OtherMsl|Tank|Store] | 5:MK82.JT x4 max4 2000lb sym wing [OtherMsl|Store] | 6:LAU61.JT x2 max2 1000lb sym wing [OtherMsl|Store] | 7:MK82.JT x2 max2 1000lb sym wing [OtherMsl|Store] | 8:MK82.JT x2 max2 1000lb sym wing [OtherMsl|Store]
+A10.PT        5:AGM65G.JT x4 max4 4000lb sym wing [IR|OtherMsl|Store] | 6:AGM65G.JT x4 max4 4000lb sym wing [IR|OtherMsl|Store] | 7:AGM65G.JT x2 max2 2000lb sym wing [IR|OtherMsl|Store] | 8:AGM65G.JT x2 max2 2000lb sym wing [IR|OtherMsl]
+A310.PT       (no loadable stations)
+A37.PT        4:empty max1 1000lb centerline [OtherMsl|Store] | 5:MK82.JT x2 max2 1000lb sym wing [OtherMsl|Store] | 6:MK82.JT x2 max2 1000lb sym wing [OtherMsl|Store] | 7:MK82.JT x2 max2 1000lb sym wing [OtherMsl|Store]
+A4E.PT        4:MK82.JT x4 max4 4000lb wing [IR|OtherMsl|Tank|Store|NoA2A] | 5:F150.GAS x4 max4 3200lb sym wing [IR|OtherMsl|Tank|Store|NoA2A] | 6:LAU61.JT x2 max2 1000lb sym wing [IR|OtherMsl|Store|NoA2A]
+A6.PT         3:AGM65G.JT x4 max4 2800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 4:AGM65G.JT x4 max4 2800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AGM65G.JT x2 max2 2500lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AGM65G.JT x2 max2 2500lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+A6V.PT        3:MK82.JT x6 max6 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 4:ALQ167.ECM x1 max1 600lb centerline [Tank|Store|NoA2A] | 5:MK82.JT x6 max6 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A]
+A7.PT         4:AIM9M.JT x2 max2 1000lb sym fuselage [IR] | 5:MK82.JT x2 max2 5000lb sym wing [OtherMsl|Tank|Store] | 6:AGM65G.JT x4 max4 14000lb sym wing [IR|OtherMsl|Tank|Store]
+A7V.PT        4:AIM9M.JT x2 max2 1000lb sym fuselage [IR] | 5:MK82.JT x2 max2 5000lb sym wing [IR|OtherMsl|Tank|Store] | 6:MK82.JT x4 max4 14000lb sym wing [IR|OtherMsl|Tank|Store]
+AC130.PT      (no loadable stations)
+AF1.PT        (no loadable stations)
+AH1.PT        4:empty max1 1100lb sym centerline [Tank|Store] | 5:LAU61.JT x2 max2 2000lb sym fuselage [IR|OtherMsl] | 6:AIM9M.JT x2 max2 400lb sym wing [IR]
+AH64.PT       4:empty max1 1100lb sym centerline [Tank|Store] | 5:LAU61.JT x2 max2 2000lb sym fuselage [IR|OtherMsl] | 6:AIM9M.JT x2 max2 400lb sym wing [IR]
+ALPH.PT       4:F150.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:MK82.JT x2 max2 1500lb sym wing [OtherMsl|Store] | 6:LAU61.JT x2 max2 1500lb sym wing [ARH|SARH|OtherMsl|Tank|Store]
+AN74.PT       (no loadable stations)
+ASTOVL.PT     5:AGM65G.JT x4 max4 4000lb bay [ARH|SARH|IR|OtherMsl|Store] | 6:AIM120.JT x2 max2 1400lb sym bay [ARH|SARH|IR|OtherMsl|Store] | 7:LAU10.JT x4 max4 1100lb sym bay [IR|OtherMsl|Store] | 8:AIM9X.JT x2 max2 400lb sym bay [IR]
+ASTOVLE.PT    5:AGM65G.JT x4 max4 4000lb bay [ARH|SARH|IR|OtherMsl|Store] | 6:AIM120.JT x2 max2 1400lb sym bay [ARH|SARH|IR|OtherMsl|Store] | 7:LAU10.JT x4 max4 1100lb sym bay [IR|OtherMsl|Store] | 8:AIM9X.JT x2 max2 400lb sym bay [IR]
+ASTOVLF.PT    5:AGM65G.JT x4 max4 4000lb bay [ARH|SARH|IR|OtherMsl|Store] | 6:AIM120.JT x2 max2 1400lb sym bay [ARH|SARH|IR|OtherMsl|Store] | 7:LAU10.JT x4 max4 1100lb sym bay [IR|OtherMsl|Store] | 8:AIM9X.JT x2 max2 400lb sym bay [IR]
+ASTOVLV.PT    5:AGM65G.JT x4 max4 4000lb bay [ARH|SARH|IR|OtherMsl|Store] | 6:AIM120.JT x2 max2 1400lb sym bay [ARH|SARH|IR|OtherMsl|Store] | 7:LAU10.JT x4 max4 1100lb sym bay [IR|OtherMsl|Store] | 8:AIM9X.JT x2 max2 400lb sym bay [IR]
+ATL.PT        (no loadable stations)
+AURORA.PT     (no loadable stations)
+AV8.PT        5:AGM65G.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AGM65G.JT x2 max2 3000lb sym fuselage [IR|OtherMsl|Store] | 7:AIM9M.JT x2 max2 3000lb sym wing [IR] | 8:ALQ167.ECM x1 max1 600lb centerline [Tank|Store]
+B1.PT         5:MK82AIR.JT x4 max4 14000lb bay [OtherMsl|Store|NoA2A] | 6:MK82AIR.JT x4 max4 14000lb bay [OtherMsl|Store|NoA2A] | 7:MK82AIR.JT x4 max4 14000lb bay [OtherMsl|Store|NoA2A]
+B2.PT         5:MK82.JT x32 max32 16000lb sym bay [OtherMsl|Store|NoA2A] | 6:MK82.JT x32 max32 16000lb sym bay [OtherMsl|Store|NoA2A] | 7:PAVEWA3.JT x4 max4 16000lb sym bay [OtherMsl|Store|NoA2A] | 8:PAVEWA3.JT x4 max4 16000lb sym bay [OtherMsl|Store|NoA2A]
+B52.PT        3:AGM84E.JT x12 max12 16600lb bay [OtherMsl|NoA2A] | 5:empty max12 16600lb bay [ARH|OtherMsl|NoA2A] | 6:empty max12 16600lb bay [ARH|OtherMsl|NoA2A]
+B707.PT       (no loadable stations)
+B747.PT       (no loadable stations)
+BLIMP.PT      (no loadable stations)
+BUC.PT        4:F150.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:AGM65G.JT x2 max2 2000lb sym fuselage [ARH|SARH|OtherMsl|Tank|Store] | 6:AGM65G.JT x2 max2 2000lb sym wing [ARH|SARH|OtherMsl|Tank|Store]
+C130.PT       (no loadable stations)
+C17.PT        (no loadable stations)
+C5.PT         (no loadable stations)
+CH47.PT       (no loadable stations)
+CKUO.PT       4:AGM65G.JT x2 max2 2100lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AIM9M.JT x2 max2 2100lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM9M.JT x2 max2 2000lb sym wingtip [SARH|IR]
+CMCHE.PT      4:empty max1 1100lb sym centerline [Tank|Store] | 5:LAU61.JT x2 max2 2000lb sym fuselage [IR|OtherMsl] | 6:AIM9M.JT x2 max2 400lb sym wing [IR]
+DRAK.PT       4:F150.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:AIM7E.JT x2 max2 2100lb sym fuselage [SARH|IR] | 6:AGM65G.JT x2 max2 4000lb sym wing [ARH|SARH|OtherMsl|Tank|Store] | 7:AIM9B.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+DRNA1.PT      2:AIM9M.JT x2 max2 1000lb sym wing [IR] | 3:AIM9M.JT x2 max2 1000lb sym wing [IR]
+DRNA2.PT      2:AIM9M.JT x2 max2 1100lb sym wing [SARH|IR] | 3:F150.GAS x1 max1 1100lb sym centerline [Tank|Store] | 4:AIM9M.JT x2 max2 1100lb sym wing [SARH|IR]
+DRND1.PT      (no loadable stations)
+DRND2.PT      (no loadable stations)
+DRNR1.PT      (no loadable stations)
+DRNR2.PT      (no loadable stations)
+DRNR2E.PT     (no loadable stations)
+DRNR3.PT      (no loadable stations)
+E2.PT         (no loadable stations)
+E2000.PT      4:F150.GAS x1 max1 2600lb sym centerline [Tank|Store] | 5:AIM120.JT x4 max4 4000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AGM65G.JT x4 max4 4000lb sym wing [IR|OtherMsl] | 7:empty max2 2000lb sym wing [IR|OtherMsl] | 8:AIM9M.JT x2 max2 400lb sym wingtip [IR]
+E3.PT         (no loadable stations)
+E8.PT         (no loadable stations)
+EA6.PT        3:empty max4 2800lb sym wing [OtherMsl|Store|NoA2A] | 4:empty max4 2800lb sym wing [OtherMsl|Store|NoA2A] | 5:AGM88.JT x2 max2 1600lb sym wing [OtherMsl|Store|NoA2A] | 6:AGM88.JT x2 max2 1600lb sym wing [OtherMsl|Store|NoA2A]
+F104.PT       4:F250.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:F250.GAS x2 max2 2000lb sym wingtip [Tank|Store] | 6:AIM7.JT x2 max2 2000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM7.JT x2 max2 1100lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AIM9M.JT x2 max2 2000lb sym wing [IR|Tank]
+F105.PT       4:F500.GAS x3 max3 5200lb sym centerline [OtherMsl|Tank|Store] | 5:MK82P3.JT x4 max4 6000lb sym wing [OtherMsl|Tank|Store] | 6:AGM45.JT x4 max4 2000lb sym wing [IR|OtherMsl]
+F111.PT       5:GBU28.JT x2 max2 7000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:MK82P.JT x2 max2 7000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AGM65G.JT x4 max4 7000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:MK82P.JT x2 max2 6000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+F117.PT       4:PAVEWA3.JT x1 max1 2000lb bay [OtherMsl|NoA2A] | 5:PAVEWA3.JT x1 max1 2000lb bay [OtherMsl|NoA2A]
+F14.PT        4:AIM54C.JT x4 max4 4000lb sym fuselage [Phoenix|SARH|OtherMsl] | 5:F250.GAS x2 max2 3800lb sym fuselage [Tank|Store] | 6:AIM120.JT x2 max2 3000lb sym wing [Phoenix|ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM9M.JT x2 max2 500lb sym wing [IR|Store]
+F15.PT        4:AIM120.JT x4 max4 6000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AIM9M.JT x4 max4 1400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+F15E.PT       6:F350.GAS x1 max1 2600lb centerline [Tank|Store] | 7:MK82.JT x12 max12 8000lb sym fuselage [OtherMsl|Store] | 8:AIM120.JT x4 max4 1400lb sym wing [SARH|IR|OtherMsl]
+F15J.PT       4:AIM120.JT x4 max4 6000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AIM9M.JT x4 max4 1400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+F16.PT        4:F150.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:AGM65G.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM120.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM9M.JT x2 max2 400lb sym wing [IR] | 8:AIM9M.JT x2 max2 400lb sym wingtip [IR]
+F16C.PT       5:F150.GAS x1 max1 2600lb centerline [Tank|Store] | 6:AGM65G.JT x4 max4 2700lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM120.JT x2 max2 1300lb sym wing [IR|OtherMsl] | 8:AIM9M.JT x2 max2 400lb sym wingtip [IR]
+F16E.PT       4:F150.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:AGM65G.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM120.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM9M.JT x2 max2 400lb sym wing [IR] | 8:AIM9M.JT x2 max2 400lb sym wingtip [IR]
+F16F.PT       4:F150.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:AGM65G.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM120.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM9M.JT x2 max2 400lb sym wing [IR] | 8:AIM9M.JT x2 max2 400lb sym wingtip [IR]
+F18.PT        4:F150.GAS x1 max1 1100lb sym fuselage [Tank|Store] | 5:AIM120.JT x2 max2 2000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AGM65G.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AGM65G.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AIM9M.JT x2 max2 400lb sym wingtip [IR]
+F18C.PT       4:F150.GAS x1 max1 1100lb sym centerline [Tank|Store] | 5:AGM65G.JT x2 max2 2000lb sym fuselage [IR|OtherMsl] | 6:AIM120.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM120.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AIM9M.JT x2 max2 400lb sym wingtip [IR]
+F22.PT        5:AIM120.JT x2 max2 4000lb bay [ARH|SARH|IR|OtherMsl|Store] | 6:AGM65G.JT x2 max2 4000lb bay [ARH|SARH|IR|OtherMsl|Store] | 7:AIM9X.JT x4 max4 800lb sym bay [ARH|SARH|IR|OtherMsl|Store]
+F22N.PT       5:AIM120.JT x2 max2 4000lb fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:AGM65G.JT x2 max2 4000lb fuselage [ARH|SARH|IR|OtherMsl|Store] | 7:AIM9X.JT x4 max4 800lb sym fuselage [ARH|SARH|IR|OtherMsl|Store]
+F260.PT       1:empty max1 2000lb sym centerline [IR|OtherMsl|Tank|Store] | 2:LAU61.JT x2 max2 1000lb sym wing [OtherMsl|Store]
+F29.PT        4:F150.GAS x1 max1 2700lb centerline [Tank|Store] | 5:AIM120.JT x4 max4 1400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM9X.JT x2 max2 400lb sym wingtip [IR]
+F31.PT        5:empty max1 1500lb centerline [IR|Tank|Store] | 6:AIM120.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:AGM65G.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AIM9X.JT x2 max2 400lb sym wingtip [IR]
+F31E.PT       5:empty max1 1500lb centerline [IR|Tank|Store] | 6:AIM120.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:AGM65G.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AIM9X.JT x2 max2 400lb sym wingtip [IR]
+F31F.PT       5:empty max1 1500lb centerline [IR|Tank|Store] | 6:AIM120.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:AGM65G.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AIM9X.JT x2 max2 400lb sym wingtip [IR]
+F31V.PT       5:empty max1 1500lb centerline [IR|Tank|Store] | 6:AIM120.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:AGM65G.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:AIM9X.JT x2 max2 400lb sym wingtip [IR]
+F4.PT         4:F150.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:AIM7.JT x4 max4 2100lb sym fuselage [SARH|IR] | 6:AGM88.JT x4 max4 4000lb sym wing [ARH|SARH|OtherMsl|Tank|Store] | 7:empty max2 2000lb sym wing [ARH|SARH|OtherMsl|Tank|Store]
+F4B.PT        3:AIM9B.JT x4 max4 4000lb sym centerline [IR|OtherMsl|Tank|Store] | 4:MK82.JT x4 max4 2000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:MK82.JT x4 max4 8000lb sym wing [IR|OtherMsl|Tank|Store] | 6:F350.GAS x2 max2 6000lb sym wing [Tank|Store]
+F4E.PT        4:F150.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:AIM7.JT x4 max4 2100lb sym fuselage [SARH|IR] | 6:AGM65G.JT x4 max4 4000lb sym wing [ARH|SARH|OtherMsl|Tank|Store] | 7:empty max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+F4J.PT        3:SUU16.JT x1 max1 0lb sym fuselage [-] | 4:empty max1 4000lb sym centerline [IR|OtherMsl|Tank|Store] | 5:AIM7E.JT x4 max4 2000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM9B.JT x4 max4 8000lb sym wing [IR|OtherMsl|Tank|Store] | 7:F350.GAS x2 max2 6000lb sym wing [Tank|Store]
+F5E.PT        4:F150.GAS x1 max1 1100lb sym centerline [Tank|Store] | 5:AIM7.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM9B.JT x2 max2 400lb sym wingtip [IR]
+F5EE.PT       4:F150.GAS x1 max1 1100lb sym centerline [Tank|Store] | 5:AIM7.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM9B.JT x2 max2 400lb sym wingtip [IR]
+F5EV.PT       4:F150.GAS x1 max1 1100lb sym centerline [Tank|Store] | 5:AIM7.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM9B.JT x2 max2 400lb sym wingtip [IR]
+F8J.PT        4:empty max1 1500lb centerline [Tank] | 5:AIM9B.JT x4 max4 1000lb sym fuselage [IR] | 6:F150.GAS x2 max2 2300lb sym wing [IR|OtherMsl|Tank|Store|NoA2A]
+FSX.PT        4:F150.GAS x1 max1 1100lb sym centerline [Tank|Store] | 5:AGM65G.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM120.JT x2 max2 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM9M.JT x2 max2 400lb sym wingtip [IR]
+GAZ.PT        4:LAU61.JT x2 max2 400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:R550.JT x2 max2 400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+GAZE.PT       4:LAU61.JT x2 max2 400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:R550.JT x2 max2 400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+GAZV.PT       4:LAU61.JT x2 max2 400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:R550.JT x2 max2 400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+GRIPEN.PT     5:F150.GAS x1 max1 4000lb fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AGM65G.JT x2 max2 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM120.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AIM9M.JT x2 max2 400lb sym wingtip [IR]
+HWK.PT        4:F150.GAS x1 max1 1100lb sym centerline [Tank|Store] | 5:MK82.JT x2 max2 3000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:MK82.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM9B.JT x2 max2 400lb sym wingtip [IR]
+IL76.PT       (no loadable stations)
+IL96.PT       (no loadable stations)
+J7E.PT        4:empty max1 1000lb centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AA2.JT x4 max4 1200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AS16.JT x2 max2 6000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+JAG.PT        5:PAVEWAY.JT x4 max4 4000lb centerline [OtherMsl|Store] | 6:F250.GAS x2 max2 4000lb sym wing [OtherMsl|Tank|Store] | 7:MK82.JT x2 max2 2000lb sym wing [OtherMsl|Store] | 8:R550.JT x2 max2 500lb sym wing [IR]
+KA50.PT       4:AT12.JT x10 max10 0lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AA8.JT x2 max2 0lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+KC135.PT      (no loadable stations)
+KFIR.PT       5:F150.GAS x1 max1 2600lb centerline [Tank|Store] | 6:AIM120.JT x2 max2 5000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AIM9M.JT x2 max2 5000lb sym wing [IR|OtherMsl] | 8:ALQ167.ECM x1 max1 600lb centerline [Tank|Store]
+LYNX.PT       4:LAU61.JT x2 max2 400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AA8.JT x2 max2 400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+M2000.PT      4:F150.GAS x1 max1 1300lb sym centerline [Tank|Store] | 5:AS15.JT x4 max4 4600lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:R530.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:R550.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:R550.JT x2 max2 400lb sym wingtip [IR]
+M2000E.PT     4:F150.GAS x1 max1 1300lb sym centerline [Tank|Store] | 5:AS15.JT x4 max4 4600lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:R530.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:R550.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:R550.JT x2 max2 400lb sym wingtip [IR]
+M25.PT        3:AA6.JT x2 max2 4000lb sym wing [SARH|IR] | 4:AA2.JT x2 max2 4000lb sym wing [SARH|IR] | 5:F250.GAS x1 max1 2000lb centerline [Tank|Store]
+M5.PT         4:AS15.JT x2 max2 2300lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:F150.GAS x2 max2 4000lb sym fuselage [Tank|Store] | 6:AS15.JT x2 max2 2500lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:R550.JT x2 max2 400lb sym wingtip [IR] | 8:ALQ72.ECM x1 max1 600lb centerline [Store]
+MF1.PT        4:ALQ167.ECM x1 max1 2200lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:F250.GAS x4 max4 4600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:R550.JT x2 max2 2000lb sym wing [SARH|IR|OtherMsl] | 7:R550.JT x2 max2 400lb sym wingtip [IR]
+MI17.PT       (no loadable stations)
+MI24.PT       (no loadable stations)
+MIG17F.PT     3:F150.GAS x2 max2 4000lb sym wing [OtherMsl|Tank|Store]
+MIG21.PT      4:empty max1 1000lb centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AA2.JT x2 max2 1000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AA2.JT x2 max2 1000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+MIG21F.PT     4:AA2.JT x2 max2 1000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AA2.JT x2 max2 1000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+MIG23.PT      4:empty max1 1200lb centerline [Tank|Store] | 5:empty max4 600lb sym fuselage [IR] | 6:B8.JT x2 max2 1600lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AS7.JT x2 max2 3000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AS7.JT x2 max2 1500lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+MIG27.PT      4:AA2.JT x2 max2 0lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AS7.JT x4 max4 0lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+MIG29.PT      5:AA8.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AA8.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA8.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+MIG29M.PT     5:AA10.JT x2 max2 0lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AA10.JT x2 max2 0lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA11.JT x2 max2 0lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AA11.JT x2 max2 0lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+MIG29V.PT     5:AA8.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AA8.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA8.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+MIG31.PT      4:AA9.JT x4 max4 0lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AA8.JT x2 max2 800lb sym wingtip [IR]
+MR3.PT        4:F150.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:AS15.JT x2 max2 2300lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:R530.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:R550.JT x2 max2 400lb sym wingtip [IR]
+MR3E.PT       4:F150.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:AS15.JT x2 max2 2300lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:R530.JT x2 max2 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:R550.JT x2 max2 400lb sym wingtip [IR]
+MTF1.PT       4:F150.GAS x1 max1 1100lb centerline [Tank|Store] | 5:AGM84A.JT x2 max2 3000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AIM9M.JT x2 max2 1900lb sym wingtip [ARH|SARH|IR|OtherMsl|Tank|Store]
+P3.PT         (no loadable stations)
+Q5.PT         4:empty max1 1000lb centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:PL7.JT x4 max4 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AS7.JT x4 max4 2800lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+RAFALE.PT     5:AGM65G.JT x4 max4 4600lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:MICA.JT x2 max2 3000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:R530.JT x2 max2 1400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:R550.JT x2 max2 400lb sym wingtip [IR]
+RAFALEE.PT    5:AGM65G.JT x4 max4 4600lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:MICA.JT x2 max2 3000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:R530.JT x2 max2 1400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:R550.JT x2 max2 400lb sym wingtip [IR]
+RAFALEF.PT    5:AS15.JT x4 max4 4600lb sym fuselage [ARH|SARH|IR|OtherMsl|Store] | 6:MICA.JT x2 max2 3000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:R530.JT x2 max2 1400lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 8:R550.JT x2 max2 400lb sym wingtip [IR]
+SEAHAR.PT     3:empty max1 700lb centerline [Tank|Store] | 4:ADEN.JT x2 max2 2000lb sym fuselage [ARH|OtherMsl|Tank|Store] | 5:AIM9M.JT x4 max4 800lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 6:AIM120.JT x2 max2 700lb sym wing [ARH|SARH|IR|OtherMsl|Store]
+SFR.PT        (no loadable stations)
+SFRV.PT       (no loadable stations)
+SH3A.PT       (no loadable stations)
+SH60.PT       (no loadable stations)
+SPE.PT        4:F350.GAS x1 max1 3000lb sym centerline [Tank|Store] | 5:MK82.JT x6 max6 3000lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 6:R550.JT x2 max2 400lb sym wing [IR]
+STRK.PT       4:MK82.JT x2 max2 1000lb sym fuselage [OtherMsl|Store] | 5:F150.GAS x2 max2 2400lb sym wing [Tank|Store] | 6:LAU61.JT x2 max2 800lb sym wing [OtherMsl|Store] | 7:empty max1 600lb centerline [OtherMsl|Tank|Store]
+SU24.PT       5:AS14.JT x1 max1 2000lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AS14.JT x2 max2 4000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AS14.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AS14.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+SU25.PT       5:empty max1 2000lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:B13.JT x2 max2 4000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AS7.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AA8.JT x4 max4 4000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+SU27.PT       5:AA12.JT x2 max2 1000lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AA12.JT x2 max2 1000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA11.JT x4 max4 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AA11.JT x2 max2 1000lb sym wingtip [ARH|SARH|IR|OtherMsl|Tank|Store]
+SU27V.PT      5:AA12.JT x2 max2 1000lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AA12.JT x2 max2 1000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA11.JT x4 max4 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AA11.JT x2 max2 1000lb sym wingtip [ARH|SARH|IR|OtherMsl|Tank|Store]
+SU33.PT       5:AA12.JT x2 max2 1000lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:empty max2 1000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:empty max4 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AA11.JT x2 max2 1000lb sym wingtip [IR]
+SU34.PT       6:AS14.JT x4 max4 8000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AT12.JT x4 max4 8000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AA11.JT x2 max2 1000lb sym wingtip [IR]
+SU35.PT       5:AAML.JT x1 max1 2000lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:AAML.JT x2 max2 3500lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA12.JT x4 max4 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AA11B.JT x2 max2 1000lb sym wingtip [ARH|SARH|IR|OtherMsl|Tank|Store]
+SU35B.PT      5:FAB1000.JT x1 max1 3000lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store] | 6:FAB500.JT x2 max2 3500lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:AA12.JT x4 max4 2000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 8:AA11B.JT x2 max2 1000lb sym wingtip [ARH|SARH|IR|OtherMsl|Tank|Store]
+SU7.PT        4:B13.JT x2 max2 2000lb sym wing [OtherMsl|Store] | 5:FAB500.JT x2 max2 3000lb sym wing [OtherMsl|Store]
+TIGRE.PT      4:LAU61.JT x2 max2 400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AA8.JT x2 max2 400lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+TOR.PT        5:F250.GAS x2 max2 4000lb sym wing [Tank] | 6:PAVEWAY.JT x4 max4 8000lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store] | 7:MK82P3.JT x2 max2 3000lb sym wing [OtherMsl|Store] | 8:AIM9M.JT x2 max2 500lb sym wing [IR]
+TU160.PT      4:AS16.JT x6 max6 18000lb sym bay [IR|OtherMsl|NoA2A] | 5:AS16.JT x6 max6 18000lb sym bay [IR|OtherMsl|NoA2A]
+TU26.PT       5:empty max8 12000lb bay [OtherMsl|Store|NoA2A] | 6:AS16.JT x2 max2 5400lb sym fuselage [IR|OtherMsl|NoA2A] | 7:AS16.JT x4 max4 10800lb sym wing [IR|OtherMsl|NoA2A] | 8:AS16.JT x6 max6 16000lb sym wing [IR|OtherMsl|NoA2A]
+TU95.PT       7:AS16.JT x6 max6 16000lb bay [IR|OtherMsl|NoA2A] | 8:empty max6 16000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A]
+UH60.PT       (no loadable stations)
+V22.PT        (no loadable stations)
+VIG.PT        4:F150.GAS x1 max1 2000lb sym centerline [Tank|Store] | 5:AGM65G.JT x2 max2 4000lb sym fuselage [SARH|IR|OtherMsl] | 6:LAU10.JT x2 max2 4000lb sym wing [ARH|SARH|OtherMsl|Tank|Store] | 7:AIM9M.JT x2 max2 3000lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+YAK141.PT     4:AA10.JT x2 max2 2500lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store] | 5:AA11.JT x2 max2 2500lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
+~BGUN.PT      3:SA19.JT x6 max6 0lb sym centerline [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A]
+~MOTH.PT      (no loadable stations)
+~QUE.PT       2:~BLDR.JT x4 max4 0lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A]
+-----------------------------------------------------------
+
+Stores (JT / GAS) (Default, factory FA_2.LIB)  name, station flag it needs, weight, kind
+-----------------------------------------------------------
+AA10.JT       SARH              560lb  air-to-air semi-active radar  (AA-10 Alamo)
+AA11.JT       IR                230lb  air-to-air IR  (AA-11 Archer)
+AA11B.JT      IR                230lb  air-to-air IR  (AA-11B Backfire)
+AA12.JT       ARH|Phoenix       385lb  air-to-air active radar  (AA-12 Adder)
+AA2.JT        IR                165lb  air-to-air IR  (AA-2D Atoll)
+AA6.JT        SARH             1010lb  air-to-air semi-active radar  (AA-6 Acrid)
+AA8.JT        IR                145lb  air-to-air IR  (AA-8 Aphid)
+AA9.JT        SARH             1080lb  air-to-air semi-active radar  (AA-9 Amos)
+AAML.JT       ARH|Phoenix      1650lb  air-to-air active radar  (AAM-L Anti-AWACS)
+AEMP1.JT      ARH|Phoenix       191lb  air-to-air active radar  (AEMP-1 EM Pulse)
+AGM45.JT      OtherMsl|Store    795lb  air-to-ground anti-radiation  (AGM-45B Shrike)
+AGM65A.JT     OtherMsl|Store    675lb  air-to-ground IR/TV  (AGM-65A Maverick)
+AGM65G.JT     OtherMsl|Store    675lb  air-to-ground IR/TV  (AGM-65G Maverick)
+AGM84A.JT     OtherMsl|Store   1165lb  anti-ship radar  (AGM-84A Harpoon)
+AGM84E.JT     OtherMsl|Store   1380lb  anti-ship IR/TV  (AGM-84E SLAM)
+AGM88.JT      OtherMsl|Store    795lb  gun pod / rockets anti-radiation  (AGM-88 HARM)
+AIM120.JT     ARH|Phoenix       345lb  air-to-air active radar  (AIM-120 AMRAAM)
+AIM54C.JT     ARH|Phoenix       975lb  air-to-air active radar  (AIM-54C Phoenix)
+AIM7.JT       SARH              505lb  air-to-air semi-active radar  (AIM-7 Sparrow)
+AIM7E.JT      SARH              440lb  air-to-air semi-active radar  (AIM-7E Sparrow)
+AIM9B.JT      IR                170lb  air-to-air IR  (AIM-9B Sidewinder)
+AIM9M.JT      IR                190lb  air-to-air IR  (AIM-9M Sidewinder)
+AIM9X.JT      IR                190lb  air-to-air IR  (AIM-9X Sidewinder)
+AM39.JT       OtherMsl|Store   1476lb  anti-ship radar  (AM-39 Exocet)
+AS14.JT       OtherMsl|Store   1495lb  air-to-ground laser  (AS-14 Kedge)
+AS15.JT       OtherMsl|Store    220lb  air-to-ground radar  (AS 15)
+AS16.JT       OtherMsl|Store   2640lb  air-to-ground radar  (AS-16 Kickback)
+AS30.JT       OtherMsl|Store   1146lb  air-to-ground laser  (AS 30L)
+AS7.JT        OtherMsl|Store    631lb  air-to-ground radar  (AS-7 Kerry)
+AT12.JT       OtherMsl|Store    132lb  air-to-ground laser  (AT-12 Swinger)
+AT2.JT        OtherMsl|Store     65lb  air-to-ground  (AT-2 Swatter)
+B13.JT        OtherMsl         1111lb  air-to-air  (B-13L Rocket Pod)
+B8.JT         OtherMsl          798lb  air-to-air  (B-8M1 Rocket Pod)
+CBU87.JT      Store             500lb  air-to-ground  (CBU-87/B Cluster)
+CBU89.JT      Store             700lb  air-to-ground  (CBU-97/B Cluster)
+FAB1000.JT    Store            2272lb  bomb  (FAB-1000 M62)
+FAB250.JT     Store             550lb  bomb  (FAB-250 M62)
+FAB500.JT     Store            1093lb  bomb  (FAB-500 M62)
+GBU10.JT      OtherMsl|Store   2000lb  air-to-ground laser  (GBU-10E Paveway II)
+GBU10A.JT     OtherMsl|Store   2000lb  air-to-ground laser  (GBU-10 Paveway I)
+GBU28.JT      OtherMsl|Store   4500lb  air-to-ground laser  (GBU-28/B)
+GBU29.JT      OtherMsl|Store   2000lb  air-to-ground  (GBU-29 JDAM)
+GBU29P.JT     OtherMsl|Store   2000lb  air-to-ground  (GBU-29/P JDAM)
+GBU30.JT      OtherMsl|Store   1000lb  air-to-ground  (GBU-30 JDAM)
+LAU10.JT      OtherMsl          200lb  air-to-air  (LAU-10 Rocket Pod)
+LAU61.JT      OtherMsl          200lb  air-to-air  (LAU-61 Rocket Pod)
+MICA.JT       ARH|Phoenix       230lb  air-to-air active radar  (Mica)
+MK20.JT       Store             400lb  air-to-ground  (Mk 20 Rockeye II)
+MK82.JT       Store             500lb  bomb  (MK-82 Slick)
+MK82AIR.JT    Store            3500lb  bomb  (MK-82 AIR 7-Pack)
+MK82HD.JT     Store             500lb  bomb  (MK-82 Snakeye)
+MK82P.JT      Store            3000lb  bomb  (MK-82HD 6-Pack)
+MK82P3.JT     Store            1500lb  bomb  (MK-82 3-Pack)
+MK84.JT       Store            2000lb  bomb  (MK-84 Slick)
+PAVEWA3.JT    OtherMsl|Store   2000lb  air-to-ground laser  (GBU-27 Paveway III)
+PAVEWAY.JT    OtherMsl|Store   2000lb  air-to-ground laser  (GBU-10E Paveway)
+PL10.JT       SARH              661lb  air-to-air semi-active radar  (Chinese PL-10)
+PL7.JT        IR                198lb  air-to-air IR  (Chinese PL-7)
+R530.JT       SARH              595lb  air-to-air semi-active radar  (Super 530)
+R550.JT       IR                196lb  air-to-air IR  (R-550 Magic 2)
+RBK250.JT     Store             500lb  air-to-ground  (RBK-250 Cluster)
+RBK500.JT     Store             700lb  air-to-ground  (RBK-500 Cluster)
+SUU16.JT      Store            1702lb  gun pod / rockets  (SUU-16 Gun Pod)
+~BLDR.JT      Store             300lb  bomb  (Boulder)
+~MOOSE.JT     Store             300lb  bomb  (Moose)
+F150.GAS      Tank                    fuel tank
+F250.GAS      Tank                    fuel tank
+F350.GAS      Tank                    fuel tank
+F500.GAS      Tank                    fuel tank
+-----------------------------------------------------------
+

@@ -108,9 +108,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px}
   <h2 data-lang="en">What is in the pack</h2><h2 data-lang="zh">套件內容</h2>
   <div class="card scroll"><table>
     <tr><th data-lang="en">File</th><th data-lang="zh">檔案</th><th data-lang="en">What it is</th><th data-lang="zh">說明</th></tr>
-    <tr><td class="f">fighters_anthology_mission_generator_SKILL.md</td><td><span data-lang="en">The generator rules (now v29; the version and what is supported are at the top of the file): file format, nations and sides, object flags, reactions, waypoints and formations, carriers, fuel and hardpoints, the .MT briefing, and a check list. Worked out from many Mission Creator test files.</span><span data-lang="zh">產生規則（目前 v29，版本和支援狀態寫在檔案開頭）：檔案格式、國籍與敵我、物件旗標、反應、航點與編隊、航艦、油量與掛架、.MT 簡報，以及檢查清單。由許多 Mission Creator 測試檔比對整理出來。</span></td></tr>
+    <tr><td class="f">fighters_anthology_mission_generator_SKILL.md</td><td><span data-lang="en">The generator rules (now v30; the version and what is supported are at the top of the file): file format, nations and sides, object flags, reactions, waypoints and formations, carriers, fuel and hardpoints, the .MT briefing, and a check list. Worked out from many Mission Creator test files.</span><span data-lang="zh">產生規則（目前 v30，版本和支援狀態寫在檔案開頭）：檔案格式、國籍與敵我、物件旗標、反應、航點與編隊、航艦、油量與掛架、.MT 簡報，以及檢查清單。由許多 Mission Creator 測試檔比對整理出來。</span></td></tr>
     <tr><td class="f">items/FA_items(default).txt</td><td><span data-lang="en">Every aircraft, weapon, vehicle, ship, object, layer, map and country of a factory FA install.</span><span data-lang="zh">原版 FA 的所有飛機、武器、車輛、船艦、物件、圖層、地圖和國家。</span></td></tr>
     <tr><td class="f">items/FA_items(default+JKP601.v024).txt</td><td><span data-lang="en">The same with the newest <a href="jkp_lib.html">JKP library</a> installed (now JKP601.v024, updated with every JKP build). A JKP file replaces the factory file with the same name.</span><span data-lang="zh">安裝最新 <a href="jkp_lib.html">JKP 資料庫</a>後的清單（目前 JKP601.v024，每次打包 JKP 都會更新）。同檔名時以 JKP 的為準。</span></td></tr>
+    <tr><td class="f">items/FA_hardpoints.txt</td><td><span data-lang="en">Every aircraft's real loadable stations, read from its PT (default store, maximum count and weight, what it accepts), and what each weapon or tank needs, so a custom loadout is not dropped by FA.</span><span data-lang="zh">每架飛機 PT 裡真正可掛的掛點（預設外掛、最大數量和重量、可掛類型），以及每種武器或副油箱需要的掛點類型，避免自訂掛載掛錯變成空的。</span></td></tr>
     <tr><td class="f">maps/&lt;MAP&gt;.MM.txt</td><td><span data-lang="en">The 14 theater maps: airfields, cities, defenses and named areas with their exact positions, so "take off from Chiayi" lands on the real runway.</span><span data-lang="zh">14 個戰區地圖：機場、城市、防禦據點和地名的精確位置，所以「從嘉義起飛」會真的在跑道上。</span></td></tr>
   </table>
   <div class="maps">
@@ -120,9 +121,9 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px}
 
   <h2 id="use" data-lang="en">How to use it with your own AI</h2><h2 data-lang="zh">用你自己的 AI 執行</h2>
   <ol class="steps">
-    <li><span data-lang="en">Give your AI three files: the skill, <b>one</b> items file that matches your FA install, and the <code>.MM.txt</code> of your map. In Claude, put them in a Project or attach them to a chat. Use a strong model: the skill is long (about 60,000 tokens).</span><span data-lang="zh">給 AI 三個檔案：skill、<b>一個</b>和你的 FA 安裝相符的 items 檔，以及地圖的 <code>.MM.txt</code>。在 Claude 可以放進 Project 或附加在對話裡。請用強一點的模型：skill 很長（約 6 萬 token）。</span></li>
+    <li><span data-lang="en">Give your AI four files: the skill, <b>one</b> items file that matches your FA install, <code>FA_hardpoints.txt</code> and the <code>.MM.txt</code> of your map. In Claude, put them in a Project or attach them to a chat. Use a strong model: the skill is long (about 60,000 tokens).</span><span data-lang="zh">給 AI 四個檔案：skill、<b>一個</b>和你的 FA 安裝相符的 items 檔、<code>FA_hardpoints.txt</code>，以及地圖的 <code>.MM.txt</code>。在 Claude 可以放進 Project 或附加在對話裡。請用強一點的模型：skill 很長（約 6 萬 token）。</span></li>
     <li><span data-lang="en">Send this first message once:</span><span data-lang="zh">先送一次這段訊息：</span>
-      <pre id="first"><button class="copy" type="button" id="copyBtn">Copy</button>Follow the attached Fighters Anthology mission generator skill exactly. Use the attached items file as the asset catalog and the attached .MM.txt as the map reference. Give me the .M and .MT as downloadable files.</pre></li>
+      <pre id="first"><button class="copy" type="button" id="copyBtn">Copy</button>Follow the attached Fighters Anthology mission generator skill exactly. Use the attached items file as the asset catalog, FA_hardpoints.txt for every hardpoint line and the attached .MM.txt as the map reference. Give me the .M and .MT as downloadable files.</pre></li>
     <li><span data-lang="en">Describe the mission, for example:</span><span data-lang="zh">描述任務，例如：</span>
       <pre data-lang="en">Taiwan map. I fly an F-16 from Chiayi with three wingmen at 20,000 ft. Four MiG-29s come from the west. Destroy them; Chiayi airbase must survive.</pre>
       <pre data-lang="zh">台灣地圖。我駕駛 F-16 帶三架僚機從嘉義起飛，高度 20,000 呎。四架 MiG-29 從西邊來，擊落它們，嘉義基地必須存活。</pre></li>
@@ -209,9 +210,9 @@ async function generate(prompt, previous){
       const key = $("gKey").value.trim(); if (!/^sk-ant-/.test(key)) throw new Error(L("Paste your Anthropic API key (it starts with sk-ant-).", "請貼上你的 Anthropic API key（以 sk-ant- 開頭）。"));
       LS.set("fashion_mg_key", $("gRemember").checked ? key : null);
       status(L("Loading the rules…", "載入規則…"));
-      const [skill, it, mm, A] = await Promise.all([src(MA.SKILL_PATH), src(MA.ITEMS[items]), src(MA.mapPath(map)), sdk()]);
+      const [skill, it, hp, mm, A] = await Promise.all([src(MA.SKILL_PATH), src(MA.ITEMS[items]), src(MA.HARDPOINTS).catch(() => ""), src(MA.mapPath(map)), sdk()]);
       const client = new A({ apiKey: key, dangerouslyAllowBrowser: true });
-      await MA.runStream(client, MA.buildParams({ skill, items: it, mm, mapCode: map, prompt, previous }), on);
+      await MA.runStream(client, MA.buildParams({ skill, items: it, hardpoints: MA.hardpointsFor(hp, items), mm, mapCode: map, prompt, previous }), on);
     } else {
       const r = await fetch(apiBase, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ map, profile: items, prompt, previous }) });
       if (!r.ok){ let j = {}; try { j = await r.json(); } catch(e){} throw new Error(ERR[j.error] ? L(...ERR[j.error]) : (j.error || r.status)); }

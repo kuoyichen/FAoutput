@@ -22,7 +22,7 @@ old = [f for f in glob.glob(os.path.join(IDIR, "FA_items(default+JKP*).txt"))]
 assert len(old) == 1, f"expected one FA_items(default+JKP...).txt in mission/items, found {old}"
 ITEMS = old[0]
 # files that name the items file, the JKP build or the JKP set number
-SYNC = ["mission/README.md", "tools/mission_gen.html", "tools/mission_ai_prompt.mjs", "tools/mission_builder.html", "skill/FA_LIB_build.MD"]
+SYNC = ["mission/README.md", "tools/mission_gen.html", "tools/mission_ai_prompt.mjs", "tools/mission_builder.html"]
 PACK = os.path.join(ROOT, "mission", "FA_mission_generator_pack.zip")
 build = sys.argv[1]
 setname = build.split(".")[0]
@@ -74,7 +74,7 @@ for rel in SYNC:
     p = os.path.join(ROOT, rel); t = open(p, encoding="utf-8").read(); t0 = t
     t = re.sub(r"FA_items\(default\+JKP[\w.]*\)\.txt", newname, t)
     t = re.sub(r"FA_items\(default%2BJKP[\w.]*\)\.txt", newname.replace("+", "%2B"), t)
-    if rel != "skill/FA_LIB_build.MD":                                   # the doc keeps its history
+    if True:
         t = re.sub(r"JKP\d{3}\.v\d{3}", build, t)                      # "now JKP601.v023"
         t = re.sub(r"FA \+ JKP \d{3}", "FA + JKP " + setnum, t)          # option labels
     if t != t0: open(p, "w", encoding="utf-8").write(t)
@@ -92,3 +92,5 @@ with zipfile.ZipFile(PACK) as zin, zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATE
         zout.writestr(it, data)
 open(PACK, "wb").write(buf.getvalue())
 print(f"{newname} (was {oldname}): " + ", ".join(f"{len(rows[e])} {e}" for e, _, _ in SECTIONS) + f" tagged {tag}; pack rebuilt")
+# the hardpoint table (skill section 8) follows the repo PT/ and JT/ folders; it also refreshes the pack
+subprocess.run([sys.executable, os.path.join(ROOT, "tools", "mission_hardpoints.py")], check=True)
