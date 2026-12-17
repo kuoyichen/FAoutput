@@ -78,7 +78,7 @@ PROPS = []
 # MiG-17 canopy: windscreen base s 7.7 z 1.85, rear s 16.4, top z 3.35 (side view canopy y 53)
 CK = dict(donor='M17', kx=1.25, ky=1.40, kz=1.08, s0=7.7, z0=1.85, pilots=[0.0], snap=0.92, pz=0.0, floor_skin=True)
 # 2 x 1,000 lb bombs (Mk-82 stand-in) on inboard racks + 6 x 5 in HVAR (outer panels fold, keep stores inboard)
-STORES = [('R', 3, 2, ST_BOMB, (12, -8, 0)), ('L', 3, 1, ST_BOMB, (-12, -8, 0))]
+STORES = [('R', 3, 2, ST_BOMB, (8, -8, 0)), ('L', 3, 1, ST_BOMB, (-8, -8, 0))]   # Kuoyi 2026-12-17: 12 hit the main gear
 
 OVL = dict(img='/mnt/project-files/korea/F9F/ref/F9F_line.png',
            side=dict(o=(8, 80), ppf=PPF, box=(0, 0, 320, 120)),
