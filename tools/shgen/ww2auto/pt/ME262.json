@@ -48,8 +48,8 @@
  "roll": 70,
  "gDrag": 55,
  "vne": [
-  520,
-  540
+  627,
+  647
  ],
  "hardpoints": [
   {
@@ -94,5 +94,6 @@
   }
  ],
  "armament": "4 x 30 mm MK 108 | 2 x SC 250 (Mk-82) | 24 x R4M 55 mm (S-5 stand-in)",
- "_wt": "Kuoyi 2026-12-14: default load <= maxWt (tools/ww2_rockets.cjs real rocket JTs; B5N not full fuel)"
+ "_wt": "Kuoyi 2026-12-14: default load <= maxWt (tools/ww2_rockets.cjs real rocket JTs; B5N not full fuel)",
+ "_vne": "Kuoyi 2026-12-17: vneSL >= 1.12 x max level speed (B26M broke up in level flight)"
 }

@@ -48,13 +48,13 @@
  "ceiling": 44600,
  "dive": 950,
  "rMax": 0.95,
- "machCap": 1.0,
+ "machCap": 1,
  "gLim": 7,
  "roll": 100,
  "gDrag": 50,
  "vne": [
-  560,
-  560
+  644,
+  644
  ],
  "hardpoints": [
   {
@@ -89,5 +89,6 @@
   }
  ],
  "armament": "4 x 20 mm M3 (760 rds) | 2 x 1,000 lb bombs (Mk-82 stand-in)",
- "_wt": "emptyWt = empty 9,303 + pilot, oil, ammo; fuel = internal + fixed tip tanks"
+ "_wt": "emptyWt = empty 9,303 + pilot, oil, ammo; fuel = internal + fixed tip tanks",
+ "_vne": "Kuoyi 2026-12-17: vneSL >= 1.12 x max level speed (B26M broke up in level flight)"
 }

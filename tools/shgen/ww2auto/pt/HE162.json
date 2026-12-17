@@ -47,8 +47,8 @@
  "roll": 90,
  "gDrag": 50,
  "vne": [
-  480,
-  500
+  552,
+  572
  ],
  "hardpoints": [
   {
@@ -72,5 +72,6 @@
    "loc": 2
   }
  ],
- "armament": "2 x 20 mm MG 151/20 (A-2)"
+ "armament": "2 x 20 mm MG 151/20 (A-2)",
+ "_vne": "Kuoyi 2026-12-17: vneSL >= 1.12 x max level speed (B26M broke up in level flight)"
 }

@@ -48,13 +48,13 @@
  "ceiling": 49600,
  "dive": 1100,
  "rMax": 0.95,
- "machCap": 1.0,
+ "machCap": 1,
  "gLim": 7,
  "roll": 120,
  "gDrag": 50,
  "vne": [
-  600,
-  600
+  770,
+  770
  ],
  "hardpoints": [
   {
@@ -99,5 +99,6 @@
   }
  ],
  "armament": "6 x .50 M3 (1,602 rds) | 2 x drop tanks or 2 x 1,000 lb bombs inboard | 2 x 1,000 lb bombs outboard",
- "_wt": "emptyWt = empty 11,125 + pilot, oil, ammo"
+ "_wt": "emptyWt = empty 11,125 + pilot, oil, ammo",
+ "_vne": "Kuoyi 2026-12-17: vneSL >= 1.12 x max level speed (B26M broke up in level flight)"
 }

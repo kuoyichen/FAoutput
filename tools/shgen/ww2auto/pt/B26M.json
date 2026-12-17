@@ -44,8 +44,8 @@
  "roll": 40,
  "gDrag": 55,
  "vne": [
-  270,
-  300
+  355,
+  380
  ],
  "hardpoints": [
   {
@@ -135,5 +135,6 @@
    "loc": 0
   }
  ],
- "armament": ".50 M2: nose + package guns fixed, dorsal turret, waist, tail turret | 4,000 lb (8 x Mk-82)"
+ "armament": ".50 M2: nose + package guns fixed, dorsal turret, waist, tail turret | 4,000 lb (8 x Mk-82)",
+ "_vne": "Kuoyi 2026-12-17: structural failure in normal flight - PT vne word (fps = value x 1.467) 396 fps was under FA Vmax SL 480 fps (thrK 3.2); real redline 355 mph IAS -> [355, 380] = 521 fps"
 }

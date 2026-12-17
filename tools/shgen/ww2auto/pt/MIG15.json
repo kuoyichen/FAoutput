@@ -48,13 +48,13 @@
  "ceiling": 50850,
  "dive": 1080,
  "rMax": 0.95,
- "machCap": 1.0,
+ "machCap": 1,
  "gLim": 8,
  "roll": 120,
  "gDrag": 50,
  "vne": [
-  590,
-  590
+  750,
+  750
  ],
  "hardpoints": [
   {
@@ -99,5 +99,6 @@
   }
  ],
  "armament": "1 x N-37D 37 mm (40 rds) + 2 x NR-23 23 mm (160 rds) | 2 x 400 l drop tanks or 2 x FAB-100/250",
- "_wt": "emptyWt = empty 8,115 + pilot, oil, ammo"
+ "_wt": "emptyWt = empty 8,115 + pilot, oil, ammo",
+ "_vne": "Kuoyi 2026-12-17: vneSL >= 1.12 x max level speed (B26M broke up in level flight)"
 }
