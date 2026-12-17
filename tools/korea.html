@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Korean War jets in FA</title>
+<meta name="description" content="FAshion release #32: seven Korean War era jets for Fighters Anthology: F-86F Sabre, MiG-15bis, F-80C, F-84E, F9F-2 Panther, F9F-8 Cougar and F11F-1 Tiger, with flaps, folding wings, polished metal and flight models from the real aircraft.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+iframe.gal{width:100%;max-width:330px;height:400px;border:1px solid var(--line);border-radius:12px;background:#0b0f13;display:block;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.games figure{margin:0}.games img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.games figcaption{font-size:12.5px;margin-top:4px}
+.game{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;aspect-ratio:3/4;padding:12px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:linear-gradient(160deg,rgba(120,100,60,.25),rgba(40,40,40,.15));text-decoration:none;color:inherit}.game b{font-size:15px;line-height:1.25}.game span{opacity:.7;font-size:13px}.game i{font-size:12px;opacity:.8}
+.games figcaption{font-size:12.5px}
+.tr{display:grid;gap:10px;margin:12px 0}
+.tr div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+a.v3d{color:var(--text);text-decoration:underline dotted var(--cyan);text-underline-offset:3px;cursor:pointer}
+a.v3d:hover{color:var(--cyan)}
+#v3d{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000a;padding:12px}
+#v3d.on{display:flex}
+#v3d .box{position:relative;width:min(560px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#v3d .hd{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:700}
+#v3d .hd button{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:16px;line-height:1;padding:6px 10px;cursor:pointer}
+#v3d iframe{width:100%;height:min(480px,70vh);border:0;border-radius:10px;background:#0b0f13;display:block}
+.tr audio{width:100%;margin-top:6px}
+iframe.gal.big{max-width:none;height:560px}
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">Korean War jets</span><span data-lang="zh">韓戰噴射機</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #32 · Dec 17, 2026</span><span data-lang="zh">發布 #32 · 2026 年 12 月 17 日</span></div>
+  <h1 data-lang="en"><b>Korean War</b> jets: Sabre, MiG-15 and five more</h1>
+  <h1 data-lang="zh"><b>韓戰</b>噴射機：軍刀、MiG-15 和另外五架</h1>
+  <p class="lead" data-lang="en">The first jets over Korea, built for Fighters Anthology the way our WWII aircraft were: the F-86F Sabre and the MiG-15bis that fought over MiG Alley, the F-80C and F-84E that flew ground attack, the Navy's F9F-2 Panther, and its swept-wing successors the F9F-8 Cougar and the F11F-1 Tiger. Each has flaps that really lower, polished natural metal, its own shadow and wrecks, and a flight model from the real aircraft. All seven are in <a href="jkp601.html">JKP 601</a> build v023.</p>
+  <p class="lead" data-lang="zh">韓戰上空最早的噴射機，用做二戰機的方法為 Fighters Anthology 製作：在米格走廊交手的 F-86F 軍刀和 MiG-15bis、負責對地攻擊的 F-80C 和 F-84E、海軍的 F9F-2 黑豹，以及它的後掠翼後繼者 F9F-8 美洲獅和 F11F-1 虎式。每一架都有真的會放下的襟翼、拋光金屬原色、自己的影子和殘骸，以及依真機設定的飛行性能。七架都已收進 <a href="jkp601.html">JKP 601</a> build v023。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v023.zip" download>⬇ JKP601.v023.zip</a>
+    <a class="btn ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/korea/KOREA.v001.zip" download>KOREA.v001.zip <span class="muted">(0.7 MB, <span data-lang="en">SH/PIC/PT only</span><span data-lang="zh">只有 SH/PIC/PT</span>)</span></a>
+    <a class="btn ghost" href="#aircraft"><span data-lang="en">The aircraft</span><span data-lang="zh">飛機</span></a>
+    <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
+    <span class="muted" style="font-size:13px">JKP601 build v023 · ZIP 31.4 MB · CRC32 4796E46B · KOREA.v001 CRC32 4FECA8B8</span>
+  </div>
+
+  <h2 id="aircraft" data-lang="en">Seven jets</h2><h2 data-lang="zh">七架噴射機</h2>
+  <p data-lang="en">Each was built from a line drawing and colour references, then hand-tuned by Kuoyi in the SH Editor: real size (10 units per metre), the MiG-17 style bubble canopy joined smoothly to the nose and spine, a thin two-sided tailplane, full planar texture with skin seam lines, period markings, flush control surfaces drawn fixed when at rest, its own shadow and four wrecks. The PT of each one uses the real weights, engine thrust, speeds, climb, ceiling and guns (sources in the build notes), and every jet lifts off within 30 seconds at its default load.</p>
+  <p data-lang="zh">每一架都從線圖和彩色參考圖做出來，再由 Kuoyi 在 SH 編輯器裡手調：真實尺寸（1 公尺 = 10 單位）、MiG-17 式氣泡座艙罩平順地接上機鼻和背脊、薄的雙面水平尾翼、整架平面投影貼圖加蒙皮接縫線、時代標誌、靜止時固定繪製的貼齊控制面、自己的影子和四個殘骸。每架的 PT 依真機的重量、推力、速度、爬升率、升限和機砲設定（資料來源記在製作筆記裡），預設掛載下 30 秒內離地。</p>
+  <p class="muted" style="font-size:13px" data-lang="en">Click a name to see it in 3D.</p><p class="muted" style="font-size:13px" data-lang="zh">點飛機名稱可看 3D。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>PT</th><th data-lang="en">Aircraft</th><th data-lang="zh">飛機</th><th data-lang="en">Default weapons</th><th data-lang="zh">預設武器</th></tr></thead>
+    <tbody>
+      <tr><td><b>F86F</b></td><td data-lang="en">F-86F-30 Sabre <span class="muted">(USA)</span></td><td data-lang="zh">F-86F-30 軍刀 <span class="muted">（美國）</span></td><td data-lang="en">6 × .50 cal M3, 1,602 rds; 2 × 200 gal drop tank</td><td data-lang="zh">6 挺 .50 M3 機槍，1,602 發；2 個 200 加侖副油箱</td></tr>
+      <tr><td><b>MIG15BIS</b></td><td data-lang="en">MiG-15bis Fagot-B <span class="muted">(USSR)</span></td><td data-lang="zh">MiG-15bis Fagot-B <span class="muted">（蘇聯）</span></td><td data-lang="en">1 × 37 mm N-37D, 40 rds; 2 × 23 mm NR-23, 160 rds; 2 × drop tank</td><td data-lang="zh">1 門 37 公厘 N-37D，40 發；2 門 23 公厘 NR-23，160 發；2 個副油箱</td></tr>
+      <tr><td><b>F80</b></td><td data-lang="en">F-80C Shooting Star <span class="muted">(USA)</span></td><td data-lang="zh">F-80C 流星 <span class="muted">（美國）</span></td><td data-lang="en">6 × .50 cal M3, 1,800 rds; 2 × 1,000 lb bomb; 8 × HVAR rocket</td><td data-lang="zh">6 挺 .50 M3 機槍，1,800 發；2 枚 1,000 磅炸彈；8 枚 HVAR 火箭</td></tr>
+      <tr><td><b>F84E</b></td><td data-lang="en">F-84E Thunderjet <span class="muted">(USA)</span></td><td data-lang="zh">F-84E 雷霆噴射 <span class="muted">（美國）</span></td><td data-lang="en">6 × .50 cal M3, 1,800 rds; 2 × 1,000 lb bomb; 8 × HVAR rocket</td><td data-lang="zh">6 挺 .50 M3 機槍，1,800 發；2 枚 1,000 磅炸彈；8 枚 HVAR 火箭</td></tr>
+      <tr><td><b>F9F</b></td><td data-lang="en">F9F-2 Panther <span class="muted">(US Navy)</span></td><td data-lang="zh">F9F-2 黑豹 <span class="muted">（美國海軍）</span></td><td data-lang="en">4 × 20 mm M3, 760 rds; 2 × 1,000 lb bomb</td><td data-lang="zh">4 門 20 公厘 M3，760 發；2 枚 1,000 磅炸彈</td></tr>
+      <tr><td><b>F9F8</b></td><td data-lang="en">F9F-8 Cougar <span class="muted">(US Navy)</span></td><td data-lang="zh">F9F-8 美洲獅 <span class="muted">（美國海軍）</span></td><td data-lang="en">4 × 20 mm M3, 760 rds; 2 × 1,000 lb bomb</td><td data-lang="zh">4 門 20 公厘 M3，760 發；2 枚 1,000 磅炸彈</td></tr>
+      <tr><td><b>F11F</b></td><td data-lang="en">F11F-1 Tiger <span class="muted">(US Navy)</span></td><td data-lang="zh">F11F-1 虎式 <span class="muted">（美國海軍）</span></td><td data-lang="en">4 × 20 mm Mk 12, 500 rds; 4 × AIM-9B Sidewinder</td><td data-lang="zh">4 門 20 公厘 Mk 12，500 發；4 枚 AIM-9B 響尾蛇</td></tr>
+    </tbody>
+  </table></div>
+  <iframe class="gal big" src="sh_gallery.html?only=F86F,MIG15,F80,F84,F9F,F9F8,F11F&amp;embed=1" title="The Korean War jets in 3D" loading="lazy"></iframe>
+  <p class="muted" style="font-size:13px" data-lang="en">Drawn straight from the shipped SH and PIC files by the <a href="sh_gallery.html">SH gallery</a>. Drag to rotate, scroll to zoom, double-click to enlarge.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">由 <a href="sh_gallery.html">SH gallery</a> 直接讀取發布版的 SH 和 PIC 畫出來。拖曳旋轉、滾輪縮放、雙擊放大。</p>
+
+  <h2 data-lang="en">What is new in these shapes</h2><h2 data-lang="zh">這批模型的新東西</h2>
+  <div class="flow">
+    <div data-lang="en"><b>Flaps that lower.</b> When you lower the flaps, a trailing-edge panel on each wing drops (38–55°). The flap starts and ends on the wing's existing sections and nothing was cut out of the wing, so in level flight the wing is exactly the shape it was before: no bends and no cracks.</div>
+    <div data-lang="zh"><b>會放下的襟翼。</b>放下襟翼時，每邊機翼後緣的一片會往下轉（38–55°）。襟翼的起訖都在機翼原有的剖面上、沒有從機翼挖掉任何東西，所以平飛時機翼跟加襟翼之前完全一樣：不變形、不開裂。</div>
+    <div data-lang="en"><b>Polished natural metal.</b> FA draws textures unlit, so plain silver paint shows up white in the game. The bare-metal jets (Sabre, MiG-15, F-80, F-84) now use the colour bands of FA's own F-10A rear fuselage, chosen by the angle of each face, so the metal shades like polished aluminium. The F9F-2 and F9F-8 wear gloss sea blue, the F11F gull grey over white.</div>
+    <div data-lang="zh"><b>拋光金屬原色。</b>FA 畫貼圖不打光，單純的銀色在遊戲裡看起來是一片白。金屬原色的噴射機（軍刀、MiG-15、F-80、F-84）改用 FA 原廠 F-10A 後機身的色帶，依每個面的角度選色，看起來像拋光的鋁。F9F-2 和 F9F-8 是亮面海藍，F11F 是上海鷗灰、下白。</div>
+    <div data-lang="en"><b>Folding wings on the carrier jets.</b> Parked on deck (gear down, stopped, throttle low) the F9F-2 and F9F-8 fold their outer wings up, and the F11F folds its wing tips down. Spread and folded, the wing is drawn fixed on the body, so there are no gaps. All three land on carriers with their tail hooks.</div>
+    <div data-lang="zh"><b>艦載機的摺疊機翼。</b>停在甲板上（起落架放下、停止、油門低）時，F9F-2 和 F9F-8 的外翼向上摺起，F11F 的翼端向下摺。展開和摺起時機翼都固定畫在機身上，所以沒有縫隙。三架都有尾鉤可在航艦降落。</div>
+    <div data-lang="en"><b>Stores you can see.</b> The F-80 and F-84 carry their bombs and HVAR rockets under the wing (on the F-84 the bombs sit clear of the main gear and the rocket pylons), the F9F-2 its bombs between fuselage and wheels, and the F11F four AIM-9B Sidewinders on its rails (drawn with the F-14 and F/A-18 Sidewinder shape).</div>
+    <div data-lang="zh"><b>看得到的掛載。</b>F-80 和 F-84 翼下掛炸彈和 HVAR 火箭（F-84 的炸彈避開主起落架和火箭掛架）、F9F-2 的炸彈在機身和機輪之間、F11F 的滑軌上掛四枚 AIM-9B 響尾蛇（借用 F-14 和 F/A-18 的響尾蛇外形）。</div>
+    <div data-lang="en"><b>White wingtip lines.</b> Above about 4 G every jet pulls white vapour lines from its real wing tips, like the factory jets.</div>
+    <div data-lang="zh"><b>翼端白線。</b>超過大約 4 G 時，每架都會從真正的翼端拉出白色凝結線，跟原廠噴射機一樣。</div>
+    <div data-lang="en"><b>Pilot guns are primary.</b> All guns are primary weapons the pilot fires; none fire on their own under FA.EXE MT8 or later.</div>
+    <div data-lang="zh"><b>機砲是主武器。</b>所有機砲都是飛行員自己開火的主武器，在 FA.EXE MT8 以後的版本不會自己亂射。</div>
+  </div>
+
+  <h2 id="install" data-lang="en">How to install</h2><h2 data-lang="zh">安裝方式</h2>
+  <ol class="steps" data-lang="en">
+    <li>Download <code>JKP601.v023.zip</code> and copy the nine <code>JKP601_*.LIB</code> into your FA folder (see the <a href="jkp601.html">JKP 601 page</a>). The Korean jets are in <code>JKP601_A</code> (PT), <code>_D</code> (SH) and <code>_E</code> (PIC).</li>
+    <li>With the four factory LIBs, JKP 601 has 10,028 files and the original FA.EXE indexes only 9,950: use <a href="../#fa-exe-rev">FA.exe Rev</a> r01 (FA_BIG) or newer.</li>
+    <li>In the game the aircraft are listed as F-86F, MiG-15bis, F-80C, F-84E, F9F-2, F9F-8 and F11F-1.</li>
+    <li><code>KOREA.v001.zip</code> holds just the shapes, textures and PTs (the same files as in JKP 601 build v023), for modders. The weapons they use (<code>M2_50X6</code>, <code>NR23</code>, <code>C_40</code>, <code>HISPX4</code>, <code>20MM_4</code>, <code>MK82</code>, <code>HVAR</code>, <code>AIM9B</code>) come from JKP 601.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>下載 <code>JKP601.v023.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 資料夾（見 <a href="jkp601.html">JKP 601 頁面</a>）。韓戰機在 <code>JKP601_A</code>（PT）、<code>_D</code>（SH）和 <code>_E</code>（PIC）。</li>
+    <li>加上 4 個原廠 LIB，JKP 601 共 10,028 個檔，原版 FA.EXE 只能索引 9,950 個：請用 <a href="../#fa-exe-rev">FA.exe Rev</a> r01（FA_BIG）或更新版。</li>
+    <li>遊戲裡的飛機名稱是 F-86F、MiG-15bis、F-80C、F-84E、F9F-2、F9F-8 和 F11F-1。</li>
+    <li><code>KOREA.v001.zip</code> 只有外形、貼圖和 PT（和 JKP 601 build v023 裡的檔案相同），給改模型的玩家用。它們用的武器（<code>M2_50X6</code>、<code>NR23</code>、<code>C_40</code>、<code>HISPX4</code>、<code>20MM_4</code>、<code>MK82</code>、<code>HVAR</code>、<code>AIM9B</code>）在 JKP 601 裡。</li>
+  </ol>
+  <p class="muted" data-lang="en">Generator and rules: <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/ww2auto">tools/shgen/ww2auto</a> (specs and PT data in <code>specs/</code> and <code>pt/</code>), <a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_WW2_aircraft.MD">skill/FA_WW2_aircraft.MD</a>.</p>
+  <p class="muted" data-lang="zh">產生程式和規則：<a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/ww2auto">tools/shgen/ww2auto</a>（規格和 PT 資料在 <code>specs/</code> 和 <code>pt/</code>）、<a href="https://github.com/kuoyichen/FAoutput/blob/main/skill/FA_WW2_aircraft.MD">skill/FA_WW2_aircraft.MD</a>。</p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<div id="v3d" role="dialog" aria-modal="true"><div class="box"><div class="hd"><span id="v3dT"></span><button type="button" id="v3dX" aria-label="Close">✕</button></div><iframe id="v3dF" title="3D view"></iframe></div></div>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁", "Click a name to see it in 3D.": "點飛機名稱可看 3D。" });
+(() => {
+  const SHAPE = { MIG15BIS: "MIG15", F84E: "F84" };   // PT name -> SH name where they differ
+  const box = document.getElementById("v3d"), fr = document.getElementById("v3dF"), ttl = document.getElementById("v3dT");
+  const close = () => { box.classList.remove("on"); fr.src = "about:blank"; };
+  document.getElementById("v3dX").onclick = close;
+  box.addEventListener("click", e => { if (e.target === box) close(); });
+  addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  for (const tr of document.querySelector("#aircraft ~ .scroll").querySelectorAll("tbody tr")) {
+    const b = tr.querySelector("td b"); if (!b) continue;
+    const pt = b.textContent.trim(), sh = SHAPE[pt] || pt;
+    for (const td of [...tr.children].slice(1, 3)) {
+      const t = td.firstChild; if (!t || t.nodeType !== 3) continue;
+      const a = document.createElement("a"); a.href = "sh_gallery.html?only=" + sh; a.className = "v3d"; a.textContent = t.textContent.trimEnd();
+      a.onclick = e => { e.preventDefault(); ttl.textContent = a.textContent + " (" + sh + ".SH)"; fr.src = "sh_gallery.html?only=" + sh + "&embed=1"; box.classList.add("on"); };
+      td.replaceChild(a, t); td.insertBefore(document.createTextNode(" "), a.nextSibling);
+    }
+  }
+})();
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
