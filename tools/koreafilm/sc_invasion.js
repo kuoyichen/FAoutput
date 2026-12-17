@@ -30,9 +30,9 @@ S.shots = [
     title: k => ({ main: "KOREA  ·  25 JUNE 1950", sub: "At dawn, North Korean forces cross the 38th parallel.", a: Math.min(1, (k - 0.1) * 4, (1 - k) * 5) }),
     fade: k => Math.max(0, 1 - k * 3.5) },
   // tucked in beside the leader: prop blur, the hills racing below
-  { dur: 2.0, t0: 2.6, t1: 4.6, cam: (T, k) => { const y = S.yak[0], q = F.pathQ(y, T, null); return { eye: vadd(y(T), qRot(q, [70 - 15 * k, 40 - 40 * k, 12])), target: vadd(y(T), qRot(q, [0, 20, 0])), up: [0, 0, 1], fov: 0.8, near: 3 }; } },
+  { dur: 2.1, t0: 2.6, t1: 4.6, cam: (T, k) => { const y = S.yak[0], q = F.pathQ(y, T, null); return { eye: vadd(y(T), qRot(q, [70 - 15 * k, 40 - 40 * k, 12])), target: vadd(y(T), qRot(q, [0, 20, 0])), up: [0, 0, 1], fov: 0.8, near: 3 }; } },
   // over the F-80's shoulder: it closes from behind, guns, the Yak bursts into flame and rolls away
-  { dur: 2.8, t0: 4.9, t1: 7.7, cam: (T, k) => { const p = S.f80(T), q = F.pathQ(S.f80, T, 0); return { eye: vadd(vadd(p, qRot(q, [55, -150, 40])), F.shake(T * 3, T > 6.3 && T < 7.1 ? 1.6 : 0.4)), target: vlerp(vadd(p, qRot(q, [0, 500, 0])), S.yak[0](T), 0.8), fov: 0.62, near: 3 }; },
+  { dur: 2.8667, t0: 4.9, t1: 7.7, cam: (T, k) => { const p = S.f80(T), q = F.pathQ(S.f80, T, 0); return { eye: vadd(vadd(p, qRot(q, [55, -150, 40])), F.shake(T * 3, T > 6.3 && T < 7.1 ? 1.6 : 0.4)), target: vlerp(vadd(p, qRot(q, [0, 500, 0])), S.yak[0](T), 0.8), fov: 0.62, near: 3 }; },
     title: k => ({ main: "27 JUNE 1950", sub: "F-80C Shooting Stars score the first U.S. jet kills of the war.", a: Math.min(1, k * 4, (1 - k) * 4) }) },
 ];
 F.scenes.invasion = S; })();

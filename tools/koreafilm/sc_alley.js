@@ -31,15 +31,15 @@ S.world = (T) => {
 };
 S.shots = [
   // from above and behind: four Sabres pull contrails across the deep blue, the Yalu far below
-  { dur: 3.0, t0: 0, t1: 3.0, cam: (T, k) => { const p = S.lead.pos(T); return { eye: vadd(p, [-750 + 250 * k, -1200 + 350 * k, 330]), target: vadd(p, [550, 500, -80]), fov: 0.62 }; },
+  { dur: 3.3667, t0: 0, t1: 3.36, cam: (T, k) => { const p = S.lead.pos(T); return { eye: vadd(p, [-750 + 250 * k, -1200 + 350 * k, 330]), target: vadd(p, [550, 500, -80]), fov: 0.62 }; },
     title: k => ({ main: "MiG ALLEY  ·  1951", sub: "F-86 Sabres hunt MiGs along the Yalu River at 40,000 ft.", a: Math.min(1, k * 4, (1 - k) * 4) }) },
   // close beside the leader: "break right!", wingtip vapour as he hauls into the turn
-  { dur: 2.4, t0: 3.1, t1: 5.5, cam: (T, k) => { const p = S.lead.pos(T), q = S.lead.q(T); return { eye: vadd(p, qRot(q, [-160, 120, 50])), target: vadd(p, qRot(q, [0, -20, 0])), up: qRot(q, [0, 0, 1]), fov: 0.75, near: 3 }; } },
+  { dur: 2.0667, t0: 3.1, t1: 5.17, cam: (T, k) => { const p = S.lead.pos(T), q = S.lead.q(T); return { eye: vadd(p, qRot(q, [-160, 120, 50])), target: vadd(p, qRot(q, [0, -20, 0])), up: qRot(q, [0, 0, 1]), fov: 0.75, near: 3 }; } },
   // over the Sabre's shoulder: the MiG ahead jinks, the .50s walk onto it, it smokes
   { dur: 3.2, t0: 6.2, t1: 9.4, cam: (T, k) => { const p = S.lead.pos(T), q = S.lead.q(T); return { eye: vadd(vadd(p, qRot(q, [22, -120, 34])), F.shake(T * 3, T > 7.6 && T < 9 ? 1.5 : 0.4)), target: vlerp(vadd(p, qRot(q, [0, 600, 0])), S.mig(T), 0.65), up: qRot(q, [0, 0, 1]), fov: 0.6, near: 3 }; } },
   // long lens from the side: the MiG rolls over trailing fire and falls toward the clouds
   { dur: 2.4, t0: 9.0, t1: 11.4, cam: (T, k) => { const m = S.mig(T); return { eye: vadd(S.mig(9.0), [-3800, -1500, 400 - 900 * k]), target: m, fov: 0.32 }; } },
   // the Sabre pulls up through the frame toward the sun
-  { dur: 1.8, t0: 9.6, t1: 11.4, cam: (T, k) => { const p = S.lead.pos(T); return { eye: vadd(p, [300, -900 + 600 * k, -260]), target: vadd(p, [0, 400, 120]), fov: 0.7 }; } },
+  { dur: 1.7, t0: 9.6, t1: 11.3, cam: (T, k) => { const p = S.lead.pos(T); return { eye: vadd(p, [300, -900 + 600 * k, -260]), target: vadd(p, [0, 400, 120]), fov: 0.7 }; } },
 ];
 F.scenes.alley = S; })();

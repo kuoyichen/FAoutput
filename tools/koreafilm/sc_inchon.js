@@ -27,11 +27,11 @@ S.world = (T) => {
 };
 S.shots = [
   // high behind the fleet: the battleship fires, the shoreline erupts
-  { dur: 3.0, t0: 0.3, t1: 3.3, cam: (T, k) => { const b = S.bb.pos(T); return { eye: vadd(b, [-2600 + 600 * k, -2600 + 300 * k, 1300 - 150 * k]), target: vlerp(vadd(b, [0, 0, 100]), [S.coast[0] + 3500, S.coast[1] - 2000, 300], 0.22), fov: 0.6 }; },
+  { dur: 3, t0: 0.3, t1: 3.3, cam: (T, k) => { const b = S.bb.pos(T); return { eye: vadd(b, [-2600 + 600 * k, -2600 + 300 * k, 1300 - 150 * k]), target: vlerp(vadd(b, [0, 0, 100]), [S.coast[0] + 3500, S.coast[1] - 2000, 300], 0.22), fov: 0.6 }; },
     title: k => ({ main: "INCHON  ·  15 SEPTEMBER 1950", sub: "Operation Chromite: an amphibious landing far behind the front.", a: Math.min(1, k * 4, (1 - k) * 4) }) },
   // at the waterline beside the battleship: the forward turrets fire, the shock shakes the lens
   { dur: 2.3, t0: 4.0, t1: 6.3, cam: (T, k) => { const b = S.bb; return { eye: vadd(b.at(T, [b.beam * 3.2, b.len * 0.85 - 150 * k, 90]), F.shake(T * 4, T > 4.6 && T < 5.4 ? 6 : 0.6)), target: b.at(T, [b.beam * 0.4, b.len * 0.2, b.beam * 0.4]), fov: 0.75 }; } },
   // low beside the landing craft: Corsairs scream overhead toward the burning shore
-  { dur: 3.3, t0: 6.3, t1: 9.6, cam: (T, k) => { const l = S.lc[1]; return { eye: vadd(l.at(T, [-260, -320, 30]), F.shake(T, 1.0)), target: vlerp(l.at(T, [250, 4000, 350]), S.f4u[1](T), 0.45 * F.smooth(clamp((k - 0.15) * 1.6, 0, 1))), fov: 0.7, near: 3 }; } },
+  { dur: 2.5333, t0: 6.3, t1: 8.85, cam: (T, k) => { const l = S.lc[1]; return { eye: vadd(l.at(T, [-260, -320, 30]), F.shake(T, 1.0)), target: vlerp(l.at(T, [250, 4000, 350]), S.f4u[1](T), 0.45 * F.smooth(clamp((k - 0.15) * 1.6, 0, 1))), fov: 0.7, near: 3 }; } },
 ];
 F.scenes.inchon = S; })();
