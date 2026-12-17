@@ -239,3 +239,10 @@ drags its neighbours along with a cosine falloff. Drag empty ground or the right
 middle button or Shift+drag (or arrow keys) to move, wheel to zoom. The point under the mouse is
 found by casting a ray onto the terrain and keeping only points the eye can see, so raised spikes
 and points on slopes facing away pick correctly. Each drag is one undo step.
+
+## 10. New theater from real data: PEARL (Pearl Harbor 1941, 2026-12-17)
+
+First map built from scratch: `MAP/PEARL.*` + `MAP/PEARL_tiles/`, generator `tools/mapgen/pearl/` (see its README).
+True scale 256 x 256 cells, unique `tmap_named` ground tiles (200 of the 300 allowed) painted from 10 m land cover,
+real heights, 299 objects incl. 67 ships at their 1941 berths. tdic masks decoded from KURILE: mask 1 = sub-cell fully
+opaque, mask 2 = fully transparent, rows south first, PIC row 0 = north edge.

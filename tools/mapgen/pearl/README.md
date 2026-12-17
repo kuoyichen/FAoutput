@@ -1,0 +1,23 @@
+# PEARL — Pearl Harbor / Hawaii theater (7 Dec 1941), real scale
+
+Output: `MAP/PEARL.T2`, `MAP/PEARL.MM`, `MAP/PEARL.PIC` (mission-editor map) + 200 ground tiles `MAP/PEARL_tiles/PHxxxyyy.PIC`
+(loaded by `tmap_named phxxxyyy X Y`, like KURILE's K*.PIC). All names 8.3.
+
+- Grid 256 x 256 cells of 8192 ft = 639 km square, true scale (equirectangular around Ford Island, 21.3649 N 157.9603 W,
+  which sits 274 km from the west edge and 200 km from the south edge): Niihau/Kauai .. Maui, north half of Hawaii island,
+  ~440 km of open sea north of Oahu (Kido Butai launch area).
+- Land/sea + land cover: ESA WorldCover 10 m 2021 (S3 COG tiles). 1941 look: modern built-up outside the 1941 towns/bases
+  becomes cane/pineapple fields; the 1977 reef runway off Honolulu is removed.
+- Heights: AWS terrarium z10, per vertex 0.5*mean + 0.5*max, real heights (1 step = 256 ft, max 45). 4x4 cells under every
+  airfield/building cluster flattened; objects get ALT = their pad height (Wheeler/Schofield 1024 ft).
+- Tiles: 256x256, 128 ft/px; land texture copied from stock WTA tiles (forest WTA33, shrub WTA32, grass WTA30, fields WTA51/52,
+  towns WTA1) shifted along the 192-207 land ramp; water inside land cells = 248-251, beach 217-223, sea = 255 transparent.
+  tdic: mask 1 = 4x4 sub-cells fully opaque, mask 2 = fully transparent, rows south first (PIC row 0 = north).
+- Objects (`objects.py`): 12 airfields (Ford Island, Hickam, John Rodgers, Wheeler, Kaneohe, Ewa, Bellows, Haleiwa + Lihue,
+  Puunene, Molokai, Hilo), Navy Yard, 1010 dock, submarine base, CINCPAC, oil tank farms, Schofield and other Army posts,
+  Honolulu, Opana radar; 67 US ships at their 7 Dec 1941 berths (Wikipedia list "Ships of Pearl Harbor attack") with stand-in
+  NTs: battleships IOWA, heavy cruisers NORL, light cruisers STLOU, destroyers FLETCH, submarines BALAO, tenders/aux CARGO/CARGO2,
+  oilers TANKER. US = nationality3 0, sides4 Japan $80, time 7 55.
+
+Rebuild (cloud): `python3 stage1.py; python3 stage2.py; python3 paint.py; python3 t2.py; python3 mm.py; python3 edpic.py`
+(needs /tmp/fa1 = unpacked Lib_factory/FA_1.LIB for the WTA tiles, rasterio + scipy, WorldCover tifs in /tmp/ph/wc).
