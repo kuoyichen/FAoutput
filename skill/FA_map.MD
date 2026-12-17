@@ -87,6 +87,9 @@ time 12 0
 obj  … .                  map objects: type XXX.OT/.NT, pos X ALT Z, angle, nationality2/3,
                           flags $4003, speed, name, alias, (skill/react/searchDist for units)
 special … .               map labels in the editor: pos, name, color, icon, flags
+                          NOTE: every name string is wrapped in byte 0x01: `\tname \x01Tonosio\x01`.
+                          A plain `name Foo Bar` breaks the object list (PHA_2: editor showed no objects,
+                          mission crashed at start).
 tmap X Y TILE ROT         terrain tile placement (see below)
 tmap_named NAME X Y       (KURILE only: k000004 0 4 …, 208 entries)
 tdic 256 + 8 lines of 4   tile dictionary, one per tile id

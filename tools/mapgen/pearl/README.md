@@ -23,3 +23,6 @@ Output: `MAP/PHA.T2`, `MAP/PHA.MM`, `MAP/PHA.PIC` (mission-editor map) + 200 gro
 
 Rebuild (cloud): `python3 stage1.py; python3 stage2.py; python3 paint.py; python3 t2.py; python3 mm.py; python3 edpic.py`
 (needs /tmp/fa1 = unpacked Lib_factory/FA_1.LIB for the WTA tiles, rasterio + scipy, WorldCover tifs in /tmp/ph/wc).
+
+## Lesson: MM name strings
+Names in obj/special blocks must be wrapped in 0x01 bytes (`name \x01Ford Island NAS\x01`), like every stock MM. PHA_2 wrote plain names: the editor showed no objects and the mission crashed at start. Fixed in PHA_3.
