@@ -1,0 +1,139 @@
+{
+ "_src": "Martin B-26B Marauder (2 x P&W R-2800-43 Double Wasp, 2,000 hp): length 58 ft 3 in (17.75 m), span 71 ft 0 in (21.64 m), height 21 ft 6 in, wing 658 sq ft; empty 24,000 lb, gross 37,000 lb, max 38,200 lb; 962 US gal internal (5,772 lb); max 287 mph (249 kt) at 5,000 ft, ~270 mph SL, cruise 216 mph; landing ~130 mph; climb 1,200 ft/min; ceiling 21,000 ft; range 1,150 mi; 12 x .50 M2 (nose fixed + flexible, 4 fuselage package guns, dorsal turret 2, waist 2, tail turret 2); 4,000 lb bombs (Wikipedia Martin B-26 Marauder specifications B-26B)",
+ "names": [
+  "B-26B",
+  "B-26B Marauder"
+ ],
+ "thrK": 3.2,
+ "file": "B26M.PT",
+ "shape": "b26m.SH",
+ "year": 1943,
+ "eye": [
+  10,
+  45
+ ],
+ "groundPitch": 0,
+ "emptyWt": 24000,
+ "fuel": 5772,
+ "maxWt": 38200,
+ "stdWt": 37000,
+ "engines": 2,
+ "stall": 176,
+ "level": [
+  [
+   0,
+   396
+  ],
+  [
+   5000,
+   421
+  ],
+  [
+   15000,
+   411
+  ],
+  [
+   21000,
+   367
+  ]
+ ],
+ "climb": 1200,
+ "ceiling": 21000,
+ "dive": 480,
+ "gLim": 4,
+ "roll": 40,
+ "gDrag": 55,
+ "vne": [
+  270,
+  300
+ ],
+ "hardpoints": [
+  {
+   "flags": "1008",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS300.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 0,
+   "fwd": 66,
+   "type": "M2_50X6.JT",
+   "wt": 2,
+   "qty": 2400,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 12,
+   "fwd": -45,
+   "slewH": 0,
+   "slewP": 5460,
+   "limH": 30000,
+   "limP": 8190,
+   "type": "M2_50X2.JT",
+   "wt": 1,
+   "qty": 800,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": -7,
+   "up": 3,
+   "fwd": -58,
+   "slewH": -16384,
+   "slewP": 0,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "M2_50X1.JT",
+   "wt": 1,
+   "qty": 400,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 7,
+   "up": 3,
+   "fwd": -58,
+   "slewH": 16384,
+   "slewP": 0,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "M2_50X1.JT",
+   "wt": 1,
+   "qty": 400,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 2,
+   "fwd": -97,
+   "slewH": 32767,
+   "slewP": 0,
+   "limH": 8190,
+   "limP": 8190,
+   "type": "M2_50X2.JT",
+   "wt": 1,
+   "qty": 800,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -6,
+   "fwd": 0,
+   "type": "MK82.JT",
+   "wt": 41,
+   "qty": 8,
+   "loc": 0
+  }
+ ],
+ "armament": ".50 M2: nose + package guns fixed, dorsal turret, waist, tail turret | 4,000 lb (8 x Mk-82)"
+}

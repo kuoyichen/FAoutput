@@ -1,0 +1,108 @@
+{
+ "carrier": true,
+ "_src": "Douglas TBD-1 Devastator (P&W R-1830-64 Twin Wasp, 900 hp): length 35 ft 0 in (10.67 m), span 50 ft 0 in (15.24 m), height 15 ft 1 in, wing 422 sq ft; empty 5,600 lb, gross 9,289 lb, max 10,194 lb; 180 US gal internal (1,080 lb); max 206 mph (179 kt) at 8,000 ft, ~192 mph SL; cruise 128 mph; climb 720 ft/min; ceiling 19,500 ft; range 435 mi with Mk 13; 1 x .30 cowl gun (later .50) + 1 x .30 rear (twin .30 from 1942); 1 x Mk 13 torpedo or 1 x 1,000 lb bomb, or 3 x 500 lb, or 12 x 100 lb (Wikipedia Douglas TBD Devastator specifications)",
+ "names": [
+  "TBD-1",
+  "TBD-1 Devastator"
+ ],
+ "thrK": 2.8,
+ "file": "TBD.PT",
+ "shape": "tbd.SH",
+ "year": 1937,
+ "eye": [
+  9,
+  3
+ ],
+ "groundPitch": 12,
+ "emptyWt": 5600,
+ "fuel": 1080,
+ "maxWt": 10200,
+ "stdWt": 9289,
+ "engines": 1,
+ "stall": 100,
+ "level": [
+  [
+   0,
+   282
+  ],
+  [
+   8000,
+   302
+  ],
+  [
+   14000,
+   295
+  ],
+  [
+   19000,
+   240
+  ]
+ ],
+ "climb": 720,
+ "ceiling": 19500,
+ "dive": 400,
+ "gLim": 6,
+ "roll": 55,
+ "gDrag": 55,
+ "vne": [
+  300,
+  340
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 2,
+   "up": 6,
+   "fwd": 18,
+   "type": "M1919X1.JT",
+   "wt": 1,
+   "qty": 600,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 8,
+   "fwd": -16,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "M1919X2.JT",
+   "wt": 1,
+   "qty": 600,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -9,
+   "fwd": 0,
+   "type": "MK13.JT",
+   "wt": 24,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "1705",
+   "x": 20,
+   "up": -6,
+   "fwd": 0,
+   "type": "",
+   "wt": 12,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "1 x .30 M1919 cowl + 2 x .30 rear | Mk 13 torpedo (MK13.JT) or 1,000 lb / 500 lb wing bombs (Mk-82)"
+}
