@@ -1,5 +1,5 @@
 textFormat
-map pearl.T2
+map pha.T2
 layer day2.LAY 0
 clouds 0
 wind 65 7

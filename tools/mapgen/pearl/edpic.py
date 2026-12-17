@@ -19,5 +19,5 @@ rgb=rgb*shade[...,None]
 img=np.full((N,N),95,np.uint8)
 cand=np.array([i for i in range(128) if i not in (95,113,121)])
 flat=rgb[land]; d=((flat[:,None,:]-pal[cand][None])**2).sum(-1); img[land]=cand[d.argmin(1)]
-open('/tmp/ph/out/PEARL.PIC','wb').write(b[:64]+img.tobytes()+b[64+640000:])
+open('/tmp/ph/out/PHA.PIC','wb').write(b[:64]+img.tobytes()+b[64+640000:])
 P=np.zeros((256,3),np.uint8); P[:128]=pal.clip(0,255); Image.fromarray(P[img]).save('pearl_editor.png')

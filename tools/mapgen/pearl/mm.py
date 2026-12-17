@@ -10,7 +10,7 @@ for img,(tx,ty) in zip(T,pos):
     open('%s/tiles/%s.PIC'%(OUT,n),'wb').write(hdr+img.tobytes()+open('/tmp/fa1/WTA0.PIC','rb').read()[64+65536:])
 L=[]
 A=L.append
-A('textFormat'); A('map pearl.T2'); A('layer day2.LAY 0'); A('clouds 0'); A('wind 65 7')
+A('textFormat'); A('map pha.T2'); A('layer day2.LAY 0'); A('clouds 0'); A('wind 65 7')
 A('view 4149 %d %d'%ll2ft(-157.96,21.42))
 A('sides4 ')
 for i in range(64): A('\t$80' if i==8 else '\t$0')
@@ -39,5 +39,5 @@ for n,x,y,img in names:
     blk=[[img[(3-r)*64:(4-r)*64, c*64:(c+1)*64] for c in range(4)] for r in range(4)]
     for r in range(4): A('\t'+' '.join('1' if (blk[r][c]!=255).all() else '0' for c in range(4)))
     for r in range(4): A('\t'+' '.join('1' if (blk[r][c]==255).all() else '0' for c in range(4)))
-open(OUT+'/PEARL.MM','wb').write(('\r\n'.join(L)+'\r\n').encode('latin1'))
+open(OUT+'/PHA.MM','wb').write(('\r\n'.join(L)+'\r\n').encode('latin1'))
 print('objs',len(AIRFIELDS)+len(BUILD)+len(SHIPS),'tiles',len(names),'lines',len(L))
