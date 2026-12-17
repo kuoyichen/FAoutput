@@ -11,7 +11,7 @@ ax, ay = (157.995-157.9500)*24000, (21.395-21.3647)*24000
 def along(d_m, out_m=0):
     s = d_m/4.63; o = out_m/4.63
     return ax - 18 - s*0.7071 + o*0.7071, ay - 18 + s*0.7071 + o*0.7071
-for nt, nm, d, o in [('IOWA.NT','Nevada',-260,0), ('IOWA.NT','Arizona',0,0), ('CARGO.NT','Vestal',0,38),
+for nt, nm, d, o in [('IOWA.NT','Nevada',-260,0), ('IOWA.NT','Arizona',0,0), ('CARGO2.NT','Vestal',0,38),
                      ('IOWA.NT','Tennessee',260,0), ('IOWA.NT','West Virginia',260,38),
                      ('IOWA.NT','Maryland',520,0), ('IOWA.NT','Oklahoma',520,38),
                      ('CIM.NT','Neosho',780,0), ('IOWA.NT','California',1100,0)]:
@@ -25,16 +25,16 @@ for nt, nm, x, y, h in [('STLOU.NT','Helena',900,975,270), ('CARGO2.NT','Oglala'
                         ('FLETCH.NT','Shaw',735,1010,200),
                         ('NORL.NT','New Orleans',1105,1045,200), ('NORL.NT','San Francisco',1135,1052,200),
                         ('STLOU.NT','Honolulu',1170,1035,200), ('STLOU.NT','St. Louis',1185,1027,200),
-                        ('FLETCH.NT','Bagley',1220,1050,250), ('CARGO.NT','Rigel',1075,1040,200),
+                        ('FLETCH.NT','Bagley',1220,1050,250), ('CARGO2.NT','Rigel',1075,1040,200),
                         ('CIM.NT','Ramapo',1000,975,200), ('CARGO2.NT','Argonne',940,960,200)]:
     lon, lat = hp(x, y); SHIPS.append((nt, lon, lat, h, nm))
 # Submarine base / Southeast Loch
 for nt, nm, x, y, h in [('BALAO.NT','Narwhal',1262,885,200), ('BALAO.NT','Dolphin',1272,893,200), ('BALAO.NT','Tautog',1252,905,200),
-                        ('CARGO.NT','Pelias',1255,860,200)]:
+                        ('CARGO2.NT','Pelias',1255,860,200)]:
     lon, lat = hp(x, y); SHIPS.append((nt, lon, lat, h, nm))
 # East Loch nests
-row([('CARGO.NT','Dobbin'),('FLETCH.NT','Phelps'),('FLETCH.NT','MacDonough'),('FLETCH.NT','Worden'),('FLETCH.NT','Dewey'),('FLETCH.NT','Hull')], 975, 410, 315, (-7, -7))
-row([('CARGO.NT','Whitney'),('FLETCH.NT','Selfridge'),('FLETCH.NT','Case'),('FLETCH.NT','Tucker'),('FLETCH.NT','Reid'),('FLETCH.NT','Conyngham')], 1040, 350, 315, (-7, -7))
+row([('CARGO2.NT','Dobbin'),('FLETCH.NT','Phelps'),('FLETCH.NT','MacDonough'),('FLETCH.NT','Worden'),('FLETCH.NT','Dewey'),('FLETCH.NT','Hull')], 975, 410, 315, (-7, -7))
+row([('CARGO2.NT','Whitney'),('FLETCH.NT','Selfridge'),('FLETCH.NT','Case'),('FLETCH.NT','Tucker'),('FLETCH.NT','Reid'),('FLETCH.NT','Conyngham')], 1040, 350, 315, (-7, -7))
 row([('FLETCH.NT','Monaghan'),('FLETCH.NT','Farragut'),('FLETCH.NT','Dale'),('FLETCH.NT','Aylwin')], 890, 280, 315, (-7, -7))
 row([('FLETCH.NT','Henley'),('FLETCH.NT','Patterson'),('FLETCH.NT','Ralph Talbot')], 940, 330, 315, (-7, -7))
 for nt, nm, x, y, h in [('FLETCH.NT','Blue',1170,360,330), ('STLOU.NT','Phoenix',1230,420,330), ('CARGO2.NT','Solace',1150,500,330),
@@ -43,7 +43,7 @@ for nt, nm, x, y, h in [('FLETCH.NT','Blue',1170,360,330), ('STLOU.NT','Phoenix'
 # Middle Loch / off Pearl City
 row([('FLETCH.NT','Ramsay'),('FLETCH.NT','Gamble'),('FLETCH.NT','Montgomery')], 300, 470, 300, (8, 0))
 row([('FLETCH.NT','Trever'),('FLETCH.NT','Breese'),('FLETCH.NT','Zane'),('FLETCH.NT','Perry'),('FLETCH.NT','Wasmuth')], 360, 540, 300, (8, 0))
-for nt, nm, x, y, h in [('CARGO.NT','Medusa',470,610,300), ('CARGO2.NT','Curtiss',520,660,300),
+for nt, nm, x, y, h in [('CARGO2.NT','Medusa',470,610,300), ('CARGO2.NT','Curtiss',520,660,300),
                         ('FLETCH.NT','Helm',520,1350,0), ('FLETCH.NT','Ward',590,1700,180)]:
     lon, lat = hp(x, y); SHIPS.append((nt, lon, lat, h, nm))
 
@@ -116,11 +116,12 @@ grid('TWNBKA.OT', -157.9720, 21.3850, 40, 1, 1, 0, 0, 40, 'Pearl City')
 one('FACT1.OT', -157.9300, 21.3830, 0, 'Aiea Sugar Mill'); one('FACT1.OT', -158.0110, 21.3880, 0, 'Waipahu Sugar Mill'); one('FACT1.OT', -158.0060, 21.3450, 0, 'Ewa Sugar Mill')
 # Honolulu: downtown blocks, harbor piers, Aloha Tower, Waikiki, Army posts
 for k, (dx, dz) in enumerate([(i, j) for i in range(3) for j in range(2)]):
-    one('CTYBK%s.OT' % 'ABCDEFG'[k % 7], *at(-157.8600, 21.3110, (dx-1)*2000, (dz-0.5)*2100, 0), 0, 'Honolulu' if k == 0 else None)
-one('CITY2.OT', -157.8250, 21.3050, 0)
+    one('CTYBK%s.OT' % 'BC'[k % 2],   # v14 (Kuoyi): low 1941 blocks only, no high-rises
+         *at(-157.8600, 21.3110, (dx-1)*2000, (dz-0.5)*2100, 0), 0, 'Honolulu' if k == 0 else None)
+one('CITY2.OT', -157.8250, 21.3050, 0)   # low-rise town spread (no towers)
 grid('DOCK1.OT', -157.8700, 21.3105, 300, 1, 6, 0, 540, 30, 'Honolulu Harbor'); grid('CRANE.OT', -157.8720, 21.3120, 300, 1, 2, 0, 900, 30)
 one('TOWER.OT', -157.8660, 21.3075, 0, 'Aloha Tower')
-grid('APTLA.OT', -157.8290, 21.2775, 60, 3, 1, 600, 0, 60, 'Waikiki')
+grid('TWNBKE.OT', -157.8290, 21.2775, 60, 1, 1, 0, 0, 60, 'Waikiki')   # v14: was 3 apartment towers
 grid('BARKSA.OT', -157.8800, 21.3450, 0, 2, 1, 560, 0, 90, 'Fort Shafter'); grid('BARKSB.OT', -157.8340, 21.2810, 0, 2, 1, 560, 0, 0, 'Fort DeRussy')
 grid('BUNKER.OT', -157.8060, 21.2620, 0, 3, 1, 600, 0, 180, 'Fort Ruger')
 # Opana radar
@@ -128,7 +129,7 @@ one('COMM.OT', -158.0280, 21.6990, 0, 'Opana Radar')
 # Other islands: airfields and towns
 AIRFIELDS += [('DTSTRP.OT', -159.3400, 21.9800, 20, 'Lihue (Kauai)'), ('DTSTRP.OT', -156.4560, 20.8200, 20, 'Puunene (Maui)'),
               ('DTSTRP.OT', -157.0960, 21.1530, 50, 'Homestead (Molokai)'), ('STRIP1.OT', -155.0480, 19.7200, 80, 'Hilo (Hawaii)')]
-grid('TWNBKB.OT', -159.3700, 21.9750, 0, 1, 1, 0, 0, 0, 'Lihue'); grid('TWNBKC.OT', -156.4750, 20.8880, 0, 1, 1, 0, 0, 0, 'Wailuku')
+grid('TWNBKD.OT', -159.3700, 21.9750, 0, 1, 1, 0, 0, 0, 'Lihue'); grid('TWNBKC.OT', -156.4750, 20.8880, 0, 1, 1, 0, 0, 0, 'Wailuku')
 grid('TWNBKD.OT', -155.0880, 19.7240, 0, 1, 1, 0, 0, 0, 'Hilo'); grid('TWNBKE.OT', -156.6780, 20.8700, 0, 1, 1, 0, 0, 0, 'Lahaina')
 
 LABELS = [('Pearl Harbor', -157.9500, 21.3900), ('Honolulu', -157.8580, 21.3150), ('Oahu', -158.0000, 21.5600),
