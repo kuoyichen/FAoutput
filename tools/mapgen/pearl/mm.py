@@ -26,7 +26,7 @@ def obj(t,lon,lat,h,flags,name=None,unit=False,alt=None):
     A('obj'); A('\ttype '+t); A('\tpos %d %d %d'%(X,a,Z)); A('\tangle %d 0 0'%ang(h)); A('\tnationality3 0')
     A('\tflags '+flags); A('\tspeed 0'); A('\talias %d'%alias[0]); alias[0]-=1
     if name: A('\tname \x01'+name+'\x01')  # FA strings are wrapped in \x01
-    if unit: A('\tskill 1'); A('\treact $c000 $0 $0'); A('\tsearchDist 0')
+    if unit: A('\tskill 1'); A('\treact $0 $0 $0'); A('\tsearchDist 0')  # Sunday morning: ships ignore everything (Kuoyi) until a mission sets react
     A('\t.')
 for t,lo,la,h,n in AIRFIELDS: obj(t,lo,la,h,'$4003',n)
 for t,lo,la,h,n in BUILD: obj(t,lo,la,h,'$1',n)
