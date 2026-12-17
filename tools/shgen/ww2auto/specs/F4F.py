@@ -49,7 +49,7 @@ OVL = dict(img='/mnt/project-files/ww2auto/F4F/ref/F4F_line.png',
 
 
 # ------------------------------------------------------------------ paint
-BLUE, GREY = 140, 147
+BLUE, GREY = 140, 152  # Light Gray under (Kuoyi 2026-12-17; 147 read white)
 FRAMES = (2.1, 9.4, 14.6, 19.9, 24.3)
 
 

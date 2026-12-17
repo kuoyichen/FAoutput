@@ -52,7 +52,7 @@ OVL = dict(img='/mnt/project-files/ww2auto/SBD/ref/SBD_color.png',
 
 
 # ------------------------------------------------------------------ paint
-BLUE, GREY, BLK, WHT = 140, 147, 159, 144
+BLUE, GREY, BLK, WHT = 140, 152, 159, 144  # Light Gray under (Kuoyi 2026-12-17; 147 read white)
 FRAMES = (1.1, 4.1, 6.2, 17.3, 21.9)
 
 
