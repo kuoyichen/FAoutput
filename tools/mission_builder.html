@@ -190,7 +190,7 @@ header h1{font-size:16px;margin:0;font-weight:700;white-space:nowrap}
 <script src="sh_editor_core.js"></script>
 <script src="mb_3d.js"></script>
 <script type="module">
-import { decodeText, itemsCatalog, checkMission, mtBytes, NAME_RE, ITEMS, HARDPOINTS, parseHardpoints, hardpointProblem } from "./mission_ai_prompt.mjs";
+import { decodeText, itemsCatalog, checkMission, mtBytes, NAME_RE, ITEMS, HARDPOINTS, parseHardpoints, hardpointProblem, heightsPath, parseHeights } from "./mission_ai_prompt.mjs";
 const C = window.MissionCore, I = window.FAI18N, L = (e, z) => I.L(e, z), $ = id => document.getElementById(id);
 const REMOTE = "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/";
 
@@ -1068,6 +1068,12 @@ async function loadHardpoints(p) {
   if (HPT[p]) return HPT[p];
   const u = await fetchAny([HARDPOINTS]); return (HPT[p] = parseHardpoints(u ? decodeText(u) : "", p));
 }
+// <MAP>.HT.txt (tools/mission_heights.py): the highest ground of every 32,768 ft block, Default or JKP terrain
+const HTS = {};
+async function loadHeights(map, p) {
+  const k = map + "|" + p; if (k in HTS) return HTS[k];
+  const u = map ? await fetchAny([heightsPath(String(map).toUpperCase())]) : null; return (HTS[k] = u ? parseHeights(decodeText(u), p) : null);
+}
 const LOC_NAMES = { centerline: ["Centerline", "中線"], fuselage: ["Fuselage", "機身"], bay: ["Bay", "彈艙"], wing: ["Wing", "機翼"], wingtip: ["Wingtip", "翼尖"] };
 async function dlgLoadout(o) {
   const cat = await loadItems(profile), hpt = await loadHardpoints(profile), type = String(C.get(o, "type")).toUpperCase(), table = hpt.pts.get(type);
@@ -1121,7 +1127,7 @@ function dlgBrief() {
 }
 async function dlgCheck() {
   const cat = await loadItems(profile), txt = latin1(C.serialize(st.M)).replace(/\x01([^\x01\r\n]*)\x01/g, '"$1"');
-  const res = checkMission(txt, { name: st.name || null, mapCode: st.map, catalog: cat.set, hardpoints: await loadHardpoints(profile), L });
+  const res = checkMission(txt, { name: st.name || null, mapCode: st.map, catalog: cat.set, hardpoints: await loadHardpoints(profile), heights: await loadHeights(st.map, profile), L });
   const human = st.M.objs.filter(isHuman).length; res.push(human === 1 ? { ok: true, s: L("One plane is flown by the player", "有一架玩家駕駛的飛機") } : { ok: false, s: human ? L("More than one human pilot", "超過一個人類飛行員") : L("No plane is flown by the player", "沒有玩家駕駛的飛機") });
   const over = st.M.wps.filter(w => C.visible(w).length > MAX_WP).length; if (over) res.push({ ok: false, s: L(`${over} route(s) with more than ten waypoints`, `${over} 條航線超過十個航點`) });
   res.push(st.mt.trim() ? { ok: true, s: L("Briefing text present", "已有簡報文字") } : { ok: false, s: L("No briefing text yet (a template is saved)", "還沒有簡報文字（存檔時會用範本）") });

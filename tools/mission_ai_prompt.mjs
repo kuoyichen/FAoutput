@@ -53,6 +53,48 @@ export function hardpointProblem(hp, pt, station, qty, item, L = e => e) {
   if (it.wt && s.wt && qty * it.wt > s.wt) return L(`${pt} station ${station}: ${qty} x ${item} = ${qty * it.wt} lb, more than its ${s.wt} lb`, `${pt} ${station} 號：${qty} 個 ${item} = ${qty * it.wt} 磅，超過 ${s.wt} 磅`);
   return null;
 }
+// ground height under every placement and waypoint (tools/mission_heights.py; skill section 6.1)
+export const heightsPath = code => `mission/maps/${code}.HT.txt`;
+// only the section of the active profile (Default maps vs the much higher JKP maps)
+export function heightsFor(text, profile) {
+  if (!text) return "";
+  const i = text.indexOf("Heights (Default"), j = text.indexOf("Heights (JKP");
+  if (i < 0 || j < 0) return text;
+  return profile === "default" ? text.slice(0, j) : text.slice(0, i) + text.slice(j);
+}
+// .HT.txt -> { at(x, z) = highest ground in that 32,768 ft block in feet (null off the map), sea(x, z) }
+export function parseHeights(text, profile) {
+  const sec = heightsFor(String(text || ""), profile).replace(/\r/g, "");
+  const rows = [...sec.matchAll(/^\s*(\d+)\s+\d+\s+\|\s+(\S+)\s*$/gm)].map(m => [+m[1], m[2]]);
+  if (!rows.length) return null;
+  const g = new Map(rows), D = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const ch = (x, z) => { const r = g.get(Math.floor(z / 32768)); return r == null || x < 0 ? undefined : r[Math.floor(x / 32768)]; };
+  return { at: (x, z) => { const c = ch(x, z); return c == null ? null : c === "~" ? 0 : D.indexOf(c) * 1000; }, sea: (x, z) => ch(x, z) === "~" };
+}
+// aircraft positions and air waypoints (and the legs between them) that are not above the ground
+export function terrainProblems(t, hts, L = e => e) {
+  if (!hts) return null;
+  const out = [], objs = t.split(/^obj\s*$/m).slice(1).map(b => b.split(/^\s*\.\s*$/m)[0]), info = new Map();
+  const low = (x, y, z) => { const h = hts.at(x, z); return h != null && y > 0 && y < h ? h : 0; };
+  for (const b of objs) {
+    const ty = /^\s*type\s+(\S+)/m.exec(b), a = /^\s*alias\s+(-?\d+)/m.exec(b), p = /^\s*pos\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)/m.exec(b);
+    if (!ty || !a || !p || !/\.PT$/i.test(ty[1])) continue;
+    info.set(a[1], ty[1]);
+    const h = low(+p[1], +p[2], +p[3]);
+    if (h) out.push(L(`${ty[1]} (alias ${a[1]}) starts at ${p[2]} ft, ground there rises to ${h} ft`, `${ty[1]}（alias ${a[1]}）在 ${p[2]} 呎出發，那裡地面最高 ${h} 呎`));
+  }
+  for (const w of t.split(/^waypoint2\s+/m).slice(1)) {
+    const f = /^\s*w_for\s+(-?\d+)/m.exec(w); if (!f || !info.has(f[1])) continue;
+    const pts = [...w.matchAll(/^\s*w_pos2\s+(\d+)\s+(\d+)\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)/gm)].map(m => [+m[1], +m[3], +m[4], +m[5]]).filter(q => q[0] === 0 && q[2] > 0);
+    let hit = null;
+    for (let i = 0; i < pts.length && !hit; i++) {
+      const [, x1, y1, z1] = pts[i], [, x0, y0, z0] = i ? pts[i - 1] : pts[i], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 8192));
+      for (let k = 0; k <= n && !hit; k++) { const u = k / n, y = y0 + (y1 - y0) * u, h = low(x0 + (x1 - x0) * u, y, z0 + (z1 - z0) * u); if (h) hit = [i, Math.round(y), h]; }
+    }
+    if (hit) out.push(L(`${info.get(f[1])} (alias ${f[1]}) route: ${hit[0] ? "leg to point " + hit[0] : "start"} at ${hit[1]} ft, ground rises to ${hit[2]} ft`, `${info.get(f[1])}（alias ${f[1]}）航線：${hit[0] ? "飛往第 " + hit[0] + " 點的途中" : "起點"} ${hit[1]} 呎，地面最高 ${hit[2]} 呎`));
+  }
+  return out;
+}
 export const MAPS = [
   ["WTA", "Taiwan", "台灣"], ["CUB", "Cuba", "古巴"], ["NSK", "Korea", "朝鮮半島"], ["PGU", "Persian Gulf", "波斯灣"],
   ["IRA", "Iraq", "伊拉克"], ["TVIET", "North Vietnam", "北越"], ["VLA", "Vladivostok", "海參崴"], ["BAL", "Baltics", "波羅的海"],
@@ -99,7 +141,7 @@ You are running inside the FAshion "Mission Generator" web page. It cannot recei
 
 // The request: system = skill + items list + web note (one cached prefix, shared by every map), then the map's .MM
 // as the first user block (second cache breakpoint, shared by every request on that map), then the player's text.
-export function buildParams({ skill, items, hardpoints, mm, mapCode, prompt, previous, model }) {
+export function buildParams({ skill, items, hardpoints, heights, mm, mapCode, prompt, previous, model }) {
   const mapName = (MAPS.find(m => m[0] === mapCode) || [mapCode, mapCode])[1];
   let ask = `Map: ${mapCode}.T2 (${mapName}).\n\nMission description from the player:\n${String(prompt).slice(0, MAX_PROMPT)}`;
   if (previous && (previous.m || previous.mt)) {
@@ -120,7 +162,8 @@ export function buildParams({ skill, items, hardpoints, mm, mapCode, prompt, pre
       { type: "text", text: WEB_NOTE, cache_control: { type: "ephemeral" } },
     ],
     messages: [{ role: "user", content: [
-      { type: "text", text: `# Companion map reference: ${mapCode}.MM.txt (logical ${mapCode}.MM; ground-texture tmap/tdic lines removed)\n\n` + stripMM(mm), cache_control: { type: "ephemeral" } },
+      { type: "text", text: `# Companion map reference: ${mapCode}.MM.txt (logical ${mapCode}.MM; ground-texture tmap/tdic lines removed)\n\n` + stripMM(mm) +
+        (heights ? `\n\n# Terrain heights: ${mapCode}.HT.txt (read skill section 6.1 before placing any aircraft or waypoint)\n\n` + heights : ""), cache_control: { type: "ephemeral" } },
       { type: "text", text: ask },
     ] }],
   };
@@ -190,7 +233,7 @@ export function itemsCatalog(itemsText) {
   for (const f of ["ESSE.NT", "ESSET.OT", "CDEG.NT", "CDEGT.OT", "INVN.NT", "INVNT.OT", "ELIZ.NT", "ELIZT.OT", "KUZN.NT", "KUZNT.OT"]) set.add(f);
   return set;
 }
-export function checkMission(mText, { name, mapCode, catalog, hardpoints, L = e => e } = {}) {
+export function checkMission(mText, { name, mapCode, catalog, hardpoints, heights, L = e => e } = {}) {
   const out = [], t = String(mText).replace(/\r/g, "");
   const bad = s => out.push({ ok: false, s }), good = s => out.push({ ok: true, s });
   if (name != null) NAME_RE.test(name) ? good(L(`File name ${name}: 6 letters + revision`, `檔名 ${name}：6 個字 + 版次`))
@@ -231,5 +274,7 @@ export function checkMission(mText, { name, mapCode, catalog, hardpoints, L = e 
   good(L(`${wps.length} waypoint groups`, `${wps.length} 組航點`));
   if (wpBad) bad(L(`${wpBad} waypoint group(s) whose count does not match their records`, `${wpBad} 組航點的數量和紀錄不符`));
   if (forBad) bad(L(`${forBad} waypoint group(s) owned by an unknown alias`, `${forBad} 組航點屬於不存在的 alias`));
+  const tp = terrainProblems(t, heights, L);
+  if (tp) { for (const w of tp.slice(0, 12)) bad(w); if (tp.length > 12) bad(L(`... ${tp.length - 12} more below the ground`, `……還有 ${tp.length - 12} 個低於地面`)); if (!tp.length) good(L("Every aircraft and air route is above the ground", "所有飛機和空中航線都高於地面")); }
   return out;
 }
