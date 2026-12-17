@@ -5,10 +5,11 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v30** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v31** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
-v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`).
+v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
+old stations 4–8 limit: any station the PT lists may be written.
 
 ## Version and support status
 
@@ -27,7 +28,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`).
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed.
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -346,8 +347,9 @@ FA drops a store the station cannot take. So **before writing any hardpoint line
   air-to-air on a `NoA2A` station; quantity ≤ the station's `max`; quantity × store weight ≤ the station's weight.
   These matches are read from the files but FA's own test is not fully decoded, so when unsure keep the station's
   **default store** (always valid) or use a store that the same station carries by default on another aircraft.
-- Stations outside `4–8` are not yet tested in a `.M`; when the loadable stations are all outside 4–8 (most WWII
-  aircraft, B-17, B-24), leave them out (the aircraft flies its PT default loadout) unless the user insists, and say so.
+- Any station the table (or the PT itself) lists may be written, inside 4–8 or not (Kuoyi 2026-12-18: the old 4–8
+  limit only existed because the PT could not be seen), e.g. a B-17's bomb bays 10–11 or a WWII fighter's 2–4. Without
+  the table or the PT for that aircraft, do not write custom hardpoint lines at all: leave the PT default and say so.
 - Omitting a station's line keeps the PT default on it. If the user's wish cannot fit the PT, keep the closest valid
   load and say what was changed in the summary.
 
@@ -1070,7 +1072,7 @@ matches the `.M` (objective, support, threats, success flags); no visibility dir
 **Objects:** types exist; aliases unique; `nationality3` correct; exactly one `controller $80`; only known flag
 compositions; enemies `0x400` unless shown, friends not hidden by type; success bits as requested; player wing both
 bits clear; all `skill 3` unless requested; fuel/hardpoints only on `*.PT`, fuel explicit or justified; stations only
-those `FA_hardpoints.txt` lists for that PT (normally inside 4–8) and stores that fit them (§8); items in catalog (`*.JT`, listed `*.GAS`); empty stations are `hardpoint N 0 ` with the space in the raw bytes and
+those `FA_hardpoints.txt` (or the PT) lists for that PT and stores that fit them (§8); items in catalog (`*.JT`, listed `*.GAS`); empty stations are `hardpoint N 0 ` with the space in the raw bytes and
 no item; multi-round quantities preserved, one item type per station; no realism rule blocked a valid request; auto
 loadouts match the role.
 

@@ -19,6 +19,40 @@ export function hardpointsFor(text, profile) {
   const i = text.indexOf("PT hardpoints (JKP"), j = text.indexOf("PT hardpoints (Default");
   return i >= 0 && j > i ? text.slice(0, i) + text.slice(j) : text;
 }
+// FA_hardpoints.txt -> { pts: Map(NAME.PT -> Map(station -> {acc, max, wt, dflt, loc, sym})), stores: Map(NAME -> {needs, wt, kind}) }
+// profile "default" reads only the factory sections; otherwise JKP lines replace the factory ones of the same name
+export function parseHardpoints(text, profile) {
+  const pts = new Map(), stores = new Map(); if (!text) return { pts, stores };
+  const blocks = String(text).replace(/\r/g, "").split(/^(?=(?:PT hardpoints|Stores \(JT \/ GAS\)) \()/m);
+  const order = blocks.filter(b => /^(PT hardpoints|Stores \(JT \/ GAS\)) \(Default/.test(b)).concat(profile === "default" ? [] : blocks.filter(b => /^(PT hardpoints|Stores \(JT \/ GAS\)) \(JKP/.test(b)));
+  for (const b of order) for (const ln of b.split("\n")) {
+    let m = /^(~?[\w$]+\.PT)\s+(.*)$/i.exec(ln);
+    if (m && /^PT/.test(b)) {
+      const st = new Map();
+      for (const s of m[2].split(" | ")) {
+        const q = /^(\d+):(\S+)(?: x(\d+))? max(\d+) (\d+)lb( sym)? (\S+) \[([^\]]*)\]/.exec(s.trim());
+        if (q) st.set(+q[1], { dflt: q[2] === "empty" ? "" : q[2], max: +q[4], wt: +q[5], sym: !!q[6], loc: q[7], acc: new Set(q[8].split("|")) });
+      }
+      pts.set(m[1].toUpperCase(), st); continue;
+    }
+    m = /^(~?[\w$]+\.(?:JT|GAS))\s+(\S+)\s+(?:(\d+)lb)?\s*(.*)$/i.exec(ln);
+    if (m && /^Stores/.test(b)) stores.set(m[1].toUpperCase(), { needs: new Set(m[2].split("|")), wt: +(m[3] || 0), kind: m[4].trim() });
+  }
+  return { pts, stores };
+}
+// why a hardpoint line does not fit (null = fits); hp = parseHardpoints(...)
+export function hardpointProblem(hp, pt, station, qty, item, L = e => e) {
+  const st = hp && hp.pts.get(String(pt).toUpperCase()); if (!st) return null;   // aircraft not in the table: can't tell
+  const s = st.get(+station); if (!s) return L(`${pt} has no loadable station ${station}`, `${pt} 沒有可掛的 ${station} 號掛點`);
+  if (!(+qty > 0)) return null;
+  const it = hp.stores.get(String(item).toUpperCase());
+  if (+qty > s.max) return L(`${pt} station ${station}: ${qty} x ${item} is more than its ${s.max}`, `${pt} ${station} 號：${qty} 個 ${item} 超過上限 ${s.max}`);
+  if (!it) return /\.(JT|GAS)$/i.test(item) && hp.stores.size ? L(`${item} is not a store an aircraft can carry`, `${item} 不是飛機能掛的外掛`) : null;
+  if (s.acc.has("NoA2A") && /air-to-air/.test(it.kind)) return L(`${pt} station ${station} takes no air-to-air weapons`, `${pt} ${station} 號不能掛空對空武器`);
+  if (![...it.needs].some(n => s.acc.has(n))) return L(`${pt} station ${station} cannot take ${item} (${[...it.needs].join("/")})`, `${pt} ${station} 號不能掛 ${item}（${[...it.needs].join("/")}）`);
+  if (it.wt && s.wt && qty * it.wt > s.wt) return L(`${pt} station ${station}: ${qty} x ${item} = ${qty * it.wt} lb, more than its ${s.wt} lb`, `${pt} ${station} 號：${qty} 個 ${item} = ${qty * it.wt} 磅，超過 ${s.wt} 磅`);
+  return null;
+}
 export const MAPS = [
   ["WTA", "Taiwan", "台灣"], ["CUB", "Cuba", "古巴"], ["NSK", "Korea", "朝鮮半島"], ["PGU", "Persian Gulf", "波斯灣"],
   ["IRA", "Iraq", "伊拉克"], ["TVIET", "North Vietnam", "北越"], ["VLA", "Vladivostok", "海參崴"], ["BAL", "Baltics", "波羅的海"],
@@ -156,7 +190,7 @@ export function itemsCatalog(itemsText) {
   for (const f of ["ESSE.NT", "ESSET.OT", "CDEG.NT", "CDEGT.OT", "INVN.NT", "INVNT.OT", "ELIZ.NT", "ELIZT.OT", "KUZN.NT", "KUZNT.OT"]) set.add(f);
   return set;
 }
-export function checkMission(mText, { name, mapCode, catalog, L = e => e } = {}) {
+export function checkMission(mText, { name, mapCode, catalog, hardpoints, L = e => e } = {}) {
   const out = [], t = String(mText).replace(/\r/g, "");
   const bad = s => out.push({ ok: false, s }), good = s => out.push({ ok: true, s });
   if (name != null) NAME_RE.test(name) ? good(L(`File name ${name}: 6 letters + revision`, `檔名 ${name}：6 個字 + 版次`))
@@ -172,21 +206,22 @@ export function checkMission(mText, { name, mapCode, catalog, L = e => e } = {})
   const ns = sides ? sides[1].trim().split(/\s+/).length : 0;
   (ns === 64 ? good : bad)(L(`sides4 has ${ns} entries (64 needed)`, `sides4 有 ${ns} 項（需要 64）`));
   const objs = t.split(/^obj\s*$/m).slice(1).map(b => b.split(/^\s*\.\s*$/m)[0]);
-  const aliases = new Set(); let dup = 0, typeBad = [], hpBad = 0;
+  const aliases = new Set(); let dup = 0, typeBad = [], hpBad = [];
   for (const b of objs) {
     const a = /^\s*alias\s+(-?\d+)/m.exec(b); if (a) { if (aliases.has(a[1])) dup++; aliases.add(a[1]); }
     const ty = /^\s*type\s+(\S+)/m.exec(b);
     if (ty && catalog && !catalog.has(ty[1].toUpperCase())) typeBad.push(ty[1]);
     for (const h of b.matchAll(/^\s*hardpoint\s+(\d+)\s+(\d+)\s*(\S*)/gm)) {
-      if (+h[1] < 4 || +h[1] > 8) hpBad++;
-      else if (+h[2] > 0 && catalog && !catalog.has(h[3].toUpperCase())) typeBad.push(h[3]);
+      if (+h[2] > 0 && catalog && !catalog.has(h[3].toUpperCase())) typeBad.push(h[3]);
+      const why = ty && hardpointProblem(hardpoints, ty[1], h[1], h[2], h[3], L); if (why) hpBad.push(why);
     }
   }
   good(L(`${objs.length} objects`, `${objs.length} 個物件`));
   if (dup) bad(L(`${dup} duplicate alias(es)`, `${dup} 個重複的 alias`));
   if (typeBad.length) bad(L("Not in the items list: ", "不在物件清單裡：") + [...new Set(typeBad)].join(", "));
   else if (catalog) good(L("Every type and weapon is in the items list", "所有物件和武器都在物件清單裡"));
-  if (hpBad) bad(L(`${hpBad} hardpoint line(s) outside stations 4-8`, `${hpBad} 行掛架不在 4–8 號`));
+  for (const w of [...new Set(hpBad)]) bad(w);
+  if (hardpoints && hardpoints.pts.size && !hpBad.length && /^\s*hardpoint\s/m.test(t)) good(L("Every hardpoint fits the aircraft's PT", "所有掛點都符合飛機的 PT"));
   const wps = t.split(/^waypoint2\s+/m).slice(1); let wpBad = 0, forBad = 0;
   for (const w of wps) {
     const n = parseInt(w, 10), recs = (w.match(/^\s*w_index\s/gm) || []).length;

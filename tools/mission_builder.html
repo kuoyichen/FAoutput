@@ -190,7 +190,7 @@ header h1{font-size:16px;margin:0;font-weight:700;white-space:nowrap}
 <script src="sh_editor_core.js"></script>
 <script src="mb_3d.js"></script>
 <script type="module">
-import { decodeText, itemsCatalog, checkMission, mtBytes, NAME_RE, ITEMS } from "./mission_ai_prompt.mjs";
+import { decodeText, itemsCatalog, checkMission, mtBytes, NAME_RE, ITEMS, HARDPOINTS, parseHardpoints, hardpointProblem } from "./mission_ai_prompt.mjs";
 const C = window.MissionCore, I = window.FAI18N, L = (e, z) => I.L(e, z), $ = id => document.getElementById(id);
 const REMOTE = "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/";
 
@@ -1062,24 +1062,40 @@ function dlgWorld() {
     C.headSet(M, "wind", `${+wd.value | 0} ${+ws.value | 0}`, ["clouds"]); C.headSet(M, "historicalera", String(+era.value | 0), ["themAirSkill", "time"]); touch();
   }], [L("Cancel", "取消"), "c", null]]);
 }
+// FA_hardpoints.txt (tools/mission_hardpoints.py): the stations each aircraft's PT really has and what fits on them
+const HPT = {};
+async function loadHardpoints(p) {
+  if (HPT[p]) return HPT[p];
+  const u = await fetchAny([HARDPOINTS]); return (HPT[p] = parseHardpoints(u ? decodeText(u) : "", p));
+}
+const LOC_NAMES = { centerline: ["Centerline", "中線"], fuselage: ["Fuselage", "機身"], bay: ["Bay", "彈艙"], wing: ["Wing", "機翼"], wingtip: ["Wingtip", "翼尖"] };
 async function dlgLoadout(o) {
-  const cat = await loadItems(profile), weps = [...cat.names].filter(([f]) => /\.(JT|GAS)$/.test(f)).map(([f, n]) => [f, INDEX[f] ? cleanName(INDEX[f][1]) : n]).sort((a, b) => a[1].localeCompare(b[1]));
+  const cat = await loadItems(profile), hpt = await loadHardpoints(profile), type = String(C.get(o, "type")).toUpperCase(), table = hpt.pts.get(type);
+  let weps = [...cat.names].filter(([f]) => /\.(JT|GAS)$/.test(f)).map(([f, n]) => [f, INDEX[f] ? cleanName(INDEX[f][1]) : n]).sort((a, b) => a[1].localeCompare(b[1]));
   const cur = {}; for (const f of o.f) if (f[0] === "hardpoint") { const h = f[1].trim().split(/\s+/); cur[h[0]] = [+h[1], h[2] || ""]; }
   const g = el("div", { className: "grid" }), rows = {};
-  for (const s of [4, 5, 6, 7, 8]) {
-    const sel = el("select", { style: "width:250px" }); sel.append(el("option", { value: "", textContent: L("(as the aircraft file has it)", "（依飛機檔預設）") }), el("option", { value: "0", textContent: L("(empty)", "（空）") }));
-    for (const [f, n] of weps) sel.append(el("option", { value: f, textContent: `${n}  ·  ${f}` }));
+  // stations from the PT (skill section 8); without the table, the old stations 4-8
+  const stations = table ? [...table.keys()].sort((a, b) => a - b) : [4, 5, 6, 7, 8];
+  for (const s of stations) {
+    const T = table && table.get(s);
+    const sel = el("select", { style: "width:250px" }); sel.append(el("option", { value: "", textContent: T && T.dflt ? L(`(as the aircraft file has it: ${T.dflt})`, `（依飛機檔預設：${T.dflt}）`) : L("(as the aircraft file has it)", "（依飛機檔預設）") }), el("option", { value: "0", textContent: L("(empty)", "（空）") }));
+    for (const [f, n] of weps) if (!T || !hardpointProblem(hpt, type, s, 1, f)) sel.append(el("option", { value: f, textContent: `${n}  ·  ${f}` }));
     const q = el("input", { type: "number", min: 1, max: 99, value: 1, style: "width:46px" });
     if (cur[s]) { if (cur[s][0] === 0) sel.value = "0"; else { if (![...sel.options].some(x => x.value === cur[s][1])) sel.append(el("option", { value: cur[s][1], textContent: cur[s][1] })); sel.value = cur[s][1]; q.value = cur[s][0]; } }
+    if (T) { q.max = T.max; if (+q.value > T.max) q.value = T.max; }
     rows[s] = [sel, q];
-    g.append(el("span", { textContent: (s <= 5 ? L("Fuselage ", "機身 ") : L("Wing ", "機翼 ")) + s }), el("span", {}, sel, " × ", q));
+    const ln = T && LOC_NAMES[T.loc] ? L(LOC_NAMES[T.loc][0], LOC_NAMES[T.loc][1]) + " " : s <= 5 ? L("Fuselage ", "機身 ") : L("Wing ", "機翼 ");
+    g.append(el("span", { textContent: ln + s + (T ? L(` (max ${T.max}, ${T.wt} lb)`, `（最多 ${T.max}，${T.wt} 磅）`) : "") }), el("span", {}, sel, " × ", q));
   }
-  const note = el("p", { className: "dim", textContent: L("Only stations 4–8 can be changed (skill 9.6). Leave a station on the aircraft's own default to keep its standard load.", "只能修改 4–8 號掛架（skill 9.6）。保留預設就會用飛機原本的標準掛載。") });
+  if (table && !stations.length) g.append(el("span", { textContent: L("This aircraft has no loadable stations.", "這架飛機沒有可掛載的掛點。") }));
+  const note = el("p", { className: "dim", textContent: table
+    ? L("Stations and stores come from the aircraft's PT (FA_hardpoints.txt): only stores that fit each station are listed. Leave a station on the aircraft's own default to keep its standard load.", "掛點和可選外掛都來自飛機的 PT（FA_hardpoints.txt）：每個掛點只列出掛得上的外掛。保留預設就會用飛機原本的標準掛載。")
+    : L("This aircraft is not in the hardpoint table, so only stations 4–8 are offered. Leave a station on the aircraft's own default to keep its standard load.", "這架飛機不在掛點表裡，所以只提供 4–8 號掛點。保留預設就會用飛機原本的標準掛載。") });
   dialog(L("Loadout", "掛載") + " · " + objInfo(o).long, el("div", {}, g, note), [["OK", "", () => {
     pushUndo(); const ms = C.wing(o) ? wingMembers(o) : [o];
     for (const m of ms) {
       const keep = m.f.filter(f => f[0] !== "hardpoint"); const hp = [];
-      for (const s of [4, 5, 6, 7, 8]) { const [sel, q] = rows[s]; if (sel.value === "") continue; hp.push(["hardpoint", sel.value === "0" ? `${s} 0 ` : `${s} ${Math.max(1, +q.value | 0)} ${sel.value}`]); }
+      for (const s of stations) { const [sel, q] = rows[s]; if (sel.value === "") continue; hp.push(["hardpoint", sel.value === "0" ? `${s} 0 ` : `${s} ${Math.max(1, +q.value | 0)} ${sel.value}`]); }
       m.f = keep; let at = m.f.length; const ix = m.f.findIndex(f => f[0] === "preferredTargetId2"); if (ix >= 0) at = ix; m.f.splice(at, 0, ...hp);
     }
     touch();
@@ -1105,7 +1121,7 @@ function dlgBrief() {
 }
 async function dlgCheck() {
   const cat = await loadItems(profile), txt = latin1(C.serialize(st.M)).replace(/\x01([^\x01\r\n]*)\x01/g, '"$1"');
-  const res = checkMission(txt, { name: st.name || null, mapCode: st.map, catalog: cat.set, L });
+  const res = checkMission(txt, { name: st.name || null, mapCode: st.map, catalog: cat.set, hardpoints: await loadHardpoints(profile), L });
   const human = st.M.objs.filter(isHuman).length; res.push(human === 1 ? { ok: true, s: L("One plane is flown by the player", "有一架玩家駕駛的飛機") } : { ok: false, s: human ? L("More than one human pilot", "超過一個人類飛行員") : L("No plane is flown by the player", "沒有玩家駕駛的飛機") });
   const over = st.M.wps.filter(w => C.visible(w).length > MAX_WP).length; if (over) res.push({ ok: false, s: L(`${over} route(s) with more than ten waypoints`, `${over} 條航線超過十個航點`) });
   res.push(st.mt.trim() ? { ok: true, s: L("Briefing text present", "已有簡報文字") } : { ok: false, s: L("No briefing text yet (a template is saved)", "還沒有簡報文字（存檔時會用範本）") });
@@ -1447,7 +1463,7 @@ I.onChange?.(() => { buildMenubar(); $("cancel").textContent = L("Cancel", "取�
   let want3d = new URLSearchParams(location.search).get("view") === "3d"; try { want3d ||= localStorage.getItem("fashion_mb_3d") === "1"; } catch (e) {}
   if (want3d) set3D(true);
 })();
-window.__mb = { st, C, render, openMission, askAlt, parkSpots, set3D, V3, get TYPES() { return TYPES; } };   // for tests
+window.__mb = { st, C, render, openMission, askAlt, parkSpots, set3D, V3, dlgLoadout, get TYPES() { return TYPES; } };   // for tests
 </script>
 </body>
 </html>
