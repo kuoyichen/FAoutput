@@ -242,7 +242,7 @@ and points on slopes facing away pick correctly. Each drag is one undo step.
 
 ## 10. New theater from real data: PEARL (Pearl Harbor 1941, 2026-12-17)
 
-First map built from scratch: `MAP/PEARL.*` + `MAP/PEARL_tiles/`, generator `tools/mapgen/pearl/` (see its README).
+First map built from scratch: `MAP/PHA.*` (map files MUST be 3 letters: the editor loads `<first 3 letters>.T2`, PEARL gave "can't load PEA.T2") + `MAP/PEARL_tiles/`, generator `tools/mapgen/pearl/` (see its README).
 True scale 256 x 256 cells, unique `tmap_named` ground tiles (200 of the 300 allowed) painted from 10 m land cover,
 real heights, 299 objects incl. 67 ships at their 1941 berths. tdic masks decoded from KURILE: mask 1 = sub-cell fully
 opaque, mask 2 = fully transparent, rows south first, PIC row 0 = north edge.

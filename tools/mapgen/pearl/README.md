@@ -1,6 +1,8 @@
 # PEARL — Pearl Harbor / Hawaii theater (7 Dec 1941), real scale
 
-Output: `MAP/PEARL.T2`, `MAP/PEARL.MM`, `MAP/PEARL.PIC` (mission-editor map) + 200 ground tiles `MAP/PEARL_tiles/PHxxxyyy.PIC`
+**Map file names must be 3 letters** (PHA, like WTA/BAL/NSK): the mission editor lists PEARL.MM but then loads `<first 3 letters>.T2` ("LoadFile: can't load PEA.T2", Kuoyi 2026-12-17). Tile names (tmap_named) are free.
+
+Output: `MAP/PHA.T2`, `MAP/PHA.MM`, `MAP/PHA.PIC` (mission-editor map) + 200 ground tiles `MAP/PEARL_tiles/PHxxxyyy.PIC`
 (loaded by `tmap_named phxxxyyy X Y`, like KURILE's K*.PIC). All names 8.3.
 
 - Grid 256 x 256 cells of 8192 ft = 639 km square, true scale (equirectangular around Ford Island, 21.3649 N 157.9603 W,

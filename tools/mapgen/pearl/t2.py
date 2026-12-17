@@ -39,7 +39,7 @@ typ[sea]=1
 typ[sea&ndimage.binary_dilation(landcell)]=0
 for (cx,cz) in flat: typ[cz-1:cz+3,cx-1:cx+3][landcell[cz-1:cz+3,cx-1:cx+3]]=0
 hdr=bytearray(open('/home/user/FAoutput/MAP/KURILE.T2','rb').read()[:149])
-hdr[4:0x54]=b'Pearl Harbor'.ljust(80,b'\0'); hdr[0x54:0x61]=b'pearl.PIC'.ljust(13,b'\0')
+hdr[4:0x54]=b'Pearl Harbor'.ljust(80,b'\0'); hdr[0x54:0x61]=b'pha.PIC'.ljust(13,b'\0')
 g=np.stack([col,typ,H.astype(np.uint8)],-1)
 bt=bytearray()
 for br in range(32):
@@ -49,6 +49,6 @@ for br in range(32):
         bt+=bytes([b[0,0,0],t,0])
 out=bytes(hdr)+g.tobytes()+bytes(bt)
 assert len(out)==199829
-open('/tmp/ph/out/PEARL.T2','wb').write(out)
+open('/tmp/ph/out/PHA.T2','wb').write(out)
 print('max H',H.max(),'land cells',landcell.sum(),'flat pads',len(flat))
 import json; json.dump({'%d,%d'%k:v for k,v in flat.items()},open('flat.json','w'))
