@@ -5,12 +5,13 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v32** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v33** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
 v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
 old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
-placement, waypoint and leg (§6.1, `<MAP>.HT.txt`).
+placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
+escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`).
 
 ## Version and support status
 
@@ -29,7 +30,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`).
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern.
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -261,6 +262,9 @@ or any air waypoint, look up the ground** in `<MAP>.HT.txt` (supplied with the `
 - One character per block of 4 × 4 cells (32,768 ft ≈ 5.4 nm): the highest ground in the block in thousands of feet,
   rounded up (`0`–`9`, then `A` = 10 … `K` = 20 …); `~` = open sea at 0 ft. Block of a point: `bx = floor(X / 32768)`,
   `bz = floor(Z / 32768)`; the table's top line is the north edge. All `.M` altitudes are feet above sea level.
+- The JKP section is the terrain JKP really installs: its `_M.LIB` packs Kuoyi's `MAP/my_work` T2 files (Kuoyi
+  2026-12-18: keep them as they are). They are random peaks over almost all land (JKP Korea up to 20,480 ft), so with
+  JKP items expect inland flight around 22,000–24,000 ft or more, and keep low-flying units over sea (`~`).
 - **Placements:** an airborne aircraft's `pos` Y ≥ (value of its block and the 8 blocks around it) × 1000 + 1,500 ft.
 - **Waypoints and legs:** every visible air waypoint, and every block the straight leg to it passes over (plus one
   block either side for formations), must leave the same 1,500 ft margin; for wings in formation, bombers and
@@ -879,6 +883,32 @@ same-group units keep offsets and common speed.
 
 ---
 
+## 14.1 Pacing, waves and escort missions (v33, Kuoyi 2026-12-18, approved `BLKTHU3`)
+
+- **First contact within about one minute.** Unless the user asks for a long transit, place the player's flight and
+  the first hostile group so the player meets it within ~60 s of the start: start the friendly package near its
+  turn-in / IP instead of at its home base, and put the first enemy flight about 10–15 nm ahead, closing head-on
+  (two jets at ~400 and ~470 kt close ~14 nm per minute). Check by distance ÷ closing speed; the player is in radar
+  range at the start. Bombing targets may still be several minutes away.
+- **Stagger the rest in waves**: second group ~2 min out (~25–30 nm), later groups ~6 and ~10 min out (farther along
+  the enemy's approach), so the fight keeps going. Positions only: start delay is undecoded (§17).
+- **Protect one aircraft** ("this bomber must not be shot down = success"): that aircraft gets Survive (`$4037`) and
+  is the **only** success condition; the rest of its formation stays Not affected. Name it (e.g. `Command ship`) and
+  say so in the `.MT` objective and both debriefs.
+- **Escort package** around the protected group (all routes terrain-checked, §6.1):
+  - the player's flight flies the bombers' route a few thousand feet higher with MIGCAP points
+    (`w_react $8000 $0 $0`, `w_searchDist 25`, `w_goal 1`), AI wingmen `npcFlags 2`;
+  - a close-escort AI flight with object-level Protect of the protected aircraft (`preferredTargetId2
+    $4000<alias16>`), no route; swap its bombs for tanks/empty stations that fit its PT (§8);
+  - optionally a sweep flight on a MIGCAP route ahead toward the enemy;
+  - enemy flights get object-level Target on the bombers, at least two of them on the protected aircraft.
+- **Speeds:** escorts fly faster than bombers; tell the player in the summary that they must throttle back to stay
+  with the protected aircraft.
+- **Historical targets off the map:** if the real target lies outside the `.T2` extent (e.g. Namsi is north of the
+  NSK map edge), use the nearest suitable `.MM` object (e.g. Sunan airfield) as the stand-in, say so in the `.MT`
+  situation and in the summary.
+- Enemy nationality: the map's own enemy side (the `.MM` objects' `nationality3`) unless the user names another.
+
 # 15. Legacy Cuba anchors and defaults
 
 Use only when no matching `CUB.MM.txt` location applies:
@@ -1027,6 +1057,8 @@ Common requests:
 
 - *Fighter intercepts aircraft X:* create/alias the target, fighter with Target `preferredTargetId2`, verified
   fighter preset; route optional.
+- *Player escorts bombers, one bomber must survive:* §14.1 (Survive only on that bomber, close-escort Protect, first
+  contact within a minute, waves).
 - *Fighter escorts/protects X:* object-level Protect; no route needed. Do not imitate the old Cold War route-only
   pseudo-escort.
 - *Bombers fly to B then attack a carrier:* earlier points `w_goal 1`; B = Anti-ship preset, carrier alias16,
