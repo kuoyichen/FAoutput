@@ -1,0 +1,27 @@
+moved DOCK1.OT Rabaul Main Wharf 1369 ft
+moved DOCK1.OT  1454 ft
+moved DOCK1.OT  1193 ft
+moved BLDG2.OT Rabaul Warehouses 966 ft
+moved BLDG2.OT  488 ft
+moved CMHQ1.OT 8th Fleet HQ 240 ft
+moved FUEL.OT  56 ft
+moved HANGR.OT  512 ft
+moved BLDG2.OT Lae Workshops 126 ft
+moved DOCK1.OT Voco Point Wharf 40 ft
+moved TENT1.OT Salamaua 120 ft
+moved STORE.OT Salamaua Township 1187 ft
+moved DOCK1.OT Port Moresby Wharf 809 ft
+moved DOCK1.OT  832 ft
+DROPPED FUEL.OT Moresby Fuel Tanks
+DROPPED FUEL.OT 
+moved FUEL.OT  2046 ft
+moved FUEL.OT  40 ft
+moved DOCK1.OT Gili Gili Wharf 1103 ft
+moved M1939.NT  113 ft
+moved KS12.NT Paga Hill 3.7-inch AA 377 ft
+moved KS12.NT  582 ft
+moved KS12.NT  441 ft
+moved KS12.NT  698 ft
+moved BARGE.NT Basabua Landing 5859 ft
+moved BARGE.NT  4897 ft
+moved BARGE.NT  4083 ft

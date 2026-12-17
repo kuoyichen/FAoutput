@@ -1,0 +1,40 @@
+# RAB — Rabaul / New Guinea theater (late July 1942), real scale
+
+Story (Kuoyi 2026-12-18): after the Japanese took Lae and Salamaua (8 March 1942), Tainan Kokutai Zeros at Lae and the
+Rabaul bombers crossed the **Owen Stanley Range** to raid the Port Moresby fields (until the end of July 1942, AWM Journal 34).
+The Finisterre Range is on the map too (its raids on Gusap/Nadzab were Nov-Dec 1943, when Lae was already Allied; Kuoyi
+picked the 1942 version).
+
+Map name **RAB** (3 letters). Files: `MAP/RAB.T2`, `MAP/RAB.MM`, `MAP/RAB.PIC` (editor map), `MAP/IFMRAB.PIC` (in-flight
+map), 298 ground tiles `MAP/RABAUL_tiles/RAB0..RAB297.PIC` (numbered tiles like stock WTA0..67: `tmap X Y TILE ROT`).
+
+- **First map larger than 256 cells: 320 x 320 cells** of 8192 ft = 799 km square, true scale (equirectangular at 7 S),
+  SW corner 145.45 E 10.65 S. Rabaul, the Gazelle Peninsula, New Britain, the Huon Peninsula (Finisterre / Saruwaged),
+  Lae-Salamaua, Wau/Bulolo, Kokoda, Buna-Gona, Port Moresby, Milne Bay, Madang. T2 header: extent 320<<21, 40x40
+  blocks. IFMRAB.PIC is 320x320 (stock IFM size follows the map: IFMEGY 200, IFMWTA 256).
+- Heights: AWS terrarium z10, 0.5*mean + 0.5*max per vertex, real (1 step = 256 ft), slopes capped at 6 steps/cell,
+  max 47 steps (12,000 ft). Pads flattened under every airfield + Rabaul / Port Moresby; objects get ALT = pad height
+  (Wau 3,600 ft, Bulolo, Kokoda, Vunakanau on the plateau).
+- Land cover: ESA WorldCover 10 m (9 tiles S12..S06 / E144..E150, read at 40 m). Modern built-up outside the 1942
+  settlements -> grass. `paint.py` tile budget (<= 298 of 300): 5 generic all-land tiles (rainforest x2, kunai grass,
+  mixed, swamp) with random rotation; 181 unique tiles painted from the land cover, chosen by distance to the key
+  areas; the rest of the coast = one tile per 4x4 land/sea cell pattern shared through its 4 rotations (smoothed shore).
+  1,905 tmap.
+- Objects (`objects.py`, sources in its header): 16 airfields as chains of 1,200 ft DTSTRP pieces at true length and
+  heading (Japanese: Lakunai, Vunakanau, Lae, Salamaua, Gasmata; Allied: Jackson 7-Mile, Kila 3-Mile, Wards 5-Mile,
+  Berry 12-Mile, Schwimmer 14-Mile, Durand 17-Mile, Rogers 30-Mile, Milne Bay No.1, Wau, Bulolo, Kokoda); Rabaul town,
+  wharves, fuel, 8th Fleet HQ; Lae hangars/workshops (Guinea Airways, SE end), Voco Point wharf; Port Moresby town,
+  wharf, fuel, camps; guns (KS12 = Type 88 75 mm / 3.7-inch, M1939 = 25 mm / Bofors, ZPU = .50 cal; manned react $c000);
+  Simpson Harbor: Chokai (TAKAO), Tenryu/Tatsuta/Yubari (NAGARA 1942), Mutsuki/Yayoi/Uzuki (MURA), 5 marus (CARGO2),
+  barges; Gona/Basabua beachhead (Ayatosan Maru, barges, Yokoyama Force troops); one Allied supply ship each at Port Moresby
+  and Milne Bay. Japan = nationality3 136 (sides4 index 8 = $80), Allied = 0. Warships and guns fire at aircraft, marus
+  and barges do not. No aircraft (missions add them). Time 09:30.
+- `declutter.py`: no overlaps (Pearl Harbor rule); docks must sit on the shore (20-80% land), buildings/guns on land,
+  ships on open water. 185 objects, 2 Moresby fuel tanks dropped (inside the town block).
+
+Rebuild: `python3 stage1.py; python3 stage2.py; python3 footprints_run.py; python3 declutter.py; python3 t2.py;
+python3 paint.py; python3 mm.py; python3 edpic.py; python3 ifm.py /tmp/rb/out/RAB.T2 /tmp/fa1/IFMWTA.PIC /tmp/rb/out/IFMRAB.PIC`
+(WorldCover tifs in /tmp/rb/wc, /tmp/fa1 = unpacked Lib_factory/FA_1.LIB, rasterio + scipy, node). `overview.py out.png
+[lon0 lat0 lon1 lat1 px]` draws the tile mosaic with objects (tools/img/rabaul).
+
+Untested in game (v1): whether FA.EXE / the mission editor accept a 320-cell map and a 320x320 IFM.
