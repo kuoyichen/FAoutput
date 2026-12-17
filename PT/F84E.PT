@@ -273,7 +273,7 @@
     byte 2
 ;-------- hardpoint 2
     word $1705
-    word 20
+    word 28
     word -8
     word 3
     word 0
