@@ -29,6 +29,12 @@ python3 $H/ground_pitch.py $H/specs/$NAME.py $O/${NAME}_$N.SH $O/${NAME}_$N.PT $
 if [ -n "$CRASHFIX" ]; then python3 $H/../sh_crashfix_emu.py $O/${NAME}_$N.SH $T/cf.SH --e2 > $T/crashfix.log 2>&1 && cp $T/cf.SH $O/${NAME}_$N.SH; tail -1 $T/crashfix.log; fi
 # Kuoyi 2026-12-16: wingtip vapour lines: CE points on the real wing tips + D0 ops in the stream (u2_core emits none)
 python3 $H/editcheck/ce_tips.py $O/${NAME}_$N.SH $O/${NAME}_$N.SH | tr '\n' ' '; python3 $H/editcheck/vapor_ops.py $O/${NAME}_$N.SH $O/${NAME}_$N.SH
+# Kuoyi 2026-12-17 (F86F flaps bent / cracked the wing): the model at rest must equal the build without the flaps
+if grep -q "^FLAP *= *dict" $H/specs/$NAME.py; then
+  WW2_NOFLAP=1 python3 $H/ww2auto.py $H/specs/$NAME.py $T/nf ${NAME}_nf > $T/nf.log 2>&1 && node $H/../stable_part/survey_json.cjs $T/nf/${NAME}_nf.SH $T/nf.json > /dev/null && \
+  python3 $H/../stable_part/stable_part.py $T/nf/${NAME}_nf.SH $T/nf/nf_sp.SH $T/nf.json > /dev/null && \
+  python3 $H/editcheck/rest_same.py $T/nf/nf_sp.SH $O/${NAME}_$N.SH | tee $O/${NAME}_${N}_rest_same.txt | tail -1
+fi
 cp $O/${NAME}_$N.SH $O/$NAME.SH; cp $O/_${NAME}_$N.PIC $O/_$NAME.PIC; cp $O/${NAME}_$N.PT $O/$NAME.PT
 python3 $H/preview.py $O/$NAME.SH $O/_$NAME.PIC $O/${NAME}_${N}_preview.png parked
 python3 $H/overlay.py $H/specs/$NAME.py $T/mesh.json $O/${NAME}_${N}_overlay.png ${OLD_MESH:-} || echo "no overlay (spec has no OVL)"
