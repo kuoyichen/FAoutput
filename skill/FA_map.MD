@@ -258,3 +258,11 @@ the item JSON `eo:cloud_cover` + `s2:nodata_pixel_percentage`; NIR B08 > 1000 = 
 line). (2) Atolls are far smaller than FA airfield objects and cells (Eastern Island 2.6 km), so whole atolls (>= 30%)
 become land cells with the lagoon painted as water, and Eastern Island's runways are chains of 1,200 ft DTSTRP pieces
 along the real 1942 runway lines. Only 14 ground tiles.
+
+## 12. Third real theater, first map over 256 cells: RAB (Rabaul / New Guinea, July 1942, 2026-12-18)
+Generator `tools/mapgen/rabaul/` (README). 320 x 320 cells true scale (799 km): header extent 320<<21, 40x40 blocks,
+IFM PIC 320x320 (stock IFM size = map size; header u16 1, u32 w, h, pix off 64, pix size, palette off, 192, row table off,
+size; row table = u32 row, u16 w-1, u32 row*w, then ffff + 8 zero bytes; 192-byte palette). Big land masses need more
+than 300 tiles, so: numbered tiles RAB<n>.PIC with rotation -- generic all-land tiles reused, coast tiles shared per 4x4
+land/sea cell pattern through 4 rotations (stock WTA coast tiles 9-14 are used in all 4 rotations, so masked tiles
+rotate fine), unique painted tiles near the key areas. Untested in game whether >256 cells works.
