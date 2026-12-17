@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pearl Harbor 1941 map for FA</title>
+<meta name="description" content="FAshion release #33: a true-scale Pearl Harbor 1941 theater for Fighters Anthology: Oahu and the Hawaiian islands, the 1941 harbor, airfields and the Pacific Fleet at its berths, and a Japanese carrier force.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+iframe.gal{width:100%;max-width:330px;height:400px;border:1px solid var(--line);border-radius:12px;background:#0b0f13;display:block;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.games figure{margin:0}.games img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.games figcaption{font-size:12.5px;margin-top:4px}
+.game{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;aspect-ratio:3/4;padding:12px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:linear-gradient(160deg,rgba(120,100,60,.25),rgba(40,40,40,.15));text-decoration:none;color:inherit}.game b{font-size:15px;line-height:1.25}.game span{opacity:.7;font-size:13px}.game i{font-size:12px;opacity:.8}
+.games figcaption{font-size:12.5px}
+.tr{display:grid;gap:10px;margin:12px 0}
+.tr div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+a.v3d{color:var(--text);text-decoration:underline dotted var(--cyan);text-underline-offset:3px;cursor:pointer}
+a.v3d:hover{color:var(--cyan)}
+#v3d{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000a;padding:12px}
+#v3d.on{display:flex}
+#v3d .box{position:relative;width:min(560px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#v3d .hd{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:700}
+#v3d .hd button{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:16px;line-height:1;padding:6px 10px;cursor:pointer}
+#v3d iframe{width:100%;height:min(480px,70vh);border:0;border-radius:10px;background:#0b0f13;display:block}
+.tr audio{width:100%;margin-top:6px}
+iframe.gal.big{max-width:none;height:560px}
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">Pearl Harbor 1941 map</span><span data-lang="zh">珍珠港 1941 地圖</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #33 · Dec 18, 2026</span><span data-lang="zh">發布 #33 · 2026 年 12 月 18 日</span></div>
+  <h1 data-lang="en"><b>Pearl Harbor</b> 1941: a new theater</h1>
+  <h1 data-lang="zh"><b>珍珠港</b> 1941：新戰區</h1>
+  <p class="lead" data-lang="en">A new map for Fighters Anthology at true scale: Oahu and the Hawaiian islands from Kauai to Maui, with hundreds of miles of open Pacific around them. The 1941 Navy Yard, submarine base, oil farms, Army posts and airfields are where they were on December 7, the Pacific Fleet lies at its berths on a quiet Sunday morning, and a Japanese carrier force is closing from the south. Build your own Pearl Harbor missions on it.</p>
+  <p class="lead" data-lang="zh">Fighters Anthology 的新地圖，真實比例：歐胡島和考艾島到茂宜島的夏威夷群島，四周是幾百哩的太平洋。1941 年的海軍造船廠、潛艦基地、油庫、陸軍營區和機場都放在 12 月 7 日的位置，太平洋艦隊在星期天早上安靜地停在泊位，日軍航艦艦隊正從南方逼近。可以拿它來做你自己的珍珠港任務。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v024.zip" download>⬇ JKP601.v024.zip</a>
+    <a class="btn ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/pearl/PHA.v001.zip" download>PHA.v001.zip <span class="muted">(2.3 MB, <span data-lang="en">map files only</span><span data-lang="zh">只有地圖檔</span>)</span></a>
+    <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
+    <span class="muted" style="font-size:13px">JKP601 build v024 · ZIP 33.7 MB · CRC32 F4994905 · PHA.v001 CRC32 92871838</span>
+  </div>
+
+  <h2 data-lang="en">The theater</h2><h2 data-lang="zh">戰區</h2>
+  <figure><img src="img/pearl/theater.jpg" alt="PHA theater map" loading="lazy">
+    <figcaption data-lang="en">The southern part of the mission editor map (PHA.PIC; the full map is 256 × 256 cells of 8,192 ft, about 345 NM a side, with open sea to the north). Kauai, Oahu, Molokai, Lanai, Maui and the north of the Big Island, heights from real elevation data; most of the map is sea, as it should be.</figcaption>
+    <figcaption data-lang="zh">任務編輯器地圖（PHA.PIC）的南半部（整張是 256 × 256 格、每格 8,192 呎，每邊約 345 浬，北邊都是海）。考艾島、歐胡島、摩洛凱島、拉奈島、茂宜島和大島北半部，高度來自真實地形資料；地圖大部分是海，本來就該這樣。</figcaption></figure>
+  <figure><img src="img/pearl/oahu.jpg" alt="Oahu ground textures and the Japanese force" loading="lazy">
+    <figcaption data-lang="en">Oahu as FA draws it (the 200 ground tiles PH*.PIC): forest, fields and the 1941 towns from land-cover data, painted in FA's own day palette. The Japanese force (red) starts about 14 NM south of Pearl Harbor, about five minutes' flight, and steams north at 24 kt. That is not historical (the real launch point was some 200 NM north), but it keeps a test mission short.</figcaption>
+    <figcaption data-lang="zh">FA 畫出來的歐胡島（200 張地面貼圖 PH*.PIC）：森林、田地和 1941 年的城鎮依土地覆蓋資料分佈，用 FA 自己的白天調色盤上色。日軍艦隊（紅點）從珍珠港南方約 14 浬出發，飛機約五分鐘就到，以 24 節往北開。這不符合史實（實際起飛點在北方約 200 浬），但測試任務不用等太久。</figcaption></figure>
+  <figure><img src="img/pearl/harbor.jpg" alt="Pearl Harbor object layout" loading="lazy">
+    <figcaption data-lang="en">The harbor close up, with the footprint of every object: ships (black) at their December 7 berths, Battleship Row along Ford Island, buildings (red), airfields (yellow) and the two AA guns on Ford Island (orange). FA objects are about three times their real size against true-scale ground, so a program places them from their real top-view outlines and heading so nothing overlaps: where a group does not fit, fewer ships or buildings stand for it.</figcaption>
+    <figcaption data-lang="zh">港區近看，畫出每個物件的佔地：船艦（黑）停在 12 月 7 日的泊位、福特島旁的戰艦列、建築（紅）、機場（黃）和福特島上兩門高射砲（橘）。FA 的物件比真實地形大約大三倍，所以用程式依物件真正的俯視外形和朝向擺放，保證不重疊；放不下的就用較少的船或建築代表。</figcaption></figure>
+
+  <h2 data-lang="en">What is on the map</h2><h2 data-lang="zh">地圖上有什麼</h2>
+  <div class="flow">
+    <div data-lang="en"><b>The 1941 harbor.</b> Navy Yard with dry docks and cranes, the submarine base, the upper and lower tank farms, Hickam Field, Ford Island air station, Wheeler, Kaneohe, Ewa, Bellows and Haleiwa fields, Schofield Barracks, Fort Shafter, Honolulu, the Opana radar site, and airfields on Kauai, Molokai, Maui and Hawaii. Airfields bigger than their real ground (Ford Island NAS, Kaneohe) were moved to the nearest open land.</div>
+    <div data-lang="zh"><b>1941 年的港區。</b>有乾塢和吊車的海軍造船廠、潛艦基地、上下兩座油庫、Hickam 機場、福特島海軍航空站、Wheeler、Kaneohe、Ewa、Bellows 和 Haleiwa 機場、Schofield 營區、Shafter 堡、檀香山、Opana 雷達站，以及考艾島、摩洛凱島、茂宜島和夏威夷島的機場。比實際地面還大的機場（福特島航空站、Kaneohe）移到最近的空地。</div>
+    <div data-lang="en"><b>The Pacific Fleet at its berths.</b> Battleships, cruisers, destroyers, submarines, oilers and auxiliaries with the closest JKP ships (Iowa for the battleships, New Orleans and St. Louis cruisers, Fletcher destroyers, Balao submarines). It is Sunday morning, so the ships hold fire: their reactions are off.</div>
+    <div data-lang="zh"><b>停在泊位的太平洋艦隊。</b>戰艦、巡洋艦、驅逐艦、潛艦、油輪和輔助艦，用 JKP 裡最接近的船（戰艦用 Iowa、New Orleans 和 St. Louis 巡洋艦、Fletcher 驅逐艦、Balao 潛艦）。星期天早上，所以船艦不開火：反應全部關閉。</div>
+    <div data-lang="en"><b>A few men at their stations.</b> Two heavy AA guns on Ford Island fill the sky with black flak bursts at attacking aircraft. The destroyer Helm, under way that morning, sails slowly out of the harbor on waypoints planned around every other object so it hits nothing.</div>
+    <div data-lang="zh"><b>少數人就位。</b>福特島上兩門重型高射砲會對來襲飛機打出黑色砲彈雲。當天早上已在航行的驅逐艦 Helm 沿著導航點慢慢開出港口，航線避開所有其他物件，不會撞上東西。</div>
+    <div data-lang="en"><b>The Japanese force.</b> The carriers Akagi, Soryu and Shokaku with the destroyers Yukikaze and Isokaze, steaming north toward Oahu. The map holds no aircraft: missions add the strike (Zero, D3A dive bombers, B5N torpedo bombers) and the defenders.</div>
+    <div data-lang="zh"><b>日軍艦隊。</b>航艦赤城、蒼龍、翔鶴和驅逐艦雪風、磯風，往北朝歐胡島開。地圖上沒有放飛機：攻擊機群（零戰、D3A 俯衝轟炸機、B5N 魚雷機）和防守方都由任務檔加入。</div>
+  </div>
+
+  <h2 id="install" data-lang="en">How to install</h2><h2 data-lang="zh">安裝方式</h2>
+  <ol class="steps" data-lang="en">
+    <li>Download <code>JKP601.v024.zip</code> and copy the nine <code>JKP601_*.LIB</code> into your FA folder (see the <a href="jkp601.html">JKP 601 page</a>). The map is in <code>JKP601_M.LIB</code>: <code>PHA.MM</code>, <code>PHA.T2</code>, the editor map <code>PHA.PIC</code>, the in-flight map <code>IFMPHA.PIC</code> and the 200 ground tiles.</li>
+    <li>Or take only <code>PHA.v001.zip</code> and unzip its files into the FA folder (the ships and the Zero/D3A/B5N still come from JKP 601).</li>
+    <li>In the mission editor pick the map <b>pha</b>. FA only accepts three-letter map names, so the theater is PHA.</li>
+    <li>To make a mission with the AI mission generator, give it <code>maps/PHA.MM.txt</code> from the <a href="mission_gen.html">mission generator pack</a>.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>下載 <code>JKP601.v024.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 資料夾（見 <a href="jkp601.html">JKP 601 頁面</a>）。地圖在 <code>JKP601_M.LIB</code>：<code>PHA.MM</code>、<code>PHA.T2</code>、編輯器地圖 <code>PHA.PIC</code>、飛行中地圖 <code>IFMPHA.PIC</code> 和 200 張地面貼圖。</li>
+    <li>或只下載 <code>PHA.v001.zip</code>，把裡面的檔案解壓到 FA 資料夾（船艦和零戰/D3A/B5N 還是來自 JKP 601）。</li>
+    <li>在任務編輯器選地圖 <b>pha</b>。FA 只接受三個字的地圖名稱，所以戰區叫 PHA。</li>
+    <li>要用 AI 任務產生器做任務，給它<a href="mission_gen.html">任務產生器包</a>裡的 <code>maps/PHA.MM.txt</code>。</li>
+  </ol>
+  <p class="muted" data-lang="en">Generator: <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/mapgen/pearl">tools/mapgen/pearl</a> (ESA WorldCover land cover, real elevation, historical object list, overlap-free placement, harbor route planner). Map format notes in <code>skill/FA_map.MD</code>.</p>
+  <p class="muted" data-lang="zh">產生程式：<a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/mapgen/pearl">tools/mapgen/pearl</a>（ESA WorldCover 土地覆蓋、真實高度、史實物件清單、不重疊擺放、港內航線規劃）。地圖格式說明在 <code>skill/FA_map.MD</code>。</p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
