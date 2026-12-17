@@ -4,11 +4,11 @@
 import numpy as np, json
 exec(open('geo.py').read())
 OUT = '/tmp/mw/out'
-T = np.load('/tmp/mw/tiles.npy'); pos = np.load('/tmp/mw/tilepos.npy')
+T = np.load('/tmp/mw/tiles.npy'); SEA = np.load('/tmp/mw/tilesea.npy'); pos = np.load('/tmp/mw/tilepos.npy')
 stock = open('/tmp/fa1/WTA0.PIC', 'rb').read()
 names = []
-for img, (tx, ty) in zip(T, pos):
-    n = 'MW%03d%03d' % (tx*4, ty*4); names.append((n, tx*4, ty*4, img))
+for img, sea, (tx, ty) in zip(T, SEA, pos):
+    n = 'MW%03d%03d' % (tx*4, ty*4); names.append((n, tx*4, ty*4, np.where(sea, 255, img)))   # tdic from the sea-cell mask
     open('%s/tiles/%s.PIC' % (OUT, n), 'wb').write(stock[:64]+img.tobytes()+stock[64+65536:])
 D = json.load(open('objects_dc.json'))
 exec(open('objects.py').read().split('# ---------------------------------------------------------------- Eastern')[0])   # at()

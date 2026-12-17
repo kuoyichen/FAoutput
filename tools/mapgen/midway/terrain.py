@@ -36,24 +36,27 @@ for ty, tx in zip(*np.nonzero(tl)):
     cl[(cnt[..., 3] >= 2) & (cl < 3)] = 3                                                        # keep the surf line
     cellrow = ty*4 + (255-i)//64; cellcol = tx*4 + j//64
     lc_ = landcell[cellrow[:, None], cellcol[None, :]]
-    img = np.full((256, 256), 255, np.uint8)
-    gy = (16383-(ty*256+i)) % 256; gx = (tx*256+j) % 256
-    GY, GX = np.meshgrid(gy, gx, indexing='ij')
-    n = (256, 256)
-    ocean = rng.choice([251, 252, 252, 253], size=n)
-    deep = rng.choice([249, 250, 250, 251], size=n)
-    # shallow lagoon: brighter green in the photo -> lighter teal 217..221
-    sh = np.clip(217 + (gg-90)/150*4.99, 217, 221).astype(np.uint8)
-    sh = np.where(rng.random(n) < 0.25, np.clip(sh.astype(int)+rng.integers(-1, 2, size=n), 217, 221), sh).astype(np.uint8)
-    surf = rng.choice([198, 198, 241, 222], size=n)
-    sand = rng.choice([198, 199, 199, 200], size=n)
-    veg = np.where(rng.random(n) < 0.5, GRASS[GY, GX], SHRUB[(GY+91) % 256, (GX+37) % 256])
-    veg = np.where(rng.random(n) < 0.35, sand, veg)   # 1942 Midway: low scrub on sand, light ground
-    img[:] = np.choose(cl, [ocean, deep, sh, surf, sand, veg])
-    img[~lc_] = 255                                   # sea cells: FA ocean
-    tiles.append((tx, ty, img))
+    # v2 (Kuoyi 2026-12-18: v1 too speckled): no per-pixel random colours. Smooth classes (3x3 majority), smooth
+    # world-space noise blobs (seamless across tiles), ocean = FA's own sea blues so the painted sea matches the real one.
+    cl = ndimage.median_filter(cl.astype(np.uint8), 3)
+    gy = (tx*256+j)[None, :]*1.0; gx = (16383-(ty*256+i))[:, None]*1.0      # world pixel coords (x east, y north)
+    def blob(f, ph):            # smooth noise in -1..1, scale ~ 1/f px
+        return (np.sin(gy*f+ph)*np.cos(gx*f*1.3+2*ph)+np.sin((gy+gx)*f*0.7+3*ph)*0.6+np.cos((gy-gx)*f*1.7+ph)*0.4)/2.0
+    n1 = blob(0.045, 0.3); n2 = blob(0.11, 1.7)
+    ocean = np.where(n1+0.5*n2 > 0.55, 253, 252)
+    deep = np.where(n1 > 0.4, 249, 250)
+    gs = ndimage.gaussian_filter(gg, 2.0)
+    sh = np.clip(np.round(217+(gs-90)/150*4.0+0.6*n2), 217, 221)
+    surf = np.full((256, 256), 198); sand = np.where(n2 > 0.5, 200, 199)
+    veg = np.where(n1+0.6*n2 > 0.75, 199, np.where(n1 > 0.1, 192, np.where(n1 > -0.4, 193, 194)))
+    img = np.choose(cl, [ocean, deep, sh, surf, sand, veg]).astype(np.uint8)
+    # sea-cell pixels are never drawn (tdic mask 2) but keep FA sea blue there, not 255 white: the edge texels
+    # of the land cells are sampled from them (v1 white lines along the land-cell border)
+    img[~lc_] = ocean[~lc_]
+    seamask = ~lc_
+    tiles.append((tx, ty, img, seamask))
 print('tiles', len(tiles))
-np.save('/tmp/mw/tiles.npy', np.array([t[2] for t in tiles])); np.save('/tmp/mw/tilepos.npy', np.array([(t[0], t[1]) for t in tiles]))
+np.save('/tmp/mw/tiles.npy', np.array([t[2] for t in tiles])); np.save('/tmp/mw/tilesea.npy', np.array([t[3] for t in tiles])); np.save('/tmp/mw/tilepos.npy', np.array([(t[0], t[1]) for t in tiles]))
 # ---- T2: header from KURILE.T2, grid [colour, type, height] rows south first, then 32x32 block table
 col = np.full((256, 256), 255, np.uint8); col[landcell] = 210
 typ = np.zeros((256, 256), np.uint8); sea = ~landcell
