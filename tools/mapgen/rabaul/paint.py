@@ -56,6 +56,7 @@ for ty in range(NT):
         tiles[(tx,ty)]=cells
         pri.append((d,tx,ty))
 pri.sort()
+BUDGET=int(os.environ.get("RAB_TILES","298"))   # tile count budget (<=300)
 GEN=['forest','forest2','grass','mix','wet']
 def pattern_key(c):
     return min(np.rot90(c,r).tobytes() for r in range(4))
@@ -69,9 +70,9 @@ U=set();
 for d,tx,ty in pri:
     U2=U|{(tx,ty)}
     n2=need(U2)
-    if n2>298: continue
+    if n2>BUDGET: continue
     U=U2
-    if n2==298: break
+    if n2==BUDGET: break
 print('unique',len(U),'total tiles',need(U))
 # ---------------------------------------------------------------- paint
 def paint_unique(tx,ty):

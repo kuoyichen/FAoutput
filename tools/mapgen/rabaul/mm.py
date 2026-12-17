@@ -34,6 +34,8 @@ for t,lo,la,h,n,nat in dc['U']: obj(t,lo,la,h,'$3',n,nat,unit=True)
 for t,lo,la,h,n,nat in dc['S']: obj(t,lo,la,h,'$3',n,nat,unit=True,fight=t in FIGHT_SHIPS,alt=0)
 for n,lo,la in LABELS:
     X,Z=ft(lo,la); A('special'); A('\tpos %d 0 %d'%(X,Z)); A('\tname \x01'+n+'\x01'); A('\tcolor 48'); A('\ticon -1'); A('\tflags $0'); A('\t.')
+NOTILES=os.environ.get('RAB_NOTILES')
+if NOTILES: TM=[]; IM=IM[:0]
 for x,y,t,r in TM: A('tmap %d %d %d %d'%(x,y,t,r))
 for img in IM:
     A('tdic 256')
