@@ -183,13 +183,19 @@ def wings(M):
             xs_tip = [AIL_X[1]] + [x for x in xs if AIL_X[1] < x < FOLD['x'] - 0.05] + [FOLD['x']]
         if FLAP:
             fx0, fx1 = FLAP['x0'], FLAP.get('x1', AIL_X[0])
-            assert xs[0] < fx0 < fx1 <= AIL_X[0], 'FLAP must lie between the wing root and the aileron'
-            xs_r = [x for x in xs if x < fx0] + [fx0]
+            assert xs[0] <= fx0 < fx1 <= AIL_X[0], 'FLAP must lie between the wing root and the aileron'
+            # Kuoyi 2026-12-17 (F86F_9 wing bent + cracked): no new wing station for the flap (a ring at a new x
+            # rounds off the old surface and is missed by port_edits) -> x0 / x1 must be existing WING stations
+            assert any(abs(fx0 - x) < 1e-6 for x in xs) and any(abs(fx1 - x) < 1e-6 for x in xs + [AIL_X[0]]), \
+                'FLAP x0 / x1 must be WING stations (or AIL_X[0])'
+            xs_r = [x for x in xs if x < fx0 - 1e-6] + [fx0]
             xs_fb = [fx0] + [x for x in xs if fx0 < x < fx1] + [fx1]
             xs_m = ([fx1] + [x for x in xs if fx1 < x < AIL_X[0]] + [AIL_X[0]]) if fx1 < AIL_X[0] - 1e-6 else []
             roots[sx] = _loft(M, [mir(wing_ring(x)) for x in xs_r])[0]
             fb = [mir([p for k, p in enumerate(wing_ring(x)) if k != 5]) for x in xs_fb]
             _loft(M, fb)
+            for x in xs_fb: M.add(mir(wing_ring(x))[5])   # unused body vertices = the flap's trailing edge, so
+                                                          # stable_part snaps the static flap exactly onto the old TE
             if xs_m: _loft(M, [mir(wing_ring(x)) for x in xs_m])
             rp = lambda p: tuple(int(round(c)) for c in p)
             fwalls = [fx0] + ([fx1] if xs_m else [])
@@ -207,7 +213,6 @@ def wings(M):
         tip = _loft(M, [mir(wing_ring(x)) for x in xs_tip])
         M.F.append((tip_cap(M, tip[-1], sx), 'BODY', False, (sx, 0, 0)))  # rule 1: tip closed by a flat plane
         for x, d in ((AIL_X[0], 1), (AIL_X[1], -1)):
-            if FLAP and d == 1 and FLAP.get('x1', AIL_X[0]) >= AIL_X[0] - 1e-6: continue   # flap bay opens onto it
             r = mir(wing_ring(x))
             M.F.append(([M.add(r[4]), M.add(r[5]), M.add(r[6])], 'BODY', False, (sx * d, 0, 0)))
     if ROOT_COLLAR:
@@ -303,7 +308,9 @@ def aileron_mesh(sx):
 def flap_mesh(sx):
     """trailing-edge flap: the AIL_F..TE wedge between FLAP x0 and x1 (0.07 ft end gaps), hinge = lower hinge point"""
     M = Mesh(); fx0, fx1 = FLAP['x0'], FLAP.get('x1', AIL_X[0])
-    xs = [fx0 + 0.07] + [w[0] for w in WING if fx0 < w[0] < fx1] + [fx1 - 0.07]
+    # Kuoyi 2026-12-17 (F86F_9 bent + cracked): the flap ends ON the stations x0 / x1, no inset, so its rest pose is
+    # exactly the wing it was cut from; the wing's aileron-root wall triangle at AIL_X[0] stays (it closed that gap)
+    xs = [fx0] + [w[0] for w in WING if fx0 < w[0] < fx1] + [fx1]
     rings = [[(sx * p[0], p[1], p[2]) for p in (r[4], r[5], r[6])] for r in (wing_ring(x) for x in xs)]
     ids = [[M.add(p) for p in r] for r in rings]
     for a, b in zip(ids, ids[1:]):
@@ -2122,6 +2129,7 @@ def load_spec(path):
     if g.get('ORDER_EPS') and not os.environ.get('WW2_EPS'):   # spec painter-order tolerance (P38: 2.5 to fit)
         bsp.EPS = float(g['ORDER_EPS']); print('order EPS', bsp.EPS)
     shorten_gear(g)
+    if os.environ.get('WW2_NOFLAP'): g['FLAP'] = None   # reference build for editcheck/rest_same.py (make.sh)
     if os.environ.get('WW2_KFUS'):     # lighter fuselage when the crash-fix triangles don't fit (rebuild_fix.sh)
         g['K_FUS'] = max(6, g['K_FUS'] - int(os.environ['WW2_KFUS'])); print('K_FUS lowered to', g['K_FUS'])
     map_store_hps(os.path.join(os.path.dirname(os.path.abspath(path)), '..', 'pt', g['NAME'] + '.json'))
