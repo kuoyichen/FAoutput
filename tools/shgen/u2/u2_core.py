@@ -307,6 +307,8 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     VARS = {'GEARDOWN': th['_PLgearDown'], 'GEARPOS': th['_PLgearPos'], 'RESUME': th['do_start_interp']}
     if '_PLafterBurner' in th: VARS['AB'] = th['_PLafterBurner']
     if '_PLrudder' in th: VARS['RUDDER'] = th['_PLrudder']             # M.33 rudder part (-1 / 0 / 1)
+    if '_PLleftFlap' in th: VARS['LFLAP'] = th['_PLleftFlap']          # ww2auto FLAP (Kuoyi 2026-12-17, F86F)
+    if '_PLrightFlap' in th: VARS['RFLAP'] = th['_PLrightFlap']
 
     # disc vertices in the main buffer
     dv = {}
