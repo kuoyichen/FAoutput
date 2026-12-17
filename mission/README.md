@@ -15,8 +15,8 @@ Made by hawke (kuoyichen). Web page: https://fashion-hawke.vercel.app/tools/miss
 |---|---|
 | `fighters_anthology_mission_generator_SKILL.md` | The generator rules; the version (now v29) and what is supported are at the top of the file. 產生規則；版本（目前 v29）和支援狀態寫在檔案開頭。 |
 | `items/FA_items(default).txt` | Asset list for a factory FA install. 原版 FA 的物件清單。 |
-| `items/FA_items(default+JKP601.v023).txt` | Asset list for FA with the newest JKP library (now JKP601.v023; rows tagged `(JKP601.v023 Lib)`, refreshed with every JKP build). 安裝最新 JKP 函式庫後的物件清單（目前 JKP601.v023，每次打包 JKP 都會更新）。 |
-| `maps/<MAP>.MM.txt` | The 14 theater maps (`.MM` with a `.txt` suffix so chat apps accept it): airfields, cities, defenses and their coordinates. 14 個戰區地圖。 |
+| `items/FA_items(default+JKP601.v024).txt` | Asset list for FA with the newest JKP library (now JKP601.v024; rows tagged `(JKP601.v024 Lib)`, refreshed with every JKP build). 安裝最新 JKP 函式庫後的物件清單（目前 JKP601.v024，每次打包 JKP 都會更新）。 |
+| `maps/<MAP>.MM.txt` | The 15 theater maps (incl. Pearl Harbor PHA) (`.MM` with a `.txt` suffix so chat apps accept it): airfields, cities, defenses and their coordinates. 15 個戰區地圖（含珍珠港 PHA）。 |
 
 Maps / 地圖: APA Panama, BAL Baltics, CUB Cuba, EGY Egypt, FRA France, GRE Greece, IRA Iraq, LFA Falklands,
 NSK Korea, PGU Persian Gulf, SPA Pakistan, TVIET North Vietnam, VLA Vladivostok, WTA Taiwan.
