@@ -79,7 +79,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px}
   <div class="card" id="genCard">
     <div class="row">
       <label><span data-lang="en">Map</span><span data-lang="zh">地圖</span> <select id="gMap"></select></label>
-      <label><span data-lang="en">Your FA</span><span data-lang="zh">你的 FA</span> <select id="gItems"><option value="jkp600">FA + JKP 600</option><option value="default">Factory FA</option></select></label>
+      <label><span data-lang="en">Your FA</span><span data-lang="zh">你的 FA</span> <select id="gItems"><option value="jkp600">FA + JKP 601</option><option value="default">Factory FA</option></select></label>
     </div>
     <textarea id="gPrompt" rows="5" maxlength="3000" placeholder="Taiwan map. I fly an F-16 from Chiayi with three wingmen at 20,000 ft. Four MiG-29s come from the west. Destroy them; Chiayi airbase must survive."></textarea>
     <div class="row mode">
@@ -110,7 +110,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px}
     <tr><th data-lang="en">File</th><th data-lang="zh">檔案</th><th data-lang="en">What it is</th><th data-lang="zh">說明</th></tr>
     <tr><td class="f">fighters_anthology_mission_generator_SKILL.md</td><td><span data-lang="en">The generator rules (now v28; the version and what is supported are at the top of the file): file format, nations and sides, object flags, reactions, waypoints and formations, carriers, fuel and hardpoints, the .MT briefing, and a check list. Worked out from many Mission Creator test files.</span><span data-lang="zh">產生規則（目前 v28，版本和支援狀態寫在檔案開頭）：檔案格式、國籍與敵我、物件旗標、反應、航點與編隊、航艦、油量與掛架、.MT 簡報，以及檢查清單。由許多 Mission Creator 測試檔比對整理出來。</span></td></tr>
     <tr><td class="f">items/FA_items(default).txt</td><td><span data-lang="en">Every aircraft, weapon, vehicle, ship, object, layer, map and country of a factory FA install.</span><span data-lang="zh">原版 FA 的所有飛機、武器、車輛、船艦、物件、圖層、地圖和國家。</span></td></tr>
-    <tr><td class="f">items/FA_items(default+JKP600).txt</td><td><span data-lang="en">The same with the <a href="jkp_lib.html">JKP 600 library</a> installed. A JKP file replaces the factory file with the same name.</span><span data-lang="zh">安裝 <a href="jkp_lib.html">JKP 600 資料庫</a>後的清單。同檔名時以 JKP 的為準。</span></td></tr>
+    <tr><td class="f">items/FA_items(default+JKP600).txt</td><td><span data-lang="en">The same with the newest <a href="jkp_lib.html">JKP library</a> installed (now JKP601.v023, updated with every JKP build). A JKP file replaces the factory file with the same name.</span><span data-lang="zh">安裝最新 <a href="jkp_lib.html">JKP 資料庫</a>後的清單（目前 JKP601.v023，每次打包 JKP 都會更新）。同檔名時以 JKP 的為準。</span></td></tr>
     <tr><td class="f">maps/&lt;MAP&gt;.MM.txt</td><td><span data-lang="en">The 14 theater maps: airfields, cities, defenses and named areas with their exact positions, so "take off from Chiayi" lands on the real runway.</span><span data-lang="zh">14 個戰區地圖：機場、城市、防禦據點和地名的精確位置，所以「從嘉義起飛」會真的在跑道上。</span></td></tr>
   </table>
   <div class="maps">
@@ -146,7 +146,7 @@ const $ = id => document.getElementById(id), L = (e, z) => FAI18N.L(e, z);
 FAI18N.register({
   "Taiwan map. I fly an F-16 from Chiayi with three wingmen at 20,000 ft. Four MiG-29s come from the west. Destroy them; Chiayi airbase must survive.": "台灣地圖。我駕駛 F-16 帶三架僚機從嘉義起飛，高度 20,000 呎。四架 MiG-29 從西邊來，擊落它們，嘉義基地必須存活。",
   "Make the MiGs come from the north and add an E-2C for us.": "讓 MiG 改從北邊來，再幫我們加一架 E-2C。",
-  "Factory FA": "原版 FA", "FA + JKP 600": "FA + JKP 600",
+  "Factory FA": "原版 FA", "FA + JKP 601": "FA + JKP 601",
 });
 FAI18N.apply();
 const LS = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} } };
