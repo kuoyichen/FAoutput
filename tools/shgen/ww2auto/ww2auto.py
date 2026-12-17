@@ -38,6 +38,9 @@ WING = []                      # (x, le, te, t, z): half span station, LE / TE s
 WING_X0 = None                 # first ring (root, inside the fuselage); default WING[0][0]
 AIL_X = (0.0, 0.0)             # aileron span (ft)
 AIL_F = 0.75                   # hinge at this chord fraction
+FLAP = None                    # Kuoyi 2026-12-17 (F86F): dict(x0=inner |x| ft, x1=outer |x| ft (default AIL_X[0]), deg=down
+                               # angle): trailing-edge flap (wing aft of the AIL_F hinge) as a C4 part per side, pitched
+                               # down while _PLleftFlap / _PLrightFlap != 0; up = static-at-rest (stable_part)
 FINS = []                      # dict(x=, out=[(s, z)], hinge=s, top=z cap height for the rudder) zero-thickness plates
 TP = None                      # dict(out=[(s, |x|)], z=, hinge=, x0=, lens=True, xr=root |x|)
 GEAR = {}                      # see make_gears()
@@ -140,6 +143,7 @@ def _loft(M, rings):
 
 
 AIL_POS = {}
+FLAP_POS = {}
 
 
 def tip_cap(M, ring, sx):
@@ -177,7 +181,24 @@ def wings(M):
         if FOLD:                   # F11F: ailerons inboard of the tip-fold hinge; the body wing ends at the hinge
             assert AIL_X[1] < FOLD['x'] - 0.05, 'FOLD hinge must be outboard of the ailerons'
             xs_tip = [AIL_X[1]] + [x for x in xs if AIL_X[1] < x < FOLD['x'] - 0.05] + [FOLD['x']]
-        roots[sx] = _loft(M, [mir(wing_ring(x)) for x in xs_in])[0]
+        if FLAP:
+            fx0, fx1 = FLAP['x0'], FLAP.get('x1', AIL_X[0])
+            assert xs[0] < fx0 < fx1 <= AIL_X[0], 'FLAP must lie between the wing root and the aileron'
+            xs_r = [x for x in xs if x < fx0] + [fx0]
+            xs_fb = [fx0] + [x for x in xs if fx0 < x < fx1] + [fx1]
+            xs_m = ([fx1] + [x for x in xs if fx1 < x < AIL_X[0]] + [AIL_X[0]]) if fx1 < AIL_X[0] - 1e-6 else []
+            roots[sx] = _loft(M, [mir(wing_ring(x)) for x in xs_r])[0]
+            fb = [mir([p for k, p in enumerate(wing_ring(x)) if k != 5]) for x in xs_fb]
+            _loft(M, fb)
+            if xs_m: _loft(M, [mir(wing_ring(x)) for x in xs_m])
+            rp = lambda p: tuple(int(round(c)) for c in p)
+            fwalls = [fx0] + ([fx1] if xs_m else [])
+            FLAP_POS[sx] = ({rp(p) for r in fb for p in r}, {rp(p) for x in fwalls for p in mir([wing_ring(x)[k] for k in (4, 5, 6)])})
+            for x, d in [(fx0, 1)] + ([(fx1, -1)] if xs_m else []):
+                r = mir(wing_ring(x))
+                M.F.append(([M.add(r[4]), M.add(r[5]), M.add(r[6])], 'BODY', False, (sx * d, 0, 0)))
+        else:
+            roots[sx] = _loft(M, [mir(wing_ring(x)) for x in xs_in])[0]
         bay = [mir([p for k, p in enumerate(wing_ring(x)) if k != 5]) for x in xs_bay]
         _loft(M, bay)
         rp = lambda p: tuple(int(round(c)) for c in p)
@@ -186,6 +207,7 @@ def wings(M):
         tip = _loft(M, [mir(wing_ring(x)) for x in xs_tip])
         M.F.append((tip_cap(M, tip[-1], sx), 'BODY', False, (sx, 0, 0)))  # rule 1: tip closed by a flat plane
         for x, d in ((AIL_X[0], 1), (AIL_X[1], -1)):
+            if FLAP and d == 1 and FLAP.get('x1', AIL_X[0]) >= AIL_X[0] - 1e-6: continue   # flap bay opens onto it
             r = mir(wing_ring(x))
             M.F.append(([M.add(r[4]), M.add(r[5]), M.add(r[6])], 'BODY', False, (sx * d, 0, 0)))
     if ROOT_COLLAR:
@@ -276,6 +298,71 @@ def aileron_mesh(sx):
     hdg = np.arctan2(-d[1], d[0])
     ail_group(sx, 'AILR' if sx > 0 else 'AILL', h0, h1)
     return M, (h0 + h1) / 2, hdg
+
+
+def flap_mesh(sx):
+    """trailing-edge flap: the AIL_F..TE wedge between FLAP x0 and x1 (0.07 ft end gaps), hinge = lower hinge point"""
+    M = Mesh(); fx0, fx1 = FLAP['x0'], FLAP.get('x1', AIL_X[0])
+    xs = [fx0 + 0.07] + [w[0] for w in WING if fx0 < w[0] < fx1] + [fx1 - 0.07]
+    rings = [[(sx * p[0], p[1], p[2]) for p in (r[4], r[5], r[6])] for r in (wing_ring(x) for x in xs)]
+    ids = [[M.add(p) for p in r] for r in rings]
+    for a, b in zip(ids, ids[1:]):
+        for k in range(3):
+            f = [a[k], a[(k + 1) % 3], b[(k + 1) % 3], b[k]]
+            Pp = np.array([M.V[i] for i in f]); c = Pp.mean(0)
+            cl = (np.mean([M.V[i] for i in a], 0) + np.mean([M.V[i] for i in b], 0)) / 2
+            n = c - cl; n[0] = 0; n /= (np.linalg.norm(n) or 1)
+            M.F.append((f, 'BODY', False, tuple(n)))
+    M.F.append((list(ids[0]), 'BODY', False, (-sx, 0, 0)))
+    M.F.append((list(ids[-1]), 'BODY', False, (sx, 0, 0)))
+    h0, h1 = np.array(rings[0][2]), np.array(rings[-1][2])           # lower surface hinge line
+    d = (h1 - h0) * sx
+    hdg = np.arctan2(-d[1], d[0])
+    nm = 'FLPR' if sx > 0 else 'FLPL'
+    bay, walls = FLAP_POS[sx]
+    e = h1 - h0; e[2] = 0
+    n = np.cross(e, (0.0, 0.0, 1.0)); n /= np.linalg.norm(n)
+    if n[1] < 0: n = -n
+    core.GROUPS.append(('FLP' + nm, bay, nm, tuple(n), float(np.dot(n, (h0 + h1) / 2))))
+    core.GROUP_PRE['FLP' + nm] = walls
+    return M, (h0 + h1) / 2, hdg
+
+
+def make_flap_emit(name, sx, piv, hdg):
+    """C4 pitch = FLAP deg while the drawn aircraft's flap var (_PLrightFlap / _PLleftFlap) != 0, else 0"""
+    deg = int(round(FLAP.get('deg', 40) * 65536 / 360))
+    rot = (int(round(hdg * 65536 / (2 * np.pi))), 0, 0)
+    var = 'RFLAP' if sx > 0 else 'LFLAP'
+    def emit(a):
+        P0 = a.here(); nb = 0
+        for _ in range(6):
+            nxt_at = P0 + 2 + 7
+            c4_at = P0 + 2 + nb + 11
+            body = bytes(KSA.asm(f"""
+                pushfd
+                pushad
+                call nxt
+            nxt:
+                pop ebx
+                xor eax, eax
+                cmp word ptr [{PH2:#x}], 0
+                je w
+                mov eax, {deg}
+            w:
+                mov word ptr [ebx + {c4_at + 0x0A - nxt_at}], ax
+                popad
+                popfd
+            """, 0)[0])
+            if len(body) == nb: break
+            nb = len(body)
+        else: raise SystemExit('flap x86 size did not settle')
+        ph = struct.pack('<I', PH2); assert body.count(ph) == 1
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        a.abs.append((st + body.find(ph), var, 0))
+        L = a.new('FL'); a.f0_resume(L, 'RESUME'); a.label(L)
+        assert a.here() == c4_at
+        a.c4((piv[0], piv[2], piv[1]), rot, 'part_' + name)
+    return emit
 
 
 # =============================================================================== tail (rule 2)
@@ -1340,6 +1427,13 @@ def ctl_gears():
             Ml, piv = part_from_world(nm, Mw, pivot, hdg)
             g = core.Gear(nm, Ml, piv, anim=False)
             g.emit_fn = make_ctl_emit(nm, 'roll', -sx, 0x0A, piv, hdg)
+            out.append(g)
+    if FLAP:
+        for sx, nm in ((1, 'FLPR'), (-1, 'FLPL')):
+            Mw, pivot, hdg = flap_mesh(sx)
+            Ml, piv = part_from_world(nm, Mw, pivot, hdg)
+            g = core.Gear(nm, Ml, piv, anim=False)
+            g.emit_fn = make_flap_emit(nm, sx, piv, hdg)
             out.append(g)
     if TP:
         for sx, nm in ((1, 'ELR'), (-1, 'ELL')):

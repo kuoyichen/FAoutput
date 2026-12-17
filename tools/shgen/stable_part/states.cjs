@@ -9,9 +9,10 @@ const S={
  pR:{obj:{...fl,player:true},vars:{_PLgearDown:0},mem:{[VR]:[200,4]}},
  pY:{obj:{...fl,player:true},vars:{_PLgearDown:0,_PLrudder:1}},
  pYm:{obj:{...fl,player:true},vars:{_PLgearDown:0,_PLrudder:65535}},
+ pF:{obj:{...fl,player:true},vars:{_PLgearDown:0,_PLleftFlap:65535,_PLrightFlap:65535}},   // ww2auto FLAP (2026-12-17)
  park:{obj:{speed:0,g:256,alt:17,agl:0},vars:{_PLgearDown:1},clock:600000},
 };
-const CTL=['ai','aiG','p0','pP','pR','pY','pYm'];
+const CTL=['ai','aiG','p0','pP','pR','pY','pYm','pF'];
 function survey(u8){const O={};for(const [k,o] of Object.entries(S)) O[k]=F.run(u8,o);
  const m=new Map();
  for(const [k,R] of Object.entries(O)) R.insts.slice(1).forEach((I,i)=>{if(!m.has(I.at))m.set(I.at,{at:I.at,pos:I.pos,nf:0,rots:{},parent:R.insts[I.parent].at});const e=m.get(I.at);e.rots[k]=I.rot.join(',');e.nf=Math.max(e.nf,R.faces.filter(f=>f.inst===i+1).length);});
