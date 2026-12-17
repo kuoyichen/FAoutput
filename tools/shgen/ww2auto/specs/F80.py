@@ -46,6 +46,7 @@ def _z(x): return -1.30 + (x - 3.0) * DH
 WING = [(x, _le(x), _te(x), t, _z(x)) for x, t in
         [(3.0, 1.10), (6.0, 0.98), (10.0, 0.82), (14.0, 0.66), (17.5, 0.52), (TIP, 0.46)]]
 AIL_X = (11.0, 17.5)
+FLAP = dict(x0=3.0, deg=45)                 # Kuoyi 2026-12-17: split flaps fuselage -> aileron
 
 # fin (side silhouette): LE root s 28.0 -> rounded top z 7.6 -> near-vertical TE s 34.2; rudder hinge s 32.4
 FINS = [dict(x=0.0, hinge=32.4,

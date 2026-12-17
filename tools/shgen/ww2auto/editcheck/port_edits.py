@@ -41,7 +41,7 @@ def main():
     Ob, Hb, Nb = open(orig, 'rb').read(), open(his, 'rb').read(), bytearray(open(new, 'rb').read())
     oo, ob = layout(orig); no, nb = layout(new)
     assert len(Ob) == len(Hb), 'HIS must be a same-size edit of ORIG'
-    moved = split_fix = bypos = 0; lost = []; near = []
+    moved = split_fix = bypos = 0; lost = []; near = []; done = set(); gmap = {}
     NV = {b['o']: verts(Nb, no, b) for b in nb}
     pairs = list(zip(ob, nb)) if len(ob) == len(nb) and all(a['part'] == b['part'] for a, b in zip(ob, nb)) else None
     for ia, a in enumerate(ob):
@@ -52,7 +52,8 @@ def main():
         else:      # NEW has other buffers (e.g. added rocket parts): the same-kind buffer sharing most ORIG positions
             sa = set(map(tuple, A))
             b = max((c for c in nb if c['part'] == a['part']), key=lambda c: (NV[c['o']][:len(A)] == A, len(sa & set(map(tuple, NV[c['o']])))))
-        N = NV[b['o']]
+        N = NV[b['o']]; done.add(b['o'])
+        for k, d in dl.items(): gmap.setdefault(tuple(A[k]), set()).add(tuple(Hh[k]))
         if len(N) >= len(A) and N[:len(A)] == A:             # same geometry: by index
             for k, d in dl.items(): N[k] = list(np.array(N[k]) + d); moved += 1
         else:                                                # changed mesh (e.g. lighter booms): by position
@@ -87,6 +88,19 @@ def main():
             q = np.round(Hi + t * (Hj - Hi)).astype(int); N[k] = list(q); split_fix += 1
         o = no + b['o']
         for k, v in enumerate(N): struct.pack_into('<3h', Nb, o + 6 + 6 * k, *[int(x) for x in v])
+    # NEW-only buffers (e.g. FLAP parts cut out of the wing, Kuoyi 2026-12-17): vertices still sitting on a moved ORIG
+    # position move with it (only when every ORIG vertex there moved the same way)
+    extra = 0
+    for b in nb:
+        if b['o'] in done: continue
+        N = NV[b['o']]; hit = False
+        for k, v in enumerate(N):
+            g = gmap.get(tuple(v))
+            if g and len(g) == 1: N[k] = list(next(iter(g))); extra += 1; hit = True
+        if hit:
+            o = no + b['o']
+            for k, v in enumerate(N): struct.pack_into('<3h', Nb, o + 6 + 6 * k, *[int(x) for x in v])
+    if extra: print('  %d vertices in NEW-only buffers moved with his edits' % extra)
     # F2 trailer: his file never changes it; the ground line is moved by edit_check.py --fix
     open(out, 'wb').write(Nb)
     print('ported %d moved vertices (%d buffers by position), %d split vertices re-interpolated -> %s' % (moved, bypos, split_fix, out))

@@ -36,6 +36,7 @@ Kuoyi 2026-12-10 定的標準規則：**以後每一架二戰機都照這份做*
 - **副翼/襟翼照真機分**：B-17 內側是開縫/分裂式襟翼、外側是副翼（襟翼放下時副翼不能跟著垂，`b17_flap.py`）；F6F 折疊段沒有副翼、襟翼只放後半弦（`half_flaps()`）。
 - 方向檢查：玩家搖桿 + AI 依 G / 滾轉率（F22_33 規則）；用 `tools/shgen/f6f/emu.py` 驗證。
 - **加可動面不能改到靜止外型**（Kuoyi 2026-12-17，F86F_9 加襟翼後主翼變形、開裂：「之後做副翼都要檢查有沒有跟沒做副翼之前保持完全相同，不要開裂」）：新的襟翼 / 副翼 / 任何切出來的可動面，靜止時整架要和切之前完全一樣。做法：可動面兩端落在原本的翼站上（不插新翼站，新翼站會被四捨五入離開原表面，port_edits 也追不到）、不內縮、原本封住缺口的面要留著；static 零件被 stable_part 四捨五入時要有身體頂點讓它吸附。檢查：`python3 tools/shgen/ww2auto/editcheck/rest_same.py 切之前.SH 切之後.SH`（高度圖比對：missing = 裂縫、extra = 凸出、diff = 變形，TOTAL 應為 0，只容許機尾 BSP 分割點那種 < 1 單位的點）；ww2auto spec `FLAP = dict(x0, x1, deg)` 時 make.sh 會自動拿 `WW2_NOFLAP=1` 的版本比。改 Kuoyi 手調過的 SH 時，舊版（他的 master）就是「切之前」。
+  - 韓戰機批次（2026-12-17）：新的 FLAP 群組平面會改變 BSP 樹，在機身多出四捨五入的分割點（< 1 單位凹痕 + T 形接縫）。對策：spec `ORDER_EPS = 2.0`（MIG15/F84/F9F8/F11F），分割點回到和無 flap 版相同。已手調的機型一律用 `editcheck/flap_port.sh NAME N BASE.SH MASTER.SH`（BASE = 他 master 當初的生成版；建好後 port_edits 連 flap 零件裡的頂點一起搬、renormal、去零面積面、rest_same 對 master）。rest_same 的 side 圖對貼近水平的翼面很敏感（分割不同就有假 diff），以頂點離面 / 新開邊（/tmp 的 surfcmp 方法）為準。預覽：`flowdump.cjs ... flaps`（飛行中襟翼放下）。
 
 ### 2.3 螺旋槳、起落架、座艙
 - **真的槳葉**，槳葉數照真機，沒動力時停住，轉快才換回模糊圓盤（`tools/shgen/rotor_stop.py`，`SH_edit_note.MD` 第 22 節）。

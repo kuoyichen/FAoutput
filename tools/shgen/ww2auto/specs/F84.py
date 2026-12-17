@@ -44,6 +44,8 @@ def _z(x): return -1.60 + (x - 2.6) * DH
 WING = [(x, _le(x), _te(x), t, _z(x)) for x, t in
         [(2.6, 1.05), (6.0, 0.95), (10.0, 0.82), (14.0, 0.70), (TIP, 0.60)]]
 AIL_X = (10.5, 16.8)
+FLAP = dict(x0=2.6, deg=40)                 # Kuoyi 2026-12-17: split flaps fuselage -> aileron
+ORDER_EPS = 2.0   # 2026-12-17 flaps: BSP tolerance 2 = no extra fuselage split dents vs the no-flap model (rest_same/surfcmp)
 
 # fin: LE root s 31.1 -> rounded top z 8.7 -> TE s 38.2; rudder hinge s 36.8
 FINS = [dict(x=0.0, hinge=36.8,
