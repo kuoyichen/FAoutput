@@ -8,6 +8,7 @@ A theater is three files (Kuoyi):
 
 | file | role | format |
 |------|------|--------|
+| `IFMXXX.PIC` | in-flight map, loaded at mission start (FA_1.LIB has IFMWTA etc.); 256x256 fmt-1 PIC, 1 px per cell, north up, game palette (sea 138/139, land 111 low..101 high) |
 | `XXX.T2` | terrain the game flies over (height + ground type per cell) | binary, `BIT2` |
 | `XXX.MM` | map objects (airfields, cities, SAMs, bridges…), terrain tile map, map labels | text (`textFormat`) |
 | `XXX.PIC` | the picture shown in the mission editor | normal PIC, format 0 |

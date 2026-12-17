@@ -26,3 +26,6 @@ Rebuild (cloud): `python3 stage1.py; python3 stage2.py; python3 paint.py; python
 
 ## Lesson: MM name strings
 Names in obj/special blocks must be wrapped in 0x01 bytes (`name \x01Ford Island NAS\x01`), like every stock MM. PHA_2 wrote plain names: the editor showed no objects and the mission crashed at start. Fixed in PHA_3.
+
+## In-flight map IFMPHA.PIC
+At mission start FA loads `IFM<map>.PIC` (stock IFMWTA.PIC etc. in FA_1.LIB). PHA_3 lacked it -> `LoadFile: can't load "IFMPHA.PIC"`. `python3 ifm.py PHA.T2 IFMWTA.PIC IFMPHA.PIC` builds it (256x256, 1 px/cell, north up). Shipped from PHA_4.
