@@ -19,13 +19,14 @@
 # 2026-12-17 (build v023): + Korean War jets MiG-15bis (MIG15, MIG15BIS.PT), F-80C (F80), F-84E (F84, F84E.PT), F9F-2 Panther (F9F), F9F-8 Cougar (F9F8) and F11F-1 Tiger (F11F): own shadows/wrecks, MiG-17 canopy, polished natural metal, folding wings (F9F/F9F8/F11F), landing flaps drawn static at rest, F11F draws its AIM-9B; F-86F with flaps; polished-metal PICs for P51D P47 B29 B24 DC3 KI44 KI45 KI61 (+wreck PICs), SBD/F4F light-grey undersides; vne raised on B29 HE162 ME163 ME262 and the jets (no break-up in level flight); DRNA3.PT bays load PAVEWAY.JT (SLOT2.JT missing).
 # 2026-12-18 (build v025): Pearl Harbor map without container ships or high-rises (1941); only _M changed.
 # 2026-12-17 (build v024): + Pearl Harbor 1941 theater PHA (true-scale Oahu..Maui: PHA.MM/T2, editor map PHA.PIC, in-flight map IFMPHA.PIC, 200 ground tiles PH*.PIC, all in _M): 1941 harbor, airfields, oil farms and the fleet at its berths (holding fire), Helm sailing out, 2 manned AA guns, Japanese carriers Akagi/Soryu/Shokaku + 2 Yukikaze escorts south of Oahu; ZERO21.SH = Kuoyi's canopy/windscreen edit, ported to ZERO32/ZERO52.
+# 2026-12-18 (build v026): + Midway 4 June 1942 theater MDW (true-scale Kure/Midway/Pearl and Hermes atolls from Sentinel-2: MDW.MM/T2, editor map MDW.PIC, in-flight map IFMMDW.PIC, 14 ground tiles MW*.PIC, all in _M): Eastern Island 1942 runway triangle, Sand Island seaplane base, 56 guns of the 6th Defense Battalion, Kido Butai and TF16/TF17 at their documented positions, no aircraft; only _M changed.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
 
 [rules]
 JKP601_H.LIB  F18.HUD F29.HUD F6F.HUD ~A7S.PIC ~AC130S.PIC ~ASTS.PIC ~AV8S.PIC ~B2S.PIC ~EF2S.PIC ~F104S.PIC ~F117S.PIC ~F14S.PIC ~F16S.PIC ~F18S.PIC ~F18_LS.PIC ~F18_RS.PIC ~F22S.PIC ~F29S.PIC ~F29_LS.PIC ~F29_RS.PIC ~F31S.PIC ~F4S.PIC ~F6FS.PIC ~F8S.PIC ~GRIS.PIC ~M17S.PIC ~M21S.PIC ~RAFS.PIC ~RAF_LS.PIC ~RAF_RS.PIC ~SEAS.PIC ~SU33S.PIC ~SU35S.PIC ~Y141S.PIC F15C.HUD F15SE.HUD F35A.HUD ~F15C.PIC ~F15CH.PIC ~F15CS.PIC ~F15C_C.PIC ~F15C_CH.PIC ~F15C_CS.PIC ~F15C_L.PIC ~F15C_LH.PIC ~F15C_LS.PIC ~F15C_P.PIC ~F15C_R.PIC ~F15C_RH.PIC ~F15C_RS.PIC ~F15S.PIC ~F15SH.PIC ~F15SS.PIC ~F15S_C.PIC ~F15S_CH.PIC ~F15S_CS.PIC ~F15S_L.PIC ~F15S_LH.PIC ~F15S_LS.PIC ~F15S_P.PIC ~F15S_R.PIC ~F15S_RH.PIC ~F15S_RS.PIC ~F35A.PIC ~F35AH.PIC ~F35AS.PIC ~F35A_C.PIC ~F35A_CH.PIC ~F35A_CS.PIC ~F35A_L.PIC ~F35A_LH.PIC ~F35A_LS.PIC ~F35A_P.PIC ~F35A_R.PIC ~F35A_RH.PIC ~F35A_RS.PIC ~F6F.PIC ~F6FH.PIC ~F6F_C.PIC ~F6F_CH.PIC ~F6F_CS.PIC ~F6F_P.PIC ZERO21.HUD ~ZERO.PIC ~ZEROH.PIC ~ZEROS.PIC ~ZERO_C.PIC ~ZERO_CH.PIC ~ZERO_CS.PIC ~ZERO_L.PIC ~ZERO_LH.PIC ~ZERO_LS.PIC ~ZERO_P.PIC ~ZERO_R.PIC ~ZERO_RH.PIC ~ZERO_RS.PIC   # HUD: cockpit HUD files (repo HUD/: F6F + large 1280x1024 HUD art, fixed F29, new F15C/F15SE/F35A cockpits)
-JKP601_M.LIB  PHA.PIC IFMPHA.PIC PH[0-9][0-9][0-9][0-9][0-9][0-9].PIC   # Pearl Harbor map pictures (editor map, in-flight map, ground tiles) go with the map
+JKP601_M.LIB  PHA.PIC IFMPHA.PIC PH[0-9][0-9][0-9][0-9][0-9][0-9].PIC MDW.PIC IFMMDW.PIC MW[0-9][0-9][0-9][0-9][0-9][0-9].PIC   # Pearl Harbor / Midway map pictures (editor map, in-flight map, ground tiles) go with the map
 JKP601_A.LIB  *.PT *.ECM *.SEE *.HUD *.PTS *.BI  # aircraft: flight data, ECM, seekers, HUD, AI programs
 JKP601_B.LIB  *.NT *.OT                       # ground units, ships and objects
 JKP601_C.LIB  *.JT *.GAS                      # weapons and fuel tanks
@@ -2763,3 +2764,21 @@ PH228012.PIC
 PH232000.PIC
 PH232004.PIC
 PH236000.PIC
+MDW.MM
+MDW.T2
+MDW.PIC
+IFMMDW.PIC
+MW092096.PIC
+MW092100.PIC
+MW096100.PIC
+MW128088.PIC
+MW128092.PIC
+MW132088.PIC
+MW132092.PIC
+MW184072.PIC
+MW188072.PIC
+MW188076.PIC
+MW192072.PIC
+MW192076.PIC
+MW192080.PIC
+MW196076.PIC

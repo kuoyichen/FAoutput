@@ -1,4 +1,4 @@
-JKP 601 (build v025)  -  library for Jane's Fighters Anthology  (2026-12-17)
+JKP 601 (build v026)  -  library for Jane's Fighters Anthology  (2026-12-18)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -62,7 +62,7 @@ JKP601_D.LIB  3D shapes (SH)                                         677 files
 JKP601_E.LIB  pictures and textures (PIC), nose art                  625 files
 JKP601_F.LIB  sound effects                                           30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW           96 files
-JKP601_M.LIB  maps (MM, T2; Pearl Harbor map pictures)  NEW MAP     224 files
+JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS  242 files
 JKP601_S.LIB  music                                                   24 files
                                                              2,727 files
 
@@ -192,6 +192,18 @@ New ships
   Build v025, Pearl Harbor map: nothing that did not exist in 1941 -
   the container ships are now small cargo ships and Honolulu, Waikiki
   and Lihue have only low-rise blocks (no towers).
+  Build v026, MIDWAY 4 JUNE 1942 (new theater MDW, all in JKP601_M.LIB:
+  MDW.MM, MDW.T2, editor map MDW.PIC, in-flight map IFMMDW.PIC and 14
+  ground tiles MW*.PIC): true-scale Kure, Midway and Pearl and Hermes
+  atolls (reef, lagoon and islands from satellite images) in 640 km of
+  open sea. Eastern Island's 1942 runway triangle, the Sand Island
+  seaplane base, Cable Station, Pan Am hotel, radio station, barracks,
+  command posts, power houses and fuel tanks; 56 manned guns of the 6th
+  Defense Battalion; the Kido Butai (Akagi, Kaga, Soryu, Hiryu, two
+  battleships, three cruisers, 12 destroyers) about 150 nm NW and Task
+  Forces 16 and 17 (Enterprise, Hornet, Yorktown and their screens)
+  about 150-200 nm NE, at their documented positions. Missions add the
+  aircraft. Pick map "mdw" in the mission editor.
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
@@ -268,7 +280,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v025 has 10,232 files. The original
+  With the 4 factory LIBs, JKP601 v026 has 10,250 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -284,7 +296,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
