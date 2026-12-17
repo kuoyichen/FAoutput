@@ -31,12 +31,12 @@ S.world = (T) => {
 };
 S.shots = [
   // off the wingman's wing: the leader rolls inverted and pulls down toward the valley
-  { dur: 2.4, t0: 0.6, t1: 3.0, cam: (T, k) => { const w = S.wing[0], p = w.pos(T), q = w.q(T); return { eye: vadd(p, qRot(q, [-90, -150, 40])), target: vlerp(vadd(p, qRot(q, [0, 900, 0])), S.lead.pos(T), 0.5), up: qRot(q, [0, 0, 1]), fov: 0.72, near: 3 }; },
+  { dur: 2.2, t0: 0.6, t1: 3.0, cam: (T, k) => { const w = S.wing[0], p = w.pos(T), q = w.q(T); return { eye: vadd(p, qRot(q, [-90, -150, 40])), target: vlerp(vadd(p, qRot(q, [0, 900, 0])), S.lead.pos(T), 0.5), up: qRot(q, [0, 0, 1]), fov: 0.72, near: 3 }; },
     title: k => ({ main: "INTERDICTION  ·  1952", sub: "F-84 Thunderjets dive on bridges, rail lines and supply routes.", a: Math.min(1, k * 4, (1 - k) * 4) }) },
   // in the dive behind the leader: bombs come off, the valley floor rushes up
-  { dur: 2.2, t0: 0, t1: 0, cam: (T, k) => F.chase(S.lead, T, vadd([30, -130, 55], F.shake(T * 3, 0.7)), [0, 1500, -420], 0.8) },
+  { dur: 2, t0: 0, t1: 0, cam: (T, k) => F.chase(S.lead, T, vadd([30, -130, 55], F.shake(T * 3, 0.7)), [0, 1500, -420], 0.8) },
   // long lens from the ridge: bombs walk across the valley, the Thunderjets climb away
-  { dur: 2.6, t0: 0, t1: 0, cam: (T, k) => { const e = vadd(S.tg, [-5200 + 500 * k, -6600 + 400 * k, F.ft(2700)]); return { eye: e, target: vadd(S.tg, [-900, 0, 300 + 500 * k]), fov: 0.5 }; } },
+  { dur: 2.4, t0: 0, t1: 0, cam: (T, k) => { const e = vadd(S.tg, [-5200 + 500 * k, -6600 + 400 * k, F.ft(2700)]); return { eye: e, target: vadd(S.tg, [-900, 0, 300 + 500 * k]), fov: 0.5 }; } },
 ];
-const s0 = S.setup; S.setup = async () => { await s0(); S.shots[1].t0 = S.tr - 1.6; S.shots[1].t1 = S.tr + 0.6; S.shots[2].t0 = S.bombs[0].t - 0.6; S.shots[2].t1 = S.bombs[0].t + 3.6; };
+const s0 = S.setup; S.setup = async () => { await s0(); S.shots[1].t0 = S.tr - 1.6; S.shots[1].t1 = S.tr + 0.6; S.shots[2].t0 = S.bombs[0].t - 0.6; S.shots[2].t1 = S.bombs[0].t + 3.3; };
 F.scenes.f84 = S; })();

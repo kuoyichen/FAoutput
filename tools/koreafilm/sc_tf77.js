@@ -28,11 +28,11 @@ S.world = (T) => {
 };
 S.shots = [
   // low long lens across the swell: the carrier and her destroyers turn into the wind
-  { dur: 2.6, t0: 0, t1: 2.6, cam: (T, k) => { const c = S.cv.pos(T); return { eye: vadd(c, [-9000 + 700 * k, 5500 - 500 * k, 160]), target: vadd(c, [600, -900, 300]), fov: 0.34 }; },
+  { dur: 1.9, t0: 0, t1: 2.0, cam: (T, k) => { const c = S.cv.pos(T); return { eye: vadd(c, [-9000 + 700 * k, 5500 - 500 * k, 160]), target: vadd(c, [600, -900, 300]), fov: 0.34 }; },
     title: k => ({ main: "TASK FORCE 77  ·  3 JULY 1950", sub: "Panthers from USS Valley Forge fly the Navy's first jet combat strike.", a: Math.min(1, k * 4, (1 - k) * 4) }) },
   // on deck beside the catapult: the Panther runs at the camera and is gone off the bow
-  { dur: 2.3, t0: 2.5, t1: 4.8, cam: (T, k) => ({ eye: vadd(S.cv.at(T, [S.cv.beam * 0.42, S.L * 0.49, S.deck + 16]), F.shake(T * 3, T > 3.4 && T < 4.6 ? 2.5 : 0.5)), target: vlerp(S.cv.at(T, [0, S.L * 0.1, S.deck + 40]), S.f9b(T), F.smooth(clamp((T - 3.6) / 1.0, 0, 1))), fov: 0.8, near: 3 }) },
+  { dur: 2.2667, t0: 2.5, t1: 4.8, cam: (T, k) => ({ eye: vadd(S.cv.at(T, [S.cv.beam * 0.42, S.L * 0.49, S.deck + 16]), F.shake(T * 3, T > 3.4 && T < 4.6 ? 2.5 : 0.5)), target: vlerp(S.cv.at(T, [0, S.L * 0.1, S.deck + 40]), S.f9b(T), F.smooth(clamp((T - 3.6) / 1.0, 0, 1))), fov: 0.8, near: 3 }) },
   // wide off the bow: both Panthers climb away over the fleet
-  { dur: 2.1, t0: 5.0, t1: 7.1, cam: (T, k) => { const f = S.f9b(T), q = S.cv.q(T); return { eye: vadd(f, qRot(q, [-300 + 60 * k, 420 - 90 * k, -30])), target: vlerp(f, vadd(S.cv.pos(T), [0, 0, 200]), 0.25), fov: 0.7, near: 3 }; } },
+  { dur: 1.4, t0: 5.0, t1: 6.4, cam: (T, k) => { const f = S.f9b(T), q = S.cv.q(T); return { eye: vadd(f, qRot(q, [-300 + 60 * k, 420 - 90 * k, -30])), target: vlerp(f, vadd(S.cv.pos(T), [0, 0, 200]), 0.25), fov: 0.7, near: 3 }; } },
 ];
 F.scenes.tf77 = S; })();

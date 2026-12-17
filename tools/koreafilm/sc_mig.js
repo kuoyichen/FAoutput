@@ -40,6 +40,6 @@ S.shots = [
   { dur: 2.6, t0: 3.2, t1: 5.8, cam: (T, k) => { const c = S.b(4)(T); return { eye: vadd(c, [-3200 + 400 * k, -900 + 800 * k, 400]), target: vadd(c, [0, 400, 0]), fov: 0.5 }; },
     title: k => ({ main: "BLACK THURSDAY  ·  23 OCTOBER 1951", sub: "MiGs tear into the B-29 formations over North Korea.", a: Math.min(1, k * 4, (1 - k) * 4) }) },
   // tail-gunner view: a MiG slashes past firing, the bomber beside us burns and falls away
-  { dur: 2.4, t0: 4.6, t1: 7.4, cam: (T, k) => { const c = S.b(1)(T); return { eye: vadd(vadd(c, [0, -340, 20]), F.shake(T * 5, 1.6)), target: vadd(c, [500, -1200, -200 - 200 * k]), fov: 0.75, near: 3 }; } },
+  { dur: 2.9333, t0: 4.6, t1: 7.5, cam: (T, k) => { const c = S.b(1)(T); return { eye: vadd(vadd(c, [0, -340, 20]), F.shake(T * 5, 1.6)), target: vadd(c, [500, -1200, -200 - 200 * k]), fov: 0.75, near: 3 }; } },
 ];
 F.scenes.mig = S; })();
