@@ -253,7 +253,7 @@ async function loadItems(p) {
   if (CATS[p]) return CATS[p];
   const u = await fetchAny([ITEMS[p]]); const text = u ? decodeText(u) : "";
   const names = new Map();
-  for (const m of text.matchAll(/^\s*(~?[A-Za-z0-9_]+\.(PT|JT|NT|OT|GAS))\s+(.*?)\s*$/gim)) names.set(m[1].toUpperCase(), cleanName(m[3].replace(/\((?:JKP\w*|JKPFA_53b) Lib\)\s*$/i, "")));
+  for (const m of text.matchAll(/^\s*(~?[A-Za-z0-9_]+\.(PT|JT|NT|OT|GAS))\s+(.*?)\s*$/gim)) names.set(m[1].toUpperCase(), cleanName(m[3].replace(/\((?:JKP[\w.]*|JKPFA_53b) Lib\)\s*$/i, "")));
   const set = itemsCatalog(text); for (const f of set) if (!names.has(f)) names.set(f, f);
   return (CATS[p] = { names, set });
 }
@@ -992,7 +992,7 @@ async function dlgAdd(kind, opt = {}) {
   const qty = el("select"); for (let k = 1; k <= 8; k++) qty.append(el("option", { value: k, textContent: String(k) }));
   const last = (() => { try { return JSON.parse(localStorage.getItem("fashion_mb_last") || "{}"); } catch (e) { return {}; } })();
   side.value = last.side || "F"; nat.value = last.nat ?? 0; qty.value = last.qty || 1;
-  const prof = el("select"); prof.innerHTML = `<option value="default">${L("Factory FA", "原版 FA")}</option><option value="jkp600">${L("FA + JKP 600", "FA + JKP 600")}</option>`; prof.value = profile;
+  const prof = el("select"); prof.innerHTML = `<option value="default">${L("Factory FA", "原版 FA")}</option><option value="jkp600">${L("FA + JKP 601", "FA + JKP 601")}</option>`; prof.value = profile;
   for (const t of ADD_TABS) { const s = el("span", { textContent: L(t[1], t[2]) }); s.onclick = () => { tab = t; fill(); }; tabs.append(s); }
   let curCat = cat;
   function fill() {
@@ -1149,7 +1149,7 @@ function menus() {
       [L("3D view", "3D 模式"), () => set3D(true), "3", V3.on], [L("Flat map", "平面地圖"), () => set3D(false), "2", !V3.on], [L("Reset the 3D camera", "重設 3D 視角"), V3.on ? () => V3.reset() : null]]],
     ["World", "環境", [[L("Theater…", "戰區…"), () => pickTheater($("menubar").children[4])], [L("Time, weather and era…", "時間、天氣和年代…"), () => dlgWorld()],
       [L("Skill levels", "技術等級"), () => select(null)], "-",
-      [L("Items: factory FA", "物件清單：原版 FA"), () => setProfile("default"), null, profile === "default"], [L("Items: FA + JKP 600", "物件清單：FA + JKP 600"), () => setProfile("jkp600"), null, profile === "jkp600"]]],
+      [L("Items: factory FA", "物件清單：原版 FA"), () => setProfile("default"), null, profile === "default"], [L("Items: FA + JKP 601", "物件清單：FA + JKP 601"), () => setProfile("jkp600"), null, profile === "jkp600"]]],
     ["Object", "物件", [[L("Add aircraft…", "新增飛機…"), () => dlgAdd("fighter")], [L("Add ship…", "新增艦艇…"), () => dlgAdd("ship")], [L("Add ground unit…", "新增地面單位…"), () => dlgAdd("tank")],
       [L("Add structure…", "新增建築…"), () => dlgAdd("structure")], "-",
       [L("Duplicate", "複製"), o ? () => duplicate(o) : null, "Ctrl+D"], [L("Delete", "刪除"), o && sel.kind === "obj" ? () => deleteObj(o) : null, "Del"],
