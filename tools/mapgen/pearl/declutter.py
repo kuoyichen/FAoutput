@@ -28,6 +28,7 @@ def _key(c): return c[:,0]*1000003+c[:,1]
 def _landfrac(c):
     lo,la=ft2ll((c[:,0]+0.5)*R,(c[:,1]+0.5)*R)
     return float(np.mean(is_land(lc(lo,la))))
+NUDGE_N={'Ford Island NAS':3000}   # ft north (Kuoyi 2026-12-17 23:07)
 def fit_airfield(rec, occ, maxd=1600):
     # FA objects are ~3x real size: slide/turn (90 deg steps) the airfield so as much of it as possible is on land.
     # If it still does not fit (Ford Island is smaller than any FA airfield, Kuoyi 2026-12-17) search further out
@@ -51,6 +52,22 @@ def fit_airfield(rec, occ, maxd=1600):
         occ=set(occ)|RESERVED     # keep clear of the 1941 buildings and berths: it goes to open ground
         best=search(40000//R,25,0.98) or best
     f,dx,dz,hh,lf=best; lo2,la2=ft2ll(X+dx*R,Z+dz*R)
+    if n in NUDGE_N:   # Kuoyi: push this airfield further north, then re-fit on whole land from there
+        lo3,la3=ft2ll(X+dx*R,Z+dz*R+NUDGE_N[n])
+        occ2=set(occ)|RESERVED; best2=None
+        X3,Z3=ll2ft(lo3,la3); full=world_cells(t,X3,Z3,hh); core=world_cells(t,X3,Z3,hh,0)[::3]
+        for r in range(0,6000//R,5):
+            for ex in range(-r,r+1,5):
+                for ez in range(-r,r+1,5):
+                    if max(abs(ex),abs(ez))!=r or ez<0: continue
+                    if not occ2.isdisjoint(_key(full+[ex,ez]).tolist()): continue
+                    if _landfrac(core+[ex,ez])<0.98: continue
+                    best2=(ex,ez); break
+                if best2: break
+            if best2: break
+        if best2:
+            lo2,la2=ft2ll(X3+best2[0]*R,Z3+best2[1]*R)
+            print('  nudged north %d ft (+%d,%d)'%(NUDGE_N[n],best2[0]*R,best2[1]*R))
     print('airfield %-22s land %.2f -> %.2f  moved %d ft turn %d'%(n,_landfrac(world_cells(t,X,Z,h,0)),lf,math.hypot(dx,dz)*R,(hh-h)%360))
     return (t,float(lo2),float(la2),hh%360,n)
 def declutter(AIRFIELDS,BUILD,SHIPS,report=None,AAA=()):

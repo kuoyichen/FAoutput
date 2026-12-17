@@ -72,7 +72,7 @@ sides4
 time 7 55
 obj
 	type STRIP4.OT
-	pos 904882 0 663841
+	pos 904882 0 666841
 	angle 45 0 0
 	nationality3 0
 	flags $4003
@@ -2122,9 +2122,9 @@ obj
 	speed 0
 	alias -10312
 	name Monaghan
-	skill 2
-	react $c000 $0 $0
-	searchDist 25
+	skill 1
+	react $0 $0 $0
+	searchDist 0
 	.
 obj
 	type FLETCH.NT
