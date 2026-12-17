@@ -355,7 +355,7 @@ def run(src, dst, tjson, only=None, log=print):
             F = Frame(pos, rest)
             exits = find_exits(c, CB, p)
             mode = 'exit' if exits else 'overwrite'
-            if mode == 'exit' and abs((AT[0] if AT else tail) + 400 - (p + 16)) > 32767: mode = 'exitfar'     # C4 can't reach a wrapper: copy
+            if mode == 'exit' and abs((AT[0] if AT else tail) + int(os.environ.get('SP_FAR_MARGIN', '400')) - (p + 16)) > 32767: mode = 'exitfar'   # SP_FAR_MARGIN: wrappers sit further than 400 B into the block when there are many parts (YAK9 + flaps 2026-12-17)     # C4 can't reach a wrapper: copy
             for e in exits:
                 if CB + e not in rl: raise Fail('exit push without reloc')
                 tks[struct.unpack_from('<I', c, e)[0]] = 1
