@@ -2138,6 +2138,8 @@ def load_spec(path):
     if os.environ.get('WW2_LEGACY'):   # rebuild the pre-2026-12-12 geometry (to port Kuoyi's hand edits onto a new tree)
         g['GEAR_SHORT'] = 0.0; g['RUDDER_INSET'] = 1.0
     exec(compile(open(path).read(), path, 'exec'), g)
+    co = os.environ.get('WW2_CONORMAL') or g.get('ORDER_CONORMAL')   # 2026-12-17 MIG15 tank over the tail: a thin side face
+    if co: bsp.CO_NORMAL = float(co); print('order CO_NORMAL', bsp.CO_NORMAL)  # inside the EPS band of a plane is not 'coplanar'
     if g.get('ORDER_EPS') and not os.environ.get('WW2_EPS'):   # spec painter-order tolerance (P38: 2.5 to fit)
         bsp.EPS = float(g['ORDER_EPS']); print('order EPS', bsp.EPS)
     shorten_gear(g)
