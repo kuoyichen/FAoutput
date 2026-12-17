@@ -446,32 +446,13 @@ obj
 	alias -10139
 	.
 obj
-	type HANGRB.OT
-	pos 897494 0 654395
-	angle 135 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10140
-	name Patrol Plane Hangars
-	.
-obj
-	type HANGRB.OT
-	pos 898262 0 653628
-	angle 135 0 0
-	nationality3 0
-	flags $1
-	speed 0
-	alias -10141
-	.
-obj
 	type HANGR.OT
 	pos 896858 0 656249
 	angle 135 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10142
+	alias -10140
 	name Utility Plane Hangars
 	.
 obj
@@ -481,7 +462,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10143
+	alias -10141
 	.
 obj
 	type HANGR.OT
@@ -490,7 +471,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10144
+	alias -10142
 	.
 obj
 	type CTWR1.OT
@@ -499,7 +480,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10145
+	alias -10143
 	name Ford Island Tower
 	.
 obj
@@ -509,7 +490,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10146
+	alias -10144
 	.
 obj
 	type FUEL.OT
@@ -518,7 +499,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10147
+	alias -10145
 	.
 obj
 	type BARKSA.OT
@@ -527,7 +508,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10148
+	alias -10146
 	.
 obj
 	type BARKSA.OT
@@ -536,7 +517,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10149
+	alias -10147
 	.
 obj
 	type HANGRB.OT
@@ -545,7 +526,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10150
+	alias -10148
 	name Hickam Hangar Line
 	.
 obj
@@ -555,7 +536,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10151
+	alias -10149
 	.
 obj
 	type BARKSA.OT
@@ -564,7 +545,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10152
+	alias -10150
 	name Hale Makai Barracks
 	.
 obj
@@ -574,7 +555,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10153
+	alias -10151
 	name Hickam Tower
 	.
 obj
@@ -584,7 +565,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10154
+	alias -10152
 	.
 obj
 	type FUEL.OT
@@ -593,7 +574,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10155
+	alias -10153
 	.
 obj
 	type FUEL.OT
@@ -602,7 +583,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10156
+	alias -10154
 	.
 obj
 	type STORE.OT
@@ -611,7 +592,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10157
+	alias -10155
 	.
 obj
 	type STORE.OT
@@ -620,7 +601,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10158
+	alias -10156
 	.
 obj
 	type STORE.OT
@@ -629,7 +610,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10159
+	alias -10157
 	.
 obj
 	type STORE.OT
@@ -638,7 +619,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10160
+	alias -10158
 	.
 obj
 	type HANGR.OT
@@ -647,7 +628,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10161
+	alias -10159
 	name John Rodgers Hangars
 	.
 obj
@@ -657,7 +638,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10162
+	alias -10160
 	.
 obj
 	type CTWR2.OT
@@ -666,7 +647,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10163
+	alias -10161
 	.
 obj
 	type HANGR.OT
@@ -675,7 +656,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10164
+	alias -10162
 	name Wheeler Hangars
 	.
 obj
@@ -685,7 +666,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10165
+	alias -10163
 	.
 obj
 	type HANGR.OT
@@ -694,7 +675,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10166
+	alias -10164
 	.
 obj
 	type HANGR.OT
@@ -703,7 +684,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10167
+	alias -10165
 	.
 obj
 	type HANGR.OT
@@ -712,7 +693,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10168
+	alias -10166
 	.
 obj
 	type HANGR.OT
@@ -721,7 +702,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10169
+	alias -10167
 	.
 obj
 	type CTWR1.OT
@@ -730,7 +711,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10170
+	alias -10168
 	.
 obj
 	type BARKSA.OT
@@ -739,7 +720,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10171
+	alias -10169
 	.
 obj
 	type BARKSA.OT
@@ -748,7 +729,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10172
+	alias -10170
 	.
 obj
 	type BARKSA.OT
@@ -757,7 +738,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10173
+	alias -10171
 	.
 obj
 	type FUEL.OT
@@ -766,7 +747,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10174
+	alias -10172
 	.
 obj
 	type FUEL.OT
@@ -775,7 +756,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10175
+	alias -10173
 	.
 obj
 	type BARKSA.OT
@@ -784,7 +765,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10176
+	alias -10174
 	name Schofield Barracks
 	.
 obj
@@ -794,7 +775,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10177
+	alias -10175
 	.
 obj
 	type BARKSA.OT
@@ -803,7 +784,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10178
+	alias -10176
 	.
 obj
 	type BARKSA.OT
@@ -812,7 +793,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10179
+	alias -10177
 	.
 obj
 	type BARKSA.OT
@@ -821,7 +802,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10180
+	alias -10178
 	.
 obj
 	type BARKSA.OT
@@ -830,7 +811,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10181
+	alias -10179
 	.
 obj
 	type BARKSB.OT
@@ -839,7 +820,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10182
+	alias -10180
 	.
 obj
 	type BARKSB.OT
@@ -848,7 +829,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10183
+	alias -10181
 	.
 obj
 	type BARKSB.OT
@@ -857,7 +838,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10184
+	alias -10182
 	.
 obj
 	type STORE.OT
@@ -866,7 +847,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10185
+	alias -10183
 	.
 obj
 	type STORE.OT
@@ -875,7 +856,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10186
+	alias -10184
 	.
 obj
 	type STORE.OT
@@ -884,7 +865,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10187
+	alias -10185
 	.
 obj
 	type STORE.OT
@@ -893,7 +874,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10188
+	alias -10186
 	.
 obj
 	type STORE.OT
@@ -902,7 +883,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10189
+	alias -10187
 	.
 obj
 	type STORE.OT
@@ -911,7 +892,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10190
+	alias -10188
 	.
 obj
 	type FLAGR1.OT
@@ -920,7 +901,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10191
+	alias -10189
 	.
 obj
 	type HANGRB.OT
@@ -929,7 +910,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10192
+	alias -10190
 	name Kaneohe Hangars
 	.
 obj
@@ -939,7 +920,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10193
+	alias -10191
 	.
 obj
 	type CTWR1.OT
@@ -948,7 +929,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10194
+	alias -10192
 	.
 obj
 	type FUEL.OT
@@ -957,7 +938,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10195
+	alias -10193
 	.
 obj
 	type FUEL.OT
@@ -966,7 +947,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10196
+	alias -10194
 	.
 obj
 	type HANGR.OT
@@ -975,7 +956,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10197
+	alias -10195
 	name Ewa Hangars
 	.
 obj
@@ -985,7 +966,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10198
+	alias -10196
 	.
 obj
 	type TENT1.OT
@@ -994,7 +975,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10199
+	alias -10197
 	.
 obj
 	type TENT1.OT
@@ -1003,7 +984,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10200
+	alias -10198
 	.
 obj
 	type TENT1.OT
@@ -1012,7 +993,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10201
+	alias -10199
 	.
 obj
 	type TENT1.OT
@@ -1021,7 +1002,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10202
+	alias -10200
 	.
 obj
 	type HANGR.OT
@@ -1030,7 +1011,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10203
+	alias -10201
 	name Bellows Hangar
 	.
 obj
@@ -1040,7 +1021,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10204
+	alias -10202
 	.
 obj
 	type TENT1.OT
@@ -1049,7 +1030,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10205
+	alias -10203
 	.
 obj
 	type TENT1.OT
@@ -1058,7 +1039,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10206
+	alias -10204
 	.
 obj
 	type HANGR.OT
@@ -1067,7 +1048,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10207
+	alias -10205
 	name Haleiwa Hangar
 	.
 obj
@@ -1077,7 +1058,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10208
+	alias -10206
 	name Navy Yard Shops
 	.
 obj
@@ -1087,7 +1068,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10209
+	alias -10207
 	.
 obj
 	type STORE.OT
@@ -1096,7 +1077,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10210
+	alias -10208
 	.
 obj
 	type STORE.OT
@@ -1105,7 +1086,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10211
+	alias -10209
 	.
 obj
 	type STORE.OT
@@ -1114,7 +1095,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10212
+	alias -10210
 	.
 obj
 	type STORE.OT
@@ -1123,7 +1104,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10213
+	alias -10211
 	.
 obj
 	type FACT1.OT
@@ -1132,7 +1113,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10214
+	alias -10212
 	.
 obj
 	type FACT1.OT
@@ -1141,7 +1122,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10215
+	alias -10213
 	.
 obj
 	type STORE.OT
@@ -1150,7 +1131,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10216
+	alias -10214
 	.
 obj
 	type STORE.OT
@@ -1159,7 +1140,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10217
+	alias -10215
 	.
 obj
 	type STORE.OT
@@ -1168,7 +1149,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10218
+	alias -10216
 	.
 obj
 	type STORE.OT
@@ -1177,7 +1158,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10219
+	alias -10217
 	.
 obj
 	type STORE.OT
@@ -1186,7 +1167,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10220
+	alias -10218
 	.
 obj
 	type STORE.OT
@@ -1195,7 +1176,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10221
+	alias -10219
 	.
 obj
 	type BARKSA.OT
@@ -1204,7 +1185,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10222
+	alias -10220
 	.
 obj
 	type BARKSA.OT
@@ -1213,7 +1194,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10223
+	alias -10221
 	.
 obj
 	type CMHQ1.OT
@@ -1222,7 +1203,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10224
+	alias -10222
 	name CINCPAC HQ
 	.
 obj
@@ -1232,7 +1213,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10225
+	alias -10223
 	name Oil Storage
 	.
 obj
@@ -1242,7 +1223,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10226
+	alias -10224
 	.
 obj
 	type FUEL.OT
@@ -1251,7 +1232,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10227
+	alias -10225
 	.
 obj
 	type FUEL.OT
@@ -1260,7 +1241,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10228
+	alias -10226
 	.
 obj
 	type FUEL.OT
@@ -1269,7 +1250,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10229
+	alias -10227
 	.
 obj
 	type FUEL.OT
@@ -1278,7 +1259,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10230
+	alias -10228
 	.
 obj
 	type FUEL.OT
@@ -1287,7 +1268,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10231
+	alias -10229
 	.
 obj
 	type FUEL.OT
@@ -1296,7 +1277,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10232
+	alias -10230
 	.
 obj
 	type FUEL.OT
@@ -1305,7 +1286,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10233
+	alias -10231
 	.
 obj
 	type FUEL.OT
@@ -1314,7 +1295,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10234
+	alias -10232
 	.
 obj
 	type FUEL.OT
@@ -1323,7 +1304,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10235
+	alias -10233
 	.
 obj
 	type FUEL.OT
@@ -1332,7 +1313,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10236
+	alias -10234
 	.
 obj
 	type FUEL.OT
@@ -1341,7 +1322,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10237
+	alias -10235
 	.
 obj
 	type FUEL.OT
@@ -1350,7 +1331,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10238
+	alias -10236
 	.
 obj
 	type FUEL.OT
@@ -1359,7 +1340,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10239
+	alias -10237
 	.
 obj
 	type FUEL.OT
@@ -1368,7 +1349,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10240
+	alias -10238
 	.
 obj
 	type FUEL.OT
@@ -1377,7 +1358,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10241
+	alias -10239
 	.
 obj
 	type FUEL.OT
@@ -1386,7 +1367,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10242
+	alias -10240
 	.
 obj
 	type FUEL.OT
@@ -1395,7 +1376,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10243
+	alias -10241
 	.
 obj
 	type FUEL.OT
@@ -1404,7 +1385,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10244
+	alias -10242
 	.
 obj
 	type FUEL.OT
@@ -1413,7 +1394,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10245
+	alias -10243
 	.
 obj
 	type FUEL.OT
@@ -1422,7 +1403,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10246
+	alias -10244
 	.
 obj
 	type FUEL.OT
@@ -1431,7 +1412,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10247
+	alias -10245
 	.
 obj
 	type FUEL.OT
@@ -1440,7 +1421,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10248
+	alias -10246
 	.
 obj
 	type FUEL.OT
@@ -1449,7 +1430,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10249
+	alias -10247
 	.
 obj
 	type FUEL.OT
@@ -1458,7 +1439,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10250
+	alias -10248
 	.
 obj
 	type FUEL.OT
@@ -1467,7 +1448,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10251
+	alias -10249
 	.
 obj
 	type FUEL.OT
@@ -1476,7 +1457,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10252
+	alias -10250
 	.
 obj
 	type FUEL.OT
@@ -1485,7 +1466,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10253
+	alias -10251
 	.
 obj
 	type FUEL.OT
@@ -1494,7 +1475,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10254
+	alias -10252
 	.
 obj
 	type FUEL.OT
@@ -1503,7 +1484,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10255
+	alias -10253
 	.
 obj
 	type BLDG1.OT
@@ -1512,7 +1493,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10256
+	alias -10254
 	name Naval Hospital
 	.
 obj
@@ -1522,7 +1503,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10257
+	alias -10255
 	.
 obj
 	type BLDG1.OT
@@ -1531,7 +1512,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10258
+	alias -10256
 	.
 obj
 	type BARKSA.OT
@@ -1540,7 +1521,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10259
+	alias -10257
 	name Fort Kamehameha
 	.
 obj
@@ -1550,7 +1531,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10260
+	alias -10258
 	.
 obj
 	type BUNKER.OT
@@ -1559,7 +1540,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10261
+	alias -10259
 	.
 obj
 	type BUNKER.OT
@@ -1568,7 +1549,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10262
+	alias -10260
 	.
 obj
 	type BUNKER.OT
@@ -1577,7 +1558,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10263
+	alias -10261
 	.
 obj
 	type BUNKER.OT
@@ -1586,7 +1567,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10264
+	alias -10262
 	.
 obj
 	type TWNBKA.OT
@@ -1595,7 +1576,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10265
+	alias -10263
 	name Pearl City
 	.
 obj
@@ -1605,7 +1586,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10266
+	alias -10264
 	name Aiea Sugar Mill
 	.
 obj
@@ -1615,7 +1596,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10267
+	alias -10265
 	name Waipahu Sugar Mill
 	.
 obj
@@ -1625,7 +1606,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10268
+	alias -10266
 	name Ewa Sugar Mill
 	.
 obj
@@ -1635,7 +1616,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10269
+	alias -10267
 	name Honolulu
 	.
 obj
@@ -1645,7 +1626,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10270
+	alias -10268
 	.
 obj
 	type CTYBKC.OT
@@ -1654,7 +1635,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10271
+	alias -10269
 	.
 obj
 	type CTYBKD.OT
@@ -1663,7 +1644,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10272
+	alias -10270
 	.
 obj
 	type CTYBKE.OT
@@ -1672,7 +1653,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10273
+	alias -10271
 	.
 obj
 	type CTYBKF.OT
@@ -1681,7 +1662,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10274
+	alias -10272
 	.
 obj
 	type CITY2.OT
@@ -1690,7 +1671,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10275
+	alias -10273
 	.
 obj
 	type TOWER.OT
@@ -1699,7 +1680,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10276
+	alias -10274
 	name Aloha Tower
 	.
 obj
@@ -1709,7 +1690,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10277
+	alias -10275
 	name Waikiki
 	.
 obj
@@ -1719,7 +1700,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10278
+	alias -10276
 	.
 obj
 	type APTLA.OT
@@ -1728,7 +1709,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10279
+	alias -10277
 	.
 obj
 	type BARKSA.OT
@@ -1737,7 +1718,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10280
+	alias -10278
 	name Fort Shafter
 	.
 obj
@@ -1747,7 +1728,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10281
+	alias -10279
 	.
 obj
 	type BARKSB.OT
@@ -1756,7 +1737,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10282
+	alias -10280
 	name Fort DeRussy
 	.
 obj
@@ -1766,7 +1747,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10283
+	alias -10281
 	.
 obj
 	type BUNKER.OT
@@ -1775,7 +1756,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10284
+	alias -10282
 	name Fort Ruger
 	.
 obj
@@ -1785,7 +1766,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10285
+	alias -10283
 	.
 obj
 	type BUNKER.OT
@@ -1794,7 +1775,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10286
+	alias -10284
 	.
 obj
 	type COMM.OT
@@ -1803,7 +1784,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10287
+	alias -10285
 	name Opana Radar
 	.
 obj
@@ -1813,7 +1794,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10288
+	alias -10286
 	name Lihue
 	.
 obj
@@ -1823,7 +1804,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10289
+	alias -10287
 	name Wailuku
 	.
 obj
@@ -1833,7 +1814,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10290
+	alias -10288
 	name Hilo
 	.
 obj
@@ -1843,7 +1824,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10291
+	alias -10289
 	name Lahaina
 	.
 obj
@@ -1853,7 +1834,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10292
+	alias -10290
 	name Nevada
 	skill 1
 	react $0 $0 $0
@@ -1866,7 +1847,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10293
+	alias -10291
 	name Arizona
 	skill 1
 	react $0 $0 $0
@@ -1879,7 +1860,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10294
+	alias -10292
 	name Tennessee
 	skill 1
 	react $0 $0 $0
@@ -1892,7 +1873,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10295
+	alias -10293
 	name West Virginia
 	skill 1
 	react $0 $0 $0
@@ -1905,7 +1886,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10296
+	alias -10294
 	name Maryland
 	skill 1
 	react $0 $0 $0
@@ -1918,7 +1899,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10297
+	alias -10295
 	name Utah
 	skill 1
 	react $0 $0 $0
@@ -1931,7 +1912,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10298
+	alias -10296
 	name Raleigh
 	skill 1
 	react $0 $0 $0
@@ -1944,7 +1925,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10299
+	alias -10297
 	name Detroit
 	skill 1
 	react $0 $0 $0
@@ -1957,7 +1938,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10300
+	alias -10298
 	name Helena
 	skill 1
 	react $0 $0 $0
@@ -1970,7 +1951,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10301
+	alias -10299
 	name New Orleans
 	skill 1
 	react $0 $0 $0
@@ -1983,7 +1964,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10302
+	alias -10300
 	name Phoenix
 	skill 1
 	react $0 $0 $0
@@ -1996,7 +1977,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10303
+	alias -10301
 	name Shaw
 	skill 1
 	react $0 $0 $0
@@ -2009,7 +1990,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10304
+	alias -10302
 	name Phelps
 	skill 1
 	react $0 $0 $0
@@ -2022,7 +2003,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10305
+	alias -10303
 	name MacDonough
 	skill 1
 	react $0 $0 $0
@@ -2035,7 +2016,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10306
+	alias -10304
 	name Worden
 	skill 1
 	react $0 $0 $0
@@ -2048,7 +2029,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10307
+	alias -10305
 	name Dewey
 	skill 1
 	react $0 $0 $0
@@ -2061,7 +2042,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10308
+	alias -10306
 	name Hull
 	skill 1
 	react $0 $0 $0
@@ -2074,7 +2055,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10309
+	alias -10307
 	name Selfridge
 	skill 1
 	react $0 $0 $0
@@ -2087,7 +2068,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10310
+	alias -10308
 	name Case
 	skill 1
 	react $0 $0 $0
@@ -2100,7 +2081,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10311
+	alias -10309
 	name Tucker
 	skill 1
 	react $0 $0 $0
@@ -2113,7 +2094,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10312
+	alias -10310
 	name Reid
 	skill 1
 	react $0 $0 $0
@@ -2126,7 +2107,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10313
+	alias -10311
 	name Conyngham
 	skill 1
 	react $0 $0 $0
@@ -2139,7 +2120,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10314
+	alias -10312
 	name Monaghan
 	skill 1
 	react $0 $0 $0
@@ -2152,7 +2133,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10315
+	alias -10313
 	name Farragut
 	skill 1
 	react $0 $0 $0
@@ -2165,7 +2146,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10316
+	alias -10314
 	name Dale
 	skill 1
 	react $0 $0 $0
@@ -2178,7 +2159,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10317
+	alias -10315
 	name Aylwin
 	skill 1
 	react $0 $0 $0
@@ -2191,7 +2172,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10318
+	alias -10316
 	name Henley
 	skill 1
 	react $0 $0 $0
@@ -2204,7 +2185,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10319
+	alias -10317
 	name Patterson
 	skill 1
 	react $0 $0 $0
@@ -2217,7 +2198,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10320
+	alias -10318
 	name Ralph Talbot
 	skill 1
 	react $0 $0 $0
@@ -2230,7 +2211,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10321
+	alias -10319
 	name Blue
 	skill 1
 	react $0 $0 $0
@@ -2243,7 +2224,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10322
+	alias -10320
 	name Allen
 	skill 1
 	react $0 $0 $0
@@ -2256,7 +2237,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10323
+	alias -10321
 	name Chew
 	skill 1
 	react $0 $0 $0
@@ -2269,7 +2250,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10324
+	alias -10322
 	name Ramsay
 	skill 1
 	react $0 $0 $0
@@ -2282,7 +2263,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10325
+	alias -10323
 	name Gamble
 	skill 1
 	react $0 $0 $0
@@ -2295,7 +2276,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10326
+	alias -10324
 	name Montgomery
 	skill 1
 	react $0 $0 $0
@@ -2308,7 +2289,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10327
+	alias -10325
 	name Trever
 	skill 1
 	react $0 $0 $0
@@ -2321,7 +2302,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10328
+	alias -10326
 	name Breese
 	skill 1
 	react $0 $0 $0
@@ -2334,7 +2315,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10329
+	alias -10327
 	name Zane
 	skill 1
 	react $0 $0 $0
@@ -2347,7 +2328,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10330
+	alias -10328
 	name Perry
 	skill 1
 	react $0 $0 $0
@@ -2360,7 +2341,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10331
+	alias -10329
 	name Wasmuth
 	skill 1
 	react $0 $0 $0
@@ -2373,7 +2354,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10332
+	alias -10330
 	name Helm
 	skill 1
 	react $0 $0 $0
@@ -2386,7 +2367,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10333
+	alias -10331
 	name Ward
 	skill 1
 	react $0 $0 $0
@@ -2399,7 +2380,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10334
+	alias -10332
 	name Narwhal
 	skill 1
 	react $0 $0 $0
@@ -2412,7 +2393,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10335
+	alias -10333
 	name Dolphin
 	skill 1
 	react $0 $0 $0
@@ -2425,7 +2406,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10336
+	alias -10334
 	name Tautog
 	skill 1
 	react $0 $0 $0
@@ -2438,7 +2419,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10337
+	alias -10335
 	name Tangier
 	skill 1
 	react $0 $0 $0
@@ -2451,7 +2432,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10338
+	alias -10336
 	name Oglala
 	skill 1
 	react $0 $0 $0
@@ -2464,7 +2445,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10339
+	alias -10337
 	name Argonne
 	skill 1
 	react $0 $0 $0
@@ -2477,7 +2458,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10340
+	alias -10338
 	name Solace
 	skill 1
 	react $0 $0 $0
@@ -2490,7 +2471,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10341
+	alias -10339
 	name Curtiss
 	skill 1
 	react $0 $0 $0
@@ -2503,7 +2484,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10342
+	alias -10340
 	name Dobbin
 	skill 1
 	react $0 $0 $0
@@ -2516,7 +2497,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10343
+	alias -10341
 	name Medusa
 	skill 1
 	react $0 $0 $0

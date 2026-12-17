@@ -73,7 +73,7 @@ def grid(ot, lon, lat, h, nx, nz, sx, sz, oh=None, name=None):
 def one(ot, lon, lat, h=0, name=None): BUILD.append((ot, lon, lat, h, name))
 
 # Ford Island NAS: patrol plane hangars at the south end, utility hangars NW side, tower, fuel
-grid('HANGRB.OT', -157.9635, 21.3590, 45, 3, 1, 520, 0, 135, 'Patrol Plane Hangars')
+# Ford Island patrol plane hangars (HANGRB, two big dark roofs) removed: Kuoyi 2026-12-17
 grid('HANGR.OT',  -157.9665, 21.3655, 45, 3, 1, 260, 0, 135, 'Utility Plane Hangars')
 one('CTWR1.OT', -157.9600, 21.3605, 0, 'Ford Island Tower'); grid('FUEL.OT', -157.9555, 21.3660, 45, 2, 1, 330, 0)
 grid('BARKSA.OT', -157.9585, 21.3615, 45, 2, 1, 520, 0, 45)
