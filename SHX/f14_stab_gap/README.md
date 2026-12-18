@@ -12,3 +12,6 @@ Awaiting in-game test; SH/ originals not replaced.
 ## F14_9 (Kuoyi 2026-12-18: keep the stab shape, move the whole stab 4 units forward; F14.SH only)
 `f14_stab_gap.py --shift 4 SH/F14.SH F14_9.SH`: both stab C4 positions fwd -48 -> -44 (vertices and faces untouched,
 pivot moves with the stab). test_sh_flow exact, sh_empty82_check OK.
+
+## F14_10 (Kuoyi: 3 units instead of 4)
+`f14_stab_gap.py --shift 3` -> stab C4 fwd -45. test_sh_flow exact, empty82 OK.
