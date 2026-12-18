@@ -5,14 +5,14 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v35** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v36** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
 v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
 old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
 placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
 escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`); v34 always daytime
-(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4).
+(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1).
 
 ## Version and support status
 
@@ -31,7 +31,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed).
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit.
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -288,6 +288,13 @@ or any air waypoint, look up the ground** in `<MAP>.HT.txt` (supplied with the `
 # 7. Objects
 
 ## 7.1 Aliases
+
+**Object limit (v36, Kuoyi 2026-12-18, `EURBOX` tests on FRA):** a `.M` may hold **at most 60 `obj` blocks**
+(60 aircraft loaded and flew; 64 and 65 stopped with "Not enough memory." before the briefing map; 61–63 untested).
+It is the object count itself: cutting waypoint groups to leaders only, or most stores, did not help. Count every
+generated object (aircraft, ships, vehicles, defences, ambient units); `.MM` map objects are not counted. When a
+request asks for more, scale every group down evenly to fit, say so in the summary and the `.MT`. Ambient units (§14)
+are the first to go.
 
 Unique negative integers `-1, -2, -3, …` in deterministic object-creation order (after adding ambient units and split
 carrier Towers). Waypoint groups use `w_for <alias>`. Never reorder objects after computing target descriptors without
@@ -1161,7 +1168,7 @@ last four `$0`.
 **`.MT`:** sections 1–4 in order; section 2 has title, situation, objective, threats; 3 Success, 4 Failure; content
 matches the `.M` (objective, support, threats, success flags); no visibility directive; no fake mechanical IDs.
 
-**Objects:** types exist; aliases unique; `nationality3` correct; exactly one `controller $80`; only known flag
+**Objects:** at most 60 `obj` blocks (§7.1); types exist; aliases unique; `nationality3` correct; exactly one `controller $80`; only known flag
 compositions; enemies `0x400` unless shown, friends not hidden by type; success bits as requested; player wing both
 bits clear; all `skill 3` unless requested; fuel/hardpoints only on `*.PT`, fuel explicit or justified; stations only
 those `FA_hardpoints.txt` (or the PT) lists for that PT and stores that fit them (§8); items in catalog (`*.JT`, listed `*.GAS`); empty stations are `hardpoint N 0 ` with the space in the raw bytes and
