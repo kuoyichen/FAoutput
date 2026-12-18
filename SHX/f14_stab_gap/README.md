@@ -1,0 +1,10 @@
+# F-14 stabilator / swept-wing gap (F14_8, 2026-12-18)
+
+At full flight sweep (72 deg, F14_7 final) the wing trailing edge (~33.5 deg from the centreline) and the stabilator
+leading edge (~42.8 deg) left a triangular gap. Real F-14: a thin parallel gap.
+
+`tools/shgen/f14_stab_gap.py IN OUT` moves three vertices of each stabilator C4 part (local slots 701 LE root +4 fwd,
+705 LE tip, 704 tip) so the leading edge is parallel to the 72 deg trailing edge with about 1.2 units clearance.
+Faces, normals, pivots, x86, wings and LOD2/3 unchanged; size unchanged (64,512). All 7 F-14 SHs:
+F14, F14B, F14J, F14S, F14W, FIR, FBC (_8). test_sh_flow: 7/7 exact; sh_empty82_check OK.
+Awaiting in-game test; SH/ originals not replaced.
