@@ -18,3 +18,6 @@ pivot moves with the stab). test_sh_flow exact, sh_empty82_check OK.
 
 ## F14_11 (Kuoyi: 2 units)
 `f14_stab_gap.py --shift 2` -> stab C4 fwd -46. test_sh_flow exact, empty82 OK.
+
+## Final (Kuoyi 2026-12-18): +3 version chosen
+SH/F14, F14B, F14J, F14S, F14W, FIR, FBC = `--shift 3` (variant copies *_10.SH here). Wrecks F14_A..D and shadow F14_S have no moving stabs, unchanged. No LIB/pack rebuilt yet (Kuoyi: not yet).
