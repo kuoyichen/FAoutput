@@ -29,7 +29,7 @@ Map name **MDW** (3 letters: FA loads `<first 3 letters>.T2`, see ../pearl/READM
 - `declutter.py` (uses ../pearl/declutter.py footprints): runways fixed, buildings/guns moved onto the islands clear of
   each other, ships on open water. `dcview.py out.png` = atoll layout, `overview.py out.png` = theater.
 - Guns and ships: `react $c000 $0 $0` (battle stations: attack fighters + bombers), skill 2, searchDist 25. US nat 0,
-  Japan nationality3 136, sides4 index 8 = $80. Time 06:30 (Japanese strike over Midway).
+  Japan nationality3 136, sides4 index 8 = $80. Time 08:00 (06:30 = night sky in FA; hours before 7 look dark).
 
 Rebuild: `python3 s2fetch.py; python3 atoll.py; python3 terrain.py; python3 footprints_run.py; python3 declutter.py;
 python3 mm.py; python3 edpic.py; python3 ../pearl/ifm.py /tmp/mw/ifm_src.T2 /tmp/fa1/IFMWTA.PIC /tmp/mw/out/IFMMDW.PIC`

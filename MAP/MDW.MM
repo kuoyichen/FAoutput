@@ -69,7 +69,7 @@ sides4
 	$0
 	$0
 	$0
-time 6 30
+time 8 0
 obj
 	type STRIP4M.OT
 	pos 1094621 0 754139

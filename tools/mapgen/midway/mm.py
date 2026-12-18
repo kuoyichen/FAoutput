@@ -1,6 +1,6 @@
 # MDW.MM: map objects + ground tiles (format notes: skill/FA_map.MD sec. 3 and 10; names wrapped in 0x01).
 # No aircraft (Kuoyi 2026-12-18: missions add them). Guns and both fleets are at battle stations:
-# react $c000 = attack fighters + bombers (4 June 1942, 06:30, the Japanese strike reaches Midway).
+# react $c000 = attack fighters + bombers. Time 08:00 (06:30, the Japanese strike over Midway, drew a night sky in FA).
 import numpy as np, json
 exec(open('geo.py').read())
 OUT = '/tmp/mw/out'
@@ -18,7 +18,7 @@ A('textFormat'); A('map mdw.T2'); A('layer day2.LAY 0'); A('clouds 0'); A('wind 
 A('view 4149 %d %d' % ll2ft(-177.36, 28.24))
 A('sides4 ')
 for i in range(64): A('\t$80' if i == 8 else '\t$0')
-A('time 6 30')
+A('time 8 0')   # 06:30 gave a night sky in game (Kuoyi 2026-12-18); 08:00 daylight, US carrier strikes airborne
 alias = [-10100]
 def ft(lon, lat): X, Z = ll2ft(lon, lat); return int(round(X)), int(round(Z))
 def ang(h): h = ((h+180) % 360)-180; return int(round(h))
