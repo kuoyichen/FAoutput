@@ -187,6 +187,7 @@ F5EE.PT       4:F250.GAS x1 max1 1400lb sym centerline [IR|OtherMsl|Tank|Store|N
 F5EV.PT       4:F250.GAS x1 max1 3200lb centerline [OtherMsl|Tank|Store|NoA2A] | 5:PL7.JT x2 max2 2700lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 6:PL8.JT x2 max2 1600lb sym wing [ARH|SARH|IR|OtherMsl|Store] | 7:F150.GAS x2 max2 2200lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store]
 F6F.PT        2:F250.GAS x1 max1 1500lb fuselage [OtherMsl|Tank|Store|NoA2A] | 3:MK82.JT x2 max2 1300lb sym wing [Store] | 4:empty max2 1000lb sym wing [OtherMsl|Tank|Store|NoA2A]
 F80.PT        2:MK82.JT x2 max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:HVAR.JT x8 max8 1600lb sym wing [OtherMsl|Tank|Store|NoA2A]
+F82.PT        2:F150.GAS x2 max2 1900lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:MK82.JT x2 max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A]
 F84E.PT       2:MK82.JT x2 max2 2200lb sym wing [OtherMsl|Tank|Store|NoA2A] | 3:HVAR.JT x8 max8 1600lb sym wing [OtherMsl|Tank|Store|NoA2A]
 F84F.PT       5:F250.GAS x2 max2 5100lb sym wing [OtherMsl|Tank|Store|NoA2A] | 6:BMP2.JT x2 max2 2200lb sym wing [OtherMsl|Store|NoA2A]
 F86D.PT       3:272FFAR.JT x24 max24 0lb sym bay [-] | 4:F150.GAS x1 max1 2000lb wing [OtherMsl|Tank|Store|NoA2A] | 5:F150.GAS x1 max1 2000lb wing [OtherMsl|Tank|Store|NoA2A]

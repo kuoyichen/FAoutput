@@ -1,4 +1,4 @@
-JKP 601 (build v028)  -  library for Jane's Fighters Anthology  (2026-12-18)
+JKP 601 (build v029)  -  library for Jane's Fighters Anthology  (2026-12-18)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -227,6 +227,11 @@ New ships
   drawing order from where the eye is and redraws the glove top skin
   after the wing), and both horizontal tails sit 3 units (0.3 m)
   further forward so the gap to the 72-degree wing is thin and parallel.
+  Build v029, F-82G TWIN MUSTANG (F82.PT, F82.SH + wrecks F82_A..D +
+  shadow F82_S, _F82.PIC, _F82W.PIC): the Korean War night fighter, two
+  fuselages, natural metal, working flaps. Midway map v005 (MDW.MM/T2:
+  default time 08:00, 14 guns with two firing, no sinking on the runway)
+  and Rabaul map v002 (RAB.T2: cells under ground objects are land).
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
@@ -303,7 +308,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v028 has 10,558 files. The original
+  With the 4 factory LIBs, JKP601 v029 has 10,567 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -319,7 +324,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
