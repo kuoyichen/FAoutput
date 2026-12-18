@@ -46,6 +46,18 @@ for k,h in flat.items():
     cx,cz=map(int,k.split(',')); H[cz-1:cz+3,cx-1:cx+3]=np.where(landcell[cz-1:cz+3,cx-1:cx+3],h*HX,0)
 flat={k:v*HX for k,v in flat.items()}
 H=np.clip(H,0,255)
+# v8 (Kuoyi 2026-12-18, Salamaua tent floating): airfield plateaus from plateau.py (after declutter) -- every T2 vertex
+# under the runway and the field's objects gets ONE height (0 at the coast); neighbours ramp to it.
+PL='/tmp/rb/plateau.json'
+if FINAL and os.path.exists(PL):
+    pls=json.load(open(PL))
+    for it in range(4):
+        for p in pls:
+            for r,c in p['v']: H[r,c]=p['h']
+        for it2 in range(40): H=np.where(landcell,np.minimum(H,ndimage.minimum_filter(H,3)+12),0)
+    for p in pls:
+        for r,c in p['v']: H[r,c]=p['h']
+    print('plateaus',len(pls),'vertices',sum(len(p['v']) for p in pls))
 np.save('/tmp/rb/H.npy',H); json.dump(flat,open('/tmp/rb/flat.json','w'))
 # ground cover type per cell (coarse WorldCover): forest -> trees 13/14, low grass -> palms 10-12
 L=np.load('/tmp/rb/lc_coarse.npy'); S=8

@@ -289,3 +289,7 @@ land cell are 255. Stock airfields ($4003 objects) are on land cells (224 of 227
   world point) and viewcheck.py (wrong-surface count + 40 ft/px pictures of each key area).
 Terrain x4 on RAB_6 (Kuoyi: real heights looked flat): max 144 steps after a 12 steps/cell slope limit; land cells
 touching the sea <= 2 steps.
+
+LESSON (RAB_8, 2026-12-18): T2 heights are cell corners (H[r,c] = SW corner of cell r,c) and FA interpolates; to make an
+airfield flat, set ALL corner vertices of its cells (runway + nearby objects) to one height (a plateau), and give objects
+the interpolated ground height. A sea cell's own vertex stays 0, so coastal plateaus are at sea level.

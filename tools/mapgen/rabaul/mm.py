@@ -16,7 +16,10 @@ A('time 9 30')
 alias=[-10100]
 def ft(lon,lat): X,Z=ll2ft(lon,lat); return int(round(X)),int(round(Z))
 def cellh(lon,lat):
-    X,Z=ll2ft(lon,lat); return int(H[int(Z//CELL_FT),int(X//CELL_FT)])*256
+    # v8: ground height where the object stands = FA's interpolation between the 4 cell corners (H[r,c] = SW corner)
+    X,Z=ll2ft(lon,lat); c,r=int(X//CELL_FT),int(Z//CELL_FT); fx,fz=X/CELL_FT-c,Z/CELL_FT-r
+    h=(H[r,c]*(1-fx)*(1-fz)+H[r,c+1]*fx*(1-fz)+H[r+1,c]*(1-fx)*fz+H[r+1,c+1]*fx*fz)
+    return int(round(h*256))
 def ang(h): h=((h+180)%360)-180; return int(round(h))
 FIGHT_SHIPS={'TAKAO.NT','NAGARA.NT','MURA.NT'}
 def obj(t,lon,lat,h,flags,name,nat,unit=False,fight=False,alt=None):
