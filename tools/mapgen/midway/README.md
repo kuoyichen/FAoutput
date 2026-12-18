@@ -34,3 +34,5 @@ Map name **MDW** (3 letters: FA loads `<first 3 letters>.T2`, see ../pearl/READM
 Rebuild: `python3 s2fetch.py; python3 atoll.py; python3 terrain.py; python3 footprints_run.py; python3 declutter.py;
 python3 mm.py; python3 edpic.py; python3 ../pearl/ifm.py /tmp/mw/ifm_src.T2 /tmp/fa1/IFMWTA.PIC /tmp/mw/out/IFMMDW.PIC`
 (needs /tmp/fa1 = unpacked Lib_factory/FA_1.LIB, rasterio + scipy, node).
+
+v5 (Kuoyi 2026-12-18): parked on the runway over a sea cell = sank. terrain.py sets type 0 (colour stays 255) on the 5 cells under objects (OBJCELLS; MDW_VARIANT=A confirmed). Check: `python3 ../objcell_check.py /tmp/mw/out/MDW.T2 /tmp/mw/out/MDW.MM`.

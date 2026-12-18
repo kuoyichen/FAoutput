@@ -17,6 +17,14 @@ atf = in_atoll(C).reshape(256, S, 256, S).mean(axis=(1, 3))
 lnd = is_land(C).reshape(256, S, 256, S).any(axis=(1, 3))
 atcell = (atf > 0) | lnd                        # cells that get a tile
 landcell = np.zeros_like(atcell)                # no land cells (max island fraction 0.29)
+# v5 (Kuoyi 2026-12-18: parked on the runway over a SEA cell = sank at once): the cells under objects are not sea.
+# MDW_VARIANT=A (default, CONFIRMED): colour stays 255 (looks like sea) but type 0 -> no sinking;  B: real land cells (colour 210, type 0) with
+# the water inside them painted opaque in FA sea / lagoon blues.
+VARIANT = os.environ.get('MDW_VARIANT', 'A')   # Kuoyi 2026-12-18: A works (no sinking), looks unchanged
+OBJCELLS = [(131, 91), (131, 92), (132, 92), (133, 91), (133, 92)]   # (col, row) of every runway/building/gun
+objcell = np.zeros_like(atcell)
+for c_, r_ in OBJCELLS: objcell[r_, c_] = True
+if VARIANT == 'B': landcell = objcell.copy()
 np.save('/tmp/mw/landcell.npy', landcell)
 print('tile cells', atcell.sum(), 'with islands', lnd.sum())
 # ---- tiles (4x4 cells, 256 px, 128 ft/px, PIC row 0 = north)
@@ -58,6 +66,11 @@ for ty, tx in zip(*np.nonzero(tl)):
         t_ = np.clip(((px-ax)*dx+(pz-az)*dz)/L2, 0, 1)
         d = np.hypot(px-(ax+t_*dx), pz-(az+t_*dz))
         img[(d <= w/2+64) & (img != 255)] = 198
+    if VARIANT == 'B':
+        cellrow = ty*4 + (255-i)//64; cellcol = tx*4 + j//64
+        lc_ = landcell[cellrow[:, None], cellcol[None, :]]
+        ocean = np.where(n1+0.5*n2 > 0.55, 253, 252); deep = np.where(n1 > 0.4, 249, 250)
+        img[lc_ & (cl == 0)] = ocean[lc_ & (cl == 0)]; img[lc_ & (cl == 1)] = deep[lc_ & (cl == 1)]
     seamask = (img == 255)
     if seamask.all(): continue                                     # nothing to draw: FA sea only
     tiles.append((tx, ty, img, seamask))
@@ -66,6 +79,7 @@ np.save('/tmp/mw/tiles.npy', np.array([t[2] for t in tiles])); np.save('/tmp/mw/
 # ---- T2: header from KURILE.T2, grid [colour, type, height] rows south first, then 32x32 block table
 col = np.full((256, 256), 255, np.uint8); col[landcell] = 210
 typ = np.ones((256, 256), np.uint8)                # all sea (stock: type 1 = sea + coastal band)
+typ[objcell] = 0                                    # cells under objects: not sea (see v5)
 H = np.zeros((256, 256), np.uint8)
 hdr = bytearray(open('/home/user/FAoutput/MAP/KURILE.T2', 'rb').read()[:149])
 hdr[4:0x54] = b'Midway'.ljust(80, b'\0'); hdr[0x54:0x61] = b'mdw.PIC'.ljust(13, b'\0')
