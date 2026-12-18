@@ -72,7 +72,7 @@ sides4
 time 9 30
 obj
 	type STRIP4M.OT
-	pos 2442080 3072 2336986
+	pos 2442080 0 2336986
 	angle -10 0 0
 	nationality3 136
 	flags $4003
@@ -82,7 +82,7 @@ obj
 	.
 obj
 	type STRIP4M.OT
-	pos 2422520 4096 2293866
+	pos 2422520 0 2293866
 	angle 120 0 0
 	nationality3 136
 	flags $4003
@@ -102,7 +102,7 @@ obj
 	.
 obj
 	type STRIP4M.OT
-	pos 577971 1024 1300240
+	pos 577971 0 1300240
 	angle 23 0 0
 	nationality3 136
 	flags $4003
@@ -112,7 +112,7 @@ obj
 	.
 obj
 	type STRIP4M.OT
-	pos 1767204 1024 1590283
+	pos 1767204 0 1590283
 	angle 75 0 0
 	nationality3 136
 	flags $4003
@@ -132,7 +132,7 @@ obj
 	.
 obj
 	type STRIP4M.OT
-	pos 632076 1024 420711
+	pos 632076 0 420711
 	angle 160 0 0
 	nationality3 0
 	flags $4003
@@ -364,7 +364,7 @@ obj
 	.
 obj
 	type HANGR.OT
-	pos 2422540 4096 2292700
+	pos 2422540 0 2292700
 	angle 120 0 0
 	nationality3 136
 	flags $1
@@ -374,7 +374,7 @@ obj
 	.
 obj
 	type HANGR.OT
-	pos 2421501 4096 2293300
+	pos 2421501 0 2293300
 	angle 120 0 0
 	nationality3 136
 	flags $1
@@ -383,7 +383,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 2424356 4096 2293846
+	pos 2424356 0 2293846
 	angle 120 0 0
 	nationality3 136
 	flags $1
@@ -392,7 +392,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 2424699 4096 2293631
+	pos 2424699 0 2293631
 	angle 120 0 0
 	nationality3 136
 	flags $1
@@ -401,7 +401,7 @@ obj
 	.
 obj
 	type BARKSA.OT
-	pos 2423379 4096 2291754
+	pos 2423379 0 2291754
 	angle 120 0 0
 	nationality3 136
 	flags $1
@@ -506,7 +506,7 @@ obj
 	.
 obj
 	type TENT1.OT
-	pos 578869 1024 1301121
+	pos 578869 0 1301121
 	angle 23 0 0
 	nationality3 136
 	flags $1
@@ -536,7 +536,7 @@ obj
 	.
 obj
 	type TWNBKE.OT
-	pos 619776 0 427013
+	pos 619776 84 427013
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -546,7 +546,7 @@ obj
 	.
 obj
 	type DOCK1.OT
-	pos 616326 0 427150
+	pos 616326 34 427150
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -556,7 +556,7 @@ obj
 	.
 obj
 	type DOCK1.OT
-	pos 616649 0 427494
+	pos 616649 52 427494
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -565,7 +565,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 616954 0 428598
+	pos 616954 102 428598
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -575,7 +575,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 616429 0 426558
+	pos 616429 18 426558
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -584,7 +584,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 616864 0 427158
+	pos 616864 44 427158
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -658,7 +658,7 @@ obj
 	.
 obj
 	type TENT1.OT
-	pos 630819 1024 420471
+	pos 630819 0 420471
 	angle 160 0 0
 	nationality3 0
 	flags $1
@@ -668,7 +668,7 @@ obj
 	.
 obj
 	type TENT1.OT
-	pos 630955 1024 420096
+	pos 630955 0 420096
 	angle 160 0 0
 	nationality3 0
 	flags $1
@@ -790,7 +790,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 2441319 3072 2334861
+	pos 2441319 0 2334861
 	angle 170 0 0
 	nationality3 136
 	flags $3
@@ -839,7 +839,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 2441552 3072 2337013
+	pos 2441552 0 2337013
 	angle 170 0 0
 	nationality3 136
 	flags $3
@@ -852,7 +852,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 2441396 3072 2337018
+	pos 2441396 0 2337018
 	angle 170 0 0
 	nationality3 136
 	flags $3
@@ -864,7 +864,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 2423570 4096 2295685
+	pos 2423570 0 2295685
 	angle 120 0 0
 	nationality3 136
 	flags $3
@@ -877,7 +877,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 2423470 4096 2295512
+	pos 2423470 0 2295512
 	angle 120 0 0
 	nationality3 136
 	flags $3
@@ -889,7 +889,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 2423370 4096 2295339
+	pos 2423370 0 2295339
 	angle 120 0 0
 	nationality3 136
 	flags $3
@@ -901,7 +901,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 2423270 4096 2295165
+	pos 2423270 0 2295165
 	angle 120 0 0
 	nationality3 136
 	flags $3
@@ -913,7 +913,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 2420088 4096 2293654
+	pos 2420088 0 2293654
 	angle 120 0 0
 	nationality3 136
 	flags $3
@@ -926,7 +926,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 2419988 4096 2293481
+	pos 2419988 0 2293481
 	angle 120 0 0
 	nationality3 136
 	flags $3
@@ -963,7 +963,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 2436005 3072 2344256
+	pos 2436005 0 2344256
 	angle 0 0 0
 	nationality3 136
 	flags $3
@@ -976,7 +976,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 2436730 3072 2344256
+	pos 2436730 0 2344256
 	angle 0 0 0
 	nationality3 136
 	flags $3
@@ -1086,7 +1086,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 577143 1024 1301591
+	pos 577143 0 1301591
 	angle 23 0 0
 	nationality3 136
 	flags $3
@@ -1099,7 +1099,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 577327 1024 1301513
+	pos 577327 0 1301513
 	angle 23 0 0
 	nationality3 136
 	flags $3
@@ -1209,7 +1209,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 632496 1024 421133
+	pos 632496 0 421133
 	angle 160 0 0
 	nationality3 0
 	flags $3
@@ -1222,7 +1222,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 632588 1024 420904
+	pos 632588 0 420904
 	angle 160 0 0
 	nationality3 0
 	flags $3

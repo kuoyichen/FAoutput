@@ -37,6 +37,13 @@ python3 ifm.py /tmp/rb/out/RAB.T2 /tmp/fa1/IFMWTA.PIC /tmp/rb/out/IFMRAB.PIC; py
 (WorldCover tifs in /tmp/rb/wc, /tmp/fa1 = unpacked Lib_factory/FA_1.LIB, rasterio + scipy, node). `overview.py out.png
 [lon0 lat0 lon1 lat1 px]` draws the tile mosaic with objects (tools/img/rabaul).
 
+## v8 (RAB_8, Kuoyi 2026-12-18: Salamaua tent floating; airfields need a flat plateau)
+- T2 heights are cell CORNERS (H[r,c] = SW corner) and FA interpolates, so one flattened cell is not flat. plateau.py
+  (after declutter): every corner vertex of the cells under each runway and the objects within 12,000 ft gets one height
+  (0 if a vertex belongs to a sea cell, else the median); `t2.py final` applies it and ramps the neighbours.
+  Rebuild order now: ... t2.py final; declutter.py; plateau.py; t2.py final; mm.py ...
+- mm.py object height = bilinear interpolation of the 4 corners (ships 0).
+
 ## v7 (RAB_7, Kuoyi 2026-12-18)
 - Every airfield = STRIP4M.OT (SH/RNWY4M.SH: stock RNWY4 main runway only, 764 x 4,308 ft, fixed-wing; DTSTRP is
   helicopter/VTOL only). declutter slides each runway up to 10,000 ft (same or reversed heading) to lie fully on land
