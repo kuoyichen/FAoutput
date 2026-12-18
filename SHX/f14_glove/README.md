@@ -12,3 +12,6 @@ the wing root sits inside the glove on the body side, so from above the body (gl
 - check (324 views, sweeps 0/16000/32767, painter vs z-buffer, 160 px): wing-over-body pixels 20,228 -> 3,554,
   all wrong pixels 29,068 -> 13,887. Remaining: wing vs stab (old) and the deep nacelle bottoms from low rear views.
 - test_sh_flow exact, sh_empty82_check OK. F14.SH only; SH/ not replaced.
+
+## F14_13 (Kuoyi: from above the dark-grey triangle behind the glove must stay under the wing)
+Top faces aft of the glove (max fwd <= -26: R 0x2c0e 0x311e 0x25c2 0x25f8, L 0x2ea6 0x2ecd 0x1b62 0x1b7b) stay in the body (drawn before the wing). f14_glove_sel.json updated. 64,512 B, test_sh_flow exact.
