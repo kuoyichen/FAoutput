@@ -5,14 +5,14 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v36** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v37** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
 v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
 old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
 placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
 escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`); v34 always daytime
-(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1).
+(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5).
 
 ## Version and support status
 
@@ -31,7 +31,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit.
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target.
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -867,6 +867,13 @@ still engage aircraft through separate reactions/assignments.
 - `.MM` targets are used by alias directly (no duplicate in `.M`). Before use, confirm from that `.MM`: exact alias,
   type, `pos`, its relation to the requested target area, and the file's `map <name>.T2`. Never invent an alias or
   take one from another map.
+- **Always name the target (v37, Kuoyi 2026-12-18, `EURBOXD`):** a `$ffff` waypoint with `w_preferredTargetId2 $0`
+  lets the bomber drop on whatever ground object comes into its search radius first (B-17s emptied their bays over an
+  airfield they flew past on the way in). So every bomber waypoint from the start through the release point and the
+  first post-release turn carries the intended target alias, and the bomber objects themselves get object-level
+  `react $ffff $0 $0`, `searchDist 10` and `preferredTargetId2 <target alias16>`. Egress points after that use normal
+  flight `$0 $8000 $0` with target `$0`. Do not start or route bombers over another airfield or ground object if it
+  can be avoided.
 - A preferred target never replaces the `$ffff` reaction corridor.
 - Bombers sharing one route may share one ordered target sequence unless separate allocations are requested.
 
