@@ -15,3 +15,15 @@ the wing root sits inside the glove on the body side, so from above the body (gl
 
 ## F14_13 (Kuoyi: from above the dark-grey triangle behind the glove must stay under the wing)
 Top faces aft of the glove (max fwd <= -26: R 0x2c0e 0x311e 0x25c2 0x25f8, L 0x2ea6 0x2ecd 0x1b62 0x1b7b) stay in the body (drawn before the wing). f14_glove_sel.json updated. 64,512 B, test_sh_flow exact.
+
+## F14_14 (Kuoyi on F14_13: dark-grey triangle still over the wing, glove-pylon weapons show through the glove)
+- Weapons: F14_13 removed the glove skin from the body, so when the eye is on the body side of the BSP plane (wing first,
+  then body) the glove-pylon stores were drawn after the moved skin and showed through it. Now the glove faces STAY in the
+  body (`"keep": true` in f14_glove_sel.json) and a copy is drawn after the wing:
+  wing x86 returns to `12 call [F0 -> wing C4] ; lower skin ; top skin ; 1E` (back-face culling picks the side).
+  Eye outside: body, wing, copy (glove over wing root). Eye inside: wing, copy, body (= the old order, stores correct).
+- Triangle: the deck faces behind the glove trailing edge (R 0x26f7 0x2709, L 0x1ac6, fwd -26..-4) are no longer copied,
+  so the swept wing is drawn over them.
+- 65,024 B. 324 views with AIM-54C on all stations (canonical duplicate faces): wrong px 58,889 (stock) / 55,627 (F14_13)
+  -> 47,409; wing-over-body 23,659 / 16,049 -> 8,427 (now includes the triangle on purpose); store-through 5,158 / 12,581
+  -> 3,353. test_sh_flow exact, sh_empty82_check OK. F14_14_compare.png (rows: top, above-left-rear, below): stock painter | z-buffer | F14_14 painter | z-buffer.

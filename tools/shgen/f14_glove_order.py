@@ -61,33 +61,44 @@ def skip_faces(d, sel):
                 assert f and f['end'] - o >= 3, hex(o)
                 out.append(bytes(c[o:f['end']]).hex())
             recs[side + k] = out
+    keep = sel.get('keep', False)     # True：原面留在機身（只多畫一份在主翼後面），F14_14 起用這個
     for side in ('R', 'L'):
         for k in ('top', 'bot'):
-            for o in sel[side][k]:
+            for o in ([] if keep else sel[side][k]):
                 n = parse_face(c, o)['end'] - o
                 c[o:o + n] = b'\x38' + struct.pack('<h', n - 3) + b'\x1e' * (n - 3)
     d = bytearray(d); d[code['ro']:code['ro'] + code['vs']] = c
     return bytes(d), recs
 
 
-def append_blocks(d, recs):
+def append_blocks(d, recs, keep=False):
     pe, secs, code, c = code_of(d)
     va = code['va']; tail = c.rfind(bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])); assert tail > 0
-    L = sum(11 + 11 + 14 + sum(len(r) // 2 for r in recs[s + 'bot']) + 1 + sum(len(r) // 2 for r in recs[s + 'top']) + 1 for s in ('R', 'L'))
+    if keep:   # F14_14：12 呼叫主翼（F0 跳板），回來後畫下表面、上表面（背面剔除，兩群順序不影響）
+        L = sum(4 + sum(len(r) // 2 for r in recs[s + 'bot']) + sum(len(r) // 2 for r in recs[s + 'top']) + 1 + 14 for s in ('R', 'L'))
+    else:
+        L = sum(11 + 11 + 14 + sum(len(r) // 2 for r in recs[s + 'bot']) + 1 + sum(len(r) // 2 for r in recs[s + 'top']) + 1 for s in ('R', 'L'))
     blocks = bytearray(); relocs = []; hooks = []
     for side in ('R', 'L'):
         w, i = wing_hooks(c, va, side)[recs[side + 'rank']]
         thunk = struct.unpack_from('<I', c, i + 6)[0]
+        b0 = len(blocks)
+        tramp = b'\xf0\x00\x68' + struct.pack('<I', va + w) + b'\x68' + struct.pack('<I', thunk + L) + b'\xc3\x1e'
+        if keep:
+            faces = b''.join(bytes.fromhex(r) for r in recs[side + 'bot'] + recs[side + 'top']) + b'\x1e'
+            t0 = 4 + len(faces)
+            blk = b'\x12\x00' + struct.pack('<h', t0 - 4) + faces + tramp
+            relocs += [b0 + t0 + 3, b0 + t0 + 8]
+            blocks += blk; hooks.append((i + 1, b0)); continue
         bot = b''.join(bytes.fromhex(r) for r in recs[side + 'bot']) + b'\x1e'
         top = b''.join(bytes.fromhex(r) for r in recs[side + 'top']) + b'\x1e'
-        b0 = len(blocks)
         a = 11; b = a + len(bot); a2 = b + 11; b2 = a2 + 14     # N1 1E | bot | N2 1E | F0 tramp 1E | top
         blk = bytearray()
         blk += b'\x6c\x00\x08\x00' + struct.pack('<hhh', THR, a - 8, b - 10) + b'\x1e'
         blk += bot
         blk += b'\x6c\x00\x08\x00' + struct.pack('<hhh', THR, a2 - (b + 8), b2 - (b + 10)) + b'\x1e'
         assert len(blk) == a2
-        blk += b'\xf0\x00\x68' + struct.pack('<I', va + w) + b'\x68' + struct.pack('<I', thunk + L) + b'\xc3\x1e'
+        blk += tramp
         relocs += [b0 + a2 + 3, b0 + a2 + 8]
         assert len(blk) == b2
         blk += top
@@ -106,7 +117,7 @@ def append_blocks(d, recs):
 if __name__ == '__main__':
     src, dst, js = sys.argv[1:4]
     d, recs = skip_faces(open(src, 'rb').read(), json.load(open(js)))
-    d = append_blocks(d, recs)
+    d = append_blocks(d, recs, json.load(open(js)).get('keep', False))
     if os.environ.get('NOCOMPACT'):
         open(dst, 'wb').write(d); sys.exit(0)
     with tempfile.TemporaryDirectory() as t:
