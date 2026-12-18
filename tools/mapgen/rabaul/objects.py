@@ -39,14 +39,15 @@ FIELDS = [
     ('Kokoda Airfield',         147.7310, -8.8810,  90, 2400, AL),
 ]
 AIRFIELDS = []                 # (OT, lon, lat, heading, name, nat)
-# ONE DTSTRP per field: every DTSTRP counts as an airbase and 56 of them (true-length chains, RAB_1..4) made FA stop at
+# v7 (Kuoyi 2026-12-18): every field = STRIP4M.OT (RNWY4M.SH, runway only, fixed-wing; DTSTRP is helicopter/VTOL only).
+# ONE airfield object per field: every DTSTRP counts as an airbase and 56 of them (true-length chains, RAB_1..4) made FA stop at
 # mission start with "Not enough memory." (an object failing to start); 16 work (RAB_T3, Kuoyi 2026-12-18).
 for nm, lo, la, h, L, nat in FIELDS:
     n = 1
     for k in range(n):
         f = (k+0.5)/n - 0.5
         p = at(lo, la, 0, f*L, h)
-        AIRFIELDS.append(('DTSTRP.OT', p[0], p[1], h, nm if k == 0 else None, nat))
+        AIRFIELDS.append(('STRIP4M.OT', p[0], p[1], h, nm if k == 0 else None, nat))
 FIELD = {nm: (lo, la, h, L, nat) for nm, lo, la, h, L, nat in FIELDS}
 BUILD = []                     # (OT, lon, lat, heading, name, nat)
 def near(field, ot, ox, oz, name=None, hh=None):

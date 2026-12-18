@@ -1,10 +1,10 @@
-airfield Lakunai Airfield: 447 ft, heading 170, on land 100%
+airfield Lakunai Airfield: 2059 ft, heading 350, on land 100%
 airfield Vunakanau Airfield: 0 ft, heading 120, on land 100%
 airfield Lae Airfield: 0 ft, heading 145, on land 100%
-airfield Salamaua Airfield: 0 ft, heading 23, on land 100%
-airfield Gasmata Airfield: 200 ft, heading 75, on land 100%
+airfield Salamaua Airfield: 1000 ft, heading 23, on land 100%
+airfield Gasmata Airfield: 1897 ft, heading 75, on land 100%
 airfield Jackson (7-Mile) Drome: 0 ft, heading 140, on land 100%
-airfield Kila (3-Mile) Drome: 0 ft, heading 160, on land 100%
+airfield Kila (3-Mile) Drome: 600 ft, heading 160, on land 100%
 airfield Wards (5-Mile) Drome: 0 ft, heading 140, on land 100%
 airfield Berry (12-Mile) Drome: 0 ft, heading 130, on land 100%
 airfield Schwimmer (14-Mile) Drome: 0 ft, heading 130, on land 100%
@@ -22,10 +22,11 @@ moved BLDG2.OT Rabaul Warehouses 1440 ft
 moved BLDG2.OT  768 ft
 moved CMHQ1.OT 8th Fleet HQ 1003 ft
 moved FUEL.OT  56 ft
-moved HANGR.OT Lae Hangars 178 ft
-moved HANGR.OT  488 ft
-moved BLDG2.OT Lae Workshops 144 ft
+moved HANGR.OT Lae Hangars 200 ft
+moved HANGR.OT  533 ft
+moved BLDG2.OT Lae Workshops 610 ft
 moved DOCK1.OT Voco Point Wharf 724 ft
+moved TENT1.OT Salamaua 377 ft
 moved STORE.OT Salamaua Township 1442 ft
 moved TWNBKE.OT Port Moresby 3350 ft
 moved DOCK1.OT Port Moresby Wharf 824 ft
@@ -35,12 +36,20 @@ moved FUEL.OT  2955 ft
 moved FUEL.OT  2614 ft
 moved FUEL.OT  40 ft
 moved DOCK1.OT Gili Gili Wharf 1080 ft
+moved STORE.OT Wau 40 ft
+moved STORE.OT Bulolo 40 ft
 moved KS12.NT Lakunai Heavy AA 1787 ft
+moved M1939.NT Lakunai 25 mm 233 ft
+moved M1939.NT  178 ft
+moved M1939.NT  252 ft
 moved M1939.NT  113 ft
+moved M1939.NT Kila Bofors 113 ft
+moved M1939.NT  368 ft
 moved KS12.NT Paga Hill 3.7-inch AA 377 ft
 moved KS12.NT  764 ft
 moved KS12.NT  681 ft
 moved KS12.NT  960 ft
+moved ZPU.NT  40 ft
 moved TROOPS.NT Yokoyama Force 920 ft
 moved TROOPS.NT  200 ft
 moved MURA.NT Mutsuki 40 ft

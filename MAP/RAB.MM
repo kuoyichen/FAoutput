@@ -71,9 +71,9 @@ sides4
 	$0
 time 9 30
 obj
-	type DTSTRP.OT
-	pos 2441480 3072 2335386
-	angle 170 0 0
+	type STRIP4M.OT
+	pos 2442080 3072 2336986
+	angle -10 0 0
 	nationality3 136
 	flags $4003
 	speed 0
@@ -81,7 +81,7 @@ obj
 	name Lakunai Airfield
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 2422520 4096 2293866
 	angle 120 0 0
 	nationality3 136
@@ -91,7 +91,7 @@ obj
 	name Vunakanau Airfield
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 559701 0 1421355
 	angle 145 0 0
 	nationality3 136
@@ -101,8 +101,8 @@ obj
 	name Lae Airfield
 	.
 obj
-	type DTSTRP.OT
-	pos 577971 1024 1301240
+	type STRIP4M.OT
+	pos 577971 1024 1300240
 	angle 23 0 0
 	nationality3 136
 	flags $4003
@@ -111,8 +111,8 @@ obj
 	name Salamaua Airfield
 	.
 obj
-	type DTSTRP.OT
-	pos 1768804 1024 1589683
+	type STRIP4M.OT
+	pos 1767204 1024 1590283
 	angle 75 0 0
 	nationality3 136
 	flags $4003
@@ -121,7 +121,7 @@ obj
 	name Gasmata Airfield
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 641626 1024 437761
 	angle 140 0 0
 	nationality3 0
@@ -131,8 +131,8 @@ obj
 	name Jackson (7-Mile) Drome
 	.
 obj
-	type DTSTRP.OT
-	pos 631476 1024 420711
+	type STRIP4M.OT
+	pos 632076 1024 420711
 	angle 160 0 0
 	nationality3 0
 	flags $4003
@@ -141,7 +141,7 @@ obj
 	name Kila (3-Mile) Drome
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 627815 1024 442477
 	angle 140 0 0
 	nationality3 0
@@ -151,7 +151,7 @@ obj
 	name Wards (5-Mile) Drome
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 650761 1024 457533
 	angle 130 0 0
 	nationality3 0
@@ -161,7 +161,7 @@ obj
 	name Berry (12-Mile) Drome
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 646158 1024 462974
 	angle 130 0 0
 	nationality3 0
@@ -171,7 +171,7 @@ obj
 	name Schwimmer (14-Mile) Drome
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 624698 1024 459782
 	angle 140 0 0
 	nationality3 0
@@ -181,7 +181,7 @@ obj
 	name Durand (17-Mile) Drome
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 523632 0 582726
 	angle 140 0 0
 	nationality3 0
@@ -191,7 +191,7 @@ obj
 	name Rogers (30-Mile) Drome
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 1770309 0 122836
 	angle 90 0 0
 	nationality3 0
@@ -201,7 +201,7 @@ obj
 	name Milne Bay No.1 Strip
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 459868 16384 1198756
 	angle 70 0 0
 	nationality3 0
@@ -211,7 +211,7 @@ obj
 	name Wau Airfield
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 435508 13312 1243921
 	angle 150 0 0
 	nationality3 0
@@ -221,7 +221,7 @@ obj
 	name Bulolo Airfield
 	.
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 826864 6144 641750
 	angle 90 0 0
 	nationality3 0
@@ -411,7 +411,7 @@ obj
 	.
 obj
 	type HANGR.OT
-	pos 561215 0 1420368
+	pos 561295 0 1420408
 	angle 145 0 0
 	nationality3 136
 	flags $1
@@ -421,7 +421,7 @@ obj
 	.
 obj
 	type HANGR.OT
-	pos 561248 0 1421217
+	pos 560968 0 1421457
 	angle 145 0 0
 	nationality3 136
 	flags $1
@@ -430,7 +430,7 @@ obj
 	.
 obj
 	type BLDG2.OT
-	pos 560466 0 1421406
+	pos 560266 0 1422006
 	angle 145 0 0
 	nationality3 136
 	flags $1
@@ -506,7 +506,7 @@ obj
 	.
 obj
 	type TENT1.OT
-	pos 578549 1024 1301321
+	pos 578869 1024 1301121
 	angle 23 0 0
 	nationality3 136
 	flags $1
@@ -760,7 +760,7 @@ obj
 	.
 obj
 	type STORE.OT
-	pos 460074 16384 1198192
+	pos 460034 16384 1198192
 	angle 70 0 0
 	nationality3 0
 	flags $1
@@ -770,7 +770,7 @@ obj
 	.
 obj
 	type STORE.OT
-	pos 434989 13312 1243621
+	pos 434949 13312 1243621
 	angle 150 0 0
 	nationality3 0
 	flags $1
@@ -839,7 +839,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 2441752 3072 2337133
+	pos 2441552 3072 2337013
 	angle 170 0 0
 	nationality3 136
 	flags $3
@@ -852,7 +852,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 2441556 3072 2337098
+	pos 2441396 3072 2337018
 	angle 170 0 0
 	nationality3 136
 	flags $3
@@ -1074,7 +1074,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 560152 0 1422281
+	pos 560072 0 1422521
 	angle 145 0 0
 	nationality3 136
 	flags $3
@@ -1209,7 +1209,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 632416 1024 421053
+	pos 632496 1024 421133
 	angle 160 0 0
 	nationality3 0
 	flags $3
@@ -1222,7 +1222,7 @@ obj
 	.
 obj
 	type M1939.NT
-	pos 632228 1024 420984
+	pos 632588 1024 420904
 	angle 160 0 0
 	nationality3 0
 	flags $3
@@ -1345,7 +1345,7 @@ obj
 	.
 obj
 	type ZPU.NT
-	pos 1770309 0 123286
+	pos 1770309 0 123326
 	angle 90 0 0
 	nationality3 0
 	flags $3
