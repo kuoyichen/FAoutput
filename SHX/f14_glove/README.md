@@ -52,3 +52,9 @@ Top faces aft of the glove (max fwd <= -26: R 0x2c0e 0x311e 0x25c2 0x25f8, L 0x2
   F14_16_compare.png: el -45, az 60 / 300: F14_15 painter | z | F14_16 painter | z.
 - tools/shgen/sh_hdr_shrink.py (not used yet): header 0x400 -> 0x200 and drop the 23-byte $$DOSX section like the stock
   AWACS/EIFFEL/CAPTL SHs = 1 KB more room under 65,536 if a later version needs it.
+
+## F14_17 (Kuoyi on F14_16: below OK, straight above OK; from oblique above the dark-grey triangle still covers the flap)
+- When the eye is on the body side of the BSP plane (oblique above) the order is wing, then body, so the deck-triangle faces
+  behind the glove (R 0x26f7 0x2709, L 0x1ac6) were drawn over the inboard flap. They are now taken out of the body (38 skip)
+  and drawn in the wing block BEFORE the wing (`"pre"` in f14_glove_sel.json), so the wing always covers them.
+- 65,024 B, test_sh_flow exact, sh_empty82_check OK. F14_17_compare.png: el 25 az 250 close-up: F14_16 painter | F14_17 painter | z.

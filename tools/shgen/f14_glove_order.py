@@ -54,7 +54,7 @@ def skip_faces(d, sel):
         hs = [w for w, _ in wing_hooks(c, code['va'], side)]
         recs[side + 'rank'] = hs.index(MAIN[side])
     for side in ('R', 'L'):
-        for k in ('top', 'bot', 'wall'):
+        for k in ('top', 'bot', 'wall', 'pre'):
             out = []
             for o in sel[side].get(k, []):
                 f = parse_face(c, o)
@@ -63,8 +63,8 @@ def skip_faces(d, sel):
             recs[side + k] = out
     keep = sel.get('keep', False)     # True：原面留在機身（只多畫一份在主翼後面），F14_14 起用這個
     for side in ('R', 'L'):
-        for k in ('top', 'bot'):
-            for o in ([] if keep else sel[side][k]):
+        for k in ('top', 'bot', 'pre'):     # pre（F14_17 深灰三角）：一定從機身搬走，改在主翼之前畫
+            for o in (sel[side].get(k, []) if k == 'pre' or not keep else []):
                 n = parse_face(c, o)['end'] - o
                 c[o:o + n] = b'\x38' + struct.pack('<h', n - 3) + b'\x1e' * (n - 3)
     d = bytearray(d); d[code['ro']:code['ro'] + code['vs']] = c
@@ -106,7 +106,7 @@ def append_blocks(d, recs, keep=False):
     pe, secs, code, c = code_of(d)
     va = code['va']; tail = c.rfind(bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])); assert tail > 0
     if keep:   # F14_14：12 呼叫主翼（F0 跳板），回來後畫下表面、上表面（背面剔除，兩群順序不影響）
-        L = sum(4 + sum(len(r) // 2 for r in recs[s + 'bot']) + sum(len(r) // 2 for r in recs[s + 'top']) + 1 + 14
+        L = sum(4 + sum(len(r) // 2 for r in recs[s + 'pre']) + sum(len(r) // 2 for r in recs[s + 'bot']) + sum(len(r) // 2 for r in recs[s + 'top']) + 1 + 14
                 + (11 + sum(len(r) // 2 for r in recs[s + 'wall']) + 1 if recs[s + 'wall'] else 0) for s in ('R', 'L'))
     else:
         L = sum(11 + 11 + 14 + sum(len(r) // 2 for r in recs[s + 'bot']) + 1 + sum(len(r) // 2 for r in recs[s + 'top']) + 1 for s in ('R', 'L'))
@@ -126,6 +126,8 @@ def append_blocks(d, recs, keep=False):
             if walls:
                 a = 11; bb = a + len(walls) + 1
                 pre = b'\x6c\x00\x08\x00' + struct.pack('<hhh', THR, a - 8, bb - 10) + b'\x1e' + walls + b'\x1e'
+            assert not (walls and recs[side + 'pre'])
+            pre += b''.join(bytes.fromhex(r) for r in recs[side + 'pre'])   # 主翼之前（主翼一定蓋住它）
             t0 = len(pre) + 4 + len(faces)
             blk = pre + b'\x12\x00' + struct.pack('<h', t0 - len(pre) - 4) + faces + tramp
             relocs += [b0 + t0 + 3, b0 + t0 + 8]
