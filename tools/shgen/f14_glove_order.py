@@ -71,6 +71,37 @@ def skip_faces(d, sel):
     return bytes(d), recs
 
 
+EYE_UP = 0x51CDAC        # FA 的眼睛位置（物件座標，up）
+CH = 13 * 3 + 18 + 11 + 2 + 32 + 22   # below_block 的長度
+
+
+def below_block(c, va, at, n, thunk, thr):
+    """眼睛在下方（eye.up < -|eye.x|/2）時，BSP 節點 n（機身 A / 主翼 B）改成先畫 B 再畫 A；否則照原節點。
+    n 原位改成 F0 跳板 → 選擇器 x86；子節點太遠（rel16 到不了），都用 F0 跳板。
+    區塊：TA | TB | NODE(原節點，子節點指到 TA/TB) | BACK | BELOW(12 TB;12 TA;38 BACK) | CHOOSER"""
+    assert c[n] == 0x06 and c[n + 1] == 0
+    A = n + 16 + struct.unpack_from('<h', c, n + 14)[0]; B = n + 18 + struct.unpack_from('<h', c, n + 16)[0]
+    tr = lambda tgt: b'\xf0\x00\x68' + struct.pack('<I', va + tgt) + b'\x68' + struct.pack('<I', thunk) + b'\xc3'
+    TA, TB, NODE = 0, 13, 26; BACK = NODE + 18; BELOW = BACK + 13; CHO = BELOW + 11
+    blk = bytearray()
+    blk += tr(A) + tr(B)
+    blk += bytes(c[n:n + 14]) + struct.pack('<hh', TA - (NODE + 16), TB - (NODE + 18))   # 畫完接著執行 NODE+18 = BACK
+    blk += tr(n + 18)
+    blk += b'\x12\x00' + struct.pack('<h', TB - (BELOW + 4)) + b'\x12\x00' + struct.pack('<h', TA - (BELOW + 8)) \
+        + b'\x38' + struct.pack('<h', BACK - (BELOW + 11))
+    # 條件：eye.up < -|eye.x|/2（從下方約 27 度以上看；水平附近的側視照原節點，免得近處主翼被遠處機身蓋掉）
+    x = b'\x66\xa1' + struct.pack('<I', EYE_UP - 2) + b'\x66\x99\x66\x31\xd0\x66\x29\xd0\x66\xd1\xf8\x66\xf7\xd8' \
+        + b'\x66\x8b\x0d' + struct.pack('<I', EYE_UP) + b'\x66\x39\xc1' + b'\x7c\x0b' \
+        + b'\x68' + struct.pack('<I', va + at + NODE) + b'\x68' + struct.pack('<I', thunk) + b'\xc3' \
+        + b'\x68' + struct.pack('<I', va + at + BELOW) + b'\x68' + struct.pack('<I', thunk) + b'\xc3'
+    blk += b'\xf0\x00' + x
+    assert len(blk) == CH, len(blk)
+    o = CHO + 2 + 32                       # 第一個 push
+    rl = [TA + 3, TA + 8, TB + 3, TB + 8, BACK + 3, BACK + 8, o + 1, o + 6, o + 12, o + 17]
+    site = b'\xf0\x00\x68' + struct.pack('<I', va + at + CHO) + b'\x68' + struct.pack('<I', thunk) + b'\xc3'
+    return bytes(blk), rl, (n, site)
+
+
 def append_blocks(d, recs, keep=False):
     pe, secs, code, c = code_of(d)
     va = code['va']; tail = c.rfind(bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])); assert tail > 0
@@ -79,6 +110,8 @@ def append_blocks(d, recs, keep=False):
                 + (11 + sum(len(r) // 2 for r in recs[s + 'wall']) + 1 if recs[s + 'wall'] else 0) for s in ('R', 'L'))
     else:
         L = sum(11 + 11 + 14 + sum(len(r) // 2 for r in recs[s + 'bot']) + 1 + sum(len(r) // 2 for r in recs[s + 'top']) + 1 for s in ('R', 'L'))
+    nodes = recs.get('below_first', [])
+    L += CH * len(nodes)
     blocks = bytearray(); relocs = []; hooks = []
     for side in ('R', 'L'):
         w, i = wing_hooks(c, va, side)[recs[side + 'rank']]
@@ -111,8 +144,17 @@ def append_blocks(d, recs, keep=False):
         blk += top
         blocks += blk
         hooks.append((i + 1, b0))
+    sites = []
+    if nodes:
+        thunk = struct.unpack_from('<I', c, wing_hooks(c, va, 'R')[recs['Rrank']][1] + 6)[0] + L
+        for n in nodes:
+            blk, rl, site = below_block(c, va, tail + len(blocks), n, thunk, recs['below_thr'])
+            relocs += [len(blocks) + r for r in rl]; sites.append(site); blocks += blk
     assert len(blocks) == L
-    out = bytearray(insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(blocks), extra_relocs=relocs))
+    out = bytearray(insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(blocks), extra_relocs=relocs,
+                                  extra_abs=[n + k for n, _ in sites for k in (3, 8)]))
+    for n, tramp in sites:    # 節點原位改成跳板 → 選擇器（插入後才寫）
+        out[code['ro'] + n:code['ro'] + n + len(tramp)] = tramp
     for at, b0 in hooks:      # 插入後才寫（原本就有重定位），免得被當成簽章後的位址再加 L
         struct.pack_into('<I', out, code['ro'] + at, va + tail + b0)
     _, _, s2 = pe_sections(out)
@@ -124,7 +166,10 @@ def append_blocks(d, recs, keep=False):
 if __name__ == '__main__':
     src, dst, js = sys.argv[1:4]
     d, recs = skip_faces(open(src, 'rb').read(), json.load(open(js)))
-    d = append_blocks(d, recs, json.load(open(js)).get('keep', False))
+    sel = json.load(open(js))
+    if sel.get('below_first'):
+        recs['below_first'] = [int(x, 16) for x in sel['below_first']]; recs['below_thr'] = sel.get('below_thr', 4)
+    d = append_blocks(d, recs, sel.get('keep', False))
     if os.environ.get('NOCOMPACT'):
         open(dst, 'wb').write(d); sys.exit(0)
     with tempfile.TemporaryDirectory() as t:
