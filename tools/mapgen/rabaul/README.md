@@ -20,8 +20,7 @@ map), 298 ground tiles `MAP/RABAUL_tiles/RAB0..RAB297.PIC` (numbered tiles like 
   mixed, swamp) with random rotation; 181 unique tiles painted from the land cover, chosen by distance to the key
   areas; the rest of the coast = one tile per 4x4 land/sea cell pattern shared through its 4 rotations (smoothed shore).
   1,905 tmap.
-- Objects (`objects.py`, sources in its header): 16 airfields as chains of 1,200 ft DTSTRP pieces at true length and
-  heading (Japanese: Lakunai, Vunakanau, Lae, Salamaua, Gasmata; Allied: Jackson 7-Mile, Kila 3-Mile, Wards 5-Mile,
+- Objects (`objects.py`, sources in its header): 16 airfields, ONE DTSTRP each at the real position and runway heading (Japanese: Lakunai, Vunakanau, Lae, Salamaua, Gasmata; Allied: Jackson 7-Mile, Kila 3-Mile, Wards 5-Mile,
   Berry 12-Mile, Schwimmer 14-Mile, Durand 17-Mile, Rogers 30-Mile, Milne Bay No.1, Wau, Bulolo, Kokoda); Rabaul town,
   wharves, fuel, 8th Fleet HQ; Lae hangars/workshops (Guinea Airways, SE end), Voco Point wharf; Port Moresby town,
   wharf, fuel, camps; guns (KS12 = Type 88 75 mm / 3.7-inch, M1939 = 25 mm / Bofors, ZPU = .50 cal; manned react $c000);
@@ -37,4 +36,11 @@ python3 paint.py; python3 mm.py; python3 edpic.py; python3 ifm.py /tmp/rb/out/RA
 (WorldCover tifs in /tmp/rb/wc, /tmp/fa1 = unpacked Lib_factory/FA_1.LIB, rasterio + scipy, node). `overview.py out.png
 [lon0 lat0 lon1 lat1 px]` draws the tile mosaic with objects (tools/img/rabaul).
 
-Untested in game (v1): whether FA.EXE / the mission editor accept a 320-cell map and a 320x320 IFM.
+## Lesson: airfield count (RAB_1..RAB_5, Kuoyi 2026-12-18)
+RAB_1 opened in the mission editor but every mission stopped at start with "Fatal error: Not enough memory." FA.EXE calls
+that fatal (0x44a420) for many failures, incl. an object that fails to start (0x4a77f9 -> 0x4a7827). Bisect: 190 tiles,
+no tiles, 256x256 IFM, a 256-cell squeezed map (RAB_NC=256), ALT 0 -- all still failed; no objects (RAB_T2) and ONE
+DTSTRP per field (RAB_T3, 16 airfields) worked. Cause = 56 DTSTRP pieces (each is an airbase); Midway's 9 and Pearl's 12
+were fine. Exact limit between 16 and 55 unknown. RAB_5 = one DTSTRP per field. With RAB_T3: 320 cells, 298 tiles, 320x320 IFM and
+objects at pad height all work.
+Diagnostic switches: RAB_TILES=n (paint), RAB_NOTILES / RAB_NOOBJ / RAB_ONESTRIP (mm), RAB_NC=256 (whole pipeline).

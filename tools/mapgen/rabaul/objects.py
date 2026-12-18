@@ -39,8 +39,10 @@ FIELDS = [
     ('Kokoda Airfield',         147.7310, -8.8810,  90, 2400, AL),
 ]
 AIRFIELDS = []                 # (OT, lon, lat, heading, name, nat)
+# ONE DTSTRP per field: every DTSTRP counts as an airbase and 56 of them (true-length chains, RAB_1..4) made FA stop at
+# mission start with "Not enough memory." (an object failing to start); 16 work (RAB_T3, Kuoyi 2026-12-18).
 for nm, lo, la, h, L, nat in FIELDS:
-    n = max(1, int(round(L/1200)))
+    n = 1
     for k in range(n):
         f = (k+0.5)/n - 0.5
         p = at(lo, la, 0, f*L, h)
