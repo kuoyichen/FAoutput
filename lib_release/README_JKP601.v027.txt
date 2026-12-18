@@ -1,4 +1,4 @@
-JKP 601 (build v026)  -  library for Jane's Fighters Anthology  (2026-12-18)
+JKP 601 (build v027)  -  library for Jane's Fighters Anthology  (2026-12-18)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -204,6 +204,23 @@ New ships
   Forces 16 and 17 (Enterprise, Hornet, Yorktown and their screens)
   about 150-200 nm NE, at their documented positions. Missions add the
   aircraft. Pick map "mdw" in the mission editor.
+  Build v027, RABAUL / NEW GUINEA JULY 1942 (new theater RAB, all in
+  JKP601_M.LIB: RAB.MM, RAB.T2, editor map RAB.PIC, in-flight map
+  IFMRAB.PIC and 298 ground tiles RAB0..RAB297.PIC): 320 x 320 cells
+  (800 km) at true scale from Rabaul to Port Moresby and Milne Bay, after
+  the Japanese took Lae and Salamaua. Japanese Lakunai, Vunakanau, Lae,
+  Salamaua and Gasmata; Allied Port Moresby dromes (Jackson, Kila, Wards,
+  Berry, Schwimmer, Durand, Rogers), Milne Bay, Wau, Bulolo and Kokoda;
+  the IJN force in Simpson Harbor, the Gona beachhead, AA guns, towns,
+  wharves and stores. Coastline drawn like the factory maps (FA's own sea
+  shows through), terrain 4x real height, every airfield on a flat
+  plateau. Missions add the aircraft. Pick map "rab" in the mission editor.
+  Build v027, RUNWAY-ONLY AIRFIELD: STRIP4M.OT / RNWY4M.SH "Main Runway",
+  the factory Runway 4 with only its main runway (764 x 4,308 ft, no
+  taxiways or apron) for small islands; fixed-wing aircraft use it (the
+  factory DTSTRP small field takes only helicopters and VTOL).
+  Build v027, Midway map v2: factory-style sea around the atolls (no
+  edge lines) and Eastern Island's field is the runway-only airfield.
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
@@ -280,7 +297,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v026 has 10,250 files. The original
+  With the 4 factory LIBs, JKP601 v027 has 10,558 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -296,7 +313,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.

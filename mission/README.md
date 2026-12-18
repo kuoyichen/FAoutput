@@ -15,10 +15,10 @@ Made by hawke (kuoyichen). Web page: https://fashion-hawke.vercel.app/tools/miss
 |---|---|
 | `fighters_anthology_mission_generator_SKILL.md` | The generator rules; the version (now v33) and what is supported are at the top of the file. 產生規則；版本（目前 v33）和支援狀態寫在檔案開頭。 |
 | `items/FA_items(default).txt` | Asset list for a factory FA install. 原版 FA 的物件清單。 |
-| `items/FA_items(default+JKP601.v026).txt` | Asset list for FA with the newest JKP library (now JKP601.v026; rows tagged `(JKP601.v026 Lib)`, refreshed with every JKP build). 安裝最新 JKP 函式庫後的物件清單（目前 JKP601.v026，每次打包 JKP 都會更新）。 |
+| `items/FA_items(default+JKP601.v027).txt` | Asset list for FA with the newest JKP library (now JKP601.v027; rows tagged `(JKP601.v027 Lib)`, refreshed with every JKP build). 安裝最新 JKP 函式庫後的物件清單（目前 JKP601.v027，每次打包 JKP 都會更新）。 |
 | `items/FA_hardpoints.txt` | Every aircraft's real loadable stations (from its PT) and what each store needs, so custom loadouts are not dropped by FA. 每架飛機 PT 裡真正可掛的掛點，以及每種外掛需要的掛點類型，避免掛錯變成空掛。 |
 | `maps/<MAP>.HT.txt` | Terrain heights of each map (highest ground per 5.4 nm block, factory and JKP terrain), so aircraft and waypoints are not put inside a mountain. 每張地圖的地形高度（每 5.4 浬區塊的最高地面，原版和 JKP 地形各一份），避免飛機或航點放在山裡。 |
-| `maps/<MAP>.MM.txt` | The 16 theater maps (incl. Pearl Harbor PHA and Midway MDW) (`.MM` with a `.txt` suffix so chat apps accept it): airfields, cities, defenses and their coordinates. 16 個戰區地圖（含珍珠港 PHA 和中途島 MDW）。 |
+| `maps/<MAP>.MM.txt` | The 17 theater maps (incl. Pearl Harbor PHA, Midway MDW and Rabaul RAB) (`.MM` with a `.txt` suffix so chat apps accept it): airfields, cities, defenses and their coordinates. 17 個戰區地圖（含珍珠港 PHA、中途島 MDW 和拉布爾 RAB）。 |
 
 Maps / 地圖: APA Panama, BAL Baltics, CUB Cuba, EGY Egypt, FRA France, GRE Greece, IRA Iraq, LFA Falklands,
 NSK Korea, PGU Persian Gulf, SPA Pakistan, TVIET North Vietnam, VLA Vladivostok, WTA Taiwan.

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rabaul 1942 map for FA</title>
+<meta name="description" content="FAshion release #35: a true-scale Rabaul / New Guinea, July 1942 theater for Fighters Anthology: 800 km from Rabaul to Port Moresby and Milne Bay, 16 airfields on flat plateaus, the IJN force in Simpson Harbor, terrain at 4x height and a new runway-only airfield.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+iframe.gal{width:100%;max-width:330px;height:400px;border:1px solid var(--line);border-radius:12px;background:#0b0f13;display:block;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.games figure{margin:0}.games img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.games figcaption{font-size:12.5px;margin-top:4px}
+.game{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;aspect-ratio:3/4;padding:12px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:linear-gradient(160deg,rgba(120,100,60,.25),rgba(40,40,40,.15));text-decoration:none;color:inherit}.game b{font-size:15px;line-height:1.25}.game span{opacity:.7;font-size:13px}.game i{font-size:12px;opacity:.8}
+.games figcaption{font-size:12.5px}
+.tr{display:grid;gap:10px;margin:12px 0}
+.tr div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+a.v3d{color:var(--text);text-decoration:underline dotted var(--cyan);text-underline-offset:3px;cursor:pointer}
+a.v3d:hover{color:var(--cyan)}
+#v3d{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000a;padding:12px}
+#v3d.on{display:flex}
+#v3d .box{position:relative;width:min(560px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#v3d .hd{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:700}
+#v3d .hd button{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:16px;line-height:1;padding:6px 10px;cursor:pointer}
+#v3d iframe{width:100%;height:min(480px,70vh);border:0;border-radius:10px;background:#0b0f13;display:block}
+.tr audio{width:100%;margin-top:6px}
+iframe.gal.big{max-width:none;height:560px}
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">Rabaul 1942 map</span><span data-lang="zh">拉布爾 1942 地圖</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #35 · Dec 18, 2026</span><span data-lang="zh">發布 #35 · 2026 年 12 月 18 日</span></div>
+  <h1 data-lang="en"><b>Rabaul</b> and New Guinea, July 1942</h1>
+  <h1 data-lang="zh"><b>拉布爾</b>與新幾內亞，1942 年 7 月</h1>
+  <p class="lead" data-lang="en">The biggest map FA has had: 320 × 320 cells, about 800 km a side, at true scale. On 8 March 1942 the Japanese took Lae and Salamaua. From April to July the Zeros of the Tainan Kokutai flew out of Lae, crossed the Owen Stanley Range and fought over Port Moresby almost every day, while Rabaul became the great Japanese base of the South Pacific. On 21 July they landed at Gona and Buna. This map is that moment: Rabaul and its harbor, the Japanese strips at Lae, Salamaua and Gasmata, and on the other side of the mountains the Allied dromes around Port Moresby and the new base at Milne Bay.</p>
+  <p class="lead" data-lang="zh">FA 至今最大的地圖：320 × 320 格，每邊約 800 公里，真實比例。1942 年 3 月 8 日日軍攻下萊城和薩拉瑪瓦。4 月到 7 月，台南航空隊的零戰從萊城起飛，越過歐文史坦利山脈，幾乎每天在莫士比港上空空戰；拉布爾則成為日軍在南太平洋最大的基地。7 月 21 日日軍在戈納和布納登陸。這張地圖就是那個時刻：拉布爾和港灣，萊城、薩拉瑪瓦、Gasmata 的日軍跑道，以及山脈另一邊莫士比港周圍的盟軍機場和米爾恩灣的新基地。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v027.zip" download>⬇ JKP601.v027.zip</a>
+    <a class="btn ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/rabaul/RAB.v001.zip" download>RAB.v001.zip <span class="muted">(2.4 MB, <span data-lang="en">map files only</span><span data-lang="zh">只有地圖檔</span>)</span></a>
+    <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
+    <span class="muted" style="font-size:13px">JKP601 build v027 · ZIP 36.3 MB · CRC32 FAC64848 · RAB.v001 CRC32 9069619D</span>
+  </div>
+
+  <h2 data-lang="en">The theater</h2><h2 data-lang="zh">戰區</h2>
+  <figure><img src="img/rabaul/theater.jpg" alt="RAB theater map" loading="lazy">
+    <figcaption data-lang="en">The whole map as FA draws it, with shaded relief: New Britain with Rabaul at its northeast tip (top right), the Huon Gulf with Lae and Salamaua (left), the Papuan peninsula with Port Moresby (bottom left) and Milne Bay at its eastern end (bottom right). The Owen Stanley Range runs down the middle of New Guinea.</figcaption>
+    <figcaption data-lang="zh">FA 畫出來的整張地圖，加上地形陰影：右上是新不列顛島，拉布爾在東北角；左邊是休昂灣的萊城和薩拉瑪瓦；左下是巴布亞半島的莫士比港，右下是半島東端的米爾恩灣。歐文史坦利山脈縱貫新幾內亞中央。</figcaption></figure>
+  <div class="two">
+    <figure><img src="img/rabaul/rabaul.jpg" alt="Rabaul and Simpson Harbor" loading="lazy">
+      <figcaption data-lang="en">Rabaul: the town and wharves on Simpson Harbor, Lakunai airfield (yellow) beside the harbor, the IJN cruisers, destroyers and marus (white), Vunakanau on the plateau to the southwest.</figcaption>
+      <figcaption data-lang="zh">拉布爾：辛普森港邊的市鎮和碼頭，港邊的 Lakunai 機場（黃），日本巡洋艦、驅逐艦和運輸船（白），西南方台地上的 Vunakanau。</figcaption></figure>
+    <figure><img src="img/rabaul/moresby.jpg" alt="Port Moresby airfields" loading="lazy">
+      <figcaption data-lang="en">Port Moresby: the town and wharf on the harbor and the seven Allied dromes inland, Kila, Wards, Jackson, Berry, Schwimmer, Durand and Rogers.</figcaption>
+      <figcaption data-lang="zh">莫士比港：港邊的市鎮和碼頭，以及內陸的七座盟軍機場：Kila、Wards、Jackson、Berry、Schwimmer、Durand、Rogers。</figcaption></figure>
+    <figure><img src="img/rabaul/lae.jpg" alt="Lae" loading="lazy">
+      <figcaption data-lang="en">Lae, the Tainan Kokutai's base, on the shore of the Huon Gulf.</figcaption>
+      <figcaption data-lang="zh">台南航空隊的基地萊城，位在休昂灣岸邊。</figcaption></figure>
+    <figure><img src="img/rabaul/milnebay.jpg" alt="Milne Bay" loading="lazy">
+      <figcaption data-lang="en">Milne Bay at the eastern tip of New Guinea, where RAAF 75 and 76 Squadrons arrived in late July 1942.</figcaption>
+      <figcaption data-lang="zh">新幾內亞東端的米爾恩灣，澳洲空軍第 75、76 中隊在 1942 年 7 月底進駐。</figcaption></figure>
+  </div>
+
+  <h2 data-lang="en">What is on the map</h2><h2 data-lang="zh">地圖上有什麼</h2>
+  <div class="flow">
+    <div data-lang="en"><b>16 airfields.</b> Japanese: Lakunai and Vunakanau at Rabaul, Lae, Salamaua and Gasmata. Allied: the seven Port Moresby dromes, Milne Bay No.1 Strip, Wau, Bulolo and Kokoda. Each is <code>STRIP4M</code>, a new runway-only airfield that fixed-wing aircraft can use, laid on its real heading and placed on a flat plateau with its hangars, tents, fuel and guns.</div>
+    <div data-lang="zh"><b>16 個機場。</b>日軍：拉布爾的 Lakunai 和 Vunakanau、萊城、薩拉瑪瓦、Gasmata。盟軍：莫士比港的七座機場、米爾恩灣 1 號跑道、Wau、Bulolo、Kokoda。每個都是新的主跑道機場 <code>STRIP4M</code>，固定翼飛機可以起降，依真實方向擺放，和機棚、帳篷、油料、火砲一起放在一塊平坦的台地上。</div>
+    <div data-lang="en"><b>Simpson Harbor.</b> The heavy cruiser Chokai (Takao class), the light cruisers Tenryu, Tatsuta and Yubari (Nagara stands in), the destroyers Mutsuki, Yayoi and Uzuki, and transports. The warships' AA is manned; the marus hold fire.</div>
+    <div data-lang="zh"><b>辛普森港。</b>重巡洋艦鳥海（高雄級）、輕巡洋艦天龍、龍田、夕張（用長良代替）、驅逐艦睦月、彌生、卯月，以及運輸船。軍艦的防空砲有人操作，運輸船不開火。</div>
+    <div data-lang="en"><b>Gona and Buna.</b> The Ayatosan Maru, landing barges and the Yokoyama Force ashore, 21 July 1942. Allied supply ships at Port Moresby and Milne Bay.</div>
+    <div data-lang="zh"><b>戈納和布納。</b>1942 年 7 月 21 日的綾戸山丸、登陸艇和上岸的橫山先遣隊。莫士比港和米爾恩灣有盟軍補給船。</div>
+    <div data-lang="en"><b>48 AA guns</b> around the airfields and towns (3-inch / 85 mm, 25 mm and 20 mm), all manned. No aircraft: missions add them.</div>
+    <div data-lang="zh"><b>48 門高射砲</b>分布在機場和市鎮周圍（3 吋 / 85 公厘、25 公厘和 20 公厘），全部有人操作。地圖上沒有飛機，由任務檔加入。</div>
+  </div>
+
+  <h2 data-lang="en">How it was built</h2><h2 data-lang="zh">怎麼做的</h2>
+  <div class="flow">
+    <div data-lang="en"><b>Real land and mountains.</b> Coastlines and land cover from ESA WorldCover (10 m), heights from AWS terrain tiles, shown at 4× real height so the Owen Stanley Range stands up like a wall between Lae and Port Moresby.</div>
+    <div data-lang="zh"><b>真實的陸地和山脈。</b>海岸線和地表覆蓋取自 ESA WorldCover（10 公尺），高度取自 AWS 地形圖磚，以真實高度的 4 倍呈現，讓歐文史坦利山脈像一道牆一樣擋在萊城和莫士比港之間。</div>
+    <div data-lang="en"><b>Coasts drawn the factory way.</b> The factory maps draw the shoreline on the sea cells and let FA's own sea show through, so there are no dark or white lines where land meets water. RAB does the same.</div>
+    <div data-lang="zh"><b>照原廠方式畫海岸。</b>原廠地圖把海岸線畫在海格上，讓 FA 自己的海水透出來，所以陸地和海水交界不會有黑線或白線。RAB 也照這樣做。</div>
+    <div data-lang="en"><b>Every object checked against what FA draws.</b> Buildings, guns and airfields stand on drawn land, ships float on FA's sea, nothing overlaps. Each airfield sits on a plateau where all the ground under it and its objects has one height.</div>
+    <div data-lang="zh"><b>每個物件都對照 FA 實際畫出的地面檢查。</b>建築、火砲和機場都在畫出來的陸地上，船在 FA 的海面上，彼此不重疊。每個機場都在一塊台地上，機場和周邊物件底下的地面都是同一個高度。</div>
+    <div data-lang="en"><b>A new runway-only airfield.</b> FA's small airfield (DTSTRP) takes only helicopters and VTOL. <code>STRIP4M.OT</code> / <code>RNWY4M.SH</code> is the factory Runway 4 cut down to its main runway (764 × 4,308 ft), small enough for islands and tight valleys. It is also used on the <a href="midway.html">Midway map</a>.</div>
+    <div data-lang="zh"><b>新的主跑道機場。</b>FA 的小機場（DTSTRP）只能起降直昇機和垂直起降機。<code>STRIP4M.OT</code> / <code>RNWY4M.SH</code> 是把原廠 Runway 4 只留主跑道（764 × 4,308 呎），小到可以放在小島和狹窄山谷。<a href="midway.html">中途島地圖</a>也用它。</div>
+  </div>
+
+  <h2 id="install" data-lang="en">How to install</h2><h2 data-lang="zh">安裝方式</h2>
+  <ol class="steps" data-lang="en">
+    <li>Download <code>JKP601.v027.zip</code> and copy the nine <code>JKP601_*.LIB</code> into your FA folder (see the <a href="jkp601.html">JKP 601 page</a>). The map is in <code>JKP601_M.LIB</code>: <code>RAB.MM</code>, <code>RAB.T2</code>, the editor map <code>RAB.PIC</code>, the in-flight map <code>IFMRAB.PIC</code> and the 298 ground tiles; the airfield <code>STRIP4M.OT</code> / <code>RNWY4M.SH</code> is in <code>_B</code> / <code>_D</code>.</li>
+    <li>Or take only the map, <code>RAB.v001.zip</code>: delete any older <code>RAB*.PIC</code>, <code>RAB.MM</code>, <code>RAB.T2</code> and <code>IFMRAB.PIC</code>, then unzip its files into the FA folder. The ships and buildings still come from JKP 601.</li>
+    <li>In the mission editor pick the map <b>rab</b>. FA only accepts three-letter map names, so the theater is RAB.</li>
+    <li>To make a mission with the AI mission generator, give it <code>maps/RAB.MM.txt</code> and <code>maps/RAB.HT.txt</code> from the <a href="mission_gen.html">mission generator pack</a>.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>下載 <code>JKP601.v027.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 資料夾（見 <a href="jkp601.html">JKP 601 頁面</a>）。地圖在 <code>JKP601_M.LIB</code>：<code>RAB.MM</code>、<code>RAB.T2</code>、編輯器地圖 <code>RAB.PIC</code>、飛行中地圖 <code>IFMRAB.PIC</code> 和 298 張地面貼圖；機場 <code>STRIP4M.OT</code> / <code>RNWY4M.SH</code> 在 <code>_B</code> / <code>_D</code>。</li>
+    <li>或只下載地圖 <code>RAB.v001.zip</code>：先刪掉舊的 <code>RAB*.PIC</code>、<code>RAB.MM</code>、<code>RAB.T2</code> 和 <code>IFMRAB.PIC</code>，再把檔案解壓到 FA 資料夾。船艦和建築還是來自 JKP 601。</li>
+    <li>在任務編輯器選地圖 <b>rab</b>。FA 只接受三個字的地圖名稱，所以戰區叫 RAB。</li>
+    <li>要用 AI 任務產生器做任務，給它<a href="mission_gen.html">任務產生器包</a>裡的 <code>maps/RAB.MM.txt</code> 和 <code>maps/RAB.HT.txt</code>。</li>
+  </ol>
+  <p class="muted" data-lang="en">Sources: Wikipedia "Port Moresby Airfield Complex", "Lakunai Airfield", "Vunakanau Airfield", "Gurney Airport", "Lae Airfield", "Invasion of Salamaua–Lae"; Pacific Wrecks airfield pages (Lae, Salamaua, Gasmata, Wau, Bulolo); Australian War Memorial journals on Japanese air operations over New Guinea and the RAAF at Milne Bay; ESA WorldCover 2021; AWS terrain tiles. Generator: <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/mapgen/rabaul">tools/mapgen/rabaul</a>. Map format notes in <code>skill/FA_map.MD</code>.</p>
+  <p class="muted" data-lang="zh">資料來源：Wikipedia〈Port Moresby Airfield Complex〉、〈Lakunai Airfield〉、〈Vunakanau Airfield〉、〈Gurney Airport〉、〈Lae Airfield〉、〈Invasion of Salamaua–Lae〉；Pacific Wrecks 機場頁面（萊城、薩拉瑪瓦、Gasmata、Wau、Bulolo）；澳洲戰爭紀念館期刊中關於新幾內亞上空日軍航空作戰和米爾恩灣澳洲空軍的文章；ESA WorldCover 2021；AWS 地形圖磚。產生程式：<a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/mapgen/rabaul">tools/mapgen/rabaul</a>。地圖格式說明在 <code>skill/FA_map.MD</code>。</p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
