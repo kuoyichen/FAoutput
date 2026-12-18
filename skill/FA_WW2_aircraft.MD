@@ -212,3 +212,10 @@ Kuoyi 2026-12-10 定的標準規則：**以後每一架二戰機都照這份做*
 **以後新機直接照做**：單座座艙罩寬度 ±2 單位、頂比現在低 1、風擋前端和座艙罩尾端貼齊機身線；多座機駕駛艙每側再窄 1；前三點機的起落架照圖再短 3～5 單位。
 
 **外掛別卡起落架**（Kuoyi 2026-12-15 KI100 副油箱、N1K 炸彈）：機翼外掛的 x 要離主輪（輪寬 + 外掛半徑 3）至少 2 單位以上；KI100 / N1K 主輪在 x ≈ 24，外掛從 25 移到 31。已出廠的 SH 直接改外掛槽的 C4 位置（每槽 4 個 C4，x/up 一起改），pt json 的掛點 x 同步。
+
+## Twin-fuselage planes (F-82 Twin Mustang, 2026-12-18)
+- ww2auto spec `FUS_X = ft`: two fuselages at |x| = FUS_X, one wing through both; cockpit built once and copied to each side (own BSP object each), one tail wheel per fuselage. `fdx(x)` = distance from the nearest fuselage centreline (use it in PAINT/seam code).
+- `FLAP = dict(bays=[(x0, x1 or None=tip), ...], deg)`: several flap bays per side; every bay end must be a WING station (F-82: centre bay 0..X_IN, outer bay X_OUT..aileron).
+- Second prop: `PROPS[k]['blades_of'] = 0` reuses prop 0's blade part (saves ~2 KB). `TANK_SIDES`, `TANK_PROF`, `BOMB_LATHE=(L, r)` = lighter stores. `PARTS_FIRST_MAX` (default 7) lets more parts move in front of the tree.
+- Space: twin = double fuselage faces. F-82 needed K_FUS 8, 14 rings, GROW 0xA800, no main-gear doors -> 64,000 B after stable_part (+1 KB). The SH file (CODE + ~6 KB of other sections) must stay <= 65,024.
+- rest_same can show cells inside the fuselages (hidden internal faces); judge with editcheck/surfcmp.py (F82_1: SURF 0).

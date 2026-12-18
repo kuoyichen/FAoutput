@@ -14,7 +14,7 @@ thickness fins / tailplanes or thin lenses (rule 2), ring tables measured on his
 texture + seam lines + period markings painted from world position (rules 5, 7), ailerons / elevators / rudders as C4
 parts with the static-at-rest post-process (stable_part, rule 6), real blades that stop when unpowered (rotor rule),
 F51's transparent canopy + pilot (cockpit rule), 3D gear with spinning wheels, PIC <= 1024 rows, SH < 64 KB."""
-import os, sys, struct, json
+import os, sys, struct, json, copy
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..', '..')
 SH_DIR = os.path.join(HERE, '..')
 for p in ('shuttle', 'u2', 'b17', 'ww2', 'glb2sh', ''): sys.path.insert(0, os.path.join(SH_DIR, p))
@@ -53,6 +53,8 @@ CK = dict(kx=0.83, ky=0.68, kz=0.62, s0=9.5, z0=1.63, pilots=[0.0], ws=0.75, sna
 CTL_MAX = 20.0
 STORES = []                    # (name, hp, rank, default kind, (x, up, fwd) units)
 TANK_COL = 158
+TANK_SIDES = 8                 # drop-tank lathe sides (F-82: 6, CODE room)
+TANK_PROF = None               # drop-tank lathe profile [(fwd, r)...] (F-82: fewer rings, CODE room)
 PAINT = None                   # fn(kind, s, a, left) -> palette index (kind R0 R1 L0 L1 T B; a = z or |x|)
 PIC_ROWS = dict(side=64, top=96)
 KS = None                      # px per ft along s (default 250 / length)
@@ -67,6 +69,10 @@ SINK = 1
 LENGTH = 30.0                  # ft (nose to tail)
 GROW = 0x9000
 FORCE_X = None                 # twins: wing station + forced BSP planes at |x| = FORCE_X ft
+PARTS_FIRST_MAX = 7            # parts the C4-range rerun may move in front of the tree (F-82: more parts, 14)
+FUS_X = 0.0                    # Kuoyi 2026-12-18 (F-82 Twin Mustang): two fuselages centred at |x| = FUS_X ft (FUS table
+                               # per fuselage, the wing runs through both, one cockpit object per fuselage, CK / tail
+                               # wheel copied to each side); 0 = one fuselage on the centre line
 CRASH_FIX = False              # Kuoyi rule 2026-11-30: never unless he asks
 PICK_TIP = 'loft'
 SIGNED_TB = False              # True: T / B blocks cover x -span..+span (left / right wings painted apart, PAINT gets
@@ -74,6 +80,11 @@ SIGNED_TB = False              # True: T / B blocks cover x -span..+span (left /
 
 
 def P(s, x=0.0, z=0.0): return (x * U, (S0 - s) * U, z * U)
+def fdx(x):
+    """|x| from the nearest fuselage centre line (twin fuselages: FUS_X)"""
+    return abs(abs(x) - FUS_X) if FUS_X else abs(x)
+
+
 def fus_w(s): return float(np.interp(s, [f[0] for f in FUS], [f[1] for f in FUS], left=0, right=0))
 def fus_zt(s): return float(np.interp(s, [f[0] for f in FUS], [f[2] for f in FUS]))
 def fus_zb(s): return float(np.interp(s, [f[0] for f in FUS], [f[3] for f in FUS]))
@@ -87,8 +98,10 @@ def fuselage(M):
     for s, w, zt, zb, nu, nl in FUS:
         rings.append(geo.ring_pts((S0 - s) * U, w * U, zt * U, zb * U, ring_c(s, zt, zb) * U, K_FUS, nu, nl))
     s_a, s_b = FUS[0][0], FUS[-1][0]
-    geo.loft(M, rings, 'BODY', False, P(s_a - 0.25, 0, ring_c(s_a, FUS[0][2], FUS[0][3])),
-             P(s_b + 0.15, 0, ring_c(s_b, FUS[-1][2], FUS[-1][3])))
+    for xo in ((FUS_X, -FUS_X) if FUS_X else (0.0,)):
+        rr = [[(p[0] + xo * U, p[1], p[2]) for p in r] for r in rings]
+        geo.loft(M, rr, 'BODY', False, P(s_a - 0.25, xo, ring_c(s_a, FUS[0][2], FUS[0][3])),
+                 P(s_b + 0.15, xo, ring_c(s_b, FUS[-1][2], FUS[-1][3])))
 
 
 def lathe_body(M, prof, x, z, K=10, nose=None, tail=None, n=2.0, col='BODY', zoff=None):
@@ -210,30 +223,47 @@ def wings(M):
             M.F.append((f, 'BODY', False, tuple(n)))
 
 
+def flap_bays(E):
+    """FLAP spans [(x0, x1)]: FLAP x0 / x1, or FLAP bays=[(x0, x1 or None = E), ...] (Kuoyi 2026-12-18 F-82: centre-section
+    flap between the fuselages from x 0 + outer-panel flap, the wing stays whole inside the fuselages)"""
+    if FLAP.get('bays'): return [(a, E if b is None else b) for a, b in FLAP['bays']]
+    return [(FLAP['x0'], FLAP.get('x1', E))]
+
+
 def flap_span(M, sx, mir, xs, E):
-    """inner wing from the root to station E (aileron root, or the wing / fold end) with the FLAP bay x0..x1 cut out
+    """inner wing from the root to station E (aileron root, or the wing / fold end) with the FLAP bays cut out
     (rings without the trailing-edge point 5).  Kuoyi 2026-12-17 (F86F_9 wing bent + cracked): the model at rest must
-    stay exactly the wing without flaps -> x0 / x1 are existing stations (a ring at a new x rounds off the old surface
+    stay exactly the wing without flaps -> bay ends are existing stations (a ring at a new x rounds off the old surface
     and port_edits misses it), the flap ends on them with no inset, the gap walls stay, and the flap's TE points are
     unused body vertices so stable_part snaps the static flap onto them.  Returns (root ring ids, last FULL ring ids)."""
-    fx0, fx1 = FLAP['x0'], FLAP.get('x1', E)
-    assert xs[0] <= fx0 < fx1 <= E + 1e-6, 'FLAP must lie between the wing root and %.2f' % E
-    assert any(abs(fx0 - x) < 1e-6 for x in xs) and any(abs(fx1 - x) < 1e-6 for x in xs + [E]), \
-        'FLAP x0 / x1 must be WING stations (or the aileron root)'
-    xs_r = [x for x in xs if x < fx0 - 1e-6] + [fx0]
-    xs_fb = [fx0] + [x for x in xs if fx0 < x < fx1 - 1e-6] + [fx1]
-    xs_m = ([fx1] + [x for x in xs if fx1 < x < E - 1e-6] + [E]) if fx1 < E - 1e-6 else []
-    root = _loft(M, [mir(wing_ring(x)) for x in xs_r])[0]
-    fb = [mir([p for k, p in enumerate(wing_ring(x)) if k != 5]) for x in xs_fb]
-    _loft(M, fb)
-    for x in xs_fb: M.add(mir(wing_ring(x))[5])
-    last = _loft(M, [mir(wing_ring(x)) for x in xs_m])[-1] if xs_m else [M.add(p) for p in mir(wing_ring(fx1))]
+    bays = flap_bays(E); eps = 1e-6
+    st = [x for x in xs if x < E - eps] + [E]
+    for a, b in bays:
+        assert xs[0] - eps <= a < b <= E + eps, 'FLAP must lie between the wing root and %.2f' % E
+        assert any(abs(a - x) < eps for x in st) and any(abs(b - x) < eps for x in st), \
+            'FLAP bay ends must be WING stations (or the aileron root)'
     rp = lambda p: tuple(int(round(c)) for c in p)
-    fwalls = [fx0] + ([fx1] if xs_m else [])
-    FLAP_POS[sx] = ({rp(p) for r in fb for p in r}, {rp(p) for x in fwalls for p in mir([wing_ring(x)[k] for k in (4, 5, 6)])})
-    for x, d in [(fx0, 1)] + ([(fx1, -1)] if xs_m else []):
-        r = mir(wing_ring(x))
-        M.F.append(([M.add(r[4]), M.add(r[5]), M.add(r[6])], 'BODY', False, (sx * d, 0, 0)))
+    between = lambda a, b: [a] + [x for x in st if a + eps < x < b - eps] + [b]
+    root = last = None; pos = st[0]; FLAP_POS[sx] = []
+    for k, (a, b) in enumerate(bays):
+        if a > pos + eps:
+            ids = _loft(M, [mir(wing_ring(x)) for x in between(pos, a)])
+            root = root if root is not None else ids[0]; last = ids[-1]
+        elif root is None: root = [M.add(p) for p in mir(wing_ring(st[0]))]
+        xs_fb = between(a, b)
+        fb = [mir([p for q, p in enumerate(wing_ring(x)) if q != 5]) for x in xs_fb]
+        _loft(M, fb)
+        for x in xs_fb: M.add(mir(wing_ring(x))[5])
+        nxt = bays[k + 1][0] if k + 1 < len(bays) else E
+        walls = ([(a, 1)] if a > eps else []) + ([(b, -1)] if nxt > b + eps else [])
+        FLAP_POS[sx].append(({rp(p) for r in fb for p in r}, {rp(p) for x, d in walls for p in mir([wing_ring(x)[q] for q in (4, 5, 6)])}))
+        for x, d in walls:
+            r = mir(wing_ring(x))
+            M.F.append(([M.add(r[4]), M.add(r[5]), M.add(r[6])], 'BODY', False, (sx * d, 0, 0)))
+        pos = b
+    if pos < E - eps:
+        last = _loft(M, [mir(wing_ring(x)) for x in between(pos, E)])[-1]
+    else: last = [M.add(p) for p in mir(wing_ring(E))]
     return root, last
 
 
@@ -316,10 +346,10 @@ def aileron_mesh(sx):
     return M, (h0 + h1) / 2, hdg
 
 
-def flap_mesh(sx):
+def flap_mesh(sx, kb=0):
     """trailing-edge flap: the AIL_F..TE wedge between FLAP x0 and x1 (0.07 ft end gaps), hinge = lower hinge point"""
     E = AIL_X[0] if AIL_X[1] > AIL_X[0] else ([x for x in [w[0] for w in WING] if not FOLD or x < FOLD['x'] - 0.05] + ([FOLD['x']] if FOLD else []))[-1]
-    M = Mesh(); fx0, fx1 = FLAP['x0'], FLAP.get('x1', E)
+    M = Mesh(); fx0, fx1 = flap_bays(E)[kb]
     # Kuoyi 2026-12-17 (F86F_9 bent + cracked): the flap ends ON the stations x0 / x1, no inset, so its rest pose is
     # exactly the wing it was cut from; the wing's aileron-root wall triangle at AIL_X[0] stays (it closed that gap)
     xs = [fx0] + [w[0] for w in WING if fx0 < w[0] < fx1] + [fx1]
@@ -337,8 +367,8 @@ def flap_mesh(sx):
     h0, h1 = np.array(rings[0][2]), np.array(rings[-1][2])           # lower surface hinge line
     d = (h1 - h0) * sx
     hdg = np.arctan2(-d[1], d[0])
-    nm = 'FLPR' if sx > 0 else 'FLPL'
-    bay, walls = FLAP_POS[sx]
+    nm = ('FLPR' if sx > 0 else 'FLPL') + ('%d' % kb if kb else '')
+    bay, walls = FLAP_POS[sx][kb]
     e = h1 - h0; e[2] = 0
     n = np.cross(e, (0.0, 0.0, 1.0)); n /= np.linalg.norm(n)
     if n[1] < 0: n = -n
@@ -443,9 +473,10 @@ def fin_sink(M):
     fins pass through the tailplane and are left alone)."""
     if not FIN_SINK: return
     for k, fn in enumerate(FINS):
-        if abs(fn.get('x', 0.0)) > 0.01: continue
+        if fdx(fn.get('x', 0.0)) > 0.01: continue          # twin fuselages: the fin on each fuselage (F-82)
+        xf = fn.get('x', 0.0) * U + 0.05 * U
         out = list(fn['out']); i = min(range(len(out)), key=lambda j: out[j][0]); s, z = out[i]
-        t = top_z(M, 0.05 * U, (S0 - s) * U)
+        t = top_z(M, xf, (S0 - s) * U)
         if t is None: continue
         zt = t / U - FIN_SINK
         if z > zt:
@@ -459,7 +490,7 @@ def fin_sink(M):
             for q in range(1, 20):
                 u = q / 20; s_ = a[0] + u * (b[0] - a[0]); z_ = a[1] + u * (b[1] - a[1])
                 if s_ >= fn['hinge'] - 0.2: break
-                t = top_z(M, 0.05 * U, (S0 - s_) * U)
+                t = top_z(M, xf, (S0 - s_) * U)
                 if t is None: continue
                 g = z_ - t / U
                 if g > -0.25 and (best is None or g > best[0]): best = (g, s_, t / U)
@@ -673,12 +704,13 @@ def make_gears():
             geo.prism(M, geo.ngon(r / np.cos(np.pi / core.NG), core.NG, 0, -L, np.pi / core.NG), 0, -hwu, hwu, TYRE)
         else: tyre_band(M, 0, 0, -L, 'T')
         M.F = [(f[0], f[1], False, *f[3:]) for f in M.F]
-        if tg.get('fixed'):                      # fixed tail wheel (Ju 87, Val, Kate): part of the body, always drawn
-            FIXED.append((M, P(tg['pivot'][0], 0, tg['pivot'][1])))
-        else:
-            g = core.Gear('T', M, P(tg['pivot'][0], 0, tg['pivot'][1]), var='GEARDOWN', anim=False)
-            g.wheels = [(0, 0, -L, 'T')]; g.first_if_up = 1
-            out.append(g)
+        for ti, xo in enumerate((FUS_X, -FUS_X) if FUS_X else (0.0,)):   # twin fuselages: one per fuselage
+            if tg.get('fixed'):                      # fixed tail wheel (Ju 87, Val, Kate): part of the body, always drawn
+                FIXED.append((M if ti == 0 else copy.deepcopy(M), P(tg['pivot'][0], xo, tg['pivot'][1])))
+            else:
+                g = core.Gear('T' if ti == 0 else 'T%d' % ti, M if ti == 0 else copy.deepcopy(M), P(tg['pivot'][0], xo, tg['pivot'][1]), var='GEARDOWN', anim=False)
+                g.wheels = [(0, 0, -L, 'T')]; g.first_if_up = 1
+                out.append(g)
     if HOOK: out.append(hook_gear(HOOK))
     sk = GEAR.get('skid')
     if sk:                                       # Me 163 retractable landing skid (Kuoyi 2026-12-11): no wheels
@@ -792,6 +824,25 @@ def fus_surface(s, frac):
 
 
 def cockpit_faces(M):
+    """CK canopy + pilots; twin fuselages (FUS_X, F-82): built once on the centre line and copied to each fuselage
+    (rec['side'] = +1 / -1 -> one cockpit object per fuselage in CockpitOrder)"""
+    if not FUS_X or not CK: return _cockpit_faces_one(M)
+    Mt = Mesh(); recs = _cockpit_faces_one(Mt)
+    if recs is None: return None
+    out = []
+    for sd in (1, -1):
+        xo = sd * FUS_X * U; mp = {}
+        for r in recs:
+            q = dict(r); ids = []
+            for i in r['ids']:
+                if i not in mp:
+                    v = Mt.V[i]; mp[i] = M.add((int(round(v[0] + xo)), v[1], v[2]))
+                ids.append(mp[i])
+            q['ids'] = ids; q['side'] = sd; out.append(q)
+    return out
+
+
+def _cockpit_faces_one(M):
     # CK = None: no transparent canopy / pilots (Kuoyi 2026-12-15 DC-3: big airliners and bombers show the cockpit as
     # painted windows in the nose skin, like his B-17; a bolted-on canopy looks wrong there)
     if not CK: return None
@@ -942,20 +993,23 @@ class CockpitOrder(core.DeepOrder):
         # was len(V) > 300, which skipped the whole cockpit on the small J7W1 (exactly 300 verts, Kuoyi 2026-12-14)
         if depth == 0 and CockpitOrder.pending is not None and \
                 len(s.V) > max(i for r in CockpitOrder.pending for i in r['ids']):
-            recs = CockpitOrder.pending; CockpitOrder.pending = None
-            P_ = np.array([s.V[i] for r in recs for i in r['ids']], float)
-            V = s.V
-            lo, hi = P_.min(0) - 0.6, P_.max(0) + 0.6
-            deck = [f for f in faces if isinstance(f.col[0], tuple) and isinstance(f.col[0][1], str) and f.n[2] > 0.3 and
-                    all(lo[0] - 0.5 <= V[i][0] <= hi[0] + 0.5 and lo[1] - 0.5 <= V[i][1] <= hi[1] + 0.5
-                        and V[i][2] >= lo[2] - 1.5 for i in f.ids)]
-            ds = set(map(id, deck)); faces = [f for f in faces if id(f) not in ds]
-            def emit_ck(a, deck=deck, recs=recs, V=V):
-                for f in deck:
-                    a.emit(core.tex_face(f.ids, V, f.n, [uv_of(f.col[0][1], V[i]) for i in f.ids]))
-                a.emit(cockpit_bytes(recs, V))
-            print('cockpit object: deck faces', len(deck))
-            objs = list(objs) + [bsp.Obj('cockpit', lo, hi, emit_ck)]
+            allrecs = CockpitOrder.pending; CockpitOrder.pending = None
+            V = s.V; objs = list(objs)
+            sides = {}
+            for r in allrecs: sides.setdefault(r.get('side', 0), []).append(r)   # twin fuselages: one object each
+            for sd, recs in sorted(sides.items()):
+                P_ = np.array([s.V[i] for r in recs for i in r['ids']], float)
+                lo, hi = P_.min(0) - 0.6, P_.max(0) + 0.6
+                deck = [f for f in faces if isinstance(f.col[0], tuple) and isinstance(f.col[0][1], str) and f.n[2] > 0.3 and
+                        all(lo[0] - 0.5 <= V[i][0] <= hi[0] + 0.5 and lo[1] - 0.5 <= V[i][1] <= hi[1] + 0.5
+                            and V[i][2] >= lo[2] - 1.5 for i in f.ids)]
+                ds = set(map(id, deck)); faces = [f for f in faces if id(f) not in ds]
+                def emit_ck(a, deck=deck, recs=recs, V=V):
+                    for f in deck:
+                        a.emit(core.tex_face(f.ids, V, f.n, [uv_of(f.col[0][1], V[i]) for i in f.ids]))
+                    a.emit(cockpit_bytes(recs, V))
+                print('cockpit object%s: deck faces' % (' %+d' % sd if sd else ''), len(deck))
+                objs.append(bsp.Obj('cockpit' if not sd else 'cockpit%s' % ('R' if sd > 0 else 'L'), lo, hi, emit_ck))
         return super().build(faces, objs, depth)
 
 
@@ -1025,12 +1079,12 @@ def classify(M):
         n = np.array(n, float); n /= (np.linalg.norm(n) or 1)
         nx, nz = n[0], n[2]
         nc = in_nacelle(x, s, z)
-        wingish = abs(x) > fus_w(s) + 0.2 and abs(nx) < 0.9 and nc is None
+        wingish = fdx(x) > fus_w(s) + 0.2 and abs(nx) < 0.9 and nc is None
         if wingish: k = 'T' if nz >= 0 else 'B'
         elif nz > 0.82: k = 'T'
         elif nz < -0.82: k = 'B'
         else:
-            if nc is not None: right = nx > 0
+            if nc is not None or FUS_X: right = nx > 0
             else: right = nx > 0.03 or (abs(nx) <= 0.03 and x >= 0)
             k = ('R' if right else 'L') + ('1' if nz < -0.3 else '0')
         out.append((ids, ('proj', k), False, tuple(n)))
@@ -1225,7 +1279,7 @@ def make_prop_emit(k, hub, disc_ids, V_of, agl, frames):
         a.emit(b'\x74\x0B')
         a.f0_resume(L_bl, 'RESUME'); a.f0_resume(L_disc, 'RESUME')
         a.label(L_bl); assert a.here() == c4_at
-        a.c4((hub[0], hub[2], hub[1]), (0, 0, 0), 'part_BLADES%d' % k); a.jmp(L_end)
+        a.c4((hub[0], hub[2], hub[1]), (0, 0, 0), 'part_BLADES%d' % PROPS[k].get('blades_of', k)); a.jmp(L_end)   # F-82: twin props share one blade part
         a.label(L_disc)
         for sgn in (1, -1):
             n = np.array([0, 1.0, 0]) * sgn
@@ -1448,12 +1502,14 @@ def ctl_gears():
             g.emit_fn = make_ctl_emit(nm, 'roll', -sx, 0x0A, piv, hdg)
             out.append(g)
     if FLAP:
-        for sx, nm in ((1, 'FLPR'), (-1, 'FLPL')):
-            Mw, pivot, hdg = flap_mesh(sx)
-            Ml, piv = part_from_world(nm, Mw, pivot, hdg)
-            g = core.Gear(nm, Ml, piv, anim=False)
-            g.emit_fn = make_flap_emit(nm, sx, piv, hdg)
-            out.append(g)
+        for kb in range(len(FLAP_POS[1])):
+            for sx, nm in ((1, 'FLPR'), (-1, 'FLPL')):
+                nm += '%d' % kb if kb else ''
+                Mw, pivot, hdg = flap_mesh(sx, kb)
+                Ml, piv = part_from_world(nm, Mw, pivot, hdg)
+                g = core.Gear(nm, Ml, piv, anim=False)
+                g.emit_fn = make_flap_emit(nm, sx, piv, hdg)
+                out.append(g)
     if TP:
         for sx, nm in ((1, 'ELR'), (-1, 'ELL')):
             am = TP.get('allmove')
@@ -1491,6 +1547,7 @@ AAM = None                            # Kuoyi 2026-12-17 (F11F): dict(sh='SIDEM.
 ST_AAM = 6                            # slot as FA's own F14/F18 Sidewinder shape (fa_weapons), hung under a short pylon
 TORP_L, TORP_R = 5.3, 0.23            # aerial torpedo (Type 91 / Mk 13 class): length, radius in m
 BOMB_ROLL = 45
+BOMB_LATHE = None                     # (length, radius) units: light lathe bomb instead of FA's MK82.SH
 ST_F = (-13, 11)
 
 
@@ -1539,7 +1596,15 @@ def _lathe(M, prof, n, col, zc):
 def store_mesh(kind):
     M = Mesh()
     if kind == ST_TANK:
-        _lathe(M, [(11, 0), (8, 2.2), (4, 3.0), (-6, 2.8), (-12, 1.2), (-13, 0)], 8, TANK_COL, -3.0)
+        _lathe(M, TANK_PROF or [(11, 0), (8, 2.2), (4, 3.0), (-6, 2.8), (-12, 1.2), (-13, 0)], TANK_SIDES, TANK_COL, -3.0)
+    elif kind == ST_BOMB and BOMB_LATHE:          # F-82 (CODE room): light 6-sided bomb + cruciform fins instead of MK82.SH
+        L, r = BOMB_LATHE; zc = -r - 0.4; h = L / 2
+        _lathe(M, [(h + 0.3, 0), (h - 2.5, r), (-h + 4.5, r), (-h, r * 0.3)], 6, 159, zc)
+        for q4 in range(4):
+            ca, sa = np.cos(np.pi / 4 + q4 * np.pi / 2), np.sin(np.pi / 4 + q4 * np.pi / 2)
+            q = [(ca * r * 0.35, -h + 3.5, zc + sa * r * 0.35), (ca * r * 1.25, -h + 2.0, zc + sa * r * 1.25),
+                 (ca * r * 1.25, -h, zc + sa * r * 1.25), (ca * r * 0.35, -h + 0.5, zc + sa * r * 0.35)]
+            geo.plate(M, q, (-sa, 0, ca), 159, 159)
     elif kind == ST_BOMB:
         import fa_weapons
         V, FF = fa_weapons.load('MK82.SH')
@@ -1851,10 +1916,10 @@ def chord_s(x, f):
 def seam_wing_generic(s, ax, bottom, hs=0.07, hx=0.11, panels=(), flap=True):
     """generic WWII wing seams: aileron + flap hinge line at AIL_F chord, aileron ends, spar at 40 %, chordwise panels."""
     le, te, t, z = wing_sec(ax)
-    if not (le - 0.01 <= s <= te + 0.01) or ax < fus_w(s) + 0.1: return None
+    if not (le - 0.01 <= s <= te + 0.01) or fdx(ax) < fus_w(s) + 0.1: return None
     f = (s - le) / max(te - le, 0.1)
     if AIL_X[0] - 0.05 < ax < AIL_X[1] + 0.05 and on(s, chord_s(ax, AIL_F), hs): return 'L'
-    if flap and ax < AIL_X[0] and on(s, chord_s(ax, AIL_F), hs) and ax > fus_w(s) + 0.3: return 'L'
+    if flap and ax < AIL_X[0] and on(s, chord_s(ax, AIL_F), hs) and fdx(ax) > fus_w(s) + 0.3: return 'L'
     if f > AIL_F and any(on(ax, p, hx) for p in AIL_X): return 'L'
     if on(s, chord_s(ax, 0.40), hs) and ax < WING[-1][0] - 0.6: return 'F'
     if f < AIL_F and any(on(ax, p, hx) for p in panels): return 'F'
@@ -1894,9 +1959,9 @@ def polish(kind, s, a, c, base, flat=150, flat_lo=152, streak=147):
         else:
             out = flat if d or (s * 2) % 7 > 1 else flat - 1      # fin / flat sides: silver-grey, faint grain
     else:
-        bottom = kind[0] == 'B'; ax = abs(a); w = fus_w(s)
-        if w > 0.05 and ax < w + 0.15:
-            th = np.degrees(np.arcsin(np.clip(ax / w, 0, 1)))
+        bottom = kind[0] == 'B'; ax = abs(a); w = fus_w(s); af = fdx(a)
+        if w > 0.05 and af < w + 0.15:
+            th = np.degrees(np.arcsin(np.clip(af / w, 0, 1)))
             out = _chrome(180 - th if bottom else th * 0.9, d)
         elif bottom: out = flat_lo
         else:                                               # wing / tail top: chordwise LE-bright -> TE-grey
@@ -2081,7 +2146,7 @@ def build(outdir, name=None):
     agl = int(round(-GZ * U + 8)) << 8
     pv = LAY['prop']
     for k, (pr, (hub, ids)) in enumerate(zip(PROPS, discs)):
-        Gb = core.Gear('BLADES%d' % k, blades_mesh(pr), hub, anim=False)
+        Gb = core.Gear('BLADES%d' % k, blades_mesh(pr) if pr.get('blades_of') is None else tiny_mesh(), hub, anim=False)
         Gb.emit_fn = make_prop_emit(k, hub, ids, lambda: Vr, agl, [(0, pv, 64), (64, pv, 64), (128, pv, 64)])
         gears.append(Gb)
     if FOLD: gears = fold_gears() + gears
@@ -2101,8 +2166,8 @@ def build(outdir, name=None):
         if isinstance(a, tuple) and str(a[0])[:1] in 'ET' and str(a[0])[1:].isdigit() and not core.TRAMP:
             print('tree jump out of rel16 range %r: rerun with node trampolines' % (a,)); sys.stdout.flush()
             os.environ['WW2_TRAMP'] = '1'; os.execv(sys.executable, [sys.executable] + sys.argv)
-        if not (isinstance(a, tuple) and str(a[0]).startswith(('part_', 'wheel_'))) or len(core.PARTS_FIRST) > 7: raise
-        if str(a[0]).startswith(('part_AIL', 'part_EL', 'part_RUD')): raise SystemExit('C4 range: control part %s too far from the tree (stable_part needs it after the tree): cut faces' % a[0])
+        if not (isinstance(a, tuple) and str(a[0]).startswith(('part_', 'wheel_'))) or len(core.PARTS_FIRST) > PARTS_FIRST_MAX: raise
+        if str(a[0]).startswith(('part_AIL', 'part_EL', 'part_RUD')): raise SystemExit('C4 range: control part %s too far from the tree (stable_part needs it after the tree): cut faces %r' % (a[0], a))
         nm = a[0][5:] if a[0].startswith('part_') else a[0]
         add = {nm}
         if nm in core.PARTS_FIRST:                 # a shared wheel now too far from the parts behind the tree: move
