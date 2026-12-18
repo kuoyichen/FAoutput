@@ -475,6 +475,9 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             a.ret()
             a.label(LB)
         def emit_part(k, pd):
+            _p0 = a.here(); _emit_part(k, pd)
+            if os.environ.get('U2_TREE_SIZE'): print('part bytes', k, a.here() - _p0)
+        def _emit_part(k, pd):
             a.emit(part_hdr)
             a.label('part_' + k)
             if pd.get('flame'):
@@ -502,8 +505,9 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             for k in first: emit_part(k, part_data[k])
             for k in wfirst: emit_wheel(k, WV[k])
             a.label(LP)
-        Tree(V).emit(a, tree)
+        _t0 = a.here(); Tree(V).emit(a, tree)
         a.ret()
+        if os.environ.get('U2_TREE_SIZE'): print('tree bytes', a.here() - _t0)
         for k, pd in part_data.items():
             if k not in PARTS_FIRST: emit_part(k, pd)
         for nm, kind in sorted(CAMBER.items()):

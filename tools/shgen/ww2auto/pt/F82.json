@@ -1,0 +1,100 @@
+{
+ "_src": "North American F-82G Twin Mustang (2 x Allison V-1710-143/-145, 1,600 hp take-off / 2,250 hp WEP, handed Aeroproducts 4-blade 10 ft 11 in props): length 39 ft 5 in (12.01 m), span 51 ft 3 in (15.62 m), height 11 ft 10 in, wing 408 sq ft; empty 15,997 lb, max take-off 25,591 lb; 576 US gal internal (3,456 lb); max 461 mph (400 kt) at 21,000 ft, cruise 286 mph; range 2,240 mi; ceiling 38,900 ft; climb ~3,770 ft/min; 6 x .50 M3 in the centre wing (400 rpg in Korea); 4 underwing hardpoints 1,000 lb each: tanks, up to 4 x 1,000 lb bombs or 25 x 5 in HVAR (Wikipedia North American F-82 Twin Mustang 'Specifications (F-82G)' from the 1947 Pilot's Handbook; NMUSAF F-82G fact sheet)",
+ "names": [
+  "F-82G",
+  "F-82G Twin Mustang"
+ ],
+ "thrK": 1.4,
+ "file": "F82.PT",
+ "shape": "f82.SH",
+ "year": 1950,
+ "eye": [
+  10,
+  -9
+ ],
+ "emptyWt": 17000,
+ "fuel": 3456,
+ "maxWt": 25591,
+ "stdWt": 22000,
+ "engines": 2,
+ "stall": 165,
+ "level": [
+  [
+   0,
+   595
+  ],
+  [
+   10000,
+   640
+  ],
+  [
+   21000,
+   676
+  ],
+  [
+   30000,
+   640
+  ],
+  [
+   38900,
+   560
+  ]
+ ],
+ "climb": 3770,
+ "ceiling": 38900,
+ "dive": 740,
+ "gLim": 7,
+ "roll": 80,
+ "gDrag": 50,
+ "vne": [
+  450,
+  520
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -5,
+   "fwd": 10,
+   "type": "M2_50X6.JT",
+   "wt": 3,
+   "qty": 2400,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 33,
+   "up": -8,
+   "fwd": 0,
+   "type": "F150.GAS",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 44,
+   "up": -7,
+   "fwd": -3,
+   "type": "MK82.JT",
+   "wt": 22,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "6 x .50 M3 (2,400 rds) | 2 x 150 gal drop tanks | 2 x 1,000 lb bombs (Mk-82 stand-in)",
+ "_wt": "emptyWt = empty 15,997 + 2 crew, oil, ammo; stall 165 fps from the wing loading vs P-51D (54 vs 43 lb/sq ft)",
+ "_vne": "Kuoyi 2026-12-17: vneSL >= 1.12 x max level speed",
+ "groundPitch": 10,
+ "eyeX": -22
+}
