@@ -67,3 +67,5 @@ DTSTRP per field (RAB_T3, 16 airfields) worked. Cause = 56 DTSTRP pieces (each i
 were fine. Exact limit between 16 and 55 unknown. RAB_5 = one DTSTRP per field. With RAB_T3: 320 cells, 298 tiles, 320x320 IFM and
 objects at pad height all work.
 Diagnostic switches: RAB_TILES=n (paint), RAB_NOTILES / RAB_NOOBJ / RAB_ONESTRIP (mm), RAB_NC=256 (whole pipeline).
+
+Last step of every rebuild (Kuoyi 2026-12-18 sink rule, skill/FA_map.MD): `python3 ../objcell_check.py /tmp/rb/out/RAB.T2 /tmp/rb/out/RAB.MM /tmp/rb/out/RAB.T2` -- cells under ground objects get type 0 (not sea); RAB_9 fixed 4 cells.

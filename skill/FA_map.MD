@@ -268,6 +268,14 @@ cells (T2 colour 255) and leave water texels 255 so FA's own sea shows through; 
 Never paint water inside land cells next to the sea: the seam appears where painted water meets FA sea. MDW v3 makes
 every cell a sea cell and draws islands/reef/shallows opaque over them; one DTSTRP per airfield, runways painted.
 
+**SINK rule (Kuoyi 2026-12-18, MDW_5A confirmed in game):** FA sinks an aircraft that stops on a cell whose T2 **type**
+byte is 1 (sea), even when it stands on a runway object (Midway v004: parked on STRIP4M over a sea cell = sank at once).
+The **colour** byte only decides the look (255 = drawn as FA sea). So every cell under a GROUND object (OT airfield /
+building, NT vehicle or gun; typedef flag has $800) gets **type 0**, and may keep **colour 255** so it still looks like
+sea with no seam (MDW_5B, a real land cell 210 with painted water, was not needed). Ships ($131, no $800) stay on type 1.
+Check / fix any map: `python3 tools/mapgen/objcell_check.py MAP.T2 MAP.MM [OUT.T2]` (run it as the LAST step of every
+map build). Applied 2026-12-18: MDW (5 cells), RAB (4 cells), PHA (0 cells, already OK).
+
 ## 12. Third real theater, first map over 256 cells: RAB (Rabaul / New Guinea, July 1942, 2026-12-18)
 Generator `tools/mapgen/rabaul/` (README). 320 x 320 cells true scale (799 km): header extent 320<<21, 40x40 blocks,
 IFM PIC 320x320 (stock IFM size = map size; header u16 1, u32 w, h, pix off 64, pix size, palette off, 192, row table off,
