@@ -1,27 +1,49 @@
-moved DOCK1.OT Rabaul Main Wharf 1369 ft
+airfield Lakunai Airfield: 447 ft, heading 170, on land 100%
+airfield Vunakanau Airfield: 0 ft, heading 120, on land 100%
+airfield Lae Airfield: 0 ft, heading 145, on land 100%
+airfield Salamaua Airfield: 0 ft, heading 23, on land 100%
+airfield Gasmata Airfield: 200 ft, heading 75, on land 100%
+airfield Jackson (7-Mile) Drome: 0 ft, heading 140, on land 100%
+airfield Kila (3-Mile) Drome: 0 ft, heading 160, on land 100%
+airfield Wards (5-Mile) Drome: 0 ft, heading 140, on land 100%
+airfield Berry (12-Mile) Drome: 0 ft, heading 130, on land 100%
+airfield Schwimmer (14-Mile) Drome: 0 ft, heading 130, on land 100%
+airfield Durand (17-Mile) Drome: 0 ft, heading 140, on land 100%
+airfield Rogers (30-Mile) Drome: 0 ft, heading 140, on land 100%
+airfield Milne Bay No.1 Strip: 0 ft, heading 90, on land 100%
+airfield Wau Airfield: 0 ft, heading 70, on land 100%
+airfield Bulolo Airfield: 0 ft, heading 150, on land 100%
+airfield Kokoda Airfield: 0 ft, heading 90, on land 100%
+moved TWNBKE.OT Rabaul 1264 ft
+moved DOCK1.OT Rabaul Main Wharf 1436 ft
 moved DOCK1.OT  1454 ft
-moved DOCK1.OT  1193 ft
-moved BLDG2.OT Rabaul Warehouses 966 ft
-moved BLDG2.OT  488 ft
-moved CMHQ1.OT 8th Fleet HQ 240 ft
+moved DOCK1.OT  1242 ft
+moved BLDG2.OT Rabaul Warehouses 1440 ft
+moved BLDG2.OT  768 ft
+moved CMHQ1.OT 8th Fleet HQ 1003 ft
 moved FUEL.OT  56 ft
-moved HANGR.OT  512 ft
-moved BLDG2.OT Lae Workshops 126 ft
-moved DOCK1.OT Voco Point Wharf 40 ft
-moved TENT1.OT Salamaua 120 ft
-moved STORE.OT Salamaua Township 1187 ft
-moved DOCK1.OT Port Moresby Wharf 809 ft
-moved DOCK1.OT  832 ft
-DROPPED FUEL.OT Moresby Fuel Tanks
-DROPPED FUEL.OT 
-moved FUEL.OT  2046 ft
+moved HANGR.OT Lae Hangars 178 ft
+moved HANGR.OT  488 ft
+moved BLDG2.OT Lae Workshops 144 ft
+moved DOCK1.OT Voco Point Wharf 724 ft
+moved STORE.OT Salamaua Township 1442 ft
+moved TWNBKE.OT Port Moresby 3350 ft
+moved DOCK1.OT Port Moresby Wharf 824 ft
+moved DOCK1.OT  858 ft
+moved FUEL.OT Moresby Fuel Tanks 3243 ft
+moved FUEL.OT  2955 ft
+moved FUEL.OT  2614 ft
 moved FUEL.OT  40 ft
-moved DOCK1.OT Gili Gili Wharf 1103 ft
+moved DOCK1.OT Gili Gili Wharf 1080 ft
+moved KS12.NT Lakunai Heavy AA 1787 ft
 moved M1939.NT  113 ft
 moved KS12.NT Paga Hill 3.7-inch AA 377 ft
-moved KS12.NT  582 ft
-moved KS12.NT  441 ft
-moved KS12.NT  698 ft
-moved BARGE.NT Basabua Landing 5859 ft
-moved BARGE.NT  4897 ft
-moved BARGE.NT  4083 ft
+moved KS12.NT  764 ft
+moved KS12.NT  681 ft
+moved KS12.NT  960 ft
+moved TROOPS.NT Yokoyama Force 920 ft
+moved TROOPS.NT  200 ft
+moved MURA.NT Mutsuki 40 ft
+moved BARGE.NT Basabua Landing 5922 ft
+moved BARGE.NT  5035 ft
+moved BARGE.NT  4200 ft
