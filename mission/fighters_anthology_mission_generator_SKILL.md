@@ -531,6 +531,9 @@ written as given; omitted for a combat unit → `25`. A selected v22 Assignment 
 - Target: `preferredTargetId2 = alias & 0xffff` (alias `-1` → `$ffff`, `-3` → `$fffd`).
 - Protect: `preferredTargetId2 = 0x40000000 | (alias & 0xffff)` (alias `-1` → `$4000ffff`, verified; `-3` →
   `$4000fffd`). The `0x40000000` bit marks Protect only.
+- **Side check (v38, Kuoyi 2026-12-18):** every Target, object-level or waypoint, must point at an object that is an
+  **enemy** of the unit given it (by `nationality3` / its country's `sides4` slot, also for `.MM` objects). A Target on a
+  friendly object is read as Protect (§13.5). Check the side of every target before writing it.
 - No object-level assignment → omit the line. Waypoints always carry `w_preferredTargetId2`, `$0` when none.
 - Waypoint targets use the same low-16-bit alias (Cold War: `w_goal 16`, `w_preferredTargetId2 $ffff` = Kitty Hawk
   alias `-1`, i.e. "until that carrier is destroyed"; not a wildcard).
