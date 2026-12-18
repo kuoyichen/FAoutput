@@ -5,14 +5,14 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v34** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v35** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
 v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
 old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
 placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
 escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`); v34 always daytime
-(`time` 08:00–16:00, §4.3).
+(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4).
 
 ## Version and support status
 
@@ -31,7 +31,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time`.
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed).
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -138,7 +138,8 @@ and not on top of map objects; use `special` markers as regional anchors.
 Rules:
 
 - Do not copy `.MM` objects into the `.M`, and do not duplicate a map object (including to make it targetable). Do not
-  rewrite map objects' skill/flags/react; the Expert default applies to generated objects only.
+  rewrite map objects' skill/flags/react; the Expert default applies to generated objects only. The one exception is
+  a mission success condition on a map object: header line `map_obj_success_flags <alias> $20|$80` (§7.4).
 - `.MM` aliases are reserved: generated aliases must not collide with them. Exception: confirmed `.MM` ground-object
   aliases may be used directly as **bombing** targets (§13.5). Non-bombing cross-file Target/Protect stays unverified.
 - Ignore `tmap`/`tdic` terrain sections; never copy them into `.M`.
@@ -187,6 +188,7 @@ usAirSkill 3
 themGroundSkill 3
 themAirSkill 3
 historicalera 4
+map_obj_success_flags -10100 $20      (optional, §7.4; one line per map object)
 ```
 
 - `brief`, `briefmap`, `armplane` are **required**, immediately after `textFormat` and before `map`. The samples
@@ -350,6 +352,30 @@ Generation policy:
 - Unmentioned objects and ambient units are Not affected.
 - Only zero start delay is decoded; never invent a nonzero delay.
 - Split-carrier Towers use `flags $4011` and skip this composer.
+
+## 7.4 Success conditions on `.MM` map objects (v35, Kuoyi 2026-12-18)
+
+A map object (runway, hangar, fuel dump, gun... anything in the `.MM`) can be a success condition without copying it
+into the `.M`. Mission Creator writes a header line after `historicalera` and before the first `obj`:
+
+```text
+historicalera 4
+map_obj_success_flags -10100 $20      <- Survive   (1.M: MDW runway STRIP4M.OT must survive)
+map_obj_success_flags -10100 $80      <- Destroyed (2.M: runway must be destroyed)
+obj
+```
+
+- Verified by Kuoyi's two Mission Creator files `1.M`/`2.M` (identical except `$20`/`$80`) and in FA.EXE: the writer
+  (`0x49632f`, format `map_obj_success_flags %d $%x`) emits `flags & 0xE0` of a map object only when nonzero; the
+  loader (`0x4823a9`) looks the alias up among the loaded map objects and sets `flags = (flags & ~0xE0) | value`.
+- Value: `$20` = Survive, `$80` = Destroyed, the same bits as §7.3; one per object. `0x40` is not decoded: never write it.
+  No hide/ignore bits here (map objects keep their own `.MM` flags).
+- Alias = the exact `.MM` alias (negative, e.g. `-10100`), confirmed from that map's `.MM.txt`. One line per map object;
+  several lines are allowed (the editor writes one per object).
+- It joins the other success conditions (all jointly required, §7.3). For "the runway must survive and nothing else
+  matters", give it `$20` and leave every `.M` object Not affected (enemy bombers `$4417`, not `$4497`).
+- The `.MT` Success/Failure text must name the map object (e.g. "the Eastern Island runway survives").
+- Before v35 a stand-in was used (destroy all attackers); do not use that when the user asks for a map object.
 
 ---
 
@@ -1014,7 +1040,7 @@ SUPPORT  AIRCRAFT  :  <support assets>
 
 # 17. Not decoded (never invent)
 
-- flag bits beyond `0x20`, `0x80`, `0x200`, `0x400` on the `$4017` base (and Tower `$4011`); nonzero start delay
+- flag bits beyond `0x20`, `0x80`, `0x200`, `0x400` on the `$4017` base; `map_obj_success_flags` values other than `$20`/`$80` (and Tower `$4011`); nonzero start delay
 - `w_goal` codes other than `0, 1, 4, 8, 16, 34`
 - names of the low raw reaction bits inside `$ffff`
 - object-level `wng` field 1
@@ -1074,7 +1100,8 @@ Common requests:
   wing ids/members; `npcFlags 2` on AI wingmen; `wng 3 0 512 0`; identical routes; A = first airborne point; final
   `w_goal 34` landing at 0/0 at the carrier's initial X/Z.
 - *X must survive and Y be destroyed:* X `base|0x20`, Y `base|0x80`, others Not affected; player wing always Not
-  affected; enemies still get `0x400` unless shown.
+  affected; enemies still get `0x400` unless shown. If X or Y is a `.MM` map object (runway, building...):
+  `map_obj_success_flags <alias> $20` / `$80` in the header (§7.4), not a copy in the `.M`.
 
 ---
 
@@ -1127,7 +1154,8 @@ remembered; JKP profile uses JKP rows on duplicates and no overwritten Default m
 to the five pairs; `.MM` internal map matches; names resolved from `.MM`; no map objects copied; no alias collisions;
 no `tmap`/`tdic`.
 
-**Header:** `textFormat` then `brief`, `briefmap`, `armplane` before `map`; `time` 08:00–16:00 unless night asked; map and layer exist; `sides4` 64 entries,
+**Header:** `textFormat` then `brief`, `briefmap`, `armplane` before `map`; `time` 08:00–16:00 unless night asked; map and layer exist;
+`map_obj_success_flags` lines (if any) after `historicalera`, before the first `obj`, real `.MM` aliases, value `$20` or `$80`; `sides4` 64 entries,
 last four `$0`.
 
 **`.MT`:** sections 1–4 in order; section 2 has title, situation, objective, threats; 3 Success, 4 Failure; content
