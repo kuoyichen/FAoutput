@@ -15,3 +15,6 @@ pivot moves with the stab). test_sh_flow exact, sh_empty82_check OK.
 
 ## F14_10 (Kuoyi: 3 units instead of 4)
 `f14_stab_gap.py --shift 3` -> stab C4 fwd -45. test_sh_flow exact, empty82 OK.
+
+## F14_11 (Kuoyi: 2 units)
+`f14_stab_gap.py --shift 2` -> stab C4 fwd -46. test_sh_flow exact, empty82 OK.
