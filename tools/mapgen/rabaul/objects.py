@@ -9,7 +9,9 @@
 # (RAAF at Milne Bay); Kuoyi's "Rabaul and its airfields, Nov 1943" map (Lakunai between Simpson and Matupi Harbors,
 # Vunakanau on the plateau). Runway headings that no source gives are estimates from the terrain / modern runways.
 import math
-FT_LAT = 110574.0/0.3048; FT_LON = 111320.0*math.cos(math.radians(-7.0))/0.3048
+import os as _os
+_SC = 320.0/int(_os.environ.get('RAB_NC', '320'))   # squeezed map: offsets stay true feet in game
+FT_LAT = 110574.0/0.3048*_SC; FT_LON = 111320.0*math.cos(math.radians(-7.0))/0.3048*_SC
 def at(lon, lat, ox, oz, h):                  # offset ox (right) / oz (forward) ft, rotated by heading h
     r = math.radians(h)
     X = ox*math.cos(r) + oz*math.sin(r); Z = -ox*math.sin(r) + oz*math.cos(r)
