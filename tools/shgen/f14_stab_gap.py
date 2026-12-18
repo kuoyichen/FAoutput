@@ -6,7 +6,8 @@
 這裡只改兩片平尾 C4 零件的頂點（82 00 06 00 e0 15 區塊，局部座標 x, fwd+48, up+1）：
   前緣根部 701 往前、前緣外端 705 往後、翼尖 704 跟著往後，讓前緣和 72° 時的主翼後緣平行，垂直間距約 1.2 單位。
 面、法線、C4 軸心、x86 都不動；檔案大小不變。主翼、其他 LOD 不動。
-用法：python3 f14_stab_gap.py 輸入.SH 輸出.SH
+用法：python3 f14_stab_gap.py 輸入.SH 輸出.SH          （F14_8：改前緣形狀）
+      python3 f14_stab_gap.py --shift 4 輸入.SH 輸出.SH （F14_9，Kuoyi 2026-12-18：平尾形狀不變，整片連 C4 轉軸往前 4 單位）
 """
 import struct, sys
 
@@ -35,7 +36,23 @@ def patch(d):
     return bytes(d)
 
 
+def shift(d, n):
+    """整片平尾（頂點局部座標不動）連 C4 轉軸 fwd -48 -> -48+n。"""
+    d = bytearray(d)
+    pat = bytes.fromhex('c4000000ffffd0ff')    # C4: pos x 0, up -1, fwd -48
+    idx = [i for i in range(len(d) - 18) if d[i:i + 8] == pat and d[i + 14:i + 18] == bytes.fromhex('1300f000')]
+    assert len(idx) == 2, idx
+    for i in idx:
+        d[i + 6:i + 8] = struct.pack('<h', -48 + n)
+    return bytes(d)
+
+
 if __name__ == '__main__':
-    src, dst = sys.argv[1:3]
-    open(dst, 'wb').write(patch(open(src, 'rb').read()))
+    a = sys.argv[1:]
+    if a[0] == '--shift':
+        n, src, dst = int(a[1]), a[2], a[3]
+        open(dst, 'wb').write(shift(open(src, 'rb').read(), n))
+    else:
+        src, dst = a[:2]
+        open(dst, 'wb').write(patch(open(src, 'rb').read()))
     print('wrote', dst)

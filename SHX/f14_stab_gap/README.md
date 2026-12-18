@@ -8,3 +8,7 @@ leading edge (~42.8 deg) left a triangular gap. Real F-14: a thin parallel gap.
 Faces, normals, pivots, x86, wings and LOD2/3 unchanged; size unchanged (64,512). All 7 F-14 SHs:
 F14, F14B, F14J, F14S, F14W, FIR, FBC (_8). test_sh_flow: 7/7 exact; sh_empty82_check OK.
 Awaiting in-game test; SH/ originals not replaced.
+
+## F14_9 (Kuoyi 2026-12-18: keep the stab shape, move the whole stab 4 units forward; F14.SH only)
+`f14_stab_gap.py --shift 4 SH/F14.SH F14_9.SH`: both stab C4 positions fwd -48 -> -44 (vertices and faces untouched,
+pivot moves with the stab). test_sh_flow exact, sh_empty82_check OK.
