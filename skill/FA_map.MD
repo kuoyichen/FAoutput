@@ -265,4 +265,6 @@ IFM PIC 320x320 (stock IFM size = map size; header u16 1, u32 w, h, pix off 64, 
 size; row table = u32 row, u16 w-1, u32 row*w, then ffff + 8 zero bytes; 192-byte palette). Big land masses need more
 than 300 tiles, so: numbered tiles RAB<n>.PIC with rotation -- generic all-land tiles reused, coast tiles shared per 4x4
 land/sea cell pattern through 4 rotations (stock WTA coast tiles 9-14 are used in all 4 rotations, so masked tiles
-rotate fine), unique painted tiles near the key areas. Untested in game whether >256 cells works.
+rotate fine), unique painted tiles near the key areas. 320 cells WORK in game (RAB_T3). LESSON: too many airfield
+objects (56 DTSTRP pieces) -> mission start "Not enough memory." (an object fails to start); 16 work. Use one airfield
+object per field (limit somewhere in 17..55).

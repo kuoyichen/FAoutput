@@ -72,7 +72,7 @@ sides4
 time 9 30
 obj
 	type DTSTRP.OT
-	pos 2440774 256 2336922
+	pos 2441080 256 2335186
 	angle 170 0 0
 	nationality3 136
 	flags $4003
@@ -82,77 +82,13 @@ obj
 	.
 obj
 	type DTSTRP.OT
-	pos 2440978 256 2335765
-	angle 170 0 0
+	pos 2422520 1024 2293866
+	angle 120 0 0
 	nationality3 136
 	flags $4003
 	speed 0
 	alias -10101
-	.
-obj
-	type DTSTRP.OT
-	pos 2441182 0 2334608
-	angle 170 0 0
-	nationality3 136
-	flags $4003
-	speed 0
-	alias -10102
-	.
-obj
-	type DTSTRP.OT
-	pos 2441386 256 2333451
-	angle 170 0 0
-	nationality3 136
-	flags $4003
-	speed 0
-	alias -10103
-	.
-obj
-	type DTSTRP.OT
-	pos 2420896 1024 2294804
-	angle 120 0 0
-	nationality3 136
-	flags $4003
-	speed 0
-	alias -10104
 	name Vunakanau Airfield
-	.
-obj
-	type DTSTRP.OT
-	pos 2421979 1024 2294179
-	angle 120 0 0
-	nationality3 136
-	flags $4003
-	speed 0
-	alias -10105
-	.
-obj
-	type DTSTRP.OT
-	pos 2423061 1024 2293554
-	angle 120 0 0
-	nationality3 136
-	flags $4003
-	speed 0
-	alias -10106
-	.
-obj
-	type DTSTRP.OT
-	pos 2424144 1024 2292929
-	angle 120 0 0
-	nationality3 136
-	flags $4003
-	speed 0
-	alias -10107
-	.
-obj
-	type DTSTRP.OT
-	pos 558936 0 1422447
-	angle 145 0 0
-	nationality3 136
-	flags $4003
-	speed 0
-	alias -10108
-	name Lae Airfield
 	.
 obj
 	type DTSTRP.OT
@@ -161,45 +97,18 @@ obj
 	nationality3 136
 	flags $4003
 	speed 0
-	alias -10109
+	alias -10102
+	name Lae Airfield
 	.
 obj
 	type DTSTRP.OT
-	pos 560466 0 1420263
-	angle 145 0 0
-	nationality3 136
-	flags $4003
-	speed 0
-	alias -10110
-	.
-obj
-	type DTSTRP.OT
-	pos 577678 512 1300549
+	pos 577971 512 1301240
 	angle 23 0 0
 	nationality3 136
 	flags $4003
 	speed 0
-	alias -10111
+	alias -10103
 	name Salamaua Airfield
-	.
-obj
-	type DTSTRP.OT
-	pos 578264 512 1301930
-	angle 23 0 0
-	nationality3 136
-	flags $4003
-	speed 0
-	alias -10112
-	.
-obj
-	type DTSTRP.OT
-	pos 1767973 256 1589407
-	angle 75 0 0
-	nationality3 136
-	flags $4003
-	speed 0
-	alias -10113
-	name Gasmata Airfield
 	.
 obj
 	type DTSTRP.OT
@@ -208,109 +117,28 @@ obj
 	nationality3 136
 	flags $4003
 	speed 0
-	alias -10114
+	alias -10104
+	name Gasmata Airfield
 	.
 obj
 	type DTSTRP.OT
-	pos 1770034 256 1589959
-	angle 75 0 0
-	nationality3 136
-	flags $4003
-	speed 0
-	alias -10115
-	.
-obj
-	type DTSTRP.OT
-	pos 640325 256 439313
+	pos 641626 256 437761
 	angle 140 0 0
 	nationality3 0
 	flags $4003
 	speed 0
-	alias -10116
+	alias -10105
 	name Jackson (7-Mile) Drome
 	.
 obj
 	type DTSTRP.OT
-	pos 641192 256 438278
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10117
-	.
-obj
-	type DTSTRP.OT
-	pos 642060 256 437244
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10118
-	.
-obj
-	type DTSTRP.OT
-	pos 642928 256 436210
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10119
-	.
-obj
-	type DTSTRP.OT
-	pos 630835 256 422473
+	pos 631476 256 420711
 	angle 160 0 0
 	nationality3 0
 	flags $4003
 	speed 0
-	alias -10120
+	alias -10106
 	name Kila (3-Mile) Drome
-	.
-obj
-	type DTSTRP.OT
-	pos 631263 256 421298
-	angle 160 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10121
-	.
-obj
-	type DTSTRP.OT
-	pos 631690 256 420124
-	angle 160 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10122
-	.
-obj
-	type DTSTRP.OT
-	pos 632118 256 418949
-	angle 160 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10123
-	.
-obj
-	type DTSTRP.OT
-	pos 626272 256 444316
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10124
-	name Wards (5-Mile) Drome
-	.
-obj
-	type DTSTRP.OT
-	pos 627044 256 443397
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10125
 	.
 obj
 	type DTSTRP.OT
@@ -319,239 +147,68 @@ obj
 	nationality3 0
 	flags $4003
 	speed 0
-	alias -10126
+	alias -10107
+	name Wards (5-Mile) Drome
 	.
 obj
 	type DTSTRP.OT
-	pos 628586 256 441558
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10127
-	.
-obj
-	type DTSTRP.OT
-	pos 629358 256 440639
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10128
-	.
-obj
-	type DTSTRP.OT
-	pos 649469 256 458617
+	pos 650761 256 457533
 	angle 130 0 0
 	nationality3 0
 	flags $4003
 	speed 0
-	alias -10129
+	alias -10108
 	name Berry (12-Mile) Drome
 	.
 obj
 	type DTSTRP.OT
-	pos 650330 256 457894
+	pos 646158 256 462974
 	angle 130 0 0
 	nationality3 0
 	flags $4003
 	speed 0
-	alias -10130
-	.
-obj
-	type DTSTRP.OT
-	pos 651192 256 457171
-	angle 130 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10131
-	.
-obj
-	type DTSTRP.OT
-	pos 652054 256 456448
-	angle 130 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10132
-	.
-obj
-	type DTSTRP.OT
-	pos 644721 256 464179
-	angle 130 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10133
+	alias -10109
 	name Schwimmer (14-Mile) Drome
 	.
 obj
 	type DTSTRP.OT
-	pos 645679 256 463376
-	angle 130 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10134
-	.
-obj
-	type DTSTRP.OT
-	pos 646636 256 462572
-	angle 130 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10135
-	.
-obj
-	type DTSTRP.OT
-	pos 647594 256 461769
-	angle 130 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10136
-	.
-obj
-	type DTSTRP.OT
-	pos 623492 256 461218
+	pos 624698 256 459782
 	angle 140 0 0
 	nationality3 0
 	flags $4003
 	speed 0
-	alias -10137
+	alias -10110
 	name Durand (17-Mile) Drome
 	.
 obj
 	type DTSTRP.OT
-	pos 624296 256 460261
+	pos 523632 0 582726
 	angle 140 0 0
 	nationality3 0
 	flags $4003
 	speed 0
-	alias -10138
-	.
-obj
-	type DTSTRP.OT
-	pos 625099 256 459303
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10139
-	.
-obj
-	type DTSTRP.OT
-	pos 625903 256 458345
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10140
-	.
-obj
-	type DTSTRP.OT
-	pos 522548 0 584019
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10141
+	alias -10111
 	name Rogers (30-Mile) Drome
 	.
 obj
 	type DTSTRP.OT
-	pos 523271 0 583157
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10142
-	.
-obj
-	type DTSTRP.OT
-	pos 523994 0 582296
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10143
-	.
-obj
-	type DTSTRP.OT
-	pos 524717 0 581434
-	angle 140 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10144
-	.
-obj
-	type DTSTRP.OT
-	pos 1768434 0 122836
+	pos 1770309 0 122836
 	angle 90 0 0
 	nationality3 0
 	flags $4003
 	speed 0
-	alias -10145
+	alias -10112
 	name Milne Bay No.1 Strip
 	.
 obj
 	type DTSTRP.OT
-	pos 1769684 0 122836
-	angle 90 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10146
-	.
-obj
-	type DTSTRP.OT
-	pos 1770934 0 122836
-	angle 90 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10147
-	.
-obj
-	type DTSTRP.OT
-	pos 1772184 0 122836
-	angle 90 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10148
-	.
-obj
-	type DTSTRP.OT
-	pos 459164 4096 1198499
+	pos 459868 4096 1198756
 	angle 70 0 0
 	nationality3 0
 	flags $4003
 	speed 0
-	alias -10149
+	alias -10113
 	name Wau Airfield
-	.
-obj
-	type DTSTRP.OT
-	pos 460573 4096 1199012
-	angle 70 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10150
-	.
-obj
-	type DTSTRP.OT
-	pos 434908 3328 1244960
-	angle 150 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10151
-	name Bulolo Airfield
 	.
 obj
 	type DTSTRP.OT
@@ -560,35 +217,18 @@ obj
 	nationality3 0
 	flags $4003
 	speed 0
-	alias -10152
+	alias -10114
+	name Bulolo Airfield
 	.
 obj
 	type DTSTRP.OT
-	pos 436108 3328 1242882
-	angle 150 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10153
-	.
-obj
-	type DTSTRP.OT
-	pos 826264 1536 641750
+	pos 826864 1536 641750
 	angle 90 0 0
 	nationality3 0
 	flags $4003
 	speed 0
-	alias -10154
+	alias -10115
 	name Kokoda Airfield
-	.
-obj
-	type DTSTRP.OT
-	pos 827464 1536 641750
-	angle 90 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10155
 	.
 obj
 	type TWNBKE.OT
@@ -597,7 +237,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10156
+	alias -10116
 	name Rabaul
 	.
 obj
@@ -607,7 +247,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10157
+	alias -10117
 	name Rabaul Main Wharf
 	.
 obj
@@ -617,7 +257,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10158
+	alias -10118
 	.
 obj
 	type DOCK1.OT
@@ -626,7 +266,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10159
+	alias -10119
 	.
 obj
 	type BLDG2.OT
@@ -635,7 +275,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10160
+	alias -10120
 	name Rabaul Warehouses
 	.
 obj
@@ -645,7 +285,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10161
+	alias -10121
 	.
 obj
 	type FUEL.OT
@@ -654,7 +294,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10162
+	alias -10122
 	name Rabaul Fuel Dump
 	.
 obj
@@ -664,7 +304,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10163
+	alias -10123
 	.
 obj
 	type FUEL.OT
@@ -673,7 +313,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10164
+	alias -10124
 	.
 obj
 	type CMHQ1.OT
@@ -682,7 +322,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10165
+	alias -10125
 	name 8th Fleet HQ
 	.
 obj
@@ -692,7 +332,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10166
+	alias -10126
 	name Lakunai Hangar
 	.
 obj
@@ -702,7 +342,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10167
+	alias -10127
 	.
 obj
 	type TENT1.OT
@@ -711,7 +351,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10168
+	alias -10128
 	.
 obj
 	type TENT1.OT
@@ -720,7 +360,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10169
+	alias -10129
 	.
 obj
 	type HANGR.OT
@@ -729,7 +369,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10170
+	alias -10130
 	name Vunakanau Hangars
 	.
 obj
@@ -739,7 +379,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10171
+	alias -10131
 	.
 obj
 	type FUEL.OT
@@ -748,7 +388,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10172
+	alias -10132
 	.
 obj
 	type FUEL.OT
@@ -757,7 +397,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10173
+	alias -10133
 	.
 obj
 	type BARKSA.OT
@@ -766,7 +406,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10174
+	alias -10134
 	name Vunakanau Barracks
 	.
 obj
@@ -776,7 +416,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10175
+	alias -10135
 	name Lae Hangars
 	.
 obj
@@ -786,7 +426,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10176
+	alias -10136
 	.
 obj
 	type BLDG2.OT
@@ -795,7 +435,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10177
+	alias -10137
 	name Lae Workshops
 	.
 obj
@@ -805,7 +445,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10178
+	alias -10138
 	name Lae Fuel
 	.
 obj
@@ -815,7 +455,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10179
+	alias -10139
 	.
 obj
 	type TENT1.OT
@@ -824,7 +464,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10180
+	alias -10140
 	.
 obj
 	type TENT1.OT
@@ -833,7 +473,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10181
+	alias -10141
 	.
 obj
 	type DOCK1.OT
@@ -842,7 +482,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10182
+	alias -10142
 	name Voco Point Wharf
 	.
 obj
@@ -852,7 +492,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10183
+	alias -10143
 	name Lae Township
 	.
 obj
@@ -862,7 +502,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10184
+	alias -10144
 	.
 obj
 	type TENT1.OT
@@ -871,7 +511,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10185
+	alias -10145
 	name Salamaua
 	.
 obj
@@ -881,7 +521,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10186
+	alias -10146
 	name Salamaua Township
 	.
 obj
@@ -891,7 +531,7 @@ obj
 	nationality3 136
 	flags $1
 	speed 0
-	alias -10187
+	alias -10147
 	name Gasmata
 	.
 obj
@@ -901,7 +541,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10188
+	alias -10148
 	name Port Moresby
 	.
 obj
@@ -911,7 +551,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10189
+	alias -10149
 	name Port Moresby Wharf
 	.
 obj
@@ -921,7 +561,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10190
+	alias -10150
 	.
 obj
 	type FUEL.OT
@@ -930,7 +570,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10191
+	alias -10151
 	.
 obj
 	type CMHQ1.OT
@@ -939,7 +579,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10192
+	alias -10152
 	name Port Moresby Ops
 	.
 obj
@@ -949,7 +589,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10193
+	alias -10153
 	.
 obj
 	type TENT1.OT
@@ -958,7 +598,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10194
+	alias -10154
 	.
 obj
 	type TENT1.OT
@@ -967,7 +607,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10195
+	alias -10155
 	.
 obj
 	type TENT1.OT
@@ -976,7 +616,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10196
+	alias -10156
 	.
 obj
 	type FUEL.OT
@@ -985,7 +625,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10197
+	alias -10157
 	name 7-Mile Fuel
 	.
 obj
@@ -995,7 +635,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10198
+	alias -10158
 	.
 obj
 	type TENT1.OT
@@ -1004,7 +644,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10199
+	alias -10159
 	name Kila Camp
 	.
 obj
@@ -1014,7 +654,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10200
+	alias -10160
 	.
 obj
 	type TENT1.OT
@@ -1023,7 +663,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10201
+	alias -10161
 	.
 obj
 	type TENT1.OT
@@ -1032,7 +672,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10202
+	alias -10162
 	.
 obj
 	type TENT1.OT
@@ -1041,7 +681,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10203
+	alias -10163
 	.
 obj
 	type TENT1.OT
@@ -1050,7 +690,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10204
+	alias -10164
 	.
 obj
 	type TENT1.OT
@@ -1059,7 +699,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10205
+	alias -10165
 	.
 obj
 	type TENT1.OT
@@ -1068,7 +708,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10206
+	alias -10166
 	name Milne Bay Camp
 	.
 obj
@@ -1078,7 +718,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10207
+	alias -10167
 	.
 obj
 	type FUEL.OT
@@ -1087,7 +727,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10208
+	alias -10168
 	.
 obj
 	type DOCK1.OT
@@ -1096,7 +736,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10209
+	alias -10169
 	name Gili Gili Wharf
 	.
 obj
@@ -1106,7 +746,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10210
+	alias -10170
 	name Wau
 	.
 obj
@@ -1116,7 +756,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10211
+	alias -10171
 	name Bulolo
 	.
 obj
@@ -1126,7 +766,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10212
+	alias -10172
 	name Kokoda
 	.
 obj
@@ -1136,7 +776,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10213
+	alias -10173
 	name Lakunai Heavy AA
 	skill 2
 	react $c000 $0 $0
@@ -1149,7 +789,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10214
+	alias -10174
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1161,7 +801,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10215
+	alias -10175
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1173,7 +813,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10216
+	alias -10176
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1185,7 +825,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10217
+	alias -10177
 	name Lakunai 25 mm
 	skill 2
 	react $c000 $0 $0
@@ -1198,7 +838,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10218
+	alias -10178
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1210,7 +850,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10219
+	alias -10179
 	name Vunakanau Heavy AA
 	skill 2
 	react $c000 $0 $0
@@ -1223,7 +863,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10220
+	alias -10180
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1235,7 +875,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10221
+	alias -10181
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1247,7 +887,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10222
+	alias -10182
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1259,7 +899,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10223
+	alias -10183
 	name Vunakanau 25 mm
 	skill 2
 	react $c000 $0 $0
@@ -1272,7 +912,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10224
+	alias -10184
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1284,7 +924,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10225
+	alias -10185
 	name Matupi AA
 	skill 2
 	react $c000 $0 $0
@@ -1297,7 +937,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10226
+	alias -10186
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1309,7 +949,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10227
+	alias -10187
 	name Sulphur Creek AA
 	skill 2
 	react $c000 $0 $0
@@ -1322,7 +962,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10228
+	alias -10188
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1334,7 +974,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10229
+	alias -10189
 	name Lae Heavy AA
 	skill 2
 	react $c000 $0 $0
@@ -1347,7 +987,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10230
+	alias -10190
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1359,7 +999,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10231
+	alias -10191
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1371,7 +1011,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10232
+	alias -10192
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1383,7 +1023,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10233
+	alias -10193
 	name Lae 25 mm
 	skill 2
 	react $c000 $0 $0
@@ -1396,7 +1036,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10234
+	alias -10194
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1408,7 +1048,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10235
+	alias -10195
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1420,7 +1060,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10236
+	alias -10196
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1432,7 +1072,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10237
+	alias -10197
 	name Salamaua 25 mm
 	skill 2
 	react $c000 $0 $0
@@ -1445,7 +1085,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10238
+	alias -10198
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1457,7 +1097,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10239
+	alias -10199
 	name 7-Mile 3.7-inch AA
 	skill 2
 	react $c000 $0 $0
@@ -1470,7 +1110,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10240
+	alias -10200
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1482,7 +1122,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10241
+	alias -10201
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1494,7 +1134,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10242
+	alias -10202
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1506,7 +1146,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10243
+	alias -10203
 	name 7-Mile Bofors
 	skill 2
 	react $c000 $0 $0
@@ -1519,7 +1159,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10244
+	alias -10204
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1531,7 +1171,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10245
+	alias -10205
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1543,7 +1183,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10246
+	alias -10206
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1555,7 +1195,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10247
+	alias -10207
 	name Kila Bofors
 	skill 2
 	react $c000 $0 $0
@@ -1568,7 +1208,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10248
+	alias -10208
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1580,7 +1220,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10249
+	alias -10209
 	name Paga Hill 3.7-inch AA
 	skill 2
 	react $c000 $0 $0
@@ -1593,7 +1233,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10250
+	alias -10210
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1605,7 +1245,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10251
+	alias -10211
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1617,7 +1257,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10252
+	alias -10212
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1629,7 +1269,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10253
+	alias -10213
 	name Milne Bay Bofors
 	skill 2
 	react $c000 $0 $0
@@ -1642,7 +1282,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10254
+	alias -10214
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1654,7 +1294,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10255
+	alias -10215
 	name Milne Bay .50 cal
 	skill 2
 	react $c000 $0 $0
@@ -1667,7 +1307,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10256
+	alias -10216
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1679,7 +1319,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10257
+	alias -10217
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1691,7 +1331,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10258
+	alias -10218
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1703,7 +1343,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10259
+	alias -10219
 	name Wau MG AA
 	skill 2
 	react $c000 $0 $0
@@ -1716,7 +1356,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10260
+	alias -10220
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1728,7 +1368,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10261
+	alias -10221
 	name Yokoyama Force
 	skill 1
 	react $0 $0 $0
@@ -1741,7 +1381,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10262
+	alias -10222
 	skill 1
 	react $0 $0 $0
 	searchDist 0
@@ -1753,7 +1393,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10263
+	alias -10223
 	name Chokai
 	skill 2
 	react $c000 $0 $0
@@ -1766,7 +1406,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10264
+	alias -10224
 	name Tenryu
 	skill 2
 	react $c000 $0 $0
@@ -1779,7 +1419,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10265
+	alias -10225
 	name Tatsuta
 	skill 2
 	react $c000 $0 $0
@@ -1792,7 +1432,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10266
+	alias -10226
 	name Yubari
 	skill 2
 	react $c000 $0 $0
@@ -1805,7 +1445,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10267
+	alias -10227
 	name Mutsuki
 	skill 2
 	react $c000 $0 $0
@@ -1818,7 +1458,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10268
+	alias -10228
 	name Yayoi
 	skill 2
 	react $c000 $0 $0
@@ -1831,7 +1471,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10269
+	alias -10229
 	name Uzuki
 	skill 2
 	react $c000 $0 $0
@@ -1844,7 +1484,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10270
+	alias -10230
 	name Ryoyo Maru
 	skill 1
 	react $0 $0 $0
@@ -1857,7 +1497,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10271
+	alias -10231
 	name Kotoku Maru
 	skill 1
 	react $0 $0 $0
@@ -1870,7 +1510,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10272
+	alias -10232
 	name Kinai Maru
 	skill 1
 	react $0 $0 $0
@@ -1883,7 +1523,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10273
+	alias -10233
 	name Myoko Maru
 	skill 1
 	react $0 $0 $0
@@ -1896,7 +1536,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10274
+	alias -10234
 	name Kenyo Maru
 	skill 1
 	react $0 $0 $0
@@ -1909,7 +1549,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10275
+	alias -10235
 	skill 1
 	react $0 $0 $0
 	searchDist 0
@@ -1921,7 +1561,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10276
+	alias -10236
 	skill 1
 	react $0 $0 $0
 	searchDist 0
@@ -1933,7 +1573,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10277
+	alias -10237
 	name Ayatosan Maru
 	skill 1
 	react $0 $0 $0
@@ -1946,7 +1586,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10278
+	alias -10238
 	name Basabua Landing
 	skill 1
 	react $0 $0 $0
@@ -1959,7 +1599,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10279
+	alias -10239
 	skill 1
 	react $0 $0 $0
 	searchDist 0
@@ -1971,7 +1611,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10280
+	alias -10240
 	skill 1
 	react $0 $0 $0
 	searchDist 0
@@ -1983,7 +1623,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10281
+	alias -10241
 	name Lae Supply Maru
 	skill 1
 	react $0 $0 $0
@@ -1996,7 +1636,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10282
+	alias -10242
 	skill 1
 	react $0 $0 $0
 	searchDist 0
@@ -2008,7 +1648,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10283
+	alias -10243
 	name Port Moresby Supply Ship
 	skill 1
 	react $0 $0 $0
@@ -2021,7 +1661,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10284
+	alias -10244
 	name Milne Bay Supply Ship
 	skill 1
 	react $0 $0 $0
