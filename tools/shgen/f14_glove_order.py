@@ -72,32 +72,47 @@ def skip_faces(d, sel):
 
 
 EYE_UP = 0x51CDAC        # FA 的眼睛位置（物件座標，up）
-CH = 13 * 3 + 18 + 11 + 2 + 32 + 22   # below_block 的長度
 
 
-def below_block(c, va, at, n, thunk, thr):
-    """眼睛在下方（eye.up < -|eye.x|/2）時，BSP 節點 n（機身 A / 主翼 B）改成先畫 B 再畫 A；否則照原節點。
+def below_block(c, va, at, n, thunk, thr, above=None):
+    """BSP 節點 n（機身 A / 主翼 B）的繪製順序改由眼睛位置決定：
+      eye.up < -|eye.x|/2（從下方約 27 度以上）→ BELOW：先主翼 B 再機身 A（機身底部蓋住翼根）
+      above 不是 None 且 eye.up > |eye.x| 調整後（above=0: >|x|，1: >|x|/2，-1: >2|x|）→ ABOVE：先機身 A 再主翼 B
+        （主翼一定蓋住機身上的深灰三角；機身內的武器順序不變）
+      其他 → 原節點。
     n 原位改成 F0 跳板 → 選擇器 x86；子節點太遠（rel16 到不了），都用 F0 跳板。
-    區塊：TA | TB | NODE(原節點，子節點指到 TA/TB) | BACK | BELOW(12 TB;12 TA;38 BACK) | CHOOSER"""
+    區塊：TA | TB | NODE(原節點，子節點指到 TA/TB) | BACK | BELOW | [ABOVE] | CHOOSER"""
     assert c[n] == 0x06 and c[n + 1] == 0
     A = n + 16 + struct.unpack_from('<h', c, n + 14)[0]; B = n + 18 + struct.unpack_from('<h', c, n + 16)[0]
     tr = lambda tgt: b'\xf0\x00\x68' + struct.pack('<I', va + tgt) + b'\x68' + struct.pack('<I', thunk) + b'\xc3'
-    TA, TB, NODE = 0, 13, 26; BACK = NODE + 18; BELOW = BACK + 13; CHO = BELOW + 11
+    TA, TB, NODE = 0, 13, 26; BACK = NODE + 18; BELOW = BACK + 13; ABOVE = BELOW + 11
+    CHO = ABOVE + (11 if above is not None else 0)
+    seq = lambda at0, first, second: b'\x12\x00' + struct.pack('<h', first - (at0 + 4)) + b'\x12\x00' \
+        + struct.pack('<h', second - (at0 + 8)) + b'\x38' + struct.pack('<h', BACK - (at0 + 11))
     blk = bytearray()
     blk += tr(A) + tr(B)
     blk += bytes(c[n:n + 14]) + struct.pack('<hh', TA - (NODE + 16), TB - (NODE + 18))   # 畫完接著執行 NODE+18 = BACK
     blk += tr(n + 18)
-    blk += b'\x12\x00' + struct.pack('<h', TB - (BELOW + 4)) + b'\x12\x00' + struct.pack('<h', TA - (BELOW + 8)) \
-        + b'\x38' + struct.pack('<h', BACK - (BELOW + 11))
-    # 條件：eye.up < -|eye.x|/2（從下方約 27 度以上看；水平附近的側視照原節點，免得近處主翼被遠處機身蓋掉）
-    x = b'\x66\xa1' + struct.pack('<I', EYE_UP - 2) + b'\x66\x99\x66\x31\xd0\x66\x29\xd0\x66\xd1\xf8\x66\xf7\xd8' \
-        + b'\x66\x8b\x0d' + struct.pack('<I', EYE_UP) + b'\x66\x39\xc1' + b'\x7c\x0b' \
-        + b'\x68' + struct.pack('<I', va + at + NODE) + b'\x68' + struct.pack('<I', thunk) + b'\xc3' \
-        + b'\x68' + struct.pack('<I', va + at + BELOW) + b'\x68' + struct.pack('<I', thunk) + b'\xc3'
+    blk += seq(BELOW, TB, TA)
+    if above is not None:
+        blk += seq(ABOVE, TA, TB)
+    push = lambda tgt: b'\x68' + struct.pack('<I', va + at + tgt) + b'\x68' + struct.pack('<I', thunk) + b'\xc3'
+    # eax = |eye.x|, ecx = eye.up, ebx = -(eax/2)（32 位元，省空間）
+    x = b'\x0f\xbf\x05' + struct.pack('<I', EYE_UP - 2) + b'\x99\x31\xd0\x29\xd0' \
+        + b'\x0f\xbf\x0d' + struct.pack('<I', EYE_UP) + b'\x89\xc3\xd1\xfb\xf7\xdb\x39\xd9'
+    if above is None:
+        x += b'\x7c\x0b' + push(NODE) + push(BELOW)
+        pushes = [NODE, BELOW]
+    else:
+        sh = {0: b'', 1: b'\xd1\xf8', -1: b'\xd1\xe0'}[above]      # eax 調整：/2 或 *2
+        rest = sh + b'\x39\xc1' + b'\x7f\x0b' + push(NODE) + push(ABOVE)
+        x += b'\x7c' + bytes([len(rest)]) + rest + push(BELOW)
+        pushes = [NODE, ABOVE, BELOW]
     blk += b'\xf0\x00' + x
-    assert len(blk) == CH, len(blk)
-    o = CHO + 2 + 32                       # 第一個 push
-    rl = [TA + 3, TA + 8, TB + 3, TB + 8, BACK + 3, BACK + 8, o + 1, o + 6, o + 12, o + 17]
+    rl = [TA + 3, TA + 8, TB + 3, TB + 8, BACK + 3, BACK + 8]
+    base = len(blk) - 11 * len(pushes)
+    for k in range(len(pushes)):
+        rl += [base + 11 * k + 1, base + 11 * k + 6]
     site = b'\xf0\x00\x68' + struct.pack('<I', va + at + CHO) + b'\x68' + struct.pack('<I', thunk) + b'\xc3'
     return bytes(blk), rl, (n, site)
 
@@ -111,7 +126,8 @@ def append_blocks(d, recs, keep=False):
     else:
         L = sum(11 + 11 + 14 + sum(len(r) // 2 for r in recs[s + 'bot']) + 1 + sum(len(r) // 2 for r in recs[s + 'top']) + 1 for s in ('R', 'L'))
     nodes = recs.get('below_first', [])
-    L += CH * len(nodes)
+    above = recs.get('above')
+    L += len(nodes) * len(below_block(bytes([6, 0]) + bytes(16), 0, 0, 0, 0, 0, above)[0])
     blocks = bytearray(); relocs = []; hooks = []
     for side in ('R', 'L'):
         w, i = wing_hooks(c, va, side)[recs[side + 'rank']]
@@ -150,7 +166,7 @@ def append_blocks(d, recs, keep=False):
     if nodes:
         thunk = struct.unpack_from('<I', c, wing_hooks(c, va, 'R')[recs['Rrank']][1] + 6)[0] + L
         for n in nodes:
-            blk, rl, site = below_block(c, va, tail + len(blocks), n, thunk, recs['below_thr'])
+            blk, rl, site = below_block(c, va, tail + len(blocks), n, thunk, recs['below_thr'], above)
             relocs += [len(blocks) + r for r in rl]; sites.append(site); blocks += blk
     assert len(blocks) == L
     out = bytearray(insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(blocks), extra_relocs=relocs,
@@ -171,13 +187,14 @@ if __name__ == '__main__':
     sel = json.load(open(js))
     if sel.get('below_first'):
         recs['below_first'] = [int(x, 16) for x in sel['below_first']]; recs['below_thr'] = sel.get('below_thr', 4)
+        recs['above'] = sel.get('above')
     d = append_blocks(d, recs, sel.get('keep', False))
     if os.environ.get('NOCOMPACT'):
         open(dst, 'wb').write(d); sys.exit(0)
     with tempfile.TemporaryDirectory() as t:
         a, b = os.path.join(t, 'a.SH'), os.path.join(t, 'b.SH')
         open(a, 'wb').write(d)
-        subprocess.run([sys.executable, COMPACT, a, b], check=True, env=dict(os.environ, RD_MIN=os.environ.get('RD_MIN', '8'), RD_FORCE=json.load(open(js)).get('rd_force', os.environ.get('RD_FORCE', ''))))
+        subprocess.run([sys.executable, COMPACT, a, b], check=True, env=dict(os.environ, RD_MIN=str(json.load(open(js)).get('rd_min', os.environ.get('RD_MIN', '8'))), RD_FORCE=json.load(open(js)).get('rd_force', os.environ.get('RD_FORCE', ''))))
         out = open(b, 'rb').read()
     assert len(out) < 65536, len(out)
     open(dst, 'wb').write(out); print('wrote', dst, len(out))

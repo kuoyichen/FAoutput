@@ -58,3 +58,14 @@ Top faces aft of the glove (max fwd <= -26: R 0x2c0e 0x311e 0x25c2 0x25f8, L 0x2
   behind the glove (R 0x26f7 0x2709, L 0x1ac6) were drawn over the inboard flap. They are now taken out of the body (38 skip)
   and drawn in the wing block BEFORE the wing (`"pre"` in f14_glove_sel.json), so the wing always covers them.
 - 65,024 B, test_sh_flow exact, sh_empty82_check OK. F14_17_compare.png: el 25 az 250 close-up: F14_16 painter | F14_17 painter | z.
+
+## F14_18 (Kuoyi on F14_17: triangle now covered, but from that oblique-above angle the weapons show through, both sides)
+- F14_17 took the deck triangle out of the body; when the eye is on the body side of the BSP plane (wing, then body) the
+  glove-pylon stores were then drawn over the wing. The triangle is back in the body (no `pre`).
+- The chooser now has three branches (`"above": 0`): eye.up < -|x|/2 -> wing then body (below, as F14_16);
+  eye.up > |x| (above, steeper than ~45 deg sideways, any angle from straight behind/ahead) -> body then wing, so the wing
+  always covers the triangle and the stores keep their body order; otherwise the original node. x86 now 32-bit (movsx/cdq).
+- Space: the 5 dead bytes left at each node site are removed too (`rd_force` + `rd_min` 5). 65,024 B.
+- AIM-7M on all stations, 36 above views (el 20/35/50): store-through px 602 (F14_16) / 744 (F14_17) -> 337;
+  triangle drawn over the wing 1,999 / 326 -> 593. test_sh_flow exact, sh_empty82_check OK.
+  F14_18_compare.png: el 35 az 200: F14_17 painter | z | F14_18 painter | z.
