@@ -18,8 +18,8 @@ Map name **MDW** (3 letters: FA loads `<first 3 letters>.T2`, see ../pearl/READM
   the atoll cells land cells with painted water, and a seam showed where painted water met FA's sea. Smooth world-space
   colour blobs (no per-pixel random). The 1942 runway triangle is painted on Eastern Island. Also writes
   /tmp/mw/ifm_src.T2 (atoll cells marked land) for the in-flight map.
-- `objects.py` (sources in its header): Eastern Island's 1942 runway triangle painted in the ground plus ONE DTSTRP
-  on the main runway (one airfield object per field: many DTSTRP pieces = "Not enough memory", Rabaul lesson), Sand Island seaplane base/hangars/ramps, Cable Station, Pan Am hotel, radio
+- `objects.py` (sources in its header): Eastern Island's 1942 runway triangle painted in the ground plus ONE STRIP4M (runway-only cut
+  of stock RNWY4, made by the Rabaul thread; DTSTRP only takes helicopters/VTOL) on the main runway (one airfield object per field: many DTSTRP pieces = "Not enough memory", Rabaul lesson), Sand Island seaplane base/hangars/ramps, Cable Station, Pan Am hotel, radio
   station, Marine barracks + CPs, power houses, fuel tanks; 56 guns of the 6th Defense Battalion (Sand Island batteries
   clockwise from the NW corner as in the NHL list; Eastern Island 7-inch + naval 3-inch on the south shore near the
   western tip, 3-inch AA, 5-inch, 37 mm, 20 mm) with stand-ins KS12 (3"), KS19 (5"/7"), M1939 (37 mm), ZPU (20 mm);

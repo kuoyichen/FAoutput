@@ -23,7 +23,7 @@ RUNWAYS = [('Eastern Island Airfield', (-177.3405, 28.2067), (-177.3245, 28.2108
            ('Eastern Island Runway 3', (-177.3322, 28.2128), (-177.3250, 28.2068))]   # 135 deg, ~2,600 ft
 AIRFIELDS = []                                # (OT, lon, lat, heading, name)
 nm, a, b = RUNWAYS[0]
-AIRFIELDS.append(('DTSTRP.OT', (a[0]+b[0])/2, (a[1]+b[1])/2, bearing(a, b), nm))
+AIRFIELDS.append(('STRIP4M.OT', (a[0]+b[0])/2, (a[1]+b[1])/2, bearing(a, b), nm))
 BUILD = []
 def grid(ot, lon, lat, h, nx, nz, sx, sz, oh=None, name=None):
     for i in range(nx):
