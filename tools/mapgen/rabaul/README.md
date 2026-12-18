@@ -33,7 +33,8 @@ map), 298 ground tiles `MAP/RABAUL_tiles/RAB0..RAB297.PIC` (numbered tiles like 
 
 Rebuild: `python3 stage1.py; python3 stage2.py; python3 footprints_run.py; python3 t2.py; python3 paint.py;
 python3 t2.py final; python3 declutter.py; python3 mm.py; python3 edpic.py;
-python3 ifm.py /tmp/rb/out/RAB.T2 /tmp/fa1/IFMWTA.PIC /tmp/rb/out/IFMRAB.PIC; python3 viewcheck.py /tmp/rb/view`
+python3 ifm.py /tmp/rb/out/RAB.T2 /tmp/fa1/IFMWTA.PIC /tmp/rb/out/IFMRAB.PIC; python3 viewcheck.py /tmp/rb/view;
+python3 ../objcell_check.py /tmp/rb/out/RAB.T2 /tmp/rb/out/RAB.MM /tmp/rb/out/RAB.T2` (v8 adds plateau.py + a second `t2.py final` after declutter.py)
 (WorldCover tifs in /tmp/rb/wc, /tmp/fa1 = unpacked Lib_factory/FA_1.LIB, rasterio + scipy, node). `overview.py out.png
 [lon0 lat0 lon1 lat1 px]` draws the tile mosaic with objects (tools/img/rabaul).
 
@@ -67,3 +68,5 @@ DTSTRP per field (RAB_T3, 16 airfields) worked. Cause = 56 DTSTRP pieces (each i
 were fine. Exact limit between 16 and 55 unknown. RAB_5 = one DTSTRP per field. With RAB_T3: 320 cells, 298 tiles, 320x320 IFM and
 objects at pad height all work.
 Diagnostic switches: RAB_TILES=n (paint), RAB_NOTILES / RAB_NOOBJ / RAB_ONESTRIP (mm), RAB_NC=256 (whole pipeline).
+
+Last step of every rebuild (Kuoyi 2026-12-18 sink rule, skill/FA_map.MD): `python3 ../objcell_check.py /tmp/rb/out/RAB.T2 /tmp/rb/out/RAB.MM /tmp/rb/out/RAB.T2` -- cells under ground objects get type 0 (not sea); RAB_9 fixed 4 cells.

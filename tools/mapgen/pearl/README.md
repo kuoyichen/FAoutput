@@ -43,3 +43,5 @@ At mission start FA loads `IFM<map>.PIC` (stock IFMWTA.PIC etc. in FA_1.LIB). PH
 - v12 (Kuoyi): KAGA.NT is the modern JS Kaga -> torpedo carrier is now Soryu (SORY.NT). Two Yukikaze-class escorts (YUKI.NT: Yukikaze, Isokaze). Not historical, for testing: the fleet sits ~14 NM south of Pearl Harbor (21.10N, about 5 minutes' flight), heading north at 24 kt to 21.21N; routes go straight in (rendezvous 3 NM ahead) and straight home.
 - v13 (Kuoyi): planes removed from the map (strike.py PLANES_ON_MAP=False); the 5 Japanese ships stay (Akagi, Soryu, Shokaku, Yukikaze, Isokaze, heading north at 24 kt). Planes come from the mission file.
 - v14 (Kuoyi): nothing post-1941: CARGO.NT (container ship) -> CARGO2.NT for the tenders; Honolulu uses only the low CTYBKB/C blocks, Waikiki one TWNBKE instead of 3 APTLA towers, Lihue TWNBKD instead of TWNBKB (towers).
+
+Last step of every rebuild (Kuoyi 2026-12-18 sink rule, skill/FA_map.MD): `python3 ../objcell_check.py PHA.T2 PHA.MM` -- every ground object must sit on a type-0 cell (PHA: 0 bad cells).
