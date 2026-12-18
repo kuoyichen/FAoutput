@@ -12,6 +12,7 @@ Before assigning ANY weapon in a PT (hardpoint `string "XXX.JT"`), look the JT u
 - 結果：**124 ✅ 名稱相符、25 ≈ 同系列但不同型號/掛架、61 ❌ 完全不同的武器**。
 - 重新產生：`python3 tools/falib.py unpack Lib_factory/FA_2.LIB /tmp/fa2 && node tools/jt_weapons_table.cjs /tmp/fa2`
   （新增或修改 JT 後重跑，判定在 `tools/jt_weapons_table.cjs` 的 `V` 表，新檔記得補判定）。
+- **新增或修改 JT 後也要重跑 `node tools/fa_weapons_gen.cjs /tmp/fa2`**（產生 `tools/fa_weapons.js`：武器名稱 → gun/rocket/bomb/torpedo/missile，重播頁 `fa_replay.html` 用它分辨機砲彈和飛彈；漏跑的話新槍砲可能被當成飛彈）。
 - 單檔快速查：`grep -A2 ':ot_names' JT/XXX.JT`，或 JT Editor `tools/jt_editor.html?jt=XXX.JT`。
 
 欄位說明 Columns: **Real weapon** = `ot_names` 第 2 個字串（遊戲顯示的全名）；**Kind** = FA 的 ordnance type（PROJ27）+ 導引（PROJ6），

@@ -146,6 +146,7 @@ button.mdl{padding:2px 7px;font-size:12px;margin:1px 2px 1px 0}
 <script src="sh_x86.js"></script>
 <script src="sh_flow.js"></script>
 <script src="sh_editor_core.js"></script>
+<script src="fa_weapons.js"></script>
 </head>
 <body>
 <div id="app">
@@ -446,7 +447,21 @@ function G(g){
 const keyOf = o => o.idx + "|" + o.name;
 const MISSILE_RE = /AIM|AGM|MISS|SAM|SA-|AA-|R-\d|ROCKET|BOMB|MK\d|GBU|HARM|MAV/i;
 // 機砲（型別名稱）：例如 M61A1、GSh-23L、M3 .50 cal。尾砲彈速可能低於 1800 ft/s，不能只靠速度判斷
-const GUN_RE = /^(M61|M39|M3\b|GSh|NR-|GAU|ADEN|DEFA|Mauser|BK ?27|KCA|Vulcan)|\bcal\b|\d\s?mm\b|cannon|\bgun\b/i;
+const GUN_RE = /^(M61|M39|M3\b|GSh|NR-|GAU|ADEN|DEFA|Mauser|BK ?27|KCA|Vulcan|Type \d+\b|MG ?\d|MK ?10[38]|Browning|ShKAS|ShVAK|Hispano|Ho-\d|UBS|VYa|Berezin|Breda|M1919|M2_50)|\.(50|30|303)\b|\bcal\b|\d\s?mm\b|cannon|\bgun\b|machine ?gun/i;
+// 武器種類：先查 tools/fa_weapons.js（由 repo JT/ 與原廠 JT 的 ot_names 產生，含二戰槍砲／火箭／魚雷），
+// 再看 SH 外型（bullet / tracer = 子彈），最後才用名稱規則。回傳 gun | rocket | bomb | torpedo | missile 或 null（不知道）
+const GUN_SH = /^(bullet|tracer|stars|moon|vom)$/i;
+function weaponKind(name){
+  const W = globalThis.FA_WEAPONS || {}, nm = String(name ?? "").trim();
+  if (W[nm]) return W[nm];
+  const sh = (typeShapeFile.get(name) || "").replace(/\.sh$/i, "");
+  if (GUN_SH.test(sh)) return "gun";
+  if (/^torp/i.test(sh) || /torpedo/i.test(nm)) return "torpedo";
+  if (/^san11$/i.test(sh) || /rocket|^S-/i.test(nm)) return "rocket";
+  if (GUN_RE.test(nm)) return "gun";
+  if (/^(MK-?8[234]|FAB|BOMB)/i.test(nm)) return "bomb";
+  return MISSILE_RE.test(nm) ? "missile" : null;
+}
 const dist3 = (a,b) => Math.hypot(a.x-b.x, a.y-b.y, a.z-b.z);
 
 const HP_OFF = 0x0E;   // 飛機物件 +0x0E：u16 生命值（B-52 / F-14 滿血 270）
@@ -564,8 +579,9 @@ function buildMission(k){
     if (tr.idx === 0 || tr.cls === 4) tr.kind = "aircraft";
     else if (!moved) tr.kind = "static";
     else if (tr.cls === 6 || MISSILE_RE.test(tr.name)){
-      // 類別 6 = 射出物：一出現就是固定高速（約 2000~2300 ft/s）的是機砲彈，其餘是飛彈
-      tr.kind = GUN_RE.test(tr.name) || (tr.pts[0].spd >= 1800 && smax - smin < 400) ? "bullet" : "missile";
+      // 類別 6 = 射出物：先用武器表判斷；不認得的，一出現就是固定高速（二戰機槍約 1350 ft/s 起）的是機砲彈，其餘是飛彈
+      tr.wk = weaponKind(tr.name) ?? (tr.pts[0].spd >= 1300 && smax - smin < 400 ? "gun" : "missile");
+      tr.kind = tr.wk === "gun" ? "bullet" : "missile";
     }
     else if (tr.cls === 2 && /pilot|eject/i.test(tr.name)) tr.kind = "pilot";
     else if (tr.cls === 2 && tr.t0 > T0 + 2) tr.kind = "debris";
@@ -685,10 +701,13 @@ function buildEvents(fr){
       else if (tr.key !== playerKey && last === playerKey) ev.push({ t:p.t, text:L(`${label(tr.key)} stopped watching you${p.tg ? " → " + label(p.tg) : ""}`, `${label(tr.key)} 不再注視你${p.tg ? "，改看 " + label(p.tg) : ""}`), kind:"tgt" });
       last = p.tg; } }
   // 玩家射擊（由射出物推得）
+  const WK_TEXT = { missile:["fired a missile","發射飛彈"], rocket:["fired a rocket","發射火箭"], bomb:["dropped a bomb","投下炸彈"], torpedo:["dropped a torpedo","投下魚雷"] };
   let burst = null;
   for (const tr of [...tracks.values()].filter(t=>t.shooter && (t.kind==="bullet"||t.kind==="missile")).sort((a,b)=>a.t0-b.t0)){
     const who = tr.shooter===playerKey ? L("Player", "玩家") : label(tr.shooter);
-    if (tr.kind==="missile") ev.push({ t:tr.t0, text:L(`${who} fired a missile`, `${who} 發射飛彈`), kind:"wpn" });
+    if (tr.kind==="missile"){
+      const w = WK_TEXT[tr.wk] ?? WK_TEXT.missile, nm = printable(tr.name) ? ` (${tr.name})` : "", nmZh = printable(tr.name) ? `（${tr.name}）` : "";
+      ev.push({ t:tr.t0, text:L(`${who} ${w[0]}${nm}`, `${who} ${w[1]}${nmZh}`), kind:"wpn" }); }
     else if (burst && burst.shooter===tr.shooter && tr.t0 - burst.tEnd < 0.8){ burst.n++; burst.tEnd = tr.t0; burst.text = L(`${who} gun burst (${burst.n})`, `${who} 機砲連射（${burst.n}）`); }
     else { burst = { t:tr.t0, tEnd:tr.t0, n:1, shooter:tr.shooter, text:L(`${who} gun burst (1)`, `${who} 機砲連射（1）`), kind:"gun" }; ev.push(burst); }
   }
