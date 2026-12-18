@@ -92,3 +92,9 @@ Cause: the "above" branch of the below_first chooser (eye.up > |eye.x|) draws bo
 Fix: sel `above_minx` (24): ABOVE only when |eye.x| >= 24 (eye outside the body width), else the original node.
 Build: `sh_hdr_shrink.py` on git 3989c79 SH/F14.SH (tails +3), then `f14_glove_order.py base F14_25.SH f14_glove_sel_F14_25.json` -> 64,512 B, md5 7cee512e.
 Checks: test_sh_flow exact, empty82 OK; cockpit draw order = F14_23's; 648 external views identical to F14_18 except 12 on the centreline from front-above; wob 32 views wing-over-body 6666 -> 6367.
+
+## FINAL 2 (2026-12-19): F14_25 method on all seven
+Kuoyi "正確無誤" on F14_25. Repo SH/ F14 F14B F14J F14S F14W FIR FBC rebuilt: base = git 3989c79 SH/<V>.SH (tails +3) ->
+`sh_hdr_shrink.py` (all seven now, 64,512 B) -> `f14_glove_map.py ref(3989c79 F14.SH) base sel` + `"above_minx": 24` -> `f14_glove_order.py`.
+F14.SH = F14_25 (md5 7cee512e). test_sh_flow 7/7 exact, empty82 OK, cockpit order = pre-glove order on all seven,
+648 external views identical to the F14_18 set except 12 on the centreline front-above. JKP601 v030 (_D only).
