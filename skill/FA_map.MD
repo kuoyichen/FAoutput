@@ -273,3 +273,19 @@ land/sea cell pattern through 4 rotations (stock WTA coast tiles 9-14 are used i
 rotate fine), unique painted tiles near the key areas. 320 cells WORK in game (RAB_T3). LESSON: too many airfield
 objects (56 DTSTRP pieces) -> mission start "Not enough memory." (an object fails to start); 16 work. Use one airfield
 object per field (limit somewhere in 17..55).
+
+## 13. Coastline rule: draw the shore on SEA cells (stock WTA, RAB_6, 2026-12-18)
+Kuoyi saw black/white edge lines wherever painted water met FA's sea (RAB_5, MDW_2). Stock WTA.MM tiles vs WTA.T2:
+coast tiles (WTA4-14, 19, 25, 44-50, 66/67) use colour 255 (transparent) for sea water, and their partly transparent
+sub-cells sit on SEA cells (T2 colour 255, height 0): 944 on sea cells vs 52 on land cells; 1,443 fully opaque
+sub-cells also sit on sea cells. Land cells (colour 210) are fully opaque land. Only ~5 % of texels within 2 px of a
+land cell are 255. Stock airfields ($4003 objects) are on land cells (224 of 227). So:
+- land cell = (almost) all land; never paint sea water in a land cell (bits of sea left there continue the nearest
+  land texture). Inland lakes/rivers may stay 249-251 inside land (stock WTA7/8 do).
+- the real shoreline is drawn on the sea cells next to the land, water = 255 so FA's own sea shows through.
+- no 255 texel within 2 px of a land cell, also across tile borders (shared coast tiles key on the 4x4 cells PLUS the
+  neighbour land cells next to their sea edge cells: tools/mapgen/rabaul/paint.py key6).
+- check objects against what is drawn, not against the source land cover: tools/mapgen/rabaul/drawn.py (texel at a
+  world point) and viewcheck.py (wrong-surface count + 40 ft/px pictures of each key area).
+Terrain x4 on RAB_6 (Kuoyi: real heights looked flat): max 144 steps after a 12 steps/cell slope limit; land cells
+touching the sea <= 2 steps.

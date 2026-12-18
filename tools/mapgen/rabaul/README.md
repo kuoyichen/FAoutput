@@ -31,10 +31,21 @@ map), 298 ground tiles `MAP/RABAUL_tiles/RAB0..RAB297.PIC` (numbered tiles like 
 - `declutter.py`: no overlaps (Pearl Harbor rule); docks must sit on the shore (20-80% land), buildings/guns on land,
   ships on open water. 185 objects, 2 Moresby fuel tanks dropped (inside the town block).
 
-Rebuild: `python3 stage1.py; python3 stage2.py; python3 footprints_run.py; python3 declutter.py; python3 t2.py;
-python3 paint.py; python3 mm.py; python3 edpic.py; python3 ifm.py /tmp/rb/out/RAB.T2 /tmp/fa1/IFMWTA.PIC /tmp/rb/out/IFMRAB.PIC`
+Rebuild: `python3 stage1.py; python3 stage2.py; python3 footprints_run.py; python3 t2.py; python3 paint.py;
+python3 t2.py final; python3 declutter.py; python3 mm.py; python3 edpic.py;
+python3 ifm.py /tmp/rb/out/RAB.T2 /tmp/fa1/IFMWTA.PIC /tmp/rb/out/IFMRAB.PIC; python3 viewcheck.py /tmp/rb/view`
 (WorldCover tifs in /tmp/rb/wc, /tmp/fa1 = unpacked Lib_factory/FA_1.LIB, rasterio + scipy, node). `overview.py out.png
 [lon0 lat0 lon1 lat1 px]` draws the tile mosaic with objects (tools/img/rabaul).
+
+## v6 (RAB_6, Kuoyi 2026-12-18: objects on water, black edges on the sea texture, terrain x4)
+- Coast like stock WTA (skill/FA_map.MD sec 13): land cell = land >= 0.8; inside unique tiles any cell with > 2 % open-sea
+  water becomes a sea cell (`t2.py final` rewrites the T2 with paint.py's mask). Shore drawn on sea cells, water 255,
+  no 255 within 2 px of a land cell (also across tiles: coast pattern key = 4x4 cells + neighbour land cells).
+  Each airfield keeps one land cell within 2,000 ft (Lae, Salamaua, Gasmata, Kila).
+- Heights x4 (`RAB_HX`), land cells touching the sea <= 2 steps, slope <= 12 steps per cell, pads x4.
+- declutter.py tests drawn.py (what FA draws), not WorldCover: airfields slide (same or reversed heading) until the whole
+  strip is on land cells + drawn land; buildings on drawn land; guns/troops on land cells first; docks 30-70 % drawn land,
+  the rest FA sea; ships with margin 100 % on FA sea. viewcheck.py: 0 objects on the wrong surface.
 
 ## Lesson: airfield count (RAB_1..RAB_5, Kuoyi 2026-12-18)
 RAB_1 opened in the mission editor but every mission stopped at start with "Fatal error: Not enough memory." FA.EXE calls

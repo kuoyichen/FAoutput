@@ -1,18 +1,28 @@
 # RAB.T2: 320x320 cells, real heights (1 step = 256 ft), pads flattened under airfields / building groups, block table.
-import numpy as np, struct, collections, json
+import numpy as np, struct, collections, json, os, sys
 from scipy import ndimage
 exec(open('geo.py').read()); exec(open('objects.py').read())
 frac=np.load('/tmp/rb/landfrac.npy'); Hm=np.load('/tmp/rb/dem_vert.npy')
-landcell=frac>=0.5
+# v6: stock rule (WTA.MM vs WTA.T2): land cells are (almost) all land and fully opaque; the shoreline is drawn on SEA
+# cells with transparent (255) water so FA's own sea shows. Land cell = land >= RAB_LAND (0.8); airfield pad cells
+# with >= 0.5 land stay land (their bits of water are painted as shore).
+LANDT=float(os.environ.get('RAB_LAND','0.8'))
+landcell=frac>=LANDT
+FINAL=len(sys.argv)>1 and sys.argv[1]=='final'     # second pass: land mask refined by paint.py (unique tiles)
+_pc=[]
+for nm,lo,la,h,L_,nat in FIELDS:
+    X,Z=ll2ft(lo,la); cx,cz=int(X//CELL_FT),int(Z//CELL_FT)
+    for dz in range(-1,3):
+        for dx in range(-1,3):
+            if frac[cz+dz,cx+dx]>=0.5: landcell[cz+dz,cx+dx]=True
 lab,n=ndimage.label(~landcell)
 edge=set(lab[0].tolist())|set(lab[-1].tolist())|set(lab[:,0].tolist())|set(lab[:,-1].tolist())
 iso=(~landcell)&~np.isin(lab,list(edge))
 print('isolated sea cells -> land:',iso.sum()); landcell|=iso
+if FINAL: landcell=np.load('/tmp/rb/landcell_paint.npy')
 np.save('/tmp/rb/landcell.npy',landcell)
 H=np.clip(np.round(Hm/78.03),0,255).astype(int)
 H[~landcell]=0
-H[frac<0.7]=np.minimum(H[frac<0.7],1)          # coastal cells stay low
-H[frac<0.4]=0
 flat={}
 def cell(lon,lat):
     X,Z=ll2ft(lon,lat); return int(X//CELL_FT), int(Z//CELL_FT)
@@ -26,6 +36,16 @@ for it in range(30):
     H=np.minimum(H,ndimage.minimum_filter(H,3)+6)
 for k,h in flat.items():
     cx,cz=map(int,k.split(',')); H[cz-1:cz+3,cx-1:cx+3]=np.where(landcell[cz-1:cz+3,cx-1:cx+3],h,0)
+# v6 (Kuoyi 2026-12-18: "地形升高四倍"): heights x4 (RAB_HX); land cells touching a sea cell stay <= 2 steps (512 ft).
+HX=int(os.environ.get('RAB_HX','4'))
+H=H*HX
+coast=landcell&ndimage.binary_dilation(~landcell,np.ones((3,3)))
+H[coast]=np.minimum(H[coast],2); H[~landcell]=0
+for it in range(40): H=np.where(landcell,np.minimum(H,ndimage.minimum_filter(H,3)+12),0)   # <= 12 steps per cell
+for k,h in flat.items():
+    cx,cz=map(int,k.split(',')); H[cz-1:cz+3,cx-1:cx+3]=np.where(landcell[cz-1:cz+3,cx-1:cx+3],h*HX,0)
+flat={k:v*HX for k,v in flat.items()}
+H=np.clip(H,0,255)
 np.save('/tmp/rb/H.npy',H); json.dump(flat,open('/tmp/rb/flat.json','w'))
 # ground cover type per cell (coarse WorldCover): forest -> trees 13/14, low grass -> palms 10-12
 L=np.load('/tmp/rb/lc_coarse.npy'); S=8

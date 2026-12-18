@@ -9,7 +9,8 @@ g=np.frombuffer(d[149:149+W*Hh*3],np.uint8).reshape(Hh,W,3)[::-1]
 H=g[:,:,2].astype(float); sea=(g[:,:,1]==1)|(g[:,:,0]==255); land=~sea
 I=np.full((Hh,W),138,np.uint8)
 I[ndimage.binary_dilation(land,iterations=2)&sea]=139
-lv=111-np.clip(np.round(np.sqrt(np.minimum(H,48)/48)*10),0,10)
+hm=max(48.0,float(H.max()))
+lv=111-np.clip(np.round(np.sqrt(np.minimum(H,hm)/hm)*10),0,10)
 I[land]=lv[land].astype(np.uint8)
 s=open(stock,'rb').read(); pal=s[-192:]
 npx=W*Hh; rt=64+npx; rts=Hh*10+10; po=rt+rts
