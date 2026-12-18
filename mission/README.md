@@ -13,7 +13,7 @@ Made by hawke (kuoyichen). Web page: https://fashion-hawke.vercel.app/tools/miss
 
 | File / 檔案 | What / 說明 |
 |---|---|
-| `fighters_anthology_mission_generator_SKILL.md` | The generator rules; the version (now v33) and what is supported are at the top of the file. 產生規則；版本（目前 v33）和支援狀態寫在檔案開頭。 |
+| `fighters_anthology_mission_generator_SKILL.md` | The generator rules; the version (now v34) and what is supported are at the top of the file. 產生規則；版本（目前 v34）和支援狀態寫在檔案開頭。 |
 | `items/FA_items(default).txt` | Asset list for a factory FA install. 原版 FA 的物件清單。 |
 | `items/FA_items(default+JKP601.v027).txt` | Asset list for FA with the newest JKP library (now JKP601.v027; rows tagged `(JKP601.v027 Lib)`, refreshed with every JKP build). 安裝最新 JKP 函式庫後的物件清單（目前 JKP601.v027，每次打包 JKP 都會更新）。 |
 | `items/FA_hardpoints.txt` | Every aircraft's real loadable stations (from its PT) and what each store needs, so custom loadouts are not dropped by FA. 每架飛機 PT 裡真正可掛的掛點，以及每種外掛需要的掛點類型，避免掛錯變成空掛。 |

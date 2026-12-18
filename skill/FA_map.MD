@@ -102,6 +102,10 @@ tdic 256 + 8 lines of 4   tile dictionary, one per tile id
   not decoded yet.
 - Map objects in the MM are the fixed scenery for every mission on that map; mission `.M` files
   add their own objects on top.
+- **Kuoyi RULE (2026-12-18): every map we make sets a DAYTIME `time`** in its `.MM` (use 08:00–16:00,
+  e.g. `time 8 0`; stock maps use `time 12 0`). FA has a fixed day clock: MDW's historical `time 6 30` drew a night
+  sky on every take-off (PHA 7 55 and RAB 9 30 were fine; MDW fixed to `time 8 0`, PR #798). A historical event
+  before 08:00 still gets 08:00 or later; say so in the map notes.
 
 ## 4. `.PIC` editor map (verified)
 
