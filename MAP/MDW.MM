@@ -71,7 +71,7 @@ sides4
 	$0
 time 6 30
 obj
-	type DTSTRP.OT
+	type STRIP4M.OT
 	pos 1094621 0 754139
 	angle 74 0 0
 	nationality3 0
@@ -298,7 +298,7 @@ obj
 	.
 obj
 	type BLDG3.OT
-	pos 1093140 0 754218
+	pos 1093420 0 754578
 	angle 70 0 0
 	nationality3 0
 	flags $1
@@ -308,7 +308,7 @@ obj
 	.
 obj
 	type CMHQ1.OT
-	pos 1092238 0 754037
+	pos 1091918 0 753917
 	angle 70 0 0
 	nationality3 0
 	flags $1
@@ -318,7 +318,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 1095332 0 753898
+	pos 1095452 0 753738
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -328,7 +328,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 1095752 0 753938
+	pos 1095872 0 753858
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -337,7 +337,7 @@ obj
 	.
 obj
 	type FUEL.OT
-	pos 1096132 0 753658
+	pos 1096212 0 753538
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -346,7 +346,7 @@ obj
 	.
 obj
 	type CTWR1.OT
-	pos 1094302 0 754593
+	pos 1094302 0 754713
 	angle 0 0 0
 	nationality3 0
 	flags $1
@@ -356,7 +356,7 @@ obj
 	.
 obj
 	type TENT1.OT
-	pos 1091678 0 753837
+	pos 1091398 0 753757
 	angle 70 0 0
 	nationality3 0
 	flags $1
@@ -365,7 +365,7 @@ obj
 	.
 obj
 	type TENT1.OT
-	pos 1091530 0 753776
+	pos 1091490 0 753576
 	angle 70 0 0
 	nationality3 0
 	flags $1
@@ -374,7 +374,7 @@ obj
 	.
 obj
 	type TENT1.OT
-	pos 1091701 0 753675
+	pos 1091341 0 753595
 	angle 70 0 0
 	nationality3 0
 	flags $1
@@ -383,7 +383,7 @@ obj
 	.
 obj
 	type TENT1.OT
-	pos 1091552 0 753614
+	pos 1091552 0 753414
 	angle 70 0 0
 	nationality3 0
 	flags $1
@@ -401,7 +401,7 @@ obj
 	.
 obj
 	type STORE.OT
-	pos 1094696 0 755003
+	pos 1094656 0 755043
 	angle 45 0 0
 	nationality3 0
 	flags $1
@@ -732,7 +732,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 1093581 0 754593
+	pos 1092821 0 754313
 	angle -30 0 0
 	nationality3 0
 	flags $3
@@ -745,7 +745,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 1093759 0 754753
+	pos 1093959 0 754793
 	angle -30 0 0
 	nationality3 0
 	flags $3
@@ -757,7 +757,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 1093938 0 754793
+	pos 1094138 0 754953
 	angle -30 0 0
 	nationality3 0
 	flags $3
@@ -769,7 +769,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 1094116 0 754953
+	pos 1094276 0 755073
 	angle -30 0 0
 	nationality3 0
 	flags $3
@@ -781,7 +781,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 1095466 0 753549
+	pos 1095466 0 753429
 	angle 150 0 0
 	nationality3 0
 	flags $3
@@ -794,7 +794,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 1095327 0 753469
+	pos 1095247 0 753469
 	angle 150 0 0
 	nationality3 0
 	flags $3
@@ -806,7 +806,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 1095149 0 753389
+	pos 1095109 0 753349
 	angle 150 0 0
 	nationality3 0
 	flags $3
@@ -818,7 +818,7 @@ obj
 	.
 obj
 	type KS12.NT
-	pos 1095010 0 753269
+	pos 1094970 0 753229
 	angle 150 0 0
 	nationality3 0
 	flags $3
@@ -1025,7 +1025,7 @@ obj
 	.
 obj
 	type ZPU.NT
-	pos 1091871 0 753509
+	pos 1092431 0 754149
 	angle 0 0 0
 	nationality3 0
 	flags $3
@@ -1061,7 +1061,7 @@ obj
 	.
 obj
 	type ZPU.NT
-	pos 1096547 0 755015
+	pos 1096747 0 755095
 	angle 0 0 0
 	nationality3 0
 	flags $3
@@ -1073,7 +1073,7 @@ obj
 	.
 obj
 	type ZPU.NT
-	pos 1091395 0 753684
+	pos 1091715 0 753364
 	angle 0 0 0
 	nationality3 0
 	flags $3
