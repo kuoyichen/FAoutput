@@ -19,7 +19,8 @@ def pitch(spec, sh):
     F = json.load(open(tf))['faces']; os.remove(tf)
     P = [p for f in F if f['P'] for p in f['P'] if p]
     zm = min(p[2] for p in P); main = [p for p in P if p[2] < zm + 0.5]; fm = sum(p[1] for p in main) / len(main)
-    zo = min(p[2] for p in P if abs(p[0]) < 3 and abs(p[1] - fw) < 5)
+    xo = getattr(W, 'FUS_X', 0) * W.U          # twin fuselage (F-82): tail wheels under each fuselage, not the centreline
+    zo = min(p[2] for p in P if abs(abs(p[0]) - xo) < 3 and abs(p[1] - fw) < 5)
     g = math.degrees(math.atan(-(zo - zm) / (fw - fm)))
     return math.ceil(g - 0.2) if G.get('tail') else round(g)
 
