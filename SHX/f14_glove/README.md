@@ -38,3 +38,17 @@ Top faces aft of the glove (max fwd <= -26: R 0x2c0e 0x311e 0x25c2 0x25f8, L 0x2
   RD_FORCE (`"rd_force"` in the json). 65,024 B.
 - 324 views with stores: wrong px 47,409 (F14_14) -> 45,866; wing-over-body at -40 deg 1,534 -> 1,118, at -60 2,205 -> 1,876.
   test_sh_flow exact, sh_empty82_check OK. F14_15_compare.png: el -40, az 60 / 300: F14_14 painter | z | F14_15 painter | z.
+
+## F14_16 (Kuoyi on F14_15: ~45 deg below still shows the whole wing root; small intake piece over the swept left wing from above, already in F14_14)
+- Small intake piece: the lower-skin copies 0x2d54 (R) / 0x30bc (L) are slanted outward (normal x 14,700), so they are seen from
+  above-side and were drawn after the wing. All lower-skin and wall copies are gone.
+- Below: what hides the wing root from below is the intake bottom (up -12), not the glove skin. Instead of copying faces, the two
+  BSP nodes 0x105d (R) / 0x1011 (L) now go through an x86 chooser (`"below_first"` in f14_glove_sel.json, `below_block()`):
+  eye.up < -|eye.x|/2 (from below, steeper than ~27 deg) -> draw wing+stab first, then the body; otherwise the original node.
+  The node site becomes an F0 trampoline; children are reached through F0 trampolines (rel16 cannot reach from the block).
+  The x86 only reads the eye (0x51CDAA/AC), writes nothing.
+- Glove top copies (above) unchanged. 65,024 B. 324 views with stores: wrong px 45,866 (F14_15) -> 44,690; wing-over-body
+  at -60 1,876 -> 1,074, at -40 1,118 -> 750. test_sh_flow exact, sh_empty82_check OK.
+  F14_16_compare.png: el -45, az 60 / 300: F14_15 painter | z | F14_16 painter | z.
+- tools/shgen/sh_hdr_shrink.py (not used yet): header 0x400 -> 0x200 and drop the 23-byte $$DOSX section like the stock
+  AWACS/EIFFEL/CAPTL SHs = 1 KB more room under 65,536 if a later version needs it.
