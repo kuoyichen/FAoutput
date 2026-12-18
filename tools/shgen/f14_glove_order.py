@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""F-14 主翼根部浮出翼套（Kuoyi 2026-12-18）。
+
+原因：主 LOD 的 BSP 節點 105d（右）/1011（左）用一個 x≈±19、上傾 16° 的平面把「機身」和「主翼+平尾」分開。
+主翼根部其實插在翼套裡（平面內側），眼睛在平面外側時（正上方、右上…）FA 先畫機身再畫主翼，主翼根部就蓋過翼套上表面；
+從下方某些角度也一樣蓋過翼套下表面。
+修法：在平面圖上和主翼（各種後掠角）重疊的機身上表面（法線朝上）和下表面（法線朝下）面，從機身群組搬到主翼旁邊：
+  1. 原位置的面記錄開頭改成 38 跳過；
+  2. 新區塊用 sh_subdivide.insert_blocks 插在簽章前（編輯器只讀簽章前的面）：
+       N1: 6C up 4  A=[下表面群，由高到低]  B=N2
+       N2: 6C up 4  A=[F0 跳回原本的主翼 C4]  B=[上表面群，由低到高]
+     眼在上：下表面、主翼、上表面；眼在下：上表面、主翼、下表面（背面本來就剔除）。
+     主翼 x86（後掠子程式）原本 push 主翼 C4 位址返回，改 push 新區塊。
+  3. remove_dead/tools/shcompact.py 把跳過的死位元組收掉，檔案回到 65,024 以內。
+注意：插入後簽章後面的 thunk 往後移 L，新區塊裡 F0 跳板的 thunk 要自己加 L（insert_blocks 不改新區塊的值）。
+用法：python3 f14_glove_order.py 輸入.SH 輸出.SH 面清單.json（{"R":{"top":[CODE 位移..],"bot":[..]},"L":...}，照繪製順序）
+"""
+import json, struct, sys, os, subprocess, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from sh_subdivide import pe_sections, parse_face, insert_blocks
+
+THR = 4                                   # 主翼平面高度（up）
+WING_POS = {'R': (32, 4, 16), 'L': (-32, 4, 16)}   # 主翼 C4 的位置（x, up, fwd）
+COMPACT = os.path.join(HERE, '..', '..', 'remove_dead', 'tools', 'shcompact.py')
+
+
+def code_of(d):
+    pe, opt, secs = pe_sections(d)
+    code = next(s for s in secs if s['name'] == 'CODE')
+    return pe, secs, code, bytearray(d[code['ro']:code['ro'] + code['vs']])
+
+
+def wing_hooks(c, va, side):
+    """主翼 C4 的位移，和 x86 裡 `push <C4 VA>; push thunk; ret` 的 push 位置（各 LOD 都有一個）。"""
+    pos = struct.pack('<hhh', *WING_POS[side])
+    hits = []
+    for w in range(len(c) - 16):
+        if c[w] == 0xC4 and c[w + 1] == 0 and c[w + 2:w + 8] == pos:
+            push = b'\x68' + struct.pack('<I', va + w)
+            i = c.find(push)
+            if i > 0 and c[i + 5] == 0x68 and c[i + 10] == 0xC3:
+                hits.append((w, i))
+    return hits
+
+
+MAIN = {'R': 0x3510, 'L': 0x3754}   # 主 LOD 的主翼 C4（原始 F14.SH 的 CODE 位移）；壓縮後用它在清單裡的序號找回來
+
+
+def skip_faces(d, sel):
+    pe, secs, code, c = code_of(d)
+    recs = {}
+    for side in ('R', 'L'):
+        hs = [w for w, _ in wing_hooks(c, code['va'], side)]
+        recs[side + 'rank'] = hs.index(MAIN[side])
+    for side in ('R', 'L'):
+        for k in ('top', 'bot'):
+            out = []
+            for o in sel[side][k]:
+                f = parse_face(c, o)
+                assert f and f['end'] - o >= 3, hex(o)
+                out.append(bytes(c[o:f['end']]).hex())
+            recs[side + k] = out
+    for side in ('R', 'L'):
+        for k in ('top', 'bot'):
+            for o in sel[side][k]:
+                n = parse_face(c, o)['end'] - o
+                c[o:o + n] = b'\x38' + struct.pack('<h', n - 3) + b'\x1e' * (n - 3)
+    d = bytearray(d); d[code['ro']:code['ro'] + code['vs']] = c
+    return bytes(d), recs
+
+
+def append_blocks(d, recs):
+    pe, secs, code, c = code_of(d)
+    va = code['va']; tail = c.rfind(bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])); assert tail > 0
+    L = sum(11 + 11 + 14 + sum(len(r) // 2 for r in recs[s + 'bot']) + 1 + sum(len(r) // 2 for r in recs[s + 'top']) + 1 for s in ('R', 'L'))
+    blocks = bytearray(); relocs = []; hooks = []
+    for side in ('R', 'L'):
+        w, i = wing_hooks(c, va, side)[recs[side + 'rank']]
+        thunk = struct.unpack_from('<I', c, i + 6)[0]
+        bot = b''.join(bytes.fromhex(r) for r in recs[side + 'bot']) + b'\x1e'
+        top = b''.join(bytes.fromhex(r) for r in recs[side + 'top']) + b'\x1e'
+        b0 = len(blocks)
+        a = 11; b = a + len(bot); a2 = b + 11; b2 = a2 + 14     # N1 1E | bot | N2 1E | F0 tramp 1E | top
+        blk = bytearray()
+        blk += b'\x6c\x00\x08\x00' + struct.pack('<hhh', THR, a - 8, b - 10) + b'\x1e'
+        blk += bot
+        blk += b'\x6c\x00\x08\x00' + struct.pack('<hhh', THR, a2 - (b + 8), b2 - (b + 10)) + b'\x1e'
+        assert len(blk) == a2
+        blk += b'\xf0\x00\x68' + struct.pack('<I', va + w) + b'\x68' + struct.pack('<I', thunk + L) + b'\xc3\x1e'
+        relocs += [b0 + a2 + 3, b0 + a2 + 8]
+        assert len(blk) == b2
+        blk += top
+        blocks += blk
+        hooks.append((i + 1, b0))
+    assert len(blocks) == L
+    out = bytearray(insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(blocks), extra_relocs=relocs))
+    for at, b0 in hooks:      # 插入後才寫（原本就有重定位），免得被當成簽章後的位址再加 L
+        struct.pack_into('<I', out, code['ro'] + at, va + tail + b0)
+    _, _, s2 = pe_sections(out)
+    cs = next(s for s in s2 if s['name'] == 'CODE')
+    assert cs['va'] + cs['vs'] <= min(s['va'] for s in s2 if s['va'] > cs['va']), 'CODE 超過下一個區段'
+    return bytes(out)
+
+
+if __name__ == '__main__':
+    src, dst, js = sys.argv[1:4]
+    d, recs = skip_faces(open(src, 'rb').read(), json.load(open(js)))
+    d = append_blocks(d, recs)
+    if os.environ.get('NOCOMPACT'):
+        open(dst, 'wb').write(d); sys.exit(0)
+    with tempfile.TemporaryDirectory() as t:
+        a, b = os.path.join(t, 'a.SH'), os.path.join(t, 'b.SH')
+        open(a, 'wb').write(d)
+        subprocess.run([sys.executable, COMPACT, a, b], check=True, env=dict(os.environ, RD_MIN=os.environ.get('RD_MIN', '8')))
+        out = open(b, 'rb').read()
+    assert len(out) < 65536, len(out)
+    open(dst, 'wb').write(out); print('wrote', dst, len(out))
