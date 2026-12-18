@@ -24,37 +24,9 @@ moved TENT1.OT  268 ft
 moved STORE.OT  395 ft
 moved STORE.OT  557 ft
 moved KS19.NT Battery C 5-inch 1131 ft
-moved KS19.NT  1127 ft
 moved KS12.NT Naval 3-inch Battery 252 ft
-moved KS12.NT  200 ft
-moved KS12.NT  40 ft
-moved KS12.NT  40 ft
-moved KS19.NT  126 ft
 moved KS12.NT Battery D 3-inch AA 411 ft
-moved KS12.NT  360 ft
-moved KS12.NT  312 ft
-moved KS12.NT  200 ft
-moved KS19.NT  40 ft
-moved KS19.NT  40 ft
-moved KS12.NT  40 ft
-moved KS12.NT  40 ft
 moved KS19.NT 7-inch Battery (Eastern) 40 ft
-moved KS19.NT  40 ft
 moved KS12.NT 3-inch AA Battery (north) 960 ft
-moved KS12.NT  1146 ft
-moved KS12.NT  1145 ft
-moved KS12.NT  1129 ft
 moved KS12.NT 3-inch AA Battery (south) 120 ft
-moved KS12.NT  80 ft
-moved KS12.NT  89 ft
-moved KS12.NT  113 ft
 moved M1939.NT 37 mm AA 89 ft
-moved M1939.NT  555 ft
-moved M1939.NT  823 ft
-moved M1939.NT  200 ft
-moved ZPU.NT 20 mm AA 1127 ft
-moved ZPU.NT  160 ft
-moved ZPU.NT  89 ft
-moved ZPU.NT  291 ft
-moved ZPU.NT  341 ft
-moved ZPU.NT  341 ft
