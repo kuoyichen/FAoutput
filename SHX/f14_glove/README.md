@@ -27,3 +27,14 @@ Top faces aft of the glove (max fwd <= -26: R 0x2c0e 0x311e 0x25c2 0x25f8, L 0x2
 - 65,024 B. 324 views with AIM-54C on all stations (canonical duplicate faces): wrong px 58,889 (stock) / 55,627 (F14_13)
   -> 47,409; wing-over-body 23,659 / 16,049 -> 8,427 (now includes the triangle on purpose); store-through 5,158 / 12,581
   -> 3,353. test_sh_flow exact, sh_empty82_check OK. F14_14_compare.png (rows: top, above-left-rear, below): stock painter | z-buffer | F14_14 painter | z-buffer.
+
+## F14_15 (Kuoyi on F14_14: top OK, straight below OK, still wrong from about 45 deg below)
+- From low side views the wing (outside the BSP plane: body first, then wing) was drawn over the vertical outer intake
+  walls under the glove (x = +-22, up -6..4): R 0x2bf4 0x2c3a 0x2c4c, L 0x2f7b 0x2f8e (`"wall"` in f14_glove_sel.json).
+- Block per side is now `6C up 4 [walls] [12 -> F0 wing C4 ; lower ; top ; 1E]`: eye below the wing plane -> wing, then
+  the wall copies; eye above -> wall copies first (the wing covers them).
+- Lower-skin copies 0x2c8a / 0x2fda dropped (they covered the glove-pylon stores from below).
+- Space: the 24-byte 1E fills after both main wing C4s (`1E 38 18 00 1E x24`) are dead; removed with shcompact
+  RD_FORCE (`"rd_force"` in the json). 65,024 B.
+- 324 views with stores: wrong px 47,409 (F14_14) -> 45,866; wing-over-body at -40 deg 1,534 -> 1,118, at -60 2,205 -> 1,876.
+  test_sh_flow exact, sh_empty82_check OK. F14_15_compare.png: el -40, az 60 / 300: F14_14 painter | z | F14_15 painter | z.

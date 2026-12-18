@@ -54,9 +54,9 @@ def skip_faces(d, sel):
         hs = [w for w, _ in wing_hooks(c, code['va'], side)]
         recs[side + 'rank'] = hs.index(MAIN[side])
     for side in ('R', 'L'):
-        for k in ('top', 'bot'):
+        for k in ('top', 'bot', 'wall'):
             out = []
-            for o in sel[side][k]:
+            for o in sel[side].get(k, []):
                 f = parse_face(c, o)
                 assert f and f['end'] - o >= 3, hex(o)
                 out.append(bytes(c[o:f['end']]).hex())
@@ -75,7 +75,8 @@ def append_blocks(d, recs, keep=False):
     pe, secs, code, c = code_of(d)
     va = code['va']; tail = c.rfind(bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])); assert tail > 0
     if keep:   # F14_14：12 呼叫主翼（F0 跳板），回來後畫下表面、上表面（背面剔除，兩群順序不影響）
-        L = sum(4 + sum(len(r) // 2 for r in recs[s + 'bot']) + sum(len(r) // 2 for r in recs[s + 'top']) + 1 + 14 for s in ('R', 'L'))
+        L = sum(4 + sum(len(r) // 2 for r in recs[s + 'bot']) + sum(len(r) // 2 for r in recs[s + 'top']) + 1 + 14
+                + (11 + sum(len(r) // 2 for r in recs[s + 'wall']) + 1 if recs[s + 'wall'] else 0) for s in ('R', 'L'))
     else:
         L = sum(11 + 11 + 14 + sum(len(r) // 2 for r in recs[s + 'bot']) + 1 + sum(len(r) // 2 for r in recs[s + 'top']) + 1 for s in ('R', 'L'))
     blocks = bytearray(); relocs = []; hooks = []
@@ -86,8 +87,14 @@ def append_blocks(d, recs, keep=False):
         tramp = b'\xf0\x00\x68' + struct.pack('<I', va + w) + b'\x68' + struct.pack('<I', thunk + L) + b'\xc3\x1e'
         if keep:
             faces = b''.join(bytes.fromhex(r) for r in recs[side + 'bot'] + recs[side + 'top']) + b'\x1e'
-            t0 = 4 + len(faces)
-            blk = b'\x12\x00' + struct.pack('<h', t0 - 4) + faces + tramp
+            # 側壁（F14_15）：眼在主翼平面下 → 主翼之後再畫；眼在上 → 主翼之前（被主翼蓋住）
+            walls = b''.join(bytes.fromhex(r) for r in recs[side + 'wall'])
+            pre = b''
+            if walls:
+                a = 11; bb = a + len(walls) + 1
+                pre = b'\x6c\x00\x08\x00' + struct.pack('<hhh', THR, a - 8, bb - 10) + b'\x1e' + walls + b'\x1e'
+            t0 = len(pre) + 4 + len(faces)
+            blk = pre + b'\x12\x00' + struct.pack('<h', t0 - len(pre) - 4) + faces + tramp
             relocs += [b0 + t0 + 3, b0 + t0 + 8]
             blocks += blk; hooks.append((i + 1, b0)); continue
         bot = b''.join(bytes.fromhex(r) for r in recs[side + 'bot']) + b'\x1e'
@@ -123,7 +130,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as t:
         a, b = os.path.join(t, 'a.SH'), os.path.join(t, 'b.SH')
         open(a, 'wb').write(d)
-        subprocess.run([sys.executable, COMPACT, a, b], check=True, env=dict(os.environ, RD_MIN=os.environ.get('RD_MIN', '8')))
+        subprocess.run([sys.executable, COMPACT, a, b], check=True, env=dict(os.environ, RD_MIN=os.environ.get('RD_MIN', '8'), RD_FORCE=json.load(open(js)).get('rd_force', os.environ.get('RD_FORCE', ''))))
         out = open(b, 'rb').read()
     assert len(out) < 65536, len(out)
     open(dst, 'wb').write(out); print('wrote', dst, len(out))
