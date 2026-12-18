@@ -28,7 +28,7 @@ Map name **MDW** (3 letters: FA loads `<first 3 letters>.T2`, see ../pearl/READM
   06:30 rendezvous 31-30N 176-30W with their screens (heading 090); USS Nautilus near the Kido Butai. No aircraft.
 - `declutter.py` (uses ../pearl/declutter.py footprints): runways fixed, buildings/guns moved onto the islands clear of
   each other, ships on open water. `dcview.py out.png` = atoll layout, `overview.py out.png` = theater.
-- Guns and ships: `react $c000 $0 $0` (battle stations: attack fighters + bombers), skill 2, searchDist 25. US nat 0,
+- Ships: `react $c000 $0 $0`; guns (Kuoyi 2026-12-18): 14 of 56 kept (lead gun per battery + one 37 mm), only ACTIVE_GUNS (2 heavy 3-inch AA) react $c000, rest react $0, skill 2, searchDist 25. US nat 0,
   Japan nationality3 136, sides4 index 8 = $80. Time 08:00 (06:30 = night sky in FA; hours before 7 look dark).
 
 Rebuild: `python3 s2fetch.py; python3 atoll.py; python3 terrain.py; python3 footprints_run.py; python3 declutter.py;

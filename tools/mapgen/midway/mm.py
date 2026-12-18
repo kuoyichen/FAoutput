@@ -22,16 +22,17 @@ A('time 8 0')   # 06:30 gave a night sky in game (Kuoyi 2026-12-18); 08:00 dayli
 alias = [-10100]
 def ft(lon, lat): X, Z = ll2ft(lon, lat); return int(round(X)), int(round(Z))
 def ang(h): h = ((h+180) % 360)-180; return int(round(h))
-def obj(t, lon, lat, h, flags, name=None, unit=False, nat=0):
+ACTIVE_GUNS = ('Battery D 3-inch AA', '3-inch AA Battery (south)')   # same as objects.py
+def obj(t, lon, lat, h, flags, name=None, unit=False, nat=0, react='$c000'):
     X, Z = ft(lon, lat)
     A('obj'); A('\ttype '+t); A('\tpos %d 0 %d' % (X, Z)); A('\tangle %d 0 0' % ang(h)); A('\tnationality3 %d' % nat)
     A('\tflags '+flags); A('\tspeed 0'); A('\talias %d' % alias[0]); alias[0] -= 1
     if name: A('\tname \x01'+name+'\x01')
-    if unit: A('\tskill 2'); A('\treact $c000 $0 $0'); A('\tsearchDist 25')
+    if unit: A('\tskill 2'); A('\treact %s $0 $0' % react); A('\tsearchDist 25')
     A('\t.')
 for t, lo, la, h, n in D['A']: obj(t, lo, la, h, '$4003', n)
 for t, lo, la, h, n in D['B']: obj(t, lo, la, h, '$1', n)
-for t, lo, la, h, n in D['G']: obj(t, lo, la, h, '$3', n, unit=True)
+for t, lo, la, h, n in D['G']: obj(t, lo, la, h, '$3', n, unit=True, react='$c000' if n in ACTIVE_GUNS else '$0')
 for t, lo, la, h, n, nat in D['S']: obj(t, lo, la, h, '$3', n, unit=True, nat=nat)
 for n, lo, la in LABELS:
     X, Z = ft(lo, la); A('special'); A('\tpos %d 0 %d' % (X, Z)); A('\tname \x01'+n+'\x01'); A('\tcolor 48'); A('\ticon -1'); A('\tflags $0'); A('\t.')

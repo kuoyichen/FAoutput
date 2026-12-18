@@ -76,6 +76,10 @@ for lo, la in [(-177.3920, 28.2080), (-177.3800, 28.2185), (-177.3725, 28.2080),
                (-177.3395, 28.2090), (-177.3360, 28.2060), (-177.3300, 28.2110), (-177.3262, 28.2105), (-177.3420, 28.2075), (-177.3280, 28.2160)]:
     battery('ZPU.NT', lo, la, 1, None)
 GUNS[[i for i, g in enumerate(GUNS) if g[0] == 'ZPU.NT'][0]] = GUNS[[i for i, g in enumerate(GUNS) if g[0] == 'ZPU.NT'][0]][:4]+('20 mm AA',)
+# Kuoyi 2026-12-18 (MIDWAY2 test: ground fire too strong): keep 1/4 of the guns = the lead gun of each of the 13 named
+# batteries + one 37 mm (14 of 56); only TWO heavy AA guns fire (mm.py ACTIVE_GUNS), the rest are not manned (react 0).
+GUNS = [g for g in GUNS if g[4] and g[4] != '20 mm AA']
+ACTIVE_GUNS = ('Battery D 3-inch AA', '3-inch AA Battery (south)')   # Sand Island NE / Eastern Island by the runway
 # ---------------------------------------------------------------- the fleets
 JAPAN = 8 | 0x80
 SHIPS = []          # (NT, lon, lat, heading, name, nationality)
