@@ -78,3 +78,10 @@ tunnel=2 intake=3 glove=2` lowers the C4 `up` of every weapon-type record at tho
 (36 + 20 + 20 records, 76 bytes, same size 65,024). 60 below views (AIM-7M + AIM-54C): store-through
 13,216 px -> 2,199 px; what is left is mostly the FAR glove pylon drawn after the far intake (draw order, not
 geometry). md5 e94e763f14f56a4840323d35cb068253. Compare: F14_19_compare.png (yellow = weapon over skin).
+
+## FINAL = F14_18 (2026-12-18, Kuoyi: "以 _18 作為定稿"; F14_19 store drop abandoned)
+Repo SH/ F14 F14B F14J F14S F14W FIR FBC = F14_18 method. `tools/shgen/f14_glove_map.py SH/F14.SH SH/<V>.SH
+tools/shgen/f14_glove_sel.json out.json` maps the face lists / BSP nodes / wing C4s (by hook rank) / rd_force spans
+onto each livery (livery spans whose dead bytes are reused are skipped). F14B/F14J/F14S/F14W are 112-341 B too big:
+`sh_hdr_shrink.py` first (header 0x200, no $$DOSX, like stock AWACS/EIFFEL) -> 64,512 B; F14/FIR/FBC 65,024 B normal header.
+test_sh_flow 7/7 exact; 32-view painter check wing-over-body 36,524 -> 6,666 px on every variant. JKP601 v028 (_D only).

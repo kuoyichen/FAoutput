@@ -52,7 +52,8 @@ def skip_faces(d, sel):
     recs = {}
     for side in ('R', 'L'):
         hs = [w for w, _ in wing_hooks(c, code['va'], side)]
-        recs[side + 'rank'] = hs.index(MAIN[side])
+        main = {k: int(v, 16) for k, v in sel['main'].items()} if sel.get('main') else MAIN
+        recs[side + 'rank'] = hs.index(main[side])
     for side in ('R', 'L'):
         for k in ('top', 'bot', 'wall', 'pre'):
             out = []

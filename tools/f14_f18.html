@@ -108,7 +108,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <span id="langSlot"></span>
 </header>
 <main>
-  <div class="kicker">Release #4 · Nov 16, 2026 · updated Dec 2</div>
+  <div class="kicker">Release #4 · Nov 16, 2026 · updated Dec 18</div>
   <h1 data-lang="en">The new <b>F-14 Tomcat</b>, with its weapons</h1>
   <h1 data-lang="zh">全新的 <b>F-14 雄貓</b>，會畫出自己掛的武器</h1>
   <p class="lead" data-lang="en">A replacement <code>F14.SH</code> for Fighters Anthology, plus six more Tomcats built from it. It has a rebuilt nose, draws the missiles, bombs and fuel tanks the jet really carries, lowers 3D landing gear with spinning wheels, sweeps its wings back to 72° in flight and 76° when parked, drops its flaps with a notch in the wing, moves its all-moving horizontal tails with your stick, and lights an afterburner flame that grows. Try any loadout below, then download the files.</p>
@@ -272,6 +272,20 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
       </ul>
     </div>
     <div class="card chg">
+      <h3 data-lang="en">Wing root and tails <span>Dec 18 update</span></h3>
+      <h3 data-lang="zh">主翼根部與尾翼 <span>12 月 18 日更新</span></h3>
+      <ul data-lang="en">
+        <li><b>The wing root stays inside the glove.</b> With the wings swept, the root of the wing used to float on top of the glove (seen from above) and over the intake walls (seen from below). FA has no depth buffer: it paints faces in the order of a BSP tree, and the factory tree put the body before the wing whenever the eye was outboard of the glove. Now a small x86 chooser in the SH looks at where the eye is and picks the order: from below, wing then body; from above, body then wing; in between, the factory order. The glove's top skin is also drawn a second time after the wing, so it always covers the root. See the pictures below.</li>
+        <li><b>Horizontal tails 3 units forward.</b> At 72° sweep the gap between the wing trailing edge and the stabilator leading edge was a wide triangle; the real jet has a thin parallel gap. Both stabilators now sit 3 SH units (0.3 m) further forward, shape unchanged.</li>
+        <li>All seven Tomcats have both changes (F14, F14B, F14J, F14S, F14W, FIR, FBC). F14B/F14J/F14S/F14W have more paint faces and no room left, so they use the shorter file header that the factory AWACS and EIFFEL shapes use (+1 KB, same code).</li>
+      </ul>
+      <ul data-lang="zh">
+        <li><b>主翼根部收進翼套裡。</b>主翼後掠時，以前從上面看主翼根部會浮在翼套上面，從下面看會蓋過進氣道側壁。FA 沒有深度緩衝，它照 BSP 樹的順序一面一面畫，原廠的樹在視點位於翼套外側時會先畫機身、後畫主翼。現在 SH 裡有一小段 x86 會看視點位置決定順序：從下方看先畫主翼再畫機身；從上方看先畫機身再畫主翼；介於中間則照原廠順序。翼套上表面也在主翼之後再畫一次，所以一定蓋得住根部。請看下面的圖。</li>
+        <li><b>水平尾翼往前 3 單位。</b>主翼後掠到 72 度時，主翼後緣和水平尾翼前緣之間是一個很寬的三角形縫隙，真機則是一條細細的平行縫。現在兩片水平尾翼都往前移 3 個 SH 單位（0.3 公尺），形狀不變。</li>
+        <li>七架雄貓都有這兩項修改（F14、F14B、F14J、F14S、F14W、FIR、FBC）。F14B/F14J/F14S/F14W 的塗裝面比較多，空間不夠，所以改用原廠 AWACS、EIFFEL 外形用的較短檔頭（多出 1 KB，程式內容相同）。</li>
+      </ul>
+    </div>
+    <div class="card chg">
       <h3 data-lang="en">Elsewhere on FAshion <span>for the F-14 too</span></h3>
       <h3 data-lang="zh">FAshion 其他地方 <span>F-14 也適用</span></h3>
       <ul data-lang="en">
@@ -287,6 +301,18 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
     </div>
   </div>
 
+  <h2 id="wingroot"><span data-lang="en">Wing root and weapons, seen from every angle</span><span data-lang="zh">主翼根部與武器：各角度的前後關係</span></h2>
+  <p class="muted" data-lang="en">These pictures come from FAshion's SH interpreter, which runs the SH the same way FA.EXE does and paints the faces in FA's order. Blue = wing, grey = body, red = weapons. Top row: from above, the swept wing root used to cover the glove; now the glove covers it. Bottom row: from 45° below, the wing root used to be drawn over the intake; now it is behind it.</p>
+  <p class="muted" data-lang="zh">這些圖來自 FAshion 的 SH 解譯器，它跟 FA.EXE 一樣執行 SH，並照 FA 的順序畫每一面。藍色是主翼，灰色是機身，紅色是武器。上排：從上方看，以前後掠的主翼根部會蓋住翼套，現在是翼套蓋住主翼根部。下排：從下方 45 度看，以前主翼根部會畫在進氣道上面，現在被進氣道擋在後面。</p>
+  <div class="card"><a href="img/f14/glove_fix.png" target="_blank"><img src="img/f14/glove_fix.png" alt="F-14 wing root before and after, from above and from below" loading="lazy" style="width:100%;border-radius:8px"></a></div>
+  <h3 style="margin-top:22px" data-lang="en">Known issue: weapons can show through the intakes from below</h3>
+  <h3 style="margin-top:22px" data-lang="zh">已知問題：從下方看，武器偶爾會穿過進氣道</h3>
+  <p class="muted" data-lang="en">From some angles below the jet, a few weapons in the belly tunnel, under the intakes and on the glove pylons show a thin strip through the intake or tunnel skin. This is in the factory F-14 too. The cross-sections show why: the weapons hang right against the skin, and their top edge touches or sits slightly inside it. FA has no depth buffer and draws a weapon after the body as one piece, so the part that should be hidden behind the skin is painted over it (yellow in the picture).</p>
+  <p class="muted" data-lang="zh">從機腹下方某些角度看，機腹凹槽、進氣道下方和翼套派龍上的幾枚武器，會有一條細邊透過進氣道或凹槽的蒙皮露出來。原廠的 F-14 也一樣。剖面圖說明了原因：武器緊貼著蒙皮掛載，上緣碰到甚至稍微埋進蒙皮。FA 沒有深度緩衝，武器是在機身之後整個畫上去的，所以本來應該被蒙皮擋住的那一截也被畫在上面（圖中黃色部分）。</p>
+  <div class="card"><a href="img/f14/stores_intake.png" target="_blank"><img src="img/f14/stores_intake.png" alt="Why F-14 weapons show through the intake skin: render and cross-sections" loading="lazy" style="width:100%;border-radius:8px"></a></div>
+  <p class="muted" data-lang="en">We tried lowering every weapon station by 2 to 3 units (a test build): the strips almost disappear (13,216 → 2,199 pixels over 60 views from below), but the weapons then hang visibly away from the jet. We chose to keep the real mounting positions, so this release leaves the weapons where the factory put them.</p>
+  <p class="muted" data-lang="zh">我們試過把所有武器掛點往下移 2 到 3 單位（測試版）：露出的細邊幾乎消失（下方 60 個角度合計從 13,216 降到 2,199 像素），但武器會明顯離開機身懸空。我們選擇保留真實的掛載位置，所以這一版的武器維持原廠的位置。</p>
+
   <h3 style="margin-top:26px" data-lang="en">Under the hood</h3>
   <h3 style="margin-top:26px" data-lang="zh">技術細節</h3>
   <p class="muted" data-lang="en">FA itself never draws stores, spins wheels or sweeps a parked wing. This shape does it on its own: small x86 routines inside the SH read the aircraft every frame (stations, speed, height above the surface, gear and afterburner state, the clock) and pick what to draw. New drawing-order (BSP) plane nodes are chained into the original tree, so stores and gear show correctly from every angle. The CODE section had to grow to hold all of it, right up to FA's limit: an SH file must stay under 64 KB, because FA reads its size as a 16-bit number.</p>
@@ -294,8 +320,8 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <div class="card" style="overflow-x:auto">
     <table class="num">
       <tr><th></th><th data-lang="en">Factory</th><th data-lang="zh">原廠</th><th data-lang="en">New</th><th data-lang="zh">新版</th><th data-lang="en">What was added</th><th data-lang="zh">新增內容</th></tr>
-      <tr><td><b>F14.SH</b></td><td class="n">33,280 B · CODE 0x8000</td><td class="n">64,512 B</td><td><span data-lang="en">new nose, own AIM-54, 9 store kinds × 10 slots, pylons, falling-tank timers, BSP nodes, animated afterburner flame that grows over 3 s, 3D gear with spinning wheels, parked wing oversweep, flaps with a wing notch, all-moving horizontal tails (no spine smoke)</span><span data-lang="zh">新機鼻、自製 AIM-54、9 種外掛 × 10 個位置、派龍架、油箱掉落計時、BSP 節點、3 秒內變長的動態後燃器火焰、會轉的立體起落架、停機主翼後掠、帶主翼缺口的襟翼、全動式水平尾翼（無機背煙霧）</span></td></tr>
-      <tr><td><b>F14J / F14S / F14W / F14B / FIR / FBC</b></td><td class="n">33,280 B</td><td class="n">64,512 B</td><td><span data-lang="en">all of the above, recoloured face by face, with their own PIC</span><span data-lang="zh">以上全部，逐面換色，各自的 PIC</span></td></tr>
+      <tr><td><b>F14.SH</b></td><td class="n">33,280 B · CODE 0x8000</td><td class="n">65,024 B</td><td><span data-lang="en">new nose, own AIM-54, 9 store kinds × 10 slots, pylons, falling-tank timers, BSP nodes, animated afterburner flame that grows over 3 s, 3D gear with spinning wheels, parked wing oversweep, flaps with a wing notch, all-moving horizontal tails (no spine smoke), eye-dependent wing/body order and glove copy, tails 3 units forward</span><span data-lang="zh">新機鼻、自製 AIM-54、9 種外掛 × 10 個位置、派龍架、油箱掉落計時、BSP 節點、3 秒內變長的動態後燃器火焰、會轉的立體起落架、停機主翼後掠、帶主翼缺口的襟翼、全動式水平尾翼（無機背煙霧）、依視點決定主翼／機身順序並重畫翼套、尾翼前移 3 單位</span></td></tr>
+      <tr><td><b>F14J / F14S / F14W / F14B / FIR / FBC</b></td><td class="n">33,280 B</td><td class="n">64,512 / 65,024 B</td><td><span data-lang="en">all of the above, recoloured face by face, with their own PIC</span><span data-lang="zh">以上全部，逐面換色，各自的 PIC</span></td></tr>
       <tr><td><b>F14_S.SH</b></td><td class="n">4,608 B</td><td class="n">5,120 B</td><td><span data-lang="en">shadow that follows the parked oversweep</span><span data-lang="zh">跟著停機後掠的影子</span></td></tr>
     </table>
   </div>
@@ -326,7 +352,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
 // appended (F-14N nose, loadout stores), tags every store face with its station / kind / round, and places the moving parts.
 const { parsePIC, palFromBytes } = SHCore; let gamePal = null;
 FAI18N.register({
-  "FAshion home": "FAshion 首頁", "Release #4 · New F-14 Tomcat": "發布 #4 · 全新 F-14 雄貓", "Release #4 · Nov 16, 2026 · updated Dec 2": "發布 #4 · 2026 年 11 月 16 日 · 12 月 2 日更新",
+  "FAshion home": "FAshion 首頁", "Release #4 · New F-14 Tomcat": "發布 #4 · 全新 F-14 雄貓", "Release #4 · Nov 16, 2026 · updated Dec 18": "發布 #4 · 2026 年 11 月 16 日 · 12 月 18 日更新",
   "Below": "下方", "Side": "側視", "Top": "上視", "Front": "前視", "Auto-rotate": "自動旋轉", "Wireframe": "線框", "Loading…": "載入中…",
   "Configuration": "狀態", "Landing gear down": "起落架放下", "Flaps down": "襟翼放下", "Tailhook down": "尾鉤放下", "Speed brake open": "減速板打開", "Afterburner": "後燃器",
   "Wing sweep": "後掠角", "Horizontal tail": "水平尾翼", "(+ = trailing edge up)": "（正值 = 後緣上揚）", "Clean": "乾淨外形", "Carrier landing": "航艦降落", "Combat": "空戰",
