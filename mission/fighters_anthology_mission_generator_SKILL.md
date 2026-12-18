@@ -5,13 +5,14 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v33** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v34** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
 v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
 old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
 placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
-escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`).
+escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`); v34 always daytime
+(`time` 08:00–16:00, §4.3).
 
 ## Version and support status
 
@@ -30,7 +31,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern.
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time`.
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -193,6 +194,10 @@ historicalera 4
   template has it).
 - Cuba defaults when unspecified: `map cub.T2`, `layer day2.LAY 0`, `clouds 0`, `wind 65 7`, `time 12 0`, all four
   global skills `3`, `historicalera 4`.
+- **Daytime (v34, Kuoyi 2026-12-18):** `time` is always daylight, `08:00`–`16:00` (e.g. `time 8 0`), even when the
+  map's `.MM` or the historical event says earlier: FA has a fixed day clock and `time 6 30` draws a night sky
+  (Midway). Only an explicit user request for night, dawn or dusk changes it. If the real event was earlier, use
+  `08:00`, keep the real time in the `.MT` text if useful, and say so in the summary.
 - `view` is an editor view: if no reference gives one, use `view 4149 <centerX> <centerZ>` (average of major object
   positions). The first number is not decoded.
 
@@ -1122,7 +1127,7 @@ remembered; JKP profile uses JKP rows on duplicates and no overwritten Default m
 to the five pairs; `.MM` internal map matches; names resolved from `.MM`; no map objects copied; no alias collisions;
 no `tmap`/`tdic`.
 
-**Header:** `textFormat` then `brief`, `briefmap`, `armplane` before `map`; map and layer exist; `sides4` 64 entries,
+**Header:** `textFormat` then `brief`, `briefmap`, `armplane` before `map`; `time` 08:00–16:00 unless night asked; map and layer exist; `sides4` 64 entries,
 last four `$0`.
 
 **`.MT`:** sections 1–4 in order; section 2 has title, situation, objective, threats; 3 Success, 4 Failure; content
