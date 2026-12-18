@@ -37,6 +37,11 @@ python3 ifm.py /tmp/rb/out/RAB.T2 /tmp/fa1/IFMWTA.PIC /tmp/rb/out/IFMRAB.PIC; py
 (WorldCover tifs in /tmp/rb/wc, /tmp/fa1 = unpacked Lib_factory/FA_1.LIB, rasterio + scipy, node). `overview.py out.png
 [lon0 lat0 lon1 lat1 px]` draws the tile mosaic with objects (tools/img/rabaul).
 
+## v7 (RAB_7, Kuoyi 2026-12-18)
+- Every airfield = STRIP4M.OT (SH/RNWY4M.SH: stock RNWY4 main runway only, 764 x 4,308 ft, fixed-wing; DTSTRP is
+  helicopter/VTOL only). declutter slides each runway up to 10,000 ft (same or reversed heading) to lie fully on land
+  cells + drawn land: Lakunai 2,059 ft (reversed), Gasmata 1,897, Salamaua 1,000, Kila 600, the rest in place.
+
 ## v6 (RAB_6, Kuoyi 2026-12-18: objects on water, black edges on the sea texture, terrain x4)
 - Coast like stock WTA (skill/FA_map.MD sec 13): land cell = land >= 0.8; inside unique tiles any cell with > 2 % open-sea
   water becomes a sea cell (`t2.py final` rewrites the T2 with paint.py's mask). Shore drawn on sea cells, water 255,

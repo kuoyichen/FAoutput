@@ -37,7 +37,7 @@ def put(kind, rec, maxd, fixed=False, need=None):
         return
     if need == 'land': return put(kind, rec, maxd, fixed, 'land2')
     log.append('DROPPED %s %s' % (t, n or ''))
-def put_field(rec, maxd=6000):
+def put_field(rec, maxd=10000):
     # v6: slide the airfield (same heading or reversed) to the nearest spot fully on land cells + drawn land
     t, lo, la, h, n = rec[:5]; X, Z = ll2ft(lo, la); best=None; md=maxd//R
     offs=sorted(((dx,dz) for dx in range(-md,md+1,5) for dz in range(-md,md+1,5) if dx*dx+dz*dz<=md*md),key=lambda o:o[0]**2+o[1]**2)
