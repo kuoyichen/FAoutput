@@ -1,7 +1,7 @@
 // ww2_pt.cjs: real-aircraft PT for a ww2auto build (Kuoyi 2026-12-11: research the real size, weapons, weights,
 // power, ceiling, performance and aerodynamics and put them straight into the PT).
 //   node ww2_pt.cjs SPEC.json BASE.PT OUT.PT
-// SPEC.json: { names:[short,long], file:"X.PT", shape:"x.SH", year, eye:[up,fwd] (units), groundPitch (deg),
+// SPEC.json: { names:[short,long], file:"X.PT", shape:"x.SH", year, eye:[up,fwd] (units), eyeX (units, optional: off-centre cockpit), groundPitch (deg),
 //   emptyWt, fuel, maxWt (lb; emptyWt = empty + crew, oil, ammo), stdWt (lb, typical take-off for the climb fit),
 //   stall (fps, 1 G clean at 0 ft), level:[[alt ft, fps]...] real level top speeds, climb (ft/min at SL),
 //   ceiling (ft), dive (fps, SL dive limit; sets Cd = level / dive), gLim (top G block used), roll (deg/s),
@@ -98,6 +98,7 @@ PL(93, S.ldG ?? 20); PL(94, S.ldRoll ?? 20); PL(91, 20);
 if (S.eye) {
   const eye = L.findIndex(l => /ptr hudName/.test(l));
   L[eye - 2] = L[eye - 2].replace(/word -?\d+/, 'word ' + S.eye[0]); L[eye - 1] = L[eye - 1].replace(/word -?\d+/, 'word ' + S.eye[1]);
+  if (S.eyeX != null) L[eye - 3] = L[eye - 3].replace(/word -?\d+/, 'word ' + S.eyeX);   // Kuoyi 2026-12-18 F-82: pilot in the LEFT fuselage
 }
 if (S.maxAlt) F('maxAlt', S.maxAlt); else F('maxAlt', S.ceiling);
 // ---- hardpoints

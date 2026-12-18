@@ -52,7 +52,7 @@ for nm,ax in (('top/bottom (x,fwd)',(0,1,2)),('side (fwd,up)',(1,2,0))):
     print(f'{nm}: missing {hole.sum()} cells, extra {extra.sum()}, height diff>0.75 {bad.sum()} (max {max(dt.max(),db.max()):.2f})')
     for lab,M in (('missing',hole),('extra',extra),('diff',bad)):
         if M.sum():
-            idx=np.argwhere(M)/R-80
+            idx=np.argwhere(M)/R-LIM
             print('   ',lab,'cells at a,b ~', [tuple(np.round(p,1)) for p in idx[::max(1,len(idx)//8)][:8]])
     tot+=hole.sum()+extra.sum()+bad.sum()
 print('TOTAL', tot)
