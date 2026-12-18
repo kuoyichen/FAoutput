@@ -439,6 +439,21 @@ function parseModel(u8in) {
     const ts = fl.map(k => rel(o + k)); if (!ts.every(inCode)) continue;
     for (const t of ts) if (!reach.has(t) && entryOk(t)) sites.push([o, t]);
   }
+  // F-14 glove fix (tools/shgen/f14_glove_order.py below_first): an original node became `F0 00 68 <chooser> 68 <thunk> C3`;
+  // the chooser block holds a copy of the node whose branches are F0 trampolines (TA, TB). A branch that led into appended
+  // code (a store chain) is still reachable through them, so treat it as a site at the old node.
+  const tramp0 = o => c[o] === 0xF0 && c[o + 1] === 0 && c[o + 2] === 0x68 && c[o + 7] === 0x68 && c[o + 12] === 0xC3 ? dv.getUint32(o + 3, true) - SH_VA : -1;
+  if (hooks.size) for (let o = start; o < appendStart - 13; o++) {
+    const D = tramp0(o); if (!(D >= appendStart && D < stop - 4)) continue;
+    for (let N = Math.max(appendStart, D - 96); N < D; N++) {
+      if (c[N] !== 0x06 || c[N + 1] !== 0) continue;
+      const ta = rel(N + 14), tb = rel(N + 16); if (!(inCode(ta) && inCode(tb))) continue;
+      const da = tramp0(ta), db = tramp0(tb); if (da < 0 || db < 0) continue;
+      for (const t of [da, db]) if (inCode(t) && !reach.has(t) && entryOk(t)) sites.push([o, t]);
+      break;
+    }
+  }
+  sites.sort((x, y) => x[0] - y[0]);
   M.sites = sites;
   const siteSeen = new Set(); let si = 0;
 
