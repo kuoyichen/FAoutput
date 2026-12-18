@@ -69,3 +69,12 @@ Top faces aft of the glove (max fwd <= -26: R 0x2c0e 0x311e 0x25c2 0x25f8, L 0x2
 - AIM-7M on all stations, 36 above views (el 20/35/50): store-through px 602 (F14_16) / 744 (F14_17) -> 337;
   triangle drawn over the wing 1,999 / 326 -> 593. test_sh_flow exact, sh_empty82_check OK.
   F14_18_compare.png: el 35 az 200: F14_17 painter | z | F14_18 painter | z.
+
+## F14_19 (2026-12-18): weapons through the intakes from below
+Kuoyi: "從下方角度看，武器偶而會穿過進氣道". Stock geometry: the tunnel, under-intake and
+glove-pylon stores sit 1-3 units INSIDE the tunnel floor / intake bottoms; FA draws a store after
+the body, so the sunk half shows through the skin. `tools/shgen/f14_store_drop.py F14_18.SH F14_19.SH
+tunnel=2 intake=3 glove=2` lowers the C4 `up` of every weapon-type record at those stations
+(36 + 20 + 20 records, 76 bytes, same size 65,024). 60 below views (AIM-7M + AIM-54C): store-through
+13,216 px -> 2,199 px; what is left is mostly the FAR glove pylon drawn after the far intake (draw order, not
+geometry). md5 e94e763f14f56a4840323d35cb068253. Compare: F14_19_compare.png (yellow = weapon over skin).
