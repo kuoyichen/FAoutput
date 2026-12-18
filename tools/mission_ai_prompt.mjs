@@ -259,7 +259,8 @@ export function checkMission(mText, { name, mapCode, catalog, hardpoints, height
       const why = ty && hardpointProblem(hardpoints, ty[1], h[1], h[2], h[3], L); if (why) hpBad.push(why);
     }
   }
-  good(L(`${objs.length} objects`, `${objs.length} 個物件`));
+  // Kuoyi 2026-12-18 (EURBOX tests on FRA): 60 objects load, 64 give "Not enough memory" before the briefing map.
+  (objs.length <= 60 ? good : bad)(L(`${objs.length} objects (60 at most)`, `${objs.length} 個物件（最多 60）`));
   if (dup) bad(L(`${dup} duplicate alias(es)`, `${dup} 個重複的 alias`));
   if (typeBad.length) bad(L("Not in the items list: ", "不在物件清單裡：") + [...new Set(typeBad)].join(", "));
   else if (catalog) good(L("Every type and weapon is in the items list", "所有物件和武器都在物件清單裡"));
