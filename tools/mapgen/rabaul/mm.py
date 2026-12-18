@@ -27,6 +27,10 @@ def obj(t,lon,lat,h,flags,name,nat,unit=False,fight=False,alt=None):
     if unit and fight: A('\tskill 2'); A('\treact $c000 $0 $0'); A('\tsearchDist 25')   # manned AA: fighters + bombers
     elif unit: A('\tskill 1'); A('\treact $0 $0 $0'); A('\tsearchDist 0')
     A('\t.')
+NOOBJ=os.environ.get('RAB_NOOBJ')                 # diagnostic: terrain only
+if NOOBJ: dc={k:[] for k in dc}
+if os.environ.get('RAB_ONESTRIP'):               # diagnostic: one DTSTRP (airfield) per field, no chains
+    dc['A']=[r for r in dc['A'] if r[4]]
 for t,lo,la,h,n,nat in dc['A']: obj(t,lo,la,h,'$4003',n,nat)
 for t,lo,la,h,n,nat in dc['B']: obj(t,lo,la,h,'$1',n,nat)
 for t,lo,la,h,n,nat in dc['G']: obj(t,lo,la,h,'$3',n,nat,unit=True,fight=True)
