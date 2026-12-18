@@ -129,6 +129,17 @@ FA 讀 SH 檔時大小只用 16 位元（2026-11-17 F-14 起落架測試發現�
 - 檔案大小 = 標頭 0x400 + 各區段的 raw 大小（以 0x200 對齊）。F-14 的 `.idata` 0x200、`.reloc` 0x800、`$$DOSX` 0x200，
   所以 CODE 的 raw 最多 0xEE00（VirtualSize ≤ 0xEE00）。產生器要 `assert len(out) < 65536`。
 
+### 7.6 還差一點空間：縮短檔頭（`tools/shgen/sh_hdr_shrink.py`，Kuoyi 2026-12-18 遊戲測試確認可行）
+
+標準 SH 檔頭是 0x400，最後還有一個只裝 23 bytes「DX」標記的 `$$DOSX` 區段（raw 0x200）。原廠／第三方 SH 本來就有不帶 `$$DOSX`、
+SizeOfHeaders 0x200 的檔案（AWACS、EIFFEL、CAPTL、TKY_TW…），所以可以：
+- 拿掉 `$$DOSX`（只在它是最後一個區段、沒有資料目錄指向它時），SizeOfHeaders 改 0x200，所有區段的檔案位置往前 0x200。
+- 各區段 VA 不變，CODE 一個 byte 都不動 → **多出 1 KB** 給 CODE（檔案仍要 < 65536）。
+- 用法：`python3 tools/shgen/sh_hdr_shrink.py IN.SH OUT.SH`，**先縮檔頭再跑會長大 CODE 的工具**（工具用 CODE 位移，不受影響）。
+- 第一次用在 F-14 塗裝版：F14B/F14J/F14S/F14W 的塗裝面比 F14.SH 多，套 F14_18 翼套修正後 CODE 多出 112～341 bytes；
+  縮檔頭後全部 64,512 bytes，test_sh_flow 一致，Kuoyi 2026-12-18 在遊戲裡測試 F14B/J/S/W 正常（PR #813，JKP601 v028）。
+- 只在空間真的不夠時用；空間夠的檔（F14、FIR、FBC）維持原本 0x400 檔頭。
+
 ## 8. CODE 空間不夠：把後面的區段整體往後移 0x1000（`grow_vas`）
 
 F18F 在 CODE 和 `.idata` 之間只剩 1738 位元組，放不下 EA-18G 的外掛。做法是讓 CODE 變長，把後面的區段（`.idata`、`.reloc`、`$$DOSX`）的 **VA** 一起往後移 0x1000 的倍數。Kuoyi 已在遊戲裡確認可以正常載入（2026-11-14）。
