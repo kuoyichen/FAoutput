@@ -259,6 +259,11 @@ line). (2) Atolls are far smaller than FA airfield objects and cells (Eastern Is
 become land cells with the lagoon painted as water, and Eastern Island's runways are chains of 1,200 ft DTSTRP pieces
 along the real 1942 runway lines. Only 14 ground tiles.
 
+**v3 sea rule (2026-12-18, Midway and Rabaul both showed black/white edges):** stock coasts put the shoreline INSIDE sea
+cells (T2 colour 255) and leave water texels 255 so FA's own sea shows through; land cells are (almost) 100% land texture.
+Never paint water inside land cells next to the sea: the seam appears where painted water meets FA sea. MDW v3 makes
+every cell a sea cell and draws islands/reef/shallows opaque over them; one DTSTRP per airfield, runways painted.
+
 ## 12. Third real theater, first map over 256 cells: RAB (Rabaul / New Guinea, July 1942, 2026-12-18)
 Generator `tools/mapgen/rabaul/` (README). 320 x 320 cells true scale (799 km): header extent 320<<21, 40x40 blocks,
 IFM PIC 320x320 (stock IFM size = map size; header u16 1, u32 w, h, pix off 64, pix size, palette off, 192, row table off,

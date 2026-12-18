@@ -14,17 +14,16 @@ def bearing(a, b):
     return math.degrees(math.atan2((b[0]-a[0])*FT_LON, (b[1]-a[1])*FT_LAT)) % 360
 def length(a, b): return math.hypot((b[0]-a[0])*FT_LON, (b[1]-a[1])*FT_LAT)
 # ---------------------------------------------------------------- Eastern Island airfield: the 1942 runway triangle
-# Three runways (traced on the Sentinel-2 image / Britannica map), each a chain of 1,200 ft DTSTRP pieces so the
-# airfield keeps its true size and stays on the island (any FA airfield object is larger than the island).
+# Three runways (traced on the Sentinel-2 image / Britannica map). v3 (Rabaul lesson 2026-12-18: every DTSTRP piece is
+# one FA airfield, too many = "Not enough memory"; rule = ONE airfield object per field): the triangle is painted into
+# the ground tiles (terrain.py) and ONE DTSTRP stands at the middle of the main runway, on its heading. To be replaced
+# by the runway-only small airfield (Kuoyi: DTSTRP only takes helicopters / VTOL).
 RUNWAYS = [('Eastern Island Airfield', (-177.3405, 28.2067), (-177.3245, 28.2108)),   # 072 deg, ~5,300 ft
            ('Eastern Island Runway 2', (-177.3350, 28.2070), (-177.3268, 28.2146)),   # 044 deg, ~3,800 ft
            ('Eastern Island Runway 3', (-177.3322, 28.2128), (-177.3250, 28.2068))]   # 135 deg, ~2,600 ft
 AIRFIELDS = []                                # (OT, lon, lat, heading, name)
-for nm, a, b in RUNWAYS:
-    h = bearing(a, b); L = length(a, b); n = max(1, int(round(L/1200)))
-    for k in range(n):
-        f = (k+0.5)/n
-        AIRFIELDS.append(('DTSTRP.OT', a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, h, nm if k == 0 else None))
+nm, a, b = RUNWAYS[0]
+AIRFIELDS.append(('DTSTRP.OT', (a[0]+b[0])/2, (a[1]+b[1])/2, bearing(a, b), nm))
 BUILD = []
 def grid(ot, lon, lat, h, nx, nz, sx, sz, oh=None, name=None):
     for i in range(nx):

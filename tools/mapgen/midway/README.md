@@ -12,11 +12,14 @@ Map name **MDW** (3 letters: FA loads `<first 3 letters>.T2`, see ../pearl/READM
   0.0001 deg grid, cloud-free 2024 scenes), `atoll.py` classes: NIR > 1000 = land or surf; land = survives a 50 m opening
   (holes filled, so the modern asphalt runways become island); shallow lagoon = bright green water; atoll = filled reef
   ring; the rest of it = deep lagoon. Sand Island's post-war runways are painted as sand/scrub (1942 had none there).
-- `terrain.py` (v2: smooth colours, no per-pixel random; sea-cell texels FA sea blue, so no white seam lines): a cell is land when >= 30% atoll or it holds island; the lagoon, reef and the ocean inside those cells are
-  painted (FA's sea only shows on sea cells): ocean 251-253, deep lagoon 249-251, shallows 217-221 by the photo's
-  brightness, surf 198/241/222, beach 198-200, scrub = stock WTA30/WTA32 greens mixed 35% with sand. Writes MDW.T2.
-- `objects.py` (sources in its header): Eastern Island's 1942 runway triangle as chains of 1,200 ft DTSTRP pieces (every FA
-  airfield object is bigger than the island), Sand Island seaplane base/hangars/ramps, Cable Station, Pan Am hotel, radio
+- `terrain.py` (v3, Kuoyi 2026-12-18 "black edges on the sea"): drawn like the stock coasts. EVERY cell is a sea cell
+  (colour 255, type 1; no Midway cell is more than 29% island); islands, beaches, surf and the shallow lagoon are opaque
+  tile texels drawn over the sea cells, ocean and deep lagoon are 255 (transparent) so FA's own sea shows. v1/v2 made
+  the atoll cells land cells with painted water, and a seam showed where painted water met FA's sea. Smooth world-space
+  colour blobs (no per-pixel random). The 1942 runway triangle is painted on Eastern Island. Also writes
+  /tmp/mw/ifm_src.T2 (atoll cells marked land) for the in-flight map.
+- `objects.py` (sources in its header): Eastern Island's 1942 runway triangle painted in the ground plus ONE DTSTRP
+  on the main runway (one airfield object per field: many DTSTRP pieces = "Not enough memory", Rabaul lesson), Sand Island seaplane base/hangars/ramps, Cable Station, Pan Am hotel, radio
   station, Marine barracks + CPs, power houses, fuel tanks; 56 guns of the 6th Defense Battalion (Sand Island batteries
   clockwise from the NW corner as in the NHL list; Eastern Island 7-inch + naval 3-inch on the south shore near the
   western tip, 3-inch AA, 5-inch, 37 mm, 20 mm) with stand-ins KS12 (3"), KS19 (5"/7"), M1939 (37 mm), ZPU (20 mm);
@@ -29,5 +32,5 @@ Map name **MDW** (3 letters: FA loads `<first 3 letters>.T2`, see ../pearl/READM
   Japan nationality3 136, sides4 index 8 = $80. Time 06:30 (Japanese strike over Midway).
 
 Rebuild: `python3 s2fetch.py; python3 atoll.py; python3 terrain.py; python3 footprints_run.py; python3 declutter.py;
-python3 mm.py; python3 edpic.py; python3 ../pearl/ifm.py /tmp/mw/out/MDW.T2 /tmp/fa1/IFMWTA.PIC /tmp/mw/out/IFMMDW.PIC`
+python3 mm.py; python3 edpic.py; python3 ../pearl/ifm.py /tmp/mw/ifm_src.T2 /tmp/fa1/IFMWTA.PIC /tmp/mw/out/IFMMDW.PIC`
 (needs /tmp/fa1 = unpacked Lib_factory/FA_1.LIB, rasterio + scipy, node).

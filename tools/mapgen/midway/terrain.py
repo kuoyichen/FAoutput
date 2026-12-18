@@ -1,6 +1,9 @@
 # Terrain for MDW: land cells, 64 ground tiles' pictures, T2. All heights 0 (the atolls rise < 12 m; 1 step = 256 ft).
-# A cell is "land" when >= 30% of it is atoll (reef + lagoon + islands) or it holds any island: the lagoons are painted
-# as water on those cells (FA sea only shows on sea cells), so the whole reef ring, lagoon and islands are seen.
+# v3 (Kuoyi 2026-12-18: black edges on the sea): drawn like the stock coasts. Stock coast tiles leave sea water as 255
+# (transparent) and sit on SEA cells (T2 colour 255), with the land drawn opaque over those sea cells; land cells are
+# (almost) always 100% land texture. v1/v2 made atoll cells land cells and painted the water inside them, and a seam
+# showed where painted water met FA's sea. No Midway cell is more than 29% island, so EVERY cell is a sea cell now:
+# islands, beaches, surf and the shallow lagoon are opaque tile texels, ocean and deep lagoon are 255 = FA's own sea.
 import numpy as np, collections, os
 from scipy import ndimage
 exec(open('geo.py').read()); atoll_load()
@@ -12,15 +15,17 @@ lon, lat = ft2ll(X, Z)
 C, _ = cls_at(lon, lat)
 atf = in_atoll(C).reshape(256, S, 256, S).mean(axis=(1, 3))
 lnd = is_land(C).reshape(256, S, 256, S).any(axis=(1, 3))
-landcell = (atf >= 0.30) | lnd
+atcell = (atf > 0) | lnd                        # cells that get a tile
+landcell = np.zeros_like(atcell)                # no land cells (max island fraction 0.29)
 np.save('/tmp/mw/landcell.npy', landcell)
-print('land cells', landcell.sum(), 'with islands', lnd.sum())
+print('tile cells', atcell.sum(), 'with islands', lnd.sum())
 # ---- tiles (4x4 cells, 256 px, 128 ft/px, PIC row 0 = north)
 def rd(n): return np.frombuffer(open('/tmp/fa1/%s.PIC' % n, 'rb').read()[64:64+65536], np.uint8).reshape(256, 256)
 GRASS = rd('WTA30'); SHRUB = rd('WTA32')
-rng = np.random.default_rng(42)
+exec(open('objects.py').read().split('AIRFIELDS = []')[0])        # RUNWAYS
+RWY_PAINT = [(a, b, 200.0) for nm, a, b in RUNWAYS]         # 1942 coral runways ~200 ft wide
 tiles = []
-tl = landcell.reshape(64, 4, 64, 4).any(axis=(1, 3))
+tl = atcell.reshape(64, 4, 64, 4).any(axis=(1, 3))
 for ty, tx in zip(*np.nonzero(tl)):
     j = np.arange(256); i = np.arange(256)
     # 3x3 samples per pixel (~13 m): majority class
@@ -34,33 +39,33 @@ for ty, tx in zip(*np.nonzero(tl)):
     cl = cnt.argmax(-1)
     cl[(cnt[..., 4]+cnt[..., 5] >= 3) & (cl < 4)] = np.where(cnt[..., 5] > cnt[..., 4], 5, 4)[(cnt[..., 4]+cnt[..., 5] >= 3) & (cl < 4)]  # keep thin islets
     cl[(cnt[..., 3] >= 2) & (cl < 3)] = 3                                                        # keep the surf line
-    cellrow = ty*4 + (255-i)//64; cellcol = tx*4 + j//64
-    lc_ = landcell[cellrow[:, None], cellcol[None, :]]
-    # v2 (Kuoyi 2026-12-18: v1 too speckled): no per-pixel random colours. Smooth classes (3x3 majority), smooth
-    # world-space noise blobs (seamless across tiles), ocean = FA's own sea blues so the painted sea matches the real one.
     cl = ndimage.median_filter(cl.astype(np.uint8), 3)
     gy = (tx*256+j)[None, :]*1.0; gx = (16383-(ty*256+i))[:, None]*1.0      # world pixel coords (x east, y north)
-    def blob(f, ph):            # smooth noise in -1..1, scale ~ 1/f px
+    def blob(f, ph):            # smooth noise in -1..1, scale ~ 1/f px (seamless across tiles, no per-pixel random)
         return (np.sin(gy*f+ph)*np.cos(gx*f*1.3+2*ph)+np.sin((gy+gx)*f*0.7+3*ph)*0.6+np.cos((gy-gx)*f*1.7+ph)*0.4)/2.0
     n1 = blob(0.045, 0.3); n2 = blob(0.11, 1.7)
-    ocean = np.where(n1+0.5*n2 > 0.55, 253, 252)
-    deep = np.where(n1 > 0.4, 249, 250)
     gs = ndimage.gaussian_filter(gg, 2.0)
     sh = np.clip(np.round(217+(gs-90)/150*4.0+0.6*n2), 217, 221)
     surf = np.full((256, 256), 198); sand = np.where(n2 > 0.5, 200, 199)
     veg = np.where(n1+0.6*n2 > 0.75, 199, np.where(n1 > 0.1, 192, np.where(n1 > -0.4, 193, 194)))
-    img = np.choose(cl, [ocean, deep, sh, surf, sand, veg]).astype(np.uint8)
-    # sea-cell pixels are never drawn (tdic mask 2) but keep FA sea blue there, not 255 white: the edge texels
-    # of the land cells are sampled from them (v1 white lines along the land-cell border)
-    img[~lc_] = ocean[~lc_]
-    seamask = ~lc_
+    T = np.full((256, 256), 255)                                  # ocean + deep lagoon = transparent = FA sea
+    img = np.choose(cl, [T, T, sh, surf, sand, veg]).astype(np.uint8)
+    # Eastern Island's 1942 runway triangle painted into the ground (one airfield object stands on the main runway)
+    for (a, b, w) in RWY_PAINT:
+        ax, az = ll2ft(*a); bx, bz = ll2ft(*b)
+        px = tx*4*CELL_FT + (j[None, :]+0.5)*128.0; pz = ty*4*CELL_FT + (255-i[:, None]+0.5)*128.0
+        dx, dz = bx-ax, bz-az; L2 = dx*dx+dz*dz
+        t_ = np.clip(((px-ax)*dx+(pz-az)*dz)/L2, 0, 1)
+        d = np.hypot(px-(ax+t_*dx), pz-(az+t_*dz))
+        img[(d <= w/2+64) & (img != 255)] = 198
+    seamask = (img == 255)
+    if seamask.all(): continue                                     # nothing to draw: FA sea only
     tiles.append((tx, ty, img, seamask))
 print('tiles', len(tiles))
 np.save('/tmp/mw/tiles.npy', np.array([t[2] for t in tiles])); np.save('/tmp/mw/tilesea.npy', np.array([t[3] for t in tiles])); np.save('/tmp/mw/tilepos.npy', np.array([(t[0], t[1]) for t in tiles]))
 # ---- T2: header from KURILE.T2, grid [colour, type, height] rows south first, then 32x32 block table
 col = np.full((256, 256), 255, np.uint8); col[landcell] = 210
-typ = np.zeros((256, 256), np.uint8); sea = ~landcell
-typ[sea] = 1; typ[sea & ndimage.binary_dilation(landcell)] = 0
+typ = np.ones((256, 256), np.uint8)                # all sea (stock: type 1 = sea + coastal band)
 H = np.zeros((256, 256), np.uint8)
 hdr = bytearray(open('/home/user/FAoutput/MAP/KURILE.T2', 'rb').read()[:149])
 hdr[4:0x54] = b'Midway'.ljust(80, b'\0'); hdr[0x54:0x61] = b'mdw.PIC'.ljust(13, b'\0')
@@ -75,3 +80,7 @@ out = bytes(hdr)+g.tobytes()+bytes(bt)
 assert len(out) == 199829
 open(OUT+'/MDW.T2', 'wb').write(out)
 print('T2 ok')
+# in-flight map source: same T2 with the atoll cells (>= 30% atoll or any island) marked land, so IFMMDW.PIC still shows
+# the atolls (../pearl/ifm.py reads land/sea from the T2) -> python3 ../pearl/ifm.py /tmp/mw/ifm_src.T2 ...
+gi = g.copy(); gi[(atf >= 0.30) | lnd, 0] = 210; gi[(atf >= 0.30) | lnd, 1] = 0
+open('/tmp/mw/ifm_src.T2', 'wb').write(bytes(hdr)+gi.tobytes()+bytes(bt))

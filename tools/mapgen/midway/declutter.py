@@ -27,6 +27,13 @@ def put(kind, rec, maxd, fixed=False, need=None):
         return
     log.append('DROPPED %s %s' % (t, n or ''))
 for r in AIRFIELDS: put('A', r, 0, fixed=True)
+for nm, a, b in RUNWAYS:                       # painted 1942 runways (200 ft wide + 40 ft) stay clear of objects
+    ax, az = ll2ft(*a); bx, bz = ll2ft(*b); L = math.hypot(bx-ax, bz-az)
+    for k in range(int(L/20)+1):
+        f = k*20/L; cx, cz = ax+(bx-ax)*f, az+(bz-az)*f
+        for o in range(-140, 141, 20):
+            px = cx+o*(bz-az)/L; pz = cz-o*(bx-ax)/L
+            occ.add(int(math.floor(px/R))*1000003+int(math.floor(pz/R)))
 for r in BUILD: put('B', r, 900, need='land')
 for r in GUNS: put('G', r, 2000, need='land')
 for r in SHIPS: put('S', r, 3000, need='water')

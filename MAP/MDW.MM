@@ -72,7 +72,7 @@ sides4
 time 6 30
 obj
 	type DTSTRP.OT
-	pos 1092710 0 753579
+	pos 1094621 0 754139
 	angle 74 0 0
 	nationality3 0
 	flags $4003
@@ -81,96 +81,13 @@ obj
 	name Eastern Island Airfield
 	.
 obj
-	type DTSTRP.OT
-	pos 1093984 0 753952
-	angle 74 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10101
-	.
-obj
-	type DTSTRP.OT
-	pos 1095258 0 754325
-	angle 74 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10102
-	.
-obj
-	type DTSTRP.OT
-	pos 1096532 0 754698
-	angle 74 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10103
-	.
-obj
-	type DTSTRP.OT
-	pos 1094260 0 753963
-	angle 43 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10104
-	name Eastern Island Runway 2
-	.
-obj
-	type DTSTRP.OT
-	pos 1095131 0 754884
-	angle 43 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10105
-	.
-obj
-	type DTSTRP.OT
-	pos 1096001 0 755806
-	angle 43 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10106
-	.
-obj
-	type DTSTRP.OT
-	pos 1095099 0 755248
-	angle 134 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10107
-	name Eastern Island Runway 3
-	.
-obj
-	type DTSTRP.OT
-	pos 1095863 0 754520
-	angle 134 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10108
-	.
-obj
-	type DTSTRP.OT
-	pos 1096627 0 753793
-	angle 134 0 0
-	nationality3 0
-	flags $4003
-	speed 0
-	alias -10109
-	.
-obj
 	type HANGR.OT
 	pos 1082613 0 755321
 	angle 90 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10110
+	alias -10101
 	name Seaplane Hangar
 	.
 obj
@@ -180,7 +97,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10111
+	alias -10102
 	.
 obj
 	type DOCK1.OT
@@ -189,7 +106,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10112
+	alias -10103
 	name Seaplane Ramps
 	.
 obj
@@ -199,7 +116,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10113
+	alias -10104
 	.
 obj
 	type BLDG1.OT
@@ -208,7 +125,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10114
+	alias -10105
 	name Cable Station
 	.
 obj
@@ -218,7 +135,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10115
+	alias -10106
 	.
 obj
 	type BLDG2.OT
@@ -227,7 +144,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10116
+	alias -10107
 	name Pan Am Hotel
 	.
 obj
@@ -237,7 +154,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10117
+	alias -10108
 	name Radio Station
 	.
 obj
@@ -247,7 +164,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10118
+	alias -10109
 	.
 obj
 	type TOWER.OT
@@ -256,7 +173,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10119
+	alias -10110
 	.
 obj
 	type BARKSA.OT
@@ -265,7 +182,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10120
+	alias -10111
 	name Marine Barracks
 	.
 obj
@@ -275,7 +192,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10121
+	alias -10112
 	.
 obj
 	type CMHQ1.OT
@@ -284,7 +201,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10122
+	alias -10113
 	name Sand Island Command Post
 	.
 obj
@@ -294,7 +211,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10123
+	alias -10114
 	name Sand Island Power House
 	.
 obj
@@ -304,7 +221,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10124
+	alias -10115
 	.
 obj
 	type STORE.OT
@@ -313,7 +230,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10125
+	alias -10116
 	.
 obj
 	type STORE.OT
@@ -322,7 +239,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10126
+	alias -10117
 	.
 obj
 	type FUEL.OT
@@ -331,7 +248,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10127
+	alias -10118
 	name Sand Island Fuel Tanks
 	.
 obj
@@ -341,7 +258,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10128
+	alias -10119
 	.
 obj
 	type FUEL.OT
@@ -350,7 +267,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10129
+	alias -10120
 	.
 obj
 	type FUEL.OT
@@ -359,7 +276,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10130
+	alias -10121
 	.
 obj
 	type FUEL.OT
@@ -368,7 +285,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10131
+	alias -10122
 	.
 obj
 	type FUEL.OT
@@ -377,36 +294,36 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10132
+	alias -10123
 	.
 obj
 	type BLDG3.OT
-	pos 1093100 0 754178
+	pos 1093140 0 754218
 	angle 70 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10133
+	alias -10124
 	name Eastern Island Power Plant
 	.
 obj
 	type CMHQ1.OT
-	pos 1092198 0 753997
+	pos 1092238 0 754037
 	angle 70 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10134
+	alias -10125
 	name Eastern Island Command Post
 	.
 obj
 	type FUEL.OT
-	pos 1095332 0 753938
+	pos 1095332 0 753898
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10135
+	alias -10126
 	name Aviation Fuel
 	.
 obj
@@ -416,16 +333,16 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10136
+	alias -10127
 	.
 obj
 	type FUEL.OT
-	pos 1096132 0 753698
+	pos 1096132 0 753658
 	angle 0 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10137
+	alias -10128
 	.
 obj
 	type CTWR1.OT
@@ -434,7 +351,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10138
+	alias -10129
 	name Eastern Island Tower
 	.
 obj
@@ -444,7 +361,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10139
+	alias -10130
 	.
 obj
 	type TENT1.OT
@@ -453,7 +370,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10140
+	alias -10131
 	.
 obj
 	type TENT1.OT
@@ -462,7 +379,7 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10141
+	alias -10132
 	.
 obj
 	type TENT1.OT
@@ -471,25 +388,25 @@ obj
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10142
+	alias -10133
 	.
 obj
 	type STORE.OT
-	pos 1095261 0 755678
+	pos 1095301 0 755678
 	angle 45 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10143
+	alias -10134
 	.
 obj
 	type STORE.OT
-	pos 1094736 0 755003
+	pos 1094696 0 755003
 	angle 45 0 0
 	nationality3 0
 	flags $1
 	speed 0
-	alias -10144
+	alias -10135
 	.
 obj
 	type KS19.NT
@@ -498,7 +415,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10145
+	alias -10136
 	name Battery C 5-inch
 	skill 2
 	react $c000 $0 $0
@@ -511,7 +428,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10146
+	alias -10137
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -523,7 +440,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10147
+	alias -10138
 	name Naval 3-inch Battery
 	skill 2
 	react $c000 $0 $0
@@ -536,7 +453,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10148
+	alias -10139
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -548,7 +465,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10149
+	alias -10140
 	name Battery F 3-inch AA
 	skill 2
 	react $c000 $0 $0
@@ -561,7 +478,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10150
+	alias -10141
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -573,7 +490,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10151
+	alias -10142
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -585,7 +502,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10152
+	alias -10143
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -597,7 +514,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10153
+	alias -10144
 	name Battery A 5-inch (north)
 	skill 2
 	react $c000 $0 $0
@@ -610,7 +527,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10154
+	alias -10145
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -622,7 +539,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10155
+	alias -10146
 	name Battery D 3-inch AA
 	skill 2
 	react $c000 $0 $0
@@ -635,7 +552,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10156
+	alias -10147
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -647,7 +564,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10157
+	alias -10148
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -659,7 +576,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10158
+	alias -10149
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -671,7 +588,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10159
+	alias -10150
 	name 7-inch Battery (Sand)
 	skill 2
 	react $c000 $0 $0
@@ -684,7 +601,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10160
+	alias -10151
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -696,7 +613,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10161
+	alias -10152
 	name Battery A 5-inch (south)
 	skill 2
 	react $c000 $0 $0
@@ -709,7 +626,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10162
+	alias -10153
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -721,7 +638,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10163
+	alias -10154
 	name 3d Def Bn Battery D 3-inch AA
 	skill 2
 	react $c000 $0 $0
@@ -734,7 +651,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10164
+	alias -10155
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -746,7 +663,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10165
+	alias -10156
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -758,7 +675,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10166
+	alias -10157
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -770,7 +687,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10167
+	alias -10158
 	name 7-inch Battery (Eastern)
 	skill 2
 	react $c000 $0 $0
@@ -783,7 +700,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10168
+	alias -10159
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -795,7 +712,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10169
+	alias -10160
 	name Naval 3-inch (Eastern)
 	skill 2
 	react $c000 $0 $0
@@ -808,19 +725,19 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10170
+	alias -10161
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
 	.
 obj
 	type KS12.NT
-	pos 1093541 0 754593
+	pos 1093581 0 754593
 	angle -30 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10171
+	alias -10162
 	name 3-inch AA Battery (north)
 	skill 2
 	react $c000 $0 $0
@@ -833,7 +750,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10172
+	alias -10163
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -845,7 +762,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10173
+	alias -10164
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -857,7 +774,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10174
+	alias -10165
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -869,7 +786,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10175
+	alias -10166
 	name 3-inch AA Battery (south)
 	skill 2
 	react $c000 $0 $0
@@ -882,7 +799,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10176
+	alias -10167
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -894,7 +811,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10177
+	alias -10168
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -906,7 +823,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10178
+	alias -10169
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -918,7 +835,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10179
+	alias -10170
 	name 5-inch Battery (Eastern)
 	skill 2
 	react $c000 $0 $0
@@ -931,7 +848,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10180
+	alias -10171
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -943,7 +860,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10181
+	alias -10172
 	name 37 mm AA
 	skill 2
 	react $c000 $0 $0
@@ -956,7 +873,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10182
+	alias -10173
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -968,7 +885,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10183
+	alias -10174
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -980,7 +897,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10184
+	alias -10175
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -992,7 +909,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10185
+	alias -10176
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1004,19 +921,19 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10186
+	alias -10177
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
 	.
 obj
 	type M1939.NT
-	pos 1096493 0 755888
+	pos 1096533 0 755928
 	angle 0 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10187
+	alias -10178
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1028,7 +945,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10188
+	alias -10179
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1040,7 +957,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10189
+	alias -10180
 	name 20 mm AA
 	skill 2
 	react $c000 $0 $0
@@ -1053,7 +970,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10190
+	alias -10181
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1065,7 +982,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10191
+	alias -10182
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1077,7 +994,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10192
+	alias -10183
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1089,7 +1006,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10193
+	alias -10184
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1101,19 +1018,19 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10194
+	alias -10185
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
 	.
 obj
 	type ZPU.NT
-	pos 1091991 0 753429
+	pos 1091871 0 753509
 	angle 0 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10195
+	alias -10186
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1125,7 +1042,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10196
+	alias -10187
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1137,19 +1054,19 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10197
+	alias -10188
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
 	.
 obj
 	type ZPU.NT
-	pos 1096507 0 754975
+	pos 1096547 0 755015
 	angle 0 0 0
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10198
+	alias -10189
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1161,7 +1078,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10199
+	alias -10190
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1173,7 +1090,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10200
+	alias -10191
 	skill 2
 	react $c000 $0 $0
 	searchDist 25
@@ -1185,7 +1102,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10201
+	alias -10192
 	name Kaga
 	skill 2
 	react $c000 $0 $0
@@ -1198,7 +1115,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10202
+	alias -10193
 	name Hagikaze
 	skill 2
 	react $c000 $0 $0
@@ -1211,7 +1128,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10203
+	alias -10194
 	name Maikaze
 	skill 2
 	react $c000 $0 $0
@@ -1224,7 +1141,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10204
+	alias -10195
 	name Soryu
 	skill 2
 	react $c000 $0 $0
@@ -1237,7 +1154,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10205
+	alias -10196
 	name Isokaze
 	skill 2
 	react $c000 $0 $0
@@ -1250,7 +1167,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10206
+	alias -10197
 	name Hamakaze
 	skill 2
 	react $c000 $0 $0
@@ -1263,7 +1180,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10207
+	alias -10198
 	name Akagi
 	skill 2
 	react $c000 $0 $0
@@ -1276,7 +1193,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10208
+	alias -10199
 	name Arashi
 	skill 2
 	react $c000 $0 $0
@@ -1289,7 +1206,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10209
+	alias -10200
 	name Nowaki
 	skill 2
 	react $c000 $0 $0
@@ -1302,7 +1219,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10210
+	alias -10201
 	name Hiryu
 	skill 2
 	react $c000 $0 $0
@@ -1315,7 +1232,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10211
+	alias -10202
 	name Makigumo
 	skill 2
 	react $c000 $0 $0
@@ -1328,7 +1245,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10212
+	alias -10203
 	name Kazagumo
 	skill 2
 	react $c000 $0 $0
@@ -1341,7 +1258,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10213
+	alias -10204
 	name Nagara
 	skill 2
 	react $c000 $0 $0
@@ -1354,7 +1271,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10214
+	alias -10205
 	name Kirishima
 	skill 2
 	react $c000 $0 $0
@@ -1367,7 +1284,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10215
+	alias -10206
 	name Haruna
 	skill 2
 	react $c000 $0 $0
@@ -1380,7 +1297,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10216
+	alias -10207
 	name Tone
 	skill 2
 	react $c000 $0 $0
@@ -1393,7 +1310,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10217
+	alias -10208
 	name Chikuma
 	skill 2
 	react $c000 $0 $0
@@ -1406,7 +1323,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10218
+	alias -10209
 	name Tanikaze
 	skill 2
 	react $c000 $0 $0
@@ -1419,7 +1336,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10219
+	alias -10210
 	name Urakaze
 	skill 2
 	react $c000 $0 $0
@@ -1432,7 +1349,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10220
+	alias -10211
 	name Yugumo
 	skill 2
 	react $c000 $0 $0
@@ -1445,7 +1362,7 @@ obj
 	nationality3 136
 	flags $3
 	speed 0
-	alias -10221
+	alias -10212
 	name Akigumo
 	skill 2
 	react $c000 $0 $0
@@ -1458,7 +1375,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10222
+	alias -10213
 	name Yorktown
 	skill 2
 	react $c000 $0 $0
@@ -1471,7 +1388,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10223
+	alias -10214
 	name Hammann
 	skill 2
 	react $c000 $0 $0
@@ -1484,7 +1401,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10224
+	alias -10215
 	name Astoria
 	skill 2
 	react $c000 $0 $0
@@ -1497,7 +1414,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10225
+	alias -10216
 	name Portland
 	skill 2
 	react $c000 $0 $0
@@ -1510,7 +1427,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10226
+	alias -10217
 	name Anderson
 	skill 2
 	react $c000 $0 $0
@@ -1523,7 +1440,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10227
+	alias -10218
 	name Hughes
 	skill 2
 	react $c000 $0 $0
@@ -1536,7 +1453,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10228
+	alias -10219
 	name Morris
 	skill 2
 	react $c000 $0 $0
@@ -1549,7 +1466,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10229
+	alias -10220
 	name Russell
 	skill 2
 	react $c000 $0 $0
@@ -1562,7 +1479,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10230
+	alias -10221
 	name Gwin
 	skill 2
 	react $c000 $0 $0
@@ -1575,7 +1492,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10231
+	alias -10222
 	name Enterprise
 	skill 2
 	react $c000 $0 $0
@@ -1588,7 +1505,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10232
+	alias -10223
 	name Northampton
 	skill 2
 	react $c000 $0 $0
@@ -1601,7 +1518,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10233
+	alias -10224
 	name Vincennes
 	skill 2
 	react $c000 $0 $0
@@ -1614,7 +1531,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10234
+	alias -10225
 	name Pensacola
 	skill 2
 	react $c000 $0 $0
@@ -1627,7 +1544,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10235
+	alias -10226
 	name Balch
 	skill 2
 	react $c000 $0 $0
@@ -1640,7 +1557,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10236
+	alias -10227
 	name Benham
 	skill 2
 	react $c000 $0 $0
@@ -1653,7 +1570,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10237
+	alias -10228
 	name Aylwin
 	skill 2
 	react $c000 $0 $0
@@ -1666,7 +1583,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10238
+	alias -10229
 	name Monaghan
 	skill 2
 	react $c000 $0 $0
@@ -1679,7 +1596,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10239
+	alias -10230
 	name Hornet
 	skill 2
 	react $c000 $0 $0
@@ -1692,7 +1609,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10240
+	alias -10231
 	name Minneapolis
 	skill 2
 	react $c000 $0 $0
@@ -1705,7 +1622,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10241
+	alias -10232
 	name New Orleans
 	skill 2
 	react $c000 $0 $0
@@ -1718,7 +1635,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10242
+	alias -10233
 	name Atlanta
 	skill 2
 	react $c000 $0 $0
@@ -1731,7 +1648,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10243
+	alias -10234
 	name Phelps
 	skill 2
 	react $c000 $0 $0
@@ -1744,7 +1661,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10244
+	alias -10235
 	name Worden
 	skill 2
 	react $c000 $0 $0
@@ -1757,7 +1674,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10245
+	alias -10236
 	name Ellet
 	skill 2
 	react $c000 $0 $0
@@ -1770,7 +1687,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10246
+	alias -10237
 	name Maury
 	skill 2
 	react $c000 $0 $0
@@ -1783,7 +1700,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10247
+	alias -10238
 	name Conyngham
 	skill 2
 	react $c000 $0 $0
@@ -1796,7 +1713,7 @@ obj
 	nationality3 0
 	flags $3
 	speed 0
-	alias -10248
+	alias -10239
 	name Nautilus
 	skill 2
 	react $c000 $0 $0
@@ -1858,141 +1775,181 @@ special
 	icon -1
 	flags $0
 	.
+tmap_named mw184068 184 68
 tmap_named mw184072 184 72
 tmap_named mw188072 188 72
 tmap_named mw192072 192 72
+tmap_named mw184076 184 76
 tmap_named mw188076 188 76
 tmap_named mw192076 192 76
 tmap_named mw196076 196 76
+tmap_named mw188080 188 80
 tmap_named mw192080 192 80
 tmap_named mw128088 128 88
 tmap_named mw132088 132 88
 tmap_named mw128092 128 92
 tmap_named mw132092 132 92
 tmap_named mw092096 92 96
+tmap_named mw096096 96 96
 tmap_named mw092100 92 100
 tmap_named mw096100 96 100
 tdic 256
-	0 0 1 1
-	0 0 1 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	1 1 1 1
+	1 1 1 1
+	1 1 1 1
+	1 1 0 0
+tdic 256
+	0 0 0 0
+	0 0 0 0
 	0 0 0 0
 	0 0 0 0
 	1 1 0 0
-	1 1 0 1
-	1 1 1 1
+	1 1 0 0
+	1 1 1 0
 	1 1 1 1
 tdic 256
-	1 1 0 0
-	1 1 1 1
-	1 1 1 1
-	0 1 1 1
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
 	0 0 1 1
 	0 0 0 0
 	0 0 0 0
-	1 0 0 0
+	0 0 0 0
 tdic 256
 	0 0 0 0
-	1 1 1 0
-	1 1 1 0
-	1 1 1 1
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
 	1 1 1 1
 	0 0 0 1
 	0 0 0 1
 	0 0 0 0
 tdic 256
-	0 1 1 1
-	0 1 1 1
-	0 1 1 1
-	0 0 1 1
-	1 0 0 0
-	1 0 0 0
-	1 0 0 0
-	1 1 0 0
-tdic 256
-	1 1 1 1
-	1 1 1 1
-	1 1 1 1
-	1 1 1 1
-	0 0 0 0
-	0 0 0 0
-	0 0 0 0
-	0 0 0 0
-tdic 256
-	0 0 0 0
-	0 0 0 0
-	1 0 0 0
-	1 0 0 0
-	1 1 1 1
-	1 1 1 1
-	0 1 1 1
-	0 1 1 1
-tdic 256
-	1 1 1 1
 	0 0 0 0
 	0 0 0 0
 	0 0 0 0
 	0 0 0 0
 	1 1 1 1
-	1 1 1 1
-	1 1 1 1
-tdic 256
-	0 0 0 0
-	0 0 0 0
-	0 0 0 0
-	0 0 1 1
-	1 1 1 1
-	1 1 1 1
-	1 1 1 1
-	1 1 0 0
-tdic 256
-	0 0 0 0
-	0 0 0 0
-	0 0 0 0
-	1 1 0 0
-	1 1 1 1
-	1 1 1 1
-	1 1 1 1
-	0 0 1 1
-tdic 256
-	0 0 1 1
-	0 0 1 1
-	0 0 0 1
-	0 0 0 1
-	1 1 0 0
-	1 1 0 0
 	1 1 1 0
 	1 1 1 0
-tdic 256
-	1 1 1 0
-	1 1 1 0
-	1 1 0 0
-	1 0 0 0
-	0 0 0 1
-	0 0 0 1
-	0 0 1 1
-	0 1 1 1
+	1 1 1 1
 tdic 256
 	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	1 0 0 0
+tdic 256
 	0 0 0 0
 	0 0 0 0
 	0 0 0 1
+	0 0 1 1
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+tdic 256
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	1 1 1 1
+	1 1 1 1
+	0 1 1 1
+	0 1 1 1
+tdic 256
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	1 1 1 0
 	1 1 1 1
 	1 1 1 1
 	1 1 1 1
+tdic 256
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	1 0 0 1
+	1 1 1 1
+	1 1 1 1
+tdic 256
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	1 1 1 1
+	1 1 1 1
+	1 1 1 1
+	1 1 0 0
+tdic 256
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	1 1 1 1
+	1 1 1 1
+	1 1 1 1
+	0 0 0 1
+tdic 256
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	1 1 0 0
+	1 1 0 0
+	1 1 0 0
 	1 1 1 0
 tdic 256
+	0 0 0 0
+	0 0 0 0
+	1 0 0 0
+	0 0 0 0
+	0 0 0 1
+	0 0 0 1
+	0 0 1 1
+	0 0 1 1
+tdic 256
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	1 1 1 1
+	1 1 1 1
+	1 1 1 1
+	1 1 0 0
+tdic 256
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
+	1 1 1 1
+	1 1 1 1
+	1 1 1 1
 	0 1 1 1
-	0 1 1 1
-	0 1 1 1
+tdic 256
+	0 0 0 1
+	0 0 0 1
+	0 0 0 0
 	0 0 0 0
 	1 0 0 0
 	1 0 0 0
 	1 0 0 0
-	1 1 1 1
+	1 1 1 0
 tdic 256
-	1 0 0 0
-	1 0 0 0
-	1 0 0 0
+	0 0 0 0
+	0 0 0 0
+	0 0 0 0
 	0 0 0 0
 	0 1 1 1
 	0 1 1 1
