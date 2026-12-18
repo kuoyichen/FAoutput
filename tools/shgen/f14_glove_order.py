@@ -75,7 +75,7 @@ def skip_faces(d, sel):
 EYE_UP = 0x51CDAC        # FA 的眼睛位置（物件座標，up）
 
 
-def below_block(c, va, at, n, thunk, thr, above=None):
+def below_block(c, va, at, n, thunk, thr, above=None, minx=None):
     """BSP 節點 n（機身 A / 主翼 B）的繪製順序改由眼睛位置決定：
       eye.up < -|eye.x|/2（從下方約 27 度以上）→ BELOW：先主翼 B 再機身 A（機身底部蓋住翼根）
       above 不是 None 且 eye.up > |eye.x| 調整後（above=0: >|x|，1: >|x|/2，-1: >2|x|）→ ABOVE：先機身 A 再主翼 B
@@ -107,6 +107,8 @@ def below_block(c, va, at, n, thunk, thr, above=None):
     else:
         sh = {0: b'', 1: b'\xd1\xf8', -1: b'\xd1\xe0'}[above]      # eax 調整：/2 或 *2
         rest = sh + b'\x39\xc1' + b'\x7f\x0b' + push(NODE) + push(ABOVE)
+        if minx is not None:   # F14_23：|eye.x| < minx（座艙 x=0、眼睛在機身寬度內）→ 原節點，不走 ABOVE
+            rest = b'\x83\xf8' + bytes([minx]) + b'\x7c' + bytes([len(sh) + 4]) + rest
         x += b'\x7c' + bytes([len(rest)]) + rest + push(BELOW)
         pushes = [NODE, ABOVE, BELOW]
     blk += b'\xf0\x00' + x
@@ -128,7 +130,7 @@ def append_blocks(d, recs, keep=False):
         L = sum(11 + 11 + 14 + sum(len(r) // 2 for r in recs[s + 'bot']) + 1 + sum(len(r) // 2 for r in recs[s + 'top']) + 1 for s in ('R', 'L'))
     nodes = recs.get('below_first', [])
     above = recs.get('above')
-    L += len(nodes) * len(below_block(bytes([6, 0]) + bytes(16), 0, 0, 0, 0, 0, above)[0])
+    L += len(nodes) * len(below_block(bytes([6, 0]) + bytes(16), 0, 0, 0, 0, 0, above, recs.get('above_minx'))[0])
     blocks = bytearray(); relocs = []; hooks = []
     for side in ('R', 'L'):
         w, i = wing_hooks(c, va, side)[recs[side + 'rank']]
@@ -167,7 +169,7 @@ def append_blocks(d, recs, keep=False):
     if nodes:
         thunk = struct.unpack_from('<I', c, wing_hooks(c, va, 'R')[recs['Rrank']][1] + 6)[0] + L
         for n in nodes:
-            blk, rl, site = below_block(c, va, tail + len(blocks), n, thunk, recs['below_thr'], above)
+            blk, rl, site = below_block(c, va, tail + len(blocks), n, thunk, recs['below_thr'], above, recs.get('above_minx'))
             relocs += [len(blocks) + r for r in rl]; sites.append(site); blocks += blk
     assert len(blocks) == L
     out = bytearray(insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(blocks), extra_relocs=relocs,
@@ -188,7 +190,7 @@ if __name__ == '__main__':
     sel = json.load(open(js))
     if sel.get('below_first'):
         recs['below_first'] = [int(x, 16) for x in sel['below_first']]; recs['below_thr'] = sel.get('below_thr', 4)
-        recs['above'] = sel.get('above')
+        recs['above'] = sel.get('above'); recs['above_minx'] = sel.get('above_minx')
     d = append_blocks(d, recs, sel.get('keep', False))
     if os.environ.get('NOCOMPACT'):
         open(dst, 'wb').write(d); sys.exit(0)

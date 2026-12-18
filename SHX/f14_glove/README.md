@@ -85,3 +85,10 @@ tools/shgen/f14_glove_sel.json out.json` maps the face lists / BSP nodes / wing 
 onto each livery (livery spans whose dead bytes are reused are skipped). F14B/F14J/F14S/F14W are 112-341 B too big:
 `sh_hdr_shrink.py` first (header 0x200, no $$DOSX, like stock AWACS/EIFFEL) -> 64,512 B; F14/FIR/FBC 65,024 B normal header.
 test_sh_flow 7/7 exact; 32-view painter check wing-over-body 36,524 -> 6,666 px on every variant. JKP601 v028 (_D only).
+
+## F14_25 (2026-12-19): cockpit rear view fix
+Kuoyi: in the cockpit rear view the tails sat wrong since F14_18 (F14_23 = pre-glove git copy looked right; F14_24 = F14_18 with tails back still wrong).
+Cause: the "above" branch of the below_first chooser (eye.up > |eye.x|) draws body then wing/stab; the cockpit eye is x 0, so the wing+stab parts were drawn over the body. Original node draws them before the body there.
+Fix: sel `above_minx` (24): ABOVE only when |eye.x| >= 24 (eye outside the body width), else the original node.
+Build: `sh_hdr_shrink.py` on git 3989c79 SH/F14.SH (tails +3), then `f14_glove_order.py base F14_25.SH f14_glove_sel_F14_25.json` -> 64,512 B, md5 7cee512e.
+Checks: test_sh_flow exact, empty82 OK; cockpit draw order = F14_23's; 648 external views identical to F14_18 except 12 on the centreline from front-above; wob 32 views wing-over-body 6666 -> 6367.
