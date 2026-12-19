@@ -190,6 +190,7 @@ def stock_hull():
     return a
 
 # NIMZ_8 (Kuoyi 2026-12-20: "use the Kitty Hawk sides, they are finer; bow too"): side strip from the factory KITT.SH
+BOW_K0, BOW_K1 = 215.0, 330.0                     # KITT f range laid over our bow (F_FLARE..F_FWD)
 SIDE_SRC = dict(png='kitt_stbd.png', f0=-397, f_lo=-394.0, f_hi=425.0, zdeck=58.0)
 
 def side_strip():
@@ -204,7 +205,9 @@ def side_strip():
     for k in range(NBAND):
         f = G.F_AFT + k * BAND_L + (np.arange(256) + 0.5) * BAND_L / 256
         z = G.ZD - (np.arange(BAND_H) + 0.5) * (G.ZD - G.ZB) / BAND_H
-        fs = SIDE_SRC['f_lo'] + (f - G.F_AFT) * (SIDE_SRC['f_hi'] - SIDE_SRC['f_lo']) / (G.F_FWD - G.F_AFT)
+        # our stern..F_FLARE -> KITT f_lo..215, so the side meets the BOW tile (KITT 215..330 over F_FLARE..bow) without a seam
+        fs = np.where(f <= G.F_FLARE, SIDE_SRC['f_lo'] + (f - G.F_AFT) * (BOW_K0 - SIDE_SRC['f_lo']) / (G.F_FLARE - G.F_AFT),
+                      BOW_K0 + (f - G.F_FLARE) * (BOW_K1 - BOW_K0) / (G.F_FWD - G.F_FLARE))
         zs = np.clip(z * SIDE_SRC['zdeck'] / G.ZD, 1.0, SIDE_SRC['zdeck'] - 0.5)
         cc = np.clip(np.round((fs - SIDE_SRC['f0']) / 0.5).astype(int), 0, sd.shape[1] - 1)
         rr = np.clip(np.round((66 - zs) / 0.5).astype(int), 0, sd.shape[0] - 1)
@@ -221,7 +224,7 @@ def bow_tile():
         if len(ok): idx = ok[np.clip(np.searchsorted(ok, np.arange(len(row))), 0, len(ok) - 1)]; sd[r] = row[idx]
     u0, u1, v0, v1 = TILES['BOW']
     W, H = u1 - u0 + 1, v1 - v0 + 1
-    fs = 215 + (np.arange(W) + 0.5) * (330 - 215) / W
+    fs = BOW_K0 + (np.arange(W) + 0.5) * (BOW_K1 - BOW_K0) / W
     z = G.ZD - (np.arange(H) + 0.5) * (G.ZD - G.ZB) / H
     zs = np.clip(z * SIDE_SRC['zdeck'] / G.ZD, 1.0, SIDE_SRC['zdeck'] - 0.5)
     cc = np.clip(np.round((fs - SIDE_SRC['f0']) / 0.5).astype(int), 0, sd.shape[1] - 1)
