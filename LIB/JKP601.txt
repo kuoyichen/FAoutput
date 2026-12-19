@@ -2308,6 +2308,7 @@ TAIH.NT       Taiho Class CV
 TAIH.SH
 TAIH_A.SH
 TB.BI         torpedo bomber AI (low-level drop)
+FWW2BZ.BI     boom & zoom fighter AI (ME262 dives 45+, extends, zooms)
 TICON_A.SH
 TYPH.PT       Hawker Typhoon Mk IA
 TYPH.SH
