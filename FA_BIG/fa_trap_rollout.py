@@ -1,0 +1,167 @@
+"""FA.EXE: a trapped plane rolls on ~2 s / ~90 m while the wire pays out, instead of stopping dead
+(Kuoyi 2026-12-20, Nimitz overhaul).  Never touches the input file.
+usage: python fa_trap_rollout.py IN.EXE OUT.EXE [ROLL_T]   (input: FA_HG1 or any r13+ build; ROLL_T ticks, 256 = 1 s)
+
+Stock (player): 0x4166E5 runs the flight model; then, hook down + on a carrier deck, the sweep 0x42B800 at 0x416781
+looks for the wire boxes 0x12..0x15. A hit plays the trap sound, grades the landing ([0x50D0F3]) and at 0x4168A2
+switches the plane to state 0x16 (0x464300) = carrier autopilot, which holds it still on the deck at once.
+Patch (code + data in a new section .nz, RWX):
+  A. 0x4167AA (wire hit): if a trap is already running -> skip; else remember the speed V0, the clock T0 and the
+     wire, then run the stock sound + grading.
+  B. 0x4168A2: the switch to state 0x16 is deferred (jmp 0x4168B6).
+  C. 0x4166E5 call flight model -> call ROLL: after the flight model, while a trap runs, speed = min(speed,
+     V0 * (T - t) / T) with T = ROLL_T clock ticks (1/256 s) -> constant pull-back, distance = V0 * T / 2
+     (default 3 s: 287 ft/s -> 430 units). At t >= T: stock switch to state 0x16 (0x464300 ecx 0x16, 0x416470 ecx 1), then
+     the rest of the frame is skipped like the stock trap path. Clock going back (new mission) or a stale trap
+     (t > 8 s) clears it.
+Data for shapes (wire drawing in NIMZ.SH): NZ_DATA + 0 byte trap running, +1 byte wire id (0x12..0x15),
++4 V0, +8 T0, +12 u16 player object index, +16 dword pay-out (0..ROLL_T ticks, frozen at the end).
+The CRC32 of the output is forged back to the input's CRC."""
+import sys, zlib, struct
+from keystone import Ks, KS_ARCH_X86, KS_MODE_32
+
+ROLL_T = int(sys.argv[3]) if len(sys.argv) > 3 else 768   # clock ticks (1/256 s); default 3 s
+src, dst = sys.argv[1], sys.argv[2]
+assert src.lower() != dst.lower() and ROLL_T % 256 == 0 and 256 <= ROLL_T <= 1536
+d = bytearray(open(src, 'rb').read()); crc0 = zlib.crc32(d)
+ks = Ks(KS_ARCH_X86, KS_MODE_32)
+asm = lambda code, at: bytes(ks.asm('\n'.join(l.strip() for l in code.splitlines() if l.strip()), at)[0])
+off = lambda va: va - 0x401000 + 0x400
+
+pe = struct.unpack_from('<I', d, 0x3C)[0]
+nsec = struct.unpack_from('<H', d, pe + 6)[0]
+sh = pe + 24 + struct.unpack_from('<H', d, pe + 20)[0]
+names = [bytes(d[sh + 40 * i: sh + 40 * i + 8]).rstrip(b'\0') for i in range(nsec)]
+assert b'.mt' in names and b'.pj' in names, 'needs r13 (MT + PJ)'
+if b'.nz' in names: sys.exit('already patched (.nz section exists)')
+hdr_end = sh + 40 * (nsec + 1)
+first_raw = min(struct.unpack_from('<I', d, sh + 40 * i + 20)[0] or 1 << 30 for i in range(nsec))
+assert hdr_end <= first_raw and d[sh + 40 * nsec: hdr_end] == bytes(40), 'no room for a section header'
+salign = struct.unpack_from('<I', d, pe + 24 + 32)[0]
+falign = struct.unpack_from('<I', d, pe + 24 + 36)[0]
+VA = struct.unpack_from('<I', d, pe + 24 + 56)[0]
+raw_end = max(struct.unpack_from('<I', d, sh + 40 * i + 20)[0] + struct.unpack_from('<I', d, sh + 40 * i + 16)[0]
+              for i in range(nsec))
+assert raw_end == len(d) and len(d) % falign == 0, 'unexpected data after the last section'
+BASE = 0x400000 + VA
+RAW, VSIZE = 0x400, 0x1000
+DATA = BASE + 0x800
+FLAG, WIRE, V0, T0, PIDX, PAY = DATA, DATA + 1, DATA + 4, DATA + 8, DATA + 12, DATA + 16
+CLOCK, SPEED = 0x552928, 0x50CEB4
+
+def expect(va, hexs):
+    assert d[off(va):off(va) + len(hexs) // 2] == bytes.fromhex(hexs), (hex(va), d[off(va):off(va) + 12].hex())
+
+expect(0x4167AA, '6aff6a006a00')                       # push -1 / push 0 / push 0
+expect(0x4167B0, '6a00')
+expect(0x4168A2, 'b916000000e8')                       # mov ecx, 0x16 / call 0x464300
+expect(0x4168B6, 'e8')                                 # call 0x4BEB90
+expect(0x4166E5, 'e8' + struct.pack('<i', 0x47B020 - 0x4166EA).hex())
+
+A = BASE
+cave_a = asm(f"""
+    cmp byte ptr [{FLAG:#x}], 0
+    jne skip
+    mov byte ptr [{FLAG:#x}], 1
+    mov ax, word ptr [esp + 0x14]
+    mov byte ptr [{WIRE:#x}], al
+    mov eax, dword ptr [{SPEED:#x}]
+    mov dword ptr [{V0:#x}], eax
+    mov eax, dword ptr [{CLOCK:#x}]
+    mov dword ptr [{T0:#x}], eax
+    mov dword ptr [{PAY:#x}], 0
+    mov ax, word ptr [0x520A1C]
+    mov word ptr [{PIDX:#x}], ax
+    push -1
+    push 0
+    push 0
+    jmp 0x4167B0
+skip:
+    jmp 0x4168B6
+""", A)
+R = A + ((len(cave_a) + 15) & ~15)
+cave_r = asm(f"""
+    call 0x47B020
+    cmp byte ptr [{FLAG:#x}], 0
+    jne running
+    ret
+running:
+    push eax
+    mov eax, dword ptr [{CLOCK:#x}]
+    sub eax, dword ptr [{T0:#x}]
+    js stale
+    cmp eax, 2048
+    ja stale
+    cmp eax, {ROLL_T}
+    jae fire
+    mov dword ptr [{PAY:#x}], eax
+    push edx
+    push ecx
+    mov ecx, {ROLL_T}
+    sub ecx, eax
+    mov eax, dword ptr [{V0:#x}]
+    sar eax, 8
+    imul eax, ecx
+    cdq
+    mov ecx, {ROLL_T // 256}
+    idiv ecx
+    cmp eax, dword ptr [{SPEED:#x}]
+    jge keep
+    mov dword ptr [{SPEED:#x}], eax
+keep:
+    pop ecx
+    pop edx
+    pop eax
+    ret
+stale:
+    mov byte ptr [{FLAG:#x}], 0
+    pop eax
+    ret
+fire:
+    mov byte ptr [{FLAG:#x}], 0
+    mov dword ptr [{PAY:#x}], {ROLL_T}
+    pop eax
+    add esp, 4
+    mov ebp, eax
+    mov ecx, 0x16
+    call 0x464300
+    mov ecx, 1
+    call 0x416470
+    jmp 0x4168B6
+""", R)
+code = bytearray(RAW)
+code[0:len(cave_a)] = cave_a
+code[R - BASE:R - BASE + len(cave_r)] = cave_r
+assert R - BASE + len(cave_r) <= 0x800 and RAW <= 0x800
+
+# hooks
+d[off(0x4167AA):off(0x4167AA) + 6] = b'\xe9' + struct.pack('<i', A - (0x4167AA + 5)) + b'\x90'
+d[off(0x4168A2):off(0x4168A2) + 2] = b'\xeb' + bytes([0x4168B6 - 0x4168A4])
+d[off(0x4166E5):off(0x4166E5) + 5] = b'\xe8' + struct.pack('<i', R - (0x4166E5 + 5))
+
+struct.pack_into('<8sIIIIIIHHI', d, sh + 40 * nsec, b'.nz', VSIZE, VA, RAW, len(d), 0, 0, 0, 0, 0xE0000060)
+struct.pack_into('<H', d, pe + 6, nsec + 1)
+struct.pack_into('<I', d, pe + 24 + 56, VA + (VSIZE + salign - 1) // salign * salign)
+d += code
+
+pos = 0x400 + 0xe7b6c + 0x10                  # CRC filler after .text
+d[pos:pos + 4] = b'\0\0\0\0'
+base = zlib.crc32(d); cols = []
+for i in range(32):
+    e = bytearray(d); e[pos + i // 8] ^= 1 << (i % 8); cols.append(zlib.crc32(e) ^ base)
+basis = {}
+for i in range(32):
+    v, m = cols[i], 1 << i
+    for b in range(31, -1, -1):
+        if not (v >> b) & 1: continue
+        if b in basis: v ^= basis[b][0]; m ^= basis[b][1]
+        else: basis[b] = (v, m); break
+v, m = base ^ crc0, 0
+for b in range(31, -1, -1):
+    if (v >> b) & 1: v ^= basis[b][0]; m ^= basis[b][1]
+assert v == 0
+for i in range(32):
+    if (m >> i) & 1: d[pos + i // 8] ^= 1 << (i % 8)
+assert zlib.crc32(d) == crc0
+open(dst, 'wb').write(d)
+print(f'{dst}: trap roll-out {ROLL_T / 256:.1f} s, .nz at {BASE:#x}, data {DATA:#x}, crc {crc0:#010x} kept')

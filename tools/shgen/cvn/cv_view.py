@@ -24,7 +24,8 @@ def run(c, eye, start):
             if op == 0xE2: o += 16; continue
             if op == 0xF0:
                 p = o + 2
-                while not (c[p] == 0x68 and c[p + 5] == 0x68 and c[p + 10] == 0xC3): p += 1
+                while p < o + 200 and not (c[p] == 0x68 and c[p + 5] == 0x68 and c[p + 10] == 0xC3): p += 1
+                if p >= o + 200: return                      # F0 that computes its target (NIMZ wires): not followed here
                 o = struct.unpack_from('<I', c, p + 1)[0] - 0x1000; continue
             if op == 0xC4:
                 px, pu, pf, h, pi_, ro = struct.unpack_from('<6h', c, o + 2)
