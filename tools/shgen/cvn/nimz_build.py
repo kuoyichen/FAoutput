@@ -832,20 +832,24 @@ def line_face(i, j):
     return struct.pack('<BHH3h3hB3H', 0xFC, 0x441, WIRE_COL, 0, 32767, 0, 0, ZD, 0, 3, i, j, j)
 
 def wire_far(f, base):
+    """each wire = 2 lines A-M-B with M 1 vu up (a line exactly level on screen has no scanline and is not drawn, so a
+    straight wire would vanish when seen along the landing line); the caught wire uses the hook point H instead of M"""
     W = wire_ends()
-    ends = [p for a_, b_, _ in W for p in (a_, b_)]
+    pts = []
+    for a_, b_, c_ in W: pts += [(a_[0], a_[1], ZD), (b_[0], b_[1], ZD), (c_[0], c_[1], ZD + 1)]
     def load_ends():
-        f.emit(struct.pack('<BBHH', 0x82, 0, 8, base * 8))
-        for x_, f_ in ends: f.emit(struct.pack('<hhh', x_, f_, ZD))
+        f.emit(struct.pack('<BBHH', 0x82, 0, len(pts), base * 8))
+        for x_, f_, z_ in pts: f.emit(struct.pack('<hhh', x_, f_, z_))
+    H = base + len(pts)
     f.label('WSTAT'); load_ends()
-    for k in range(4): f.emit(line_face(base + 2 * k, base + 2 * k + 1))
+    for k in range(4): f.emit(line_face(base + 3 * k, base + 3 * k + 2)); f.emit(line_face(base + 3 * k + 2, base + 3 * k + 1))
     f.ret()
-    f.label('WHV'); f.emit(struct.pack('<BBHH', 0x82, 0, 1, (base + 8) * 8)); f.label('WH'); f.emit(struct.pack('<hhh', 0, 0, ZD)); f.ret()
+    f.label('WHV'); f.emit(struct.pack('<BBHH', 0x82, 0, 1, H * 8)); f.label('WH'); f.emit(struct.pack('<hhh', 0, 0, ZD)); f.ret()
     for k in range(4):
         f.label(f'WDYN{k}'); f.call('WHV'); load_ends()
         for j in range(4):
-            if j == k: f.emit(line_face(base + 2 * j, base + 8)); f.emit(line_face(base + 8, base + 2 * j + 1))
-            else: f.emit(line_face(base + 2 * j, base + 2 * j + 1))
+            m = H if j == k else base + 3 * j + 2
+            f.emit(line_face(base + 3 * j, m)); f.emit(line_face(m, base + 3 * j + 1))
         f.ret()
     f.label('WTAB')
     for k in range(4): f.abs32(f'WDYN{k}')
@@ -987,22 +991,42 @@ FL_GS, FL_CELL = 61, 10                       # glide slope 3.5 deg = 61 mrad; o
 C_GREEN, C_AMBER, C_RED, C_LENS = 0xa5, 0xa3, 0xa1, 0x9e
 
 def aft_line(i, j, col):
-    return struct.pack('<BHH3h3hB3H', 0xFC, 0x441, col, 0, 0, -32767, 0, FL_F, FL_Z, 3, i, j, j)
+    return struct.pack('<BHH3h3hB3H', 0xFC, 0x441, col, 0, 0, -32767, FL_X, FL_Z, FL_F, 3, i, j, j)   # normal + point (x, up, fwd)
 
 def flols_far(f, base):
-    P = [(FL_X - 12, FL_F, FL_Z), (FL_X - 3, FL_F, FL_Z), (FL_X + 3, FL_F, FL_Z), (FL_X + 12, FL_F, FL_Z),   # datum
-         (FL_X - 2, FL_F, ZD), (FL_X + 2, FL_F, ZD), (FL_X + 2, FL_F, ZD + 8), (FL_X - 2, FL_F, ZD + 8)]      # lens box
-    for k in range(5): P += [(FL_X - 1, FL_F - 1, FL_Z - 4 + 2 * k), (FL_X + 1, FL_F - 1, FL_Z - 4 + 2 * k)]  # cells
+    """lights = small quads (a degenerate line seen exactly level, as from the approach, has no scanline: not drawn),
+    scaled up with the player's distance (x86 writes the FLV vertices: at least ~2 px from 2.5 mi)"""
+    Q = [(-8, 8, 0, 32, 1), (-48, -12, 14, 18, 0), (12, 48, 14, 18, 0)]            # lens box, datum arms (quarter vu)
+    for k in range(5): Q.append((-5, 5, 16 + (k - 2) * 6 - 2, 16 + (k - 2) * 6 + 2, 0))   # ball cells
+    OFS = []
+    for x0_, x1_, z0_, z1_, back in Q:
+        fo = 0 if back else -1
+        OFS += [(x0_, fo, z1_), (x1_, fo, z1_), (x1_, fo, z0_), (x0_, fo, z0_)]           # TL TR BR BL = faces aft
+    def quad(q, col):
+        i = base + 4 * q
+        return struct.pack('<BHH3h3hB4H', 0xFC, 0x441, col, 0, 0, -32767, FL_X, FL_Z, FL_F, 4, i, i + 1, i + 2, i + 3)
+    def base_faces():                              # small sponson under the lens, flush with the deck (not floating)
+        xe = G.edge_x(FL_F, -1) + 1; x0_, f0_, f1_ = FL_X - 4, FL_F - 4, FL_F + 4; z1, z0 = ZD, ZD - 2
+        poly([(x0_, f0_, z1), (xe, f0_, z1), (xe, f1_, z1), (x0_, f1_, z1)], (0, 0, 1), col=0x9b)
+        poly([(x0_, f0_, z0), (x0_, f1_, z0), (x0_, f1_, z1), (x0_, f0_, z1)], (-1, 0, 0), col=0x9c)
+        poly([(x0_, f0_, z0), (xe, f0_, z0), (xe, f0_, z1), (x0_, f0_, z1)], (0, -1, 0), col=0x9d)
+        poly([(x0_, f1_, z0), (xe, f1_, z0), (xe, f1_, z1), (x0_, f1_, z1)], (0, 1, 0), col=0x9d)
+        poly([(x0_, f0_, z0), (xe, f0_, z0), (xe, f1_, z0), (x0_, f1_, z0)], (0, 0, -1), col=0x9e)
+    f.label('FLBASE'); emit_set(f, base + len(OFS), *own_set(base_faces)); f.ret()
+    f.label('FLVB'); f.emit(struct.pack('<BBHH', 0x82, 0, len(OFS), base * 8)); f.label('FLV')
+    for dx, fo, dz in OFS: f.emit(struct.pack('<hhh', FL_X + dx // 4, FL_F + fo, ZD + dz // 4))
+    f.ret()
+    f.label('FLOFS')
+    for v in OFS: f.emit(struct.pack('<3h', *v))
     def common():
-        f.emit(struct.pack('<BBHH', 0x82, 0, len(P), base * 8))
-        for v in P: f.emit(struct.pack('<hhh', *v))
-        f.emit(struct.pack('<BHH3h3hB4H', 0xFC, 0x441, C_LENS, 0, 0, -32767, FL_X, FL_F, FL_Z, 4, *[base + i for i in (4, 5, 6, 7)]))
-        f.emit(aft_line(base, base + 1, C_GREEN)); f.emit(aft_line(base + 2, base + 3, C_GREEN))
+        f.call('FLBASE'); f.call('FLVB')
+        f.emit(quad(0, C_LENS)); f.emit(quad(1, C_GREEN)); f.emit(quad(2, C_GREEN))
     for k in range(5):
-        f.label(f'FL{k}'); common(); f.emit(aft_line(base + 8 + 2 * k, base + 9 + 2 * k, C_RED if k == 0 else C_AMBER)); f.ret()
+        f.label(f'FL{k}'); common(); f.emit(quad(3 + k, C_RED if k == 0 else C_AMBER)); f.ret()
     f.label('FLOFF'); common(); f.ret()
     f.label('FLTAB')
     for k in range(5): f.abs32(f'FL{k}')
+    f.label('FLNV'); f.emit(struct.pack('<I', len(OFS)))
     f.label('FLOG')
     x86(f, f"""
         pushad
@@ -1063,6 +1087,7 @@ def flols_far(f, base):
         imul eax, dword ptr [esp + 0x28]
         add edx, eax
         sar edx, 15
+        mov dword ptr [esp + 0x30], edx
         movsx eax, word ptr [esp + 12]
         imul eax, dword ptr [esp + 0x20]
         mov ebp, eax
@@ -1079,6 +1104,17 @@ def flols_far(f, base):
         jl off
         cmp ecx, 50000
         jg off
+        mov eax, ecx
+        cdq
+        mov ebx, 300
+        idiv ebx
+        cmp eax, 16
+        jge s_ok
+        mov eax, 16
+    s_ok:
+        mov dword ptr [esp + 0x34], eax
+        sub edx, edx
+        mov edx, dword ptr [esp + 0x30]
         sub edx, {DT}
         jle off
         imul eax, edx, 1000
@@ -1098,13 +1134,40 @@ def flols_far(f, base):
         mov eax, dword ptr [eax*4 + {{TAB}}]
         jmp out
     off:
+        mov dword ptr [esp + 0x34], 16
         mov eax, {{OFF}}
     out:
         mov dword ptr [esp + 0x40 + 28], eax
+        mov edi, dword ptr [esp + 0x34]
+        cmp edi, 320
+        jbe s_cap
+        mov edi, 320
+    s_cap:
+        mov esi, {{OFS}}
+        mov ebx, {{FLV}}
+        mov ecx, dword ptr [{{NV}}]
+    vloop:
+        movsx eax, word ptr [esi]
+        imul eax, edi
+        sar eax, 6
+        add eax, {FL_X}
+        mov word ptr [ebx], ax
+        movsx eax, word ptr [esi + 2]
+        add eax, {FL_F}
+        mov word ptr [ebx + 2], ax
+        movsx eax, word ptr [esi + 4]
+        imul eax, edi
+        sar eax, 6
+        add eax, {ZD}
+        mov word ptr [ebx + 4], ax
+        add esi, 6
+        add ebx, 6
+        dec ecx
+        jnz vloop
         add esp, 0x40
         popad
         ret
-    """, dict(TAB=('FLTAB', 0), OFF=('FLOFF', 0)))
+    """, dict(TAB=('FLTAB', 0), OFF=('FLOFF', 0), OFS=('FLOFS', 0), FLV=('FLV', 0), NV=('FLNV', 0)))
 
 def flols_block(a, ctx):
     a.emit(b'\xF0\x00')
