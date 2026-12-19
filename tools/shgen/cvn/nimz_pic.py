@@ -29,7 +29,12 @@ TILES = {
 NBAND, BAND_V0, BAND_H = 4, 96, 40
 BAND_L = (G.F_FWD - G.F_AFT) / NBAND
 for _k in range(NBAND): TILES['SIDE%d' % _k] = (0, 255, BAND_V0 + _k * BAND_H, BAND_V0 + _k * BAND_H + BAND_H - 1)
-TILES['HULLL'] = (128, 191, 0, 31)                 # transom: stock lower hull grey (from the side strip)
+TILES['HULLL'] = (128, 191, 0, 31)
+TILES['BOW'] = (64, 255, 32, 95)                   # NIMZ_9: bow f F_FLARE..F_FWD (u) x z ZD..ZB (v), from the KITT side
+def bow_uv(p):
+    u0, u1, v0, v1 = TILES['BOW']
+    u = u0 + (p[1] - G.F_FLARE) * (u1 - u0) / (G.F_FWD - G.F_FLARE)
+    return (min(u1, max(u0, u)), v0 + (G.ZD - p[2]) * (v1 - v0) / (G.ZD - G.ZB))                 # transom: stock lower hull grey (from the side strip)
 del TILES['WALL']
 def band_of(f): return int(min(NBAND - 1, max(0, (f - G.F_AFT) // BAND_L)))
 def side_uv(fc):
@@ -206,6 +211,23 @@ def side_strip():
         a[k * BAND_H:(k + 1) * BAND_H] = sd[rr[:, None], cc[None, :]]
     return a
 
+def bow_tile():
+    """Kitty Hawk forward hull (KITT f 215..330: light plating, deck-edge band on top) laid over our bow, which flares
+    straight up to the deck (the stock KITT bow faces are a dark underside there and look black on our steep flare)"""
+    import stock_proj as SP
+    sd = SP.load_idx(os.path.join(HERE, 'ref', SIDE_SRC['png']))
+    for r in range(sd.shape[0]):
+        row = sd[r]; ok = np.nonzero(row != 255)[0]
+        if len(ok): idx = ok[np.clip(np.searchsorted(ok, np.arange(len(row))), 0, len(ok) - 1)]; sd[r] = row[idx]
+    u0, u1, v0, v1 = TILES['BOW']
+    W, H = u1 - u0 + 1, v1 - v0 + 1
+    fs = 215 + (np.arange(W) + 0.5) * (330 - 215) / W
+    z = G.ZD - (np.arange(H) + 0.5) * (G.ZD - G.ZB) / H
+    zs = np.clip(z * SIDE_SRC['zdeck'] / G.ZD, 1.0, SIDE_SRC['zdeck'] - 0.5)
+    cc = np.clip(np.round((fs - SIDE_SRC['f0']) / 0.5).astype(int), 0, sd.shape[1] - 1)
+    rr = np.clip(np.round((66 - zs) / 0.5).astype(int), 0, sd.shape[0] - 1)
+    return sd[rr[:, None], cc[None, :]]
+
 def wall(rng):
     a = np.full((32, 64), H, np.uint8)
     a[0:2, :] = HL; a[2, :] = 0x9b
@@ -253,7 +275,7 @@ def build_img():
         assert arr.shape == (v1 - v0 + 1, u1 - u0 + 1), (name, arr.shape)
         img[v0:v1 + 1, u0:u1 + 1] = arr
     put('WALL0', wall(rng)); put('HULL0', hull_low(rng)); put('HULLL', side_strip()[BAND_H + 8:BAND_H + 40, 64:128])
-    put('ELEV', elev(rng)); put('DECKMAP', deck_map(rng))
+    put('ELEV', elev(rng)); put('BOW', bow_tile()); put('DECKMAP', deck_map(rng))
     img[BAND_V0:BAND_V0 + NBAND * BAND_H] = side_strip()
     return img
 
