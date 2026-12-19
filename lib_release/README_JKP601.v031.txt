@@ -1,4 +1,4 @@
-JKP 601 (build v030)  -  library for Jane's Fighters Anthology  (2026-12-19)
+JKP 601 (build v031)  -  library for Jane's Fighters Anthology  (2026-12-20)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,7 +55,7 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI  495 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI  499 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)              322 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      234 files
 JKP601_D.LIB  3D shapes (SH)                                         677 files
@@ -236,6 +236,14 @@ New ships
   cockpit rear view shows the horizontal tails in the right place again
   (the body-then-wing drawing order is used only when the eye is more
   than 24 units off the centreline). Every F-14 SH is now 64,512 bytes.
+  Build v031, BOOM & ZOOM AI AGAINST BOMBERS (only JKP601_A changed):
+  instead of sitting on a B-17's tail in front of its turrets, these
+  fighters dive on a bomber at 45 degrees or steeper with gun lead, keep
+  diving out of its guns, zoom back up and dive again; against fighters
+  they fly FA's normal dogfight AI. FWW2BZ.BI (MK 108): ME262, ME163.
+  FWW2BZF.BI (MG 151 class): BF109F4, BF109G, FW190A, FW190D, HE162,
+  ME110, DO335, KI44, J2M, KI45, J7W1, TYPH. FWW2BZU.BI (US .50): P47,
+  P38, F4U, F6F, P51D. F6F menu name "F6F Hellcat".
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
@@ -312,7 +320,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v030 has 10,567 files. The original
+  With the 4 factory LIBs, JKP601 v031 has 10,570 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -328,7 +336,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
