@@ -42,7 +42,7 @@ def wk(f, s=0):
 # ---------------------------------------------------------------- hull
 def stations(detail):
     if detail >= 2:                                  # + the side-texture band edges (a face must stay inside one band)
-        st = sorted({F_AFT, -370, -330, -250, -120, 20, 150, 220, 250, F_FLARE, 340, 375, 400} | set(BANDS))
+        st = sorted({F_AFT, -370, -330, -250, -120, 20, 150, 220, 250, F_FLARE, 330, 360, 385, 400} | set(BANDS))
         return st + ['S']
     if detail == 1: return [F_AFT, -300, 200, F_FLARE, 360, 'S']
     return [F_AFT, 200, F_FLARE, 'S']
@@ -73,7 +73,7 @@ def ring(f, s, fine=False):
         pts.append((x, f, z) if f < fz else (0, fz, z))
     return pts
 
-FINE_F = 400
+FINE_F = F_FLARE + 0.01        # every bow station gets the stem levels (NIMZ_12 look; Kuoyi: v13 with fewer looked straight in game)
 
 def stitch(A, B):
     """faces joining two rings with different level counts (merged by z)"""
@@ -338,8 +338,10 @@ def main(src, dst):
     p_mid = p_low + len(low) + 2
     mid, _ = lod_blob(1, p_mid)
     region = hi + b'\x1e\x1e' + f2 + low + b'\x1e\x1e' + mid
-    print('sizes hi/mid/low/f2', len(hi), len(mid), len(low), len(f2), 'mid starts at', p_mid, '(limit 32700)')
-    if p_mid > 32700: sys.exit('rel16 range exceeded')
+    # real rel16 limits (wake_curve inserts its LOD wrappers + ~10 KB wake block AT p_f2): the header C8/A6 reach the
+    # wrappers at p_f2 (+4 x 24 B), and the wrappers' 48 jumps reach the low/mid LODs that end up shifted by the wake.
+    print('sizes hi/mid/low/f2', len(hi), len(mid), len(low), len(f2), 'F2 at', p_f2, '(limit 32600)', 'mid-F2', p_mid - p_f2)
+    if p_f2 > 32600 or p_mid - p_f2 + 12000 > 32700: sys.exit('rel16 range exceeded')
     delta = len(region) - (R1 - R0)
     room = min(s['va'] for s in secs if s['va'] > code['va']) - code['va']
     need = len(c) + delta
