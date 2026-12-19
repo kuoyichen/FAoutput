@@ -60,25 +60,55 @@ def deck_map(rng):
     import stock_proj as SP
     top = SP.load_idx(os.path.join(HERE, 'ref', 'stock_top.png'))           # rows fs (-310 + r/2), cols Xs (-140 + c/2)
     m = top != 255
+    from scipy import ndimage
+    # clean deck patch (60 x 60 px of pure deck colours, found by search) tiled as filler
+    PATCH = top[1060:1120, 390:450]                      # only 0x48..0x4b
+    def patch_at(rr_, cc_):                              # mirrored tiling: no seams
+        a_, b_ = rr_ % 120, cc_ % 120
+        return PATCH[np.where(a_ < 60, a_, 119 - a_), np.where(b_ < 60, b_, 119 - b_)]
+    # erase the stock elevator areas (outline dots, shadow bars, chamfer marks): stock (f0, f1, X0, X1), +-4 units
+    top = top.copy()
+    for f0, f1, x0, x1 in ((-192, -126, 54.5, 116), (14, 72, 61.5, 116), (83, 140, 63, 116), (-190, -134, -121, -79)):
+        r0, r1 = int((f0 - 4 + 310) / 0.5), int((f1 + 4 + 310) / 0.5)
+        c0, c1 = int((x0 - 4 + 140) / 0.5), int((x1 + 4 + 140) / 0.5)
+        rr_, cc_ = np.mgrid[r0:r1, c0:c1]
+        sel = m[r0:r1, c0:c1]
+        top[r0:r1, c0:c1][sel] = patch_at(rr_, cc_)[sel]
     # one affine map for the whole deck (straight stock lines stay straight): f end to end, X by the deck widths
     h, w = DV1 - DV0 + 1, 256
     vv, uu = np.mgrid[0:h, 0:w].astype(float)
     f = G.F_FWD - (vv + 0.5) * (G.F_FWD - G.F_AFT) / h
     X = DX0 + (uu + 0.5) * (DX1 - DX0) / w
     fs = -307.0 + (f - G.F_AFT) * (511.5 + 307.0) / (G.F_FWD - G.F_AFT)
-    Xs = (-136.0 + 126.5) / 2 + (X - (DX0 + DX1) / 2) * (263.0 / (DX1 - DX0))
-    r = np.clip(np.round((fs + 310) / 0.5).astype(int), 0, top.shape[0] - 1)
-    c = np.clip(np.round((Xs + 140) / 0.5).astype(int), 0, top.shape[1] - 1)
-    out = top[r, c].copy()
-    # where our deck is wider than the stock one (bow, stern corners): stock deck-colour texels (no lines)
-    inside = m[r, c] | ((out == 255) & m[r, np.clip(c - 2, 0, top.shape[1] - 1)] & m[r, np.clip(c + 2, 0, top.shape[1] - 1)])
-    navy = top[(top >= 0x48) & (top <= 0x4c)]
-    fill = rng.choice(navy, size=out.shape)
-    out[~inside] = fill[~inside]
-    out[out == 255] = 255                                   # stock deck lights stay index 255 like the factory PIC
-    # paint over the stock elevator outlines (orange) with the surrounding deck colour
-    o = np.isin(out, ORANGE)
-    out[o] = fill[o]
+    SX = 263.0 / (DX1 - DX0); XC = (-136.0 + 126.5) / 2
+    Xs = XC + (X - (DX0 + DX1) / 2) * SX
+    r = np.clip(np.round((fs[:, 0] + 310) / 0.5).astype(int), 0, top.shape[0] - 1)
+    # where our deck is wider than the stock one (bow, stern corners): move the stock edge band out to our edge and
+    # fill between with the stock deck reflected inward (no noise patches, no stray edge line inside our deck)
+    BAND = 7.0
+    rows = np.arange(top.shape[0])
+    lo = np.array([np.nonzero(m[q])[0].min() if m[q].any() else 270 for q in rows]) * 0.5 - 140
+    hi = np.array([np.nonzero(m[q])[0].max() if m[q].any() else 270 for q in rows]) * 0.5 - 140
+    fcol = f[:, 0]
+    Es = XC + (np.array([G.edge_x(x, 1) for x in fcol]) - (DX0 + DX1) / 2) * SX      # our edges in stock X
+    Ep = XC + (np.array([G.edge_x(x, -1) for x in fcol]) - (DX0 + DX1) / 2) * SX
+    H_, L_ = hi[r][:, None], lo[r][:, None]
+    ES, EP = Es[:, None], Ep[:, None]
+    src = Xs.copy()
+    sb = (ES > H_ + 1) & (Xs > H_ - BAND)                  # starboard overflow zone
+    edge = sb & (Xs >= ES - BAND)
+    src[edge] = (H_ - (ES - Xs))[edge]
+    fillz = sb & ~edge
+    pb = (EP < L_ - 1) & (Xs < L_ + BAND)                  # port overflow zone
+    edge = pb & (Xs <= EP + BAND)
+    src[edge] = (L_ + (Xs - EP))[edge]
+    fillz |= pb & ~edge
+    src[fillz] = XC
+    c = np.clip(np.round((src + 140) / 0.5).astype(int), 0, top.shape[1] - 1)
+    rr = np.repeat(r[:, None], w, 1)
+    c = np.clip(c, ((lo[rr] + 140) / 0.5).astype(int), ((hi[rr] + 140) / 0.5).astype(int))
+    out = top[rr, c].copy()
+    out[fillz] = patch_at(vv.astype(int), uu.astype(int))[fillz]
     marks(out, f, X)
     return out
 
@@ -154,21 +184,24 @@ def stock_hull():
     a[zrow(0.3):] = 0xb0
     return a
 
+# NIMZ_8 (Kuoyi 2026-12-20: "use the Kitty Hawk sides, they are finer; bow too"): side strip from the factory KITT.SH
+SIDE_SRC = dict(png='kitt_stbd.png', f0=-397, f_lo=-394.0, f_hi=425.0, zdeck=58.0)
+
 def side_strip():
     """NBAND bands of BAND_H rows: band k = our f F_AFT+k*BAND_L .. +BAND_L across u 0..255, rows z ZD (top) .. ZB,
-    sampled from the stock starboard side (stock_stbd.png rows z 66 -> -2, cols fs -310..)"""
+    sampled from the factory starboard side view (ref/<SIDE_SRC png>: rows z 66 -> -2, cols f f0.. step 0.5)"""
     import stock_proj as SP
-    sd = SP.load_idx(os.path.join(HERE, 'ref', 'stock_stbd.png'))
-    # fill columns/rows with no face: nearest valid pixel along f in the same row
-    for r in range(sd.shape[0]):
+    sd = SP.load_idx(os.path.join(HERE, 'ref', SIDE_SRC['png']))
+    for r in range(sd.shape[0]):                       # no face: nearest valid pixel along f in the same row
         row = sd[r]; ok = np.nonzero(row != 255)[0]
         if len(ok): idx = ok[np.clip(np.searchsorted(ok, np.arange(len(row))), 0, len(ok) - 1)]; sd[r] = row[idx]
     a = np.zeros((NBAND * BAND_H, 256), np.uint8)
     for k in range(NBAND):
         f = G.F_AFT + k * BAND_L + (np.arange(256) + 0.5) * BAND_L / 256
         z = G.ZD - (np.arange(BAND_H) + 0.5) * (G.ZD - G.ZB) / BAND_H
-        fs = f_stock(f); zs = np.clip(z_stock(z), 1.0, 63.5)
-        cc = np.clip(np.round((fs + 310) / 0.5).astype(int), 0, sd.shape[1] - 1)
+        fs = SIDE_SRC['f_lo'] + (f - G.F_AFT) * (SIDE_SRC['f_hi'] - SIDE_SRC['f_lo']) / (G.F_FWD - G.F_AFT)
+        zs = np.clip(z * SIDE_SRC['zdeck'] / G.ZD, 1.0, SIDE_SRC['zdeck'] - 0.5)
+        cc = np.clip(np.round((fs - SIDE_SRC['f0']) / 0.5).astype(int), 0, sd.shape[1] - 1)
         rr = np.clip(np.round((66 - zs) / 0.5).astype(int), 0, sd.shape[0] - 1)
         a[k * BAND_H:(k + 1) * BAND_H] = sd[rr[:, None], cc[None, :]]
     return a
