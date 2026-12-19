@@ -512,6 +512,7 @@ def build(src, U, smoke=None):
     wb = bytearray()
     for key, t in targets:
         at = WR[key]
+        if wasp and t >= at0: t += L                    # 目標在 F2 後面（NIMZ：hi|F2|low|mid）→ 插入後往後移 L（NIMZ_4 遠看船身消失）
         b = b'\x12\x00' + struct.pack('<h', WAKE - (at + 4)) + E2(tex) + b'\x48\x00' + struct.pack('<h', t - (at + WLEN))
         assert -32768 <= WAKE - (at + 4) < 32768 and -32768 <= t - (at + WLEN) < 32768
         wb += b
