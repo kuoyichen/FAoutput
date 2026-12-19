@@ -16,8 +16,10 @@ import inv_pic as P
 DX0, DX1 = -106.0, 99.0
 DV0, DV1 = 256, 1023
 TILES = {
-    'WALL':  (0, 63, 0, 31),       # overhang side wall z ZD..ZK (gallery deck, catwalk rail)
-    'HULLL': (64, 127, 0, 31),     # hull z ZK..ZB: grey, black boot-top, red below the waterline
+    'WALL':  (128, 216, 96, 162),  # overhang side wall z ZD..ZK: stock NIMZ gallery panel (u151..239, v602..668), v down
+    'HULLL': (0, 125, 96, 175),    # hull z ZK..ZB: stock NIMZ hull panel (u129..254, v535..601) + boot-top + red
+    'WALL0': (0, 63, 0, 31),       # (old procedural tiles, unused)
+    'HULL0': (64, 127, 0, 31),
     'HDOOR': (128, 191, 0, 31),    # hull side with the hangar-bay door (closed)
     'SPON':  (192, 255, 0, 31),    # sponson side
     'ELEV':  (0, 63, 32, 95),      # elevator platform top
@@ -58,14 +60,27 @@ def deck_map(rng):
     return out
 
 def bow_number(out, h):
-    """white '68' at the bow, upright for a pilot approaching from astern (glyph top toward the bow)"""
+    """'68' at the bow between catapults 1 and 2, glyph top toward the bow (read from astern). Kuoyi 2026-12-20: the
+    NIMZ_5 number was too big and covered cat 2 -> stock-like size: digit ~10 x 22 vu, white with a thin dark edge."""
     P.FONT.setdefault('6', ["01110", "10000", "10000", "11110", "10001", "10001", "01110"])
     P.FONT.setdefault('8', ["01110", "10001", "10001", "01110", "10001", "10001", "01110"])
-    v0 = int(round((G.F_FWD - 382) * h / (G.F_FWD - G.F_AFT)))
-    u0 = int(round(u_of(-2))) - 22
+    rows = lambda f: (G.F_FWD - f) * h / (G.F_FWD - G.F_AFT)
+    f_top, f_bot = 404, 382                       # 22 vu along the deck
+    X0, DW, GAP = -6.0, 9.5, 3.0                  # digits at X -6..3.5 and 6.5..16 (cat 2 rail edge -9.6, cat 1 > 17.9)
+    v0, v1 = rows(f_top), rows(f_bot)
+    m = np.zeros(out.shape, bool)
+    vv, uu = np.mgrid[0:out.shape[0], 0:out.shape[1]]
     for k, ch in enumerate('68'):
-        P.side_glyph(out, ch, u0 + k * 24 + 1, v0 + 1, 4, BLK)
-        P.side_glyph(out, ch, u0 + k * 24, v0, 4, WHITE)
+        g = np.array([[c == '1' for c in r] for r in P.FONT[ch]])
+        ua, ub = u_of(X0 + k * (DW + GAP)), u_of(X0 + k * (DW + GAP) + DW)
+        sel = (vv >= v0) & (vv < v1) & (uu >= ua) & (uu < ub)
+        gi = ((vv[sel] - v0) * 7 / (v1 - v0)).astype(int).clip(0, 6)
+        gj = ((uu[sel] - ua) * 5 / (ub - ua)).astype(int).clip(0, 4)
+        m[sel] = g[gi, gj]
+    edge = np.zeros_like(m)
+    for dv, du in ((1, 0), (-1, 0), (0, 1), (0, -1)): edge |= np.roll(np.roll(m, dv, 0), du, 1)
+    out[edge & ~m] = BLK
+    out[m] = WHITE
 
 def seg(f, X, a, b, w):
     (fa, xa), (fb, xb) = a, b
@@ -94,6 +109,33 @@ def marks(out, f, X):
             m = seg(f, X, (a[1], a[0]), (b[1], b[0]), 0.9)
             dash = ((f + X) // 4).astype(int) % 2 == 0
             out[m & dash] = YEL; out[m & ~dash] = RED
+
+STOCK = os.path.join(HERE, 'ref', 'stock_NIMZ.PIC')     # factory _NIMZ.PIC 256x669 (Kuoyi 2026-12-20: use its grey + side tiles)
+
+def stock_fa():
+    import struct
+    b = open(STOCK, 'rb').read()
+    w, h = struct.unpack_from('<II', b, 2); ro, rs = struct.unpack_from('<II', b, 0x22)
+    offs = struct.unpack_from('<%dI' % h, b, ro)
+    img = np.array([np.frombuffer(b[o:o + w], np.uint8) for o in offs])
+    return img[::-1]                                  # row = FA v (same orientation as our img)
+
+def resample(a, rows, cols):
+    r = (np.arange(rows) * a.shape[0] / rows).astype(int); c = (np.arange(cols) * a.shape[1] / cols).astype(int)
+    return a[r][:, c]
+
+def stock_wall():
+    S = stock_fa()
+    return S[602:669, 151:240][::-1].copy()          # stock v grows upward, ours downward (v0 = deck edge)
+
+def stock_hull():
+    S = stock_fa()
+    a = np.full((80, 126), 0x9d, np.uint8)
+    zrow = lambda z: int(round((G.ZK - z) * 80 / (G.ZK - G.ZB)))
+    a[0:zrow(2)] = resample(S[535:602, 129:255][::-1], zrow(2), 126)
+    a[zrow(2):zrow(0.3)] = BLK
+    a[zrow(0.3):] = 0xb0
+    return a
 
 def wall(rng):
     a = np.full((32, 64), H, np.uint8)
@@ -136,12 +178,12 @@ def elev(rng):
 
 def build_img():
     rng = np.random.default_rng(68)
-    img = np.full((1024, 256), H, np.uint8)
+    img = np.full((1024, 256), 0x9d, np.uint8)
     def put(name, arr):
         u0, u1, v0, v1 = TILES[name]
         assert arr.shape == (v1 - v0 + 1, u1 - u0 + 1), (name, arr.shape)
         img[v0:v1 + 1, u0:u1 + 1] = arr
-    put('WALL', wall(rng)); put('HULLL', hull_low(rng)); put('HDOOR', hull_door(rng)); put('SPON', spon(rng))
+    put('WALL0', wall(rng)); put('HULL0', hull_low(rng)); put('WALL', stock_wall()); put('HULLL', stock_hull()); put('HDOOR', hull_door(rng)); put('SPON', spon(rng))
     put('ELEV', elev(rng)); put('DECKMAP', deck_map(rng))
     return img
 
