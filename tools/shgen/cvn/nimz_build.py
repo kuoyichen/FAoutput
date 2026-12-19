@@ -978,7 +978,154 @@ def wire_block(a, ctx):
     """, dict(LOG=('WLOG', 0), THUNK=(ctx['thunk'], 0)))
     a.ext.update(ctx['far_labels'])
 
-def lod_blob(detail, base, ctx=None):
+# ---------------------------------------------------------------- NIMZ_16: FLOLS (meatball) on the port deck edge
+# lines (degenerate faces: always >= 1 pixel, so the lens shows from far away): green datum arms, amber ball in one of
+# 5 cells (bottom cell red) chosen from the PLAYER's glide angle to the touchdown point (x86 FLOG), + dark lens box.
+FL_X, FL_F, FL_Z = -96, -205, ZD + 4          # lens centre (vu); real FLOLS: port side abeam the wires
+FL_TD = G.WIRES[2]                            # touchdown (3-wire) f
+FL_GS, FL_CELL = 61, 10                       # glide slope 3.5 deg = 61 mrad; one cell = 10 mrad (~0.6 deg)
+C_GREEN, C_AMBER, C_RED, C_LENS = 0xa5, 0xa3, 0xa1, 0x9e
+
+def aft_line(i, j, col):
+    return struct.pack('<BHH3h3hB3H', 0xFC, 0x441, col, 0, 0, -32767, 0, FL_F, FL_Z, 3, i, j, j)
+
+def flols_far(f, base):
+    P = [(FL_X - 12, FL_F, FL_Z), (FL_X - 3, FL_F, FL_Z), (FL_X + 3, FL_F, FL_Z), (FL_X + 12, FL_F, FL_Z),   # datum
+         (FL_X - 2, FL_F, ZD), (FL_X + 2, FL_F, ZD), (FL_X + 2, FL_F, ZD + 8), (FL_X - 2, FL_F, ZD + 8)]      # lens box
+    for k in range(5): P += [(FL_X - 1, FL_F - 1, FL_Z - 4 + 2 * k), (FL_X + 1, FL_F - 1, FL_Z - 4 + 2 * k)]  # cells
+    def common():
+        f.emit(struct.pack('<BBHH', 0x82, 0, len(P), base * 8))
+        for v in P: f.emit(struct.pack('<hhh', *v))
+        f.emit(struct.pack('<BHH3h3hB4H', 0xFC, 0x441, C_LENS, 0, 0, -32767, FL_X, FL_F, FL_Z, 4, *[base + i for i in (4, 5, 6, 7)]))
+        f.emit(aft_line(base, base + 1, C_GREEN)); f.emit(aft_line(base + 2, base + 3, C_GREEN))
+    for k in range(5):
+        f.label(f'FL{k}'); common(); f.emit(aft_line(base + 8 + 2 * k, base + 9 + 2 * k, C_RED if k == 0 else C_AMBER)); f.ret()
+    f.label('FLOFF'); common(); f.ret()
+    f.label('FLTAB')
+    for k in range(5): f.abs32(f'FL{k}')
+    f.label('FLOG')
+    x86(f, f"""
+        pushad
+        sub esp, 0x40
+        movzx ecx, word ptr [0x580bec]
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz off
+        movzx ecx, word ptr [0x520a1c]
+        cmp cx, word ptr [0x553838]
+        jae off
+        mov ebx, dword ptr [ecx*4 + 0x553848]
+        test ebx, ebx
+        jz off
+        cmp byte ptr [ebx], 4
+        jne off
+        mov ecx, dword ptr [ebx + 0x11]
+        sub ecx, dword ptr [esi + 0x11]
+        sar ecx, 8
+        cmp ecx, 60000
+        jg off
+        cmp ecx, -60000
+        jl off
+        mov dword ptr [esp + 0x20], ecx
+        mov ecx, dword ptr [ebx + 0x15]
+        sub ecx, dword ptr [esi + 0x15]
+        sar ecx, 8
+        cmp ecx, 20000
+        jg off
+        cmp ecx, {DT}
+        jle off
+        mov dword ptr [esp + 0x24], ecx
+        mov ecx, dword ptr [ebx + 0x19]
+        sub ecx, dword ptr [esi + 0x19]
+        sar ecx, 8
+        cmp ecx, 60000
+        jg off
+        cmp ecx, -60000
+        jl off
+        mov dword ptr [esp + 0x28], ecx
+        movzx eax, word ptr [esi + 0x21]
+        push eax
+        movzx eax, word ptr [esi + 0x1f]
+        push eax
+        movzx eax, word ptr [esi + 0x1d]
+        push eax
+        lea eax, [esp + 12]
+        push eax
+        mov eax, 0x4d5e58
+        call eax
+        movsx eax, word ptr [esp + 6]
+        imul eax, dword ptr [esp + 0x20]
+        mov edx, eax
+        movsx eax, word ptr [esp + 8]
+        imul eax, dword ptr [esp + 0x24]
+        add edx, eax
+        movsx eax, word ptr [esp + 10]
+        imul eax, dword ptr [esp + 0x28]
+        add edx, eax
+        sar edx, 15
+        movsx eax, word ptr [esp + 12]
+        imul eax, dword ptr [esp + 0x20]
+        mov ebp, eax
+        movsx eax, word ptr [esp + 14]
+        imul eax, dword ptr [esp + 0x24]
+        add ebp, eax
+        movsx eax, word ptr [esp + 16]
+        imul eax, dword ptr [esp + 0x28]
+        add ebp, eax
+        sar ebp, 15
+        mov ecx, {int(FL_TD * 4)}
+        sub ecx, ebp
+        cmp ecx, 150
+        jl off
+        cmp ecx, 50000
+        jg off
+        sub edx, {DT}
+        jle off
+        imul eax, edx, 1000
+        cdq
+        idiv ecx
+        sub eax, {FL_GS - 2 * FL_CELL - FL_CELL // 2}
+        jge pos
+        xor eax, eax
+    pos:
+        cdq
+        mov ecx, {FL_CELL}
+        idiv ecx
+        cmp eax, 4
+        jbe cell
+        mov eax, 4
+    cell:
+        mov eax, dword ptr [eax*4 + {{TAB}}]
+        jmp out
+    off:
+        mov eax, {{OFF}}
+    out:
+        mov dword ptr [esp + 0x40 + 28], eax
+        add esp, 0x40
+        popad
+        ret
+    """, dict(TAB=('FLTAB', 0), OFF=('FLOFF', 0)))
+
+def flols_block(a, ctx):
+    a.emit(b'\xF0\x00')
+    x86(a, """
+        mov eax, {LOG}
+        call eax
+        push eax
+        push {THUNK}
+        ret
+    """, dict(LOG=('FLOG', 0), THUNK=(ctx['thunk'], 0)))
+    a.ext.update(ctx['far_labels'])
+
+def deck_top_block(a, ctx):
+    """drawn after the deck (eye above it): the wires, then the FLOLS (each a stub that F0-jumps into the far block)"""
+    ws, fs, end = a.new('WS'), a.new('FS'), a.new('DE')
+    a.call(ws); a.call(fs); a.jmp(end)
+    a.label(ws); wire_block(a, ctx)
+    a.label(fs); flols_block(a, ctx)
+    a.label(end)
+
+def lod_blob(detail, base, ctx=None, fl=None):
     """like essex_build.lod_blob, but the flight deck sits on its own top node (plane z = ZD): nothing in NIMZ.SH is
     above the deck (the island is NIMZT.SH), so the deck is never split and is drawn last when seen from above.
     High LOD (NIMZ_15): hangar interior + 4 moving elevator platforms (x86 F0 blocks, need ctx = thunk/F2 offsets)."""
@@ -1004,7 +1151,7 @@ def lod_blob(detail, base, ctx=None):
                   ('raw', lambda a, e=e: elev_block(a, e, ctx, len(E.V), rng)), [], [])
     tree = ('node', np.array([0.0, 0.0, 1.0]), float(ZD), tb, ('leaf', [], []), list(DECK), [])
     if hang:                                                     # wires drawn after the deck when seen from above
-        tree = ('node', np.array([0.0, 0.0, 1.0]), float(ZD), tree, ('raw', lambda a: wire_block(a, ctx)), [], [])
+        tree = ('node', np.array([0.0, 0.0, 1.0]), float(ZD), tree, ('raw', lambda a: deck_top_block(a, ctx)), [], [])
     nn, nf = count(tree) if not hang else (0, len(E.FACES))
     far = b''
     if hang:                                                     # far block: hangar interior + platform variants
@@ -1016,6 +1163,8 @@ def lod_blob(detail, base, ctx=None):
         if EL_AUTO:
             elog_far(fa)
         wire_far(fa, len(E.V))
+        flols_far(fa, len(E.V))
+        ctx['fl_base'] = len(E.V)
         far, rel_far = fa.link()
         ctx['far_labels'] = dict(fa.labels); ctx['rel_far'] = rel_far
     print(f'LOD{detail}: {len(E.V)} verts, {len(E.FACES)} faces -> {nf} (splits {B.splits}), {nn} nodes')
@@ -1024,7 +1173,10 @@ def lod_blob(detail, base, ctx=None):
     a.emit(struct.pack('<BBHH', 0x82, 0, len(E.V), 0))
     for v in E.V: a.emit(struct.pack('<hhh', *v))
     if not hang:
-        E.emit_tree(a, tree); a.ret()
+        E.emit_tree(a, tree)
+        if fl is not None:                                       # low / mid LOD: the FLOLS too (seen from 2.5 mi)
+            fs = a.new('FS'); a.call(fs); a.ret(); a.label(fs); flols_block(a, fl)
+        a.ret()
     else:
         # eye inside the hull below the deck (in the hangar) -> ship first, hangar interior last; else interior first
         LA, LB, LI, LM = 'HG_OUT', 'HG_IN', 'HG_INT', 'HG_MAIN'
@@ -1055,7 +1207,7 @@ def lod_blob(detail, base, ctx=None):
         x86(a, "push {INT}\npush {THUNK}\nret", dict(INT=(ctx['far_labels']['INTF'], 0), THUNK=(ctx['thunk'], 0)))
         a.label(LM); E.emit_tree(a, tree); a.ret()
     blob, rel = a.link()
-    assert hang or not rel
+    assert hang or fl is not None or not rel
     if hang: rel = rel + ctx['rel_far']; ctx['far'] = far
     return blob, np.array(E.V, float), rel
 
@@ -1142,9 +1294,10 @@ def main(src, dst):
         # the LODs themselves may start past 32 KB (the hangar made the high LOD bigger)
         p_sl = p_f2 + len(f2); p_sm = p_sl + 4
         p_low = p_sm + 4
-        low, _, _ = lod_blob(0, p_low)
+        low, _, rel_low = lod_blob(0, p_low, fl=ctx)
         p_mid = p_low + len(low) + 2
-        mid, _, _ = lod_blob(1, p_mid)
+        mid, _, rel_mid = lod_blob(1, p_mid, fl=ctx)
+        rel_hi = list(rel_hi) + list(rel_low) + list(rel_mid)
         stubs = b'\x48\x00' + struct.pack('<h', p_low - (p_sl + 4)) + b'\x48\x00' + struct.pack('<h', p_mid - (p_sm + 4))
         return hi, f2 + stubs, low, mid + ctx['far'], allv, rel_hi, p_end_hi, p_f2, p_sl, p_sm, p_mid + len(mid)
     hi, f2, low, mid, allv, rel_hi, p_end_hi, p_f2, p_low, p_mid, p_far = layout(th0, (0, 0))   # p_low/p_mid = the stubs
