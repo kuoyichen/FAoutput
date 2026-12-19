@@ -1,0 +1,336 @@
+#!/usr/bin/env python3
+"""NIMZT.SH + _NIMZT.PIC: the Nimitz island. FA.EXE spawns ~nimzt.OT for nimz.NT at world (360, 0, -195) from the ship
+origin, heading 0, standing on the ship's deck (stock NIMZT.SH reaches 59 vu below its origin = down to the waterline of
+the stock 25 m deck). So this SH is drawn in ISLAND-LOCAL coordinates: local = (X - 90, f + 49, z - ZD).
+Island measured from the 3-view (footprint X 56..84, f -178..-94; roof z 95; main mast to z 140; aft mast f -188) and
+Kuoyi's CVN 76/77 island picture. SPS-48 (planar array, 15 rpm) and SPS-49 (aft mast, 11 rpm) rotate: one F0 block writes
+both C4 headings from the FA game clock 0x552928 (1/256 s; same for every ship, so writing the shared SH bytes is safe).
+usage: python3 nimzt_build.py WASP.SH template256.PIC NIMZT.SH _NIMZT.PIC [pic.png]"""
+import sys, os, struct, math
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path += [HERE, os.path.join(HERE, '..', 'invincible'), os.path.join(HERE, '..', 'ww2cv')]
+import essex_build as E
+import nimz_geom as G
+import inv_pic as IP
+from shasm import Asm
+from bsp import count
+
+OX, OF, OZ = 90, -49, G.ZD                    # island origin in ship vu (EXE spawn point, on the deck)
+def L(X, f, z): return (X - OX, f - OF, z - OZ)
+
+# ---------------------------------------------------------------- texture
+TILES = {
+    'ISL':    (0, 63, 0, 31),       # wall: portholes, doors, frames
+    'ISLU':   (64, 127, 0, 31),     # upper wall with window band
+    'BRIDGE': (128, 191, 0, 15),    # navigation / flag bridge glass
+    'PRIFLY': (128, 191, 16, 31),   # primary flight control glass (angled)
+    'NUM':    (192, 255, 0, 41),    # hull number 68 (white, black shadow)
+    'TOWER':  (0, 63, 32, 63),      # mast tower panels
+    'SPS48':  (64, 95, 32, 63),     # SPS-48 planar array face
+    'SPS49':  (96, 127, 32, 63),    # SPS-49 mesh
+    'ROOF':   (128, 191, 32, 63),
+}
+E.TILES = TILES
+H, HL, HD, HDD, BLK, WHITE = 0x96, 0x94, 0x98, 0x9a, 0x9f, 0x91
+TEAL = 0x8d
+
+def build_img():
+    rng = np.random.default_rng(76)
+    img = np.full((256, 256), H, np.uint8)
+    def put(name, a):
+        u0, u1, v0, v1 = TILES[name]; assert a.shape == (v1 - v0 + 1, u1 - u0 + 1), (name, a.shape); img[v0:v1 + 1, u0:u1 + 1] = a
+    a = np.full((32, 64), H, np.uint8); a[0, :] = HL; a[31, :] = HD; a[15, :] = HD
+    for u in range(3, 64, 7): a[5:7, u:u + 2] = BLK; a[20:22, u + 3:u + 5] = BLK
+    for u0 in (12, 44): a[23:31, u0:u0 + 5] = HDD
+    for u in range(0, 64, 21): a[1:31, u] = HD
+    put('ISL', a)
+    a = np.full((32, 64), H, np.uint8); a[0, :] = HL; a[31, :] = HD
+    a[8:13, :] = 0x9e
+    for u in range(0, 64, 5): a[8:13, u] = HD
+    for u in range(2, 64, 9): a[20:22, u:u + 3] = BLK
+    put('ISLU', a)
+    a = np.full((16, 64), H, np.uint8); a[0:2, :] = HL; a[3:12, :] = TEAL
+    for u in range(0, 64, 5): a[3:12, u] = HD
+    a[13, :] = HD; put('BRIDGE', a)
+    a = np.full((16, 64), TEAL, np.uint8); a[0:2, :] = HL; a[14:, :] = HD
+    for u in range(0, 64, 6): a[2:14, u] = HD
+    put('PRIFLY', a)
+    a = np.full((42, 64), H, np.uint8)
+    IP.FONT.setdefault('6', ["01110", "10000", "10000", "11110", "10001", "10001", "01110"])
+    IP.FONT.setdefault('8', ["01110", "10001", "10001", "01110", "10001", "10001", "01110"])
+    for k, ch in enumerate('68'):
+        IP.side_glyph(a, ch, 2 + k * 31 + 1, 1, 6, BLK)          # shadow
+        IP.side_glyph(a, ch, 2 + k * 31, 0, 6, WHITE)
+    put('NUM', a)
+    a = np.full((32, 64), H, np.uint8); a[0, :] = HL
+    for u in range(0, 64, 8): a[:, u] = HD
+    for v in range(4, 32, 8): a[v, :] = HD
+    put('TOWER', a)
+    a = np.full((32, 32), 0x9c, np.uint8)
+    for k in range(1, 32, 3): a[k, 1:31] = 0x9d
+    for k in range(2, 32, 4): a[1:31, k] = 0x9b
+    a[0, :] = HL; a[31, :] = HD; a[:, 0] = HL; a[:, 31] = HD; put('SPS48', a)
+    a = np.full((32, 32), 0xff, np.uint8)                         # mesh: transparent holes
+    for k in range(0, 32, 3): a[k, :] = HD; a[:, k] = HD
+    a[0, :] = HDD; a[31, :] = HDD; a[:, 0] = HDD; a[:, 31] = HDD; put('SPS49', a)
+    a = np.full((32, 64), HD, np.uint8)
+    t = IP.blobs(rng, 32, 64, 5, 3, 8); a[t > 0.5] = HDD
+    for u in range(0, 64, 16): a[:, u] = HDD
+    put('ROOF', a)
+    return img
+
+# ---------------------------------------------------------------- geometry (all in local coordinates)
+poly, box, frustum, tquad, rect_xy = E.poly, E.box, E.frustum, E.tquad, E.rect_xy
+GREY = [0x94, 0x96, 0x98, 0x9a]
+DARK = [0x9b, 0x9c, 0x9d, 0x9e]
+WHITES = [0x91, 0x92, 0x93, 0x94]
+
+def blk(x0, x1, f0, f1, z0, z1, side=None, front=None, aft=None, top='ROOF', detail=2, skip=('b',)):
+    """block given in ship coordinates; textured walls in the high LOD"""
+    a = L(x0, f0, z0); b = L(x1, f1, z1)
+    X0, F0, Z0 = a; X1, F1, Z1 = b
+    if detail < 2 or not side:
+        box(X0, X1, F0, F1, Z0, Z1, GREY, skip=skip); return
+    S = {'l': ([(X0, F0, Z0), (X0, F1, Z0), (X0, F1, Z1), (X0, F0, Z1)], (-1, 0, 0), side, 1),
+         'r': ([(X1, F0, Z0), (X1, F1, Z0), (X1, F1, Z1), (X1, F0, Z1)], (1, 0, 0), side, 1),
+         'a': ([(X0, F0, Z0), (X1, F0, Z0), (X1, F0, Z1), (X0, F0, Z1)], (0, -1, 0), aft or side, 0),
+         'f': ([(X0, F1, Z0), (X1, F1, Z0), (X1, F1, Z1), (X0, F1, Z1)], (0, 1, 0), front or side, 0)}
+    for k, (q, o, tile, ax) in S.items():
+        if k in skip: continue
+        a0, a1 = (q[0][ax], q[1][ax])
+        if o[0] < 0 or o[1] > 0: a0, a1 = a1, a0               # texts read left-to-right from outside
+        tquad(q, o, tile, ax, a0, a1, 2, Z1, Z0, tcol=H)
+    if 't' not in skip:
+        q = [(X0, F0, Z1), (X1, F0, Z1), (X1, F1, Z1), (X0, F1, Z1)]
+        tquad(q, (0, 0, 1), top, 0, X0, X1, 1, F0, F1, tcol=HD)
+
+def ngon(cx, cy, r, n=6, rot=0.0):
+    return [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in np.arange(n) * 2 * math.pi / n + rot]
+
+def dome(X, f, z, r):
+    x, y, zz = L(X, f, z)
+    o0, o1 = ngon(x, y, r), ngon(x, y, r * 0.55)
+    frustum(o0, o0, zz, zz + r * 0.6, WHITES)
+    frustum(o0, o1, zz + r * 0.6, zz + r * 1.1, WHITES)
+
+def pole(X, f, z0, z1, w0, w1, ramp=GREY):
+    x, y, a = L(X, f, z0); _, _, b = L(X, f, z1)
+    frustum(rect_xy(x - w0, x + w0, y - w0, y + w0), rect_xy(x - w1, x + w1, y - w1, y + w1), a, b, ramp)
+
+def island_body(detail):
+    hi = detail >= 2
+    # level 0-2 (flight deck .. 03 level): footprint, hull number on both sides
+    blk(56, 84, -178, -94, 50, 70, side='ISL', detail=detail, skip=('b', 't'))
+    blk(57, 83, -176, -96, 70, 80, side='ISLU', detail=detail, skip=('b', 't'))
+    if hi:                                                     # hull number 68 on both island sides, under the bridge
+        for X, o in ((55.6, -1), (84.4, 1)):
+            q = [L(X, -150, 61), L(X, -123, 61), L(X, -123, 79), L(X, -150, 79)]
+            if o < 0: q = q[::-1]
+            fa, fb = L(0, -150, 0)[1], L(0, -123, 0)[1]
+            a0, a1 = (fa, fb) if o > 0 else (fb, fa)           # reads left-to-right from outside
+            tquad(q, (o, 0, 0), 'NUM', 1, a0, a1, 2, 79 - OZ, 61 - OZ, tcol=H)
+    if hi:
+        poly([L(56, -178, 70), L(84, -178, 70), L(84, -176, 70), L(56, -176, 70)], (0, 0, 1), GREY)
+    # bridge levels: navigation bridge forward with wings, flag bridge, glass bands
+    blk(54, 86, -126, -95, 80, 87, side='BRIDGE', front='BRIDGE', aft='ISL', detail=detail, skip=('b',))
+    blk(58, 82, -172, -126, 80, 86, side='ISLU', detail=detail, skip=('b',))
+    # upper level: primary flight control (aft, overhangs the port side to watch the deck)
+    blk(60, 81, -160, -100, 87, 95, side='ISLU', front='BRIDGE', aft='PRIFLY', detail=detail, skip=('b',))
+    if hi:
+        blk(53, 60, -158, -140, 86, 92, side='PRIFLY', front='PRIFLY', aft='PRIFLY', detail=detail, skip=())   # pri-fly cab
+        for X, f in ((58, -98), (82, -98), (58, -170), (82, -170)): dome(X, f, 86, 2.2)              # SPN-46 / MK-95 domes
+
+def main_mast(detail):
+    pole(72, -145, 95, 116, 2.6, 2.0)                                   # tower
+    if detail < 2: return
+    pole(72, -145, 116, 140, 1.0, 0.5)                                  # pole mast
+    for z, w in ((118, 11), (128, 7)):                                  # yardarms
+        x, y, zz = L(72, -145, z); box(x - w, x + w, y - 0.6, y + 0.6, zz, zz + 0.8, GREY)
+    x, y, zz = L(72, -145, 112); box(x - 4.5, x + 4.5, y - 3, y + 3, zz, zz + 1, GREY)   # platform
+    dome(72, -141, 113, 1.8)
+
+def aft_mast(detail):
+    pole(72, -188, 50, 95, 3.0, 2.2)                                    # lattice tower (solid stand-in)
+    x, y, zz = L(72, -188, 95); box(x - 4, x + 4, y - 4, y + 4, zz, zz + 1.2, GREY)
+    if detail >= 2: pole(72, -188, 96, 98, 1.2, 1.2)
+
+def sps48_ped(detail):
+    pole(70.5, -108, 95, 97, 2.0, 1.4)
+
+# ---- rotating antennas (C4 parts, built around their pivot)
+def sps48_part():
+    """SPS-48E planar array 5.2 x 5 m (13 x 12.5 vu), leaning back 15 deg, backing frame; pivot = pedestal top"""
+    E.reset()
+    t = math.radians(15); w, h = 6.5, 12.5
+    def P(x, y, z): return (x, y - z * math.sin(t), z * math.cos(t))
+    face = [P(-w, 0, 0.5), P(w, 0, 0.5), P(w, 0, h), P(-w, 0, h)]
+    face = [(x, y + 1.0, z) for x, y, z in face]
+    back = [(x, y - 1.2, z) for x, y, z in face]
+    u = lambda p: (64 + (p[0] + w) * 31 / (2 * w), 63 - (p[2] - 0.5 * math.cos(t)) * 31 / ((h - 0.5) * math.cos(t)))
+    poly(face, (0, 1, 0.2), uv=u, tcol=0x9c)                             # array face (forward)
+    poly(back[::-1], (0, -1, -0.2), GREY)
+    for k in range(4):
+        a, b, c, d = face[k], face[(k + 1) % 4], back[(k + 1) % 4], back[k]
+        o = np.mean([a, b], 0) - np.mean(face, 0); o[1] = 0
+        poly([a, b, c, d], tuple(o), GREY)
+    box(-1, 1, -2.5, 0.5, 0, 2, GREY, skip=('b',))                    # yoke
+    return list(E.V), list(E.FACES)
+
+def sps49_part():
+    """SPS-49 parabolic mesh 7.3 x 4.3 m (18 x 11 vu) as a bent sheet + feed boom; pivot = mast top"""
+    E.reset()
+    w, h = 9.0, 5.5
+    xs = [-w, -w / 2, w / 2, w]
+    def bow(x): return 1.6 * (x / w) ** 2
+    u = lambda p: (96 + (p[0] + w) * 31 / (2 * w), 63 - (p[2] - 2) * 31 / (2 * h))
+    for a, b in zip(xs[:-1], xs[1:]):
+        q = [(a, bow(a), 2), (b, bow(b), 2), (b, bow(b), 2 + 2 * h), (a, bow(a), 2 + 2 * h)]
+        poly(q, (0, 1, 0), uv=u, tcol=0)
+        poly(q[::-1], (0, -1, 0), uv=u, tcol=0)
+    box(-0.4, 0.4, 0, 6.5, 2 + h - 0.4, 2 + h + 0.4, GREY)              # feed boom
+    box(-0.8, 0.8, -0.8, 0.8, 0, 2, GREY, skip=('b',))
+    return list(E.V), list(E.FACES)
+
+PIV48 = L(70.5, -108, 97)
+PIV49 = L(72, -188, 98)
+RNG = (60, 120, 120)                # part range header (x, up, fwd), like the model's extent x2.4
+RPM48, RPM49 = 64, 48               # heading units per 1/256 s tick (65536 = one turn): 15 and 11.25 rpm
+
+# ---------------------------------------------------------------- emission
+def tree_of(faces):
+    def add_vertex(p, i, j, t): return E.vid(p)
+    B = E.Ord(E.V, add_vertex); return B.build(faces, [])
+
+def lod(detail, base, thunk_va=None):
+    """returns (blob, relocs, verts). High LOD: island tree, then the F0 radar block + 2 C4 calls."""
+    E.reset()
+    island_body(detail); n_body = len(E.FACES)
+    main_mast(detail); n_mm = len(E.FACES)
+    sps48_ped(detail)
+    aft_mast(detail)
+    faces = list(E.FACES)
+    body, mm, ped, aft = faces[:n_body], faces[n_body:n_mm], faces[n_mm:n_mm + 0], faces[n_mm:]
+    zroof = 95 - OZ
+    # aft mast group behind plane f = -180 (local), the rest in front; roof plane separates the mast from the body
+    aft_faces = [f for f in faces if np.mean([E.V[i][1] for i in f.ids]) < -180 - OF]
+    fwd_faces = [f for f in faces if f not in aft_faces]
+    top = [f for f in fwd_faces if min(E.V[i][2] for i in f.ids) >= zroof - 0.01]
+    low = [f for f in fwd_faces if f not in top]
+    t_low, t_top, t_aft = tree_of(low), tree_of(top), tree_of(aft_faces)
+    tree_fwd = ('node', np.array([0.0, 0.0, 1.0]), float(zroof), t_low, t_top, [], [])
+    tree = ('node', np.array([0.0, -1.0, 0.0]), float(180 + OF), tree_fwd, t_aft, [], [])
+    V = list(E.V)
+    assert len(V) <= 900
+    a = Asm(base)
+    a.emit(struct.pack('<BBHH', 0x82, 0, len(V), 0))
+    for v in V: a.emit(struct.pack('<hhh', *v))
+    E.emit_tree(a, tree)
+    parts = []
+    if detail >= 2 and thunk_va is not None:
+        # F0: eax = clock; hdg48 = clock*RPM48, hdg49 = clock*RPM49 -> C4 heading words (C4 +8)
+        Lc4a, Lc4b, Lres = a.new('C4A'), a.new('C4B'), a.new('RES')
+        a.emit(b'\xF0\x00\xE8\x00\x00\x00\x00'); pop_at = a.here()
+        a.emit(b'\x5B')                                        # pop ebx  (ebx = VA of pop)
+        a.emit(b'\xA1' + struct.pack('<I', 0x552928))          # mov eax, [clock]
+        a.emit(b'\x8B\xD0')                                    # mov edx, eax
+        a.emit(b'\x6B\xC0' + bytes([RPM48]))                   # imul eax, eax, RPM48
+        a.emit(b'\x6B\xD2' + bytes([RPM49]))                   # imul edx, edx, RPM49
+        a.emit(b'\x66\x89\x83'); fa = len(a.b); a.b += b'\0\0\0\0'   # mov [ebx+d48], ax
+        a.emit(b'\x66\x89\x93'); fb = len(a.b); a.b += b'\0\0\0\0'   # mov [ebx+d49], dx
+        a.f0_resume(Lres, thunk_va)
+        a.label(Lres)
+        sx = lambda p: tuple(int(round(c)) for c in (p[0], p[2], p[1]))      # C4 position order = (x, up, fwd)
+        c4a = a.c4(sx(PIV48), (0, 0, 0), Lc4a)
+        c4b = a.c4(sx(PIV49), (0, 0, 0), Lc4b)
+        a.jmp('END')
+        struct.pack_into('<I', a.b, fa, c4a + 8 - pop_at)
+        struct.pack_into('<I', a.b, fb, c4b + 8 - pop_at)
+        base_idx = len(V)
+        for lab, fn in ((Lc4a, sps48_part), (Lc4b, sps49_part)):
+            pv, pf = fn()
+            a.emit(struct.pack('<3h', *RNG)); a.label(lab)        # C4 reads the 6-byte range header before the part
+            a.emit(struct.pack('<BBHH', 0x82, 0, len(pv), base_idx * 8))
+            for v in pv: a.emit(struct.pack('<hhh', *v))
+            saveV = E.V
+            E.V = [None] * base_idx + pv
+            for f in pf:
+                f.ids = [i + base_idx for i in f.ids]
+                a.emit(E.face_bytes(f))
+            E.V = saveV
+            a.ret()
+            base_idx += len(pv)
+            assert base_idx <= 900
+        a.label('END')
+    a.ret()
+    blob, rel = a.link()
+    return blob, rel, np.array(V, float)
+
+def f2_table(allv):
+    A = np.array(allv, float)
+    rad = int(np.sqrt((A[:, :2] ** 2).sum(1)).max() * 4) + 8
+    lo, hi = A.min(0) * 4, A.max(0) * 4
+    xs = int(max(abs(lo[0]), abs(hi[0]))) + 1
+    R = [struct.pack('<BB6h', 0x80, 0x24, *[int(v) for v in (lo[0], hi[0], 0, hi[2], lo[1], hi[1])])]
+    hdr = struct.pack('<I6h', rad * 256, int(lo[0]), int(hi[0]), int(lo[2]), int(hi[2]), int(lo[1]), int(hi[1]))
+    return hdr + b''.join(R)
+
+def main(src, tmpl, dst, picout, png=None):
+    import cv_pic
+    img = build_img(); cv_pic.write_pic(tmpl, picout, img)
+    if png: cv_pic.save_png(img, png, 3)
+    d = open(src, 'rb').read()
+    pe, opt, secs = E.pe_sections(d)
+    code = next(s for s in secs if s['name'] == 'CODE')
+    c = bytes(d[code['ro']:code['ro'] + code['vs']])
+    R0, R1 = E.R0, E.R1
+    import inv_build as IB
+    E.poly = IB._poly0; E.TILES = TILES
+    def layout(thunk):
+        hi, rel_hi, vh = lod(2, R0, thunk)
+        p_end_hi = R0 + len(hi)
+        mid, rel_m, _ = lod(1, p_end_hi + 2)
+        p_mid = p_end_hi + 2
+        p_low = p_mid + len(mid) + 2
+        low, rel_l, _ = lod(0, p_low)
+        p_f2 = p_low + len(low)
+        f2 = f2_table(vh)
+        return hi + b'\x1e\x1e' + mid + b'\x1e\x1e' + low + f2, rel_hi + rel_m + rel_l, (p_end_hi, p_mid, p_low, p_f2), vh
+    region, rel, P_, vh = layout(0x1000)
+    delta = len(region) - (R1 - R0)
+    room = min(s['va'] for s in secs if s['va'] > code['va']) - code['va']
+    if len(c) + delta > room:
+        grow = (len(c) + delta - room + 0xFFF) // 0x1000 * 0x1000
+        d = E.grow_vas(d, grow)
+        pe, opt, secs = E.pe_sections(d)
+        code = next(s for s in secs if s['name'] == 'CODE')
+        c = bytes(d[code['ro']:code['ro'] + code['vs']])
+    th_iat = IB.import_va(d, b'do_start_interp')
+    th = next(i for i in range(len(c) - 5) if c[i:i + 2] == b'\xff\x25' and struct.unpack_from('<I', c, i + 2)[0] == th_iat)
+    th += delta if th >= R1 else 0
+    region, rel, (p_end_hi, p_mid, p_low, p_f2), vh = layout(th)            # Asm.abs32 takes CODE offsets (adds the CODE VA itself)
+    rel = [r for r in rel]
+    print('NIMZT region', R0 + len(region), 'bytes (limit 32700); hi verts', len(vh))
+    assert R0 + len(region) < 32700
+    nc = bytearray(c[:R0] + region + c[R1:])
+    def setrel(at, target, end): struct.pack_into('<h', nc, at, target - end)
+    setrel(0x10, p_f2, 0x12); setrel(0x39, p_low, 0x3b); setrel(0x41, p_mid, 0x43)
+    setrel(0x45, p_end_hi, 0x47); setrel(0x61, p_mid, 0x63)
+    nc[0x7e:0x8c] = b'_NIMZT.PIC'.ljust(14, b'\0')
+    A = vh; lo, hi_ = A.min(0), A.max(0)
+    rad = int(math.ceil(np.sqrt((A ** 2).sum(1)).max() * 1.16))
+    cen = (lo + hi_) / 2; half = (hi_ - lo) / 2 * 1.2
+    hx, hf, hz = (int(half[0]), int(half[1]), int(half[2]))
+    struct.pack_into('<hh', nc, 2, rad * 4, rad)
+    struct.pack_into('<3h', nc, 8, 2 * hx + 1, 2 * hz + 1, 2 * hf + 1)
+    struct.pack_into('<3h', nc, 0x1f, int(cen[0]), int(cen[1]), int(cen[2]))
+    struct.pack_into('<3h', nc, 0x2b, hx, hz, hf)
+    out = E.replace_code(d, bytes(nc), R0, R1, delta)
+    out = IB.add_relocs(out, rel)
+    open(dst, 'wb').write(out)
+    print(f'{dst}: {len(out)} B, relocs {len(rel)}')
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 5: sys.exit(__doc__)
+    main(*sys.argv[1:6])
