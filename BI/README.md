@@ -16,6 +16,7 @@ Copied from `SH\AI` on Kuoyi's PC (2026-11-26).
 | HYDRO | hydrofoil boat |
 | LARGE | large non-bomber planes: transport, AWACS |
 | LINER | airliner |
+| FWW2BZ | boom & zoom fighter (2026-12-19, first for the Me 262): f.ai with the air attack replaced by dive 45°+ / extend out of the bomber's guns / zoom climb; `%e` = phase. Test copy of ME262.PT (ctName `fww2bz.BI`) in project files fa-ai/FWW2BZ-1; repo PT/ME262.PT switches after it is confirmed in game |
 
 `.gitattributes` marks `BI/**` as binary so the CRLF text and compiled files are stored byte-for-byte.
 
