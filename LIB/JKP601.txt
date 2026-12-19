@@ -21,6 +21,7 @@
 # 2026-12-17 (build v024): + Pearl Harbor 1941 theater PHA (true-scale Oahu..Maui: PHA.MM/T2, editor map PHA.PIC, in-flight map IFMPHA.PIC, 200 ground tiles PH*.PIC, all in _M): 1941 harbor, airfields, oil farms and the fleet at its berths (holding fire), Helm sailing out, 2 manned AA guns, Japanese carriers Akagi/Soryu/Shokaku + 2 Yukikaze escorts south of Oahu; ZERO21.SH = Kuoyi's canopy/windscreen edit, ported to ZERO32/ZERO52.
 # 2026-12-18 (build v026): + Midway 4 June 1942 theater MDW (true-scale Kure/Midway/Pearl and Hermes atolls from Sentinel-2: MDW.MM/T2, editor map MDW.PIC, in-flight map IFMMDW.PIC, 14 ground tiles MW*.PIC, all in _M): Eastern Island 1942 runway triangle, Sand Island seaplane base, 56 guns of the 6th Defense Battalion, Kido Butai and TF16/TF17 at their documented positions, no aircraft; only _M changed.
 # 2026-12-18 (build v027): + Rabaul / New Guinea July 1942 theater RAB (320 x 320 cells true scale: RAB.MM/T2, editor map RAB.PIC, in-flight map IFMRAB.PIC, 298 ground tiles RAB0..RAB297.PIC, all in _M): Rabaul/Simpson Harbor, Lae, Salamaua, Port Moresby dromes, Milne Bay, Buna-Gona, Wau/Bulolo/Kokoda; coast drawn on sea cells, terrain x4, airfields on flat plateaus. + runway-only airfield STRIP4M.OT / RNWY4M.SH (fixed-wing; DTSTRP is helicopter/VTOL only). Midway MDW v2 (stock-style sea, STRIP4M runway on Eastern Island, 18 tiles).
+# 2026-12-20 (build v031): boom & zoom AI vs bombers FWW2BZ.BI (MK 108: ME262 ME163), FWW2BZF.BI (MG 151 class: BF109F4 BF109G FW190A FW190D HE162 ME110 DO335 KI44 J2M KI45 J7W1 TYPH), FWW2BZU.BI (US .50: P47 P38 F4U F6F P51D) + those 19 PTs; F6F menu name fix.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -2309,6 +2310,8 @@ TAIH.SH
 TAIH_A.SH
 TB.BI         torpedo bomber AI (low-level drop)
 FWW2BZ.BI     boom & zoom AI vs bombers (Me 262, Me 163); stock F.BI dogfight vs fighters
+FWW2BZF.BI    boom & zoom AI vs bombers, fast guns (MG 151 ...): Bf 109F/G, Fw 190A/D, He 162, Bf 110, Do 335, Ki-44, J2M, Ki-45, J7W1, Typhoon
+FWW2BZU.BI    boom & zoom AI vs bombers, US .50 cal: P-47, P-38, F4U, F6F, P-51D
 TICON_A.SH
 TYPH.PT       Hawker Typhoon Mk IA
 TYPH.SH
