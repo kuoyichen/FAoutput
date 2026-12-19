@@ -252,7 +252,7 @@ def f2_table(allv):
     allv = np.array(allv, float)
     rad = int(np.sqrt((allv[:, :2] ** 2).sum(1)).max() * 4) + 8
     xs = int(np.abs(allv[:, 0]).max() * 4) + 1
-    zt = int(allv[:, 2].max() * 4)
+    zt = max(int(allv[:, 2].max() * 4), DT + 100)   # header box must contain the wire boxes (DT+4..DT+48): FA sweeps only inside it
     fa, fb = int(allv[:, 1].min() * 4), int(allv[:, 1].max() * 4)
     R = []
     Pt = lambda i, *b: R.append(struct.pack('<BB6h', 0xC0, i, *b))
