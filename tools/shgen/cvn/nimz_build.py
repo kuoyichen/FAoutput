@@ -258,6 +258,10 @@ def f2_table(allv):
     Pt = lambda i, *b: R.append(struct.pack('<BB6h', 0xC0, i, *b))
     Bx = lambda i, *b: R.append(struct.pack('<BB6h', 0x80, i, *b))
     for i, fw in zip((0x15, 0x14, 0x13, 0x12), G.WIRES[::-1]):  # 0x12 = aft-most wire (stock NIMZ order)
+        # FA.EXE traps only via point 0x13 (carrier fn +0xC, 0x4BAB80): on deck, heading within 30 deg of 0x18 and
+        # within 0xC800 (= 200 F2 units = 20 m) of the 0x13 box centre -> put 0x13 in the MIDDLE of the wire zone so
+        # a touchdown anywhere between wire 1 and wire 4 is caught (the other three ids are not read by FA.EXE).
+        if i == 0x13: fw = sum(G.WIRES) / len(G.WIRES)
         xc = G.lc(fw) * 4
         Pt(i, int(xc - 180), int(xc + 180), DT + 4, DT + 48, int(fw * 4 - 34), int(fw * 4 + 34))
     (f0, x0), (f1, x1) = G.CATS[CAT]
