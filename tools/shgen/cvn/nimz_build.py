@@ -421,13 +421,16 @@ def _emit_tree(a, t):
     return _emit0(a, t)
 E.emit_tree = _emit_tree
 
-def elev_block(a, e, ctx, base_idx, rng, far=None):
-    """F0: cycle from the clock -> F2 box top + C4 height, then the static top / static bottom / moving platform"""
-    k = e['k']; D = ZD - ZH; D4 = D * 4
-    T, B_, M_, C4L = f'E{k}T', f'E{k}B', f'E{k}M', f'E{k}C'
-    rec = ctx['p_f2'] + ctx['el_rec'][k]
-    a.emit(b'\xF0\x00')
-    x86(a, f"""
+EL_AUTO = True          # NIMZ_16: elevators driven by the planes on / next to them (False = NIMZ_15 clock cycle)
+EL_SPEED = 10           # drop speed: 1/256 F2 units per clock tick -> 104 units (10.4 m) in 10.4 s
+EL_WAIT = 3 * 256       # a plane must stand still this long (ticks) before the elevator moves
+EL_IDLE = 60 * 256      # an empty elevator left down returns to the deck after this
+EL_SLOTS = 4            # state slots (carrier object index & 3), 32 B each
+
+def clock_drop(e):
+    """NIMZ_15: drop (F2 units) from the clock: rest at the top, move, rest at the bottom, move back"""
+    D4 = (ZD - ZH) * 4
+    return f"""
         mov eax, dword ptr [{CLOCK:#x}]
         add eax, {e['ph']}
         xor edx, edx
@@ -461,6 +464,309 @@ def elev_block(a, e, ctx, base_idx, rng, far=None):
         jmp l_have
     l_bot:
         mov eax, {D4}
+"""
+
+def elog_call():
+    return """
+        mov ecx, {PAR}
+        mov eax, {LOG}
+        call eax
+"""
+
+def elog_par(e):
+    """per-elevator parameters of the shared brain: platform x0 x1 f0 f1, hangar call zone x0 x1 (F2 units), state slots"""
+    x0, x1 = sorted((e['xa'] * 4, e['xb'] * 4))
+    hx0, hx1 = sorted((e['s'] * 30 * 4, e['s'] * HX * 4))
+    return [int(x0) + 8, int(x1) - 8, int(e['f0'] * 4) + 8, int(e['f1'] * 4) - 8, int(hx0), int(hx1)]
+
+def elog_src():
+    """NIMZ_16 elevator brain (far block, called from the elevator F0, returns eax = drop in F2 units 0..D4).
+    Scans every aircraft, turns its world position into carrier coordinates (FA's own matrix 0x4D5E58 from the
+    carrier heading/pitch/roll, transposed), then
+      flags bit0 = an aircraft is on the platform (at the platform's current height)
+            bit1 = ... and stands still          bit2 = an aircraft stands still in the hangar next to this door
+    states: 0 top, 1 going down, 2 bottom, 3 going up, 4 top - wait until empty, 5 bottom - wait until empty.
+    State per carrier slot (32 B): +0 last clock, +4 drop*256, +8 state, +10 still timer, +12 owner idx+1, +16 idle timer."""
+    D4 = (ZD - ZH) * 4
+    hy0, hy1 = ZH * 4 - 20, ZH * 4 + 150
+    return f"""
+        pushad
+        sub esp, 0x40
+        mov dword ptr [esp + 0x3c], ecx
+        movzx ecx, word ptr [0x580bec]
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz quit
+        mov edi, ecx
+        and edi, {EL_SLOTS - 1}
+        shl edi, 5
+        mov eax, dword ptr [esp + 0x3c]
+        add edi, dword ptr [eax + 24]
+        lea eax, [ecx + 1]
+        cmp dword ptr [edi + 12], eax
+        je owner_ok
+        mov dword ptr [edi + 12], eax
+        xor eax, eax
+        mov dword ptr [edi + 4], eax
+        mov dword ptr [edi + 8], eax
+        mov dword ptr [edi + 16], eax
+        mov eax, dword ptr [{CLOCK:#x}]
+        mov dword ptr [edi], eax
+    owner_ok:
+        mov eax, dword ptr [{CLOCK:#x}]
+        mov edx, eax
+        sub edx, dword ptr [edi]
+        mov dword ptr [edi], eax
+        jns dt_pos
+        xor edx, edx
+        mov dword ptr [edi + 4], edx
+        mov dword ptr [edi + 8], edx
+        mov dword ptr [edi + 16], edx
+    dt_pos:
+        cmp edx, 256
+        jbe dt_ok
+        mov edx, 256
+    dt_ok:
+        mov dword ptr [esp + 0x30], edx
+        mov eax, dword ptr [edi + 4]
+        sar eax, 8
+        mov edx, {DT}
+        sub edx, eax
+        mov dword ptr [esp + 0x38], edx
+        movzx eax, word ptr [esi + 0x21]
+        push eax
+        movzx eax, word ptr [esi + 0x1f]
+        push eax
+        movzx eax, word ptr [esi + 0x1d]
+        push eax
+        lea eax, [esp + 12]
+        push eax
+        mov eax, 0x4d5e58
+        call eax
+        mov dword ptr [esp + 0x34], 0
+        xor ebx, ebx
+    scan:
+        movzx eax, word ptr [0x553838]
+        cmp ebx, eax
+        jae scanned
+        mov eax, dword ptr [ebx*4 + 0x553848]
+        test eax, eax
+        jz next
+        cmp byte ptr [eax], 4
+        jne next
+        test byte ptr [eax + 1], 1
+        jz next
+        mov dword ptr [esp + 0x2c], eax
+        mov ecx, dword ptr [eax + 0x11]
+        sub ecx, dword ptr [esi + 0x11]
+        sar ecx, 8
+        cmp ecx, 3000
+        jg next
+        cmp ecx, -3000
+        jl next
+        mov dword ptr [esp + 0x20], ecx
+        mov ecx, dword ptr [eax + 0x15]
+        sub ecx, dword ptr [esi + 0x15]
+        sar ecx, 8
+        cmp ecx, 3000
+        jg next
+        cmp ecx, -3000
+        jl next
+        mov dword ptr [esp + 0x24], ecx
+        mov ecx, dword ptr [eax + 0x19]
+        sub ecx, dword ptr [esi + 0x19]
+        sar ecx, 8
+        cmp ecx, 3000
+        jg next
+        cmp ecx, -3000
+        jl next
+        mov dword ptr [esp + 0x28], ecx
+        movsx eax, word ptr [esp + 0]
+        imul eax, dword ptr [esp + 0x20]
+        mov ecx, eax
+        movsx eax, word ptr [esp + 2]
+        imul eax, dword ptr [esp + 0x24]
+        add ecx, eax
+        movsx eax, word ptr [esp + 4]
+        imul eax, dword ptr [esp + 0x28]
+        add ecx, eax
+        sar ecx, 15
+        movsx eax, word ptr [esp + 6]
+        imul eax, dword ptr [esp + 0x20]
+        mov edx, eax
+        movsx eax, word ptr [esp + 8]
+        imul eax, dword ptr [esp + 0x24]
+        add edx, eax
+        movsx eax, word ptr [esp + 10]
+        imul eax, dword ptr [esp + 0x28]
+        add edx, eax
+        sar edx, 15
+        movsx eax, word ptr [esp + 12]
+        imul eax, dword ptr [esp + 0x20]
+        mov ebp, eax
+        movsx eax, word ptr [esp + 14]
+        imul eax, dword ptr [esp + 0x24]
+        add ebp, eax
+        movsx eax, word ptr [esp + 16]
+        imul eax, dword ptr [esp + 0x28]
+        add ebp, eax
+        sar ebp, 15
+        mov eax, dword ptr [esp + 0x3c]
+        cmp ebp, dword ptr [eax + 8]
+        jl next
+        cmp ebp, dword ptr [eax + 12]
+        jg next
+        cmp ecx, dword ptr [eax]
+        jl try_call
+        cmp ecx, dword ptr [eax + 4]
+        jg try_call
+        mov eax, edx
+        sub eax, dword ptr [esp + 0x38]
+        cmp eax, -20
+        jl next
+        cmp eax, 150
+        jg next
+        or byte ptr [esp + 0x34], 1
+        mov eax, dword ptr [esp + 0x2c]
+        mov eax, dword ptr [eax + 0x34]
+        add eax, 0x180
+        cmp eax, 0x300
+        ja next
+        or byte ptr [esp + 0x34], 2
+        jmp next
+    try_call:
+        cmp ecx, dword ptr [eax + 16]
+        jl next
+        cmp ecx, dword ptr [eax + 20]
+        jg next
+        cmp edx, {hy0}
+        jl next
+        cmp edx, {hy1}
+        jg next
+        mov eax, dword ptr [esp + 0x2c]
+        mov eax, dword ptr [eax + 0x34]
+        add eax, 0x180
+        cmp eax, 0x300
+        ja next
+        or byte ptr [esp + 0x34], 4
+    next:
+        inc ebx
+        jmp scan
+    scanned:
+        mov edx, dword ptr [esp + 0x30]
+        mov cl, byte ptr [esp + 0x34]
+        movzx eax, byte ptr [edi + 8]
+        cmp eax, 1
+        je s_down
+        cmp eax, 2
+        je s_bot
+        cmp eax, 3
+        je s_up
+        cmp eax, 4
+        je s_topw
+        cmp eax, 5
+        je s_botw
+        test cl, 1
+        jz top_nobody
+        test cl, 2
+        jz t_reset
+        jmp still
+    top_nobody:
+        test cl, 4
+        jz t_reset
+    still:
+        add word ptr [edi + 10], dx
+        cmp word ptr [edi + 10], {EL_WAIT}
+        jb done
+        mov byte ptr [edi + 8], 1
+        jmp t_reset
+    s_down:
+        imul eax, edx, {EL_SPEED}
+        add dword ptr [edi + 4], eax
+        cmp dword ptr [edi + 4], {D4 * 256}
+        jl done
+        mov dword ptr [edi + 4], {D4 * 256}
+        mov byte ptr [edi + 8], 2
+        test cl, 1
+        jz t_reset
+        mov byte ptr [edi + 8], 5
+        jmp t_reset
+    s_up:
+        imul eax, edx, {EL_SPEED}
+        sub dword ptr [edi + 4], eax
+        jg done
+        mov dword ptr [edi + 4], 0
+        mov byte ptr [edi + 8], 0
+        test cl, 1
+        jz t_reset
+        mov byte ptr [edi + 8], 4
+        jmp t_reset
+    s_bot:
+        test cl, 1
+        jz bot_empty
+        mov dword ptr [edi + 16], 0
+        test cl, 2
+        jz t_still0
+        add word ptr [edi + 10], dx
+        cmp word ptr [edi + 10], {EL_WAIT}
+        jb done
+        mov byte ptr [edi + 8], 3
+        jmp t_reset
+    bot_empty:
+        mov word ptr [edi + 10], 0
+        add dword ptr [edi + 16], edx
+        cmp dword ptr [edi + 16], {EL_IDLE}
+        jb done
+        mov byte ptr [edi + 8], 3
+        jmp t_reset
+    s_topw:
+        mov al, 0
+        jmp wait_empty
+    s_botw:
+        mov al, 2
+    wait_empty:
+        test cl, 1
+        jnz t_still0
+        add word ptr [edi + 10], dx
+        cmp word ptr [edi + 10], 256
+        jb done
+        mov byte ptr [edi + 8], al
+    t_reset:
+        mov dword ptr [edi + 16], 0
+    t_still0:
+        mov word ptr [edi + 10], 0
+    done:
+        mov eax, dword ptr [edi + 4]
+        sar eax, 8
+        mov dword ptr [esp + 0x40 + 28], eax
+        add esp, 0x40
+        popad
+        ret
+    quit:
+        mov dword ptr [esp + 0x40 + 28], 0
+        add esp, 0x40
+        popad
+        ret
+"""
+
+def elog_far(f):
+    """the shared elevator brain + per-elevator parameter blocks (6 dwords + abs32 pointer to its state slots)"""
+    f.label('ELOG')
+    x86(f, elog_src(), {})
+    for e in EL:
+        k = e['k']; f.label(f'EPAR{k}')
+        f.emit(struct.pack('<6i', *elog_par(e)))
+        f.abs32(f'EST{k}')
+    for e in EL: f.label(f'EST{e["k"]}'); f.emit(bytes(32 * EL_SLOTS))
+
+def elev_block(a, e, ctx, base_idx, rng, far=None):
+    """F0: cycle from the clock -> F2 box top + C4 height, then the static top / static bottom / moving platform"""
+    k = e['k']; D = ZD - ZH; D4 = D * 4
+    T, B_, M_, C4L = f'E{k}T', f'E{k}B', f'E{k}M', f'E{k}C'
+    rec = ctx['p_f2'] + ctx['el_rec'][k]
+    a.emit(b'\xF0\x00')
+    src_drop = elog_call() if EL_AUTO else clock_drop(e)
+    x86(a, src_drop + f"""
     l_have:
         mov edx, {DT}
         sub edx, eax
@@ -487,7 +793,7 @@ def elev_block(a, e, ctx, base_idx, rng, far=None):
         push {{THUNK}}
         ret
     """, dict(YMAX=(rec + 8, 0), YMIN=(rec + 6, 0), C4UP=(C4L, 4), MOV=(M_, 0), TOP=(T, 0), BOT=(B_, 0),
-              THUNK=(ctx['thunk'], 0)))
+              THUNK=(ctx['thunk'], 0), **({'LOG': ('ELOG', 0), 'PAR': (f'EPAR{k}', 0)} if EL_AUTO else {})))
     a.ext.update(ctx['far_labels'])
 
 def elev_far(f, e, base_idx, rng):
@@ -534,6 +840,8 @@ def lod_blob(detail, base, ctx=None):
         for f in INTF: E.emit_face(fa, f)
         fa.ret()
         for e in EL: elev_far(fa, e, len(E.V), rng)
+        if EL_AUTO:
+            elog_far(fa)
         far, rel_far = fa.link()
         ctx['far_labels'] = dict(fa.labels); ctx['rel_far'] = rel_far
     print(f'LOD{detail}: {len(E.V)} verts, {len(E.FACES)} faces -> {nf} (splits {B.splits}), {nn} nodes')
