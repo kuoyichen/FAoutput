@@ -30,6 +30,7 @@ TILES = {
     'SPS48':  (64, 95, 32, 63),     # SPS-48 planar array face
     'SPS49':  (96, 127, 32, 63),    # SPS-49 mesh
     'ROOF':   (128, 191, 32, 63),
+    'PURP':   (192, 199, 48, 63),   # crew purple shirt dither
 }
 E.TILES = TILES
 H, HL, HD, HDD, BLK, WHITE = 0x99, 0x97, 0x9b, 0x9c, 0x9f, 0x91     # NIMZ_14: 3 steps greyer (Kuoyi: island too white)
@@ -78,6 +79,8 @@ def build_img():
     t = IP.blobs(rng, 32, 64, 5, 3, 8); a[t > 0.5] = HDD
     for u in range(0, 64, 16): a[:, u] = HDD
     put('ROOF', a)
+    a = np.full((16, 8), 0xaa, np.uint8); a[::2, ::2] = 0xa1; a[1::2, 1::2] = 0xa1     # PURP: red/blue dither = purple shirt
+    put('PURP', a)
     return img
 
 # ---------------------------------------------------------------- geometry (all in local coordinates)
@@ -255,7 +258,71 @@ PIV49 = L(72, -188, 98)
 RNG = (60, 120, 120)                # part range header (x, up, fwd), like the model's extent x2.4
 RPM48, RPM49 = 64, 48               # heading units per 1/256 s tick (65536 = one turn): 15 and 11.25 rpm
 
+
+# ---- deck crew (NIMZ_17): shirt colours by job, C4 parts moved by the radar F0 block from the game clock
+# (ship X, f) start, end (same = stands still).  Kept off the elevator platforms, the island and the landing strip.
+YEL, GRN, RED, BLU, WHT, BRN = [0xa4] * 4, [0xa5, 0xa5, 0xa6, 0xa6], [0xa1, 0xa1, 0xb2, 0xb2], [0xa8, 0xa9, 0xa9, 0xaa], [0x91, 0x92, 0x93, 0x94], [0x5b, 0x5c, 0x5c, 0x5d]
+CREW_COL = dict(Y=YEL, G=GRN, R=RED, B=BLU, W=WHT, N=BRN, P=None)     # P = purple (fuel): red/blue dither texture
+CREW = [  # job colour, (X0, f0), (X1, f1), phase ticks
+    ('Y', (30, 108), (46, 108), 0),       ('Y', (-24, 100), (-24, 84), 700),   # catapult 1 / 2 directors
+    ('Y', (-30, -122), (-14, -132), 300), ('Y', (8, -58), (32, -58), 1500),   # waist catapult director, taxi director
+    ('G', (36, 126), (36, 126), 0),       ('G', (-58, -98), (-58, -98), 0),    # catapult hook-up crew
+    ('G', (-70, -205), (-70, -218), 900), ('G', (-62, -182), (-62, -182), 0),  # arresting gear crew (port edge)
+    ('P', (68, 6), (68, 26), 200),        ('P', (40, -2), (40, 18), 1100),     # fuel crew at the parking row
+    ('R', (76, 12), (60, 12), 400),       ('R', (-40, 290), (-40, 270), 0),    # ordnance
+    ('B', (44, 24), (44, -10), 600),      ('B', (28, -88), (44, -88), 1800),   # tractor / chock crew
+    ('W', (20, 150), (20, 150), 0),       ('W', (-76, -170), (-76, -150), 2500), # safety, LSO
+    ('N', (62, 132), (62, 132), 0), ('N', (-50, 250), (-50, 250), 0),  # plane captains
+]
+CREW_RNG = (8, 16, 8)
+ZCREW = G.ZD                        # crew stand on the flight deck
+WALK = 3.3                          # vu per second (1.3 m/s)
+
+def crew_part(key):
+    """one deck crewman, origin at his feet: dark trousers 2 vu, shirt/helmet 2.5 vu"""
+    E.reset()
+    box(-1, 1, -0.5, 0.5, 0, 2, DARK, skip=('b',))
+    col = CREW_COL[key]
+    if col is not None:
+        box(-1, 1, -0.5, 0.5, 2, 4.5, col, skip=('b',))
+    else:
+        u = lambda p: (192 + (p[0] + 1) * 3.5, 48 + (4.5 - p[2]) * 3)
+        x0, x1, y0, y1, z0, z1 = -1, 1, -0.5, 0.5, 2, 4.5
+        for q, o in (([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (0, -1, 0)),
+                     ([(x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1)], (0, 1, 0)),
+                     ([(x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1)], (-1, 0, 0)),
+                     ([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], (1, 0, 0)),
+                     ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], (0, 0, 1))):
+            poly(q, o, uv=u, tcol=0xaa)
+    return list(E.V), list(E.FACES)
+
+def crew_period(c):
+    d = math.hypot(c[2][0] - c[1][0], c[2][1] - c[1][1])
+    return max(9, int(math.ceil(math.log2(2 * d / WALK * 256))))      # T = 2^k ticks, half T >= walk time
+
 # ---------------------------------------------------------------- emission
+def emit_t(a, t):
+    """E.emit_tree plus ('raw', fn) leaves (crew C4 groups)"""
+    if t[0] == 'raw': t[1](a); return
+    if t[0] != 'node': E.emit_tree(a, t); return
+    _, n, d, A, Bt, coF, coB = t
+    la, lb, lend = a.new('A'), a.new('B'), a.new('E')
+    p = np.array(n) * d
+    a.node3([int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))],
+            [-int(round(p[0])), -int(round(p[2])), -int(round(p[1]))], la, lb); a.jmp(lend)
+    a.label(la)
+    for f in coB: E.emit_face(a, f)
+    emit_t(a, A); a.ret()
+    a.label(lb)
+    for f in coF: E.emit_face(a, f)
+    emit_t(a, Bt); a.ret()
+    a.label(lend)
+
+CREW_FWD_F, CREW_PORT_X = -90, 46     # ship f / X planes between the island and the crew groups (painter order)
+def crew_group(c):
+    fs = (c[1][1], c[2][1]); xs = (c[1][0], c[2][0])
+    if min(fs) > CREW_FWD_F: return 'fwd'
+    assert max(xs) < CREW_PORT_X, c; return 'port'
 def tree_of(faces):
     def add_vertex(p, i, j, t): return E.vid(p)
     B = E.Ord(E.V, add_vertex); return B.build(faces, [])
@@ -283,9 +350,22 @@ def lod(detail, base, thunk_va=None):
     a = Asm(base)
     a.emit(struct.pack('<BBHH', 0x82, 0, len(V), 0))
     for v in V: a.emit(struct.pack('<hhh', *v))
-    E.emit_tree(a, tree)
+    crew_on = detail >= 2 and thunk_va is not None
+    Lcrew = {k: a.new('CR' + k) for k in sorted(set(c[0] for c in CREW))}
+    crew_at = [None] * len(CREW)
+    def crew_raw(grp):
+        def fn(a):
+            for ci, c in enumerate(CREW):
+                if crew_group(c) != grp: continue
+                x, f, z = L(*c[1], ZCREW)
+                crew_at[ci] = a.c4((int(round(x)), int(round(z)), int(round(f))), (0, 0, 0), Lcrew[c[0]])
+        return fn
+    if crew_on:
+        t_port = ('node', np.array([-1.0, 0.0, 0.0]), float(-(CREW_PORT_X - OX)), tree, ('raw', crew_raw('port')), [], [])
+        tree = ('node', np.array([0.0, 1.0, 0.0]), float(CREW_FWD_F - OF), t_port, ('raw', crew_raw('fwd')), [], [])
+    emit_t(a, tree)
     parts = []
-    if detail >= 2 and thunk_va is not None:
+    if crew_on:
         # F0: eax = clock; hdg48 = clock*RPM48, hdg49 = clock*RPM49 -> C4 heading words (C4 +8)
         Lc4a, Lc4b, Lres = a.new('C4A'), a.new('C4B'), a.new('RES')
         a.emit(b'\xF0\x00\xE8\x00\x00\x00\x00'); pop_at = a.here()
@@ -296,18 +376,38 @@ def lod(detail, base, thunk_va=None):
         a.emit(b'\x6B\xD2' + bytes([RPM49]))                   # imul edx, edx, RPM49
         a.emit(b'\x66\x89\x83'); fa = len(a.b); a.b += b'\0\0\0\0'   # mov [ebx+d48], ax
         a.emit(b'\x66\x89\x93'); fb = len(a.b); a.b += b'\0\0\0\0'   # mov [ebx+d49], dx
+        crew_fix = []                                          # (patch offset in a.b, crew index, C4 field offset)
+        for ci, c in enumerate(CREW):
+            (x0, f0), (x1, f1) = L(*c[1], 0)[:2], L(*c[2], 0)[:2]
+            if (x0, f0) == (x1, f1): continue
+            k = crew_period(c); T = 1 << k
+            dx, df = int(round(x1 - x0)), int(round(f1 - f0))
+            I = lambda v: struct.pack('<i', int(v))
+            a.emit(b'\xA1' + struct.pack('<I', 0x552928))      # mov eax, [clock]
+            a.emit(b'\x05' + I(c[3]))                         # add eax, phase
+            a.emit(b'\x25' + I(T - 1))                        # and eax, T-1
+            a.emit(b'\x3D' + I(T // 2))                       # cmp eax, T/2
+            a.emit(b'\x7C\x07\xF7\xD8\x05' + I(T))            # jl +7; neg eax; add eax, T   -> u = 0..T/2
+            a.emit(b'\x8B\xD0')                               # mov edx, eax
+            a.emit(b'\x69\xC0' + I(dx) + b'\xC1\xF8' + bytes([k - 1]) + b'\x05' + I(round(x0)))   # x = x0 + dx*u/(T/2)
+            a.emit(b'\x66\x89\x83'); crew_fix.append((len(a.b), ci, 2)); a.b += b'\0\0\0\0'
+            a.emit(b'\x69\xD2' + I(df) + b'\xC1\xFA' + bytes([k - 1]) + b'\x81\xC2' + I(round(f0)))
+            a.emit(b'\x66\x89\x93'); crew_fix.append((len(a.b), ci, 6)); a.b += b'\0\0\0\0'
         a.f0_resume(Lres, thunk_va)
         a.label(Lres)
         sx = lambda p: tuple(int(round(c)) for c in (p[0], p[2], p[1]))      # C4 position order = (x, up, fwd)
         c4a = a.c4(sx(PIV48), (0, 0, 0), Lc4a)
         c4b = a.c4(sx(PIV49), (0, 0, 0), Lc4b)
+        for at, ci, fo in crew_fix: struct.pack_into('<i', a.b, at, crew_at[ci] + fo - pop_at)
         a.jmp('END')
         struct.pack_into('<I', a.b, fa, c4a + 8 - pop_at)
         struct.pack_into('<I', a.b, fb, c4b + 8 - pop_at)
         base_idx = len(V)
-        for lab, fn in ((Lc4a, sps48_part), (Lc4b, sps49_part)):
+        parts = [(Lc4a, sps48_part, RNG), (Lc4b, sps49_part, RNG)]
+        parts += [(Lcrew[k], (lambda k=k: crew_part(k)), CREW_RNG) for k in sorted(Lcrew)]
+        for lab, fn, rng in parts:
             pv, pf = fn()
-            a.emit(struct.pack('<3h', *RNG)); a.label(lab)        # C4 reads the 6-byte range header before the part
+            a.emit(struct.pack('<3h', *rng)); a.label(lab)        # C4 reads the 6-byte range header before the part
             a.emit(struct.pack('<BBHH', 0x82, 0, len(pv), base_idx * 8))
             for v in pv: a.emit(struct.pack('<hhh', *v))
             saveV = E.V
@@ -376,7 +476,9 @@ def main(src, tmpl, dst, picout, png=None):
     setrel(0x45, p_end_hi, 0x47); setrel(0x61, p_mid, 0x63)
     nc[0x7e:0x8c] = b'_NIMZT.PIC'.ljust(14, b'\0')
     A = vh; lo, hi_ = A.min(0), A.max(0)
-    rad = int(math.ceil(np.sqrt((A ** 2).sum(1)).max() * 1.16))
+    CP = np.array([L(*p, ZCREW + 5) for c in CREW for p in (c[1], c[2])], float)     # crew reach the bow: keep them in the sphere
+    rad = int(math.ceil(np.sqrt((np.vstack([A, CP]) ** 2).sum(1)).max() * 1.16))
+    AB = np.vstack([A, CP]); lo, hi_ = AB.min(0), AB.max(0)
     cen = (lo + hi_) / 2; half = (hi_ - lo) / 2 * 1.2
     hx, hf, hz = (int(half[0]), int(half[1]), int(half[2]))
     struct.pack_into('<hh', nc, 2, rad * 4, rad)
