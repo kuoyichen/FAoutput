@@ -17,6 +17,7 @@ Copied from `SH\AI` on Kuoyi's PC (2026-11-26).
 | LARGE | large non-bomber planes: transport, AWACS |
 | LINER | airliner |
 | FWW2BZ | boom & zoom AI for German WWII jets (2026-12-19/20, v15, MK 108 30 mm lead): vs bombers dive 45°+ with gun lead (head-on 550 ft ahead, from behind d²/38000 ft above), extend out of the bomber's guns, zoom climb (`%e` = phase); vs fighters 100% stock f.ai. Used by PT/ME262.PT and PT/ME163.PT |
+| FWW2BZF | FWW2BZ for fast guns (MG 151/20 etc., 1575-1778 ft/s): same boom & zoom vs bombers, lead head-on 320 ft ahead, from behind d²/80000 ft above (cap 600), from `tools/bz_lead.py` (lead from muzzle speed, fitted to the MK 108 and MG 151 in-game calibrations). vs fighters 100% stock f.ai. Used by BF109F4 BF109G FW190A FW190D HE162 ME110 |
 
 `.gitattributes` marks `BI/**` as binary so the CRLF text and compiled files are stored byte-for-byte.
 
