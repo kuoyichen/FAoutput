@@ -43,6 +43,20 @@ def run(c, eye, start):
                 if v >= 0: go(A, M, t, eye); go(B, M, t, eye)
                 else: go(B, M, t, eye); go(A, M, t, eye)
                 o += 18; continue
+            if op in (0x0C, 0x0E, 0x10):
+                n1, d1, n2, d2 = struct.unpack_from('<4h', c, o + 2); ra, rb = struct.unpack_from('<hh', c, o + 10)
+                A = o + 12 + ra; B = o + 14 + rb
+                e = {0x0C: (ez, ey), 0x0E: (ex, ey), 0x10: (ex, ez)}[op]
+                if n1 * (e[0] + d1) + n2 * (e[1] + d2) >= 0: go(A, M, t, eye); go(B, M, t, eye)
+                else: go(B, M, t, eye); go(A, M, t, eye)
+                o += 14; continue
+            if op == 0x6C:
+                var, val, ra, rb = struct.unpack_from('<hhhh', c, o + 2)
+                A = o + 8 + ra; B = o + 10 + rb
+                e = {6: ex, 8: ez, 0xA: ey}.get(var, 0)
+                if e >= val: go(A, M, t, eye); go(B, M, t, eye)
+                else: go(B, M, t, eye); go(A, M, t, eye)
+                o += 10; continue
             if op == 0x38: o = o + 3 + struct.unpack_from('<h', c, o + 1)[0]; continue
             if op == 0x12: go(o + 4 + struct.unpack_from('<h', c, o + 2)[0], M, t, eye); o += 4; continue
             if op in (0x00, 0x1E): return
