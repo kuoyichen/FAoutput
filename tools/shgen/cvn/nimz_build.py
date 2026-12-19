@@ -15,6 +15,7 @@ import nimz_pic as P
 import nimz_geom as G
 E.TILES = P.TILES
 E.UV16 = True
+E.TEXFL = 0x854   # 原廠 NIMZ 甲板旗標：0x10 -> DE（每頂點移位高精度）、0x800 -> 透視；不設 0x08/0x01
 E.VMAX = P.DV1
 poly, box, frustum, tquad, rect_xy = E.poly, E.box, E.frustum, E.tquad, E.rect_xy
 from nimz_geom import ZD, ZK, ZH, ZB, F_AFT, F_FWD, OUT, edge_x, w_wl, stem, F_FLARE

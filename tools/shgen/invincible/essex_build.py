@@ -386,12 +386,14 @@ def build(detail):
 
 # ---------------------------------------------------------------- 編碼
 VMAX = 65535          # 高 PIC 的最後一列（v 超出 = 讀到圖外 → 遊戲裡破洞，SHIN_2 船身中段）
+TEXFL = None          # 貼圖面旗標覆寫（NIMZ_5：0x854 = 原廠 NIMZ 甲板，0x10 走 DE 高精度貼圖填充、0x800 透視校正；None = 舊的 0x4D）
 UV16 = False          # ww2cv 高解析迷彩船才開（舊船照舊 u8 夾到 255，位元組不變）
 
 def face_bytes(f):
     ids = f.ids; P = np.array([V[i] for i in ids], float)
     tex = f.uvfn is not None
     fl = 0x41 | (0x0C if tex else 0)
+    if tex and TEXFL is not None: fl = TEXFL
     uvs = [f.uvfn(V[i]) for i in ids] if tex else []
     big = UV16 and any(max(u, v) > 255.5 for u, v in uvs)        # 高的 PIC（v > 255）→ u16 UV（原廠 _A10.PIC 同法）；只在 UV16 開啟時
     if tex and not big: fl |= 0x100
