@@ -118,37 +118,95 @@ def pole(X, f, z0, z1, w0, w1, ramp=GREY):
     x, y, a = L(X, f, z0); _, _, b = L(X, f, z1)
     frustum(rect_xy(x - w0, x + w0, y - w0, y + w0), rect_xy(x - w1, x + w1, y - w1, y + w1), a, b, ramp)
 
+def fblk(x0, x1, f0, f1, z0, z1, ex=(0, 0, 0, 0), tiles=None, top='ROOF', bot=False, detail=2):
+    """block (ship coords) whose top is wider by ex = (port, stbd, aft, fwd): the real island is narrow at the bottom and
+    wide at the top (Kuoyi 2026-12-20). tiles = {'l','r','a','f'} wall tiles (high LOD)"""
+    el, er, ea, ef = ex
+    B = [L(x0, f0, z0), L(x1, f0, z0), L(x1, f1, z0), L(x0, f1, z0)]
+    T = [L(x0 - el, f0 - ea, z1), L(x1 + er, f0 - ea, z1), L(x1 + er, f1 + ef, z1), L(x0 - el, f1 + ef, z1)]
+    Z0, Z1 = z0 - OZ, z1 - OZ
+    sides = {'a': (0, 1, (0, -1, 0)), 'r': (1, 2, (1, 0, 0)), 'f': (2, 3, (0, 1, 0)), 'l': (3, 0, (-1, 0, 0))}
+    tiles = tiles or {}
+    for k, (i, j, o) in sides.items():
+        q = [B[i], B[j], T[j], T[i]]
+        if q[0] == q[1]: continue
+        tile = tiles.get(k) if detail >= 2 else None
+        if tile:
+            ax = 0 if k in 'af' else 1
+            a0, a1 = q[0][ax], q[1][ax]
+            tquad(q, o, tile, ax, a0, a1, 2, Z1, Z0, tcol=H)
+        else:
+            poly(q, o, GREY)
+    if top:
+        if detail >= 2 and top is not True:
+            tquad(T, (0, 0, 1), top, 0, T[0][0], T[1][0], 1, T[0][1], T[2][1], tcol=HD)
+        else:
+            poly(T, (0, 0, 1), GREY)
+    if bot: poly(B[::-1], (0, 0, -1), DARK)
+
+def brace(X0, f, z0, X1, z1):
+    """diagonal support strut under an outrigger platform"""
+    a, b = L(X0, f, z0), L(X1, f, z1)
+    poly([a, (a[0], a[1] + 0.8, a[2]), (b[0], b[1] + 0.8, b[2]), b], (0, -1, 0), DARK)
+    poly([b, (b[0], b[1] + 0.8, b[2]), (a[0], a[1] + 0.8, a[2]), a], (0, 1, 0), DARK)
+
+def outrigger(X0, X1, f0, f1, z, dome_r=0, detail=2):
+    """platform sticking out of the island side, with a white dome and a brace"""
+    fblk(X0, X1, f0, f1, z - 0.8, z, top=True, bot=True, detail=detail)
+    if detail >= 2:
+        if dome_r: dome((X0 + X1) / 2, (f0 + f1) / 2, z, dome_r)
+        xo, xi = (X0, X1) if X0 < 60 else (X1, X0)
+        brace(xi, (f0 + f1) / 2, z - 7, xo + (1 if xo < xi else -1), z - 0.8)
+
 def island_body(detail):
     hi = detail >= 2
-    # level 0-2 (flight deck .. 03 level): footprint, hull number on both sides
-    blk(56, 84, -178, -94, 50, 70, side='ISL', detail=detail, skip=('b', 't'))
-    blk(57, 83, -176, -96, 70, 80, side='ISLU', detail=detail, skip=('b', 't'))
-    if hi:                                                     # hull number 68 on both island sides, under the bridge
-        for X, o in ((55.6, -1), (84.4, 1)):
-            q = [L(X, -150, 61), L(X, -123, 61), L(X, -123, 79), L(X, -150, 79)]
+    W = {'l': 'ISL', 'r': 'ISL', 'a': 'ISL', 'f': 'ISL'}
+    U = {'l': 'ISLU', 'r': 'ISLU', 'a': 'ISLU', 'f': 'ISLU'}
+    # 01-03 levels: narrow trunk, a little stepped (doors / ladders recess on the port side)
+    fblk(60, 82, -174, -100, 50, 62, tiles=W, top=None, detail=detail)
+    fblk(58, 83, -176, -98, 62, 71, ex=(1, 1, 1, 1), tiles=U, top=None, bot=True, detail=detail)
+    # 04-06 levels: wider, overhanging fore and aft, hull number
+    fblk(57, 84, -177, -97, 71, 80, ex=(1.5, 1, 1, 2), tiles=U, top=None, bot=True, detail=detail)
+    if hi:
+        for X, o in ((56.2, -1), (85.2, 1)):                        # hull number 68 on both sides
+            q = [L(X, -150, 63), L(X, -125, 63), L(X, -125, 79), L(X, -150, 79)]
             if o < 0: q = q[::-1]
-            fa, fb = L(0, -150, 0)[1], L(0, -123, 0)[1]
-            a0, a1 = (fa, fb) if o > 0 else (fb, fa)           # reads left-to-right from outside
-            tquad(q, (o, 0, 0), 'NUM', 1, a0, a1, 2, 79 - OZ, 61 - OZ, tcol=H)
+            fa, fb = L(0, -150, 0)[1], L(0, -125, 0)[1]
+            a0, a1 = (fa, fb) if o > 0 else (fb, fa)
+            tquad(q, (o, 0, 0), 'NUM', 1, a0, a1, 2, 79 - OZ, 63 - OZ, tcol=H)
+    # 07 level: navigation bridge (forward, flared glass, bridge wings) + flag bridge aft
+    fblk(55, 86, -128, -95, 80, 87, ex=(1.5, 1.5, 0, 2), tiles={'l': 'BRIDGE', 'r': 'BRIDGE', 'f': 'BRIDGE', 'a': 'ISL'},
+         bot=True, detail=detail)
+    fblk(57, 84, -176, -128, 80, 86, ex=(0.5, 0.5, 1, 0), tiles={'l': 'ISLU', 'r': 'ISLU', 'a': 'ISLU'}, bot=True,
+         detail=detail)
+    # 08-09 levels: pri-fly, set back on the starboard side, glass cab overhanging to port (slanted out at the top)
+    fblk(60, 82, -162, -102, 87, 95, ex=(0.5, 0, 0.5, 1), tiles={'l': 'PRIFLY', 'r': 'ISLU', 'f': 'BRIDGE', 'a': 'ISLU'},
+         detail=detail)
     if hi:
-        poly([L(56, -178, 70), L(84, -178, 70), L(84, -176, 70), L(56, -176, 70)], (0, 0, 1), GREY)
-    # bridge levels: navigation bridge forward with wings, flag bridge, glass bands
-    blk(54, 86, -126, -95, 80, 87, side='BRIDGE', front='BRIDGE', aft='ISL', detail=detail, skip=('b',))
-    blk(58, 82, -172, -126, 80, 86, side='ISLU', detail=detail, skip=('b',))
-    # upper level: primary flight control (aft, overhangs the port side to watch the deck)
-    blk(60, 81, -160, -100, 87, 95, side='ISLU', front='BRIDGE', aft='PRIFLY', detail=detail, skip=('b',))
-    if hi:
-        blk(53, 60, -158, -140, 86, 92, side='PRIFLY', front='PRIFLY', aft='PRIFLY', detail=detail, skip=())   # pri-fly cab
-        for X, f in ((58, -98), (82, -98), (58, -170), (82, -170)): dome(X, f, 86, 2.2)              # SPN-46 / MK-95 domes
+        fblk(54, 60, -158, -136, 86, 93, ex=(2.5, 0, 1, 1), tiles={'l': 'PRIFLY', 'a': 'PRIFLY', 'f': 'PRIFLY'},
+             bot=True, detail=detail)                                 # pri-fly cab
+        # big round antenna platform forward on the port side (photos), domes on outriggers, SPN-46 / MK-95 domes
+        x, y, zz = L(51, -104, 83)
+        O = ngon(x, y, 4.5, 8, math.pi / 8)
+        frustum(O, O, zz, zz + 1.2, GREY, skip_bot=False, cols={'b': 0x9a})
+        brace(55, -104, 76, 50, 82.8)
+        outrigger(50, 57, -168, -160, 72, 2.4, detail)
+        outrigger(83, 90, -116, -108, 72, 2.4, detail)
+        outrigger(83, 89, -170, -163, 80, 2.0, detail)
+        for X, f in ((58, -97), (82, -99), (63, -170)): dome(X, f, 87, 2.2)
+        fblk(76, 81, -175, -165, 95, 98, top=True, detail=detail)    # equipment house on the roof
 
 def main_mast(detail):
-    pole(72, -145, 95, 116, 2.6, 2.0)                                   # tower
+    """CVN-76/77 style: square tower with three yardarm platforms (photos), pole mast on top"""
+    pole(72, -145, 95, 128, 2.8, 1.8)
     if detail < 2: return
-    pole(72, -145, 116, 140, 1.0, 0.5)                                  # pole mast
-    for z, w in ((118, 11), (128, 7)):                                  # yardarms
-        x, y, zz = L(72, -145, z); box(x - w, x + w, y - 0.6, y + 0.6, zz, zz + 0.8, GREY)
-    x, y, zz = L(72, -145, 112); box(x - 4.5, x + 4.5, y - 3, y + 3, zz, zz + 1, GREY)   # platform
-    dome(72, -141, 113, 1.8)
+    pole(72, -145, 128, 141, 0.8, 0.4)
+    for z, w, d in ((106, 9, 3.5), (116, 12, 3), (125, 8, 2.5)):
+        x, y, zz = L(72, -145, z)
+        fblk(72 - w, 72 + w, -145 - d, -145 + d, z - 0.7, z, top=True, bot=True, detail=detail)
+        for xx in (-w + 1, w - 1):                                     # antennas hanging under the yard ends
+            box(x + xx - 0.3, x + xx + 0.3, y - 0.3, y + 0.3, zz - 3, zz - 0.7, GREY)
+    dome(72, -141, 107, 1.6); dome(72, -149, 117, 1.4)
 
 def aft_mast(detail):
     pole(72, -188, 50, 95, 3.0, 2.2)                                    # lattice tower (solid stand-in)

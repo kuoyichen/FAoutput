@@ -81,6 +81,13 @@ def marks(out, f, X):
         d = np.array(s1, float) - np.array(s0, float); d /= np.hypot(*d)
         jb = np.array(s0) - d * 9                                  # JBD panel aft of the shuttle start
         out[seg(f, X, tuple(jb - d * 2), tuple(jb + d * 2), 8) & ~seg(f, X, tuple(jb - d * 1.3), tuple(jb + d * 1.3), 7.2)] = YEL
+    (fa, xa), (fb, xb) = G.LAND                                    # arresting wires: across the landing line
+    d = np.array([fb - fa, xb - xa], float); d /= np.hypot(*d); n = np.array([-d[1], d[0]])
+    for fw in G.WIRES:
+        c = np.array([fw, G.lc(fw)])
+        a, b = c - n * 40, c + n * 40
+        out[seg(f, X, tuple(a), tuple(b), 0.45)] = BLK
+        for e in (a, b): out[seg(f, X, tuple(e - d * 1.5), tuple(e + d * 1.5), 1.6)] = LGREY   # deck sheaves
     for name, poly in G.ELEV:                                      # elevator edge: yellow / red dashes
         for k in range(len(poly)):
             a, b = poly[k], poly[(k + 1) % len(poly)]

@@ -142,8 +142,13 @@ def clip(Pg, ax, v, keep_ge):
 
 UVD = lambda p: (P.u_of(p[0]), P.v_of(p[1]))
 
+GRID_F, GRID_X = 48, (-75, -25, 25, 75)     # FA maps textures affinely per face: keep deck faces small (Kuoyi NIMZ_1 test)
+
 def deck_cuts(detail):
-    return sorted({p[1] for p in (OUT if detail >= 2 else OUT_C)})
+    cs = sorted({p[1] for p in (OUT if detail >= 2 else OUT_C)})
+    if detail < 2: return cs
+    g = [f for f in np.arange(-400, 420, GRID_F) if all(abs(f - c) > 10 for c in cs)]
+    return sorted(cs + [float(f) for f in g])
 
 def flight_deck(detail):
     cs = deck_cuts(detail)
@@ -151,9 +156,16 @@ def flight_deck(detail):
         if fb - fa < 0.05: continue
         Pg = clip(clip(OUT if detail >= 2 else OUT_C, 1, fa, True), 1, fb, False)
         if len(Pg) < 3: continue
-        p3 = [(x, f, ZD) for x, f in Pg]
-        if detail >= 2: poly(p3, (0, 0, 1), uv=UVD, tcol=DC)
-        else: poly(p3, (0, 0, 1), col=DC)
+        if detail < 2:
+            poly([(x, f, ZD) for x, f in Pg], (0, 0, 1), col=DC); continue
+        xs = [-1e9] + list(GRID_X) + [1e9]
+        for xa, xb in zip(xs[:-1], xs[1:]):
+            Q = clip(clip(Pg, 0, xa, True), 0, xb, False)
+            Q = [q for k, q in enumerate(Q) if q != Q[k - 1]]
+            if len(Q) < 3: continue
+            A = 0.5 * abs(sum(Q[k][0] * Q[(k + 1) % len(Q)][1] - Q[(k + 1) % len(Q)][0] * Q[k][1] for k in range(len(Q))))
+            if A < 1.0: continue
+            poly([(x, f, ZD) for x, f in Q], (0, 0, 1), uv=UVD, tcol=DC)
 
 
 # ---------------------------------------------------------------- weapons sponsons
@@ -277,16 +289,18 @@ def main(src, dst):
     R0, R1 = E.R0, E.R1
     assert c[R0] == 0x82 and c[R1:R1 + 2] == b'\x00\x00' and c[R1 + 2:R1 + 5] == b'\x01\x02\x03'
     hi, _ = lod_blob(2, R0); allv = list(E.V)
+    # layout hi | 1e1e | F2 | low | mid: the header's rel16s (C8/A6 -> LOD starts, F2) only need each START within
+    # 32 KB, so the big high LOD goes first and the small LODs after the F2 table (wake_curve inserts before F2).
     p_end_hi = R0 + len(hi)
-    mid, _ = lod_blob(1, p_end_hi + 2)
-    p_mid = p_end_hi + 2
-    p_low = p_mid + len(mid) + 2
-    low, _ = lod_blob(0, p_low)
-    p_f2 = p_low + len(low)
+    p_f2 = p_end_hi + 2
     f2 = f2_table(allv)
-    region = hi + b'\x1e\x1e' + mid + b'\x1e\x1e' + low + f2
-    print('sizes hi/mid/low/f2', len(hi), len(mid), len(low), len(f2), 'region end', R0 + len(region), '(limit 32700)')
-    if R0 + len(region) > 32700: sys.exit('rel16 range exceeded')
+    p_low = p_f2 + len(f2)
+    low, _ = lod_blob(0, p_low)
+    p_mid = p_low + len(low) + 2
+    mid, _ = lod_blob(1, p_mid)
+    region = hi + b'\x1e\x1e' + f2 + low + b'\x1e\x1e' + mid
+    print('sizes hi/mid/low/f2', len(hi), len(mid), len(low), len(f2), 'mid starts at', p_mid, '(limit 32700)')
+    if p_mid > 32700: sys.exit('rel16 range exceeded')
     delta = len(region) - (R1 - R0)
     room = min(s['va'] for s in secs if s['va'] > code['va']) - code['va']
     need = len(c) + delta
