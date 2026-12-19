@@ -1117,12 +1117,217 @@ def flols_block(a, ctx):
     """, dict(LOG=('FLOG', 0), THUNK=(ctx['thunk'], 0)))
     a.ext.update(ctx['far_labels'])
 
+# ---------------------------------------------------------------- NIMZ_16: jet blast deflectors behind the 4 catapults
+# up while a plane waits on that catapult (and 2 s after it leaves = the launch), then down; each pose drawn static
+# (flush = only the deck paint; 25 deg; 55 deg). x86 JLOG (ecx = catapult) scans the aircraft like the elevators.
+JBD_HINGE, JBD_LEN, JBD_W = 26, 11, 12           # vu: hinge (forward edge) behind the launch point, panel length, width
+JBD_ZONE_F, JBD_ZONE_X, JBD_SLOW = 12 * 4, 10 * 4, 0x2800
+JBD_HOLD, JBD_RISE = 2 * 256, 48
+
+def jbd_geom(k):
+    (f0, x0), (f1, x1) = G.CATS[k]
+    d = np.array([f1 - f0, x1 - x0], float); d /= np.hypot(*d); n = np.array([-d[1], d[0]])
+    h = np.array([f0, x0]) - d * JBD_HINGE
+    return d, n, h
+
+def jbd_faces(k, ang):
+    d, n, h = jbd_geom(k)
+    a_ = math.radians(ang); back = h - d * JBD_LEN * math.cos(a_); zt = ZD + JBD_LEN * math.sin(a_)
+    P = lambda fx, z: (fx[1], fx[0], z)
+    H1, H2 = P(h - n * JBD_W / 2, ZD), P(h + n * JBD_W / 2, ZD)
+    T1, T2 = P(back - n * JBD_W / 2, zt), P(back + n * JBD_W / 2, zt)
+    B1, B2 = P(back - n * JBD_W / 2, ZD), P(back + n * JBD_W / 2, ZD)
+    fwd_up = (d[1] * math.sin(a_), d[0] * math.sin(a_), math.cos(a_))      # (x, f, z) face toward the plane
+    poly([H1, H2, T2, T1], fwd_up, col=0x9a)
+    poly([H1, T1, T2, H2], (-fwd_up[0], -fwd_up[1], -fwd_up[2]), col=0x9c)  # back (blast side away from the plane)
+    sx = (n[1], n[0], 0)
+    poly([H1, T1, B1], (-sx[0], -sx[1], 0), col=0x9d); poly([H2, B2, T2], sx, col=0x9d)
+    poly([B1, T1, T2, B2], (-d[1], -d[0], 0), col=0x9d)                      # supports seen from aft
+
+def jbd_far(f, base):
+    for k in range(4):
+        for nm, ang in (('H', 25), ('U', 55)):
+            f.label(f'J{nm}{k}'); emit_set(f, base, *own_set(lambda k=k, ang=ang: jbd_faces(k, ang))); f.ret()
+    f.label('JNONE'); f.ret()
+    f.label('JPAR')
+    for k in range(4):
+        (f0, x0), _ = G.CATS[k]
+        f.emit(struct.pack('<4i', int(x0 * 4) - JBD_ZONE_X, int(x0 * 4) + JBD_ZONE_X, int(f0 * 4) - JBD_ZONE_F, int(f0 * 4) + JBD_ZONE_F))
+        f.abs32(f'JH{k}'); f.abs32(f'JU{k}')
+    f.label('JST'); f.emit(bytes(4 * 4 * 8))         # slot (carrier idx & 3) x catapult: first, last clock
+    f.label('JLOG')
+    x86(f, f"""
+        pushad
+        sub esp, 0x40
+        imul ecx, ecx, 24
+        add ecx, {{PAR}}
+        mov dword ptr [esp + 0x3c], ecx
+        movzx ecx, word ptr [0x580bec]
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz none
+        and ecx, 3
+        shl ecx, 5
+        mov edi, dword ptr [esp + 0x3c]
+        sub edi, {{PAR}}
+        xor edx, edx
+        mov eax, edi
+        mov ebx, 24
+        div ebx
+        lea edi, [ecx + eax*8 + {{JST}}]
+        movzx eax, word ptr [esi + 0x21]
+        push eax
+        movzx eax, word ptr [esi + 0x1f]
+        push eax
+        movzx eax, word ptr [esi + 0x1d]
+        push eax
+        lea eax, [esp + 12]
+        push eax
+        mov eax, 0x4d5e58
+        call eax
+        mov dword ptr [esp + 0x34], 0
+        xor ebx, ebx
+    scan:
+        movzx eax, word ptr [0x553838]
+        cmp ebx, eax
+        jae scanned
+        mov eax, dword ptr [ebx*4 + 0x553848]
+        test eax, eax
+        jz next
+        cmp byte ptr [eax], 4
+        jne next
+        test byte ptr [eax + 1], 1
+        jz next
+        mov ecx, dword ptr [eax + 0x34]
+        add ecx, {JBD_SLOW}
+        cmp ecx, {2 * JBD_SLOW}
+        ja next
+        mov ecx, dword ptr [eax + 0x11]
+        sub ecx, dword ptr [esi + 0x11]
+        sar ecx, 8
+        cmp ecx, 3000
+        jg next
+        cmp ecx, -3000
+        jl next
+        mov dword ptr [esp + 0x20], ecx
+        mov ecx, dword ptr [eax + 0x15]
+        sub ecx, dword ptr [esi + 0x15]
+        sar ecx, 8
+        sub ecx, {DT}
+        cmp ecx, 150
+        ja next
+        add ecx, {DT}
+        mov dword ptr [esp + 0x24], ecx
+        mov ecx, dword ptr [eax + 0x19]
+        sub ecx, dword ptr [esi + 0x19]
+        sar ecx, 8
+        cmp ecx, 3000
+        jg next
+        cmp ecx, -3000
+        jl next
+        mov dword ptr [esp + 0x28], ecx
+        movsx eax, word ptr [esp + 0]
+        imul eax, dword ptr [esp + 0x20]
+        mov ecx, eax
+        movsx eax, word ptr [esp + 2]
+        imul eax, dword ptr [esp + 0x24]
+        add ecx, eax
+        movsx eax, word ptr [esp + 4]
+        imul eax, dword ptr [esp + 0x28]
+        add ecx, eax
+        sar ecx, 15
+        movsx eax, word ptr [esp + 12]
+        imul eax, dword ptr [esp + 0x20]
+        mov ebp, eax
+        movsx eax, word ptr [esp + 14]
+        imul eax, dword ptr [esp + 0x24]
+        add ebp, eax
+        movsx eax, word ptr [esp + 16]
+        imul eax, dword ptr [esp + 0x28]
+        add ebp, eax
+        sar ebp, 15
+        mov eax, dword ptr [esp + 0x3c]
+        cmp ecx, dword ptr [eax]
+        jl next
+        cmp ecx, dword ptr [eax + 4]
+        jg next
+        cmp ebp, dword ptr [eax + 8]
+        jl next
+        cmp ebp, dword ptr [eax + 12]
+        jg next
+        mov dword ptr [esp + 0x34], 1
+    next:
+        inc ebx
+        jmp scan
+    scanned:
+        mov eax, dword ptr [{CLOCK:#x}]
+        mov ebx, dword ptr [esp + 0x3c]
+        cmp dword ptr [esp + 0x34], 0
+        je absent
+        cmp dword ptr [edi], 0
+        jne have_first
+        mov dword ptr [edi], eax
+    have_first:
+        mov dword ptr [edi + 4], eax
+        mov ecx, eax
+        sub ecx, dword ptr [edi]
+        js reset
+        cmp ecx, {JBD_RISE}
+        jb half
+        jmp up
+    absent:
+        mov dword ptr [edi], 0
+        mov ecx, dword ptr [edi + 4]
+        test ecx, ecx
+        jz none
+        neg ecx
+        add ecx, eax
+        js reset
+        cmp ecx, {JBD_HOLD}
+        jb up
+        cmp ecx, {JBD_HOLD + JBD_RISE}
+        jb half
+        jmp none
+    reset:
+        mov dword ptr [edi], 0
+        mov dword ptr [edi + 4], 0
+    none:
+        mov eax, {{NONE}}
+        jmp out
+    half:
+        mov eax, dword ptr [ebx + 16]
+        jmp out
+    up:
+        mov eax, dword ptr [ebx + 20]
+    out:
+        mov dword ptr [esp + 0x40 + 28], eax
+        add esp, 0x40
+        popad
+        ret
+    """, dict(PAR=('JPAR', 0), JST=('JST', 0), NONE=('JNONE', 0)))
+
+def jbd_block(a, ctx, k):
+    a.emit(b'\xF0\x00')
+    x86(a, f"""
+        mov ecx, {k}
+        mov eax, {{LOG}}
+        call eax
+        push eax
+        push {{THUNK}}
+        ret
+    """, dict(LOG=('JLOG', 0), THUNK=(ctx['thunk'], 0)))
+    a.ext.update(ctx['far_labels'])
+
 def deck_top_block(a, ctx):
     """drawn after the deck (eye above it): the wires, then the FLOLS (each a stub that F0-jumps into the far block)"""
     ws, fs, end = a.new('WS'), a.new('FS'), a.new('DE')
-    a.call(ws); a.call(fs); a.jmp(end)
+    js = [a.new(f'JS{k}') for k in range(4)]
+    a.call(ws); a.call(fs)
+    for j in js: a.call(j)
+    a.jmp(end)
     a.label(ws); wire_block(a, ctx)
     a.label(fs); flols_block(a, ctx)
+    for k, j in enumerate(js): a.label(j); jbd_block(a, ctx, k)
     a.label(end)
 
 def lod_blob(detail, base, ctx=None, fl=None):
@@ -1165,6 +1370,7 @@ def lod_blob(detail, base, ctx=None, fl=None):
         wire_far(fa, len(E.V))
         flols_far(fa, len(E.V))
         ctx['fl_base'] = len(E.V)
+        jbd_far(fa, len(E.V))
         far, rel_far = fa.link()
         ctx['far_labels'] = dict(fa.labels); ctx['rel_far'] = rel_far
     print(f'LOD{detail}: {len(E.V)} verts, {len(E.FACES)} faces -> {nf} (splits {B.splits}), {nn} nodes')
