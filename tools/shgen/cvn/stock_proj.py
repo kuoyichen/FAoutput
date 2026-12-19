@@ -9,16 +9,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..', 'ww2cv'), HERE]
 import nimz_pic as NP
 S = NP.stock_fa()
+def load_pic_fa(path):
+    import struct
+    b = open(path, 'rb').read()
+    w, h = struct.unpack_from('<II', b, 2); ro, rs = struct.unpack_from('<II', b, 0x22)
+    offs = struct.unpack_from('<%dI' % h, b, ro)
+    return np.array([np.frombuffer(b[o:o + w], np.uint8) for o in offs])[::-1]
 F = None
+RF = (-310, 515)
 def normal(P):
     P=np.array(P,float); n=np.zeros(3)
     for k in range(len(P)): n+=np.cross(P[k],P[(k+1)%len(P)])
     return n/ (np.linalg.norm(n)+1e-9)
 def project(view, res=0.5):
     """view 'top': axes (X,f) looking down; 'stbd': (f,z) looking from +x; 'port': (f,z) from -x"""
-    if view=='top': ax=(0,1); dax=2; sgn=1; rng=((-140,130),(-310,515))
-    elif view=='stbd': ax=(1,2); dax=0; sgn=1; rng=((-310,515),(-2,66))
-    else: ax=(1,2); dax=0; sgn=-1; rng=((-310,515),(-2,66))
+    if view=='top': ax=(0,1); dax=2; sgn=1; rng=((-140,130),RF)
+    elif view=='stbd': ax=(1,2); dax=0; sgn=1; rng=(RF,(-2,66))
+    else: ax=(1,2); dax=0; sgn=-1; rng=(RF,(-2,66))
     W=int((rng[0][1]-rng[0][0])/res); H=int((rng[1][1]-rng[1][0])/res)
     img=np.full((H,W),255,np.uint8); dep=np.full((H,W),-1e9)
     for f in F:
@@ -55,11 +62,17 @@ def load_idx(path):
     return np.array(Image.open(path))
 
 if __name__ == '__main__':
+    # python3 stock_proj.py SH [PIC prefix]   e.g.  ../../../SH/KITT.SH ../../../PIC/_KITT.PIC kitt
     tmp = tempfile.mktemp(suffix='.json')
     subprocess.check_call(['node', os.path.join(HERE, 'stock_faces.cjs'), sys.argv[1], tmp])
     F = json.load(open(tmp)); os.remove(tmp)
+    pre = 'stock'
+    if len(sys.argv) > 3:
+        S = load_pic_fa(sys.argv[2]); pre = sys.argv[3]
+    fs_ = [p[1] for f in F if f['uv'] for p in f['pts'] if p]
+    RF = (int(min(fs_)) - 3, int(max(fs_)) + 3); print('f range', RF)
     for v in ('top', 'stbd', 'port'):
         img, rng, res = project(v)
         if v != 'top': img = img[::-1]
-        save_idx(np.ascontiguousarray(img), os.path.join(HERE, 'ref', f'stock_{v}.png'))
+        save_idx(np.ascontiguousarray(img), os.path.join(HERE, 'ref', f'{pre}_{v}.png'))
         print(v, img.shape)
