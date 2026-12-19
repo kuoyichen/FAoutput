@@ -25,6 +25,24 @@ TILES = {
     'ELEV':  (0, 63, 32, 95),      # elevator platform top
     'DECKMAP': (0, 255, DV0, DV1),
 }
+# NIMZ_7: hull sides = the stock NIMZ starboard side projected (stock_proj.py), cut into 4 bands along f
+NBAND, BAND_V0, BAND_H = 4, 96, 40
+BAND_L = (G.F_FWD - G.F_AFT) / NBAND
+for _k in range(NBAND): TILES['SIDE%d' % _k] = (0, 255, BAND_V0 + _k * BAND_H, BAND_V0 + _k * BAND_H + BAND_H - 1)
+TILES['HULLL'] = (128, 191, 0, 31)                 # transom: stock lower hull grey (from the side strip)
+del TILES['WALL']
+def band_of(f): return int(min(NBAND - 1, max(0, (f - G.F_AFT) // BAND_L)))
+def side_uv(fc):
+    k = band_of(fc); f0 = G.F_AFT + k * BAND_L; v0 = BAND_V0 + k * BAND_H
+    return lambda p: (min(255.0, max(0.0, (p[1] - f0) * 255.0 / BAND_L)), v0 + (G.ZD - p[2]) * (BAND_H - 1) / (G.ZD - G.ZB))
+
+# our f -> stock f (smooth, monotone): stern, elevator 3 centre, elevators 1+2 centre, bow
+FMAP = [(G.F_AFT, -307.0), (-244.0, -159.0), (7.4, 77.0), (G.F_FWD, 511.5)]
+def f_stock(f):
+    from scipy.interpolate import PchipInterpolator
+    return PchipInterpolator([a for a, b in FMAP], [b for a, b in FMAP])(f)
+def z_stock(z): return np.asarray(z) * 63.0 / G.ZD
+ORANGE = (0x79, 0x7b)                           # stock elevator-outline dots
 H, HL, HD, HDD, BLK = 0x96, 0x94, 0x98, 0x9a, 0x9f
 NAVY = [0x48, 0x49, 0x4a, 0x4b, 0x4c]
 LGREY, WHITE, YEL, RED = 0x92, 0x91, 0xbc, 0xb1
@@ -36,27 +54,32 @@ REF = os.path.join(HERE, 'ref', 'nimitz_3view.png')
 PLAN_Y0 = 1180            # plan view crop offset in the 3-view
 
 def deck_map(rng):
-    im = Image.open(REF).convert('RGB').crop((0, PLAN_Y0, 3032, 1884)).filter(ImageFilter.MedianFilter(5))
-    a = np.asarray(im).astype(float)
+    """NIMZ_7 (Kuoyi 2026-12-20: use the original Nimitz deck texture directly): every deck-map pixel samples the stock
+    NIMZ deck (stock_top.png = factory faces + factory PIC) through one affine map; where our deck is wider, stock
+    deck-colour texels. Stock elevator outlines are painted over and ours drawn in the stock orange; wires on top."""
+    import stock_proj as SP
+    top = SP.load_idx(os.path.join(HERE, 'ref', 'stock_top.png'))           # rows fs (-310 + r/2), cols Xs (-140 + c/2)
+    m = top != 255
+    # one affine map for the whole deck (straight stock lines stay straight): f end to end, X by the deck widths
     h, w = DV1 - DV0 + 1, 256
     vv, uu = np.mgrid[0:h, 0:w].astype(float)
     f = G.F_FWD - (vv + 0.5) * (G.F_FWD - G.F_AFT) / h
     X = DX0 + (uu + 0.5) * (DX1 - DX0) / w
-    px = np.clip((1199 - f * G.K).round().astype(int), 0, a.shape[1] - 1)
-    py = np.clip((315 - X * G.K).round().astype(int), 0, a.shape[0] - 1)
-    c = a[py, px]; r, g, b = c[..., 0], c[..., 1], c[..., 2]; L = c.mean(-1)
-    stain = P.blobs(rng, h, w, 60, 6, 22)
-    bay = np.tile(P.BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
-    t = np.clip(stain * 0.45 + rng.random((h, w)) * 0.35 + 0.1, 0, 0.999)
-    out = np.where(t + (bay - 0.5) * 0.3 > 0.62, NAVY[2], NAVY[1]).astype(np.uint8)
-    out[(stain > 0.75) & (bay > 0.6)] = NAVY[3]
-    out[(L > 140) & (L <= 215)] = LGREY
-    out[L > 215] = WHITE
-    out[L < 45] = BLK
-    out[(r > 150) & (g > 110) & (b < 90)] = YEL
-    out[(r > 110) & (g < 70) & (b < 70)] = RED
+    fs = -307.0 + (f - G.F_AFT) * (511.5 + 307.0) / (G.F_FWD - G.F_AFT)
+    Xs = (-136.0 + 126.5) / 2 + (X - (DX0 + DX1) / 2) * (263.0 / (DX1 - DX0))
+    r = np.clip(np.round((fs + 310) / 0.5).astype(int), 0, top.shape[0] - 1)
+    c = np.clip(np.round((Xs + 140) / 0.5).astype(int), 0, top.shape[1] - 1)
+    out = top[r, c].copy()
+    # where our deck is wider than the stock one (bow, stern corners): stock deck-colour texels (no lines)
+    inside = m[r, c] | ((out == 255) & m[r, np.clip(c - 2, 0, top.shape[1] - 1)] & m[r, np.clip(c + 2, 0, top.shape[1] - 1)])
+    navy = top[(top >= 0x48) & (top <= 0x4c)]
+    fill = rng.choice(navy, size=out.shape)
+    out[~inside] = fill[~inside]
+    out[out == 255] = 255                                   # stock deck lights stay index 255 like the factory PIC
+    # paint over the stock elevator outlines (orange) with the surrounding deck colour
+    o = np.isin(out, ORANGE)
+    out[o] = fill[o]
     marks(out, f, X)
-    bow_number(out, h)
     return out
 
 def bow_number(out, h):
@@ -90,12 +113,6 @@ def seg(f, X, a, b, w):
     return (t >= 0) & (t <= L) & (n <= w)
 
 def marks(out, f, X):
-    for (s0, s1) in G.CATS:                                       # catapult tracks (two rails) + shuttle slot
-        out[seg(f, X, s0, s1, 1.6) & ~seg(f, X, s0, s1, 0.6)] = LGREY
-        out[seg(f, X, s0, s1, 0.5)] = BLK
-        d = np.array(s1, float) - np.array(s0, float); d /= np.hypot(*d)
-        jb = np.array(s0) - d * 9                                  # JBD panel aft of the shuttle start
-        out[seg(f, X, tuple(jb - d * 2), tuple(jb + d * 2), 8) & ~seg(f, X, tuple(jb - d * 1.3), tuple(jb + d * 1.3), 7.2)] = YEL
     (fa, xa), (fb, xb) = G.LAND                                    # arresting wires: across the landing line
     d = np.array([fb - fa, xb - xa], float); d /= np.hypot(*d); n = np.array([-d[1], d[0]])
     for fw in G.WIRES:
@@ -103,12 +120,12 @@ def marks(out, f, X):
         a, b = c - n * 40, c + n * 40
         out[seg(f, X, tuple(a), tuple(b), 0.45)] = BLK
         for e in (a, b): out[seg(f, X, tuple(e - d * 1.5), tuple(e + d * 1.5), 1.6)] = LGREY   # deck sheaves
-    for name, poly in G.ELEV:                                      # elevator edge: yellow / red dashes
+    for name, poly in G.ELEV:                                      # elevator edge: stock-style orange dots
         for k in range(len(poly)):
             a, b = poly[k], poly[(k + 1) % len(poly)]
             m = seg(f, X, (a[1], a[0]), (b[1], b[0]), 0.9)
-            dash = ((f + X) // 4).astype(int) % 2 == 0
-            out[m & dash] = YEL; out[m & ~dash] = RED
+            dash = ((f + X) // 2).astype(int) % 2 == 0
+            out[m & dash] = 0x7b; out[m & ~dash] = 0x48
 
 STOCK = os.path.join(HERE, 'ref', 'stock_NIMZ.PIC')     # factory _NIMZ.PIC 256x669 (Kuoyi 2026-12-20: use its grey + side tiles)
 
@@ -135,6 +152,25 @@ def stock_hull():
     a[0:zrow(2)] = resample(S[535:602, 129:255][::-1], zrow(2), 126)
     a[zrow(2):zrow(0.3)] = BLK
     a[zrow(0.3):] = 0xb0
+    return a
+
+def side_strip():
+    """NBAND bands of BAND_H rows: band k = our f F_AFT+k*BAND_L .. +BAND_L across u 0..255, rows z ZD (top) .. ZB,
+    sampled from the stock starboard side (stock_stbd.png rows z 66 -> -2, cols fs -310..)"""
+    import stock_proj as SP
+    sd = SP.load_idx(os.path.join(HERE, 'ref', 'stock_stbd.png'))
+    # fill columns/rows with no face: nearest valid pixel along f in the same row
+    for r in range(sd.shape[0]):
+        row = sd[r]; ok = np.nonzero(row != 255)[0]
+        if len(ok): idx = ok[np.clip(np.searchsorted(ok, np.arange(len(row))), 0, len(ok) - 1)]; sd[r] = row[idx]
+    a = np.zeros((NBAND * BAND_H, 256), np.uint8)
+    for k in range(NBAND):
+        f = G.F_AFT + k * BAND_L + (np.arange(256) + 0.5) * BAND_L / 256
+        z = G.ZD - (np.arange(BAND_H) + 0.5) * (G.ZD - G.ZB) / BAND_H
+        fs = f_stock(f); zs = np.clip(z_stock(z), 1.0, 63.5)
+        cc = np.clip(np.round((fs + 310) / 0.5).astype(int), 0, sd.shape[1] - 1)
+        rr = np.clip(np.round((66 - zs) / 0.5).astype(int), 0, sd.shape[0] - 1)
+        a[k * BAND_H:(k + 1) * BAND_H] = sd[rr[:, None], cc[None, :]]
     return a
 
 def wall(rng):
@@ -183,8 +219,9 @@ def build_img():
         u0, u1, v0, v1 = TILES[name]
         assert arr.shape == (v1 - v0 + 1, u1 - u0 + 1), (name, arr.shape)
         img[v0:v1 + 1, u0:u1 + 1] = arr
-    put('WALL0', wall(rng)); put('HULL0', hull_low(rng)); put('WALL', stock_wall()); put('HULLL', stock_hull()); put('HDOOR', hull_door(rng)); put('SPON', spon(rng))
+    put('WALL0', wall(rng)); put('HULL0', hull_low(rng)); put('HULLL', side_strip()[BAND_H + 8:BAND_H + 40, 64:128])
     put('ELEV', elev(rng)); put('DECKMAP', deck_map(rng))
+    img[BAND_V0:BAND_V0 + NBAND * BAND_H] = side_strip()
     return img
 
 if __name__ == '__main__':
