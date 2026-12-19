@@ -20,7 +20,7 @@ E.VMAX = P.DV1
 poly, box, frustum, tquad, rect_xy = E.poly, E.box, E.frustum, E.tquad, E.rect_xy
 from nimz_geom import ZD, ZK, ZH, ZB, F_AFT, F_FWD, OUT, edge_x, w_wl, stem, F_FLARE
 
-GREY = [0x9b, 0x9c, 0x9d, 0x9e]     # stock NIMZ hull greys (Kuoyi 2026-12-20: v5 hull too white)
+GREY = [0x99, 0x9a, 0x9b, 0x9c]     # Kitty Hawk hull greys (NIMZ_9)
 DARK = [0x9b, 0x9c, 0x9d, 0x9e]
 WHITE = [0x91, 0x92, 0x93, 0x94]
 BLACK = 0x9f
@@ -79,7 +79,9 @@ def hull(detail):
             for k in range(n - 1):
                 q = [A[k], B[k], B[k + 1], A[k + 1]]
                 fa, fb = A[k][1], B[k][1]
-                if detail >= 2 and abs(fb - fa) > 2 and k < 2:
+                if detail >= 2 and ST[i] != 'S' and ST[i] >= F_FLARE or (detail >= 2 and ST[i] == 'S'):
+                    poly(q, (s, 0.2, 0), uv=P.bow_uv, tcol=HC)      # bow: its own tile (Kitty Hawk bow, hand-editable)
+                elif detail >= 2 and abs(fb - fa) > 2 and k < 2:
                     hi = max(p[2] for p in q)
                     door = any(abs(((fa + fb) / 2) - (e[1][3][1] + e[1][2][1]) / 2) < 30 for e in G.ELEV) and False
                     side_quad(q, (s, 0.05, 0))
