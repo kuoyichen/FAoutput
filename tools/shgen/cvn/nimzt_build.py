@@ -32,7 +32,7 @@ TILES = {
     'ROOF':   (128, 191, 32, 63),
 }
 E.TILES = TILES
-H, HL, HD, HDD, BLK, WHITE = 0x96, 0x94, 0x98, 0x9a, 0x9f, 0x91
+H, HL, HD, HDD, BLK, WHITE = 0x99, 0x97, 0x9b, 0x9c, 0x9f, 0x91     # NIMZ_14: 3 steps greyer (Kuoyi: island too white)
 TEAL = 0x8d
 
 def build_img():
@@ -82,7 +82,7 @@ def build_img():
 
 # ---------------------------------------------------------------- geometry (all in local coordinates)
 poly, box, frustum, tquad, rect_xy = E.poly, E.box, E.frustum, E.tquad, E.rect_xy
-GREY = [0x94, 0x96, 0x98, 0x9a]
+GREY = [0x97, 0x99, 0x9a, 0x9b]
 DARK = [0x9b, 0x9c, 0x9d, 0x9e]
 WHITES = [0x91, 0x92, 0x93, 0x94]
 
