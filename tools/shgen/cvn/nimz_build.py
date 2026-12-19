@@ -18,6 +18,7 @@ E.UV16 = True
 E.TEXFL = 0x854   # 原廠 NIMZ 甲板旗標：0x10 -> DE（每頂點移位高精度）、0x800 -> 透視；不設 0x08/0x01
 E.VMAX = P.DV1
 poly, box, frustum, tquad, rect_xy = E.poly, E.box, E.frustum, E.tquad, E.rect_xy
+_POLY = E.poly
 from nimz_geom import ZD, ZK, ZH, ZB, F_AFT, F_FWD, OUT, edge_x, w_wl, stem, F_FLARE
 
 GREY = [0x99, 0x9a, 0x9b, 0x9c]     # Kitty Hawk hull greys (NIMZ_9)
@@ -87,6 +88,105 @@ def stitch(A, B):
             out.append([A[i], B[j], A[i + 1]]); i += 1
     return out
 
+
+# ---------------------------------------------------------------- Phase 2 (NIMZ_15): hangar + 4 deck-edge elevators
+ZC = 43                                        # hangar ceiling (hangar 7.6 m: ZH 24 .. ZC 43); gallery deck above it
+HF0, HF1, HX = -292.0, 100.0, 50.0             # hangar interior box (f aft/fwd, half width)
+EL_R, EL_M = 10 * 256, 20 * 256                # elevator cycle (clock ticks 1/256 s): rest 10 s at each end, move 20 s
+EL_PER = 2 * (EL_R + EL_M)
+EL_T = 1.5                                     # platform thickness
+
+def _elev():
+    out = []
+    for k, (name, pg) in enumerate(G.ELEV):
+        xs = [p[0] for p in pg]; fs = [p[1] for p in pg]
+        s = 1 if sum(xs) > 0 else -1
+        f0, f1 = min(fs), max(fs)
+        xw = max(wk(f, s) for f in np.linspace(f0, f1, 9)) + 0.5          # inner edge = hull side (no overlap with the hull)
+        xe = abs(edge_x((f0 + f1) / 2, s))                                 # outer edge = deck edge (no sliver left)
+        xa, xb = (xw, xe) if s > 0 else (-xe, -xw)
+        out.append(dict(k=k, name=name, s=s, f0=f0, f1=f1, xw=xw, xe=xe, xa=xa, xb=xb,
+                        cx=(xa + xb) / 2, cf=(f0 + f1) / 2, ph=k * EL_PER // 4 + 3 * 256))
+    return out
+EL = _elev()
+ELTOP = [[] for _ in EL]                       # platform deck cells (x, f) per elevator, filled by flight_deck(2)
+INTF = []                                      # hangar interior faces (drawn first / last by the eye test)
+
+def clip3(P, ax, v, keep_ge):
+    out = []; n = len(P)
+    for k in range(n):
+        a, b = P[k], P[(k + 1) % n]
+        ia = (a[ax] >= v) == keep_ge or a[ax] == v
+        ib = (b[ax] >= v) == keep_ge or b[ax] == v
+        if ia: out.append(a)
+        if ia != ib:
+            t = (v - a[ax]) / (b[ax] - a[ax]); out.append(tuple(a[i] + (b[i] - a[i]) * t for i in range(3)))
+    return out
+
+def door_cut(q, s):
+    """hull side face (0..ZK) minus the hangar door openings (elevator f range, ZH..ZK) on side s"""
+    pieces = [q]
+    for e in EL:
+        if e['s'] != s: continue
+        nxt = []
+        for Pq in pieces:
+            fs = [p[1] for p in Pq]
+            if max(fs) <= e['f0'] + 0.01 or min(fs) >= e['f1'] - 0.01: nxt.append(Pq); continue
+            mid = clip3(clip3(Pq, 1, e['f0'], True), 1, e['f1'], False)
+            for Q in (clip3(Pq, 1, e['f0'], False), clip3(Pq, 1, e['f1'], True), clip3(mid, 2, ZH, False)):
+                if len(Q) >= 3: nxt.append(Q)
+        pieces = nxt
+    return pieces
+
+def in_well(s, fa, fb):
+    return any(e['s'] == s and fa >= e['f0'] - 0.01 and fb <= e['f1'] + 0.01 for e in EL)
+
+def well_faces():
+    for e in EL:
+        s, f0, f1, xw = e['s'], e['f0'], e['f1'], e['s'] * e['xw']
+        xe0, xe1 = edge_x(f0 - 0.01, s), edge_x(f1 + 0.01, s)
+        poly([(xw, f0, ZK), (xe0, f0, ZK), (xe0, f0, ZD), (xw, f0, ZD)], (0, 1, 0), GREY)       # aft end of the well
+        poly([(xw, f1, ZK), (xe1, f1, ZK), (xe1, f1, ZD), (xw, f1, ZD)], (0, -1, 0), GREY)      # fwd end
+        poly([(xw, f0, ZC), (xw, f1, ZC), (xw, f1, ZD), (xw, f0, ZD)], (s, 0, 0), GREY)        # gallery wall above the door
+
+def hangar_faces():
+    """interior box, normals inward; door tunnels to the hull side (x = xw) at each elevator"""
+    FL, CE, WA = 0x9b, 0x9c, 0x9a
+    poly([(-HX, HF0, ZH), (HX, HF0, ZH), (HX, HF1, ZH), (-HX, HF1, ZH)], (0, 0, 1), col=FL)
+    poly([(-HX, HF0, ZC), (HX, HF0, ZC), (HX, HF1, ZC), (-HX, HF1, ZC)], (0, 0, -1), col=CE)
+    poly([(-HX, HF0, ZH), (HX, HF0, ZH), (HX, HF0, ZC), (-HX, HF0, ZC)], (0, 1, 0), col=WA)
+    poly([(-HX, HF1, ZH), (HX, HF1, ZH), (HX, HF1, ZC), (-HX, HF1, ZC)], (0, -1, 0), col=WA)
+    for s in (-1, 1):
+        ds = sorted((e['f0'], e['f1']) for e in EL if e['s'] == s)
+        cur = HF0
+        for a_, b_ in ds + [(HF1, HF1)]:
+            if a_ - cur > 0.5:
+                poly([(s * HX, cur, ZH), (s * HX, a_, ZH), (s * HX, a_, ZC), (s * HX, cur, ZC)], (-s, 0, 0), col=WA)
+            cur = b_
+    for e in EL:
+        s, f0, f1, xw = e['s'], e['f0'], e['f1'], e['s'] * e['xw']
+        poly([(s * HX, f0, ZH), (xw, f0, ZH), (xw, f0, ZC), (s * HX, f0, ZC)], (0, 1, 0), col=WA)      # jambs
+        poly([(s * HX, f1, ZH), (xw, f1, ZH), (xw, f1, ZC), (s * HX, f1, ZC)], (0, -1, 0), col=WA)
+        poly([(s * HX, f0, ZC), (xw, f0, ZC), (xw, f1, ZC), (s * HX, f1, ZC)], (0, 0, -1), col=CE)      # lintel
+        poly([(s * HX, f0, ZH), (xw, f0, ZH), (xw, f1, ZH), (s * HX, f1, ZH)], (0, 0, 1), col=FL)       # sill
+
+def platform(e, dz, local, ends=True):
+    """platform at deck height + dz (local: around the C4 pivot (cx, cf, ZD)). Top = 2 textured quads (deck map at the
+    TOP position, so the markings ride along); outer edge, ends (only seen below the overhang) and bottom."""
+    px, pf = (e['cx'], e['cf']) if local else (0.0, 0.0)
+    z1 = ZD + dz - (ZD if local else 0); z0 = z1 - EL_T
+    uv = (lambda p: UVD((p[0] + px, p[1] + pf))) if local else UVD
+    xa, xb, f0, f1 = e['xa'] - px, e['xb'] - px, e['f0'] - pf, e['f1'] - pf
+    fm = (f0 + f1) / 2
+    for a_, b_ in ((f0, fm), (fm, f1)):
+        poly([(xa, a_, z1), (xb, a_, z1), (xb, b_, z1), (xa, b_, z1)], (0, 0, 1), uv=uv, tcol=DC)
+    xo = xb if e['s'] > 0 else xa
+    poly([(xo, f0, z0), (xo, f1, z0), (xo, f1, z1), (xo, f0, z1)], (e['s'], 0, 0), GREY)
+    if ends:
+        poly([(xa, f0, z0), (xb, f0, z0), (xb, f0, z1), (xa, f0, z1)], (0, -1, 0), GREY)
+        poly([(xa, f1, z0), (xb, f1, z0), (xb, f1, z1), (xa, f1, z1)], (0, 1, 0), GREY)
+    poly([(xa, f0, z0), (xb, f0, z0), (xb, f1, z0), (xa, f1, z0)], (0, 0, -1), col=0x9e)
+
 def hull(detail):
     ST = stations(detail)
     for s in (-1, 1):
@@ -104,7 +204,8 @@ def hull(detail):
                 if detail >= 2 and ST[i] != 'S' and ST[i] >= F_FLARE or (detail >= 2 and ST[i] == 'S'):
                     poly(q, (s, 0.2, 0), uv=P.bow_uv, tcol=HC)      # bow: its own tile (Kitty Hawk bow, hand-editable)
                 elif detail >= 2 and abs(fb - fa) > 2 and k < 2:
-                    side_quad(q, (s, 0.05, 0))
+                    for Q in (door_cut(q, s) if k == 1 and ST[i] != 'S' and ST[i] < F_FLARE else [q]):
+                        side_quad(Q, (s, 0.05, 0))
                 elif detail >= 2 and abs(fb - fa) > 2 and k == 2 and ST[i] != 'S' and ST[i] >= F_FLARE:
                     side_quad(q, (s, 0.2, 0))
                 else:
@@ -129,6 +230,7 @@ def overhang(detail):
     for s in (-1, 1):
         for fa, fb in zip(fs[:-1], fs[1:]):
             if fb - fa < 0.05: continue
+            if detail >= 2 and in_well(s, fa, fb): continue          # elevator well: open below the platform
             xa, xb = edge_x(fa + 0.01, s), edge_x(fb - 0.01, s)
             q = [(s * wk(fa, s), fa, ZK), (xa, fa, ZK), (xb, fb, ZK), (s * wk(fb, s), fb, ZK)]
             poly(q, (0, 0, -1), col=0x9e)
@@ -144,6 +246,7 @@ def overhang(detail):
             else: xb, fb = xa + (xb - xa) * t, F_FLARE
         n = (-(fb - fa), xb - xa, 0)
         if math.hypot(fb - fa, xb - xa) < 0.3: continue
+        if detail >= 2 and abs(xa - xb) < 0.01 and in_well(1 if xa > 0 else -1, min(fa, fb), max(fa, fb)): continue
         q = [(xa, fa, ZK), (xb, fb, ZK), (xb, fb, ZD), (xa, fa, ZD)]
         L = math.hypot(xb - xa, fb - fa)
         if detail >= 2 and L > 3 and abs(fb - fa) >= abs(xb - xa):
@@ -198,9 +301,29 @@ def flight_deck(detail):
             Q = clip(clip(Pg, 0, xa, True), 0, xb, False)
             Q = [q for k, q in enumerate(Q) if q != Q[k - 1]]
             if len(Q) < 3: continue
-            A = 0.5 * abs(sum(Q[k][0] * Q[(k + 1) % len(Q)][1] - Q[(k + 1) % len(Q)][0] * Q[k][1] for k in range(len(Q))))
-            if A < 1.0: continue
-            poly([(x, f, ZD) for x, f in Q], (0, 0, 1), uv=UVD, tcol=DC)
+            if area2(Q) < 1.0: continue
+            for R in elev_split(Q):                 # elevator platforms are drawn by their own block (moving)
+                poly([(x, f, ZD) for x, f in R], (0, 0, 1), uv=UVD, tcol=DC)
+
+def area2(Q):
+    return 0.5 * abs(sum(Q[k][0] * Q[(k + 1) % len(Q)][1] - Q[(k + 1) % len(Q)][0] * Q[k][1] for k in range(len(Q))))
+
+def elev_split(Q):
+    """deck cell -> the parts outside every platform rectangle; the inside parts go to ELTOP"""
+    pieces = [Q]
+    for e in EL:
+        nxt = []
+        for Pq in pieces:
+            xs = [p[0] for p in Pq]; fs = [p[1] for p in Pq]
+            if max(xs) <= e['xa'] + 0.01 or min(xs) >= e['xb'] - 0.01 or max(fs) <= e['f0'] + 0.01 or min(fs) >= e['f1'] - 0.01:
+                nxt.append(Pq); continue
+            M = clip(clip(Pq, 0, e['xa'], True), 0, e['xb'], False)
+            ins = clip(clip(M, 1, e['f0'], True), 1, e['f1'], False)
+            if len(ins) >= 3 and area2(ins) > 0.01: ELTOP[e['k']].append(ins)
+            for R in (clip(Pq, 0, e['xa'], False), clip(Pq, 0, e['xb'], True), clip(M, 1, e['f0'], False), clip(M, 1, e['f1'], True)):
+                if len(R) >= 3 and area2(R) > 0.01: nxt.append(R)
+        pieces = nxt
+    return pieces
 
 
 # ---------------------------------------------------------------- weapons sponsons
@@ -245,19 +368,148 @@ def build(detail):
     if detail >= 1:
         for kind, f, X, r in G.SPONSONS:
             n0 = len(E.FACES); sponson(kind, f, X, r, detail); SPON.append(((f, X, r), E.FACES[n0:]))
+    if detail >= 2: well_faces()
     n0 = len(E.FACES)
+    for L_ in ELTOP: L_.clear()
     flight_deck(detail)
     DECK[:] = E.FACES[n0:]
+    INTF.clear()
+    if detail >= 2:
+        n0 = len(E.FACES); hangar_faces(); INTF[:] = E.FACES[n0:]
     return list(E.V), list(E.FACES)
 E.build = build
 
-def lod_blob(detail, base):
+from keystone import Ks, KS_ARCH_X86, KS_MODE_32
+_KS = Ks(KS_ARCH_X86, KS_MODE_32)
+CLOCK = 0x552928                     # FA game clock, 1/256 s (same for every ship: safe to drive shared SH bytes)
+EYE = 0x51cdaa                       # eye in model units: i16 x, up, fwd
+
+def x86(a, src, syms):
+    """assemble x86 with symbolic absolute operands (labels / CODE offsets) -> each becomes an abs32 + HIGHLOW reloc"""
+    dummy = {}
+    for i, k in enumerate(syms):
+        dummy[k] = 0x5A000000 + 0x10 * i
+        src = src.replace('{' + k + '}', hex(dummy[k]))
+    src = '\n'.join(l.strip() for l in src.splitlines() if l.strip())       # keystone: no indented labels
+    code = bytes(_KS.asm(src, 0x10000000)[0])
+    b0 = len(a.b); a.emit(code)
+    for k, v in dummy.items():
+        pat = struct.pack('<I', v); i = code.find(pat); assert i >= 0 and code.find(pat, i + 1) < 0, k
+        t, add = syms[k]
+        a.abs.append((b0 + i, t, add))
+
+def emit_set(a, base_idx, V_, F_):
+    """82 block of V_ at slot base_idx + the faces (built in their own vertex set)"""
+    a.emit(struct.pack('<BBHH', 0x82, 0, len(V_), base_idx * 8))
+    for v in V_: a.emit(struct.pack('<hhh', *v))
+    keep = list(E.V); E.V[:] = [None] * base_idx + list(V_)
+    for f in F_:
+        f.ids = [i + base_idx for i in f.ids]; f.verts = [E.V[i] for i in f.ids]
+        E.emit_face(a, f)
+    E.V[:] = keep
+
+def own_set(fn):
+    """run fn() in a fresh vertex/face set; return (V, FACES)"""
+    sv, si, sf = list(E.V), dict(E.VI), list(E.FACES)
+    E.reset(); fn(); out = (list(E.V), list(E.FACES))
+    E.reset(); E.V.extend(sv); E.VI.update(si); E.FACES.extend(sf)
+    return out
+
+_emit0 = E.emit_tree
+def _emit_tree(a, t):
+    if t[0] == 'raw': return t[1](a)
+    return _emit0(a, t)
+E.emit_tree = _emit_tree
+
+def elev_block(a, e, ctx, base_idx, rng, far=None):
+    """F0: cycle from the clock -> F2 box top + C4 height, then the static top / static bottom / moving platform"""
+    k = e['k']; D = ZD - ZH; D4 = D * 4
+    T, B_, M_, C4L = f'E{k}T', f'E{k}B', f'E{k}M', f'E{k}C'
+    rec = ctx['p_f2'] + ctx['el_rec'][k]
+    a.emit(b'\xF0\x00')
+    x86(a, f"""
+        mov eax, dword ptr [{CLOCK:#x}]
+        add eax, {e['ph']}
+        xor edx, edx
+        mov ecx, {EL_PER}
+        div ecx
+        mov eax, edx
+        cmp eax, {EL_R}
+        jb l_top
+        sub eax, {EL_R}
+        cmp eax, {EL_M}
+        jb l_down
+        sub eax, {EL_M}
+        cmp eax, {EL_R}
+        jb l_bot
+        sub eax, {EL_R}
+        imul eax, eax, {D4}
+        xor edx, edx
+        mov ecx, {EL_M}
+        div ecx
+        neg eax
+        add eax, {D4}
+        jmp l_have
+    l_down:
+        imul eax, eax, {D4}
+        xor edx, edx
+        mov ecx, {EL_M}
+        div ecx
+        jmp l_have
+    l_top:
+        xor eax, eax
+        jmp l_have
+    l_bot:
+        mov eax, {D4}
+    l_have:
+        mov edx, {DT}
+        sub edx, eax
+        mov word ptr [{{YMAX}}], dx
+        sub edx, 10
+        mov word ptr [{{YMIN}}], dx
+        add eax, 2
+        shr eax, 2
+        test eax, eax
+        jz l_ptop
+        cmp eax, {D}
+        jae l_pbot
+        mov edx, {ZD}
+        sub edx, eax
+        mov word ptr [{{C4UP}}], dx
+        push {{MOV}}
+        jmp l_out
+    l_ptop:
+        push {{TOP}}
+        jmp l_out
+    l_pbot:
+        push {{BOT}}
+    l_out:
+        push {{THUNK}}
+        ret
+    """, dict(YMAX=(rec + 8, 0), YMIN=(rec + 6, 0), C4UP=(C4L, 4), MOV=(M_, 0), TOP=(T, 0), BOT=(B_, 0),
+              THUNK=(ctx['thunk'], 0)))
+    a.ext.update(ctx['far_labels'])
+
+def elev_far(f, e, base_idx, rng):
+    """the 3 platform variants of elevator e (far block, reached only by the F0's absolute pushes)"""
+    k = e['k']; D = ZD - ZH
+    f.label(f'E{k}T'); emit_set(f, base_idx, *own_set(lambda: platform(e, 0, False, ends=False))); f.ret()
+    f.label(f'E{k}B'); emit_set(f, base_idx, *own_set(lambda: platform(e, -D, False))); f.ret()
+    f.label(f'E{k}M'); f.label(f'E{k}C')
+    f.emit(struct.pack('<BB6h', 0xC4, 0, int(round(e['cx'])), ZD, int(round(e['cf'])), 0, 0, 0)); f.rel16(f'E{k}P')
+    f.ret()
+    f.emit(struct.pack('<3h', *rng)); f.label(f'E{k}P')
+    emit_set(f, base_idx, *own_set(lambda: platform(e, 0, True))); f.ret()
+
+def lod_blob(detail, base, ctx=None):
     """like essex_build.lod_blob, but the flight deck sits on its own top node (plane z = ZD): nothing in NIMZ.SH is
-    above the deck (the island is NIMZT.SH), so the deck is never split and is drawn last when seen from above"""
+    above the deck (the island is NIMZT.SH), so the deck is never split and is drawn last when seen from above.
+    High LOD (NIMZ_15): hangar interior + 4 moving elevator platforms (x86 F0 blocks, need ctx = thunk/F2 offsets)."""
     from bsp import count
     from shasm import Asm
     build(detail)
-    sep = {id(f) for f in DECK} | {id(f) for _, fs in SPON for f in fs}
+    hang = detail >= 2 and ctx is not None
+    sep = {id(f) for f in DECK} | {id(f) for _, fs in SPON for f in fs} | {id(f) for f in INTF}
     below = [f for f in E.FACES if id(f) not in sep]
     def add_vertex(p, i, j, t): return E.vid(p)
     B = E.Ord(E.V, add_vertex); tb = B.build(below, [])
@@ -266,16 +518,64 @@ def lod_blob(detail, base):
         xi = Xc - s * r * 0.87
         ts = B.build(fs, [])
         tb = ('node', np.array([float(s), 0.0, 0.0]), float(s * xi), tb, ts, [], [])
+    V0 = list(E.V)
+    A_ = np.array(V0, float); half = (A_.max(0) - A_.min(0)) / 2 * 1.2
+    rng = (int(2 * half[0] + 1), int(2 * half[2] + 1), int(2 * half[1] + 1))   # C4 part range header (x, up, fwd)
+    if hang:                                                     # platform behind the hull-side plane, like a sponson
+        for e in EL:
+            tb = ('node', np.array([float(e['s']), 0.0, 0.0]), float(e['xw']), tb,
+                  ('raw', lambda a, e=e: elev_block(a, e, ctx, len(E.V), rng)), [], [])
     tree = ('node', np.array([0.0, 0.0, 1.0]), float(ZD), tb, ('leaf', [], []), list(DECK), [])
-    nn, nf = count(tree)
+    nn, nf = count(tree) if not hang else (0, len(E.FACES))
+    far = b''
+    if hang:                                                     # far block: hangar interior + platform variants
+        fa = Asm(ctx['p_far'])
+        fa.label('INTF')
+        for f in INTF: E.emit_face(fa, f)
+        fa.ret()
+        for e in EL: elev_far(fa, e, len(E.V), rng)
+        far, rel_far = fa.link()
+        ctx['far_labels'] = dict(fa.labels); ctx['rel_far'] = rel_far
     print(f'LOD{detail}: {len(E.V)} verts, {len(E.FACES)} faces -> {nf} (splits {B.splits}), {nn} nodes')
     if len(E.V) > E.MAXV: sys.exit('too many vertices')
     a = Asm(base)
     a.emit(struct.pack('<BBHH', 0x82, 0, len(E.V), 0))
     for v in E.V: a.emit(struct.pack('<hhh', *v))
-    E.emit_tree(a, tree); a.ret()
-    blob, rel = a.link(); assert not rel
-    return blob, np.array(E.V, float)
+    if not hang:
+        E.emit_tree(a, tree); a.ret()
+    else:
+        # eye inside the hull below the deck (in the hangar) -> ship first, hangar interior last; else interior first
+        LA, LB, LI, LM = 'HG_OUT', 'HG_IN', 'HG_INT', 'HG_MAIN'
+        a.emit(b'\xF0\x00')
+        x86(a, f"""
+            movsx eax, word ptr [{EYE:#x}]
+            add eax, 56
+            cmp eax, 112
+            ja l_outside
+            movsx eax, word ptr [{EYE + 2:#x}]
+            cmp eax, {ZD}
+            jae l_outside
+            movsx eax, word ptr [{EYE + 4:#x}]
+            sub eax, {int(HF0)}
+            cmp eax, {int(HF1 - HF0)}
+            ja l_outside
+            push {{IN}}
+            jmp l_done
+        l_outside:
+            push {{OUT}}
+        l_done:
+            push {{THUNK}}
+            ret
+        """, dict(IN=(LB, 0), OUT=(LA, 0), THUNK=(ctx['thunk'], 0)))
+        a.label(LA); a.call(LI); a.call(LM); a.ret()
+        a.label(LB); a.call(LM); a.call(LI); a.ret()
+        a.label(LI); a.emit(b'\xF0\x00')                        # -> far hangar interior, returns after the call
+        x86(a, "push {INT}\npush {THUNK}\nret", dict(INT=(ctx['far_labels']['INTF'], 0), THUNK=(ctx['thunk'], 0)))
+        a.label(LM); E.emit_tree(a, tree); a.ret()
+    blob, rel = a.link()
+    assert hang or not rel
+    if hang: rel = rel + ctx['rel_far']; ctx['far'] = far
+    return blob, np.array(E.V, float), rel
 
 
 # ---------------------------------------------------------------- collision / named points
@@ -283,7 +583,7 @@ DT = ZD * 4
 SPOTS = [(80, 150), (80, 120), (78, 12), (62, -6), (76, -190), (-30, 350), (-82, -120), (-82, -160), (-80, -70), (-84, -200)]
 CAT = 1                                                          # Phase 1: bow catapult 2 (straight, port of centre)
 
-def f2_table(allv):
+def f2_table(allv, hangar=True):
     allv = np.array(allv, float)
     rad = int(np.sqrt((allv[:, :2] ** 2).sum(1)).max() * 4) + 8
     xs = int(np.abs(allv[:, 0]).max() * 4) + 1
@@ -310,14 +610,30 @@ def f2_table(allv):
     xd = x0 + (x1 - x0) * (fd - f0) / (f1 - f0)
     Pt(0x23, int(xd * 4), int(xd * 4), DT, DT, int(fd * 4), int(fd * 4))
     W = lambda x: int(round(x * 4))
-    Bx(0x10, W(-40), W(40), 0, DT, W(290), W(F_FWD))
-    Bx(0x10, W(-45), W(45), 0, DT, W(231), W(290))
-    Bx(0x10, W(-62), W(62), 0, DT, W(170), W(231))
-    Bx(0x10, W(-100), W(95), 0, DT, W(80), W(170))
-    Bx(0x10, W(-91), W(96), 0, DT, W(-396), W(80))
+    BASE = [(-40, 40, 290, F_FWD), (-45, 45, 231, 290), (-62, 62, 170, 231), (-100, 95, 80, 170), (-91, 96, -396, 80)]
+    if not hangar:
+        for xl, xr, f0, f1 in BASE: Bx(0x10, W(xl), W(xr), 0, DT, W(f0), W(f1))
+    else:
+        # thin deck slabs (a hangar under them), cut around the elevator wells; hangar floor; elevator boxes (x86 moves them)
+        cuts = sorted({c for e in EL for c in (e['f0'], e['f1'])})
+        for xl, xr, f0, f1 in BASE:
+            fs = [f0] + [c for c in cuts if f0 < c < f1] + [f1]
+            for a_, b_ in zip(fs[:-1], fs[1:]):
+                l, r = xl, xr
+                for e in EL:
+                    if a_ >= e['f0'] - 0.01 and b_ <= e['f1'] + 0.01:
+                        if e['s'] > 0: r = min(r, e['xw'])
+                        else: l = max(l, -e['xw'])
+                Bx(0x10, W(l), W(r), DT - 10, DT, W(a_), W(b_))
+        xh = max(e['xw'] for e in EL)
+        Bx(0x10, W(-xh), W(xh), ZH * 4 - 10, ZH * 4, W(HF0), W(HF1))
     Bx(0x0F, W(-46), W(72), 60, DT, W(F_AFT), W(-396))
+    el_rec = []
+    if hangar:
+        for e in EL:
+            el_rec.append(16 + 14 * len(R)); Bx(0x10, W(e['xa']), W(e['xb']), DT - 10, DT, W(e['f0']), W(e['f1']))
     hdr = struct.pack('<I6h', rad * 256, -xs, xs, 0, zt, fa, fb)
-    return hdr + b''.join(R)
+    return hdr + b''.join(R), el_rec
 
 
 def main(src, dst):
@@ -327,16 +643,31 @@ def main(src, dst):
     c = bytes(d[code['ro']:code['ro'] + code['vs']])
     R0, R1 = E.R0, E.R1
     assert c[R0] == 0x82 and c[R1:R1 + 2] == b'\x00\x00' and c[R1 + 2:R1 + 5] == b'\x01\x02\x03'
-    hi, _ = lod_blob(2, R0); allv = list(E.V)
-    # layout hi | 1e1e | F2 | low | mid: the header's rel16s (C8/A6 -> LOD starts, F2) only need each START within
-    # 32 KB, so the big high LOD goes first and the small LODs after the F2 table (wake_curve inserts before F2).
-    p_end_hi = R0 + len(hi)
-    p_f2 = p_end_hi + 2
-    f2 = f2_table(allv)
-    p_low = p_f2 + len(f2)
-    low, _ = lod_blob(0, p_low)
-    p_mid = p_low + len(low) + 2
-    mid, _ = lod_blob(1, p_mid)
+    import inv_build as IB
+    E.TILES = P.TILES; E.poly = _POLY                       # inv_build swaps these on import
+    th_iat = IB.import_va(d, b'do_start_interp')
+    th0 = next(i for i in range(len(c) - 5) if c[i:i + 2] == b'\xff\x25' and struct.unpack_from('<I', c, i + 2)[0] == th_iat)
+    def layout(th, p_f2_guess):
+        _, el_rec = f2_table(np.zeros((1, 3)))
+        ctx = dict(thunk=th, p_f2=p_f2_guess[0], p_far=p_f2_guess[1], el_rec=el_rec)
+        hi, _, rel_hi = lod_blob(2, R0, ctx); allv = list(E.V)
+        # layout hi | 1e1e | F2 | low | mid: the header's rel16s (C8/A6 -> LOD starts, F2) only need each START within
+        # 32 KB, so the big high LOD goes first and the small LODs after the F2 table (wake_curve inserts before F2).
+        p_end_hi = R0 + len(hi)
+        p_f2 = p_end_hi + 2
+        f2, _ = f2_table(allv)
+        # 48-jump stubs right after the F2 table (also end it: 0x48 has no 0x80 bit): the header's rel16s reach them,
+        # the LODs themselves may start past 32 KB (the hangar made the high LOD bigger)
+        p_sl = p_f2 + len(f2); p_sm = p_sl + 4
+        p_low = p_sm + 4
+        low, _, _ = lod_blob(0, p_low)
+        p_mid = p_low + len(low) + 2
+        mid, _, _ = lod_blob(1, p_mid)
+        stubs = b'\x48\x00' + struct.pack('<h', p_low - (p_sl + 4)) + b'\x48\x00' + struct.pack('<h', p_mid - (p_sm + 4))
+        return hi, f2 + stubs, low, mid + ctx['far'], allv, rel_hi, p_end_hi, p_f2, p_sl, p_sm, p_mid + len(mid)
+    hi, f2, low, mid, allv, rel_hi, p_end_hi, p_f2, p_low, p_mid, p_far = layout(th0, (0, 0))   # p_low/p_mid = the stubs
+    region_len = len(hi) + 2 + len(f2) + len(low) + 2 + len(mid)
+    delta0 = region_len - (R1 - R0)
     region = hi + b'\x1e\x1e' + f2 + low + b'\x1e\x1e' + mid
     # real rel16 limits (wake_curve inserts its LOD wrappers + ~10 KB wake block AT p_f2): the header C8/A6 reach the
     # wrappers at p_f2 (+4 x 24 B), and the wrappers' 48 jumps reach the low/mid LODs that end up shifted by the wake.
@@ -351,6 +682,12 @@ def main(src, dst):
         pe, opt, secs = E.pe_sections(d)
         code = next(s for s in secs if s['name'] == 'CODE')
         c = bytes(d[code['ro']:code['ro'] + code['vs']])          # re-read after grow_vas (import thunks moved)
+    th_iat = IB.import_va(d, b'do_start_interp')
+    th = next(i for i in range(len(c) - 5) if c[i:i + 2] == b'\xff\x25' and struct.unpack_from('<I', c, i + 2)[0] == th_iat)
+    th += delta if th >= R1 else 0
+    hi2, f2, low, mid, allv, rel_hi, p_end_hi2, p_f2_2, p_low, p_mid, p_far2 = layout(th, (p_f2, p_far))
+    assert len(hi2) == len(hi) and p_f2_2 == p_f2 and p_far2 == p_far
+    region = hi2 + b'\x1e\x1e' + f2 + low + b'\x1e\x1e' + mid
     nc = bytearray(c[:R0] + region + c[R1:])
     def setrel(at, target, end): struct.pack_into('<h', nc, at, target - end)
     setrel(0x10, p_f2, 0x12); setrel(0x39, p_low, 0x3b); setrel(0x41, p_mid, 0x43)
@@ -366,6 +703,7 @@ def main(src, dst):
     struct.pack_into('<3h', nc, 0x1f, int(cen[0]), int(cen[1]), int(cen[2]))
     struct.pack_into('<3h', nc, 0x2b, hx, hz, hf)
     out = E.replace_code(d, bytes(nc), R0, R1, delta)
+    out = IB.add_relocs(out, rel_hi)
     if len(out) >= 65536: sys.exit('SH over 64 KB')
     open(dst, 'wb').write(out)
     print(f'{dst}: {len(out)} B; radius {rad}, centre {cen.astype(int)}, half {hx},{hz},{hf}')
