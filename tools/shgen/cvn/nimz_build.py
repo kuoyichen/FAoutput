@@ -42,7 +42,7 @@ def wk(f, s=0):
 # ---------------------------------------------------------------- hull
 def stations(detail):
     if detail >= 2:                                  # + the side-texture band edges (a face must stay inside one band)
-        st = sorted({F_AFT, -370, -330, -250, -120, 20, 150, 220, 250, F_FLARE, 330, 360, 385, 400} | set(BANDS))
+        st = sorted({F_AFT, -370, -330, -250, -120, 20, 150, 220, 250, F_FLARE, 340, 375, 400} | set(BANDS))
         return st + ['S']
     if detail == 1: return [F_AFT, -300, 200, F_FLARE, 360, 'S']
     return [F_AFT, 200, F_FLARE, 'S']
@@ -73,6 +73,8 @@ def ring(f, s, fine=False):
         pts.append((x, f, z) if f < fz else (0, fz, z))
     return pts
 
+FINE_F = 400
+
 def stitch(A, B):
     """faces joining two rings with different level counts (merged by z)"""
     i = j = 0; out = []
@@ -89,8 +91,8 @@ def hull(detail):
     ST = stations(detail)
     for s in (-1, 1):
         for i in range(len(ST) - 1):
-            fine = detail >= 2
-            A, B = ring(ST[i], s, fine), ring(ST[i + 1], s, fine)
+            fine = lambda f: detail >= 2 and (f == 'S' or f >= FINE_F)   # curve levels only on the stem end (Kitty Hawk style)
+            A, B = ring(ST[i], s, fine(ST[i])), ring(ST[i + 1], s, fine(ST[i + 1]))
             if len(A) != len(B):                     # F_FLARE: the bow levels (and the overhang top) appear
                 if len(A) < len(B) and A[-1][2] < ZD: A = A + [(edge_x(ST[i], s), ST[i], ZD)]
                 if len(B) < len(A) and B[-1][2] < ZD: B = B + [B[-1]]
