@@ -277,6 +277,9 @@ def build_img():
     put('WALL0', wall(rng)); put('HULL0', hull_low(rng)); put('HULLL', side_strip()[BAND_H + 8:BAND_H + 40, 64:128])
     put('ELEV', elev(rng)); put('BOW', bow_tile()); put('DECKMAP', deck_map(rng))
     img[BAND_V0:BAND_V0 + NBAND * BAND_H] = side_strip()
+    # Kuoyi's own PIC Editor touch-ups (2026-12-20, on NIMZ_8: angled-deck edge line to the bow), stored as pixel edits
+    ke = np.load(os.path.join(HERE, 'ref', 'kuoyi_edits.npz'))
+    img[ke['rows'], ke['cols']] = ke['vals']
     return img
 
 if __name__ == '__main__':
