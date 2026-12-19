@@ -32,7 +32,9 @@ def edge_x(f, side):
 # hull below the overhang: waterline and overhang-underside half widths
 W_WL = [(-404, 30), (-370, 38), (-330, 45), (-250, 51), (150, 51), (250, 46), (300, 36), (340, 22), (366, 8), (375, 0)]
 W_K = [(-404, 42), (-370, 47), (-330, 52), (-250, 55), (150, 55), (250, 50), (290, 44)]
-STEM = [(ZB, 373), (0, 375), (10, 379), (20, 385), (ZK, 398), (ZD, 414)]     # bow profile (z, f) from the side view
+STEM = [(ZB, 374.6), (0, 375), (8, 376.3), (16, 379.5), (24, 384.9), (ZK, 396.5), (42, 406), (ZD, 414)]
+# bow profile (z, f): NIMZ_12 curve from the Kitty Hawk stem (near-vertical low, raked forward up top; Kuoyi 2026-12-20)
+BOW_Z = [ZB, 0, 12, 24, ZK, 42, ZD]                               # extra hull levels forward of F_FLARE (high LOD) so the stem curves
 F_STERN = -400                                                       # transom (side view x 2304..2322)
 F_FLARE = 290                                                        # forward of this the hull flares straight up to the deck edge
 

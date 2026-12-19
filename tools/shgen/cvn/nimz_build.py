@@ -42,48 +42,66 @@ def wk(f, s=0):
 # ---------------------------------------------------------------- hull
 def stations(detail):
     if detail >= 2:                                  # + the side-texture band edges (a face must stay inside one band)
-        st = sorted({F_AFT, -370, -330, -250, -120, 20, 150, 220, 250, F_FLARE, 320, 345, 366, 385, 400} | set(BANDS))
+        st = sorted({F_AFT, -370, -330, -250, -120, 20, 150, 220, 250, F_FLARE, 330, 360, 385, 400} | set(BANDS))
         return st + ['S']
     if detail == 1: return [F_AFT, -300, 200, F_FLARE, 360, 'S']
     return [F_AFT, 200, F_FLARE, 'S']
 
-def ring(f, s):
-    """hull points (x, f, z) bottom -> top for one side"""
+def ring(f, s, fine=False):
+    """hull points (x, f, z) bottom -> top for one side (fine: extra levels forward of F_FLARE so the stem curves)"""
     if f == 'S':
-        return [(0, stem(z), z) for z in (ZB, 0, ZK)] + [(0, F_FWD, ZD)]
+        return [(0, stem(z), z) for z in (G.BOW_Z if fine else (ZB, 0, ZK))] + ([] if fine else [(0, F_FWD, ZD)])
     pts = []
     for z, w in ((ZB, w_wl(f) * 0.96), (0, w_wl(f))):
         fz = stem(z)
         pts.append((s * w, f, z) if (w > 0.05 and f < fz) else (0, min(f, fz), z))
     if f <= F_FLARE:
         pts.append((s * wk(f, s), f, ZK))
-    else:
-        t = (f - F_FLARE) / (F_FWD - F_FLARE)
-        xe = edge_x(f, s)
-        w0 = wk(F_FLARE, s)
-        xk = s * min(abs(xe) * 0.95, w0 * (1 - t) + abs(xe) * 0.9 * t)
+        return pts
+    t = (f - F_FLARE) / (F_FWD - F_FLARE)
+    xe = edge_x(f, s)
+    w0 = wk(F_FLARE, s)
+    xk = s * min(abs(xe) * 0.95, w0 * (1 - t) + abs(xe) * 0.9 * t)
+    if not fine:
         pts.append((xk if f < stem(ZK) else 0, min(f, stem(ZK)), ZK))
         pts.append((xe, f, ZD))
+        return pts
+    x0 = pts[1][0]
+    for z in G.BOW_Z[2:]:
+        x = x0 + (xk - x0) * z / ZK if z <= ZK else xk + (xe - xk) * (z - ZK) / (ZD - ZK)
+        fz = stem(z)
+        pts.append((x, f, z) if f < fz else (0, fz, z))
     return pts
+
+def stitch(A, B):
+    """faces joining two rings with different level counts (merged by z)"""
+    i = j = 0; out = []
+    while i < len(A) - 1 or j < len(B) - 1:
+        if i < len(A) - 1 and j < len(B) - 1 and abs(A[i + 1][2] - B[j + 1][2]) < 0.01:
+            out.append([A[i], B[j], B[j + 1], A[i + 1]]); i += 1; j += 1
+        elif j < len(B) - 1 and (i == len(A) - 1 or B[j + 1][2] < A[i + 1][2]):
+            out.append([A[i], B[j], B[j + 1]]); j += 1
+        else:
+            out.append([A[i], B[j], A[i + 1]]); i += 1
+    return out
 
 def hull(detail):
     ST = stations(detail)
     for s in (-1, 1):
         for i in range(len(ST) - 1):
-            A, B = ring(ST[i], s), ring(ST[i + 1], s)
-            n = min(len(A), len(B))
-            if len(A) != len(B):                     # F_FLARE: the overhang-top level appears
-                A = A + [(edge_x(ST[i], s), ST[i], ZD)] if len(A) < len(B) else A
-                B = B + [B[-1]] * (len(A) - len(B)) if len(B) < len(A) else B
-                n = len(A)
-            for k in range(n - 1):
-                q = [A[k], B[k], B[k + 1], A[k + 1]]
-                fa, fb = A[k][1], B[k][1]
+            fine = detail >= 2
+            A, B = ring(ST[i], s, fine), ring(ST[i + 1], s, fine)
+            if len(A) != len(B):                     # F_FLARE: the bow levels (and the overhang top) appear
+                if len(A) < len(B) and A[-1][2] < ZD: A = A + [(edge_x(ST[i], s), ST[i], ZD)]
+                if len(B) < len(A) and B[-1][2] < ZD: B = B + [B[-1]]
+                faces = stitch(A, B) if len(A) != len(B) else [[A[k], B[k], B[k + 1], A[k + 1]] for k in range(len(A) - 1)]
+            else:
+                faces = [[A[k], B[k], B[k + 1], A[k + 1]] for k in range(len(A) - 1)]
+            for k, q in enumerate(faces):
+                fa, fb = q[0][1], q[1][1]
                 if detail >= 2 and ST[i] != 'S' and ST[i] >= F_FLARE or (detail >= 2 and ST[i] == 'S'):
                     poly(q, (s, 0.2, 0), uv=P.bow_uv, tcol=HC)      # bow: its own tile (Kitty Hawk bow, hand-editable)
                 elif detail >= 2 and abs(fb - fa) > 2 and k < 2:
-                    hi = max(p[2] for p in q)
-                    door = any(abs(((fa + fb) / 2) - (e[1][3][1] + e[1][2][1]) / 2) < 30 for e in G.ELEV) and False
                     side_quad(q, (s, 0.05, 0))
                 elif detail >= 2 and abs(fb - fa) > 2 and k == 2 and ST[i] != 'S' and ST[i] >= F_FLARE:
                     side_quad(q, (s, 0.2, 0))
