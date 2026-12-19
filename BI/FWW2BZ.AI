@@ -5,6 +5,18 @@
 ; launch/evade/ground-attack code; air attack replaced by boom & zoom
 ; (dive 45+ deg, keep diving out of the bomber's guns, zoom back up).
 ; Only %a..%e exist; %e = boom & zoom phase.
+; v7 = v1 + head-on: level with nose on target until 45 deg down; dive only
+; starts with the target ahead.
+; v8 = v7 + dive aim point 550 ft ahead of the target (gun lead).
+; v9 = lead by aspect: head-on 550 ft ahead, from behind d*d/60000 ft above.
+; v10 = from behind d*d/38000 ft above (cap 1300).
+; v11 = boom & zoom only vs non-fighters; fighters get the stock f.ai
+;       air combat code (fPlane).
+; v12 = the dive/extend/zoom loops also check the target every pass: a
+;       fighter target drops out of boom & zoom at once (bzToF).
+; v15 = v12 with evade back to stock too (no speed-escape): vs fighters
+;       everything is stock f.ai (v13/v14 gun lead dropped); boom &
+;       zoom only vs bombers / non-fighters.
 ;*****************************************************************
 
 if do_nothing goto nothing
@@ -116,13 +128,6 @@ if tgtIsPlane goto jjj0
 
 jjj0:
 
-;-------- jet: a fighter chasing me -> escape on speed (60%) --------
-if not tgtIsFighter || tgtAhead || not tgtFacing goto bzEv1
-if alt < 4000 || percent 40 goto bzEv1
-	maneuver "EXTEND;ABSETZEN;DEGAGEMENT"
-	move h -30 any maxSpeed 4
-	restart
-bzEv1:
 
 ;-------- formation-type escape maneuvers --------
 if percent 70 goto j1
@@ -346,6 +351,12 @@ restart
 
 plane:
 
+;--- fighters: stock f.ai dogfight (v11); boom & zoom is for bombers
+if not tgtIsFighter goto bzPlane
+%e = 0
+goto fPlane
+bzPlane:
+
 if wm_hspacing_is < 5000 wm_hspacing 5000
 
 if not tgt goto bzReset
@@ -362,7 +373,8 @@ bzSetup:
 %e = 0
 
 ;--- high enough and the target is 45 deg or more below: boom!
-if altDiff >= 3000 && altDiff >= hrzDistToTgt goto bzDiveStart
+; (target must be ahead: never start the dive pointing away from it)
+if altDiff >= 3000 && altDiff >= hrzDistToTgt && tgtAhead goto bzDiveStart
 
 ;--- too low (or below the target): get height first, away from its guns
 if altDiff < 3000 goto bzClimb
@@ -370,11 +382,15 @@ if altDiff < 3000 goto bzClimb
 ;--- high enough but the angle is too flat: fly to the perch
 bzPerch:
 maneuver "PERCH;UEBERHOEHUNG;POSITION HAUTE"
-;--- perch ahead of the target if I am in front of it (dive head-on),
-; else behind it (dive on its tail).  homePos x alt z: z < 0 = behind.
-%a = -5000
-if tgtFacing %a = 5000
-homePos 0 7000 %a maxSpeed 2
+;--- in front of the target (head-on): keep the nose on it and stay
+; level, so it slides under me until it is 45 deg down (a homePos point
+; ahead of the bomber can end up behind me and turn me away from it)
+.if tgtFacing && tgtAhead
+	move hToTgt 0 any maxSpeed 1
+	restart
+.endif
+;--- else perch above and behind it.  homePos x alt z: z < 0 = behind.
+homePos 0 7000 -5000 maxSpeed 2
 restart
 
 ;-------- climb to the perch height --------
@@ -400,6 +416,7 @@ bzDiveStart:
 %e = 1
 bzDive:
 maneuver "BOOM;STURZANGRIFF;PIQUE"
+if tgt && tgtIsFighter goto bzToF
 
 ;--- break-off range by skill (aces press closer)
 %a = 1000
@@ -413,7 +430,20 @@ if alt < turnRadius + 2000 goto bzExtendStart
 ;--- passed the target, below it, or about to ram it: keep diving away
 if not tgtAhead || altDiff < 0 || distToTgt < %a goto bzExtendStart
 
-homePos 0 0 0 maxSpeed 1
+;--- gun lead (replays of v7/v8, MK108 shell holes measured):
+; head-on (target facing me): aim 550 ft AHEAD of it (homePos z > 0 =
+;   ahead); at its centre every shell passed 300-700 ft behind it.
+; from behind: the shells fall short and low on the long, slow flight
+;   (drop grows with distance squared), so aim ABOVE it by d*d/38000 ft
+;   (7200 ft -> 1300 cap, 6000 -> 950, 5000 -> 660, 3600 -> 340,
+;   2400 -> 150), no z lead.  v9 (/60000) still passed 150-290 ft low.
+.if tgtFacing
+	homePos 0 0 550 maxSpeed 1
+.else
+	%b = distToTgt * distToTgt / 38000
+	if %b > 1300 %b = 1300
+	homePos 0 %b 0 maxSpeed 1
+.endif
 goto bzDive
 
 ;-------- EXTEND: keep the dive going, out of the bomber's guns --------
@@ -421,6 +451,7 @@ bzExtendStart:
 %e = 2
 bzExtend:
 maneuver "EXTEND;ABSETZEN;DEGAGEMENT"
+if tgt && tgtIsFighter goto bzToF
 
 if not tgt goto bzReset
 .if distToTgt >= 12000
@@ -442,6 +473,7 @@ bzZoomStart:
 %e = 3
 bzZoom:
 maneuver "ZOOM CLIMB;STEIGFLUG;CHANDELLE"
+if tgt && tgtIsFighter goto bzToF
 
 if not tgt goto bzReset
 ;--- back above the target: next pass
@@ -460,6 +492,159 @@ goto bzZoom
 bzReset:
 %e = 0
 restart
+
+;--- target is a fighter: leave boom & zoom, use the stock dogfight
+bzToF:
+%e = 0
+goto fPlane
+;-----------------------------------------------------------------
+; attacking a FIGHTER: stock f.ai dogfight logic (boom & zoom only vs
+; bombers and other non-fighters).  falls through to random below.
+;-----------------------------------------------------------------
+
+fPlane:
+
+if wm_hspacing_is < 5000 wm_hspacing 5000
+
+;-----------------------------------------------------------------
+; if wing approaching a fighter, do interesting approach maneuver
+;-----------------------------------------------------------------
+
+if not tgtIsFighter || not tgtAhead goto notWingApp
+%a = wingApproach
+if not %a goto notWingApp
+if %a < 5000 || %a > 30000 goto notWingApp
+
+;--- hi/lo split
+if random 100 > 30 goto app1
+	#DEBUG print "HI-LO SPLIT"
+	wm_approach 0 -45 corner
+	homeAngle 0 45 corner 0 8
+	restart
+app1:
+
+;--- left/right split (bracket)
+if random 100 > 30 goto app2
+brent:
+	#DEBUG print "BRACKET"
+	wm_approach 45 engageP corner
+	homeAngle -45 engageP corner 0 8
+	restart
+app2:
+
+
+notWingApp:
+
+;-----------------------------------------------------------------
+; if head-on approach to human, do interesting offset approach
+;-----------------------------------------------------------------
+
+if not tgtHumanControl goto p100
+if distToTgt < 5000 || distToTgt > 20000 goto p100
+if tgtOffBeam > 20 goto p100
+if hdiff < 155 || pdiff > 25 goto p100
+if random 100 > 75 goto p100
+
+#DEBUG print "---> DOING INTERESTING APPROACH TOWARD HUMAN <---"
+switch random 2 offsetPass overheadPass
+
+p100:
+
+;--- if we're getting too far away from target, home on it
+
+if distToTgt > 15000 goto homeOnTarget
+
+;-------- make a reasonable move based on tactical situation --------
+
+if not tgtAhead, goto p2
+
+	if not tgtFacing, goto p3
+
+		;-------- target in front of us, facing us --------
+
+		if chance 11207484 goto bestAttack
+		if chance 50341406 goto random
+
+		;--- turn out to get flight-path separation (for offset head-on pass)
+		if distToTgt > 3000 && betterSpeed && percent 50 goto homeOnOffset
+
+		;--- if we climb faster, climb to get energy advantage
+		if betterTwr && percent 50 goto straightClimb
+
+		switch random 4 homeOnTgtRear homeAboveBelow straightClimb homeOnTarget
+
+p3:
+
+		;-------- target in front of us, facing away --------
+
+		if chance 08207284 goto bestAttack
+		if chance 72401206 goto random
+
+		;--- if going much faster, do high yoyo to match target's speed
+		if random 2 goto p4
+			if speedDiff > 50 goto highYoyo
+p4:
+
+		goto homeOnTarget
+
+	goto p6
+
+p2:
+
+	if not tgtFacing goto p5
+
+		;-------- target behind us, facing us --------
+
+		;--- make unskilled pilots easy to shoot down
+		if skill == 0 && random 100 < 40 goto straight
+
+		if chance 16207290 goto bestAttack
+		if chance 42201004 goto random
+
+		if distToTgt < 2000 && canClimb && speed >= minSpeed + 150 && random 2 goto loop
+
+		;--- if we're faster, go out past gun range, then come back
+		if betterSpeed && random 2 goto homeOnOffset
+
+		;--- climb, if we have better climb performace
+		if betterTwr && random 2 goto vertScissors
+
+		;--- jink
+		if percent 50 goto v_jink
+
+		;--- dive, if we have better diving performance
+		if betterSpeed && alt > 5000 && random 2 goto straightDive
+
+		; TBD: if we have missiles left: break away and go to missile range
+		; TBD: defensive spiral dive, slowing to min speed at end
+
+		switch random 15 straightClimb straightDive vertScissors split_s immelman breakLeft breakRight h_jink v_jink
+		goto homeOnTarget
+
+	goto p7
+p5:
+
+		;-------- target behind us, facing away -------
+		; TBD: if we're faster, go out past gun range, then come back
+
+		if chance 16207284 goto bestAttack
+		if chance 42201406 goto random
+
+		;--- if better climb, gain some altitude
+		if betterTwr && random 2 goto straightClimb
+
+		;--- if better speed, go out and gain some speed, then come back
+		if betterSpeed && random 2 goto straight
+
+		;--- turn around and come back at the player
+		switch random 8 immelman turnAround
+		goto homeOnTarget
+
+p7:
+
+p6:
+
+
 ;-----------------------------------------------------------------
 ; come here if we decided to make a random move
 ;-----------------------------------------------------------------

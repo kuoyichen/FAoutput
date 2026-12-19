@@ -2308,6 +2308,7 @@ TAIH.NT       Taiho Class CV
 TAIH.SH
 TAIH_A.SH
 TB.BI         torpedo bomber AI (low-level drop)
+FWW2BZ.BI     boom & zoom AI vs bombers (Me 262, Me 163); stock F.BI dogfight vs fighters
 TICON_A.SH
 TYPH.PT       Hawker Typhoon Mk IA
 TYPH.SH
