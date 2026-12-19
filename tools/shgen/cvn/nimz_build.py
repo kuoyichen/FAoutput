@@ -41,7 +41,9 @@ def wk(f, s=0):
 
 # ---------------------------------------------------------------- hull
 def stations(detail):
-    if detail >= 2: return [F_AFT, -370, -330, -250, -120, 20, 150, 220, 250, F_FLARE, 320, 345, 366, 385, 400, 'S']
+    if detail >= 2:                                  # + the side-texture band edges (a face must stay inside one band)
+        st = sorted({F_AFT, -370, -330, -250, -120, 20, 150, 220, 250, F_FLARE, 320, 345, 366, 385, 400} | set(BANDS))
+        return st + ['S']
     if detail == 1: return [F_AFT, -300, 200, F_FLARE, 360, 'S']
     return [F_AFT, 200, F_FLARE, 'S']
 
@@ -80,9 +82,9 @@ def hull(detail):
                 if detail >= 2 and abs(fb - fa) > 2 and k < 2:
                     hi = max(p[2] for p in q)
                     door = any(abs(((fa + fb) / 2) - (e[1][3][1] + e[1][2][1]) / 2) < 30 for e in G.ELEV) and False
-                    tquad(q, (s, 0.05, 0), 'HDOOR' if door else 'HULLL', 1, fa, fb, 2, ZK, ZB, tcol=HC)
+                    side_quad(q, (s, 0.05, 0))
                 elif detail >= 2 and abs(fb - fa) > 2 and k == 2 and ST[i] != 'S' and ST[i] >= F_FLARE:
-                    tquad(q, (s, 0.2, 0), 'WALL', 1, fa, fb, 2, ZD, ZK, tcol=HC)
+                    side_quad(q, (s, 0.2, 0))
                 else:
                     poly(q, (s, 0.15, -0.05 if k == 0 else 0.05), GREY)
     A, B = ring(F_AFT, -1), ring(F_AFT, 1)                       # transom (below the overhang)
@@ -122,9 +124,12 @@ def overhang(detail):
         if math.hypot(fb - fa, xb - xa) < 0.3: continue
         q = [(xa, fa, ZK), (xb, fb, ZK), (xb, fb, ZD), (xa, fa, ZD)]
         L = math.hypot(xb - xa, fb - fa)
-        if detail >= 2 and L > 3:
-            ax = 1 if abs(fb - fa) >= abs(xb - xa) else 0
-            tquad(q, n, 'WALL', ax, q[0][ax], q[1][ax], 2, ZD, ZK, tcol=HC)
+        if detail >= 2 and L > 3 and abs(fb - fa) >= abs(xb - xa):
+            cuts = [b_ for b_ in BANDS if min(fa, fb) + 0.5 < b_ < max(fa, fb) - 0.5]
+            ts = [0.0] + sorted((c_ - fa) / (fb - fa) for c_ in cuts) + [1.0]
+            for t0, t1 in zip(ts[:-1], ts[1:]):
+                pa = (xa + (xb - xa) * t0, fa + (fb - fa) * t0); pb = (xa + (xb - xa) * t1, fa + (fb - fa) * t1)
+                side_quad([(pa[0], pa[1], ZK), (pb[0], pb[1], ZK), (pb[0], pb[1], ZD), (pa[0], pa[1], ZD)], n)
         else:
             poly(q, n, GREY)
 
@@ -140,6 +145,13 @@ def clip(Pg, ax, v, keep_ge):
         if ia != ib:
             t = (v - a[ax]) / (b[ax] - a[ax]); out.append(tuple(a[i] + (b[i] - a[i]) * t for i in range(2)))
     return out
+
+BANDS = [F_AFT + k * P.BAND_L for k in range(1, P.NBAND)]
+
+def side_quad(q, n):
+    """hull / deck-edge wall face textured with the stock side strip (NIMZ_7)"""
+    fc = sum(p[1] for p in q) / len(q)
+    return poly(q, n, uv=P.side_uv(fc), tcol=HC)
 
 UVD = lambda p: (P.u_of(p[0]), P.v_of(p[1]))
 
