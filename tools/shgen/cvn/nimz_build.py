@@ -386,7 +386,7 @@ EYE = 0x51cdaa                       # eye in model units: i16 x, up, fwd
 
 def x86(a, src, syms):
     """assemble x86 with symbolic absolute operands (labels / CODE offsets) -> each becomes an abs32 + HIGHLOW reloc"""
-    dummy = {}
+    dummy = {}; src0 = src
     for i, k in enumerate(syms):
         dummy[k] = 0x5A000000 + 0x10 * i
         src = src.replace('{' + k + '}', hex(dummy[k]))
@@ -394,9 +394,11 @@ def x86(a, src, syms):
     code = bytes(_KS.asm(src, 0x10000000)[0])
     b0 = len(a.b); a.emit(code)
     for k, v in dummy.items():
-        pat = struct.pack('<I', v); i = code.find(pat); assert i >= 0 and code.find(pat, i + 1) < 0, k
+        pat = struct.pack('<I', v); i = code.find(pat); assert i >= 0, k
+        assert '{' + k + '} +' not in src0 and '{' + k + '}+' not in src0, f'{k}: use a separate symbol for an offset'
         t, add = syms[k]
-        a.abs.append((b0 + i, t, add))
+        while i >= 0:                                    # every use of the symbol (e.g. [ST] and [ST + 4])
+            a.abs.append((b0 + i, t, add)); i = code.find(pat, i + 4)
 
 def emit_set(a, base_idx, V_, F_):
     """82 block of V_ at slot base_idx + the faces (built in their own vertex set)"""
@@ -807,6 +809,175 @@ def elev_far(f, e, base_idx, rng):
     f.emit(struct.pack('<3h', *rng)); f.label(f'E{k}P')
     emit_set(f, base_idx, *own_set(lambda: platform(e, 0, True))); f.ret()
 
+# ---------------------------------------------------------------- NIMZ_16: arresting wires as deck lines, the caught one
+# pulled into a V to the hook (FA_TR1.EXE trap roll-out data at NZ_*), then easing back to straight (WREC ticks)
+NZ_SIG, NZ_FLAG, NZ_WIRE, NZ_T0, NZ_PIDX, NZ_PAY = 0x5C5000, 0x5C5800, 0x5C5801, 0x5C5808, 0x5C580C, 0x5C5810
+NZ_IMAGE = 0x1C6000                  # SizeOfImage of an EXE that has .nz (FA_TR1); smaller = stock: wires stay straight
+NZ_SIG4 = 0x58003D80                 # first 4 bytes of .nz (cmp byte ptr [FLAG], 0)
+WREC = 4 * 256                       # wire recovery after the trap ends
+HOOK_AFT = 17                        # hook ~7 m behind the plane origin (vu)
+WIRE_COL = 0x9f
+
+def wire_ends():
+    (fa_, xa_), (fb_, xb_) = G.LAND
+    dv = np.array([fb_ - fa_, xb_ - xa_], float); dv /= np.hypot(*dv); nv = np.array([-dv[1], dv[0]])
+    out = []
+    for fw in G.WIRES:
+        c = np.array([fw, G.lc(fw)]); a_, b_ = c - nv * 40, c + nv * 40
+        out.append(((int(round(a_[1])), int(round(a_[0]))), (int(round(b_[1])), int(round(b_[0]))),
+                    (int(round(c[1])), int(round(c[0])))))      # (x, f) of end A, end B, rest middle
+    return out
+
+def line_face(i, j):
+    return struct.pack('<BHH3h3hB3H', 0xFC, 0x441, WIRE_COL, 0, 32767, 0, 0, ZD, 0, 3, i, j, j)
+
+def wire_far(f, base):
+    W = wire_ends()
+    ends = [p for a_, b_, _ in W for p in (a_, b_)]
+    def load_ends():
+        f.emit(struct.pack('<BBHH', 0x82, 0, 8, base * 8))
+        for x_, f_ in ends: f.emit(struct.pack('<hhh', x_, f_, ZD))
+    f.label('WSTAT'); load_ends()
+    for k in range(4): f.emit(line_face(base + 2 * k, base + 2 * k + 1))
+    f.ret()
+    f.label('WHV'); f.emit(struct.pack('<BBHH', 0x82, 0, 1, (base + 8) * 8)); f.label('WH'); f.emit(struct.pack('<hhh', 0, 0, ZD)); f.ret()
+    for k in range(4):
+        f.label(f'WDYN{k}'); f.call('WHV'); load_ends()
+        for j in range(4):
+            if j == k: f.emit(line_face(base + 2 * j, base + 8)); f.emit(line_face(base + 8, base + 2 * j + 1))
+            else: f.emit(line_face(base + 2 * j, base + 2 * j + 1))
+        f.ret()
+    f.label('WTAB')
+    for k in range(4): f.abs32(f'WDYN{k}')
+    f.label('WREST')
+    for _, _, c in W: f.emit(struct.pack('<2i', *c))
+    f.label('WST'); f.emit(bytes(16))                    # last hook point x, f (vu)
+    f.label('WLOG')
+    x86(f, f"""
+        pushad
+        sub esp, 0x40
+        mov eax, dword ptr [0x40003c]
+        cmp eax, 0x1000
+        jae stat
+        cmp dword ptr [eax + 0x400050], {NZ_IMAGE:#x}
+        jb stat
+        cmp dword ptr [{NZ_SIG:#x}], {NZ_SIG4:#x}
+        jne stat
+        movzx ecx, word ptr [0x580bec]
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz stat
+        movzx eax, byte ptr [{NZ_WIRE:#x}]
+        sub eax, 0x12
+        cmp eax, 3
+        ja stat
+        mov dword ptr [esp + 0x3c], eax
+        mov eax, dword ptr [{CLOCK:#x}]
+        sub eax, dword ptr [{NZ_T0:#x}]
+        js stat
+        cmp byte ptr [{NZ_FLAG:#x}], 0
+        jne caught
+        sub eax, dword ptr [{NZ_PAY:#x}]
+        js stat
+        cmp eax, {WREC}
+        jae stat
+        mov ebx, dword ptr [esp + 0x3c]
+        lea ebx, [ebx*8 + {{REST}}]
+        mov ecx, {WREC}
+        sub ecx, eax
+        mov edi, eax
+        mov eax, dword ptr [{{ST}}]
+        sub eax, dword ptr [ebx]
+        imul eax, ecx
+        cdq
+        mov ebp, {WREC}
+        idiv ebp
+        add eax, dword ptr [ebx]
+        mov word ptr [{{H}}], ax
+        mov eax, dword ptr [{{ST4}}]
+        sub eax, dword ptr [ebx + 4]
+        imul eax, ecx
+        cdq
+        idiv ebp
+        add eax, dword ptr [ebx + 4]
+        mov word ptr [{{H2}}], ax
+        jmp dyn
+    caught:
+        movzx ecx, word ptr [{NZ_PIDX:#x}]
+        mov ebx, dword ptr [ecx*4 + 0x553848]
+        test ebx, ebx
+        jz stat
+        movzx eax, word ptr [esi + 0x21]
+        push eax
+        movzx eax, word ptr [esi + 0x1f]
+        push eax
+        movzx eax, word ptr [esi + 0x1d]
+        push eax
+        lea eax, [esp + 12]
+        push eax
+        mov eax, 0x4d5e58
+        call eax
+        mov ecx, dword ptr [ebx + 0x11]
+        sub ecx, dword ptr [esi + 0x11]
+        sar ecx, 8
+        mov dword ptr [esp + 0x20], ecx
+        mov ecx, dword ptr [ebx + 0x15]
+        sub ecx, dword ptr [esi + 0x15]
+        sar ecx, 8
+        mov dword ptr [esp + 0x24], ecx
+        mov ecx, dword ptr [ebx + 0x19]
+        sub ecx, dword ptr [esi + 0x19]
+        sar ecx, 8
+        mov dword ptr [esp + 0x28], ecx
+        movsx eax, word ptr [esp + 0]
+        imul eax, dword ptr [esp + 0x20]
+        mov ecx, eax
+        movsx eax, word ptr [esp + 2]
+        imul eax, dword ptr [esp + 0x24]
+        add ecx, eax
+        movsx eax, word ptr [esp + 4]
+        imul eax, dword ptr [esp + 0x28]
+        add ecx, eax
+        sar ecx, 17
+        movsx eax, word ptr [esp + 12]
+        imul eax, dword ptr [esp + 0x20]
+        mov ebp, eax
+        movsx eax, word ptr [esp + 14]
+        imul eax, dword ptr [esp + 0x24]
+        add ebp, eax
+        movsx eax, word ptr [esp + 16]
+        imul eax, dword ptr [esp + 0x28]
+        add ebp, eax
+        sar ebp, 17
+        sub ebp, {HOOK_AFT}
+        mov word ptr [{{H}}], cx
+        mov word ptr [{{H2}}], bp
+        mov dword ptr [{{ST}}], ecx
+        mov dword ptr [{{ST4}}], ebp
+    dyn:
+        mov eax, dword ptr [esp + 0x3c]
+        mov eax, dword ptr [eax*4 + {{TAB}}]
+        jmp out
+    stat:
+        mov eax, {{STAT}}
+    out:
+        mov dword ptr [esp + 0x40 + 28], eax
+        add esp, 0x40
+        popad
+        ret
+    """, dict(REST=('WREST', 0), ST=('WST', 0), ST4=('WST', 4), H=('WH', 0), H2=('WH', 2), TAB=('WTAB', 0), STAT=('WSTAT', 0)))
+
+def wire_block(a, ctx):
+    a.emit(b'\xF0\x00')
+    x86(a, """
+        mov eax, {LOG}
+        call eax
+        push eax
+        push {THUNK}
+        ret
+    """, dict(LOG=('WLOG', 0), THUNK=(ctx['thunk'], 0)))
+    a.ext.update(ctx['far_labels'])
+
 def lod_blob(detail, base, ctx=None):
     """like essex_build.lod_blob, but the flight deck sits on its own top node (plane z = ZD): nothing in NIMZ.SH is
     above the deck (the island is NIMZT.SH), so the deck is never split and is drawn last when seen from above.
@@ -832,6 +1003,8 @@ def lod_blob(detail, base, ctx=None):
             tb = ('node', np.array([float(e['s']), 0.0, 0.0]), float(e['xw']), tb,
                   ('raw', lambda a, e=e: elev_block(a, e, ctx, len(E.V), rng)), [], [])
     tree = ('node', np.array([0.0, 0.0, 1.0]), float(ZD), tb, ('leaf', [], []), list(DECK), [])
+    if hang:                                                     # wires drawn after the deck when seen from above
+        tree = ('node', np.array([0.0, 0.0, 1.0]), float(ZD), tree, ('raw', lambda a: wire_block(a, ctx)), [], [])
     nn, nf = count(tree) if not hang else (0, len(E.FACES))
     far = b''
     if hang:                                                     # far block: hangar interior + platform variants
@@ -842,6 +1015,7 @@ def lod_blob(detail, base, ctx=None):
         for e in EL: elev_far(fa, e, len(E.V), rng)
         if EL_AUTO:
             elog_far(fa)
+        wire_far(fa, len(E.V))
         far, rel_far = fa.link()
         ctx['far_labels'] = dict(fa.labels); ctx['rel_far'] = rel_far
     print(f'LOD{detail}: {len(E.V)} verts, {len(E.FACES)} faces -> {nf} (splits {B.splits}), {nn} nodes')

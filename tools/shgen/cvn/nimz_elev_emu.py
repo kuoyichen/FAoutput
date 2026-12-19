@@ -11,7 +11,7 @@ c = d[code['ro']:code['ro'] + code['vs']]
 X = open('/home/user/FAoutput/FA.EXE', 'rb').read()
 mu = Uc(UC_ARCH_X86, UC_MODE_32)
 mu.mem_map(0, 0x20000); mu.mem_write(0x1000, c)
-mu.mem_map(0x400000, 0x200000)
+mu.mem_map(0x400000, 0x200000); mu.mem_write(0x400000, X[:0x400])
 p = struct.unpack_from('<I', X, 0x3c)[0]; n = struct.unpack_from('<H', X, p + 6)[0]; so = p + 24 + struct.unpack_from('<H', X, p + 20)[0]
 for k in range(n):
     vs, va, rs, ro = struct.unpack_from('<IIII', X, so + 40 * k + 8)
