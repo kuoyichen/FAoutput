@@ -20,12 +20,12 @@ E.VMAX = P.DV1
 poly, box, frustum, tquad, rect_xy = E.poly, E.box, E.frustum, E.tquad, E.rect_xy
 from nimz_geom import ZD, ZK, ZH, ZB, F_AFT, F_FWD, OUT, edge_x, w_wl, stem, F_FLARE
 
-GREY = [0x94, 0x96, 0x98, 0x9a]
+GREY = [0x9b, 0x9c, 0x9d, 0x9e]     # stock NIMZ hull greys (Kuoyi 2026-12-20: v5 hull too white)
 DARK = [0x9b, 0x9c, 0x9d, 0x9e]
 WHITE = [0x91, 0x92, 0x93, 0x94]
 BLACK = 0x9f
 DC = 0x4a                                    # untextured deck colour (stock navy-grey)
-HC = 0x96
+HC = 0x9d
 
 
 # coarse outline for the mid / low LODs
@@ -107,7 +107,7 @@ def overhang(detail):
             if fb - fa < 0.05: continue
             xa, xb = edge_x(fa + 0.01, s), edge_x(fb - 0.01, s)
             q = [(s * wk(fa, s), fa, ZK), (xa, fa, ZK), (xb, fb, ZK), (s * wk(fb, s), fb, ZK)]
-            poly(q, (0, 0, -1), col=0x9a)
+            poly(q, (0, 0, -1), col=0x9e)
     # walls: along the outline, f <= F_FLARE
     pts = (OUT if detail >= 2 else OUT_C)
     pts = pts + pts[:1]
@@ -183,7 +183,7 @@ def sponson(kind, f, X, r, detail):
     xe = s * abs(edge_x(f, s))
     zt = ZD - 5
     O = ngon(X, f, r, 6, math.pi / 2)                            # flat side toward the ship
-    frustum(O, O, zt - 2, zt, GREY, skip_bot=False, cols={'b': 0x9a})
+    frustum(O, O, zt - 2, zt, GREY, skip_bot=False, cols={"b": 0x9e})
     xi = X - s * r * 0.87
     q = [(xi, f - r * 0.4, zt - 2), (xi, f + r * 0.4, zt - 2), (xi, f + r * 0.25, ZK), (xi, f - r * 0.25, ZK)]
     poly([(X - s * r * 0.3, p[1], p[2]) if k < 2 else (xi, p[1], p[2]) for k, p in enumerate(q)], (0, 0, -1), GREY)  # knee bracket
