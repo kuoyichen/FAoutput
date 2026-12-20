@@ -1,15 +1,17 @@
-"""CV1 (NIMZ_36, 2026-12-21): the overhauled Nimitz is its own ship, CVN68.NT, and keeps the Nimitz attachments.
+"""CV2 (NIMZ_36/37, 2026-12-21): our Nimitz-class carriers are their own ships (cvnNN.NT) and keep the Nimitz attachments.
 
-Kuoyi keeps the stock Nimitz (nimz.NT, really CVN-69) in the game, so our ship was renamed CVN68 (CVN68.NT, cvn68.SH,
-island cvn68t.SH via ~CVN68T.OT). FA.EXE spawns the carrier attachments only for the NT named nimz.NT: 0x4BDCF1 does
-stricmp(current object's NT name, "nimz.NT") and, unless the mode is 3/0xC, walks the name list at 0x50CBD0
-(catguy.NT, mule_a/b/c.NT, ~nimzt.OT; offsets 0x50CBE8, headings 0x50CC08) and places each one on the ship.
+Kuoyi keeps the stock Nimitz (nimz.NT, really CVN-69), so our ship is CVN68 (CVN68.NT, cvn68.SH, island cvn68t.SH via
+~CVN68T.OT), and later CVN69..CVN83 follow the same pattern. FA.EXE spawns the carrier attachments only for the NT
+named nimz.NT: 0x4BDCF1 does stricmp(current object's NT name, "nimz.NT") and, unless the mode is 3/0xC, walks the
+name list at 0x50CBD0 (catguy.NT, mule_a/b/c.NT, ~nimzt.OT; offsets 0x50CBE8, headings 0x50CC08) and places each one.
 
-Patch: 0x4BDCF1 (the 0x26-byte name test) -> jmp to a cave in .mt+0x3A8 (88 B free after the HG helpers):
-  name == "nimz.NT"  -> island ~nimzt.OT;  name == "cvn68.NT" -> island ~CVN68T.OT;  else skip (jmp 0x4BDE2E).
-The loop reads a copy of the list in .nz+0x148 (LIST, entry 4 = island name set by the cave): 0x4BDD33 mov eax,[LIST],
-0x4BDD40 mov ebp,LIST. Strings "cvn68.NT" / "~CVN68T.OT" at .nz+0x160. Everything else (offsets, headings) as stock.
-Apply last (after fa_cat_snap.py). File CRC kept like the other FA_BIG patches.
+Patch: 0x4BDCF1 -> jmp cave A (.mt+0x3A8, 88 B free after the HG helpers):
+  name == "nimz.NT"               -> island ~nimzt.OT
+  name starts with "cvn" (any case) -> island "~CVN" + name[3..4] + "T.OT" (cave B at .mt+0x1B8 copies the 2 digits)
+  else skip (jmp 0x4BDE2E).
+The loop reads a copy of the list at .nz+0x148 (LIST, entry 4 = island name set by the cave): 0x4BDD33 mov eax,[LIST],
+0x4BDD40 mov ebp,LIST. Island name buffer "~CVN68T.OT" at .nz+0x160. Offsets/headings as stock (Nimitz island spot).
+So every cvnNN.NT needs its own ~CVNNNT.OT. Apply last (after fa_cat_snap.py). File CRC kept.
 Usage: python3 fa_cvn68_attach.py IN.EXE OUT.EXE
 """
 import sys, zlib, struct
@@ -26,13 +28,14 @@ _, nva, nrs, nro = sec(b'.nz'); _, mva, mrs, mro = sec(b'.mt')
 off = lambda v: v - 0x401000 + 0x400
 HOOK, OK, SKIP = 0x4BDCF1, 0x4BDD17, 0x4BDE2E
 STRICMP, NTNAME = 0x4D9660, 0x412030
-LIST = 0x400000 + nva + 0x148; S_NT = LIST + 0x18; S_OT = S_NT + 9
-CAVE = 0x400000 + mva + 0x3A8
+LIST = 0x400000 + nva + 0x148; S_OT = LIST + 0x18
+CAVE = 0x400000 + mva + 0x3A8; CAVB = 0x400000 + mva + 0x1B8
 assert d[off(HOOK):off(HOOK) + 5] == bytes.fromhex('6878ee4e00'), 'name test not stock'
 assert d[off(0x4BDD33):off(0x4BDD33) + 5] == bytes.fromhex('a1d0cb5000') and d[off(0x4BDD40):off(0x4BDD40) + 5] == bytes.fromhex('bdd0cb5000')
 assert d[nro + 0x146:nro + 0x180] == bytes(0x3A), '.nz+0x146 not free'
+assert d[mro + 0x1B8:mro + 0x1F0] == bytes(0x38), '.mt+0x1B8 not free'   # .mt+0x1F0.. = MT data
 assert d[mro + 0x3A8:mro + 0x400] == bytes(0x58), '.mt+0x3A8 not free'
-data = struct.pack('<6I', 0x50CA68, 0x50CA5C, 0x50CA50, 0x50CA44, 0x50CA38, 0) + b'cvn68.NT\0' + b'~CVN68T.OT\0'
+data = struct.pack('<6I', 0x50CA68, 0x50CA5C, 0x50CA50, 0x50CA44, 0x50CA38, 0) + b'~CVN68T.OT\0'
 assert len(data) <= 0x38
 ks = Ks(KS_ARCH_X86, KS_MODE_32)
 asm = f"""
@@ -47,13 +50,9 @@ asm = f"""
     test eax, eax
     mov ecx, 0x50CA38
     je l_go
-    push {S_NT:#x}
-    push dword ptr [esp+4]
-    call {STRICMP:#x}
-    add esp, 8
-    test eax, eax
+    mov eax, dword ptr [esp]
     mov ecx, {S_OT:#x}
-    jne l_no
+    jmp {CAVB:#x}
 l_go:
     mov dword ptr [{LIST + 16:#x}], ecx
     pop eax
@@ -62,7 +61,25 @@ l_no:
     pop eax
     jmp {SKIP:#x}
 """
-cave = bytes(ks.asm('\n'.join(l.strip() for l in asm.splitlines() if l.strip()), CAVE)[0])
+ca = ks.asm('\n'.join(l.strip() for l in asm.splitlines() if l.strip()), CAVE)[0]
+cave = bytes(ca)
+import capstone                                  # label addresses inside cave A
+ins = list(capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32).disasm(cave, CAVE))
+GO = next(i.address for i in ins if i.mnemonic == 'mov' and i.op_str.startswith('dword ptr [0x'))
+NO = [i.address for i in ins if i.mnemonic == 'pop'][-1]
+asmb = f"""
+    mov edx, dword ptr [eax]
+    shl edx, 8
+    or edx, 0x20202000
+    cmp edx, 0x6E766300
+    jne {NO:#x}
+    mov dx, word ptr [eax+3]
+    mov word ptr [{S_OT + 4:#x}], dx
+    jmp {GO:#x}
+"""
+caveb = bytes(ks.asm('\n'.join(l.strip() for l in asmb.splitlines() if l.strip()), CAVB)[0])
+assert len(caveb) <= 0x30, len(caveb)
+d[mro + 0x1B8:mro + 0x1B8 + len(caveb)] = caveb
 assert len(cave) <= 0x58, len(cave)
 d[mro + 0x3A8:mro + 0x3A8 + len(cave)] = cave
 d[nro + 0x148:nro + 0x148 + len(data)] = data
@@ -89,4 +106,4 @@ for i in range(32):
     if (m >> i) & 1: d[pos + i // 8] ^= 1 << (i % 8)
 assert zlib.crc32(d) == crc0
 open(dst, 'wb').write(d)
-print(f'{dst}: CV1 cave {CAVE:#x} ({len(cave)} B), list {LIST:#x}, crc {crc0:#010x} kept')
+print(f'{dst}: CV2 caves {CAVE:#x} ({len(cave)} B) + {CAVB:#x} ({len(caveb)} B), list {LIST:#x}, crc {crc0:#010x} kept')
