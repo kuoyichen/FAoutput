@@ -30,7 +30,6 @@ TILES = {
     'SPS48':  (64, 95, 32, 63),     # SPS-48 planar array face
     'SPS49':  (96, 127, 32, 63),    # SPS-49 mesh
     'ROOF':   (128, 191, 32, 63),
-    'PURP':   (192, 199, 48, 63),   # crew purple shirt dither
 }
 E.TILES = TILES
 H, HL, HD, HDD, BLK, WHITE = 0x99, 0x97, 0x9b, 0x9c, 0x9f, 0x91     # NIMZ_14: 3 steps greyer (Kuoyi: island too white)
@@ -79,8 +78,10 @@ def build_img():
     t = IP.blobs(rng, 32, 64, 5, 3, 8); a[t > 0.5] = HDD
     for u in range(0, 64, 16): a[:, u] = HDD
     put('ROOF', a)
-    a = np.full((16, 8), 0xaa, np.uint8); a[::2, ::2] = 0xa1; a[1::2, 1::2] = 0xa1     # PURP: red/blue dither = purple shirt
-    put('PURP', a)
+    for key, (uf, ub, r0) in CREW_TILE.items():                     # NIMZ_19: crew sprites = the factory catapult crewman
+        pose = 'wave' if key == 'Yw' else 'stand'
+        img[r0:r0 + CT_H, uf:uf + CT_W] = crew_recolor(CATGUY[pose + '_f'], key[0])
+        img[r0:r0 + CT_H, ub:ub + CT_W] = crew_recolor(CATGUY[pose + '_b'], key[0])
     return img
 
 # ---------------------------------------------------------------- geometry (all in local coordinates)
@@ -259,13 +260,12 @@ RNG = (60, 120, 120)                # part range header (x, up, fwd), like the m
 RPM48, RPM49 = 64, 48               # heading units per 1/256 s tick (65536 = one turn): 15 and 11.25 rpm
 
 
-# ---- deck crew (NIMZ_17): shirt colours by job, C4 parts moved by the radar F0 block from the game clock
-# (ship X, f) start, end (same = stands still).  Kept off the elevator platforms, the island and the landing strip.
-YEL, GRN, RED, BLU, WHT, BRN = [0xa4] * 4, [0xa5, 0xa5, 0xa6, 0xa6], [0xa1, 0xa1, 0xb2, 0xb2], [0xa8, 0xa9, 0xa9, 0xaa], [0x91, 0x92, 0x93, 0x94], [0x5b, 0x5c, 0x5c, 0x5d]
-CREW_COL = dict(Y=YEL, G=GRN, R=RED, B=BLU, W=WHT, N=BRN, P=None)     # P = purple (fuel): red/blue dither texture
-CREW = [  # job colour, (X0, f0), (X1, f1), phase ticks
-    ('Y', (30, 108), (46, 108), 0),       ('Y', (-24, 100), (-24, 84), 700),   # catapult 1 / 2 directors
-    ('Y', (-30, -122), (-14, -132), 300), ('Y', (8, -58), (32, -58), 1500),   # waist catapult director, taxi director
+# ---- deck crew (NIMZ_19, Kuoyi: "the catapult crewman has textures, just recolour his yellow jersey"): every crewman
+# is a camera-facing sprite (SH op EA, as in the factory CATGUY.SH) of the factory catapult crewman (CATF/CATB.PIC
+# cells, saved in ref/catguy.npz), jersey recoloured by job; front or back picture chosen from the eye position.
+CREW = [  # job colour, (X0, f0), (X1, f1), phase ticks   (Yw = director waving)
+    ('Yw', (30, 108), (46, 108), 0),      ('Yw', (-24, 100), (-24, 84), 700),  # catapult 1 / 2 directors
+    ('Yw', (-30, -122), (-14, -132), 300), ('Y', (8, -58), (32, -58), 1500),   # waist catapult director, taxi director
     ('G', (36, 126), (36, 126), 0),       ('G', (-58, -98), (-58, -98), 0),    # catapult hook-up crew
     ('G', (-70, -205), (-70, -218), 900), ('G', (-62, -182), (-62, -182), 0),  # arresting gear crew (port edge)
     ('P', (68, 6), (68, 26), 200),        ('P', (40, -2), (40, 18), 1100),     # fuel crew at the parking row
@@ -274,27 +274,32 @@ CREW = [  # job colour, (X0, f0), (X1, f1), phase ticks
     ('W', (20, 150), (20, 150), 0),       ('W', (-76, -170), (-76, -150), 2500), # safety, LSO
     ('N', (62, 132), (62, 132), 0), ('N', (-50, 250), (-50, 250), 0),  # plane captains
 ]
-CREW_RNG = (8, 16, 8)
 ZCREW = G.ZD                        # crew stand on the flight deck
 WALK = 3.3                          # vu per second (1.3 m/s)
+CATGUY = dict(np.load(os.path.join(HERE, 'ref', 'catguy.npz')))       # 54 x 30 cells, 255 = transparent
+CT_H, CT_W = 54, 30
+CREW_TILE = {k: (i % 4 * 60, i % 4 * 60 + 30, 64 + i // 4 * CT_H) for i, k in enumerate(['Y', 'G', 'R', 'B', 'W', 'N', 'P', 'Yw'])}
+SPR_W, SPR_H = 3, 6                 # EA sprite half width / half height (vu): ~2 m tall crewman (checked in tools/fa_render)
+SPR_VTX = 899                       # scratch vertex slot for the sprites
+JERSEY = [0xab] + list(range(0xb8, 0xc0))                          # factory jersey yellows
+RAMP = dict(G=[0xa7, 0xa6, 0xa5, 0xa5], R=[0xb1, 0xb2, 0xa1, 0xa1], B=[0xaa, 0xaa, 0xa9, 0xa8],
+            W=[0x95, 0x93, 0x91, 0x90], N=[0x5d, 0x5c, 0x5a, 0x58])
 
-def crew_part(key):
-    """one deck crewman, origin at his feet: dark trousers 2 vu, shirt/helmet 2.5 vu"""
-    E.reset()
-    box(-1, 1, -0.5, 0.5, 0, 2, DARK, skip=('b',))
-    col = CREW_COL[key]
-    if col is not None:
-        box(-1, 1, -0.5, 0.5, 2, 4.5, col, skip=('b',))
-    else:
-        u = lambda p: (192 + (p[0] + 1) * 3.5, 48 + (4.5 - p[2]) * 3)
-        x0, x1, y0, y1, z0, z1 = -1, 1, -0.5, 0.5, 2, 4.5
-        for q, o in (([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (0, -1, 0)),
-                     ([(x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1)], (0, 1, 0)),
-                     ([(x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1)], (-1, 0, 0)),
-                     ([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], (1, 0, 0)),
-                     ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], (0, 0, 1))):
-            poly(q, o, uv=u, tcol=0xaa)
-    return list(E.V), list(E.FACES)
+def crew_recolor(a, key):
+    a = a.copy()
+    if key == 'Y': return a
+    pal = open(os.path.join(HERE, '..', '..', '..', 'PIC', 'PALETTE.PAL'), 'rb').read()
+    lum = {i: pal[3 * i] + pal[3 * i + 1] for i in JERSEY}
+    order = sorted(JERSEY, key=lum.get)
+    rank = {i: min(3, k * 4 // len(order)) for k, i in enumerate(order)}
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    for i in JERSEY:
+        m = a == i
+        if key == 'P':                                                  # purple: red / blue dither
+            a[m & ((yy + xx) % 2 == 0)] = RAMP['R'][rank[i]]; a[m & ((yy + xx) % 2 == 1)] = RAMP['B'][rank[i]]
+        else:
+            a[m] = RAMP[key][rank[i]]
+    return a
 
 def crew_period(c):
     d = math.hypot(c[2][0] - c[1][0], c[2][1] - c[1][1])
@@ -351,22 +356,20 @@ def lod(detail, base, thunk_va=None):
     a.emit(struct.pack('<BBHH', 0x82, 0, len(V), 0))
     for v in V: a.emit(struct.pack('<hhh', *v))
     crew_on = detail >= 2 and thunk_va is not None
-    Lcrew = {k: a.new('CR' + k) for k in sorted(set(c[0] for c in CREW))}
-    crew_at = [None] * len(CREW)
+    Lspr = [a.new('SP%d' % i) for i in range(len(CREW))]
     def crew_raw(grp):
         def fn(a):
             for ci, c in enumerate(CREW):
-                if crew_group(c) != grp: continue
-                x, f, z = L(*c[1], ZCREW)
-                crew_at[ci] = a.c4((int(round(x)), int(round(z)), int(round(f))), (0, 0, 0), Lcrew[c[0]])
+                if crew_group(c) == grp: a.call(Lspr[ci])
         return fn
     if crew_on:
         t_port = ('node', np.array([-1.0, 0.0, 0.0]), float(-(CREW_PORT_X - OX)), tree, ('raw', crew_raw('port')), [], [])
         tree = ('node', np.array([0.0, 1.0, 0.0]), float(CREW_FWD_F - OF), t_port, ('raw', crew_raw('fwd')), [], [])
     emit_t(a, tree)
-    parts = []
     if crew_on:
-        # F0: eax = clock; hdg48 = clock*RPM48, hdg49 = clock*RPM49 -> C4 heading words (C4 +8)
+        from keystone import Ks, KS_ARCH_X86, KS_MODE_32
+        ks = Ks(KS_ARCH_X86, KS_MODE_32)
+        # F0: eax = clock; hdg48 = clock*RPM48, hdg49 = clock*RPM49 -> C4 heading words (C4 +8); then the crew loop
         Lc4a, Lc4b, Lres = a.new('C4A'), a.new('C4B'), a.new('RES')
         a.emit(b'\xF0\x00\xE8\x00\x00\x00\x00'); pop_at = a.here()
         a.emit(b'\x5B')                                        # pop ebx  (ebx = VA of pop)
@@ -376,38 +379,152 @@ def lod(detail, base, thunk_va=None):
         a.emit(b'\x6B\xD2' + bytes([RPM49]))                   # imul edx, edx, RPM49
         a.emit(b'\x66\x89\x83'); fa = len(a.b); a.b += b'\0\0\0\0'   # mov [ebx+d48], ax
         a.emit(b'\x66\x89\x93'); fb = len(a.b); a.b += b'\0\0\0\0'   # mov [ebx+d49], dx
-        crew_fix = []                                          # (patch offset in a.b, crew index, C4 field offset)
-        for ci, c in enumerate(CREW):
-            (x0, f0), (x1, f1) = L(*c[1], 0)[:2], L(*c[2], 0)[:2]
-            if (x0, f0) == (x1, f1): continue
-            k = crew_period(c); T = 1 << k
-            dx, df = int(round(x1 - x0)), int(round(f1 - f0))
-            I = lambda v: struct.pack('<i', int(v))
-            a.emit(b'\xA1' + struct.pack('<I', 0x552928))      # mov eax, [clock]
-            a.emit(b'\x05' + I(c[3]))                         # add eax, phase
-            a.emit(b'\x25' + I(T - 1))                        # and eax, T-1
-            a.emit(b'\x3D' + I(T // 2))                       # cmp eax, T/2
-            a.emit(b'\x7C\x07\xF7\xD8\x05' + I(T))            # jl +7; neg eax; add eax, T   -> u = 0..T/2
-            a.emit(b'\x8B\xD0')                               # mov edx, eax
-            a.emit(b'\x69\xC0' + I(dx) + b'\xC1\xF8' + bytes([k - 1]) + b'\x05' + I(round(x0)))   # x = x0 + dx*u/(T/2)
-            a.emit(b'\x66\x89\x83'); crew_fix.append((len(a.b), ci, 2)); a.b += b'\0\0\0\0'
-            a.emit(b'\x69\xD2' + I(df) + b'\xC1\xFA' + bytes([k - 1]) + b'\x81\xC2' + I(round(f0)))
-            a.emit(b'\x66\x89\x93'); crew_fix.append((len(a.b), ci, 6)); a.b += b'\0\0\0\0'
+        # crew table (36 B each): +0 vertex field rel, +4 UV rel, +8 x0 +10 f0 +12 dx +14 df, +16 phase, +20 T-1,
+        # +24 shift, +25 moving, +26 u front, +28 u back, +30 fx, +32 ff (facing when standing)
+        loop = f"""
+            pushad
+            lea esi, [ebx + 0x12345678]
+            mov ecx, {len(CREW)}
+        nxt:
+            push ecx
+            movsx eax, word ptr [esi + 8]
+            movsx edx, word ptr [esi + 10]
+            movsx edi, word ptr [esi + 30]
+            movsx ebp, word ptr [esi + 32]
+            cmp byte ptr [esi + 25], 0
+            je still
+            mov ecx, dword ptr [0x552928]
+            add ecx, dword ptr [esi + 16]
+            and ecx, dword ptr [esi + 20]
+            mov eax, dword ptr [esi + 20]
+            inc eax
+            shr eax, 1
+            movsx edi, word ptr [esi + 12]
+            movsx ebp, word ptr [esi + 14]
+            cmp ecx, eax
+            jl outw
+            neg ecx
+            add ecx, dword ptr [esi + 20]
+            inc ecx
+            neg edi
+            neg ebp
+        outw:
+            movsx eax, word ptr [esi + 12]
+            imul eax, ecx
+            movsx edx, word ptr [esi + 14]
+            imul edx, ecx
+            mov cl, byte ptr [esi + 24]
+            sar eax, cl
+            sar edx, cl
+            movsx ecx, word ptr [esi + 8]
+            add eax, ecx
+            movsx ecx, word ptr [esi + 10]
+            add edx, ecx
+        still:
+            mov ecx, dword ptr [esi]
+            mov word ptr [ebx + ecx], ax
+            mov word ptr [ebx + ecx + 4], dx
+            movsx ecx, word ptr [0x51cdaa]
+            sub ecx, eax
+            imul ecx, edi
+            movsx eax, word ptr [0x51cdae]
+            sub eax, edx
+            imul eax, ebp
+            add eax, ecx
+            movzx ecx, word ptr [esi + 26]
+            test eax, eax
+            jge front
+            movzx ecx, word ptr [esi + 28]
+        front:
+            mov eax, dword ptr [esi + 4]
+            mov word ptr [ebx + eax], cx
+            mov word ptr [ebx + eax + 4], cx
+            add ecx, {CT_W - 1}
+            mov word ptr [ebx + eax + 8], cx
+            mov word ptr [ebx + eax + 12], cx
+            add esi, 36
+            pop ecx
+            dec ecx
+            jnz nxt
+            popad
+        """
+        code = bytes(ks.asm('\n'.join(l.strip() for l in loop.splitlines() if l.strip()), 0)[0])
+        k = code.index(struct.pack('<I', 0x12345678)); tab_fix = len(a.b) + k
+        a.emit(code)
         a.f0_resume(Lres, thunk_va)
         a.label(Lres)
         sx = lambda p: tuple(int(round(c)) for c in (p[0], p[2], p[1]))      # C4 position order = (x, up, fwd)
         c4a = a.c4(sx(PIV48), (0, 0, 0), Lc4a)
         c4b = a.c4(sx(PIV49), (0, 0, 0), Lc4b)
-        for at, ci, fo in crew_fix: struct.pack_into('<i', a.b, at, crew_at[ci] + fo - pop_at)
         a.jmp('END')
         struct.pack_into('<I', a.b, fa, c4a + 8 - pop_at)
         struct.pack_into('<I', a.b, fb, c4b + 8 - pop_at)
+        # sprite blocks: 82 (1 vertex) + E4 (4 UVs: BL TL TR BR, v counted from the PIC bottom) + EA sprite
+        vrel, uvrel = [], []
+        for ci, c in enumerate(CREW):
+            uf, ub, r0 = CREW_TILE[c[0]]
+            x, f, _ = L(*c[1], ZCREW)
+            a.label(Lspr[ci])
+            vrel.append(a.here() + 6 - pop_at)
+            a.emit(struct.pack('<BBHH3h', 0x82, 0, 1, SPR_VTX * 8, int(round(x)), SPR_H, int(round(f))))
+            vb, vt = r0 + CT_H - 1, r0                          # EA/E4 v = image row from the top (checked in fa_render)
+            uvrel.append(a.here() + 4 - pop_at)
+            a.emit(struct.pack('<BBH8H', 0xE4, 0, 4, uf, vb, uf, vt, uf + CT_W - 1, vt, uf + CT_W - 1, vb))
+            # NIMZ_19 guard: EA divides the screen x/y by the depth with no overflow check (idiv fault = FA crash when
+            # a crewman lies near the eye plane; CATGUY is its own object and FA culls it first) -> F0 SPRG skips
+            # EE+EA unless depth > 16 and |x|, |y| < 8 depth (checked in tools/fa_render). ecx = interpreter state: keep it
+            a.emit(b'\xF0\x00\xE8\x00\x00\x00\x00\x5B\xE9'); a.rel.append((len(a.b), 'SPRG', 'r32')); a.b += b'\0\0\0\0'
+            a.emit(b'\xEE\x00')                                 # EE: next face skips colour 255 (as in CATGUY.SH)
+            a.emit(struct.pack('<BBHhh', 0xEA, 0, SPR_VTX * 8, SPR_W, SPR_H))
+            a.ret()
+        TV = 0x515F90 + SPR_VTX * 8                             # transformed vertex: x, y, depth words
+        grd = f"""
+            push ecx
+            movsx eax, word ptr [{TV + 4:#x}]
+            cmp eax, 16
+            jle skip
+            shl eax, 3
+            movsx ecx, word ptr [{TV:#x}]
+            mov edx, ecx
+            sar edx, 31
+            xor ecx, edx
+            sub ecx, edx
+            cmp ecx, eax
+            jge skip
+            movsx ecx, word ptr [{TV + 2:#x}]
+            mov edx, ecx
+            sar edx, 31
+            xor ecx, edx
+            sub ecx, edx
+            cmp ecx, eax
+            jge skip
+            lea eax, [ebx + 6]
+            jmp go
+        skip:
+            lea eax, [ebx + 16]
+        go:
+            pop ecx
+            push eax
+        """
+        a.label('SPRG')
+        a.emit(bytes(ks.asm('\n'.join(l.strip() for l in grd.splitlines() if l.strip()), 0)[0]))
+        a.emit(b'\x68'); a.abs32(thunk_va); a.emit(b'\xC3')
+        a.label('CTAB'); tab_at = a.here()
+        struct.pack_into('<i', a.b, tab_fix, tab_at - pop_at)
+        for ci, c in enumerate(CREW):
+            uf, ub, r0 = CREW_TILE[c[0]]
+            (x0, f0), (x1, f1) = L(*c[1], 0)[:2], L(*c[2], 0)[:2]
+            dx, df = int(round(x1 - x0)), int(round(f1 - f0))
+            mv = (dx, df) != (0, 0)
+            kk = crew_period(c) if mv else 9
+            X = c[1][0]
+            fx, ff = (0, -1) if abs(X) < 10 else (-int(np.sign(X)), 0)          # standing: face inboard
+            a.emit(struct.pack('<ii4hiiBB4h2x', vrel[ci], uvrel[ci], int(round(x0)), int(round(f0)), dx, df,
+                               c[3], (1 << kk) - 1, kk - 1, int(mv), uf, ub, fx, ff))
         base_idx = len(V)
-        parts = [(Lc4a, sps48_part, RNG), (Lc4b, sps49_part, RNG)]
-        parts += [(Lcrew[k], (lambda k=k: crew_part(k)), CREW_RNG) for k in sorted(Lcrew)]
-        for lab, fn, rng in parts:
+        for lab, fn in ((Lc4a, sps48_part), (Lc4b, sps49_part)):
             pv, pf = fn()
-            a.emit(struct.pack('<3h', *rng)); a.label(lab)        # C4 reads the 6-byte range header before the part
+            a.emit(struct.pack('<3h', *RNG)); a.label(lab)        # C4 reads the 6-byte range header before the part
             a.emit(struct.pack('<BBHH', 0x82, 0, len(pv), base_idx * 8))
             for v in pv: a.emit(struct.pack('<hhh', *v))
             saveV = E.V
@@ -418,7 +535,7 @@ def lod(detail, base, thunk_va=None):
             E.V = saveV
             a.ret()
             base_idx += len(pv)
-            assert base_idx <= 900
+            assert base_idx < SPR_VTX
         a.label('END')
     a.ret()
     blob, rel = a.link()

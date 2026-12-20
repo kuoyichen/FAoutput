@@ -151,6 +151,33 @@ def marks(out, f, X):
     (fa, xa), (fb, xb) = G.LAND                                    # arresting wires: across the landing line
     d = np.array([fb - fa, xb - xa], float); d /= np.hypot(*d); n = np.array([-d[1], d[0]])
     # NIMZ_18: no painted wires any more (the real wires are drawn as lines by NIMZ.SH)
+    # NIMZ_19 (Kuoyi): the factory deck's white wire-sheave bases (the lane's double edge lines filled white over ~7 vu
+    # at the stock wire positions) -> erased with the line pattern just fore/aft of them, and new white bases painted
+    # at the ends of our wires
+    pal = open(os.path.join(HERE, '..', '..', '..', 'PIC', 'PALETTE.PAL'), 'rb').read()
+    lum = np.array([pal[3 * i] + pal[3 * i + 1] + pal[3 * i + 2] for i in range(256)])
+    lcf = G.lc(f[:, 0]); dXc = X[0, 1] - X[0, 0]
+    off = X - lcf[:, None]
+    wz = (f[:, 0] > G.WIRES[0] - 60) & (f[:, 0] < G.WIRES[-1] + 60)
+    src = out.copy()
+    for glo, ghi, blo, bhi in ((-28.5, -22.8, -33.0, -17.5), (25.8, 30.6, 21.5, 34.0)):   # gap between the 2 lines, band
+        gap = (off > glo) & (off < ghi)
+        full = wz & (((lum[src] >= 120) & gap).sum(1) >= 0.8 * gap.sum(1))
+        full = full | np.roll(full, 1) | np.roll(full, -1)                  # 1 row margin
+        for r in np.nonzero(full)[0]:
+            rs = r
+            up, dn = r, r
+            while up > 0 and full[up]: up -= 1
+            while dn < len(full) - 1 and full[dn]: dn += 1
+            rs = (up - 1) if r - up <= dn - r else (dn + 1)                  # nearest clean row, 1 further
+            band = np.nonzero((off[r] > blo) & (off[r] < bhi))[0]
+            sc = np.clip(np.round(band + (lcf[rs] - lcf[r]) / dXc).astype(int), 0, out.shape[1] - 1)
+            out[r, band] = src[rs, sc]
+    for fw in G.WIRES:
+        c = np.array([fw, G.lc(fw)])
+        for e in (c - n * 38, c + n * 38):
+            out[seg(f, X, tuple(e - n * 3.6), tuple(e + n * 3.6), 2.8)] = 0x33
+            out[seg(f, X, tuple(e - n * 2.9), tuple(e + n * 2.9), 2.1)] = 0x2f
     for name, poly in G.ELEV:                                      # elevator edge: stock-style orange dots
         for k in range(len(poly)):
             a, b = poly[k], poly[(k + 1) % len(poly)]

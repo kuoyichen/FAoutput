@@ -10,7 +10,8 @@ Patch (code + data in a new section .nz, RWX):
      wire, then run the stock sound + grading.
   B. 0x4168A2: the switch to state 0x16 is deferred (jmp 0x4168B6).
   C. 0x4166E5 call flight model -> call ROLL: after the flight model, while a trap runs, speed is SET to
-     V0 * (T - t) / T (TR2: forced, so throttle/brakes cannot shorten or lengthen it; 140 kt, 2.5 s -> 90 m) with T = ROLL_T clock ticks (1/256 s) -> constant pull-back, distance = V0 * T / 2
+     V0 * (T - t) / T (TR2: forced, so throttle/brakes cannot shorten or lengthen it); TR3: the plane's x/z movement in that frame
+     is multiplied by 3.048 (FA moves a plane 1 world unit per ft, the deck is 10 units per m): 140 kt, 2.5 s -> 90 m on deck with T = ROLL_T clock ticks (1/256 s) -> constant pull-back, distance = V0 * T / 2
      (default 2.5 s: 236 ft/s = 140 kt -> 295 ft = 90 m, 2.9 G). At t >= T: stock switch to state 0x16 (0x464300 ecx 0x16, 0x416470 ecx 1), then
      the rest of the frame is skipped like the stock trap path. Clock going back (new mission) or a stale trap
      (t > 8 s) clears it.
@@ -47,6 +48,10 @@ BASE = 0x400000 + VA
 RAW, VSIZE = 0x400, 0x1000
 DATA = BASE + 0x800
 FLAG, WIRE, V0, T0, PIDX, PAY = DATA, DATA + 1, DATA + 4, DATA + 8, DATA + 12, DATA + 16
+SX, SZ = DATA + 20, DATA + 24                 # TR3: player x / z before the flight model
+PX, PZ = 0x50CE91, 0x50CE99                   # player scratch object +0x11 / +0x19 (world x / z << 8)
+KMOVE = 3121                                  # TR3: roll-out movement x 3.048 (/1024): FA moves a plane 1 unit per ft,
+                                              # but the deck is drawn 10 units per m, so a real 90 m roll-out is 900 units
 CLOCK, SPEED = 0x552928, 0x50CEB4
 
 def expect(va, hexs):
@@ -81,6 +86,15 @@ skip:
 """, A)
 R = A + ((len(cave_a) + 15) & ~15)
 cave_r = asm(f"""
+    cmp byte ptr [{FLAG:#x}], 0
+    je plain
+    push eax
+    mov eax, dword ptr [{PX:#x}]
+    mov dword ptr [{SX:#x}], eax
+    mov eax, dword ptr [{PZ:#x}]
+    mov dword ptr [{SZ:#x}], eax
+    pop eax
+plain:
     call 0x47B020
     cmp byte ptr [{FLAG:#x}], 0
     jne running
@@ -107,6 +121,18 @@ running:
     mov ecx, {ROLL_T}
     idiv ecx
     mov dword ptr [{SPEED:#x}], eax
+    mov eax, dword ptr [{PX:#x}]
+    sub eax, dword ptr [{SX:#x}]
+    imul eax, eax, {KMOVE}
+    sar eax, 10
+    add eax, dword ptr [{SX:#x}]
+    mov dword ptr [{PX:#x}], eax
+    mov eax, dword ptr [{PZ:#x}]
+    sub eax, dword ptr [{SZ:#x}]
+    imul eax, eax, {KMOVE}
+    sar eax, 10
+    add eax, dword ptr [{SZ:#x}]
+    mov dword ptr [{PZ:#x}], eax
     pop ecx
     pop edx
     pop eax
