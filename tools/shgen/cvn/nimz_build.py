@@ -1259,6 +1259,7 @@ def flols_block(a, ctx):
 JBD_HINGE, JBD_LEN, JBD_W = 26, 11, 12           # vu: hinge (forward edge) behind the launch point, panel length, width
 JBD_ZONE_F, JBD_ZONE_X, JBD_SLOW = 12 * 4, 10 * 4, 0x2800
 JBD_HOLD, JBD_RISE = 2 * 256, 48
+JBD_IN_SH = False       # NIMZ_24: the JBDs (thick plates + arms) moved to NIMZT.SH (NIMZ.SH reached the 65,024 B limit)
 
 def jbd_geom(k):
     (f0, x0), (f1, x1) = G.CATS[k]
@@ -1457,7 +1458,7 @@ def jbd_block(a, ctx, k):
 def deck_top_block(a, ctx):
     """drawn after the deck (eye above it): the wires, then the FLOLS (each a stub that F0-jumps into the far block)"""
     ws, fs, end = a.new('WS'), a.new('FS'), a.new('DE')
-    js = [a.new(f'JS{k}') for k in range(4)]
+    js = [a.new(f'JS{k}') for k in range(4)] if JBD_IN_SH else []
     a.call(ws); a.call(fs)
     for j in js: a.call(j)
     a.jmp(end)
@@ -1506,7 +1507,7 @@ def lod_blob(detail, base, ctx=None, fl=None):
         wire_far(fa, len(E.V))
         flols_far(fa, len(E.V))
         ctx['fl_base'] = len(E.V)
-        jbd_far(fa, len(E.V))
+        if JBD_IN_SH: jbd_far(fa, len(E.V))
         far, rel_far = fa.link()
         ctx['far_labels'] = dict(fa.labels); ctx['rel_far'] = rel_far
     print(f'LOD{detail}: {len(E.V)} verts, {len(E.FACES)} faces -> {nf} (splits {B.splits}), {nn} nodes')
