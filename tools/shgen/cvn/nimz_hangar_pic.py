@@ -14,8 +14,11 @@ sys.path += [HERE, os.path.join(HERE, '..', 'ww2cv')]
 
 # tile: (u0, u1, v0, v1) in the PIC; u/v directions documented in nimz_build.hangar_uv
 TILES = {'FLOOR': (0, 255, 0, 95), 'CEIL': (0, 255, 96, 191), 'WALLP': (0, 255, 192, 239), 'WALLS': (0, 255, 240, 287),
-         'ENDA': (0, 127, 288, 335), 'ENDF': (128, 255, 288, 335)}
-H = 336
+         'ENDA': (0, 127, 288, 335), 'ENDF': (128, 255, 288, 335),
+         # NIMZ_35: door tunnel faces from Kuoyi's portal painting (ref/well_portal.png): lintel band, 2 jambs (pillars)
+         'DLIN': (0, 127, 336, 359), 'DJA': (128, 159, 336, 431), 'DJF': (160, 191, 336, 431)}
+H = 432
+PORTAL = os.path.join(HERE, 'ref', 'well_portal.png')
 SRC = os.path.join(HERE, 'ref', 'hangar_6face.png')
 
 def build_img():
@@ -35,6 +38,11 @@ def build_img():
         cut((9, 490, 177, 854), 'ENDA', Image.ROTATE_270),                    # -> u = x stbd->port?, v = z
         cut((1358, 490, 1527, 854), 'ENDF', Image.ROTATE_90),
     ]
+    pm = Image.open(PORTAL).convert('RGB')
+    def pcut(box, tile):
+        u0, u1, v0, v1 = TILES[tile]
+        return tile, np.array(pm.crop(box).resize((u1 - u0 + 1, v1 - v0 + 1), Image.LANCZOS)).astype(int)
+    parts += [pcut((18, 47, 1519, 259), 'DLIN'), pcut((18, 290, 200, 976), 'DJA'), pcut((1338, 290, 1520, 976), 'DJF')]
     img = np.full((H, 256), 0x9b, np.uint8)
     for name, rgb in parts:
         u0, u1, v0, v1 = TILES[name]
