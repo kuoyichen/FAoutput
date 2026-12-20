@@ -324,6 +324,37 @@ def elev(rng):
     for k in range(4, 60, 8): a[k:k + 4, 0:2] = BLK; a[k:k + 4, -2:] = BLK
     return a
 
+HULLNO = os.path.join(HERE, 'ref', 'hull_68.png')   # NIMZ_36: Kuoyi's hull number tile (first cell of his 68..83 strip)
+NUM_BOX = (263, 302, 105, 143)                      # deck map rows/cols of the stock 69 (incl. its outline), bow at the top
+def hull_number(img):
+    """cover the stock 69 at the bow (between the two bow cats) with 68: his tile lies on its side; transposed it reads 68
+    with the bow up, 6 to port (as on the real ship). Magenta specks dropped (FA palette has no such colour)."""
+    import cv_pic
+    r0, r1, c0, c1 = NUM_BOX
+    s = np.array(Image.open(HULLNO).convert('RGB')).astype(int).transpose(1, 0, 2)
+    mag = (s[:, :, 0] > 200) & (s[:, :, 2] > 200) & (s[:, :, 1] < 80)
+    lum = s.sum(2)
+    box = img[r0:r1, c0:c1]
+    pal = cv_pic.palette() if hasattr(cv_pic, 'palette') else None
+    patch = img[r1 + 4:r1 + 30, c0 + 22:c1 - 2].ravel()              # clean non-skid beside the cat track, below the number
+    vals, cnt = np.unique(patch, return_counts=True)
+    keep = vals[np.argsort(-cnt)][:3]                                  # the deck's own dither colours
+    rng = np.random.default_rng(6868)
+    box[:] = rng.choice(keep, size=box.shape)                          # wipe the old number completely (outline + specks)
+    ys, xs = np.nonzero((lum > 400) & ~mag)                            # digits bbox in the tile
+    t = s[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; tm = mag[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    h, w = r1 - r0 - 4, c1 - c0 - 4                                    # 2 px margin like the stock 69
+    ri = (np.arange(h) * t.shape[0] / h).astype(int); ci = (np.arange(w) * t.shape[1] / w).astype(int)
+    tt, mm = t[ri][:, ci], tm[ri][:, ci]
+    for (y, x) in zip(*np.nonzero((tt.sum(2) > 400) & ~mm)):
+        box[2 + y, 2 + x] = cv_pic.nearest(tt[y, x][None])[0]
+    for (y, x) in zip(*np.nonzero(mm)):                                # speck: copy a non-speck neighbour
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            yy, xx = y + dy, x + dx
+            if 0 <= yy < h and 0 <= xx < w and not mm[yy, xx]:
+                if tt[yy, xx].sum() > 400: box[2 + y, 2 + x] = cv_pic.nearest(tt[yy, xx][None])[0]
+                break
+
 def build_img():
     rng = np.random.default_rng(68)
     img = np.full((1024, 256), 0x9d, np.uint8)
@@ -334,6 +365,7 @@ def build_img():
     put('WALL0', wall(rng)); put('HULL0', hull_low(rng)); put('HULLL', side_strip()[BAND_H + 8:BAND_H + 40, 64:128])
     put('ELEV', elev(rng)); put('BOW', bow_tile()); put('DECKMAP', deck_map(rng))
     for k, v in portal_tiles().items(): put(k, v)
+    hull_number(img)
     img[BAND_V0:BAND_V0 + NBAND * BAND_H] = side_strip()
     # Kuoyi's own PIC Editor touch-ups (2026-12-20, on NIMZ_8: angled-deck edge line to the bow), stored as pixel edits
     ke = np.load(os.path.join(HERE, 'ref', 'kuoyi_edits.npz'))
