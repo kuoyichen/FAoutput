@@ -13,7 +13,11 @@ Patch: the object pass 0x4A7A40, right after its distance cull (0x4A7B20), jumps
     camera covered = roof(eye) > eye y + 5 units   (computed once per eye position)
     drawn if covered(obj) == covered(eye), and when both are covered, if the two roofs are within 20 units
     (the same deck): from the flight deck the hangar planes vanish, inside the hangar they are drawn and the planes up
-    on the deck are hidden instead. Ships, the island, vehicles: unchanged.
+    on the deck are hidden instead.
+  HC3 (Kuoyi: from the hangar he still saw the island, crew, catapult steam through the deck): while the eye is
+  covered, EVERY object (any class) is drawn only if it is covered by the same roof: the carrier itself (its origin
+  is under its own deck) and the hangar contents stay, everything on the deck or outside is hidden. With the eye
+  outside, only aircraft are tested (non-aircraft are drawn at once: no extra sweeps).
 World units here are the shapes' units (ft for FA's physics; 0.1 m for the carriers' deck scale).
 Data: .nz DATA+0x40: eye x, y, z, eye roof.  The CRC32 of the output is forged back to the input's CRC."""
 import sys, zlib, struct
@@ -47,8 +51,6 @@ COVER, ECOVER, SAME, FLY = 30 << 8, 5 << 8, 20 << 8, 120 << 8
 
 cave = asm(f"""
     pushad
-    cmp byte ptr [esi], 4
-    jne draw
     mov eax, dword ptr [0x573328]
     cmp eax, dword ptr [{EX:#x}]
     jne neweye
@@ -71,10 +73,20 @@ neweye:
     mov dword ptr [{EROOF:#x}], eax
 haveeye:
     xor ebx, ebx
+    cmp byte ptr [esi], 4
+    je air
+    mov eax, dword ptr [{EROOF:#x}]
+    mov edx, dword ptr [{EY:#x}]
+    add edx, {ECOVER:#x}
+    cmp eax, edx
+    jle draw
+    jmp sweep
+air:
     mov eax, dword ptr [esi + 0x15]
     sub eax, dword ptr [esi + 0x2F]
     cmp eax, {FLY:#x}
     jg flying
+sweep:
     mov eax, dword ptr [esi + 0x11]
     mov dword ptr [{PT:#x}], eax
     mov eax, dword ptr [esi + 0x19]
