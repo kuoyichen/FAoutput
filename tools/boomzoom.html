@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boom &amp; zoom AI against bombers</title>
+<meta name="description" content="FAshion release #36: new AI programs for Fighters Anthology. WWII fighters attack bombers with boom &amp; zoom dives and replay-calibrated gun lead instead of sitting behind the turrets.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+iframe.gal{width:100%;max-width:330px;height:400px;border:1px solid var(--line);border-radius:12px;background:#0b0f13;display:block;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.games figure{margin:0}.games img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.games figcaption{font-size:12.5px;margin-top:4px}
+.game{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;aspect-ratio:3/4;padding:12px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:linear-gradient(160deg,rgba(120,100,60,.25),rgba(40,40,40,.15));text-decoration:none;color:inherit}.game b{font-size:15px;line-height:1.25}.game span{opacity:.7;font-size:13px}.game i{font-size:12px;opacity:.8}
+.games figcaption{font-size:12.5px}
+.tr{display:grid;gap:10px;margin:12px 0}
+.tr div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+a.v3d{color:var(--text);text-decoration:underline dotted var(--cyan);text-underline-offset:3px;cursor:pointer}
+a.v3d:hover{color:var(--cyan)}
+#v3d{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000a;padding:12px}
+#v3d.on{display:flex}
+#v3d .box{position:relative;width:min(560px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#v3d .hd{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:700}
+#v3d .hd button{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:16px;line-height:1;padding:6px 10px;cursor:pointer}
+#v3d iframe{width:100%;height:min(480px,70vh);border:0;border-radius:10px;background:#0b0f13;display:block}
+.tr audio{width:100%;margin-top:6px}
+iframe.gal.big{max-width:none;height:560px}
+</style>
+<style>
+svg.fig{width:100%;height:auto;display:block;background:#0b0f13;border:1px solid var(--line);border-radius:12px}
+svg text{font:13px system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif;fill:#c4ccd5}
+svg .t-acc{fill:#ffd54a;font-weight:700} svg .t-cy{fill:#6fd3ff} svg .t-bad{fill:#ff6b6b} svg .t-ok{fill:#5fd38a} svg .t-mut{fill:#8a96a4;font-size:12px}
+.ph{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.ph div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.ph div b{display:block;color:var(--accent);margin-bottom:2px}
+@media (max-width:700px){ .ph{grid-template-columns:1fr 1fr} }
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">Boom &amp; zoom AI</span><span data-lang="zh">俯衝打帶跑 AI</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #36 · Dec 20, 2026</span><span data-lang="zh">發布 #36 · 2026 年 12 月 20 日</span></div>
+  <h1 data-lang="en"><b>Boom &amp; zoom</b>: fighters that survive the bomber's guns</h1>
+  <h1 data-lang="zh"><b>俯衝打帶跑</b>：不再死在轟炸機槍口下的戰鬥機</h1>
+  <p class="lead" data-lang="en">New AI programs for 19 WWII fighters. Against a bomber they no longer slide in behind it and hang there in front of its turrets: they dive from above at 45° or steeper, fire with gun lead worked out from the gun's muzzle speed, keep diving out of range, climb back on their speed and come again. Against fighters they fly FA's normal dogfight AI.</p>
+  <p class="lead" data-lang="zh">19 架二戰戰鬥機換上新的 AI 程式。攻擊轟炸機時不再繞到機尾、停在砲塔前面挨打，而是從上方以 45 度以上俯衝，依機砲初速計算前置量開火，打完繼續俯衝脫離射程，再靠速度拉起爬升，再來一次。遇到戰鬥機則照 FA 原本的纏鬥 AI。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/ww2/FA_WW2.v011.zip" download>⬇ FA_WW2.v011.zip</a>
+    <a class="btn ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v031.zip" download>⬇ JKP601.v031.zip</a>
+    <span class="muted" style="font-size:13px"><span data-lang="en">Both carry the three AI files and the 19 changed PTs</span><span data-lang="zh">兩個都含三個 AI 檔和 19 個改過的 PT</span></span>
+  </div>
+
+  <h2 data-lang="en">Why: the B-17 is a flying fortress</h2><h2 data-lang="zh">為什麼：B-17 是空中堡壘</h2>
+  <p data-lang="en">FA's stock fighter program <code>F.BI</code> attacks everything the same way: get on the target's tail, close in and shoot. That is right against a fighter, whose guns point forward. Our WWII bombers are different: the B-17 has nine gunner positions (chin, top, ball, two waist, tail…) and, since FA.exe r10 (MT8), every gunner picks his own target. A fighter sitting a few hundred feet behind a B-17 is inside the cone of the tail, top and ball turrets at once, flying straight and slow relative to them. It does not last long: in our tests the stock AI fighters were shot down one after another without hurting the bombers.</p>
+  <p data-lang="zh">FA 原本的戰鬥機程式 <code>F.BI</code> 對什麼目標都用同一招：繞到目標後方、拉近距離、開火。對戰鬥機這是對的，因為戰鬥機的槍只朝前。但我們做的二戰轟炸機不一樣：B-17 有九個槍手位置（機鼻下、背部、腹部球形、兩側腰部、機尾…），而且從 FA.exe r10（MT8）起每個槍手會自己選目標。戰鬥機停在 B-17 後方幾百呎，同時落在機尾、背部、腹部砲塔的射界裡，相對它們又是直直慢慢地飛，撐不了多久。測試中原廠 AI 的戰鬥機一架接一架被打下來，轟炸機卻沒事。</p>
+  <figure>
+  <svg class="fig" viewBox="0 0 900 300" role="img" aria-label="tail chase in front of B-17 turrets">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ff6b6b"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#6fd3ff"/></marker></defs>
+    <!-- turret cones from bomber at (620,150) -->
+    <path d="M560,150 L220,40 L220,260 Z" fill="#ff6b6b22" stroke="#ff6b6b66"/>
+    <path d="M610,138 L380,20 L250,90 Z" fill="#ff6b6b18" stroke="#ff6b6b44"/>
+    <path d="M610,162 L380,280 L250,210 Z" fill="#ff6b6b18" stroke="#ff6b6b44"/>
+    <!-- bomber -->
+    <g transform="translate(620,150)"><rect x="-60" y="-7" width="130" height="14" rx="7" fill="#9aa6b2"/><rect x="-10" y="-60" width="22" height="120" rx="5" fill="#7d8996"/><rect x="-62" y="-22" width="12" height="44" rx="3" fill="#7d8996"/></g>
+    <text x="600" y="232" class="t-acc">B-17</text>
+    <text x="640" y="40" class="t-bad" data-lang="en">tail, top and ball turrets</text>
+    <text x="640" y="40" class="t-bad" data-lang="zh">機尾、背部、腹部砲塔</text>
+    <!-- fighter -->
+    <g transform="translate(330,150)"><rect x="-22" y="-4" width="44" height="8" rx="4" fill="#6fd3ff"/><rect x="-4" y="-22" width="10" height="44" rx="3" fill="#4fb3df"/></g>
+    <line x1="230" y1="150" x2="300" y2="150" stroke="#6fd3ff" stroke-width="2" marker-end="url(#ag)"/>
+    <line x1="555" y1="150" x2="365" y2="150" stroke="#ff6b6b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+    <line x1="600" y1="138" x2="365" y2="142" stroke="#ff6b6b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+    <line x1="600" y1="162" x2="365" y2="158" stroke="#ff6b6b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+    <text x="250" y="200" class="t-cy" data-lang="en">stock F.BI: sits behind, closes in</text>
+    <text x="250" y="200" class="t-cy" data-lang="zh">原廠 F.BI：停在後方、慢慢拉近</text>
+    <text x="20" y="285" class="t-mut" data-lang="en">Plan view. Every turret that can bear fires at the same slow, steady target.</text>
+    <text x="20" y="285" class="t-mut" data-lang="zh">俯視圖。所有轉得過來的砲塔，同時打同一個又慢又穩的目標。</text>
+  </svg>
+  </figure>
+
+  <h2 data-lang="en">The new attack: boom &amp; zoom</h2><h2 data-lang="zh">新的攻擊方式：俯衝打帶跑</h2>
+  <p data-lang="en">Boom &amp; zoom is how the heavy, fast fighters of the war (Fw 190, P-47, Me 262…) were meant to fight: use height and speed, make one fast pass, never stay. The AI remembers which phase it is in (variable <code>%e</code>), so it carries on after FA restarts the program:</p>
+  <p data-lang="zh">俯衝打帶跑（boom &amp; zoom）是二戰時重而快的戰鬥機（Fw 190、P-47、Me 262…）該有的打法：利用高度和速度，高速通過一次，絕不停留。AI 會記住自己在哪個階段（變數 <code>%e</code>），FA 重新啟動程式後也能接著做：</p>
+  <div class="ph" data-lang="en">
+    <div><b>1 · Perch</b>Climb to about 7,000 ft above the bomber, behind it. Head-on: stay level with the nose on it and let it slide under you.</div>
+    <div><b>2 · Boom</b>When the bomber is 45° or more below and ahead, dive on it at full speed, aiming with lead. Break off 700-1,000 ft away (aces press closer).</div>
+    <div><b>3 · Extend</b>Keep diving at 45° past and below it until 8,000 ft away and 2,000 ft under, out of its guns. Flatter near the ground.</div>
+    <div><b>4 · Zoom</b>Trade the dive speed for height: 45° climb while fast, then 10°, until 6,000 ft above it. Back to 2.</div>
+  </div>
+  <div class="ph" data-lang="zh">
+    <div><b>1 · 佔位</b>爬到轟炸機後上方約 7,000 呎。迎頭時則保持水平、機頭對準，讓它從下方滑過來。</div>
+    <div><b>2 · 俯衝攻擊</b>轟炸機在前下方 45 度以上時，全速俯衝並帶前置量瞄準。距離 700 到 1,000 呎脫離（王牌壓得更近）。</div>
+    <div><b>3 · 脫離</b>以 45 度繼續俯衝穿過它下方，直到距離 8,000 呎、低 2,000 呎，離開它的火力範圍。接近地面時改緩。</div>
+    <div><b>4 · 拉起</b>用俯衝速度換高度：速度夠時 45 度爬升，之後 10 度，直到高出它 6,000 呎。回到第 2 步。</div>
+  </div>
+  <figure>
+  <svg class="fig" viewBox="0 0 900 360" role="img" aria-label="boom and zoom side view">
+    <defs><marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ffd54a"/></marker></defs>
+    <line x1="20" y1="200" x2="880" y2="200" stroke="#26303a" stroke-dasharray="4 6"/>
+    <text x="24" y="194" class="t-mut" data-lang="en">bomber altitude</text><text x="24" y="194" class="t-mut" data-lang="zh">轟炸機高度</text>
+    <path d="M130,200 C200,130 160,80 160,80" fill="none" stroke="#ffd54a00"/>
+    <!-- perch -->
+    <path d="M60,70 L190,60" stroke="#ffd54a" stroke-width="2.5" fill="none" marker-end="url(#ay)"/>
+    <text x="60" y="50" class="t-acc" data-lang="en">1 perch +7,000 ft</text><text x="60" y="50" class="t-acc" data-lang="zh">1 佔位 +7,000 呎</text>
+    <!-- dive -->
+    <path d="M200,60 L330,185" stroke="#ff6b6b" stroke-width="3" fill="none" marker-end="url(#ar2)"/>
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ff6b6b"/></marker>
+    <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#6fd3ff"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#5fd38a"/></marker></defs>
+    <text x="270" y="110" class="t-bad" data-lang="en">2 boom ≥45°, fire</text><text x="270" y="110" class="t-bad" data-lang="zh">2 俯衝 ≥45° 開火</text>
+    <!-- bomber -->
+    <g transform="translate(370,200)"><rect x="-34" y="-5" width="70" height="10" rx="5" fill="#9aa6b2"/><rect x="18" y="-16" width="10" height="12" rx="2" fill="#7d8996"/></g>
+    <text x="282" y="228" class="t-acc">B-17 →</text>
+    <circle cx="370" cy="200" r="70" fill="none" stroke="#ff6b6b55" stroke-dasharray="3 5"/>
+    <text x="400" y="140" class="t-mut" data-lang="en">its guns</text><text x="400" y="140" class="t-mut" data-lang="zh">它的火力</text>
+    <!-- extend -->
+    <path d="M335,190 L470,320" stroke="#6fd3ff" stroke-width="2.5" fill="none" marker-end="url(#ac)"/>
+    <text x="470" y="300" class="t-cy" data-lang="en">3 extend 45° down to 8,000 ft / −2,000 ft</text><text x="470" y="300" class="t-cy" data-lang="zh">3 脫離：45° 俯衝到 8,000 呎、低 2,000 呎</text>
+    <!-- zoom -->
+    <path d="M480,325 C560,330 600,260 650,170 S720,70 800,55" stroke="#5fd38a" stroke-width="2.5" fill="none" marker-end="url(#ao)"/>
+    <text x="680" y="150" class="t-ok" data-lang="en">4 zoom 45° → 10°</text><text x="680" y="150" class="t-ok" data-lang="zh">4 拉起 45° → 10°</text>
+    <text x="700" y="45" class="t-acc" data-lang="en">+6,000 ft → dive again</text><text x="700" y="45" class="t-acc" data-lang="zh">+6,000 呎 → 再次俯衝</text>
+    <text x="20" y="350" class="t-mut" data-lang="en">Side view. The fighter crosses the bomber's gun range once, fast and steep, instead of sitting in it.</text>
+    <text x="20" y="350" class="t-mut" data-lang="zh">側視圖。戰鬥機只用高速、大角度穿過轟炸機火力範圍一次，而不是停在裡面。</text>
+  </svg>
+  </figure>
+  <p data-lang="en"><b>Head-on.</b> A bomber stream flying at you is the hardest case: a perch point "ahead of the bomber" can end up behind the fighter and turn it away. So when the bomber is facing the fighter and ahead of it, the AI just flies level with its nose on the bomber until the bomber is 45° below, then dives. The dive only starts with the target ahead, never pointing away.</p>
+  <p data-lang="zh"><b>迎頭。</b>轟炸機群迎面飛來是最難的情況：設在「轟炸機前方」的佔位點可能跑到戰鬥機後面，讓它掉頭飛走。所以當轟炸機面對戰鬥機、又在它前方時，AI 只保持水平、機頭對準轟炸機，等轟炸機到了下方 45 度再俯衝。俯衝一定要目標在前方才開始，絕不背對目標俯衝。</p>
+
+  <h2 data-lang="en">Gun lead</h2><h2 data-lang="zh">前置量</h2>
+  <p data-lang="en">An AI program cannot aim the guns; it can only choose where the aircraft flies (<code>homePos x alt z</code>, a point relative to the target), and FA.EXE fires when the nose is on. Stock FA aims at the target's centre. With WWII shells that are slow and drop, that misses by hundreds of feet. So the dive point is moved:</p>
+  <p data-lang="zh">AI 程式不能直接瞄準機砲，只能決定飛機往哪裡飛（<code>homePos x 高度 z</code>，相對目標的一個點），機頭對準時由 FA.EXE 開火。原廠瞄準目標中心，但二戰的砲彈慢、又會下墜，會偏好幾百呎。所以把俯衝瞄準點移開：</p>
+  <div class="two">
+  <figure>
+  <svg class="fig" viewBox="0 0 440 300" role="img" aria-label="head-on lead">
+    <line x1="40" y1="150" x2="400" y2="150" stroke="#26303a"/>
+    <g transform="translate(300,150)"><rect x="-30" y="-5" width="60" height="10" rx="5" fill="#9aa6b2"/></g>
+    <text x="276" y="178" class="t-acc">B-17 ←</text>
+    <circle cx="200" cy="150" r="7" fill="none" stroke="#ff6b6b" stroke-width="2.5"/><line x1="190" y1="150" x2="210" y2="150" stroke="#ff6b6b" stroke-width="2"/><line x1="200" y1="140" x2="200" y2="160" stroke="#ff6b6b" stroke-width="2"/>
+    <path d="M200,128 L300,128" stroke="#ffd54a" stroke-width="1.5"/><text x="214" y="120" class="t-acc" data-lang="en">lead L ahead</text><text x="214" y="120" class="t-acc" data-lang="zh">前方 L</text>
+    <g transform="translate(70,40) rotate(40)"><rect x="-18" y="-4" width="36" height="8" rx="4" fill="#6fd3ff"/></g>
+    <line x1="86" y1="56" x2="190" y2="142" stroke="#6fd3ff" stroke-dasharray="5 5" stroke-width="2"/>
+    <text x="40" y="220" data-lang="en">Head-on: aim L feet AHEAD of the bomber</text><text x="40" y="220" data-lang="zh">迎頭：瞄轟炸機前方 L 呎</text>
+    <text x="40" y="244" class="t-mut" data-lang="en">(it flies into the shells; at its centre</text><text x="40" y="244" class="t-mut" data-lang="zh">（它會飛進彈幕；瞄中心時</text>
+    <text x="40" y="262" class="t-mut" data-lang="en">every MK 108 shell passed 300-700 ft behind)</text><text x="40" y="262" class="t-mut" data-lang="zh">MK 108 每發都落在它後方 300-700 呎）</text>
+  </svg>
+  </figure>
+  <figure>
+  <svg class="fig" viewBox="0 0 440 300" role="img" aria-label="tail lead">
+    <line x1="40" y1="190" x2="400" y2="190" stroke="#26303a"/>
+    <g transform="translate(320,190)"><rect x="-30" y="-5" width="60" height="10" rx="5" fill="#9aa6b2"/></g>
+    <text x="296" y="218" class="t-acc">B-17 →</text>
+    <circle cx="320" cy="120" r="7" fill="none" stroke="#ff6b6b" stroke-width="2.5"/><line x1="310" y1="120" x2="330" y2="120" stroke="#ff6b6b" stroke-width="2"/><line x1="320" y1="110" x2="320" y2="130" stroke="#ff6b6b" stroke-width="2"/>
+    <path d="M345,120 L345,190" stroke="#ffd54a" stroke-width="1.5"/><text x="352" y="160" class="t-acc">d²/K</text>
+    <g transform="translate(60,40) rotate(25)"><rect x="-18" y="-4" width="36" height="8" rx="4" fill="#6fd3ff"/></g>
+    <path d="M78,48 Q220,95 314,180" fill="none" stroke="#6fd3ff" stroke-dasharray="5 5" stroke-width="2"/>
+    <text x="150" y="80" class="t-cy" data-lang="en">shells drop</text><text x="150" y="80" class="t-cy" data-lang="zh">砲彈下墜</text>
+    <text x="40" y="250" data-lang="en">From behind: aim ABOVE by d²/K feet</text><text x="40" y="250" data-lang="zh">從後方：瞄上方 d²/K 呎</text>
+    <text x="40" y="272" class="t-mut" data-lang="en">(drop grows with flight time², i.e. distance d²)</text><text x="40" y="272" class="t-mut" data-lang="zh">（下墜量跟飛行時間平方，也就是距離 d² 成正比）</text>
+  </svg>
+  </figure>
+  </div>
+  <p data-lang="en">How the numbers were found: <a href="falogger.html">FAlogger</a> records every shell. For each burst we took the shell's closest pass to the bomber and split the miss into "along the bomber's heading", "sideways" and "up" in the bomber's frame, changed the lead, flew again, and repeated until the misses were within the bomber's size. The faster the shell, the shorter its flight, the less lead it needs:</p>
+  <p data-lang="zh">數值怎麼來的：<a href="falogger.html">FAlogger</a> 會記錄每一發砲彈。每次射擊我們找出砲彈最接近轟炸機的位置，把偏差分成轟炸機座標裡的「沿航向」、「左右」、「上下」三個方向，調整前置量、再飛一次，一直重複到偏差落在轟炸機機身範圍內。砲彈越快、飛行時間越短，需要的前置量就越小：</p>
+  <div class="scroll"><table>
+    <tr><th data-lang="en">AI file</th><th data-lang="zh">AI 檔</th><th data-lang="en">Guns (muzzle speed)</th><th data-lang="zh">機砲（初速）</th><th data-lang="en">Head-on lead L</th><th data-lang="zh">迎頭前置 L</th><th data-lang="en">From behind, above by</th><th data-lang="zh">從後方抬高</th><th>2,000 / 4,000 / 6,000 ft</th></tr>
+    <tr><td><code>FWW2BZ.BI</code></td><td data-lang="en">MK 108 30 mm (1,215 ft/s)</td><td data-lang="zh">MK 108 30 公厘（1,215 ft/s）</td><td class="n">550 ft</td><td class="n">d²/38,000 <span class="muted">(max 1,300)</span></td><td class="n">105 / 420 / 950 ft</td></tr>
+    <tr><td><code>FWW2BZF.BI</code></td><td data-lang="en">MG 151/20, MG 131, MG 17, Ho-103, Type 99-2… (1,575-1,935 ft/s)</td><td data-lang="zh">MG 151/20、MG 131、MG 17、Ho-103、九九式二號…（1,575-1,935 ft/s）</td><td class="n">320 ft</td><td class="n">d²/80,000 <span class="muted">(max 600)</span></td><td class="n">50 / 200 / 450 ft</td></tr>
+    <tr><td><code>FWW2BZU.BI</code></td><td data-lang="en">US .50 cal M2, Hispano (1,958-1,980 ft/s)</td><td data-lang="zh">美軍 .50 M2、西斯潘諾（1,958-1,980 ft/s）</td><td class="n">170 ft</td><td class="n">d²/99,000 <span class="muted">(max 500)</span></td><td class="n">40 / 160 / 365 ft</td></tr>
+  </table></div>
+  <p class="muted" data-lang="en">Calibration: MK 108 head-on 550 (misses 40-120 ft) and from behind /38,000 (v10, "very successful"); MG 151 head-on 400 → 320 (shells were 45-125 ft ahead); .50 head-on 270 → 170 (60-155 ft ahead). The AI language cannot read a weapon's muzzle speed, so there is one AI file per speed class; <code>tools/bz_lead.py SPEED</code> interpolates these three points for a new gun.</p>
+  <p class="muted" data-lang="zh">校準：MK 108 迎頭 550（偏差 40-120 呎）、從後方 /38,000（v10，「很成功」）；MG 151 迎頭 400 → 320（原本偏前 45-125 呎）；.50 迎頭 270 → 170（原本偏前 60-155 呎）。AI 語言讀不到武器初速，所以每個速度級別一個 AI 檔；新的機砲用 <code>tools/bz_lead.py 初速</code> 從這三點內插。</p>
+
+  <h2 data-lang="en">Against fighters: FA's own dogfight</h2><h2 data-lang="zh">對戰鬥機：照 FA 原本的纏鬥</h2>
+  <p data-lang="en">When the target is a fighter, the programs jump straight to the stock F.AI air-combat code (and the dive, extend and zoom loops check this every pass, so a switch of target leaves boom &amp; zoom at once). We tried adding lead in dogfights too, but a turning fighter scatters the shells in every direction; the stock behaviour was kept, line for line.</p>
+  <p data-lang="zh">目標是戰鬥機時，程式直接跳到原廠 F.AI 的空戰程式碼（俯衝、脫離、拉起的迴圈每一輪都會檢查，換目標時會立刻離開俯衝打帶跑）。我們也試過在纏鬥時加前置量，但轉彎中的戰鬥機讓彈著點四散、沒有固定方向，所以保留原廠行為，逐行相同。</p>
+
+  <h2 data-lang="en">Which aircraft</h2><h2 data-lang="zh">影響哪些飛機</h2>
+  <p data-lang="en">The fighters that historically hunted bombers. Bombers, attack aircraft and turn fighters (Zero, Hayabusa, Spitfire…) keep their AI.</p>
+  <p data-lang="zh">歷史上負責攔截轟炸機的戰鬥機。轟炸機、攻擊機和纏鬥型戰鬥機（零戰、隼、噴火…）維持原本的 AI。</p>
+  <div class="scroll"><table>
+    <tr><th>AI</th><th data-lang="en">Aircraft (PT)</th><th data-lang="zh">飛機（PT）</th></tr>
+    <tr><td><code>FWW2BZ.BI</code></td><td>Me 262A <code>ME262</code>, Me 163B Komet <code>ME163</code></td></tr>
+    <tr><td><code>FWW2BZF.BI</code></td><td>Bf 109F <code>BF109F4</code>, Bf 109G-6 <code>BF109G</code>, Fw 190A <code>FW190A</code>, Fw 190D <code>FW190D</code>, He 162A <code>HE162</code>, Bf 110D <code>ME110</code>, Do 335 Pfeil <code>DO335</code>, Ki-44 Shoki <code>KI44</code>, J2M3 Raiden <code>J2M</code>, Ki-45 Toryu <code>KI45</code>, J7W1 Shinden <code>J7W1</code>, Typhoon IA <code>TYPH</code></td></tr>
+    <tr><td><code>FWW2BZU.BI</code></td><td>P-47D <code>P47</code>, P-38J <code>P38</code>, F4U-1A <code>F4U</code>, F6F Hellcat <code>F6F</code>, P-51D <code>P51D</code></td></tr>
+  </table></div>
+  <p class="muted" data-lang="en">Also: the F6F menu name is now "F6F Hellcat". Ki-45: its 37 mm Ho-203 is slow (1,283 ft/s); when FA picks that gun the lead is short.</p>
+  <p class="muted" data-lang="zh">另外：F6F 選單名稱改為「F6F Hellcat」。Ki-45 的 37 公厘 Ho-203 很慢（1,283 ft/s），FA 選到這門砲時前置量會不夠。</p>
+
+  <h2 id="install" data-lang="en">How to install</h2><h2 data-lang="zh">安裝方式</h2>
+  <ol class="steps" data-lang="en">
+    <li>WWII pack: unzip <code>FA_WW2.v011.zip</code> into your FA folder (<code>JKPWW2.LIB</code> holds the AI files and PTs). See the <a href="ww2.html">WWII page</a>.</li>
+    <li>Or JKP: copy the nine <code>JKP601_*.LIB</code> from <code>JKP601.v031.zip</code> (see the <a href="jkp601.html">JKP 601 page</a>).</li>
+    <li>Loose files for modders: <code>BI/FWW2BZ*.AI</code> sources and <code>.BI</code> in the <a href="https://github.com/kuoyichen/FAoutput/tree/main/BI">repo BI folder</a>; open them in the <a href="ai_editor.html">AI Editor</a>. To use one on another plane, set the PT's AI file (ctName) to <code>fww2bz.BI</code>, <code>fww2bzf.BI</code> or <code>fww2bzu.BI</code> by its gun speed.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>二戰包：把 <code>FA_WW2.v011.zip</code> 解壓到 FA 資料夾（<code>JKPWW2.LIB</code> 裡有 AI 檔和 PT）。見 <a href="ww2.html">二戰頁面</a>。</li>
+    <li>或 JKP：把 <code>JKP601.v031.zip</code> 裡的 9 個 <code>JKP601_*.LIB</code> 複製進去（見 <a href="jkp601.html">JKP 601 頁面</a>）。</li>
+    <li>給改機玩家的單檔：<code>BI/FWW2BZ*.AI</code> 原始碼和 <code>.BI</code> 在 <a href="https://github.com/kuoyichen/FAoutput/tree/main/BI">repo 的 BI 資料夾</a>，可用 <a href="ai_editor.html">AI Editor</a> 開啟。要給別的飛機用，依它的機砲初速把 PT 的 AI 檔（ctName）設成 <code>fww2bz.BI</code>、<code>fww2bzf.BI</code> 或 <code>fww2bzu.BI</code>。</li>
+  </ol>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
