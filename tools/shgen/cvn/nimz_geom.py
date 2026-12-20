@@ -58,6 +58,7 @@ SPONSONS = [('NSSM', 245, 60, 10), ('CIWS', 245, -58, 9), ('NSSM', -322, -66, 9)
 
 # catapults ((start f, X), (bow end f, X)) from the plan: bow 1 (starboard, toes 6 deg to port) / 2, waist 3 / 4 on the angled deck
 JBD_HINGE, JBD_LEN, JBD_W = 26, 11, 16     # jet blast deflector: hinge behind the launch point, plate length, width (vu)
+JBD_FRAME_CATS = (1,)   # deck-map JBD frame only for the player catapult (F2 0x11)
 CATS = [((121, 47.8), (401, 18.8)), ((115, -11.2), (401, -11.2)), ((-108.9, -45.9), (176.9, -68.7)), ((-163.2, -70.5), (155.2, -71.3))]
 # angled-deck landing lane AS PAINTED on the deck map (NIMZ_18, Kuoyi 2026-12-20: wires were off the painted lane).
 # The deck map is the factory deck squeezed 1.283x in X, so the stock lane (11 deg, F2 point 0x18 = -2002) is 8.7 deg here.

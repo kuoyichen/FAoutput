@@ -1576,7 +1576,8 @@ def lod_blob(detail, base, ctx=None, fl=None):
 
 # ---------------------------------------------------------------- collision / named points
 DT = ZD * 4
-SPOTS = [(80, 150), (80, 120), (78, 12), (62, -6), (76, -190), (-30, 350), (-82, -120), (-82, -160), (-80, -70), (-84, -200)]
+# NIMZ_33 (Kuoyi: no parking spot on an elevator): 0x1b (78,12) / 0x1c (62,-6) sat between/over E1-E2 -> port bow, clear of cat 2
+SPOTS = [(80, 150), (80, 120), (-50, 185), (-50, 225), (76, -190), (-30, 350), (-82, -120), (-82, -160), (-80, -70), (-84, -200)]
 CAT = 1                                                          # Phase 1: bow catapult 2 (straight, port of centre)
 
 def f2_table(allv, hangar=True):
