@@ -10,10 +10,19 @@ HG4 keeps its OWN memory: per object (index & 0x7F, from the sweep's first argum
 and the game clock [0x552928] of that sweep (.nz DATA+0x200 = .nz+0xA00, 8 bytes per slot). The below-sweep hit is
 kept only when the same object got a surface within 4 m of it during the last 2 s (riding an elevator down, taxiing
 in the hangar); otherwise the stock sweep from 30000 ft decides (= the flight deck). Every result is recorded.
-No object pointer: stock sweep only (HG4c).
 HG4b (Kuoyi: HG4 still put the F-4B in the hangar, r13 on deck): the player's sweeps pass index [0x4F6FBC], which is
 0 when the player is the mission's first object, and HG4 treated index 0 as 'no object' (= HG2). Now the object
-pointer (2nd argument; the player passes 0x50CE80) decides; a slot only counts once written (clock + 1 stored, 0 = empty). The CRC32 of the output is forged back to the input's."""
+pointer (2nd argument; the player passes 0x50CE80) decides; a slot only counts once written (clock + 1 stored, 0 = empty).
+HG4c (Kuoyi: HJ2 still put every F-4B, AI too, in the hangar): every aircraft's per-frame sweep passes 0x50CE80 (the
+current-object copy) + index [0x4F6FBC]; the calls with object pointer 0 (placement, camera, ...) kept the below hit
+as HG2 did -> pointer 0 = stock sweep.
+HG4d: the camera clamp with the view position 0x573328 (0x4A980D, 0x4A9BD1, 0x4AAE2E) keeps the below hit again.
+HG4e (Kuoyi: views still jumped to the deck once he taxied from the elevator into the hangar): other pointer-0 calls
+(camera code 0x40E1CD / 0x40E680, ...) take positions near the aircraft. Every accepted per-object hangar hit writes a
+'sighting' (x, z, clock + 1; .nz+0xE00, 32 x 16 B, slot index & 31); a pointer-0 sweep keeps its below hit when a
+sighting less than 2 s old lies within 1000 units (100 m) in x and z (check subroutine in the old .mt+0x340 slot).
+Mission placement has no sightings -> stock (planes start on the deck).
+The CRC32 of the output is forged back to the input's."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 
@@ -32,19 +41,21 @@ assert nrs >= 0x400 and nvs >= 0xE00
 CAVE, co = 0x400000 + nva + 0x2A0, nro + 0x2A0         # HG4b cave: free .nz raw after the HC3 cave (ends +0x289)
 assert d[co:co + 0x160] == bytes(0x160), '.nz+0x2A0 not free'
 TAB = 0x400000 + nva + 0xA00
+SIGCHK = OLD                       # sighting check subroutine in the old HG2 cave slot (.mt+0x340, 0xC0 B)
+SIG, NSIG, SIGR = 0x400000 + nva + 0xE00, 32, 1000 << 8      # HG4e hangar sightings (x, z, clock+1), 16 B each
+assert nvs >= 0x1000
 off = lambda v: v - 0x401000 + 0x400
 CALL, SWEEP, CLOCK, CAMPOS = 0x4ABBD0, 0x42B800, 0x552928, 0x573328
 assert d[off(CALL):off(CALL) + 5] == b'\xe8' + struct.pack('<i', OLD - (CALL + 5)), 'needs the HG2 call at 0x4ABBD0'
 d[off(CALL) + 1:off(CALL) + 5] = struct.pack('<i', CAVE - (CALL + 5))
-d[oco:oco + 0xC0] = bytes(0xC0)
+d[oco:oco + 0xC0] = bytes(0xC0)          # (HG4e puts its sighting check here: SIGCHK)
 ks = Ks(KS_ARCH_X86, KS_MODE_32)
 # esp in the cave = 0x4ABAB0's entry esp - 0x78: [esp+0x7C] index, [esp+0x80] object ptr, [esp+0x84] pos ptr, [esp+0x64] start y, [esp+0x70] hit y
 src_asm = f"""
     cmp dword ptr [esp+0x80], 0
     jne obj
-    cmp dword ptr [esp+0x84], {CAMPOS:#x}
-    jne miss
-    mov eax, dword ptr [{CAMPOS + 4:#x}]
+    mov eax, dword ptr [esp+0x84]
+    mov eax, dword ptr [eax+4]
     add eax, {MARGIN:#x}
     mov dword ptr [esp+0x64], eax
     call sweep
@@ -53,7 +64,12 @@ src_asm = f"""
     jg miss
     cmp eax, {FLOOR:#x}
     jle miss
-    jmp done
+    cmp dword ptr [esp+0x84], {CAMPOS:#x}
+    je done
+    call {SIGCHK:#x}
+    test eax, eax
+    jnz done
+    jmp miss
 obj:
     mov eax, dword ptr [esp+0x84]
     mov eax, dword ptr [eax+4]
@@ -81,6 +97,16 @@ obj:
     sub eax, edx
     cmp eax, {NEAR:#x}
     jg miss
+    and ecx, {NSIG - 1}
+    shl ecx, 4
+    mov edx, dword ptr [esp+0x84]
+    mov eax, dword ptr [edx]
+    mov dword ptr [ecx+{SIG:#x}], eax
+    mov eax, dword ptr [edx+8]
+    mov dword ptr [ecx+{SIG + 4:#x}], eax
+    mov eax, dword ptr [{CLOCK:#x}]
+    inc eax
+    mov dword ptr [ecx+{SIG + 8:#x}], eax
     jmp record
 miss:
     mov dword ptr [esp+0x64], 0x753000
@@ -107,9 +133,47 @@ copy:
     call {SWEEP:#x}
     ret
 """
+sig_asm = f"""
+    mov ecx, {(NSIG - 1) * 16}
+l_sig:
+    mov edx, dword ptr [ecx+{SIG + 8:#x}]
+    test edx, edx
+    jz l_signext
+    mov eax, dword ptr [{CLOCK:#x}]
+    inc eax
+    sub eax, edx
+    cmp eax, {FRESH:#x}
+    jae l_signext
+    mov edx, dword ptr [esp+0x88]
+    mov eax, dword ptr [edx]
+    sub eax, dword ptr [ecx+{SIG:#x}]
+    cdq
+    xor eax, edx
+    sub eax, edx
+    cmp eax, {SIGR:#x}
+    ja l_signext
+    mov edx, dword ptr [esp+0x88]
+    mov eax, dword ptr [edx+8]
+    sub eax, dword ptr [ecx+{SIG + 4:#x}]
+    cdq
+    xor eax, edx
+    sub eax, edx
+    cmp eax, {SIGR:#x}
+    ja l_signext
+    mov eax, 1
+    ret
+l_signext:
+    sub ecx, 16
+    jns l_sig
+    xor eax, eax
+    ret
+"""
+sigc = bytes(ks.asm('\n'.join(l.strip() for l in sig_asm.splitlines() if l.strip()), SIGCHK)[0])
+assert len(sigc) <= 0xC0, len(sigc)
 cave = bytes(ks.asm('\n'.join(l.strip() for l in src_asm.splitlines() if l.strip()), CAVE)[0])
 assert len(cave) <= 0x160, len(cave)
 d[co:co + len(cave)] = cave
+d[oco:oco + len(sigc)] = sigc
 
 pos = 0x400 + 0xe7b6c + 0x10
 d[pos:pos + 4] = b'\0\0\0\0'
