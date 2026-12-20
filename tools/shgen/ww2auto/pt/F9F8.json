@@ -1,4 +1,5 @@
 {
+ "carrier": true,
  "_src": "Grumman F9F-8 Cougar (Pratt & Whitney J48-P-8A, 7,250 lbf): length 42 ft 2 in (BuAer F9F-8 descriptive arrangement: 45 ft 8.4 in with probe), span 34 ft 6 in (10.52 m), folded 15 ft 8 in, height 12 ft 2.9 in, wing 337 ft2; empty ~11,900 lb, gross ~18,400 lb, max ~24,700 lb; ~1,063 US gal; max ~640 mph (556 kt) SL; climb ~5,750 ft/min; ceiling 42,000 ft; 4 x 20 mm M3 cannon (190 rpg); 2 x 1,000 lb + 2 x 500 lb bombs or 6 x HVAR / 4 x AIM-9B on F9F-8B (Wikipedia Grumman F-9 Cougar, F9F-6 NAVAIR SAC figures for the family; Navy F9F-8 SAC)",
  "names": [
   "F9F-8",

@@ -98,7 +98,7 @@
 
 ;---------------- START OF PLANE_TYPE ----------------
 
-    dword $11
+    dword $53
 	ptr env
     word -4
     word 8
