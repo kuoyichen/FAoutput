@@ -30,6 +30,9 @@ TILES = {
     'SPS48':  (64, 95, 32, 63),     # SPS-48 planar array face
     'SPS49':  (96, 127, 32, 63),    # SPS-49 mesh
     'ROOF':   (128, 191, 32, 63),
+    'JBDF':   (0, 63, 176, 239),    # NIMZ_24 JBD face toward the plane: deck non-skid + red/white border
+    'JBDB':   (64, 127, 176, 207),  # JBD back: tan rib grid
+    'JBDS':   (128, 255, 240, 247), # JBD edges: red/white stripes
 }
 E.TILES = TILES
 H, HL, HD, HDD, BLK, WHITE = 0x99, 0x97, 0x9b, 0x9c, 0x9f, 0x91     # NIMZ_14: 3 steps greyer (Kuoyi: island too white)
@@ -82,7 +85,26 @@ def build_img():
         pose = 'wave' if key == 'Yw' else 'stand'
         img[r0:r0 + CT_H, uf:uf + CT_W] = crew_recolor(CATGUY[pose + '_f'], key[0])
         img[r0:r0 + CT_H, ub:ub + CT_W] = crew_recolor(CATGUY[pose + '_b'], key[0])
+    jbd_tiles(img)
     return img
+
+RED, STW, TAN, TAND = 0xa1, 0x91, 0x56, 0x5a
+def jbd_tiles(img):
+    """NIMZ_24 (Kuoyi: JBD = a thick plate, deck texture on the face, red/white stripes round the edges)"""
+    a = np.load(os.path.join(HERE, 'ref', 'jbd_deck.npy')).copy()          # plain non-skid from our _NIMZ.PIC deck
+    yy, xx = np.mgrid[0:64, 0:64]
+    border = (np.minimum(np.minimum(yy, 63 - yy), np.minimum(xx, 63 - xx)) < 5)
+    stripe = ((xx + yy) // 6) % 2 == 0
+    a[border & stripe] = RED; a[border & ~stripe] = STW
+    u0, u1, v0, v1 = TILES['JBDF']; img[v0:v1 + 1, u0:u1 + 1] = a
+    b = np.full((32, 64), TAN, np.uint8)
+    for u in range(0, 64, 8): b[:, u:u + 2] = TAND
+    for v in range(0, 32, 8): b[v:v + 2, :] = TAND
+    b[:, :3] = RED; b[:, -3:] = RED
+    u0, u1, v0, v1 = TILES['JBDB']; img[v0:v1 + 1, u0:u1 + 1] = b
+    c = np.full((8, 128), STW, np.uint8)
+    for u in range(0, 128, 16): c[:, u:u + 8] = RED
+    u0, u1, v0, v1 = TILES['JBDS']; img[v0:v1 + 1, u0:u1 + 1] = c
 
 # ---------------------------------------------------------------- geometry (all in local coordinates)
 poly, box, frustum, tquad, rect_xy = E.poly, E.box, E.frustum, E.tquad, E.rect_xy
@@ -332,6 +354,289 @@ def tree_of(faces):
     def add_vertex(p, i, j, t): return E.vid(p)
     B = E.Ord(E.V, add_vertex); return B.build(faces, [])
 
+# ---- NIMZ_24 jet blast deflectors (moved here from NIMZ.SH, which is full). Kuoyi: a plate ~2 vu thick, not a wedge;
+# deck texture on the face toward the plane, red/white stripes round the edges, hydraulic arms behind it that are bent
+# while it rises and straight when it is up. Up while a plane waits on that catapult and 2 s after it leaves; each pose
+# is static (25 / 55 deg). x86 JLOG scans the aircraft in ISLAND-local coordinates (this SH is drawn as the island).
+JBD_HINGE, JBD_LEN, JBD_W, JBD_T = 26, 11, 16, 2     # vu: hinge behind the launch point, plate length, width, thickness
+JBD_ARM_S, JBD_ARM_X = 0.62, (-0.3, 0.3)             # arm top along the plate (x length), arm positions (x width)
+JBD_ZONE_F, JBD_ZONE_X, JBD_SLOW = 12 * 4, 10 * 4, 0x2800
+JBD_HOLD, JBD_RISE = 2 * 256, 48
+JBD_POSES = (('H', 25), ('U', 55))
+JBD_FORCE = os.environ.get('JBD_FORCE', '')         # preview only: H / U = always draw that pose
+ARMC = 0x91
+
+def jbd_parts(k, ang):
+    """(pit, plate, arms) face lists in island-local coords for catapult k at angle ang"""
+    (f0, x0), (f1, x1) = G.CATS[k]
+    d = np.array([x1 - x0, f1 - f0, 0.0]); d /= np.linalg.norm(d)            # (x, f, z) launch direction
+    n = np.array([-d[1], d[0], 0.0]); z = np.array([0.0, 0.0, 1.0])
+    h = np.array([x0, f0, G.ZD]) - d * JBD_HINGE
+    a_ = math.radians(ang)
+    up = -d * math.cos(a_) + z * math.sin(a_)                                  # along the plate, hinge -> top edge
+    fn = d * math.sin(a_) + z * math.cos(a_)                                   # face normal toward the plane
+    w = JBD_W / 2
+    Lp = lambda p: L(*p)
+    H1, H2 = h - n * w, h + n * w
+    T1, T2 = H1 + up * JBD_LEN, H2 + up * JBD_LEN
+    bb = -d * (JBD_T / math.sin(a_))                                           # back face meets the deck aft of the hinge
+    B1, B2 = H1 + bb, H2 + bb
+    U1, U2 = T1 - fn * JBD_T, T2 - fn * JBD_T
+    F1, F2 = H1 - d * JBD_LEN, H2 - d * JBD_LEN                               # where the plate lies when flush
+    fp, pl, ar = [], [], []
+    def face(lst, pts, out, col=None, uvs=None):
+        P = [Lp(p) for p in pts]; n0 = len(E.FACES)          # poly may split a thin quad into triangles
+        if uvs is None:
+            poly(P, tuple(out), col=col)
+        else:
+            m = {tuple(int(round(c)) for c in p): uv for p, uv in zip(P, uvs)}
+            poly(P, tuple(out), uv=lambda q, m=m: m[tuple(int(round(c)) for c in q)], tcol=0x9a)
+        lst.extend(E.FACES[n0:])
+    E.FACES.clear()
+    face(fp, [H1, H2, F2, F1], z, col=0x9e)                                    # open pit under the raised plate
+    u0, u1, v0, v1 = TILES['JBDF']
+    face(pl, [H1, H2, T2, T1], fn, uvs=[(u0, v1), (u1, v1), (u1, v0), (u0, v0)])
+    u0, u1, v0, v1 = TILES['JBDB']
+    face(pl, [B1, U1, U2, B2], -fn, uvs=[(u0, v1), (u0, v0), (u1, v0), (u1, v1)])
+    s0, s1, t0, t1 = TILES['JBDS']; sl = lambda L_: s0 + (s1 - s0) * min(1.0, L_ / (JBD_W * 1.0))
+    face(pl, [T1, T2, U2, U1], up, uvs=[(s0, t0), (sl(JBD_W), t0), (sl(JBD_W), t1), (s0, t1)])   # top edge
+    for (A, Tt, Uu, Bq), o in (((H1, T1, U1, B1), -n), ((H2, T2, U2, B2), n)):                   # side edges
+        face(pl, [A, Tt, Uu, Bq], o, uvs=[(s0, t0), (sl(JBD_LEN), t0), (sl(JBD_LEN), t1), (s0, t1)])
+    # arms: lower pivot on the deck under the plate's UP pose, upper pivot on the plate back; straight at 55 deg
+    aU = math.radians(JBD_POSES[-1][1])
+    upU = -d * math.cos(aU) + z * math.sin(aU); fnU = d * math.sin(aU) + z * math.cos(aU)
+    for ax in JBD_ARM_X:
+        c = h + n * (ax * JBD_W)
+        topU = c + upU * (JBD_LEN * JBD_ARM_S) - fnU * JBD_T
+        foot = c - d * (np.dot(topU - c, -d) + 1.5); foot[2] = G.ZD
+        top = c + up * (JBD_LEN * JBD_ARM_S) - fn * JBD_T
+        Lr = np.linalg.norm(topU - foot); dist = np.linalg.norm(top - foot)
+        mid = (top + foot) / 2
+        if dist < Lr - 0.05:
+            e = (top - foot) / dist; perp = np.cross(n, e)
+            if np.dot(perp, -d) < 0: perp = -perp                                # knee bends aft
+            knee = mid + perp * math.sqrt((Lr / 2) ** 2 - (dist / 2) ** 2)
+        else:
+            knee = mid
+        for p, q in ((foot, knee), (knee, top)):
+            e = q - p; side = np.cross(e, n); side /= np.linalg.norm(side)
+            ww = n * 0.6
+            face(ar, [p - ww, p + ww, q + ww, q - ww], side, col=ARMC)
+            face(ar, [p - ww, p + ww, q + ww, q - ww], -side, col=0x93)
+    return fp, pl, ar, (h, fn)
+
+def jbd_variant(a, k, ang, base):
+    """82 block at slot base + the pit, then a node on the plate's back plane: arms behind it, the plate in front"""
+    E.reset()
+    fp, pl, ar, (h, fn) = jbd_parts(k, ang)
+    V_ = list(E.V)
+    a.emit(struct.pack('<BBHH', 0x82, 0, len(V_), base * 8))
+    for v in V_: a.emit(struct.pack('<hhh', *v))
+    keep = list(E.V); E.V[:] = [None] * base + V_
+    for f in fp + pl + ar:
+        f.ids = [i + base for i in f.ids]; f.verts = [E.V[i] for i in f.ids]
+    for f in fp: E.emit_face(a, f)
+    hp = np.array(L(*h)) - fn * JBD_T                                           # a point on the back plane
+    def faces_raw(lst):
+        def fn_(a):
+            for f in lst: E.emit_face(a, f)
+        return fn_
+    emit_t(a, ('node', fn, float(np.dot(fn, hp)), ('raw', faces_raw(ar)), ('raw', faces_raw(pl)), [], []))
+    E.V[:] = keep
+    a.ret()
+    return len(V_)
+
+def jbd_group(k): return 'fwd' if G.CATS[k][0][0] - JBD_HINGE > CREW_FWD_F else 'port'
+
+def x86(a, src, syms, ks):
+    """keystone + symbolic absolute operands (labels / CODE offsets) -> abs32 relocs (as nimz_build.x86)"""
+    dummy = {}
+    for i, k in enumerate(syms):
+        dummy[k] = 0x5A000000 + 0x10 * i
+        src = src.replace('{' + k + '}', hex(dummy[k]))
+    src = '\n'.join(l.strip() for l in src.splitlines() if l.strip())
+    code = bytes(ks.asm(src, 0x10000000)[0])
+    b0 = len(a.b); a.emit(code)
+    for k, v in dummy.items():
+        pat = struct.pack('<I', v); i = code.find(pat); assert i >= 0, k
+        t, add = syms[k]
+        while i >= 0: a.abs.append((b0 + i, t, add)); i = code.find(pat, i + 4)
+
+def jbd_stub(a, k, thunk_va, ks):
+    a.emit(b'\xF0\x00')
+    x86(a, f"""
+        push ecx
+        mov ecx, {k}
+        mov eax, {{LOG}}
+        call eax
+        pop ecx
+        push eax
+        push {{THUNK}}
+        ret
+    """, dict(LOG=('JLOG', 0), THUNK=(thunk_va, 0)), ks)
+
+def jbd_code(a, ks):
+    """JPAR (zones in island-local F2 units + pose labels), JST (state), JLOG (ecx = catapult -> eax = what to draw)"""
+    a.label('JNONE'); a.ret()
+    a.label('JPAR')
+    for k in range(4):
+        (f0, x0), _ = G.CATS[k]
+        lx, lf = int((x0 - OX) * 4), int((f0 - OF) * 4)
+        a.emit(struct.pack('<4i', lx - JBD_ZONE_X, lx + JBD_ZONE_X, lf - JBD_ZONE_F, lf + JBD_ZONE_F))
+        a.abs32(f'JH{k}'); a.abs32(f'JU{k}')
+    a.label('JST'); a.emit(bytes(4 * 4 * 8))          # slot (island object idx & 3) x catapult: first, last clock
+    a.label('JLOG')
+    x86(a, f"""
+        pushad
+        sub esp, 0x40
+        imul ecx, ecx, 24
+        add ecx, {{PAR}}
+        mov dword ptr [esp + 0x3c], ecx
+        movzx ecx, word ptr [0x580bec]
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz none
+        and ecx, 3
+        shl ecx, 5
+        mov edi, dword ptr [esp + 0x3c]
+        sub edi, {{PAR2}}
+        xor edx, edx
+        mov eax, edi
+        mov ebx, 24
+        div ebx
+        lea edi, [ecx + eax*8]
+        add edi, {{JST}}
+        movzx eax, word ptr [esi + 0x21]
+        push eax
+        movzx eax, word ptr [esi + 0x1f]
+        push eax
+        movzx eax, word ptr [esi + 0x1d]
+        push eax
+        lea eax, [esp + 12]
+        push eax
+        mov eax, 0x4d5e58
+        call eax
+        mov dword ptr [esp + 0x34], 0
+        xor ebx, ebx
+    scan:
+        movzx eax, word ptr [0x553838]
+        cmp ebx, eax
+        jae scanned
+        mov eax, dword ptr [ebx*4 + 0x553848]
+        test eax, eax
+        jz next
+        cmp byte ptr [eax], 4
+        jne next
+        test byte ptr [eax + 1], 1
+        jz next
+        mov ecx, dword ptr [eax + 0x34]
+        add ecx, {JBD_SLOW}
+        cmp ecx, {2 * JBD_SLOW}
+        ja next
+        mov ecx, dword ptr [eax + 0x11]
+        sub ecx, dword ptr [esi + 0x11]
+        sar ecx, 8
+        cmp ecx, 3000
+        jg next
+        cmp ecx, -3000
+        jl next
+        mov dword ptr [esp + 0x20], ecx
+        mov ecx, dword ptr [eax + 0x15]
+        sub ecx, dword ptr [esi + 0x15]
+        sar ecx, 8
+        add ecx, 40
+        cmp ecx, 440
+        ja next
+        sub ecx, 40
+        mov dword ptr [esp + 0x24], ecx
+        mov ecx, dword ptr [eax + 0x19]
+        sub ecx, dword ptr [esi + 0x19]
+        sar ecx, 8
+        cmp ecx, 3000
+        jg next
+        cmp ecx, -3000
+        jl next
+        mov dword ptr [esp + 0x28], ecx
+        movsx eax, word ptr [esp + 0]
+        imul eax, dword ptr [esp + 0x20]
+        mov ecx, eax
+        movsx eax, word ptr [esp + 2]
+        imul eax, dword ptr [esp + 0x24]
+        add ecx, eax
+        movsx eax, word ptr [esp + 4]
+        imul eax, dword ptr [esp + 0x28]
+        add ecx, eax
+        sar ecx, 15
+        movsx eax, word ptr [esp + 12]
+        imul eax, dword ptr [esp + 0x20]
+        mov ebp, eax
+        movsx eax, word ptr [esp + 14]
+        imul eax, dword ptr [esp + 0x24]
+        add ebp, eax
+        movsx eax, word ptr [esp + 16]
+        imul eax, dword ptr [esp + 0x28]
+        add ebp, eax
+        sar ebp, 15
+        mov eax, dword ptr [esp + 0x3c]
+        cmp ecx, dword ptr [eax]
+        jl next
+        cmp ecx, dword ptr [eax + 4]
+        jg next
+        cmp ebp, dword ptr [eax + 8]
+        jl next
+        cmp ebp, dword ptr [eax + 12]
+        jg next
+        mov dword ptr [esp + 0x34], 1
+    next:
+        inc ebx
+        jmp scan
+    scanned:
+        mov eax, dword ptr [0x552928]
+        mov ebx, dword ptr [esp + 0x3c]
+        cmp dword ptr [esp + 0x34], 0
+        je absent
+        cmp dword ptr [edi], 0
+        jne have_first
+        mov dword ptr [edi], eax
+    have_first:
+        mov dword ptr [edi + 4], eax
+        mov ecx, eax
+        sub ecx, dword ptr [edi]
+        js reset
+        cmp ecx, {JBD_RISE}
+        jb half
+        jmp up
+    absent:
+        mov dword ptr [edi], 0
+        mov ecx, dword ptr [edi + 4]
+        test ecx, ecx
+        jz none
+        neg ecx
+        add ecx, eax
+        js reset
+        cmp ecx, {JBD_HOLD}
+        jb up
+        cmp ecx, {JBD_HOLD + JBD_RISE}
+        jb half
+        jmp none
+    reset:
+        mov dword ptr [edi], 0
+        mov dword ptr [edi + 4], 0
+    none:
+        mov eax, {{NONE}}
+        jmp out
+    half:
+        mov eax, dword ptr [ebx + 16]
+        jmp out
+    up:
+        mov eax, dword ptr [ebx + 20]
+    out:
+        mov dword ptr [esp + 0x40 + 28], eax
+        add esp, 0x40
+        popad
+        ret
+    """, dict(PAR=('JPAR', 0), PAR2=('JPAR', 0), JST=('JST', 0), NONE=('JNONE', 0)), ks)
+
 def lod(detail, base, thunk_va=None):
     """returns (blob, relocs, verts). High LOD: island tree, then the F0 radar block + 2 C4 calls."""
     E.reset()
@@ -357,8 +662,11 @@ def lod(detail, base, thunk_va=None):
     for v in V: a.emit(struct.pack('<hhh', *v))
     crew_on = detail >= 2 and thunk_va is not None
     Lspr = [a.new('SP%d' % i) for i in range(len(CREW))]
+    Ljs = [a.new('JS%d' % k) for k in range(4)]
     def crew_raw(grp):
         def fn(a):
+            for k in range(4):                                  # NIMZ_24: JBDs first (on the deck), then the crew
+                if jbd_group(k) == grp: a.call(f'J{JBD_FORCE}{k}' if JBD_FORCE else Ljs[k])
             for ci, c in enumerate(CREW):
                 if crew_group(c) == grp: a.call(Lspr[ci])
         return fn
@@ -536,6 +844,12 @@ def lod(detail, base, thunk_va=None):
             a.ret()
             base_idx += len(pv)
             assert base_idx < SPR_VTX
+        for k in range(4):
+            a.label(Ljs[k]); jbd_stub(a, k, thunk_va, ks)
+            for nm, ang in JBD_POSES:
+                a.label(f'J{nm}{k}'); nv = jbd_variant(a, k, ang, base_idx)
+                assert base_idx + nv < SPR_VTX
+        jbd_code(a, ks)
         a.label('END')
     a.ret()
     blob, rel = a.link()
