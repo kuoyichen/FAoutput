@@ -122,6 +122,9 @@ l_s:
 clrc = bytes(ks.asm('\n'.join(l.strip() for l in clr_asm.splitlines() if l.strip()), CLR)[0])
 sigc = sigc + camc + clrc
 assert len(sigc) <= 0xC0, len(sigc)
+LOG_ON = os.environ.get('HG_LOG') == '1'      # diagnostic build: last result per call site (apply after JB2: needs raw >= 0x800)
+LOGA, LOGD = 0x400000 + nva + 0x600, 0x400000 + nva + 0xE00      # code .nz+0x600 (raw), 16 x 32 B records at .nz+0xE00
+LOGCALL = f"    call {LOGA:#x}\n" if LOG_ON else ""
 CLRCALL = f"    call {CLR:#x}\n" if CLR_ON else ""
 src_asm = f"""
 {CLRCALL}    cmp dword ptr [esp+0x80], 0
@@ -191,7 +194,7 @@ record:
     inc eax
     mov dword ptr [ecx*8+{TAB + 4:#x}], eax
 done:
-    mov eax, dword ptr [esp+0x70]
+{LOGCALL}    mov eax, dword ptr [esp+0x70]
     ret 0x38
 sweep:
     mov dword ptr [esp+0x74], 0x7fffffff
@@ -205,6 +208,50 @@ copy:
 cave = bytes(ks.asm('\n'.join(l.strip() for l in src_asm.splitlines() if l.strip()), CAVE)[0])
 assert len(cave) <= 0x160, len(cave)
 d[co:co + len(cave)] = cave
+if LOG_ON:
+    assert nrs >= 0x800 and d[nro + 0x600:nro + 0x780] == bytes(0x180), 'HG_LOG needs JB2 first (.nz raw 0x800, +0x600 free)'
+    log_asm = f'''
+    movzx eax, word ptr [esp+0x80]
+    cmp dword ptr [esp+0x84], 0
+    je l_any
+    cmp ax, word ptr [0x520A1C]
+    jne l_out
+l_any:
+    mov eax, dword ptr [esp+0x7C]
+    xor ecx, ecx
+l_find:
+    mov edx, dword ptr [ecx+{LOGD:#x}]
+    cmp edx, eax
+    je l_put
+    test edx, edx
+    je l_put
+    add ecx, 32
+    cmp ecx, 0x200
+    jb l_find
+    jmp l_out
+l_put:
+    mov dword ptr [ecx+{LOGD:#x}], eax
+    movzx eax, word ptr [esp+0x80]
+    mov dword ptr [ecx+{LOGD + 4:#x}], eax
+    mov eax, dword ptr [esp+0x84]
+    mov dword ptr [ecx+{LOGD + 8:#x}], eax
+    mov edx, dword ptr [esp+0x88]
+    mov eax, dword ptr [edx]
+    mov dword ptr [ecx+{LOGD + 12:#x}], eax
+    mov eax, dword ptr [edx+4]
+    mov dword ptr [ecx+{LOGD + 16:#x}], eax
+    mov eax, dword ptr [edx+8]
+    mov dword ptr [ecx+{LOGD + 20:#x}], eax
+    mov eax, dword ptr [esp+0x74]
+    mov dword ptr [ecx+{LOGD + 24:#x}], eax
+    mov eax, dword ptr [{CLOCK:#x}]
+    mov dword ptr [ecx+{LOGD + 28:#x}], eax
+l_out:
+    ret
+'''
+    logc = bytes(ks.asm('\n'.join(l.strip() for l in log_asm.splitlines() if l.strip()), LOGA)[0])
+    assert len(logc) <= 0x180
+    d[nro + 0x600:nro + 0x600 + len(logc)] = logc
 d[oco:oco + len(sigc)] = sigc
 
 pos = 0x400 + 0xe7b6c + 0x10
