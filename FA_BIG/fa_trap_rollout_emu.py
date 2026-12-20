@@ -15,7 +15,7 @@ calls=[]; res={}
 def hook(uc,addr,size,ud):
     if addr==0x464300: calls.append(uc.reg_read(UC_X86_REG_ECX)); esp=uc.reg_read(UC_X86_REG_ESP); uc.reg_write(UC_X86_REG_EIP,r(esp,4,False)); uc.reg_write(UC_X86_REG_ESP,esp+4)
     if addr==0x47B020: esp=uc.reg_read(UC_X86_REG_ESP); uc.reg_write(UC_X86_REG_EIP,r(esp,4,False)); uc.reg_write(UC_X86_REG_ESP,esp+4)
-    if addr in (0x4BC37A,0x7fff0000,0x4168B6): res['end']=addr; uc.emu_stop()
+    if addr in (0x4BC37A,0x4BD14F,0x7fff0000,0x4168B6): res['end']=addr; uc.emu_stop()
 mu.hook_add(UC_HOOK_CODE,hook)
 w(0x50D0B1,TPL); w(TPL+0xc8,0); w(TPL+0xcc,0); w(TPL+0xd0,10000<<8); w(TPL+0xda,0,2)
 def touch(cur,z,clock,speed=236<<8):

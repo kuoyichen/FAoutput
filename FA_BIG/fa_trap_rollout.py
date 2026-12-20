@@ -21,7 +21,9 @@ TR5 (Kuoyi: AI planes still stop dead at the trap): AI (and autopilot) landings 
 carrier landing state machine switches them to state 0x16 at touchdown (0x4BC41E player-autoland / 0x4BC44F AI, both
 'mov ecx,0x16; call 0x464300; jmp 0x4BC37A'). Those now jump to a cave: if no trap is running, it takes the same
 single trap slot for the current object ([0x4F6FBC]) with MODE = 1 and does NOT switch state (the plane stays in
-its touchdown state 0x13, whose handler then finds the slot busy for this plane and does nothing); the wire is the
+its touchdown state 0x13, whose handler then finds the slot busy for this plane and does nothing). TR5b: these paths
+leave the state machine at its exit 0x4BD14F - 0x4BC37A is its re-dispatch loop: with the state unchanged it spun
+forever (Kuoyi: the game froze when an AI plane caught a wire); the wire is the
 last one the hook (40 units behind the origin) has passed, from the along-lane distance to F2 point 0x13 (template
 [0x50D0B1] +0xC8, landing heading +0xDA). ROLL forces the speed only while the flight model runs for that object,
 and at t >= T switches it to state 0x16 (stock: holds, then taxis). Another plane while the slot is busy: stock stop.
@@ -197,7 +199,7 @@ cave_i = asm(f"""
     mov ax, word ptr [{CUR:#x}]
     cmp ax, word ptr [{PIDX:#x}]
     jne stock
-    jmp 0x4BC37A
+    jmp 0x4BD14F
 stock:
     mov ecx, 0x16
     call 0x464300
@@ -279,7 +281,7 @@ wset:
 done:
     add esp, 20
     popad
-    jmp 0x4BC37A
+    jmp 0x4BD14F
 """, I)
 code = bytearray(RAW)
 code[I - BASE:I - BASE + len(cave_i)] = cave_i
