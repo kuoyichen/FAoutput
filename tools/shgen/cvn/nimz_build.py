@@ -1596,7 +1596,7 @@ def lod_blob(detail, base, ctx=None, fl=None):
 # ---------------------------------------------------------------- collision / named points
 DT = ZD * 4
 # NIMZ_34 (Kuoyi's marked deck map): spot 6 (0x1e) from the bow beside cat 2 to the starboard stern, 7/8 inboard of the island, 9 stern
-SPOTS = [(80, 150), (80, 120), (78, 12), (62, -6), (76, -190), (66, -318), (41, -104), (42, -153), (70, -361), (-84, -200)]
+SPOTS = [(80, 150), (80, 120), (78, 12), (42, -188), (76, -190), (66, -318), (41, -104), (42, -144), (70, -361), (-84, -200)]
 CAT = 1                                                          # Phase 1: bow catapult 2 (straight, port of centre)
 
 def f2_table(allv, hangar=True):
