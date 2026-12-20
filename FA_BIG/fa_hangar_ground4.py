@@ -33,7 +33,7 @@ CAVE, co = 0x400000 + nva + 0x2A0, nro + 0x2A0         # HG4b cave: free .nz raw
 assert d[co:co + 0x160] == bytes(0x160), '.nz+0x2A0 not free'
 TAB = 0x400000 + nva + 0xA00
 off = lambda v: v - 0x401000 + 0x400
-CALL, SWEEP, CLOCK = 0x4ABBD0, 0x42B800, 0x552928
+CALL, SWEEP, CLOCK, CAMPOS = 0x4ABBD0, 0x42B800, 0x552928, 0x573328
 assert d[off(CALL):off(CALL) + 5] == b'\xe8' + struct.pack('<i', OLD - (CALL + 5)), 'needs the HG2 call at 0x4ABBD0'
 d[off(CALL) + 1:off(CALL) + 5] = struct.pack('<i', CAVE - (CALL + 5))
 d[oco:oco + 0xC0] = bytes(0xC0)
@@ -41,7 +41,20 @@ ks = Ks(KS_ARCH_X86, KS_MODE_32)
 # esp in the cave = 0x4ABAB0's entry esp - 0x78: [esp+0x7C] index, [esp+0x80] object ptr, [esp+0x84] pos ptr, [esp+0x64] start y, [esp+0x70] hit y
 src_asm = f"""
     cmp dword ptr [esp+0x80], 0
-    je miss
+    jne obj
+    cmp dword ptr [esp+0x84], {CAMPOS:#x}
+    jne miss
+    mov eax, dword ptr [{CAMPOS + 4:#x}]
+    add eax, {MARGIN:#x}
+    mov dword ptr [esp+0x64], eax
+    call sweep
+    mov eax, dword ptr [esp+0x70]
+    cmp eax, dword ptr [esp+0x64]
+    jg miss
+    cmp eax, {FLOOR:#x}
+    jle miss
+    jmp done
+obj:
     mov eax, dword ptr [esp+0x84]
     mov eax, dword ptr [eax+4]
     add eax, {MARGIN:#x}
