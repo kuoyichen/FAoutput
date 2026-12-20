@@ -6,6 +6,7 @@ set -e -o pipefail
 H=$(cd "$(dirname "$0")" && pwd); R=$H/../../..
 N=$1; T=/tmp/nimz_make; rm -rf $T; mkdir -p $T/out
 python3 $H/nimz_pic.py $R/PIC/_TICON.PIC $T/_NIMZ.PIC $T/pic.png
+python3 $H/cvn68_pic_apply.py $T/_NIMZ.PIC
 python3 $H/nimz_hangar_pic.py $R/PIC/_TICON.PIC $T/_NIMZH.PIC $T/hpic.png
 python3 $H/nimz_build.py $R/SH/WASP.SH $T/NIMZ.SH | tail -3
 python3 $H/nimzt_build.py $R/SH/WASP.SH $R/PIC/_TICON.PIC $T/NIMZT.SH $T/_NIMZT.PIC $T/nimzt_pic.png
