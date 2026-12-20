@@ -9,7 +9,7 @@ export const MODEL = "claude-opus-5-5";
 export const SKILL_PATH = "mission/fighters_anthology_mission_generator_SKILL.md";
 export const ITEMS = {
   default: "mission/items/FA_items(default).txt",
-  jkp600: "mission/items/FA_items(default+JKP601.v032).txt",
+  jkp600: "mission/items/FA_items(default+JKP601.v033).txt",
 };
 // which stations every aircraft really has and what fits on them (tools/mission_hardpoints.py; skill section 8)
 export const HARDPOINTS = "mission/items/FA_hardpoints.txt";
