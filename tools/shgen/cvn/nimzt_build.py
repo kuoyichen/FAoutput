@@ -512,6 +512,7 @@ def jbd_stub(a, k, thunk_va, ks, island=True):
 # JDSC: 'JBD1', flag byte (+4, the EXE sets 1), 3 pad, then 4 x (abs32 MINI{k}, i32 x, up, fwd: plate centre in island-
 # local F2 units). MINI{k}: 14-byte SH header (copy of the island's, bias 0, radius MINI_R vu), E2 texture, call JM{k}, end.
 MINI_R = 16
+JBD_SORT = False     # Kuoyi 2026-12-20: every EXE with this hung in his test -> dropped (JBD see-through accepted); True = NIMZ_29 build
 HDR = None                                          # island header (14 B), set by main() from the template
 
 def jbd_key_point(k):
@@ -909,12 +910,12 @@ def lod(detail, base, thunk_va=None):
             base_idx += len(pv)
             assert base_idx < SPR_VTX
         for k in range(4):
-            a.label(Ljs[k]); jbd_stub(a, k, thunk_va, ks)
+            a.label(Ljs[k]); jbd_stub(a, k, thunk_va, ks, island=JBD_SORT)
             for nm, ang in JBD_POSES:
                 a.label(f'J{nm}{k}'); nv = jbd_variant(a, k, ang, base_idx)
                 assert base_idx + nv < SPR_VTX
         jbd_code(a, ks)
-        jbd_minis(a, thunk_va, ks)
+        if JBD_SORT: jbd_minis(a, thunk_va, ks)
         a.label('END')
     a.ret()
     blob, rel = a.link()

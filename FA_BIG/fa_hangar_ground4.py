@@ -1,0 +1,109 @@
+"""FA.EXE HG4: the hangar ground sweep only for objects that REACHED the hangar (Kuoyi 2026-12-20: with HG2 and HG3
+the stock F-4B put on the Nimitz catapult started in the hangar under the deck; F-14/F-18 were fine).
+Never touches the input file.
+usage: python fa_hangar_ground4.py IN.EXE OUT.EXE     (input: FA_HC3B = HG2 + TR4b + HC3; rewrites the HG2 cave)
+
+HG2 (fa_hangar_ground.py) sweeps from the object + 2 m down so a plane in a hangar stays on the hangar floor; an object
+created lower than 2 m under the deck (the F-4B on the catapult) also lands on the hangar floor. HG3 compared with the
+object's surface cache obj+0x2F, which FA seems to preset at creation (F-4B still in the hangar).
+HG4 keeps its OWN memory: per object (index & 0x7F, from the sweep's first argument) the last surface it returned
+and the game clock [0x552928] of that sweep (.nz DATA+0x200 = .nz+0xA00, 8 bytes per slot). The below-sweep hit is
+kept only when the same object got a surface within 4 m of it during the last 2 s (riding an elevator down, taxiing
+in the hangar); otherwise the stock sweep from 30000 ft decides (= the flight deck). Every result is recorded.
+No object (index 0, e.g. the HC3 roof test): as HG2. The CRC32 of the output is forged back to the input's."""
+import sys, zlib, struct
+from keystone import Ks, KS_ARCH_X86, KS_MODE_32
+
+FLOOR, MARGIN, NEAR, FRESH = 0x100, 0x1400, 40 << 8, 512
+src, dst = sys.argv[1], sys.argv[2]
+assert src.lower() != dst.lower()
+d = bytearray(open(src, 'rb').read()); crc0 = zlib.crc32(d)
+pe = struct.unpack_from('<I', d, 0x3c)[0]; n = struct.unpack_from('<H', d, pe + 6)[0]
+so = pe + 24 + struct.unpack_from('<H', d, pe + 20)[0]
+secs = {bytes(d[so + 40 * k:so + 40 * k + 8]).rstrip(b'\0'): struct.unpack_from('<IIII', d, so + 40 * k + 8) for k in range(n)}
+assert b'.mt' in secs and b'.nz' in secs
+vs, va, rs, ro = secs[b'.mt']
+CAVE, co = 0x400000 + va + 0x340, ro + 0x340
+nvs, nva, nrs, nro = secs[b'.nz']
+assert nrs == 0x400 and nvs >= 0xE00, 'keep the .nz raw size (growing it hung FA)'
+TAB = 0x400000 + nva + 0xA00
+off = lambda v: v - 0x401000 + 0x400
+CALL, SWEEP, CLOCK = 0x4ABBD0, 0x42B800, 0x552928
+assert d[off(CALL):off(CALL) + 5] == b'\xe8' + struct.pack('<i', CAVE - (CALL + 5)), 'needs the HG2 call at 0x4ABBD0'
+ks = Ks(KS_ARCH_X86, KS_MODE_32)
+# esp in the cave = 0x4ABAB0's entry esp - 0x78: [esp+0x7C] index, [esp+0x84] pos ptr, [esp+0x64] start y, [esp+0x70] hit y
+src_asm = f"""
+    mov eax, dword ptr [esp+0x84]
+    mov eax, dword ptr [eax+4]
+    add eax, {MARGIN:#x}
+    mov dword ptr [esp+0x64], eax
+    call sweep
+    mov eax, dword ptr [esp+0x70]
+    cmp eax, dword ptr [esp+0x64]
+    jg miss
+    cmp eax, {FLOOR:#x}
+    jle miss
+    movzx ecx, word ptr [esp+0x7C]
+    test ecx, ecx
+    jz done
+    and ecx, 0x7F
+    mov edx, dword ptr [{CLOCK:#x}]
+    sub edx, dword ptr [ecx*8+{TAB + 4:#x}]
+    cmp edx, {FRESH:#x}
+    jae miss
+    sub eax, dword ptr [ecx*8+{TAB:#x}]
+    cdq
+    xor eax, edx
+    sub eax, edx
+    cmp eax, {NEAR:#x}
+    jg miss
+    jmp record
+miss:
+    mov dword ptr [esp+0x64], 0x753000
+    call sweep
+record:
+    movzx ecx, word ptr [esp+0x7C]
+    test ecx, ecx
+    jz done
+    and ecx, 0x7F
+    mov eax, dword ptr [esp+0x70]
+    mov dword ptr [ecx*8+{TAB:#x}], eax
+    mov eax, dword ptr [{CLOCK:#x}]
+    mov dword ptr [ecx*8+{TAB + 4:#x}], eax
+done:
+    mov eax, dword ptr [esp+0x70]
+    ret 0x38
+sweep:
+    mov dword ptr [esp+0x74], 0x7fffffff
+    mov ecx, 14
+copy:
+    push dword ptr [esp+0x3C]
+    loop copy
+    call {SWEEP:#x}
+    ret
+"""
+cave = bytes(ks.asm('\n'.join(l.strip() for l in src_asm.splitlines() if l.strip()), CAVE)[0])
+assert len(cave) <= 0xC0, len(cave)
+d[co:co + 0xC0] = cave + bytes(0xC0 - len(cave))
+
+pos = 0x400 + 0xe7b6c + 0x10
+d[pos:pos + 4] = b'\0\0\0\0'
+base = zlib.crc32(d); cols = []
+for i in range(32):
+    e = bytearray(d); e[pos + i // 8] ^= 1 << (i % 8); cols.append(zlib.crc32(e) ^ base)
+basis = {}
+for i in range(32):
+    v, m = cols[i], 1 << i
+    for b in range(31, -1, -1):
+        if not (v >> b) & 1: continue
+        if b in basis: v ^= basis[b][0]; m ^= basis[b][1]
+        else: basis[b] = (v, m); break
+v, m = base ^ crc0, 0
+for b in range(31, -1, -1):
+    if (v >> b) & 1: v ^= basis[b][0]; m ^= basis[b][1]
+assert v == 0
+for i in range(32):
+    if (m >> i) & 1: d[pos + i // 8] ^= 1 << (i % 8)
+assert zlib.crc32(d) == crc0
+open(dst, 'wb').write(d)
+print(f'{dst}: HG4 cave {CAVE:#x} ({len(cave)} B), table {TAB:#x}, crc {crc0:#010x} kept')
