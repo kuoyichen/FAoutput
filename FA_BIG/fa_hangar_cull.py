@@ -5,7 +5,7 @@ usage: python fa_hangar_cull.py IN.EXE OUT.EXE      (input: a build with the .nz
 FA draws every object as a separate shape, depth sorted by object; there is no depth buffer, so a plane parked under a
 flight deck (or any roof) is painted on top of the deck when it lies nearer to the eye than the carrier's centre.
 Patch: the object pass 0x4A7A40, right after its distance cull (0x4A7B20), jumps to a cave in .nz (+0x180):
-  for an aircraft (class byte 4) that is not the player's own:
+  for an aircraft (class byte 4), the player's own too (HC2: Kuoyi saw his own plane in the hangar from outside):
     roof(P) = 0x4ABAB0 surface sweep at (P.x, 28672 ft, P.z) with no object (no cache): the HIGHEST landing surface
               (deck, roof, terrain) over P - the same sweep FA uses to put objects on the ground.
     obj covered    = roof(obj) > obj y + 30 units (the plane origin is ~2 m over its floor, a hangar is ~8 m high);
@@ -13,7 +13,7 @@ Patch: the object pass 0x4A7A40, right after its distance cull (0x4A7B20), jumps
     camera covered = roof(eye) > eye y + 5 units   (computed once per eye position)
     drawn if covered(obj) == covered(eye), and when both are covered, if the two roofs are within 20 units
     (the same deck): from the flight deck the hangar planes vanish, inside the hangar they are drawn and the planes up
-    on the deck are hidden instead. Ships, the island, vehicles, the player's own plane: unchanged.
+    on the deck are hidden instead. Ships, the island, vehicles: unchanged.
 World units here are the shapes' units (ft for FA's physics; 0.1 m for the carriers' deck scale).
 Data: .nz DATA+0x40: eye x, y, z, eye roof.  The CRC32 of the output is forged back to the input's CRC."""
 import sys, zlib, struct
@@ -49,9 +49,6 @@ cave = asm(f"""
     pushad
     cmp byte ptr [esi], 4
     jne draw
-    movzx eax, word ptr [0x520A1C]
-    cmp esi, dword ptr [eax*4 + 0x553848]
-    je draw
     mov eax, dword ptr [0x573328]
     cmp eax, dword ptr [{EX:#x}]
     jne neweye

@@ -1,6 +1,6 @@
 """FA.EXE: a trapped plane rolls on ~2 s / ~90 m while the wire pays out, instead of stopping dead
 (Kuoyi 2026-12-20, Nimitz overhaul).  Never touches the input file.
-usage: python fa_trap_rollout.py IN.EXE OUT.EXE [ROLL_T]   (input: FA_HG1 or any r13+ build; ROLL_T ticks, 256 = 1 s)
+usage: python fa_trap_rollout.py IN.EXE OUT.EXE   (input: FA_HG2 or any r13+ build)
 
 Stock (player): 0x4166E5 runs the flight model; then, hook down + on a carrier deck, the sweep 0x42B800 at 0x416781
 looks for the wire boxes 0x12..0x15. A hit plays the trap sound, grades the landing ([0x50D0F3]) and at 0x4168A2
@@ -10,20 +10,21 @@ Patch (code + data in a new section .nz, RWX):
      wire, then run the stock sound + grading.
   B. 0x4168A2: the switch to state 0x16 is deferred (jmp 0x4168B6).
   C. 0x4166E5 call flight model -> call ROLL: after the flight model, while a trap runs, speed is SET to
-     V0 * (T - t) / T (TR2: forced, so throttle/brakes cannot shorten or lengthen it); TR3: the plane's x/z movement in that frame
-     is multiplied by 3.048 (FA moves a plane 1 world unit per ft, the deck is 10 units per m): 140 kt, 2.5 s -> 90 m on deck with T = ROLL_T clock ticks (1/256 s) -> constant pull-back, distance = V0 * T / 2
+     V0 * (T - t) / T (forced, so throttle/brakes cannot shorten or lengthen it) -> constant pull-back, distance = V0 * T / 2.
+     TR4 (Kuoyi: TR3's x3 movement made the plane jump forward at the catch): T is set per trap so the plane rolls
+     DIST = 900 world units (= 90 m in the deck's 0.1 m scale; FA's physics moves 1 unit per ft): T = 2 * DIST / V0,
+     140 kt -> 7.6 s on the FA clock, clamped 2..12 s; speed only ever falls from the touchdown speed
      (default 2.5 s: 236 ft/s = 140 kt -> 295 ft = 90 m, 2.9 G). At t >= T: stock switch to state 0x16 (0x464300 ecx 0x16, 0x416470 ecx 1), then
      the rest of the frame is skipped like the stock trap path. Clock going back (new mission) or a stale trap
      (t > 8 s) clears it.
 Data for shapes (wire drawing in NIMZ.SH): NZ_DATA + 0 byte trap running, +1 byte wire id (0x12..0x15),
-+4 V0, +8 T0, +12 u16 player object index, +16 dword pay-out (0..ROLL_T ticks, frozen at the end).
++4 V0, +8 T0, +12 u16 player object index, +16 dword pay-out (0..T ticks, frozen at the end), +28 T (TR4).
 The CRC32 of the output is forged back to the input's CRC."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 
-ROLL_T = int(sys.argv[3]) if len(sys.argv) > 3 else 640   # clock ticks (1/256 s); default 2.5 s (TR2)
 src, dst = sys.argv[1], sys.argv[2]
-assert src.lower() != dst.lower() and 256 <= ROLL_T <= 1536
+assert src.lower() != dst.lower()
 d = bytearray(open(src, 'rb').read()); crc0 = zlib.crc32(d)
 ks = Ks(KS_ARCH_X86, KS_MODE_32)
 asm = lambda code, at: bytes(ks.asm('\n'.join(l.strip() for l in code.splitlines() if l.strip()), at)[0])
@@ -48,10 +49,10 @@ BASE = 0x400000 + VA
 RAW, VSIZE = 0x400, 0x1000
 DATA = BASE + 0x800
 FLAG, WIRE, V0, T0, PIDX, PAY = DATA, DATA + 1, DATA + 4, DATA + 8, DATA + 12, DATA + 16
-SX, SZ = DATA + 20, DATA + 24                 # TR3: player x / z before the flight model
+SX, SZ = DATA + 20, DATA + 24                 # TR3: player x / z before the flight model (TR4: unused)
+TT = DATA + 28                                # TR4: this trap's roll-out time (ticks)
+DIST = 900                                    # TR4: roll-out length in world units (deck scale 0.1 m -> 90 m)
 PX, PZ = 0x50CE91, 0x50CE99                   # player scratch object +0x11 / +0x19 (world x / z << 8)
-KMOVE = 3121                                  # TR3: roll-out movement x 3.048 (/1024): FA moves a plane 1 unit per ft,
-                                              # but the deck is drawn 10 units per m, so a real 90 m roll-out is 900 units
 CLOCK, SPEED = 0x552928, 0x50CEB4
 
 def expect(va, hexs):
@@ -75,6 +76,28 @@ cave_a = asm(f"""
     mov eax, dword ptr [{CLOCK:#x}]
     mov dword ptr [{T0:#x}], eax
     mov dword ptr [{PAY:#x}], 0
+    push edx
+    push ecx
+    mov ecx, dword ptr [{V0:#x}]
+    sar ecx, 8
+    cmp ecx, 40
+    jge vok
+    mov ecx, 40
+vok:
+    mov eax, {2 * DIST * 256}
+    cdq
+    idiv ecx
+    cmp eax, 512
+    jge tlo
+    mov eax, 512
+tlo:
+    cmp eax, 3072
+    jle thi
+    mov eax, 3072
+thi:
+    mov dword ptr [{TT:#x}], eax
+    pop ecx
+    pop edx
     mov ax, word ptr [0x520A1C]
     mov word ptr [{PIDX:#x}], ax
     push -1
@@ -86,14 +109,6 @@ skip:
 """, A)
 R = A + ((len(cave_a) + 15) & ~15)
 cave_r = asm(f"""
-    cmp byte ptr [{FLAG:#x}], 0
-    je plain
-    push eax
-    mov eax, dword ptr [{PX:#x}]
-    mov dword ptr [{SX:#x}], eax
-    mov eax, dword ptr [{PZ:#x}]
-    mov dword ptr [{SZ:#x}], eax
-    pop eax
 plain:
     call 0x47B020
     cmp byte ptr [{FLAG:#x}], 0
@@ -104,35 +119,22 @@ running:
     mov eax, dword ptr [{CLOCK:#x}]
     sub eax, dword ptr [{T0:#x}]
     js stale
-    cmp eax, 2048
+    cmp eax, 4096
     ja stale
-    cmp eax, {ROLL_T}
+    cmp eax, dword ptr [{TT:#x}]
     jae fire
     mov dword ptr [{PAY:#x}], eax
     push edx
     push ecx
-    mov ecx, {ROLL_T}
+    mov ecx, dword ptr [{TT:#x}]
     sub ecx, eax
     mov eax, dword ptr [{V0:#x}]
     sar eax, 8
     imul eax, ecx
     shl eax, 8
     cdq
-    mov ecx, {ROLL_T}
-    idiv ecx
+    idiv dword ptr [{TT:#x}]
     mov dword ptr [{SPEED:#x}], eax
-    mov eax, dword ptr [{PX:#x}]
-    sub eax, dword ptr [{SX:#x}]
-    imul eax, eax, {KMOVE}
-    sar eax, 10
-    add eax, dword ptr [{SX:#x}]
-    mov dword ptr [{PX:#x}], eax
-    mov eax, dword ptr [{PZ:#x}]
-    sub eax, dword ptr [{SZ:#x}]
-    imul eax, eax, {KMOVE}
-    sar eax, 10
-    add eax, dword ptr [{SZ:#x}]
-    mov dword ptr [{PZ:#x}], eax
     pop ecx
     pop edx
     pop eax
@@ -143,7 +145,8 @@ stale:
     ret
 fire:
     mov byte ptr [{FLAG:#x}], 0
-    mov dword ptr [{PAY:#x}], {ROLL_T}
+    push dword ptr [{TT:#x}]
+    pop dword ptr [{PAY:#x}]
     pop eax
     add esp, 4
     mov ebp, eax
@@ -188,4 +191,4 @@ for i in range(32):
     if (m >> i) & 1: d[pos + i // 8] ^= 1 << (i % 8)
 assert zlib.crc32(d) == crc0
 open(dst, 'wb').write(d)
-print(f'{dst}: trap roll-out {ROLL_T / 256:.1f} s, .nz at {BASE:#x}, data {DATA:#x}, crc {crc0:#010x} kept')
+print(f'{dst}: trap roll-out {DIST} units (T = 2 DIST / V0), .nz at {BASE:#x}, data {DATA:#x}, crc {crc0:#010x} kept')
