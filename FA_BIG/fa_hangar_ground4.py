@@ -22,6 +22,8 @@ HG4e (Kuoyi: views still jumped to the deck once he taxied from the elevator int
 'sighting' (x, z, clock + 1; .nz+0xE00, 32 x 16 B, slot index & 31); a pointer-0 sweep keeps its below hit when a
 sighting less than 2 s old lies within 1000 units (100 m) in x and z (check subroutine in the old .mt+0x340 slot).
 Mission placement has no sightings -> stock (planes start on the deck).
+HG4g (Kuoyi: HJ5/HJ6 put F-4B/F6F/F8 in the hangar again; HJ3 had them on deck): the sighting test is OFF
+(USE_SIG); pointer-0 sweeps keep the below hit only for the camera (return 0x40E1D2 / 0x40E685, or view position).
 The CRC32 of the output is forged back to the input's."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
@@ -42,6 +44,8 @@ CAVE, co = 0x400000 + nva + 0x2A0, nro + 0x2A0         # HG4b cave: free .nz raw
 assert d[co:co + 0x160] == bytes(0x160), '.nz+0x2A0 not free'
 TAB = 0x400000 + nva + 0xA00
 LASTC = 0x400000 + nva + 0x8B0      # HG4f: clock of the previous sweep (clock went back = new mission -> clear TAB + SIG)
+USE_SIG = False                     # HG4g: HJ5/HJ6 (sightings) put F-4B/F6F/F8 back in the hangar at the start -> off
+SIGUSE = '    call {:#x}\n    test eax, eax\n    jnz done\n'.format(0x400000 + va + 0x340) if USE_SIG else ''
 SIGCHK = OLD                       # sighting check subroutine in the old HG2 cave slot (.mt+0x340, 0xC0 B)
 SIG, NSIG, SIGR = 0x400000 + nva + 0xE00, 32, 1000 << 8      # HG4e hangar sightings (x, z, clock+1), 16 B each
 assert nvs >= 0x1000
@@ -137,10 +141,7 @@ src_asm = f"""
     jle miss
     call {ISCAM:#x}
     je done
-    call {SIGCHK:#x}
-    test eax, eax
-    jnz done
-    jmp miss
+{SIGUSE}    jmp miss
 obj:
     mov eax, dword ptr [esp+0x84]
     mov eax, dword ptr [eax+4]
