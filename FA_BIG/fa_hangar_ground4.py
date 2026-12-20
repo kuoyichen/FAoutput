@@ -29,6 +29,11 @@ height of the object ORIGIN (surface + |F2 ymin|): sea = 20 for the F-4B (ymin -
 At spawn (y 0) the below sweep starts at 0 + 20 and found the sea (20 <= 20) whenever |ymin| <= 20, and the old
 FLOOR (1 unit) did not reject it; TAB then kept it alive (also via idx & 0x7F collisions with ships at sea).
 FLOOR = 60 units: a below hit that low is never a hangar deck (Nimitz hangar floor = 96 + |ymin|) -> stock sweep.
+HG4i (Kuoyi: 2nd F-4 dropped to the sea when it taxied to the catapult; plane riding an elevator UP fell into the sea
+halfway): TAB slots were shared by every object with the same index & 0x7F (player idx ~490 -> also ships, effects).
+Now a slot stores clock+1 (22 bits) | full index << 22 and only counts for the same index; only aircraft (class byte 4
+of the object copy) use the below sweep and the memory; the dead sighting writes are gone; CLR clears TAB only.
+HG4j: the PLAYER (idx == [0x520A1C]) owns TAB slot 0 alone; others use idx & 0x7F (0 -> 1), so no AI/ship can evict it.
 The CRC32 of the output is forged back to the input's."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
@@ -96,7 +101,7 @@ l_signext:
     xor eax, eax
     ret
 """
-sigc = bytes(ks.asm('\n'.join(l.strip() for l in sig_asm.splitlines() if l.strip()), SIGCHK)[0])
+sigc = bytes(ks.asm('\n'.join(l.strip() for l in sig_asm.splitlines() if l.strip()), SIGCHK)[0]) if USE_SIG else b''
 ISCAM = SIGCHK + len(sigc)
 import os
 CAM = os.environ.get('HG_CAM', 'ret,pos').split(',')   # bisect builds: which camera ground checks keep the hangar floor
@@ -114,7 +119,7 @@ clr_asm = f"""
     push edi
     push ecx
     mov edi, {TAB:#x}
-    mov ecx, 0x180
+    mov ecx, 0x100
     xor eax, eax
     rep stosd
     pop ecx
@@ -125,10 +130,27 @@ l_s:
     ret
 """
 clrc = bytes(ks.asm('\n'.join(l.strip() for l in clr_asm.splitlines() if l.strip()), CLR)[0])
-sigc = sigc + camc + clrc
+SLOT = CLR + len(clrc)
+slot_asm = """
+    movzx ecx, word ptr [esp+0x80]
+    mov edx, ecx
+    shl edx, 22
+    cmp cx, word ptr [0x520A1C]
+    jne l_o
+    xor ecx, ecx
+    ret
+l_o:
+    and ecx, 0x7F
+    jnz l_k
+    inc ecx
+l_k:
+    ret
+"""
+slotc = bytes(ks.asm('\n'.join(l.strip() for l in slot_asm.splitlines() if l.strip()), SLOT)[0])
+sigc = sigc + camc + clrc + slotc
 assert len(sigc) <= 0xC0, len(sigc)
 LOG_ON = os.environ.get('HG_LOG') == '1'      # diagnostic build: last result per call site (apply after JB2: needs raw >= 0x800)
-LOGA, LOGD = 0x400000 + nva + 0x600, 0x400000 + nva + 0xE00      # code .nz+0x600 (raw), 16 x 32 B records at .nz+0xE00
+LOGA, LOGD = 0x400000 + nva + 0x600, 0x400000 + nva + 0xE00      # code .nz+0x600 (raw); .nz+0xE00: 16 x 16 B player records, +0x100: 16 x 16 B others (ret, idx|0x10000 if object, pos y, result)
 LOGCALL = f"    call {LOGA:#x}\n" if LOG_ON else ""
 CLRCALL = f"    call {CLR:#x}\n" if CLR_ON else ""
 src_asm = f"""
@@ -148,6 +170,9 @@ src_asm = f"""
     je done
 {SIGUSE}    jmp miss
 obj:
+    mov eax, dword ptr [esp+0x80]
+    cmp byte ptr [eax], 4
+    jne miss
     mov eax, dword ptr [esp+0x84]
     mov eax, dword ptr [eax+4]
     add eax, {MARGIN:#x}
@@ -158,14 +183,16 @@ obj:
     jg miss
     cmp eax, {FLOOR:#x}
     jle miss
-    movzx ecx, word ptr [esp+0x7C]
-    and ecx, 0x7F
-    mov edx, dword ptr [ecx*8+{TAB + 4:#x}]
+    call {SLOT:#x}
+    xor edx, dword ptr [ecx*8+{TAB + 4:#x}]
+    cmp edx, 0x400000
+    jae miss
     test edx, edx
     jz miss
-    mov edx, dword ptr [{CLOCK:#x}]
+    neg edx
+    add edx, dword ptr [{CLOCK:#x}]
     inc edx
-    sub edx, dword ptr [ecx*8+{TAB + 4:#x}]
+    and edx, 0x3FFFFF
     cmp edx, {FRESH:#x}
     jae miss
     sub eax, dword ptr [ecx*8+{TAB:#x}]
@@ -174,30 +201,24 @@ obj:
     sub eax, edx
     cmp eax, {NEAR:#x}
     jg miss
-    and ecx, {NSIG - 1}
-    shl ecx, 4
-    mov edx, dword ptr [esp+0x84]
-    mov eax, dword ptr [edx]
-    mov dword ptr [ecx+{SIG:#x}], eax
-    mov eax, dword ptr [edx+8]
-    mov dword ptr [ecx+{SIG + 4:#x}], eax
-    mov eax, dword ptr [{CLOCK:#x}]
-    inc eax
-    mov dword ptr [ecx+{SIG + 8:#x}], eax
     jmp record
 miss:
     mov dword ptr [esp+0x64], 0x753000
     call sweep
 record:
-    cmp dword ptr [esp+0x80], 0
-    je done
-    movzx ecx, word ptr [esp+0x7C]
-    and ecx, 0x7F
-    mov eax, dword ptr [esp+0x70]
-    mov dword ptr [ecx*8+{TAB:#x}], eax
+    mov eax, dword ptr [esp+0x80]
+    test eax, eax
+    jz done
+    cmp byte ptr [eax], 4
+    jne done
+    call {SLOT:#x}
     mov eax, dword ptr [{CLOCK:#x}]
     inc eax
+    and eax, 0x3FFFFF
+    or eax, edx
     mov dword ptr [ecx*8+{TAB + 4:#x}], eax
+    mov eax, dword ptr [esp+0x70]
+    mov dword ptr [ecx*8+{TAB:#x}], eax
 done:
 {LOGCALL}    mov eax, dword ptr [esp+0x70]
     ret 0x38
@@ -216,42 +237,39 @@ d[co:co + len(cave)] = cave
 if LOG_ON:
     assert nrs >= 0x800 and d[nro + 0x600:nro + 0x780] == bytes(0x180), 'HG_LOG needs JB2 first (.nz raw 0x800, +0x600 free)'
     log_asm = f'''
+    mov ecx, {LOGD + 0x100:#x}
+    mov eax, dword ptr [esp+0x84]
+    test eax, eax
+    jz l_grp
+    mov ax, word ptr [esp+0x80]
+    cmp ax, word ptr [0x520A1C]
+    jne l_grp
+    sub ecx, 0x100
+l_grp:
+    lea edx, [ecx+0x100]
+    mov eax, dword ptr [esp+0x7C]
+l_find:
+    cmp dword ptr [ecx], eax
+    je l_put
+    cmp dword ptr [ecx], 0
+    je l_put
+    add ecx, 16
+    cmp ecx, edx
+    jb l_find
+    ret
+l_put:
+    mov dword ptr [ecx], eax
     movzx eax, word ptr [esp+0x80]
     cmp dword ptr [esp+0x84], 0
-    je l_any
-    cmp ax, word ptr [0x520A1C]
-    jne l_out
-l_any:
-    mov eax, dword ptr [esp+0x7C]
-    xor ecx, ecx
-l_find:
-    mov edx, dword ptr [ecx+{LOGD:#x}]
-    cmp edx, eax
-    je l_put
-    test edx, edx
-    je l_put
-    add ecx, 32
-    cmp ecx, 0x200
-    jb l_find
-    jmp l_out
-l_put:
-    mov dword ptr [ecx+{LOGD:#x}], eax
-    movzx eax, word ptr [esp+0x80]
-    mov dword ptr [ecx+{LOGD + 4:#x}], eax
-    mov eax, dword ptr [esp+0x84]
-    mov dword ptr [ecx+{LOGD + 8:#x}], eax
-    mov edx, dword ptr [esp+0x88]
-    mov eax, dword ptr [edx]
-    mov dword ptr [ecx+{LOGD + 12:#x}], eax
-    mov eax, dword ptr [edx+4]
-    mov dword ptr [ecx+{LOGD + 16:#x}], eax
-    mov eax, dword ptr [edx+8]
-    mov dword ptr [ecx+{LOGD + 20:#x}], eax
+    je l_n0
+    or eax, 0x10000
+l_n0:
+    mov dword ptr [ecx+4], eax
+    mov eax, dword ptr [esp+0x88]
+    mov eax, dword ptr [eax+4]
+    mov dword ptr [ecx+8], eax
     mov eax, dword ptr [esp+0x74]
-    mov dword ptr [ecx+{LOGD + 24:#x}], eax
-    mov eax, dword ptr [{CLOCK:#x}]
-    mov dword ptr [ecx+{LOGD + 28:#x}], eax
-l_out:
+    mov dword ptr [ecx+12], eax
     ret
 '''
     logc = bytes(ks.asm('\n'.join(l.strip() for l in log_asm.splitlines() if l.strip()), LOGA)[0])
