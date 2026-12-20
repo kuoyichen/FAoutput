@@ -6,7 +6,7 @@ usage: python fa_jbd_sort2.py IN.EXE OUT.EXE      (input: FA_HG4 = HG4 + TR4b + 
 FA has no depth buffer: objects are sorted by the distance of their origin (0x4D0494) and painted far to near. The JBDs
 are drawn inside the island object NIMZT (origin far from the catapults), so a nearer plane always covers them.
 Patch: after the stock insert (0x4A7CC1) a cave (.nz+0x400; the raw data grows 0x400 -> 0x800):
-  if the entry just added is this object's and its shape is the CVN68 island (texture name "_CVN68T.PIC": "68T." at shape+0x82; was "ZT.P" for NIMZT before NIMZ_36):
+  if the entry just added is this object's and its shape is a CVN island (texture name "_CVNnnT.PIC": "T.PI" at shape+0x84; was "ZT.P" at +0x82 for NIMZT before NIMZ_36):
     once per loaded shape: find the island's JBD call for catapult 0 (F0 00 51 B9 00000000 B8 LOG FF D0 59 50 68
     THUNK C3, relocated by FA) and build 4 small shapes in .nz DATA (+0x100 = .nz+0x900, 64 B each): the island's
     14-byte header (bias 0, radius 16), its E2 texture op, a copy of that call with ecx = k, end. They run the
@@ -59,7 +59,7 @@ cave = asm(f"""
     jne done
     mov ebp, dword ptr [edi + 6]
     sub ebp, 0xE
-    cmp dword ptr [ebp + 0x82], 0x2E543836
+    cmp dword ptr [ebp + 0x84], 0x49502E54
     jne done
     cmp ebp, dword ptr [{CS:#x}]
     je cached
