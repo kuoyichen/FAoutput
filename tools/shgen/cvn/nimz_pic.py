@@ -285,6 +285,27 @@ def bow_tile():
     rr = np.clip(np.round((66 - zs) / 0.5).astype(int), 0, sd.shape[0] - 1)
     return sd[rr[:, None], cc[None, :]]
 
+def kitt_stern():
+    """NIMZ_41 (Kuoyi: "the stern under the overhang is ugly, use the Kitty Hawk's"): factory KITT.SH seen from astern
+    (ref/kitt_aft.png, stock_proj.py 'aft': rows z 66 -> -2, cols X -140.. step 0.5): KITT X -50..50, z 50..2 over the
+    transom tile (u = our x -50..50, v = our z ZK..ZB, as tquad maps it)"""
+    import stock_proj as SP
+    sd = SP.load_idx(os.path.join(HERE, 'ref', 'kitt_aft.png'))
+    u0, u1, v0, v1 = TILES['HULLL']
+    W, H = u1 - u0 + 1, v1 - v0 + 1
+    X = -50 + (np.arange(W) + 0.5) * 100.0 / W
+    Z = 50 - (np.arange(H) + 0.5) * 48.0 / H
+    cc = np.clip(np.round((X + 140) / 0.5).astype(int), 0, sd.shape[1] - 1)
+    rr = np.clip(np.round((66 - Z) / 0.5).astype(int), 0, sd.shape[0] - 1)
+    a = sd[rr[:, None], cc[None, :]].copy()
+    for r in range(H):                                 # outside the KITT hull: nearest hull pixel in the same row
+        ok = np.nonzero(a[r] != 255)[0]
+        if len(ok): a[r] = a[r][ok[np.clip(np.searchsorted(ok, np.arange(W)), 0, len(ok) - 1)]]
+    a[a == 255] = HDD
+    a[a == 0] = BLK                                    # index 0 / magenta placeholder never on a tile
+    a[a >= 0xc0] = HD
+    return a
+
 def wall(rng):
     a = np.full((32, 64), H, np.uint8)
     a[0:2, :] = HL; a[2, :] = 0x9b
@@ -362,7 +383,7 @@ def build_img():
         u0, u1, v0, v1 = TILES[name]
         assert arr.shape == (v1 - v0 + 1, u1 - u0 + 1), (name, arr.shape)
         img[v0:v1 + 1, u0:u1 + 1] = arr
-    put('WALL0', wall(rng)); put('HULL0', hull_low(rng)); put('HULLL', side_strip()[BAND_H + 8:BAND_H + 40, 64:128])
+    put('WALL0', wall(rng)); put('HULL0', hull_low(rng)); put('HULLL', kitt_stern())
     put('ELEV', elev(rng)); put('BOW', bow_tile()); put('DECKMAP', deck_map(rng))
     for k, v in portal_tiles().items(): put(k, v)
     hull_number(img)

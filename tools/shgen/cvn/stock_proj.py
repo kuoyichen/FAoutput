@@ -2,7 +2,7 @@
 """Project the factory NIMZ.SH textured faces (with the factory _NIMZ.PIC) to orthographic views, so the new NIMZ can
 reuse the stock deck and side textures (Kuoyi 2026-12-20: "use the original Nimitz deck and side textures directly").
 Writes ref/stock_top.png (rows f -310.. step 0.5, cols X -140.. step 0.5) and ref/stock_stbd.png / stock_port.png
-(rows z 66 -> -2 step 0.5, cols f -310.. step 0.5) as palette-index PNGs (index 255 = no face).
+(rows z 66 -> -2 step 0.5, cols f -310.. step 0.5) and <pre>_aft.png (rows z 66 -> -2, cols X -140.. step 0.5, seen from astern) as palette-index PNGs (index 255 = no face).
 usage: python3 stock_proj.py ../../../SH/NIMZ.SH"""
 import json, sys, os, subprocess, tempfile, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +25,7 @@ def project(view, res=0.5):
     """view 'top': axes (X,f) looking down; 'stbd': (f,z) looking from +x; 'port': (f,z) from -x"""
     if view=='top': ax=(0,1); dax=2; sgn=1; rng=((-140,130),RF)
     elif view=='stbd': ax=(1,2); dax=0; sgn=1; rng=(RF,(-2,66))
+    elif view=='aft': ax=(0,2); dax=1; sgn=-1; rng=((-140,130),(-2,66))
     else: ax=(1,2); dax=0; sgn=-1; rng=(RF,(-2,66))
     W=int((rng[0][1]-rng[0][0])/res); H=int((rng[1][1]-rng[1][0])/res)
     img=np.full((H,W),255,np.uint8); dep=np.full((H,W),-1e9)
@@ -71,7 +72,7 @@ if __name__ == '__main__':
         S = load_pic_fa(sys.argv[2]); pre = sys.argv[3]
     fs_ = [p[1] for f in F if f['uv'] for p in f['pts'] if p]
     RF = (int(min(fs_)) - 3, int(max(fs_)) + 3); print('f range', RF)
-    for v in ('top', 'stbd', 'port'):
+    for v in ('top', 'stbd', 'port', 'aft'):
         img, rng, res = project(v)
         if v != 'top': img = img[::-1]
         save_idx(np.ascontiguousarray(img), os.path.join(HERE, 'ref', f'{pre}_{v}.png'))
