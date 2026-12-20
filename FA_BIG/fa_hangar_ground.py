@@ -9,12 +9,18 @@ Patch: the call at 0x4ABBD0 goes to a cave (.mt + 0x340) that
   2. if that misses (hit above the start, no hit, or a hit at or below 1 ft: the sea under a ship, sea-level ground,
      or the -100 ft end), runs the stock sweep from 30000 ft, so crashes into the ground are unchanged.
 In every normal case (nothing above the object) both sweeps return the same surface.
+HG3 (Kuoyi 2026-12-20: planes put on the Nimitz often started in the hangar under the catapult): the surface found
+by step 1 is only kept when it lies within 4 m of the object's LAST surface (cache obj+0x2F, esi = the object
+passed to 0x4ABAB0); otherwise (a fresh object whose start height is below the deck, a teleport) the stock sweep
+from 30000 ft decides = the flight deck. A plane only reaches the hangar by riding an elevator down (its surface
+follows the platform a little per frame) and then stays there. No object (esi = 0): as HG2.
 The CRC32 of the output is forged back to the input's CRC (4 spare bytes after .text)."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 
 FLOOR = 0x100                      # HG2: a hit at or below 1 ft (sea / sea-level ground) -> stock sweep. HG1 accepted the
                                    # sea under a ship, so objects spawned at y = 0 (island, crew, tractors) dropped into the water
+NEAR = 40 << 8                     # HG3: keep the below-surface only within 4 m (40 units) of the object's last surface
 MARGIN = 0x1400                    # 20 world units (<<8) = 2 m: above the resting origin, far below a hangar ceiling
 src, dst = sys.argv[1], sys.argv[2]
 assert src.lower() != dst.lower()
@@ -52,6 +58,16 @@ copy:
     jg miss
     cmp eax, {FLOOR:#x}
     jle miss
+    test esi, esi
+    jz keep
+    sub eax, dword ptr [esi+0x2F]
+    cdq
+    xor eax, edx
+    sub eax, edx
+    cmp eax, {NEAR:#x}
+    jg miss
+keep:
+    mov eax, dword ptr [esp+0x70]
     ret 0x38
 miss:
     mov dword ptr [esp+0x64], 0x753000
@@ -82,4 +98,4 @@ for i in range(32):
     if (m >> i) & 1: d[pos + i // 8] ^= 1 << (i % 8)
 assert zlib.crc32(d) == crc0
 open(dst, 'wb').write(d)
-print(f'{dst}: ground sweep from object +{MARGIN / 256:.0f} units (cave {CAVE:#x}, {len(cave)} B), crc {crc0:#010x} kept')
+print(f'{dst}: HG3 ground sweep from object +{MARGIN / 256:.0f} units, kept within {NEAR >> 8} of the last surface (cave {CAVE:#x}, {len(cave)} B), crc {crc0:#010x} kept')
