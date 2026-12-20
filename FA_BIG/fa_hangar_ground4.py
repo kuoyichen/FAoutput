@@ -152,6 +152,8 @@ l_k:
     ret
 """
 slotc = bytes(ks.asm('\n'.join(l.strip() for l in slot_asm.splitlines() if l.strip()), SLOT)[0])
+LIFT, RMIN = 100 << 8, 20 << 8     # HG4m: FA resets y to the hangar floor (113) while the platform is up to ~150+ -> 40 too small;
+                                   # restore only on a sudden drop (> 20 below the remembered surface; a plane rolling off an edge falls slower)
 REST = 0x400000 + nva + 0x6F0          # .nz+0x6F0 (raw; needs JB2 first: .nz raw 0x800; HG log code stays below it)
 # HG4l (FA.DMP 23:22, elevator ride up): FA's 2nd on-ground sweep of the same tick got the standing plane's y reset to
 # the hangar-floor height (113) by FA, so it found only the sea (17) and the plane fell. After a stock sweep, an
@@ -192,8 +194,9 @@ l_rk:
     mov edx, dword ptr [esp+0x88]
     mov ecx, eax
     sub ecx, dword ptr [edx+4]
-    jle l_rr
-    cmp ecx, {NEAR:#x}
+    cmp ecx, {RMIN:#x}
+    jl l_rr
+    cmp ecx, {LIFT:#x}
     jg l_rr
     mov dword ptr [esp+0x74], eax
 l_rr:
@@ -281,7 +284,7 @@ done:
     mov ecx, eax
     sub ecx, dword ptr [edx+4]
     jle l_np
-    cmp ecx, {NEAR:#x}
+    cmp ecx, {LIFT:#x}
     jg l_np
     mov dword ptr [edx+4], eax
 l_np:
