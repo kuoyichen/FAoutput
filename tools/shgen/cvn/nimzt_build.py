@@ -470,8 +470,29 @@ def x86(a, src, syms, ks):
         t, add = syms[k]
         while i >= 0: a.abs.append((b0 + i, t, add)); i = code.find(pat, i + 4)
 
-def jbd_stub(a, k, thunk_va, ks):
+def jbd_stub(a, k, thunk_va, ks, island=True):
+    """island=True: the call inside the island tree; it draws nothing once FA_JB1 inserted the JBDs as their own
+    depth-sorted entries (flag JDSC+4 set by the EXE). island=False: the stub of the MINI{k} shape (always draws)."""
     a.emit(b'\xF0\x00')
+    if island:
+        x86(a, f"""
+            push ecx
+            mov eax, {{HK}}
+            cmp byte ptr [eax], 0
+            jne hooked
+            mov ecx, {k}
+            mov eax, {{LOG}}
+            call eax
+            jmp go
+        hooked:
+            mov eax, {{NONE}}
+        go:
+            pop ecx
+            push eax
+            push {{THUNK}}
+            ret
+        """, dict(HK=('JDSC', 4), LOG=('JLOG', 0), NONE=('JNONE', 0), THUNK=(thunk_va, 0)), ks)
+        return
     x86(a, f"""
         push ecx
         mov ecx, {k}
@@ -482,6 +503,36 @@ def jbd_stub(a, k, thunk_va, ks):
         push {{THUNK}}
         ret
     """, dict(LOG=('JLOG', 0), THUNK=(thunk_va, 0)), ks)
+
+# NIMZ_29 (Kuoyi: from the side the plane on the catapult is drawn THROUGH the raised JBD, from straight behind it is
+# fine): FA sorts whole objects by the distance of their origin (0x4D0494), and the JBDs were part of the island object,
+# whose origin is far from the catapults. FA_JB1.EXE (FA_BIG/fa_jbd_sort.py) finds the descriptor JDSC in this SH (magic
+# 'JBD1') when it inserts the island, and inserts each MINI{k} shape as an extra entry: sorted at the JBD plate centre,
+# drawn at the island origin (the JBD geometry stays in island-local coordinates).
+# JDSC: 'JBD1', flag byte (+4, the EXE sets 1), 3 pad, then 4 x (abs32 MINI{k}, i32 x, up, fwd: plate centre in island-
+# local F2 units). MINI{k}: 14-byte SH header (copy of the island's, bias 0, radius MINI_R vu), E2 texture, call JM{k}, end.
+MINI_R = 16
+HDR = None                                          # island header (14 B), set by main() from the template
+
+def jbd_key_point(k):
+    (f0, x0), (f1, x1) = G.CATS[k]
+    d = np.array([x1 - x0, f1 - f0, 0.0]); d /= np.linalg.norm(d)
+    h = np.array([x0, f0, G.ZD]) - d * JBD_HINGE
+    a_ = math.radians(JBD_POSES[-1][1])
+    c = h + (-d * math.cos(a_) + np.array([0, 0, 1.0]) * math.sin(a_)) * (JBD_LEN / 2)
+    x, f, z = L(*c)
+    return int(round(x * 4)), int(round(z * 4)), int(round(f * 4))
+
+def jbd_minis(a, thunk_va, ks):
+    a.label('JDSC'); a.emit(b'JBD1' + bytes(4))
+    for k in range(4):
+        a.abs32(f'MINI{k}'); a.emit(struct.pack('<3i', *jbd_key_point(k)))
+    for k in range(4):
+        h = bytearray(HDR); struct.pack_into('<hh', h, 2, 0, MINI_R)
+        a.emit(bytes(h)); a.label(f'MINI{k}')            # the EXE passes MINI{k} - 14 as the shape (code at +0x0E)
+        a.emit(b'\xE2\x00' + b'_NIMZT.PIC'.ljust(14, b'\0'))
+        a.call(f'JM{k}'); a.ret()
+        a.label(f'JM{k}'); jbd_stub(a, k, thunk_va, ks, island=False)
 
 def jbd_code(a, ks):
     """JPAR (zones in island-local F2 units + pose labels), JST (state), JLOG (ecx = catapult -> eax = what to draw)"""
@@ -863,6 +914,7 @@ def lod(detail, base, thunk_va=None):
                 a.label(f'J{nm}{k}'); nv = jbd_variant(a, k, ang, base_idx)
                 assert base_idx + nv < SPR_VTX
         jbd_code(a, ks)
+        jbd_minis(a, thunk_va, ks)
         a.label('END')
     a.ret()
     blob, rel = a.link()
@@ -886,6 +938,7 @@ def main(src, tmpl, dst, picout, png=None):
     code = next(s for s in secs if s['name'] == 'CODE')
     c = bytes(d[code['ro']:code['ro'] + code['vs']])
     R0, R1 = E.R0, E.R1
+    global HDR; HDR = bytes(c[:14])
     import inv_build as IB
     E.poly = IB._poly0; E.TILES = TILES
     def layout(thunk):
