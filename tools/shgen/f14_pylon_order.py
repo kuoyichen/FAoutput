@@ -23,6 +23,7 @@ from sh_subdivide import pe_sections, insert_blocks
 
 EYE_X, EYE_UP, EYE_FWD = 0x51CDAA, 0x51CDAC, 0x51CDAE
 FWD0 = 15
+SIDE_NUM, SIDE_DEN = int(os.environ.get('SIDE_NUM', 40)), int(os.environ.get('SIDE_DEN', 1))   # s*x > |fwd-15|*DEN/NUM; F14_27 = 40/1, F14_26 was 5/2
 # side: (node, late call site, pylon stub, x sign)
 SIDES = {'L': (0x1092, 0x796A, 0x8126, +1), 'R': (0x107D, 0x7964, 0x8104, -1)}
 PX, PU, KX, KU = 18, 12, 857, 514
@@ -49,7 +50,7 @@ def vcode(sign, yes, no):
     x = b'\x0f\xbf\x05' + struct.pack('<I', EYE_X) + (b'\xf7\xd8' if sign < 0 else b'')          # eax = s*x
     x += b'\x0f\xbf\x0d' + struct.pack('<I', EYE_FWD) + b'\x83\xe9' + bytes([FWD0])             # ecx = fwd - 15
     x += b'\x89\xca\xc1\xfa\x1f\x31\xd1\x29\xd1'                                            # ecx = |ecx|
-    x += b'\x8d\x04\x80\x01\xc9\x39\xc8'                                                      # 5*eax vs 2*ecx
+    x += b'\x6b\xc0' + bytes([SIDE_NUM]) + b'\x6b\xc9' + bytes([SIDE_DEN]) + b'\x39\xc8'          # NUM*s*x vs DEN*|fwd-15|
     j1 = len(x); x += b'\x7e\x00'
     x += b'\x0f\xbf\x0d' + struct.pack('<I', EYE_UP) + b'\x85\xc9'                             # up < 0
     j2 = len(x); x += b'\x7d\x00'
