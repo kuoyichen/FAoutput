@@ -1,4 +1,4 @@
-JKP 601 (build v033)  -  library for Jane's Fighters Anthology  (2026-12-20)
+JKP 601 (build v035)  -  library for Jane's Fighters Anthology  (2026-12-21)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -254,6 +254,9 @@ New ships
   wing is drawn before the body), and the right glove AIM-9 stays visible
   from the right. F14J, F14S and F14W show the squadron badge on the
   outer side of each fin only (inner side black on J/S, grey on W).
+  Build v035, KOREAN WAR CARRIER JETS (only JKP601_A changed): the F9F-2
+  Panther (F9F), F9F-8 Cougar (F9F8) and F11F-1 Tiger (F11F) now have an
+  arrestor hook (H key) and can take off from and land on carriers.
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
@@ -330,7 +333,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v033 has 10,570 files. The original
+  With the 4 factory LIBs, JKP601 v035 has 10,570 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -346,7 +349,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
