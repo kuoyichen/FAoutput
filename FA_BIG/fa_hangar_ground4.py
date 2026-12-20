@@ -150,10 +150,10 @@ slotc = bytes(ks.asm('\n'.join(l.strip() for l in slot_asm.splitlines() if l.str
 sigc = sigc + camc + clrc + slotc
 assert len(sigc) <= 0xC0, len(sigc)
 LOG_ON = os.environ.get('HG_LOG') == '1'      # diagnostic build: last result per call site (apply after JB2: needs raw >= 0x800)
-LOGA, LOGD = 0x400000 + nva + 0x600, 0x400000 + nva + 0xE00      # code .nz+0x600 (raw); .nz+0xE00: ring of 16 x 32 B player object sweeps (ret, clock, x, y, z, below hit or 0x7fffffff, TAB y before, final); frozen (SCR+0x10) when final drops to <= FLOOR
+LOGA, LOGD = 0x400000 + nva + 0x600, 0x400000 + nva + 0xE00      # code .nz+0x600 (raw); .nz+0xE00: ring of 12 x 32 B AIRCRAFT object sweeps (ret, idx<<16|clock&0xFFFF, x, y, z, below hit or 0x7fffffff, 0, final); frozen (SCR+0x10) when any aircraft's final drops to <= FLOOR
 LOGCALL = f"    call {LOGA:#x}\n" if LOG_ON else ""
-SCR = 0x400000 + nva + 0x8D0     # log build scratch: +0 below hit, +4 player TAB y before, +8 ring index, +0xC last final, +0x10 frozen
-STASH = f"    mov dword ptr [{SCR:#x}], eax\n    mov ecx, dword ptr [{TAB:#x}]\n    mov dword ptr [{SCR + 4:#x}], ecx\n" if LOG_ON else ""
+SCR = 0x400000 + nva + 0x8D0     # log build scratch: +0 below hit, +8 ring index, +0x10 frozen; per-slot (idx & 0x7F) 'last final above FLOOR' bytes at .nz+0xF80
+STASH = f"    mov dword ptr [{SCR:#x}], eax\n" if LOG_ON else ""
 CLRCALL = f"    call {CLR:#x}\n" if CLR_ON else ""
 src_asm = f"""
 {CLRCALL}    cmp dword ptr [esp+0x80], 0
@@ -239,20 +239,25 @@ d[co:co + len(cave)] = cave
 if LOG_ON:
     assert nrs >= 0x800 and d[nro + 0x600:nro + 0x780] == bytes(0x180), 'HG_LOG needs JB2 first (.nz raw 0x800, +0x600 free)'
     log_asm = f'''
-    cmp dword ptr [esp+0x84], 0
+    mov edx, dword ptr [esp+0x84]
+    test edx, edx
     je l_x
-    mov ax, word ptr [esp+0x80]
-    cmp ax, word ptr [0x520A1C]
+    cmp byte ptr [edx], 4
     jne l_x
     cmp dword ptr [{SCR + 0x10:#x}], 0
     jne l_x
-    mov ecx, dword ptr [{SCR + 8:#x}]
-    and ecx, 15
+    mov eax, dword ptr [{SCR + 8:#x}]
+    xor edx, edx
+    mov ecx, 12
+    div ecx
+    mov ecx, edx
     shl ecx, 5
     add ecx, {LOGD:#x}
     mov eax, dword ptr [esp+0x7C]
     mov dword ptr [ecx], eax
-    mov eax, dword ptr [{CLOCK:#x}]
+    mov eax, dword ptr [esp+0x80]
+    shl eax, 16
+    mov ax, word ptr [{CLOCK:#x}]
     mov dword ptr [ecx+4], eax
     mov edx, dword ptr [esp+0x88]
     mov eax, dword ptr [edx]
@@ -263,19 +268,22 @@ if LOG_ON:
     mov dword ptr [ecx+16], eax
     mov eax, dword ptr [{SCR:#x}]
     mov dword ptr [ecx+20], eax
-    mov eax, dword ptr [{SCR + 4:#x}]
-    mov dword ptr [ecx+24], eax
+    mov dword ptr [ecx+24], 0
     mov eax, dword ptr [esp+0x74]
     mov dword ptr [ecx+28], eax
     inc dword ptr [{SCR + 8:#x}]
     mov dword ptr [{SCR:#x}], 0x7fffffff
+    movzx ecx, byte ptr [esp+0x80]
+    and ecx, 0x7F
+    add ecx, {LOGD + 0x180:#x}
     cmp eax, {FLOOR:#x}
+    setg dl
     jg l_keep
-    cmp dword ptr [{SCR + 0xC:#x}], {FLOOR:#x}
-    jle l_keep
+    cmp byte ptr [ecx], 0
+    je l_keep
     mov dword ptr [{SCR + 0x10:#x}], 1
 l_keep:
-    mov dword ptr [{SCR + 0xC:#x}], eax
+    mov byte ptr [ecx], dl
 l_x:
     ret
 '''
