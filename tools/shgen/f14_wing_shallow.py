@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+DEAD (2026-12-20): F14_29 built with this tool hung FA when switching to the external view. Use f14_wing_below.py.
 """F-14 swept wing root drawn over the glove / pylon from slightly below (Kuoyi 2026-12-20, in game, wings swept).
 
 The glove chooser (f14_glove_order.py, nodes 0x1011 left wing / 0x105d right wing) draws
