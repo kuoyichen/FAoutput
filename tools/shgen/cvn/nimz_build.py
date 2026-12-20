@@ -164,6 +164,8 @@ def well_ends(e):
 HANG_TEX = True                                # NIMZ_31: Kuoyi's 6-face hangar painting (_NIMZH.PIC, nimz_hangar_pic.py)
 HANG_PIC = '_CVN68H.PIC'                      # NIMZ_36: ship renamed CVN68 (Kuoyi keeps the stock NIMZ)
 MAIN_PIC = '_CVN68.PIC'
+WRECK = os.environ.get('NIMZ_WRECK') == '1'     # NIMZ_37 (Kuoyi rule: every new ship gets its own wreck): CVN68_A.SH
+if WRECK: MAIN_PIC = '_CVN68_A.PIC'             # = the mid-detail ship (no hangar/elevators/wires/FLOLS x86) on the burnt PIC
 
 def hangar_uv(tile):
     """UV into _NIMZH.PIC (tiles in nimz_hangar_pic.TILES): u along f (aft->fwd) on floor/ceiling/side walls,
@@ -409,6 +411,8 @@ def build(detail):
     n0 = len(E.FACES)
     for L_ in ELTOP: L_.clear()
     flight_deck(detail)
+    if WRECK and detail >= 2:                                    # wreck: elevators fixed at the top (no x86)
+        for e in EL: platform(e, 0, False)
     DECK[:] = E.FACES[n0:]
     INTF.clear()
     if detail >= 2:
@@ -1662,26 +1666,31 @@ def main(src, dst):
     def layout(th, p_f2_guess):
         _, el_rec = f2_table(np.zeros((1, 3)))
         ctx = dict(thunk=th, p_f2=p_f2_guess[0], p_far=p_f2_guess[1], el_rec=el_rec)
-        hi, _, rel_hi = lod_blob(2, R0, ctx); allv = list(E.V)
+        if WRECK: hi, _, rel_hi = lod_blob(2, R0); ctx['far'] = b''; allv = list(E.V)
+        else: hi, _, rel_hi = lod_blob(2, R0, ctx); allv = list(E.V)
         # layout hi | 1e1e | F2 | low | mid: the header's rel16s (C8/A6 -> LOD starts, F2) only need each START within
         # 32 KB, so the big high LOD goes first and the small LODs after the F2 table (wake_curve inserts before F2).
         p_end_hi = R0 + len(hi)
+        if WRECK:                       # wreck: one textured LOD for every distance: hi | 1e1e | F2 (ship_sink inserts at F2)
+            p_f2 = p_end_hi + 2
+            f2, _ = f2_table(allv, hangar=False)
+            return hi, f2, b'', b'', allv, list(rel_hi), p_end_hi, p_f2, R0, R0, p_f2 + len(f2)
         p_f2 = p_end_hi + 2
         f2, _ = f2_table(allv)
         # 48-jump stubs right after the F2 table (also end it: 0x48 has no 0x80 bit): the header's rel16s reach them,
         # the LODs themselves may start past 32 KB (the hangar made the high LOD bigger)
         p_sl = p_f2 + len(f2); p_sm = p_sl + 4
         p_low = p_sm + 4
-        low, _, rel_low = lod_blob(0, p_low, fl=ctx)
+        low, _, rel_low = lod_blob(0, p_low, fl=None if WRECK else ctx)
         p_mid = p_low + len(low) + 2
-        mid, _, rel_mid = lod_blob(1, p_mid, fl=ctx)
+        mid, _, rel_mid = lod_blob(1, p_mid, fl=None if WRECK else ctx)
         rel_hi = list(rel_hi) + list(rel_low) + list(rel_mid)
         stubs = b'\x48\x00' + struct.pack('<h', p_low - (p_sl + 4)) + b'\x48\x00' + struct.pack('<h', p_mid - (p_sm + 4))
         return hi, f2 + stubs, low, mid + ctx['far'], allv, rel_hi, p_end_hi, p_f2, p_sl, p_sm, p_mid + len(mid)
     hi, f2, low, mid, allv, rel_hi, p_end_hi, p_f2, p_low, p_mid, p_far = layout(th0, (0, 0))   # p_low/p_mid = the stubs
     region_len = len(hi) + 2 + len(f2) + len(low) + 2 + len(mid)
     delta0 = region_len - (R1 - R0)
-    region = hi + b'\x1e\x1e' + f2 + low + b'\x1e\x1e' + mid
+    region = (hi + b'\x1e\x1e' + f2) if WRECK else (hi + b'\x1e\x1e' + f2 + low + b'\x1e\x1e' + mid)
     # real rel16 limits (wake_curve inserts its LOD wrappers + ~10 KB wake block AT p_f2): the header C8/A6 reach the
     # wrappers at p_f2 (+4 x 24 B), and the wrappers' 48 jumps reach the low/mid LODs that end up shifted by the wake.
     print('sizes hi/mid/low/f2', len(hi), len(mid), len(low), len(f2), 'F2 at', p_f2, '(limit 32600)', 'mid-F2', p_mid - p_f2)
@@ -1700,11 +1709,11 @@ def main(src, dst):
     th += delta if th >= R1 else 0
     hi2, f2, low, mid, allv, rel_hi, p_end_hi2, p_f2_2, p_low, p_mid, p_far2 = layout(th, (p_f2, p_far))
     assert len(hi2) == len(hi) and p_f2_2 == p_f2 and p_far2 == p_far
-    region = hi2 + b'\x1e\x1e' + f2 + low + b'\x1e\x1e' + mid
+    region = (hi2 + b'\x1e\x1e' + f2) if WRECK else (hi2 + b'\x1e\x1e' + f2 + low + b'\x1e\x1e' + mid)
     nc = bytearray(c[:R0] + region + c[R1:])
     def setrel(at, target, end): struct.pack_into('<h', nc, at, target - end)
     setrel(0x10, p_f2, 0x12); setrel(0x39, p_low, 0x3b); setrel(0x41, p_mid, 0x43)
-    setrel(0x45, p_end_hi, 0x47); setrel(0x61, p_mid, 0x63)
+    setrel(0x45, p_end_hi, 0x49 if WRECK else 0x47); setrel(0x61, p_mid, 0x63)   # A6 at 0x43: base 0x49 (ship: lands on F2's 00 = end, harmless)
     nc[0x7e:0x8c] = MAIN_PIC.encode().ljust(14, b'\0')
     A = np.array(allv, float)
     lo, hi_ = A.min(0), A.max(0)
