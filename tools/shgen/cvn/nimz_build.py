@@ -872,7 +872,7 @@ NZ_SIG, NZ_FLAG, NZ_WIRE, NZ_T0, NZ_PIDX, NZ_PAY = 0x5C5000, 0x5C5800, 0x5C5801,
 NZ_IMAGE = 0x1C6000                  # SizeOfImage of an EXE that has .nz (FA_TR1); smaller = stock: wires stay straight
 NZ_SIG4 = 0x58003D80                 # first 4 bytes of .nz (cmp byte ptr [FLAG], 0)
 WREC = 4 * 256                       # wire recovery after the trap ends
-HOOK_AFT = 20                        # hook ~8 m behind the plane origin (vu; F-14 F2 tail -93 units = -23 vu)
+HOOK_AFT = 15                        # hook behind the plane origin (vu); Kuoyi v20: 20 left the wire tip behind the hook
 HOOK_X = 3                           # ... along the landing heading (8.7 deg to port): aft = slightly starboard
 WIRE_COL = 0x9f
 
