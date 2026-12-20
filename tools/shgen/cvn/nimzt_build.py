@@ -290,7 +290,7 @@ CREW = [  # job colour, (X0, f0), (X1, f1), phase ticks   (Yw = director waving)
     ('Yw', (-30, -122), (-14, -132), 300), ('Y', (8, -58), (32, -58), 1500),   # waist catapult director, taxi director
     ('G', (36, 126), (36, 126), 0),       ('G', (-58, -98), (-58, -98), 0),    # catapult hook-up crew
     ('G', (-70, -205), (-70, -218), 900), ('G', (-62, -182), (-62, -182), 0),  # arresting gear crew (port edge)
-    ('P', (68, 6), (68, 26), 200),        ('P', (40, -2), (40, 18), 1100),     # fuel crew at the parking row
+    ('N', (68, 6), (68, 26), 200),        ('N', (40, -2), (40, 18), 1100),     # parking row crew (NIMZ_32: FA palette has no purple; red/blue dither looked like a checker -> brown)
     ('R', (76, 12), (60, 12), 400),       ('R', (-40, 290), (-40, 270), 0),    # ordnance
     ('B', (44, 24), (44, -10), 600),      ('B', (28, -88), (44, -88), 1800),   # tractor / chock crew
     ('W', (20, 150), (20, 150), 0),       ('W', (-76, -170), (-76, -150), 2500), # safety, LSO
