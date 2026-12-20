@@ -93,17 +93,17 @@ def jbd_tiles(img):
     """NIMZ_24 (Kuoyi: JBD = a thick plate, deck texture on the face, red/white stripes round the edges)"""
     a = np.load(os.path.join(HERE, 'ref', 'jbd_deck.npy')).copy()          # plain non-skid from our _NIMZ.PIC deck
     yy, xx = np.mgrid[0:64, 0:64]
-    border = (np.minimum(np.minimum(yy, 63 - yy), np.minimum(xx, 63 - xx)) < 5)
-    stripe = ((xx + yy) // 6) % 2 == 0
+    border = (np.minimum(np.minimum(yy, 63 - yy), np.minimum(xx, 63 - xx)) < 3)
+    stripe = ((xx + yy) // 3) % 2 == 0
     a[border & stripe] = RED; a[border & ~stripe] = STW
     u0, u1, v0, v1 = TILES['JBDF']; img[v0:v1 + 1, u0:u1 + 1] = a
     b = np.full((32, 64), TAN, np.uint8)
     for u in range(0, 64, 8): b[:, u:u + 2] = TAND
     for v in range(0, 32, 8): b[v:v + 2, :] = TAND
-    b[:, :3] = RED; b[:, -3:] = RED
+    b[:, :2] = RED; b[:, -2:] = RED
     u0, u1, v0, v1 = TILES['JBDB']; img[v0:v1 + 1, u0:u1 + 1] = b
     c = np.full((8, 128), STW, np.uint8)
-    for u in range(0, 128, 16): c[:, u:u + 8] = RED
+    for u in range(0, 128, 8): c[:, u:u + 4] = RED
     u0, u1, v0, v1 = TILES['JBDS']; img[v0:v1 + 1, u0:u1 + 1] = c
 
 # ---------------------------------------------------------------- geometry (all in local coordinates)
@@ -358,11 +358,12 @@ def tree_of(faces):
 # deck texture on the face toward the plane, red/white stripes round the edges, hydraulic arms behind it that are bent
 # while it rises and straight when it is up. Up while a plane waits on that catapult and 2 s after it leaves; each pose
 # is static (25 / 55 deg). x86 JLOG scans the aircraft in ISLAND-local coordinates (this SH is drawn as the island).
-JBD_HINGE, JBD_LEN, JBD_W, JBD_T = 26, 11, 16, 2     # vu: hinge behind the launch point, plate length, width, thickness
+JBD_HINGE, JBD_LEN, JBD_W, JBD_T = 26, 11, 16, 1     # vu: hinge behind the launch point, plate length, width, thickness
 JBD_ARM_S, JBD_ARM_X = 0.62, (-0.3, 0.3)             # arm top along the plate (x length), arm positions (x width)
 JBD_ZONE_F, JBD_ZONE_X, JBD_SLOW = 12 * 4, 10 * 4, 0x2800
 JBD_HOLD, JBD_RISE = 2 * 256, 48
 JBD_POSES = (('H', 25), ('U', 55))
+JBD_ARMS = False                                    # NIMZ_25 (Kuoyi: too thick, no arms, stripes half as wide)
 JBD_FORCE = os.environ.get('JBD_FORCE', '')         # preview only: H / U = always draw that pose
 ARMC = 0x91
 
@@ -405,7 +406,7 @@ def jbd_parts(k, ang):
     # arms: lower pivot on the deck under the plate's UP pose, upper pivot on the plate back; straight at 55 deg
     aU = math.radians(JBD_POSES[-1][1])
     upU = -d * math.cos(aU) + z * math.sin(aU); fnU = d * math.sin(aU) + z * math.cos(aU)
-    for ax in JBD_ARM_X:
+    for ax in (JBD_ARM_X if JBD_ARMS else ()):
         c = h + n * (ax * JBD_W)
         topU = c + upU * (JBD_LEN * JBD_ARM_S) - fnU * JBD_T
         foot = c - d * (np.dot(topU - c, -d) + 1.5); foot[2] = G.ZD
