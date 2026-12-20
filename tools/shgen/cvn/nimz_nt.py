@@ -43,6 +43,9 @@ def main(src, dst):
         out += blocks[k] + body
     for n, hp in enumerate(HP):
         out = re.sub(rf'(:defaultTypeName{n}\n\tstring ")[^"]*"', rf'\g<1>{hp[5]}"', out)
+    # NIMZ_36: renamed CVN68 (Kuoyi keeps the stock NIMZ; FA_HJ16 CV1 spawns the island ~CVN68T.OT for it)
+    out = out.replace('string "Nimitz"', 'string "CVN-68 Nimitz"').replace('string "Nimitz Class CVN"', 'string "Nimitz Class CVN-68"')
+    out = out.replace('string "NIMZ.NT"', 'string "CVN68.NT"').replace('string "nimz.SH"', 'string "cvn68.SH"')
     if crlf: out = out.replace('\n', '\r\n')
     open(dst, 'w', encoding='latin-1', newline='').write(out)
     print(dst)

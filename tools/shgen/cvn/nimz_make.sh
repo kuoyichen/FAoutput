@@ -1,5 +1,5 @@
 #!/bin/bash
-# Nimitz overhaul, full build: bash nimz_make.sh <N>  -> /mnt/project-files/nimitz/v<N>/
+# Nimitz overhaul (ship CVN68 since NIMZ_36), full build: bash nimz_make.sh <N>  -> /mnt/project-files/nimitz/v<N>/
 # NIMZ.SH (hull/deck + wake) + _NIMZ.PIC + _NIMZH.PIC (hangar), NIMZT.SH (island, rotating SPS-48/49) + _NIMZT.PIC, NIMZ.NT, _WAKE.PIC,
 # _N copies + official names, previews + overlay, zip.
 set -e -o pipefail
@@ -18,12 +18,12 @@ python3 $H/../ship_wake/trail_test.py $T/out/NIMZ.SH $T/out/_WAKE.PIC $T/trail.p
 python3 $H/nimz_overlay.py $T/NIMZ.SH $T/NIMZT.SH $T/ov.png
 python3 $H/nimz_full_preview.py $T/out/NIMZ.SH $T/_NIMZ.PIC $T/NIMZT.SH $T/_NIMZT.PIC $T/prev.png
 python3 $H/nimzt_preview.py $T/NIMZT.SH $T/_NIMZT.PIC $T/isl.png
+# NIMZ_36: the ship is CVN68 now (Kuoyi keeps the stock NIMZ): official names only (8.3; the version is the folder)
 D=/mnt/project-files/nimitz/v$N; rm -rf $D; mkdir -p $D
-cp $T/out/NIMZ.SH $D/NIMZ.SH; cp $T/out/NIMZ.SH $D/NIMZ_$N.SH; cp $T/out/_WAKE.PIC $D/
-cp $T/NIMZT.SH $D/NIMZT.SH; cp $T/NIMZT.SH $D/NIMZT_$N.SH
-cp $T/_NIMZ.PIC $D/_NIMZ.PIC; cp $T/_NIMZ.PIC $D/_NIMZ_$N.PIC
-cp $T/_NIMZH.PIC $D/_NIMZH.PIC; cp $T/_NIMZT.PIC $D/_NIMZT.PIC; cp $T/_NIMZT.PIC $D/_NIMZT_$N.PIC
-cp $T/out/NIMZ.NT $D/NIMZ.NT; cp $T/out/NIMZ.NT $D/NIMZ_$N.NT
-cp $T/prev.png $D/NIMZ_${N}_preview.png; cp $T/isl.png $D/NIMZ_${N}_island.png; cp $T/ov.png $D/NIMZ_${N}_overlay.png
-(cd $D && zip -q NIMZ_$N.zip *.SH *.PIC *.NT)
-md5sum $D/NIMZ.SH $D/NIMZT.SH $D/_NIMZ.PIC $D/_NIMZT.PIC $D/NIMZ.NT
+cp $T/out/NIMZ.SH $D/CVN68.SH; cp $T/out/_WAKE.PIC $D/
+cp $T/NIMZT.SH $D/CVN68T.SH
+cp $T/_NIMZ.PIC $D/_CVN68.PIC; cp $T/_NIMZH.PIC $D/_CVN68H.PIC; cp $T/_NIMZT.PIC $D/_CVN68T.PIC
+cp $T/out/NIMZ.NT $D/CVN68.NT
+python3 $H/cvn68_ot.py "$D/~CVN68T.OT" > /dev/null
+cp $T/prev.png $D/CVN68_${N}_preview.png; cp $T/isl.png $D/CVN68_${N}_island.png; cp $T/ov.png $D/CVN68_${N}_overlay.png
+md5sum $D/CVN68.SH $D/CVN68T.SH $D/_CVN68.PIC $D/_CVN68H.PIC $D/_CVN68T.PIC $D/CVN68.NT "$D/~CVN68T.OT"

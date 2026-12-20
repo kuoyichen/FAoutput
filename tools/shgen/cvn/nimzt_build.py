@@ -531,7 +531,7 @@ def jbd_minis(a, thunk_va, ks):
     for k in range(4):
         h = bytearray(HDR); struct.pack_into('<hh', h, 2, 0, MINI_R)
         a.emit(bytes(h)); a.label(f'MINI{k}')            # the EXE passes MINI{k} - 14 as the shape (code at +0x0E)
-        a.emit(b'\xE2\x00' + b'_NIMZT.PIC'.ljust(14, b'\0'))
+        a.emit(b'\xE2\x00' + b'_CVN68T.PIC'.ljust(14, b'\0'))
         a.call(f'JM{k}'); a.ret()
         a.label(f'JM{k}'); jbd_stub(a, k, thunk_va, ks, island=False)
 
@@ -979,7 +979,7 @@ def main(src, tmpl, dst, picout, png=None):
     def setrel(at, target, end): struct.pack_into('<h', nc, at, target - end)
     setrel(0x10, p_f2, 0x12); setrel(0x39, p_low, 0x3b); setrel(0x41, p_mid, 0x43)
     setrel(0x45, p_end_hi, 0x47); setrel(0x61, p_mid, 0x63)
-    nc[0x7e:0x8c] = b'_NIMZT.PIC'.ljust(14, b'\0')
+    nc[0x7e:0x8c] = b'_CVN68T.PIC'.ljust(14, b'\0')
     A = vh; lo, hi_ = A.min(0), A.max(0)
     CP = np.array([L(*p, ZCREW + 5) for c in CREW for p in (c[1], c[2])], float)     # crew reach the bow: keep them in the sphere
     rad = int(math.ceil(np.sqrt((np.vstack([A, CP]) ** 2).sum(1)).max() * 1.16))

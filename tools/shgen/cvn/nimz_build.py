@@ -162,7 +162,8 @@ def well_ends(e):
     poly([(xw, f1, ZK), (xe1, f1, ZK), (xe1, f1, ZD), (xw, f1, ZD)], (0, -1, 0), uv=uv('WENDF', xe1), tcol=0x9a)  # fwd end
 
 HANG_TEX = True                                # NIMZ_31: Kuoyi's 6-face hangar painting (_NIMZH.PIC, nimz_hangar_pic.py)
-HANG_PIC = '_NIMZH.PIC'
+HANG_PIC = '_CVN68H.PIC'                      # NIMZ_36: ship renamed CVN68 (Kuoyi keeps the stock NIMZ)
+MAIN_PIC = '_CVN68.PIC'
 
 def hangar_uv(tile):
     """UV into _NIMZH.PIC (tiles in nimz_hangar_pic.TILES): u along f (aft->fwd) on floor/ceiling/side walls,
@@ -1532,7 +1533,7 @@ def lod_blob(detail, base, ctx=None, fl=None):
         E2 = lambda name: b'\xE2\x00' + name.encode().ljust(14, b'\0')
         if HANG_TEX: fa.emit(E2(HANG_PIC))                       # hangar texture, then back to the ship's
         for f in INTF: E.emit_face(fa, f)
-        if HANG_TEX: fa.emit(E2('_NIMZ.PIC'))
+        if HANG_TEX: fa.emit(E2(MAIN_PIC))
         fa.ret()
         for e in EL: elev_far(fa, e, len(E.V), rng)
         if EL_AUTO:
@@ -1704,7 +1705,7 @@ def main(src, dst):
     def setrel(at, target, end): struct.pack_into('<h', nc, at, target - end)
     setrel(0x10, p_f2, 0x12); setrel(0x39, p_low, 0x3b); setrel(0x41, p_mid, 0x43)
     setrel(0x45, p_end_hi, 0x47); setrel(0x61, p_mid, 0x63)
-    nc[0x7e:0x8c] = b'_NIMZ.PIC'.ljust(14, b'\0')
+    nc[0x7e:0x8c] = MAIN_PIC.encode().ljust(14, b'\0')
     A = np.array(allv, float)
     lo, hi_ = A.min(0), A.max(0)
     rad = int(math.ceil(np.sqrt((A ** 2).sum(1)).max() * 1.16))
