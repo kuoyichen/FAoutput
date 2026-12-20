@@ -191,12 +191,20 @@ def hangar_faces():
                 poly([(s * HX, cur, ZH), (s * HX, a_, ZH), (s * HX, a_, ZC), (s * HX, cur, ZC)], (-s, 0, 0),
                      **T('WALLS' if s > 0 else 'WALLP', WA))
             cur = b_
+    import nimz_hangar_pic as HP                       # NIMZ_35: door tunnel faces textured (Kuoyi's portal painting)
+    def tun(tile, fu, fv):
+        u0, u1, v0, v1 = HP.TILES[tile]
+        return dict(uv=lambda p: (u0 + fu(p) * (u1 - u0), v0 + fv(p) * (v1 - v0)), tcol=WA) if HANG_TEX else dict(col=WA)
     for e in EL:
         s, f0, f1, xw = e['s'], e['f0'], e['f1'], e['s'] * e['xw']
-        poly([(s * HX, f0, ZH), (xw, f0, ZH), (xw, f0, ZC), (s * HX, f0, ZC)], (0, 1, 0), col=WA)      # jambs
-        poly([(s * HX, f1, ZH), (xw, f1, ZH), (xw, f1, ZC), (s * HX, f1, ZC)], (0, -1, 0), col=WA)
-        poly([(s * HX, f0, ZC), (xw, f0, ZC), (xw, f1, ZC), (s * HX, f1, ZC)], (0, 0, -1), col=CE)      # lintel
-        poly([(s * HX, f0, ZH), (xw, f0, ZH), (xw, f1, ZH), (s * HX, f1, ZH)], (0, 0, 1), col=FL)       # sill
+        dx = lambda p, xw=xw: (abs(p[0]) - HX) / (abs(xw) - HX)          # 0 at the hangar wall, 1 at the hull side
+        dz = lambda p: (ZC - p[2]) / (ZC - ZH)
+        df = lambda p, f0=f0, f1=f1: (p[1] - f0) / (f1 - f0)
+        poly([(s * HX, f0, ZH), (xw, f0, ZH), (xw, f0, ZC), (s * HX, f0, ZC)], (0, 1, 0), **tun('DJA', dx, dz))   # jambs
+        poly([(s * HX, f1, ZH), (xw, f1, ZH), (xw, f1, ZC), (s * HX, f1, ZC)], (0, -1, 0), **tun('DJF', dx, dz))
+        poly([(s * HX, f0, ZC), (xw, f0, ZC), (xw, f1, ZC), (s * HX, f1, ZC)], (0, 0, -1), **tun('DLIN', df, dx))  # lintel
+        poly([(s * HX, f0, ZH), (xw, f0, ZH), (xw, f1, ZH), (s * HX, f1, ZH)], (0, 0, 1),
+             **(T('FLOOR', FL) if HANG_TEX else dict(col=FL)))                                                     # sill
 
 def platform(e, dz, local, ends=True):
     """platform at deck height + dz (local: around the C4 pivot (cx, cf, ZD)). Top = 2 textured quads (deck map at the
