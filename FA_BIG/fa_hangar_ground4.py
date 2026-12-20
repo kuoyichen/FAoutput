@@ -93,16 +93,13 @@ l_signext:
 """
 sigc = bytes(ks.asm('\n'.join(l.strip() for l in sig_asm.splitlines() if l.strip()), SIGCHK)[0])
 ISCAM = SIGCHK + len(sigc)
-cam_asm = f"""
-    mov eax, dword ptr [esp+0x7C]
-    cmp eax, 0x40E1D2
-    je l_r
-    cmp eax, 0x40E685
-    je l_r
-    cmp dword ptr [esp+0x88], {CAMPOS:#x}
-l_r:
-    ret
-"""
+import os
+CAM = os.environ.get('HG_CAM', 'ret,pos').split(',')   # bisect builds: which camera ground checks keep the hangar floor
+CLR_ON = os.environ.get('HG_CLR', '1') == '1'
+cam_asm = "    mov eax, dword ptr [esp+0x7C]\n"
+if 'ret' in CAM: cam_asm += "    cmp eax, 0x40E1D2\n    je l_r\n    cmp eax, 0x40E685\n    je l_r\n"
+cam_asm += f"    cmp dword ptr [esp+0x88], {CAMPOS:#x}\n" if 'pos' in CAM else "    test esp, esp\n"   # ZF=0: no match
+cam_asm += "l_r:\n    ret\n"
 camc = bytes(ks.asm('\n'.join(l.strip() for l in cam_asm.splitlines() if l.strip()), ISCAM)[0])
 CLR = ISCAM + len(camc)
 clr_asm = f"""
@@ -125,9 +122,9 @@ l_s:
 clrc = bytes(ks.asm('\n'.join(l.strip() for l in clr_asm.splitlines() if l.strip()), CLR)[0])
 sigc = sigc + camc + clrc
 assert len(sigc) <= 0xC0, len(sigc)
+CLRCALL = f"    call {CLR:#x}\n" if CLR_ON else ""
 src_asm = f"""
-    call {CLR:#x}
-    cmp dword ptr [esp+0x80], 0
+{CLRCALL}    cmp dword ptr [esp+0x80], 0
     jne obj
     mov eax, dword ptr [esp+0x84]
     mov eax, dword ptr [eax+4]
