@@ -872,8 +872,8 @@ NZ_SIG, NZ_FLAG, NZ_WIRE, NZ_T0, NZ_PIDX, NZ_PAY = 0x5C5000, 0x5C5800, 0x5C5801,
 NZ_IMAGE = 0x1C6000                  # SizeOfImage of an EXE that has .nz (FA_TR1); smaller = stock: wires stay straight
 NZ_SIG4 = 0x58003D80                 # first 4 bytes of .nz (cmp byte ptr [FLAG], 0)
 WREC = 4 * 256                       # wire recovery after the trap ends
-HOOK_AFT = 15                        # hook behind the plane origin (vu); Kuoyi v20: 20 left the wire tip behind the hook
-HOOK_X = 3                           # ... along the landing heading (8.7 deg to port): aft = slightly starboard
+HOOK_AFT = 10                        # hook behind the plane origin (vu); Kuoyi v20/v21: 20 and 15 left the wire tip behind the hook
+# NIMZ_22: the hook point follows the PLANE's heading (was a fixed offset along the landing line: 'sometimes a bit right')
 WIRE_COL = 0x9f
 
 def wire_ends():
@@ -1012,7 +1012,13 @@ def wire_far(f, base):
         add ebp, eax
         sar ebp, 17
         sub ebp, {HOOK_AFT}
-        add ecx, {HOOK_X}
+        movsx eax, word ptr [ebx + 0x1d]
+        movsx edx, word ptr [esi + 0x1d]
+        sub eax, edx
+        cwde
+        imul eax, eax, {round(HOOK_AFT * 2 * math.pi * 256)}
+        sar eax, 24
+        sub ecx, eax
         mov word ptr [{{H}}], cx
         mov word ptr [{{H2}}], bp
         mov dword ptr [{{ST}}], ecx
