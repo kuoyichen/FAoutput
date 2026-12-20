@@ -24,11 +24,16 @@ sighting less than 2 s old lies within 1000 units (100 m) in x and z (check subr
 Mission placement has no sightings -> stock (planes start on the deck).
 HG4g (Kuoyi: HJ5/HJ6 put F-4B/F6F/F8 in the hangar again; HJ3 had them on deck): the sighting test is OFF
 (USE_SIG); pointer-0 sweeps keep the below hit only for the camera (return 0x40E1D2 / 0x40E685, or view position).
+HG4h (dump FA_HJL, Kuoyi 2026-12-20): the 'hangar' F-4B sat at y 20 = the SEA under the hull. The sweep returns the
+height of the object ORIGIN (surface + |F2 ymin|): sea = 20 for the F-4B (ymin -20), 17 for the F6F, 22 for the F-14.
+At spawn (y 0) the below sweep starts at 0 + 20 and found the sea (20 <= 20) whenever |ymin| <= 20, and the old
+FLOOR (1 unit) did not reject it; TAB then kept it alive (also via idx & 0x7F collisions with ships at sea).
+FLOOR = 60 units: a below hit that low is never a hangar deck (Nimitz hangar floor = 96 + |ymin|) -> stock sweep.
 The CRC32 of the output is forged back to the input's."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 
-FLOOR, MARGIN, NEAR, FRESH = 0x100, 0x1400, 40 << 8, 512
+FLOOR, MARGIN, NEAR, FRESH = 60 << 8, 0x1400, 40 << 8, 512
 src, dst = sys.argv[1], sys.argv[2]
 assert src.lower() != dst.lower()
 d = bytearray(open(src, 'rb').read()); crc0 = zlib.crc32(d)
