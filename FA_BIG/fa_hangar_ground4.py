@@ -38,7 +38,9 @@ HG4l: see REST below (remembered surface wins over a sea result while it is near
 HG4k (elevator ride UP, FA.DMP 2026-12-20): a STANDING aircraft is never lifted by FA (only 0x411910 on-ground test
 sweeps it; 0x4A7530 / 0x416641 y = max(y, ground) do not run), so on a rising platform the F6F stayed at the hangar
 floor height (113) while the ground went 113 -> 149, then fell. Now every aircraft object sweep raises pos y to the
-result when the result is above y by at most NEAR (40 units; hangar floor -> flight deck is 104).
+result when the result is above y by at most LIFT and above FLOOR
+(HG4n: never onto the sea - mission-editor planes placed at ground height on a carrier spawn at y 0 and FA moves
+them to a parking spot only if they are still there; HJ12/13/14 lifted them onto the sea first). Was: at most NEAR (40 units; hangar floor -> flight deck is 104).
 The CRC32 of the output is forged back to the input's."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
@@ -275,6 +277,8 @@ record:
     mov dword ptr [ecx*8+{TAB:#x}], eax
 done:
     mov eax, dword ptr [esp+0x70]
+    cmp eax, {FLOOR:#x}
+    jle l_np
     mov ecx, dword ptr [esp+0x80]
     test ecx, ecx
     jz l_np
