@@ -358,7 +358,7 @@ def tree_of(faces):
 # deck texture on the face toward the plane, red/white stripes round the edges, hydraulic arms behind it that are bent
 # while it rises and straight when it is up. Up while a plane waits on that catapult and 2 s after it leaves; each pose
 # is static (25 / 55 deg). x86 JLOG scans the aircraft in ISLAND-local coordinates (this SH is drawn as the island).
-JBD_HINGE, JBD_LEN, JBD_W, JBD_T = 26, 11, 16, 1     # vu: hinge behind the launch point, plate length, width, thickness
+JBD_HINGE, JBD_LEN, JBD_W, JBD_T = G.JBD_HINGE, G.JBD_LEN, G.JBD_W, 1     # vu: hinge behind the launch point, plate length, width, thickness
 JBD_ARM_S, JBD_ARM_X = 0.62, (-0.3, 0.3)             # arm top along the plate (x length), arm positions (x width)
 JBD_ZONE_F, JBD_ZONE_X, JBD_SLOW = 12 * 4, 10 * 4, 0x2800
 JBD_HOLD, JBD_RISE = 3 * 256, 48
@@ -381,9 +381,15 @@ def jbd_parts(k, ang):
     Lp = lambda p: L(*p)
     H1, H2 = h - n * w, h + n * w
     T1, T2 = H1 + up * JBD_LEN, H2 + up * JBD_LEN
-    bb = -d * (JBD_T / math.sin(a_))                                           # back face meets the deck aft of the hinge
-    B1, B2 = H1 + bb, H2 + bb
-    U1, U2 = T1 - fn * JBD_T, T2 - fn * JBD_T
+    # NIMZ_28 (Kuoyi: the plate looked narrow at the bottom, wide at the top): vertices are whole vu, so round the front
+    # corners first and offset the back ones by ONE rounded vector -> the same thickness everywhere (the back's lower
+    # edge dips <= 1 vu into the pit drawn under it)
+    rnd = lambda p: np.round(np.array(L(*p), float)) + np.array([OX, OF, OZ])
+    H1, H2, T1, T2 = rnd(H1), rnd(H2), rnd(T1), rnd(T2)
+    off = np.round(fn * JBD_T)
+    if not off.any(): off = np.array([0.0, 0.0, 1.0])
+    U1, U2 = T1 - off, T2 - off
+    B1, B2 = H1 - off, H2 - off
     F1, F2 = H1 - d * JBD_LEN, H2 - d * JBD_LEN                               # where the plate lies when flush
     fp, pl, ar = [], [], []
     def face(lst, pts, out, col=None, uvs=None):
