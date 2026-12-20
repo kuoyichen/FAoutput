@@ -145,9 +145,15 @@ def well_faces():
     for e in EL:
         s, f0, f1, xw = e['s'], e['f0'], e['f1'], e['s'] * e['xw']
         xe0, xe1 = edge_x(f0 - 0.01, s), edge_x(f1 + 0.01, s)
-        poly([(xw, f0, ZK), (xe0, f0, ZK), (xe0, f0, ZD), (xw, f0, ZD)], (0, 1, 0), GREY)       # aft end of the well
-        poly([(xw, f1, ZK), (xe1, f1, ZK), (xe1, f1, ZD), (xw, f1, ZD)], (0, -1, 0), GREY)      # fwd end
         poly([(xw, f0, ZC), (xw, f1, ZC), (xw, f1, ZD), (xw, f0, ZD)], (s, 0, 0), GREY)        # gallery wall above the door
+
+def well_ends(e):
+    """NIMZ_23: the well's end walls are drawn by the elevator's own variants, right BEFORE the platform: in the main
+    tree they were painted over the raised platform (Kuoyi: grey wall over the elevator deck)"""
+    s, f0, f1, xw = e['s'], e['f0'], e['f1'], e['s'] * e['xw']
+    xe0, xe1 = edge_x(f0 - 0.01, s), edge_x(f1 + 0.01, s)
+    poly([(xw, f0, ZK), (xe0, f0, ZK), (xe0, f0, ZD), (xw, f0, ZD)], (0, 1, 0), GREY)       # aft end of the well
+    poly([(xw, f1, ZK), (xe1, f1, ZK), (xe1, f1, ZD), (xw, f1, ZD)], (0, -1, 0), GREY)      # fwd end
 
 def hangar_faces():
     """interior box, normals inward; door tunnels to the hull side (x = xw) at each elevator"""
@@ -858,9 +864,10 @@ def elev_block(a, e, ctx, base_idx, rng, far=None):
 def elev_far(f, e, base_idx, rng):
     """the 3 platform variants of elevator e (far block, reached only by the F0's absolute pushes)"""
     k = e['k']; D = ZD - ZH
-    f.label(f'E{k}T'); emit_set(f, base_idx, *own_set(lambda: platform(e, 0, False, ends=False))); f.ret()
-    f.label(f'E{k}B'); emit_set(f, base_idx, *own_set(lambda: platform(e, -D, False))); f.ret()
-    f.label(f'E{k}M'); f.label(f'E{k}C')
+    f.label(f'E{k}T'); emit_set(f, base_idx, *own_set(lambda: (well_ends(e), platform(e, 0, False, ends=False)))); f.ret()
+    f.label(f'E{k}B'); emit_set(f, base_idx, *own_set(lambda: (well_ends(e), platform(e, -D, False)))); f.ret()
+    f.label(f'E{k}M'); emit_set(f, base_idx, *own_set(lambda: well_ends(e)))
+    f.label(f'E{k}C')
     f.emit(struct.pack('<BB6h', 0xC4, 0, int(round(e['cx'])), ZD, int(round(e['cf'])), 0, 0, 0)); f.rel16(f'E{k}P')
     f.ret()
     f.emit(struct.pack('<3h', *rng)); f.label(f'E{k}P')
