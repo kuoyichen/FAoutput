@@ -279,7 +279,7 @@ WALK = 3.3                          # vu per second (1.3 m/s)
 CATGUY = dict(np.load(os.path.join(HERE, 'ref', 'catguy.npz')))       # 54 x 30 cells, 255 = transparent
 CT_H, CT_W = 54, 30
 CREW_TILE = {k: (i % 4 * 60, i % 4 * 60 + 30, 64 + i // 4 * CT_H) for i, k in enumerate(['Y', 'G', 'R', 'B', 'W', 'N', 'P', 'Yw'])}
-SPR_W, SPR_H = 3, 6                 # EA sprite half width / half height (vu): ~2 m tall crewman (checked in tools/fa_render)
+SPR_W, SPR_H = 1, 2                 # EA sprite half width / half height in vertex units (vu = 0.4 m): 1.6 m tall (Kuoyi: 3/6 was taller than a plane)
 SPR_VTX = 899                       # scratch vertex slot for the sprites
 JERSEY = [0xab] + list(range(0xb8, 0xc0))                          # factory jersey yellows
 RAMP = dict(G=[0xa7, 0xa6, 0xa5, 0xa5], R=[0xb1, 0xb2, 0xa1, 0xa1], B=[0xaa, 0xaa, 0xa9, 0xa8],
