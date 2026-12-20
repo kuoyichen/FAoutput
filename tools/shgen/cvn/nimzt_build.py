@@ -423,7 +423,7 @@ def lod(detail, base, thunk_va=None):
         still:
             mov ecx, dword ptr [esi]
             mov word ptr [ebx + ecx], ax
-            mov word ptr [ebx + ecx + 4], dx
+            mov word ptr [ebx + ecx + 2], dx
             movsx ecx, word ptr [0x51cdaa]
             sub ecx, eax
             imul ecx, edi
@@ -463,10 +463,10 @@ def lod(detail, base, thunk_va=None):
         vrel, uvrel = [], []
         for ci, c in enumerate(CREW):
             uf, ub, r0 = CREW_TILE[c[0]]
-            x, f, _ = L(*c[1], ZCREW)
+            x, f, zc = L(*c[1], ZCREW)
             a.label(Lspr[ci])
             vrel.append(a.here() + 6 - pop_at)
-            a.emit(struct.pack('<BBHH3h', 0x82, 0, 1, SPR_VTX * 8, int(round(x)), SPR_H, int(round(f))))
+            a.emit(struct.pack('<BBHH3h', 0x82, 0, 1, SPR_VTX * 8, int(round(x)), int(round(f)), int(round(zc)) + SPR_H))   # 82 vertex = (x, fwd, up)
             vb, vt = r0 + CT_H - 1, r0                          # EA/E4 v = image row from the top (checked in fa_render)
             uvrel.append(a.here() + 4 - pop_at)
             a.emit(struct.pack('<BBH8H', 0xE4, 0, 4, uf, vb, uf, vt, uf + CT_W - 1, vt, uf + CT_W - 1, vb))

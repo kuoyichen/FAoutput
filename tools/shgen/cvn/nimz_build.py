@@ -488,7 +488,9 @@ def elog_src():
       flags bit0 = an aircraft is on the platform (at the platform's current height)
             bit1 = ... and stands still          bit2 = an aircraft stands still in the hangar next to this door
     states: 0 top, 1 going down, 2 bottom, 3 going up, 4 top - wait until empty, 5 bottom - wait until empty.
-    State per carrier slot (32 B): +0 last clock, +4 drop*256, +8 state, +10 still timer, +12 owner idx+1, +16 idle timer."""
+    State per carrier slot (32 B): +0 last clock, +4 drop*256, +8 state, +10 still timer, +12 owner idx+1, +16 idle timer,
+    +20/+24 carrier-local x/f of the plane on the platform (NIMZ_20: while the platform moves the plane is held there,
+    re-placed every frame from the carrier position + matrix: FA does not carry a plane that is being lifted, it slid off aft)."""
     D4 = (ZD - ZH) * 4
     hy0, hy1 = ZH * 4 - 20, ZH * 4 + 150
     return f"""
@@ -629,6 +631,61 @@ def elog_src():
         cmp eax, 150
         jg next
         or byte ptr [esp + 0x34], 1
+        movzx eax, byte ptr [edi + 8]
+        cmp eax, 1
+        je carry
+        cmp eax, 3
+        je carry
+        mov dword ptr [edi + 20], ecx
+        mov dword ptr [edi + 24], ebp
+        jmp carried
+    carry:
+        mov ecx, dword ptr [edi + 20]
+        mov ebp, dword ptr [edi + 24]
+        cmp edx, dword ptr [esp + 0x38]
+        jge ly_ok
+        mov edx, dword ptr [esp + 0x38]
+    ly_ok:
+        push ebx
+        mov ebx, dword ptr [esp + 0x30]
+        movsx eax, word ptr [esp + 4]
+        imul eax, ecx
+        mov dword ptr [esp + 0x24], eax
+        movsx eax, word ptr [esp + 10]
+        imul eax, edx
+        add dword ptr [esp + 0x24], eax
+        movsx eax, word ptr [esp + 16]
+        imul eax, ebp
+        add eax, dword ptr [esp + 0x24]
+        sar eax, 7
+        add eax, dword ptr [esi + 0x11]
+        mov dword ptr [ebx + 0x11], eax
+        movsx eax, word ptr [esp + 6]
+        imul eax, ecx
+        mov dword ptr [esp + 0x24], eax
+        movsx eax, word ptr [esp + 12]
+        imul eax, edx
+        add dword ptr [esp + 0x24], eax
+        movsx eax, word ptr [esp + 18]
+        imul eax, ebp
+        add eax, dword ptr [esp + 0x24]
+        sar eax, 7
+        add eax, dword ptr [esi + 0x15]
+        mov dword ptr [ebx + 0x15], eax
+        movsx eax, word ptr [esp + 8]
+        imul eax, ecx
+        mov dword ptr [esp + 0x24], eax
+        movsx eax, word ptr [esp + 14]
+        imul eax, edx
+        add dword ptr [esp + 0x24], eax
+        movsx eax, word ptr [esp + 20]
+        imul eax, ebp
+        add eax, dword ptr [esp + 0x24]
+        sar eax, 7
+        add eax, dword ptr [esi + 0x19]
+        mov dword ptr [ebx + 0x19], eax
+        pop ebx
+    carried:
         mov eax, dword ptr [esp + 0x2c]
         mov eax, dword ptr [eax + 0x34]
         add eax, 0x180
