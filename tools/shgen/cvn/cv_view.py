@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """sh_view.run with C4 parts (position + heading) and generic F0 blocks (follows the `push retVA; push thunk; ret`
 resume). Optional HDG = {c4 offset: heading} overrides the heading words (what the F0 would write)."""
+STRICT = False
 import sys, os, struct, math
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,6 +23,9 @@ def run(c, eye, start):
                 o += 6 + 6 * n; continue
             if op == 0xF6: o += 7; continue
             if op == 0xE2: o += 16; continue
+            if op == 0xE4: o += 4 + 4 * struct.unpack_from('<H', c, o + 2)[0]; continue   # UV preset (crew sprites)
+            if op == 0xEE: o += 2; continue
+            if op == 0xEA: o += 6; continue                  # screen sprite: not a face
             if op == 0xF0:
                 p = o + 2
                 while p < o + 200 and not (c[p] == 0x68 and c[p + 5] == 0x68 and c[p + 10] == 0xC3): p += 1
@@ -78,7 +82,8 @@ def run(c, eye, start):
                     else: uv = [struct.unpack_from('<HH', c, p + 4 * k) for k in range(n)]; p += 4 * n
                 out.append((np.array([VT[i] for i in idx]), col & 0xFF, nrm, pt, fl & ~0x200, uv))
                 o = p; continue
-            raise RuntimeError(f'op {op:#x} at {o:#x}')
+            if STRICT: raise RuntimeError(f'op {op:#x} at {o:#x}')
+            return                                           # x86-driven blocks (crew sprites): preview skips them
     go(start, np.eye(3), np.zeros(3), np.array(eye, float))
     return out
 
