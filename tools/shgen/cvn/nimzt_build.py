@@ -738,7 +738,11 @@ def lod(detail, base, thunk_va=None):
     if crew_on:
         t_port = ('node', np.array([-1.0, 0.0, 0.0]), float(-(CREW_PORT_X - OX)), tree, ('raw', crew_raw('port')), [], [])
         tree = ('node', np.array([0.0, 1.0, 0.0]), float(CREW_FWD_F - OF), t_port, ('raw', crew_raw('fwd')), [], [])
-    emit_t(a, tree)
+        # NIMZ_33 (Kuoyi: SPS-48 plate drew over the bridge windows seen from the deck): the radars were drawn after
+        # the whole island -> roof-plane node: eye below the roof draws the radars first, eye above draws them last
+        Lrad = a.new('RAD')
+        tree = ('node', np.array([0.0, 0.0, 1.0]), float(zroof), tree, ('raw', lambda a: a.call(Lrad)), [], [])
+    if not crew_on: emit_t(a, tree)
     if crew_on:
         from keystone import Ks, KS_ARCH_X86, KS_MODE_32
         ks = Ks(KS_ARCH_X86, KS_MODE_32)
@@ -826,10 +830,13 @@ def lod(detail, base, thunk_va=None):
         a.emit(code)
         a.f0_resume(Lres, thunk_va)
         a.label(Lres)
+        emit_t(a, tree)                                         # F0 (headings + crew) now runs before the island
+        a.jmp('END')
+        a.label(Lrad)
         sx = lambda p: tuple(int(round(c)) for c in (p[0], p[2], p[1]))      # C4 position order = (x, up, fwd)
         c4a = a.c4(sx(PIV48), (0, 0, 0), Lc4a)
         c4b = a.c4(sx(PIV49), (0, 0, 0), Lc4b)
-        a.jmp('END')
+        a.ret()
         struct.pack_into('<I', a.b, fa, c4a + 8 - pop_at)
         struct.pack_into('<I', a.b, fb, c4b + 8 - pop_at)
         # sprite blocks: 82 (1 vertex) + E4 (4 UVs: BL TL TR BR, v counted from the PIC bottom) + EA sprite

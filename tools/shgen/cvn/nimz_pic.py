@@ -179,7 +179,8 @@ def marks(out, f, X):
             out[seg(f, X, tuple(e - n * 3.6), tuple(e + n * 3.6), 2.8)] = 0x33
             out[seg(f, X, tuple(e - n * 2.9), tuple(e + n * 2.9), 2.1)] = 0x2f
     # NIMZ_28 (Kuoyi: paint a red/white frame where each JBD lies, so it does not rise out of nowhere)
-    for (f0, x0), (f1, x1) in G.CATS:
+    for ci, ((f0, x0), (f1, x1)) in enumerate(G.CATS):
+        if ci not in G.JBD_FRAME_CATS: continue      # NIMZ_33 (Kuoyi): only the working bow cat keeps its frame
         d = np.array([f1 - f0, x1 - x0], float); d /= np.hypot(*d); nn = np.array([-d[1], d[0]])
         h = np.array([f0, x0]) - d * G.JBD_HINGE; w = G.JBD_W / 2
         cs = [h - nn * w, h + nn * w, h + nn * w - d * G.JBD_LEN, h - nn * w - d * G.JBD_LEN]
