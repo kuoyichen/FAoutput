@@ -145,15 +145,21 @@ def well_faces():
     for e in EL:
         s, f0, f1, xw = e['s'], e['f0'], e['f1'], e['s'] * e['xw']
         xe0, xe1 = edge_x(f0 - 0.01, s), edge_x(f1 + 0.01, s)
-        poly([(xw, f0, ZC), (xw, f1, ZC), (xw, f1, ZD), (xw, f0, ZD)], (s, 0, 0), GREY)        # gallery wall above the door
+        u0, u1, v0, v1 = P.TILES['GAL']                                                    # NIMZ_34: Kuoyi's portal band
+        uv = lambda p, f0=f0, f1=f1, s=s: (u0 + ((p[1] - f0) if s > 0 else (f1 - p[1])) * (u1 - u0) / (f1 - f0),
+                                           v0 + (ZD - p[2]) * (v1 - v0) / (ZD - ZC))
+        poly([(xw, f0, ZC), (xw, f1, ZC), (xw, f1, ZD), (xw, f0, ZD)], (s, 0, 0), uv=uv, tcol=0x9a)  # gallery wall above the door
 
 def well_ends(e):
     """NIMZ_23: the well's end walls are drawn by the elevator's own variants, right BEFORE the platform: in the main
     tree they were painted over the raised platform (Kuoyi: grey wall over the elevator deck)"""
     s, f0, f1, xw = e['s'], e['f0'], e['f1'], e['s'] * e['xw']
     xe0, xe1 = edge_x(f0 - 0.01, s), edge_x(f1 + 0.01, s)
-    poly([(xw, f0, ZK), (xe0, f0, ZK), (xe0, f0, ZD), (xw, f0, ZD)], (0, 1, 0), GREY)       # aft end of the well
-    poly([(xw, f1, ZK), (xe1, f1, ZK), (xe1, f1, ZD), (xw, f1, ZD)], (0, -1, 0), GREY)      # fwd end
+    def uv(tile, xe):                                  # NIMZ_34: Kuoyi's portal pillars, u = inboard -> outboard
+        u0, u1, v0, v1 = P.TILES[tile]; a = abs(xw)
+        return lambda p: (u0 + (abs(p[0]) - a) * (u1 - u0) / (abs(xe) - a), v0 + (ZD - p[2]) * (v1 - v0) / (ZD - ZK))
+    poly([(xw, f0, ZK), (xe0, f0, ZK), (xe0, f0, ZD), (xw, f0, ZD)], (0, 1, 0), uv=uv('WENDA', xe0), tcol=0x9a)   # aft end of the well
+    poly([(xw, f1, ZK), (xe1, f1, ZK), (xe1, f1, ZD), (xw, f1, ZD)], (0, -1, 0), uv=uv('WENDF', xe1), tcol=0x9a)  # fwd end
 
 HANG_TEX = True                                # NIMZ_31: Kuoyi's 6-face hangar painting (_NIMZH.PIC, nimz_hangar_pic.py)
 HANG_PIC = '_NIMZH.PIC'
@@ -1576,8 +1582,8 @@ def lod_blob(detail, base, ctx=None, fl=None):
 
 # ---------------------------------------------------------------- collision / named points
 DT = ZD * 4
-# NIMZ_33 (Kuoyi: no parking spot on an elevator): 0x1b (78,12) / 0x1c (62,-6) sat between/over E1-E2 -> port bow, clear of cat 2
-SPOTS = [(80, 150), (80, 120), (-50, 185), (-50, 225), (76, -190), (-30, 350), (-82, -120), (-82, -160), (-80, -70), (-84, -200)]
+# NIMZ_34 (Kuoyi's marked deck map): spot 6 (0x1e) from the bow beside cat 2 to the starboard stern, 7/8 inboard of the island, 9 stern
+SPOTS = [(80, 150), (80, 120), (78, 12), (62, -6), (76, -190), (66, -318), (41, -104), (42, -153), (70, -361), (-84, -200)]
 CAT = 1                                                          # Phase 1: bow catapult 2 (straight, port of centre)
 
 def f2_table(allv, hangar=True):
