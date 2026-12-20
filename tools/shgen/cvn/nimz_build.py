@@ -294,8 +294,23 @@ def overhang(detail):
             for t0, t1 in zip(ts[:-1], ts[1:]):
                 pa = (xa + (xb - xa) * t0, fa + (fb - fa) * t0); pb = (xa + (xb - xa) * t1, fa + (fb - fa) * t1)
                 side_quad([(pa[0], pa[1], ZK), (pb[0], pb[1], ZK), (pb[0], pb[1], ZD), (pa[0], pa[1], ZD)], n)
+        elif detail >= 2 and max(fa, fb) < F_AFT + 40 and abs(xb - xa) > 3:
+            stern_wall(xa, fa, xb, fb, n)
         else:
             poly(q, n, GREY)
+
+def stern_wall(xa, fa, xb, fb, n):
+    """NIMZ_41 (Kuoyi): stern deck-edge wall ZK..ZD textured with the top band of his portal painting (GAL), one band
+    copy per ~40 vu (FA maps each face affinely)"""
+    u0, u1, v0, v1 = P.TILES['GAL']
+    k = max(1, int(round(math.hypot(xb - xa, fb - fa) / 40)))
+    for i in range(k):
+        t0, t1 = i / k, (i + 1) / k
+        pa = (xa + (xb - xa) * t0, fa + (fb - fa) * t0); pb = (xa + (xb - xa) * t1, fa + (fb - fa) * t1)
+        L = math.hypot(pb[0] - pa[0], pb[1] - pa[1])
+        uv = lambda p, pa=pa, L=L: (u0 + math.hypot(p[0] - pa[0], p[1] - pa[1]) * (u1 - u0) / L,
+                                    v0 + (ZD - p[2]) * (v1 - v0) / (ZD - ZK))
+        poly([(pa[0], pa[1], ZK), (pb[0], pb[1], ZK), (pb[0], pb[1], ZD), (pa[0], pa[1], ZD)], n, uv=uv, tcol=0x9a)
 
 
 # ---------------------------------------------------------------- flight deck (convex slabs between outline vertices)
