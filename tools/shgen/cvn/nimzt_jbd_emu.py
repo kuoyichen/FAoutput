@@ -67,8 +67,7 @@ def step(sec, note):
 YD = 20
 place(0, 1500, 0); step(1, 'nobody')
 place(int(x0 * 4), YD, int(f0 * 4) - 20, 0x8000); step(1, 'taxiing fast through')
-place(int(x0 * 4), YD, int(f0 * 4) - 20, 0); step(0.1, 'stopped on cat 2: rising')
-step(1, 'stopped 1 s: up')
-place(int(x0 * 4), YD, int(f0 * 4) + 300, 0x20000); step(1, 'launched 1 s: still up')
-step(1.1, '2.1 s: half')
-step(0.5, 'down')
+place(int(x0 * 4), YD, int(f0 * 4) - 20, 0)
+for q in range(8): step(0.125, f'stopped {(q+1)*0.125:.3f} s')
+place(int(x0 * 4), YD, int(f0 * 4) + 3000, 0x20000)
+for q in range(12): step(0.5, f'launched +{(q+1)*0.5:.1f} s')
