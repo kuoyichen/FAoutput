@@ -11,7 +11,7 @@ tot=collections.Counter();per={}
 for az,el in views:
     cam=fr.orbit(az,el,D,tgt);ang=fr.look_at(cam,tgt);fr_=[]
     for st in (ST,{}):
-        cv=R.load_sh(SH,vars={'_PLgearDown':0});R.set_object(stations=st);R.clear(0);R.draw([dict(code=cv)],cam_pos=cam,cam_ang=ang);fr_.append(R.frame().copy())
+        cv=R.load_sh(SH,vars=VARS);R.set_object(stations=st);R.clear(0);R.draw([dict(code=cv)],cam_pos=cam,cam_ang=ang);fr_.append(R.frame().copy())
     SA=fr_[0]!=fr_[1]
     F=json.loads(subprocess.check_output(['node',os.path.join(os.path.dirname(os.path.abspath(__file__)),'faces_tr.cjs'),SH,STJ,json.dumps([round(c) for c in cam])]))
     Z,ID=zbuf(F,cam,ang,W,H,F_);isS=np.array([fc['s'] for fc in F]+[0])[ID]
