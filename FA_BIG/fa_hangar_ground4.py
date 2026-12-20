@@ -41,6 +41,7 @@ assert nrs >= 0x400 and nvs >= 0xE00
 CAVE, co = 0x400000 + nva + 0x2A0, nro + 0x2A0         # HG4b cave: free .nz raw after the HC3 cave (ends +0x289)
 assert d[co:co + 0x160] == bytes(0x160), '.nz+0x2A0 not free'
 TAB = 0x400000 + nva + 0xA00
+LASTC = 0x400000 + nva + 0x8B0      # HG4f: clock of the previous sweep (clock went back = new mission -> clear TAB + SIG)
 SIGCHK = OLD                       # sighting check subroutine in the old HG2 cave slot (.mt+0x340, 0xC0 B)
 SIG, NSIG, SIGR = 0x400000 + nva + 0xE00, 32, 1000 << 8      # HG4e hangar sightings (x, z, clock+1), 16 B each
 assert nvs >= 0x1000
@@ -51,7 +52,77 @@ d[off(CALL) + 1:off(CALL) + 5] = struct.pack('<i', CAVE - (CALL + 5))
 d[oco:oco + 0xC0] = bytes(0xC0)          # (HG4e puts its sighting check here: SIGCHK)
 ks = Ks(KS_ARCH_X86, KS_MODE_32)
 # esp in the cave = 0x4ABAB0's entry esp - 0x78: [esp+0x7C] index, [esp+0x80] object ptr, [esp+0x84] pos ptr, [esp+0x64] start y, [esp+0x70] hit y
+sig_asm = f"""
+    mov ecx, {(NSIG - 1) * 16}
+l_sig:
+    mov edx, dword ptr [ecx+{SIG + 8:#x}]
+    test edx, edx
+    jz l_signext
+    mov eax, dword ptr [{CLOCK:#x}]
+    inc eax
+    sub eax, edx
+    cmp eax, {FRESH:#x}
+    jae l_signext
+    mov edx, dword ptr [esp+0x88]
+    mov eax, dword ptr [edx]
+    sub eax, dword ptr [ecx+{SIG:#x}]
+    cdq
+    xor eax, edx
+    sub eax, edx
+    cmp eax, {SIGR:#x}
+    ja l_signext
+    mov edx, dword ptr [esp+0x88]
+    mov eax, dword ptr [edx+8]
+    sub eax, dword ptr [ecx+{SIG + 4:#x}]
+    cdq
+    xor eax, edx
+    sub eax, edx
+    cmp eax, {SIGR:#x}
+    ja l_signext
+    mov eax, 1
+    ret
+l_signext:
+    sub ecx, 16
+    jns l_sig
+    xor eax, eax
+    ret
+"""
+sigc = bytes(ks.asm('\n'.join(l.strip() for l in sig_asm.splitlines() if l.strip()), SIGCHK)[0])
+ISCAM = SIGCHK + len(sigc)
+cam_asm = f"""
+    mov eax, dword ptr [esp+0x7C]
+    cmp eax, 0x40E1D2
+    je l_r
+    cmp eax, 0x40E685
+    je l_r
+    cmp dword ptr [esp+0x88], {CAMPOS:#x}
+l_r:
+    ret
+"""
+camc = bytes(ks.asm('\n'.join(l.strip() for l in cam_asm.splitlines() if l.strip()), ISCAM)[0])
+CLR = ISCAM + len(camc)
+clr_asm = f"""
+    mov eax, dword ptr [{CLOCK:#x}]
+    cmp eax, dword ptr [{LASTC:#x}]
+    jae l_s
+    push edi
+    push ecx
+    mov edi, {TAB:#x}
+    mov ecx, 0x180
+    xor eax, eax
+    rep stosd
+    pop ecx
+    pop edi
+    mov eax, dword ptr [{CLOCK:#x}]
+l_s:
+    mov dword ptr [{LASTC:#x}], eax
+    ret
+"""
+clrc = bytes(ks.asm('\n'.join(l.strip() for l in clr_asm.splitlines() if l.strip()), CLR)[0])
+sigc = sigc + camc + clrc
+assert len(sigc) <= 0xC0, len(sigc)
 src_asm = f"""
+    call {CLR:#x}
     cmp dword ptr [esp+0x80], 0
     jne obj
     mov eax, dword ptr [esp+0x84]
@@ -64,7 +135,7 @@ src_asm = f"""
     jg miss
     cmp eax, {FLOOR:#x}
     jle miss
-    cmp dword ptr [esp+0x84], {CAMPOS:#x}
+    call {ISCAM:#x}
     je done
     call {SIGCHK:#x}
     test eax, eax
@@ -133,43 +204,6 @@ copy:
     call {SWEEP:#x}
     ret
 """
-sig_asm = f"""
-    mov ecx, {(NSIG - 1) * 16}
-l_sig:
-    mov edx, dword ptr [ecx+{SIG + 8:#x}]
-    test edx, edx
-    jz l_signext
-    mov eax, dword ptr [{CLOCK:#x}]
-    inc eax
-    sub eax, edx
-    cmp eax, {FRESH:#x}
-    jae l_signext
-    mov edx, dword ptr [esp+0x88]
-    mov eax, dword ptr [edx]
-    sub eax, dword ptr [ecx+{SIG:#x}]
-    cdq
-    xor eax, edx
-    sub eax, edx
-    cmp eax, {SIGR:#x}
-    ja l_signext
-    mov edx, dword ptr [esp+0x88]
-    mov eax, dword ptr [edx+8]
-    sub eax, dword ptr [ecx+{SIG + 4:#x}]
-    cdq
-    xor eax, edx
-    sub eax, edx
-    cmp eax, {SIGR:#x}
-    ja l_signext
-    mov eax, 1
-    ret
-l_signext:
-    sub ecx, 16
-    jns l_sig
-    xor eax, eax
-    ret
-"""
-sigc = bytes(ks.asm('\n'.join(l.strip() for l in sig_asm.splitlines() if l.strip()), SIGCHK)[0])
-assert len(sigc) <= 0xC0, len(sigc)
 cave = bytes(ks.asm('\n'.join(l.strip() for l in src_asm.splitlines() if l.strip()), CAVE)[0])
 assert len(cave) <= 0x160, len(cave)
 d[co:co + len(cave)] = cave
