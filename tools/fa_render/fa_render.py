@@ -236,7 +236,8 @@ class FARender:
         modes = {(320, 200): (1, 0xD4, 0x6A3D, 0x4F6C90), (640, 480): (2, 0x100, 0x7FFF, 0x4F6C94), (800, 600): (4, 0x100, 0x7FFF, 0x4F6C98),
                  (1024, 768): (8, 0x100, 0x7FFF, 0x4F6C9C), (1600, 1200): (0x10, 0x100, 0x7FFF, 0x4F6CA0)}
         mid, asp, a2, src = modes.get((w, h), (8, 0x100, 0x7FFF, 0x4F6C9C))
-        s.w(0x55C064, '<hhhh', mid, asp, a2, -1)
+        s.w(0x55C064, '<hhh', mid, asp, a2); s.w(0x55C06E, '<h', -1)
+        s.w(0x515F30, '<h', a2)      # projection aspect: FA's view setup does 0x4D5BA8([0x55C068]) (0x4038CE); stale 0x6A3D squashed y by 0.83
         s.w(0x55C060, '<I', s.r(src, '<I')[0])
         if hasattr(s, 'RET_STUB'): s.call(0x4975F0)     # FA: viewport = whole surface (0x4974F0 sets clip + 16.16 + float copies)
 
@@ -402,7 +403,9 @@ class FARender:
         s.call(0x4B3480, regs=dict(ecx=int(cam_alt_ft * 256)))
 
     # ---- the game object the SH looks at ----
-    def set_object(s, speed=0, thrust=0, alt=17, agl=0, g=256, bank=0, hp=100, player=False, clock=1000):
+    def set_object(s, speed=0, thrust=0, alt=17, agl=0, g=256, bank=0, hp=100, player=False, clock=1000, stations=None):
+        """stations: {station index: (type file name, count)}, e.g. {4: ('AIM7.JT', 4), 5: ('F250.GAS', 2)}
+        (station = PT hardpoint index; record at obj + [obj+0x114] + i*0x11: dword typedef, u16 count)"""
         w = s.w
         w(G['HANDLE'], '<I', 0x30000 | IDX); w(G['IDX'], '<H', IDX); w(G['NOBJ'], '<H', 50)
         w(G['OBJS'] + IDX * 4, '<I', OBJ); w(G['PLAYER'], '<H', IDX if player else 9)
@@ -411,6 +414,12 @@ class FARender:
         w(OBJ, '<B', 4); w(OBJ + 0x0E, '<h', hp); w(OBJ + 0x15, '<i', alt << 8); w(OBJ + 0x2F, '<i', (alt - agl) << 8)
         w(OBJ + 0x34, '<i', speed << 8); w(OBJ + 0x1EE, '<i', thrust << 8); w(OBJ + 0x19B, '<i', g)
         w(OBJ + 0x21, '<h', bank); w(OBJ + 0x114, '<I', 0x400)
+        for i, (nm, n) in (stations or {}).items():
+            a = OBJ + 0x1000 + 0x80 * int(i)          # fake typedef: byte 0 class (7 JT, 8 GAS), name pointer at +1 and +5
+            short = _short_name(nm).encode()
+            s.mu.mem_write(a, bytes(0x80)); s.mu.mem_write(a + 0x40, short + b'\0')
+            w(a, '<B', 8 if nm.upper().endswith('.GAS') else 7); w(a + 1, '<I', a + 0x40); w(a + 5, '<I', a + 0x40)
+            w(OBJ + 0x400 + int(i) * 0x11, '<I', a); w(OBJ + 0x404 + int(i) * 0x11, '<H', n)
 
     # ---- draw ----
     def draw(s, objects, cam_pos=(0, 0, -200), cam_ang=(0, 0, 0), zoom=0x2EB0,
@@ -521,6 +530,30 @@ class FARender:
         return False
 
 
+def _short_name(nm):
+    """the in-game short name (first ot_names / si_names string) of a .JT/.GAS in the repo, else the name itself"""
+    import re
+    for d in ('JT', 'GAS'):
+        p = os.path.join(REPO, d, nm.upper())
+        if os.path.exists(p):
+            m = re.search(r':(?:ot|si)_names\s+string "([^"]*)"', open(p, errors='replace').read())
+            if m: return m.group(1)
+    return nm.split('.')[0]
+
+
+def pt_stations(pt):
+    """default loadout of a .PT: {hardpoint index: (type file, count)}, JT/GAS only (no gun/sensor/ECM)"""
+    import re
+    t = open(pt, errors='replace').read()
+    names = dict(re.findall(r':defaultTypeName(\d+)\s+string "([^"]*)"', t))
+    out = {}
+    for k, cnt in re.findall(r'ptr defaultTypeName(\d+)\s+byte \S+\s+word (\d+)', t):
+        nm = names.get(k, '')
+        if nm.upper().endswith(('.JT', '.GAS')) and int(cnt) and not re.search(r'M61|GUN|GSH|\bM39|ADEN|DEFA', nm, re.I):
+            out[int(k)] = (nm, int(cnt))
+    return out
+
+
 def look_at(cam, target=(0, 0, 0)):
     """FA camera angles (hdg, pitch, roll) for a camera at `cam` looking at `target` (world ft: x east, y up, z north).
     FA heading turns clockwise from north, pitch is positive up; 65536 = 360 deg"""
@@ -584,6 +617,8 @@ def main(argv=None):
     ap.add_argument('--ang', default='0,0,0', help='object heading,pitch,roll in degrees')
     ap.add_argument('--var', action='append', default=[], help='SH control variable, e.g. _PLgearDown=0 (repeatable)')
     ap.add_argument('--obj', action='append', default=[], help='object field speed=300 thrust=100 g=256 alt=17 agl=0 hp=100 bank=0 clock=1000')
+    ap.add_argument('--pt', default='', help='load the default loadout of this .PT onto the stations (weapons drawn)')
+    ap.add_argument('--stn', action='append', default=[], help='station load, e.g. 4=AIM7.JT:4 (repeatable)')
     ap.add_argument('--lay', default='DAY1.LAY', help='weather .LAY for lighting (factory LIB); "none" = no lighting tables')
     ap.add_argument('--time', type=float, default=12.0, help='time of day, hours')
     ap.add_argument('--bg', type=int, default=0x5F, help='background palette index')
@@ -595,7 +630,9 @@ def main(argv=None):
     kw = dict(size=(W, H), dist=a.dist, zoom=a.zoom, lay=a.lay, time_h=a.time, bg=a.bg,
               ang=[int(round(float(v) * 65536 / 360)) & 0xFFFF for v in a.ang.split(',')],
               vars={k: int(v, 0) for k, v in (x.split('=') for x in a.var)},
-              obj={k: int(v, 0) for k, v in (x.split('=') for x in a.obj)},
+              obj=dict({k: int(v, 0) for k, v in (x.split('=') for x in a.obj)},
+                       stations={**(pt_stations(a.pt) if a.pt else {}), **{int(k): (v.split(':')[0], int(v.split(':')[1]) if ':' in v else 1)
+                                                                              for k, v in (x.split('=') for x in a.stn)}}),
               detail=tuple(int(v, 0) for v in a.detail.split(',')) if a.detail else None,
               target=tuple(float(v) for v in a.target.split(',')))
     res, f = render_views(a.sh, views, **kw)

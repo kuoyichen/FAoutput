@@ -21,7 +21,7 @@ python3 tools/fa_render/test_all.py [dirs/files]     # draw every SH, list crash
 
 Options: `--size 800x600` (FA screen modes), `--dist` ft (default auto from the shape size), `--target x,y,z`,
 `--zoom` (FA view Z, 0x2EB0 = zoom 0), `--ang h,p,r` object attitude, `--var NAME=V` SH control variables
-(_PLgearDown, _PLswingWing, _PLbayOpen ...), `--obj speed=300 thrust=100 alt=.. agl=.. g=.. hp=.. clock=..`
+(_PLgearDown, _PLswingWing, _PLbayOpen ...), `--pt F14.PT` (default loadout drawn: stations get the JT/GAS short names), `--stn 4=AIM7.JT:4`, `--obj speed=300 thrust=100 alt=.. agl=.. g=.. hp=.. clock=..`
 for F0 blocks that read the object, `--lay DAY1.LAY|none`, `--time 12` (hours), `--detail w6,flags`.
 Camera: az 0 = from behind, 90 = from the object's right, el = up.
 Textures/LAYs are found next to the SH first, then repo PIC/, then the factory LIBs in Lib_factory/.
@@ -33,7 +33,7 @@ Use it before every delivery of an SH edit: render the new and old SH with `--di
 
 1931 SH: 1694 draw, 233 draw nothing (214 shadows _S, which FA draws only on the ground pass, plus
 CHAFF, DEBRIS, EXP, FIRE, SMOKE, STARS*, SUN, WAVE2, SCDN_*: effects that need live effect state),
-4 fault: MOTH, QUE (jump to 0x2FC0004D), CATGUY (read 0x4D3107), V23 (read 0x4D30F0). sh_flow.js does
+4 fault (after the aspect fix also STARS*, sky objects never drawn this way): MOTH, QUE (jump to 0x2FC0004D), CATGUY (read 0x4D3107), V23 (read 0x4D30F0). sh_flow.js does
 not follow those either; they probably need state of a live object.
 
 ## How FA draws (found by disassembly, FA.EXE base 0x400000)
@@ -64,6 +64,10 @@ not follow those either; they probably need state of a live object.
   module (imports _T_HorizonProc) loaded by 0x4B4370 via the module loader 0x4A6AE0; per frame
   0x4B3480(ecx = camera alt<<8) with time of day [0x552934] (seconds) blends the layer into 0x583940 and
   sets the sun vector 0x515ED0. Vertex shade op F6 uses that light.
+
+Projection aspect: FA's view setup calls 0x4D5BA8([0x55C068]) -> 0x515F30 (0x7FFF at 640x480 and up, 0x6A3D at
+320x200); 0x4CE0AD.. turns it into the y scale. Left stale (0x6A3D) the picture is squashed 17% vertically: fixed
+2026-12-20 after a z-buffer comparison (silhouette IoU 0.96 with an independent projection of the same faces).
 
 ## What the emulator fakes (harness only, never delivered)
 
