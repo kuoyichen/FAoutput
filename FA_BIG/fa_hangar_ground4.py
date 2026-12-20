@@ -154,7 +154,7 @@ slotc = bytes(ks.asm('\n'.join(l.strip() for l in slot_asm.splitlines() if l.str
 sigc = sigc + camc + clrc + slotc
 assert len(sigc) <= 0xC0, len(sigc)
 LOG_ON = os.environ.get('HG_LOG') == '1'      # diagnostic build: last result per call site (apply after JB2: needs raw >= 0x800)
-LOGA, LOGD = 0x400000 + nva + 0x600, 0x400000 + nva + 0xE00      # code .nz+0x600 (raw); .nz+0xE00: ring of 12 x 32 B AIRCRAFT object sweeps (ret, idx<<16|clock&0xFFFF, x, y, z, below hit or 0x7fffffff, 0, final); frozen (SCR+0x10) when any aircraft's final drops to <= FLOOR
+LOGA, LOGD = 0x400000 + nva + 0x600, 0x400000 + nva + 0xE00      # code .nz+0x600 (raw); .nz+0xE00: ring of 12 x 32 B PLAYER object sweeps (clock >= 64) (ret, idx<<16|clock&0xFFFF, x, y, z, below hit or 0x7fffffff, 0, final); frozen (SCR+0x10) when the player's final drops to <= FLOOR (y logged after the HG4k lift)
 LOGCALL = f"    call {LOGA:#x}\n" if LOG_ON else ""
 SCR = 0x400000 + nva + 0x8D0     # log build scratch: +0 below hit, +8 ring index, +0x10 frozen; per-slot (idx & 0x7F) 'last final above FLOOR' bytes at .nz+0xF80
 STASH = f"    mov dword ptr [{SCR:#x}], eax\n" if LOG_ON else ""
@@ -262,6 +262,11 @@ if LOG_ON:
     je l_x
     cmp byte ptr [edx], 4
     jne l_x
+    mov ax, word ptr [esp+0x80]
+    cmp ax, word ptr [0x520A1C]
+    jne l_x
+    cmp dword ptr [{CLOCK:#x}], 64
+    jb l_x
     cmp dword ptr [{SCR + 0x10:#x}], 0
     jne l_x
     mov eax, dword ptr [{SCR + 8:#x}]
