@@ -823,7 +823,7 @@ def wire_ends():
     dv = np.array([fb_ - fa_, xb_ - xa_], float); dv /= np.hypot(*dv); nv = np.array([-dv[1], dv[0]])
     out = []
     for fw in G.WIRES:
-        c = np.array([fw, G.lc(fw)]); a_, b_ = c - nv * 40, c + nv * 40
+        c = np.array([fw, G.lc(fw)]); a_, b_ = c - nv * 38, c + nv * 38
         out.append(((int(round(a_[1])), int(round(a_[0]))), (int(round(b_[1])), int(round(b_[0]))),
                     (int(round(c[1])), int(round(c[0])))))      # (x, f) of end A, end B, rest middle
     return out
@@ -986,8 +986,9 @@ def wire_block(a, ctx):
 # lines (degenerate faces: always >= 1 pixel, so the lens shows from far away): green datum arms, amber ball in one of
 # 5 cells (bottom cell red) chosen from the PLAYER's glide angle to the touchdown point (x86 FLOG), + dark lens box.
 FL_X, FL_F, FL_Z = -96, -205, ZD + 4          # lens centre (vu); real FLOLS: port side abeam the wires
-FL_TD = G.WIRES[2]                            # touchdown (3-wire) f
-FL_GS, FL_CELL = 61, 10                       # glide slope 3.5 deg = 61 mrad; one cell = 10 mrad (~0.6 deg)
+FL_TD = sum(G.WIRES) / len(G.WIRES)           # FA's own glide path (HUD 'N' dashes, 0x409D28) ends at F2 point 0x13 = wire-zone middle,
+FL_GS, FL_CELL = 105, 10                      # climbing back at [carrier +0x10D] = 0x444 = 6.0 deg (tan = 105 mrad); one cell = 10 mrad
+FL_DY = 26                                    # ... from the 0x13 box centre height (DT+4..DT+48)
 C_GREEN, C_AMBER, C_RED, C_LENS = 0xa5, 0xa3, 0xa1, 0x9e
 
 def aft_line(i, j, col):
@@ -1115,7 +1116,7 @@ def flols_far(f, base):
         mov dword ptr [esp + 0x34], eax
         sub edx, edx
         mov edx, dword ptr [esp + 0x30]
-        sub edx, {DT}
+        sub edx, {DT + FL_DY}
         jle off
         imul eax, edx, 1000
         cdq

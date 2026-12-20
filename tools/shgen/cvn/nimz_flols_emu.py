@@ -63,8 +63,8 @@ tab_names = {}
 w(0x520a1c, 1, 2)
 import math
 TD = N.FL_TD * 4
-for dist_m, ang in [(800, 3.5), (800, 2.9), (800, 3.0), (800, 4.1), (800, 4.6), (800, 2.0), (4000, 3.5), (4000, 3.1), (300, 3.5)]:
+for dist_m, ang in [(800, 6.0), (800, 5.4), (800, 5.5), (800, 6.6), (800, 7.1), (800, 4.5), (4000, 6.0), (4000, 5.6), (300, 6.0)]:
     d = dist_m * 10
-    place(int(N.G.lc(N.FL_TD) * 4), int(N.DT + d * math.tan(math.radians(ang))), int(TD - d))
+    place(int(N.G.lc(N.FL_TD) * 4), int(N.DT + N.FL_DY + d * math.tan(math.radians(ang))), int(TD - d))
     print(f'{dist_m:5d} m {ang:4.1f} deg ->', [hex(run_at(o)) for o in fl])
 place(0, 3000, 5000); print('ahead of ship ->', [hex(run_at(o)) for o in fl])
