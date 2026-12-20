@@ -9,9 +9,9 @@ Patch (code + data in a new section .nz, RWX):
   A. 0x4167AA (wire hit): if a trap is already running -> skip; else remember the speed V0, the clock T0 and the
      wire, then run the stock sound + grading.
   B. 0x4168A2: the switch to state 0x16 is deferred (jmp 0x4168B6).
-  C. 0x4166E5 call flight model -> call ROLL: after the flight model, while a trap runs, speed = min(speed,
-     V0 * (T - t) / T) with T = ROLL_T clock ticks (1/256 s) -> constant pull-back, distance = V0 * T / 2
-     (default 3 s: 287 ft/s -> 430 units). At t >= T: stock switch to state 0x16 (0x464300 ecx 0x16, 0x416470 ecx 1), then
+  C. 0x4166E5 call flight model -> call ROLL: after the flight model, while a trap runs, speed is SET to
+     V0 * (T - t) / T (TR2: forced, so throttle/brakes cannot shorten or lengthen it; 140 kt, 2.5 s -> 90 m) with T = ROLL_T clock ticks (1/256 s) -> constant pull-back, distance = V0 * T / 2
+     (default 2.5 s: 236 ft/s = 140 kt -> 295 ft = 90 m, 2.9 G). At t >= T: stock switch to state 0x16 (0x464300 ecx 0x16, 0x416470 ecx 1), then
      the rest of the frame is skipped like the stock trap path. Clock going back (new mission) or a stale trap
      (t > 8 s) clears it.
 Data for shapes (wire drawing in NIMZ.SH): NZ_DATA + 0 byte trap running, +1 byte wire id (0x12..0x15),
@@ -20,9 +20,9 @@ The CRC32 of the output is forged back to the input's CRC."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 
-ROLL_T = int(sys.argv[3]) if len(sys.argv) > 3 else 768   # clock ticks (1/256 s); default 3 s
+ROLL_T = int(sys.argv[3]) if len(sys.argv) > 3 else 640   # clock ticks (1/256 s); default 2.5 s (TR2)
 src, dst = sys.argv[1], sys.argv[2]
-assert src.lower() != dst.lower() and ROLL_T % 256 == 0 and 256 <= ROLL_T <= 1536
+assert src.lower() != dst.lower() and 256 <= ROLL_T <= 1536
 d = bytearray(open(src, 'rb').read()); crc0 = zlib.crc32(d)
 ks = Ks(KS_ARCH_X86, KS_MODE_32)
 asm = lambda code, at: bytes(ks.asm('\n'.join(l.strip() for l in code.splitlines() if l.strip()), at)[0])
@@ -102,13 +102,11 @@ running:
     mov eax, dword ptr [{V0:#x}]
     sar eax, 8
     imul eax, ecx
+    shl eax, 8
     cdq
-    mov ecx, {ROLL_T // 256}
+    mov ecx, {ROLL_T}
     idiv ecx
-    cmp eax, dword ptr [{SPEED:#x}]
-    jge keep
     mov dword ptr [{SPEED:#x}], eax
-keep:
     pop ecx
     pop edx
     pop eax

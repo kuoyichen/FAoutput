@@ -150,11 +150,7 @@ def seg(f, X, a, b, w):
 def marks(out, f, X):
     (fa, xa), (fb, xb) = G.LAND                                    # arresting wires: across the landing line
     d = np.array([fb - fa, xb - xa], float); d /= np.hypot(*d); n = np.array([-d[1], d[0]])
-    for fw in G.WIRES:
-        c = np.array([fw, G.lc(fw)])
-        a, b = c - n * 40, c + n * 40
-        out[seg(f, X, tuple(a), tuple(b), 0.45)] = BLK
-        for e in (a, b): out[seg(f, X, tuple(e - d * 1.5), tuple(e + d * 1.5), 1.6)] = LGREY   # deck sheaves
+    # NIMZ_18: no painted wires any more (the real wires are drawn as lines by NIMZ.SH)
     for name, poly in G.ELEV:                                      # elevator edge: stock-style orange dots
         for k in range(len(poly)):
             a, b = poly[k], poly[(k + 1) % len(poly)]

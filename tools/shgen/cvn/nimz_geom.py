@@ -58,11 +58,13 @@ SPONSONS = [('NSSM', 245, 60, 10), ('CIWS', 245, -58, 9), ('NSSM', -322, -66, 9)
 
 # catapults ((start f, X), (bow end f, X)) from the plan: bow 1 (starboard, toes 6 deg to port) / 2, waist 3 / 4 on the angled deck
 CATS = [((121, 47.8), (401, 18.8)), ((115, -11.2), (401, -11.2)), ((-108.9, -45.9), (176.9, -68.7)), ((-163.2, -70.5), (155.2, -71.3))]
-# angled-deck landing centreline (orange dashes): (169.7, -67.7) -> (-391, 48)  => 11.65 deg to port
-LAND = ((-391.0, 48.0), (169.7, -67.7))
-LANG = 11.65
+# angled-deck landing lane AS PAINTED on the deck map (NIMZ_18, Kuoyi 2026-12-20: wires were off the painted lane).
+# The deck map is the factory deck squeezed 1.283x in X, so the stock lane (11 deg, F2 point 0x18 = -2002) is 8.7 deg here.
+# Line through the factory wire boxes 0x12..0x15 mapped onto our deck; they also match the real 3-view (f -191..-269).
+LAND = ((-391.0, 6.3), (169.7, -79.5))
+LANG = 8.70
 def lc(f):
     """landing centreline X at f"""
     (fa, xa), (fb, xb) = LAND
     return xa + (xb - xa) * (f - fa) / (fb - fa)
-WIRES = [-282, -252, -222, -192]                                      # 4 arresting wires along the landing line (f at centreline)
+WIRES = [-272.5, -246.6, -218.1, -190.1]                              # 4 arresting wires (factory wire boxes mapped onto our deck)

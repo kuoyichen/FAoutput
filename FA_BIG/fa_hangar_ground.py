@@ -6,13 +6,15 @@ and 0x42B800 keeps the hit closest to the START (0x42CE3C..: smallest |hit - sta
 under a flight deck (a carrier hangar) is "on the deck": the plane pops up through it.
 Patch: the call at 0x4ABBD0 goes to a cave (.mt + 0x340) that
   1. sweeps from (object y + 2 m) down: the highest surface BELOW the object (hangar floor under the deck),
-  2. if that misses (hit above the start, no hit, or only the -100 ft end: the object is below the terrain, e.g. a
-     fast crash between two frames), runs the stock sweep from 30000 ft, so crashes into the ground are unchanged.
+  2. if that misses (hit above the start, no hit, or a hit at or below 1 ft: the sea under a ship, sea-level ground,
+     or the -100 ft end), runs the stock sweep from 30000 ft, so crashes into the ground are unchanged.
 In every normal case (nothing above the object) both sweeps return the same surface.
 The CRC32 of the output is forged back to the input's CRC (4 spare bytes after .text)."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 
+FLOOR = 0x100                      # HG2: a hit at or below 1 ft (sea / sea-level ground) -> stock sweep. HG1 accepted the
+                                   # sea under a ship, so objects spawned at y = 0 (island, crew, tractors) dropped into the water
 MARGIN = 0x1400                    # 20 world units (<<8) = 2 m: above the resting origin, far below a hangar ceiling
 src, dst = sys.argv[1], sys.argv[2]
 assert src.lower() != dst.lower()
@@ -48,7 +50,7 @@ copy:
     mov eax, dword ptr [esp+0x70]
     cmp eax, dword ptr [esp+0x64]
     jg miss
-    cmp eax, 0xffff9c00
+    cmp eax, {FLOOR:#x}
     jle miss
     ret 0x38
 miss:
