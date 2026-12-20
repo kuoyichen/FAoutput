@@ -10,7 +10,7 @@ HG4 keeps its OWN memory: per object (index & 0x7F, from the sweep's first argum
 and the game clock [0x552928] of that sweep (.nz DATA+0x200 = .nz+0xA00, 8 bytes per slot). The below-sweep hit is
 kept only when the same object got a surface within 4 m of it during the last 2 s (riding an elevator down, taxiing
 in the hangar); otherwise the stock sweep from 30000 ft decides (= the flight deck). Every result is recorded.
-No object pointer (the HC3 roof test passes 0): as HG2.
+No object pointer: stock sweep only (HG4c).
 HG4b (Kuoyi: HG4 still put the F-4B in the hangar, r13 on deck): the player's sweeps pass index [0x4F6FBC], which is
 0 when the player is the mission's first object, and HG4 treated index 0 as 'no object' (= HG2). Now the object
 pointer (2nd argument; the player passes 0x50CE80) decides; a slot only counts once written (clock + 1 stored, 0 = empty). The CRC32 of the output is forged back to the input's."""
@@ -40,6 +40,8 @@ d[oco:oco + 0xC0] = bytes(0xC0)
 ks = Ks(KS_ARCH_X86, KS_MODE_32)
 # esp in the cave = 0x4ABAB0's entry esp - 0x78: [esp+0x7C] index, [esp+0x80] object ptr, [esp+0x84] pos ptr, [esp+0x64] start y, [esp+0x70] hit y
 src_asm = f"""
+    cmp dword ptr [esp+0x80], 0
+    je miss
     mov eax, dword ptr [esp+0x84]
     mov eax, dword ptr [eax+4]
     add eax, {MARGIN:#x}
@@ -50,8 +52,6 @@ src_asm = f"""
     jg miss
     cmp eax, {FLOOR:#x}
     jle miss
-    cmp dword ptr [esp+0x80], 0
-    je done
     movzx ecx, word ptr [esp+0x7C]
     and ecx, 0x7F
     mov edx, dword ptr [ecx*8+{TAB + 4:#x}]

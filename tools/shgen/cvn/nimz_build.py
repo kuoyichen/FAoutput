@@ -155,19 +155,35 @@ def well_ends(e):
     poly([(xw, f0, ZK), (xe0, f0, ZK), (xe0, f0, ZD), (xw, f0, ZD)], (0, 1, 0), GREY)       # aft end of the well
     poly([(xw, f1, ZK), (xe1, f1, ZK), (xe1, f1, ZD), (xw, f1, ZD)], (0, -1, 0), GREY)      # fwd end
 
+HANG_TEX = True                                # NIMZ_31: Kuoyi's 6-face hangar painting (_NIMZH.PIC, nimz_hangar_pic.py)
+HANG_PIC = '_NIMZH.PIC'
+
+def hangar_uv(tile):
+    """UV into _NIMZH.PIC (tiles in nimz_hangar_pic.TILES): u along f (aft->fwd) on floor/ceiling/side walls,
+    v across x (port->stbd) on floor/ceiling, v down from the ceiling on walls; end walls u across x"""
+    fu = lambda p: (p[1] - HF0) * 255.0 / (HF1 - HF0)
+    xv = lambda p, v0, n: v0 + (p[0] + HX) * n / (2 * HX)
+    zv = lambda p, v0: v0 + (ZC - p[2]) * 47.0 / (ZC - ZH)
+    return {'FLOOR': lambda p: (fu(p), xv(p, 0, 95)), 'CEIL': lambda p: (fu(p), xv(p, 96, 95)),
+            'WALLP': lambda p: (fu(p), zv(p, 192)), 'WALLS': lambda p: (fu(p), zv(p, 240)),
+            'ENDA': lambda p: ((HX - p[0]) * 127.0 / (2 * HX), zv(p, 288)),
+            'ENDF': lambda p: (128 + (p[0] + HX) * 127.0 / (2 * HX), zv(p, 288))}[tile]
+
 def hangar_faces():
     """interior box, normals inward; door tunnels to the hull side (x = xw) at each elevator"""
     FL, CE, WA = 0x9b, 0x9c, 0x9a
-    poly([(-HX, HF0, ZH), (HX, HF0, ZH), (HX, HF1, ZH), (-HX, HF1, ZH)], (0, 0, 1), col=FL)
-    poly([(-HX, HF0, ZC), (HX, HF0, ZC), (HX, HF1, ZC), (-HX, HF1, ZC)], (0, 0, -1), col=CE)
-    poly([(-HX, HF0, ZH), (HX, HF0, ZH), (HX, HF0, ZC), (-HX, HF0, ZC)], (0, 1, 0), col=WA)
-    poly([(-HX, HF1, ZH), (HX, HF1, ZH), (HX, HF1, ZC), (-HX, HF1, ZC)], (0, -1, 0), col=WA)
+    T = (lambda t, c: dict(uv=hangar_uv(t), tcol=c)) if HANG_TEX else (lambda t, c: dict(col=c))
+    poly([(-HX, HF0, ZH), (HX, HF0, ZH), (HX, HF1, ZH), (-HX, HF1, ZH)], (0, 0, 1), **T('FLOOR', FL))
+    poly([(-HX, HF0, ZC), (HX, HF0, ZC), (HX, HF1, ZC), (-HX, HF1, ZC)], (0, 0, -1), **T('CEIL', CE))
+    poly([(-HX, HF0, ZH), (HX, HF0, ZH), (HX, HF0, ZC), (-HX, HF0, ZC)], (0, 1, 0), **T('ENDA', WA))
+    poly([(-HX, HF1, ZH), (HX, HF1, ZH), (HX, HF1, ZC), (-HX, HF1, ZC)], (0, -1, 0), **T('ENDF', WA))
     for s in (-1, 1):
         ds = sorted((e['f0'], e['f1']) for e in EL if e['s'] == s)
         cur = HF0
         for a_, b_ in ds + [(HF1, HF1)]:
             if a_ - cur > 0.5:
-                poly([(s * HX, cur, ZH), (s * HX, a_, ZH), (s * HX, a_, ZC), (s * HX, cur, ZC)], (-s, 0, 0), col=WA)
+                poly([(s * HX, cur, ZH), (s * HX, a_, ZH), (s * HX, a_, ZC), (s * HX, cur, ZC)], (-s, 0, 0),
+                     **T('WALLS' if s > 0 else 'WALLP', WA))
             cur = b_
     for e in EL:
         s, f0, f1, xw = e['s'], e['f0'], e['f1'], e['s'] * e['xw']
@@ -1499,7 +1515,10 @@ def lod_blob(detail, base, ctx=None, fl=None):
     if hang:                                                     # far block: hangar interior + platform variants
         fa = Asm(ctx['p_far'])
         fa.label('INTF')
+        E2 = lambda name: b'\xE2\x00' + name.encode().ljust(14, b'\0')
+        if HANG_TEX: fa.emit(E2(HANG_PIC))                       # hangar texture, then back to the ship's
         for f in INTF: E.emit_face(fa, f)
+        if HANG_TEX: fa.emit(E2('_NIMZ.PIC'))
         fa.ret()
         for e in EL: elev_far(fa, e, len(E.V), rng)
         if EL_AUTO:
