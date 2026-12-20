@@ -919,7 +919,10 @@ def main(src, tmpl, dst, picout, png=None):
     AB = np.vstack([A, CP]); lo, hi_ = AB.min(0), AB.max(0)
     cen = (lo + hi_) / 2; half = (hi_ - lo) / 2 * 1.2
     hx, hf, hz = (int(half[0]), int(half[1]), int(half[2]))
-    struct.pack_into('<hh', nc, 2, rad * 4, rad)
+    # header +2 = depth-sort bias (FA 0x4D0494: key = distance + word[+2] << 8). Stock NIMZT has 0; we had rad*4 = 1688,
+    # which sorted the island (and the crew/JBDs in it) behind the carrier (bias 1940) whenever the eye was on the far
+    # side -> the deck painted over them (Kuoyi NIMZ_26: "JBD vanishes from some angles"). 0 = drawn after the carrier.
+    struct.pack_into('<hh', nc, 2, 0, rad)
     struct.pack_into('<3h', nc, 8, 2 * hx + 1, 2 * hz + 1, 2 * hf + 1)
     struct.pack_into('<3h', nc, 0x1f, int(cen[0]), int(cen[1]), int(cen[2]))
     struct.pack_into('<3h', nc, 0x2b, hx, hz, hf)
