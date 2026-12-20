@@ -4,9 +4,12 @@
 // Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
 // To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r13",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
+  LATEST: "r14",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
+    { id: "r14", date: "2026-12-21 00:10", zip: "FA_EXE_r14_HJ15.zip", md5: "e8b217ff", pr: 912,
+      en: "Carriers (made for the new Nimitz): planes stand in the hangar and ride the elevators, the trap rolls out instead of stopping dead, hangar objects hidden from outside, JBD drawn in the right order, AI planes line up exactly on the catapult",
+      zh: "航艦（為新版 Nimitz 做的）：飛機可以停在機庫、搭升降梯上下，攔截索著艦會滑行減速而不是瞬間停住，從外面看不到機庫裡的東西，JBD 畫的前後順序正確，AI 飛機準確對正彈射器" },
     { id: "r13", date: "2026-12-14 16:15", zip: "FA_EXE_r13_LD2.zip", md5: "d9ae2f71", pr: 656,
       en: "Loadout screen weapon list holds 500 files instead of 250: with big libraries (JKP601 v016) drop tanks and ECM pods show up again",
       zh: "武器裝備畫面的武器清單從 250 個檔案加大到 500 個：大型 LIB（JKP601 v016）下副油箱和 ECM 莢艙重新出現" },
