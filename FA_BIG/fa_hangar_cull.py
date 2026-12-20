@@ -21,6 +21,10 @@ Patch: the object pass 0x4A7A40, right after its distance cull (0x4A7B20), jumps
   HC4 (Kuoyi: catapult steam and the stock catapult crewman still showed in the hangar): the object pass also draws
   inline 0x17-byte records (shape, x y z, angles: effects, attached objects) on its index-0 path 0x4A7C26; with the
   eye covered they get the same roof test (record skipped = advance the list pointer by 0x17, continue at 0x4A7D48).
+  HC5 (Kuoyi: HC4 still showed the steam and the yellow crewman): those are entries of FA's effect / attached-shape
+  table 0x53DAE8 (0x66 B each: type, attach idx +4, x y z +6/+0xA/+0xE, angles), drawn by 0x4431B0 at the end of
+  the object pass; its insert call 0x4432A9 (push ecx; call 0x4D057C, 9 args already pushed) jumps to a cave that
+  applies the same roof test while the eye is covered (hidden = drop the 9 args, continue at 0x4432AF).
 World units here are the shapes' units (ft for FA's physics; 0.1 m for the carriers' deck scale).
 Data: .nz DATA+0x40: eye x, y, z, eye roof.  The CRC32 of the output is forged back to the input's CRC."""
 import sys, zlib, struct
@@ -47,6 +51,8 @@ EX, EY, EZ, EROOF, PT = DATA, DATA + 4, DATA + 8, DATA + 12, DATA + 16        # 
 if d[CO:ro + 0x400] != bytes(ro + 0x400 - CO): sys.exit('.nz+0x180 not free (already patched?)')
 
 HOOK, BACK, SKIP = 0x4A7B20, 0x4A7B26, 0x4A7D48
+EHOOK, EBACK, INSERT = 0x4432A9, 0x4432AF, 0x4D057C     # HC5: effect table loop (steam, catapult crewman)
+assert d[off(EHOOK):off(EHOOK) + 6] == b'\x51\xe8' + struct.pack('<i', INSERT - (EHOOK + 6))
 RHOOK, RBACK = 0x4A7C26, 0x4A7C2C              # HC4: the object list's inline records (effects, steam, attached crew)
 assert d[off(RHOOK):off(RHOOK) + 6] == bytes.fromhex('8b74241c33db')
 assert d[off(HOOK):off(HOOK) + 6] == bytes.fromhex('66a1c8285500'), d[off(HOOK):off(HOOK) + 6].hex()
@@ -163,6 +169,41 @@ r_hide:
     lea eax, [esi + 0x17]
     mov dword ptr [esp + 0x1c], eax
     jmp {SKIP:#x}
+eff:
+    pushad
+    call eye
+    mov eax, dword ptr [{EROOF:#x}]
+    mov edx, dword ptr [{EY:#x}]
+    add edx, {ECOVER:#x}
+    cmp eax, edx
+    jle e_draw
+    mov eax, dword ptr [edi + 6]
+    mov dword ptr [{PT:#x}], eax
+    mov eax, dword ptr [edi + 0xe]
+    mov dword ptr [{PT + 8:#x}], eax
+    call roof
+    mov edx, dword ptr [edi + 0xa]
+    add edx, {COVER:#x}
+    cmp eax, edx
+    jle e_hide
+    sub eax, dword ptr [{EROOF:#x}]
+    cdq
+    xor eax, edx
+    sub eax, edx
+    cmp eax, {SAME:#x}
+    jge e_hide
+e_draw:
+    popad
+    push ecx
+    call {INSERT:#x}
+    jmp {EBACK:#x}
+e_hide:
+    popad
+    add esp, 36
+    nop
+    nop
+    nop
+    jmp {EBACK:#x}
 roof:
     mov dword ptr [{PT + 4:#x}], {TOP:#x}
     push 0
@@ -180,6 +221,10 @@ d[off(HOOK):off(HOOK) + 6] = b'\xe9' + struct.pack('<i', CAVE - (HOOK + 5)) + b'
 assert cave.count(bytes.fromhex('8b74241c31db60')) == 1
 REC = CAVE + cave.index(bytes.fromhex('8b74241c31db60'))
 d[off(RHOOK):off(RHOOK) + 6] = b'\xe9' + struct.pack('<i', REC - (RHOOK + 5)) + b'\x90'
+sig = [k for k in range(len(cave) - 11) if cave[k:k + 2] == b'\x60\xe8' and cave[k + 6:k + 11] == b'\xa1' + struct.pack('<I', EROOF)]
+assert len(sig) == 2                           # rec's and eff's 'pushad; call eye; mov eax, [EROOF]': eff is the last
+EFF = CAVE + sig[-1]
+d[off(EHOOK):off(EHOOK) + 6] = b'\xe9' + struct.pack('<i', EFF - (EHOOK + 5)) + b'\x90'
 
 pos = 0x400 + 0xe7b6c + 0x10                  # CRC filler after .text
 d[pos:pos + 4] = b'\0\0\0\0'
