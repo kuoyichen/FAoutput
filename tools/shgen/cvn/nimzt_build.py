@@ -361,8 +361,9 @@ def tree_of(faces):
 JBD_HINGE, JBD_LEN, JBD_W, JBD_T = 26, 11, 16, 1     # vu: hinge behind the launch point, plate length, width, thickness
 JBD_ARM_S, JBD_ARM_X = 0.62, (-0.3, 0.3)             # arm top along the plate (x length), arm positions (x width)
 JBD_ZONE_F, JBD_ZONE_X, JBD_SLOW = 12 * 4, 10 * 4, 0x2800
-JBD_HOLD, JBD_RISE = 2 * 256, 48
-JBD_POSES = (('H', 25), ('U', 55))
+JBD_HOLD, JBD_RISE = 3 * 256, 48
+JBD_RISE_SH, JBD_DOWN_SH = 6, 7                     # NIMZ_26: rise 1 pose per 64 ticks, lower 1 pose per 128 ticks after the hold
+JBD_POSES = (('A', 12), ('H', 25), ('M', 40), ('U', 55))   # NIMZ_26 (Kuoyi: stay up until the plane is off the bow, then lower slowly)
 JBD_ARMS = False                                    # NIMZ_25 (Kuoyi: too thick, no arms, stripes half as wide)
 JBD_FORCE = os.environ.get('JBD_FORCE', '')         # preview only: H / U = always draw that pose
 ARMC = 0x91
@@ -484,13 +485,13 @@ def jbd_code(a, ks):
         (f0, x0), _ = G.CATS[k]
         lx, lf = int((x0 - OX) * 4), int((f0 - OF) * 4)
         a.emit(struct.pack('<4i', lx - JBD_ZONE_X, lx + JBD_ZONE_X, lf - JBD_ZONE_F, lf + JBD_ZONE_F))
-        a.abs32(f'JH{k}'); a.abs32(f'JU{k}')
+        for nm, _ in JBD_POSES: a.abs32(f'J{nm}{k}')
     a.label('JST'); a.emit(bytes(4 * 4 * 8))          # slot (island object idx & 3) x catapult: first, last clock
     a.label('JLOG')
     x86(a, f"""
         pushad
         sub esp, 0x40
-        imul ecx, ecx, 24
+        imul ecx, ecx, 32
         add ecx, {{PAR}}
         mov dword ptr [esp + 0x3c], ecx
         movzx ecx, word ptr [0x580bec]
@@ -503,7 +504,7 @@ def jbd_code(a, ks):
         sub edi, {{PAR2}}
         xor edx, edx
         mov eax, edi
-        mov ebx, 24
+        mov ebx, 32
         div ebx
         lea edi, [ecx + eax*8]
         add edi, {{JST}}
@@ -604,9 +605,11 @@ def jbd_code(a, ks):
         mov ecx, eax
         sub ecx, dword ptr [edi]
         js reset
-        cmp ecx, {JBD_RISE}
-        jb half
-        jmp up
+        shr ecx, {JBD_RISE_SH}
+        inc ecx
+        cmp ecx, 4
+        jbe lvl
+        jmp up4
     absent:
         mov dword ptr [edi], 0
         mov ecx, dword ptr [edi + 4]
@@ -616,21 +619,24 @@ def jbd_code(a, ks):
         add ecx, eax
         js reset
         cmp ecx, {JBD_HOLD}
-        jb up
-        cmp ecx, {JBD_HOLD + JBD_RISE}
-        jb half
-        jmp none
+        jb up4
+        sub ecx, {JBD_HOLD}
+        shr ecx, {JBD_DOWN_SH}
+        neg ecx
+        add ecx, 3
+        cmp ecx, 0
+        jle reset
+        jmp lvl
+    up4:
+        mov ecx, 4
+    lvl:
+        mov eax, dword ptr [ebx + ecx*4 + 12]
+        jmp out
     reset:
         mov dword ptr [edi], 0
         mov dword ptr [edi + 4], 0
     none:
         mov eax, {{NONE}}
-        jmp out
-    half:
-        mov eax, dword ptr [ebx + 16]
-        jmp out
-    up:
-        mov eax, dword ptr [ebx + 20]
     out:
         mov dword ptr [esp + 0x40 + 28], eax
         add esp, 0x40
