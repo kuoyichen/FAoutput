@@ -30,7 +30,26 @@ NBAND, BAND_V0, BAND_H = 4, 96, 40
 BAND_L = (G.F_FWD - G.F_AFT) / NBAND
 for _k in range(NBAND): TILES['SIDE%d' % _k] = (0, 255, BAND_V0 + _k * BAND_H, BAND_V0 + _k * BAND_H + BAND_H - 1)
 TILES['HULLL'] = (128, 191, 0, 31)
-TILES['BOW'] = (64, 255, 32, 95)                   # NIMZ_9: bow f F_FLARE..F_FWD (u) x z ZD..ZB (v), from the KITT side
+TILES['BOW'] = (64, 255, 32, 95)
+# NIMZ_34: Kuoyi's elevator-well portal painting (ref/well_portal.png 1536x1024, magenta opening): top band -> gallery
+# wall above each hangar door (ZC..ZD), the two side pillars -> the well end walls (ZK..ZD, xw..xe)
+TILES['GAL'] = (0, 127, 0, 23)
+TILES['WENDA'] = (192, 255, 0, 31)
+TILES['WENDF'] = (0, 63, 32, 63)
+PORTAL = os.path.join(HERE, 'ref', 'well_portal.png')
+def portal_tiles():
+    import cv_pic
+    im = Image.open(PORTAL).convert('RGB')
+    def fit(c, tile):
+        u0, u1, v0, v1 = TILES[tile]
+        rgb = np.array(c.resize((u1 - u0 + 1, v1 - v0 + 1), Image.LANCZOS)).astype(int)
+        return cv_pic.nearest(rgb.reshape(-1, 3)).reshape(v1 - v0 + 1, u1 - u0 + 1)
+    def two(ya, yb):                                  # left pillar rows ya.., right pillar rows yb.., side by side
+        out = Image.new('RGB', (364, 168))
+        out.paste(im.crop((18, ya, 200, ya + 168)), (0, 0)); out.paste(im.crop((1338, yb, 1520, yb + 168)), (182, 0))
+        return out
+    return {'GAL': fit(im.crop((18, 47, 1519, 259)), 'GAL'), 'WENDA': fit(two(400, 290), 'WENDA'),
+            'WENDF': fit(two(600, 600), 'WENDF')}                   # NIMZ_9: bow f F_FLARE..F_FWD (u) x z ZD..ZB (v), from the KITT side
 def bow_uv(p):
     u0, u1, v0, v1 = TILES['BOW']
     u = u0 + (p[1] - G.F_FLARE) * (u1 - u0) / (G.F_FWD - G.F_FLARE)
@@ -314,6 +333,7 @@ def build_img():
         img[v0:v1 + 1, u0:u1 + 1] = arr
     put('WALL0', wall(rng)); put('HULL0', hull_low(rng)); put('HULLL', side_strip()[BAND_H + 8:BAND_H + 40, 64:128])
     put('ELEV', elev(rng)); put('BOW', bow_tile()); put('DECKMAP', deck_map(rng))
+    for k, v in portal_tiles().items(): put(k, v)
     img[BAND_V0:BAND_V0 + NBAND * BAND_H] = side_strip()
     # Kuoyi's own PIC Editor touch-ups (2026-12-20, on NIMZ_8: angled-deck edge line to the bow), stored as pixel edits
     ke = np.load(os.path.join(HERE, 'ref', 'kuoyi_edits.npz'))
