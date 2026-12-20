@@ -18,6 +18,9 @@ Patch (code + data in a new section .nz, RWX):
      the rest of the frame is skipped like the stock trap path. Clock going back (new mission) or a stale trap
      (t > 8 s) clears it.
 (Kuoyi 2026-12-20: the TR5/TR6 AI-trap hooks were dropped - back to TR4; the EXE line continues from FA_HC3.)
+TR4b: ROLL runs for EVERY aircraft (0x4166E5 is the flight model call of all planes, scratch 0x50CE80); TR4 forced the
+speed of any plane updated while the player's trap ran -> now only when the object being updated ([0x4F6FBC], the index
+the wire sweep 0x416781 itself uses) is the player ([0x520A1C]).
 Data for shapes (wire drawing in NIMZ.SH): NZ_DATA + 0 byte trap running, +1 byte wire id (0x12..0x15),
 +4 V0, +8 T0, +12 u16 player object index, +16 dword pay-out (0..T ticks, frozen at the end), +28 T (TR4).
 The CRC32 of the output is forged back to the input's CRC."""
@@ -117,6 +120,11 @@ plain:
     ret
 running:
     push eax
+    mov ax, word ptr [0x4F6FBC]
+    cmp ax, word ptr [0x520A1C]
+    pop eax
+    jne notme
+    push eax
     mov eax, dword ptr [{CLOCK:#x}]
     sub eax, dword ptr [{T0:#x}]
     js stale
@@ -143,6 +151,8 @@ running:
 stale:
     mov byte ptr [{FLAG:#x}], 0
     pop eax
+    ret
+notme:
     ret
 fire:
     mov byte ptr [{FLAG:#x}], 0
