@@ -34,6 +34,7 @@ halfway): TAB slots were shared by every object with the same index & 0x7F (play
 Now a slot stores clock+1 (22 bits) | full index << 22 and only counts for the same index; only aircraft (class byte 4
 of the object copy) use the below sweep and the memory; the dead sighting writes are gone; CLR clears TAB only.
 HG4j: the PLAYER (idx == [0x520A1C]) owns TAB slot 0 alone; others use idx & 0x7F (0 -> 1), so no AI/ship can evict it.
+HG4l: see REST below (remembered surface wins over a sea result while it is near).
 HG4k (elevator ride UP, FA.DMP 2026-12-20): a STANDING aircraft is never lifted by FA (only 0x411910 on-ground test
 sweeps it; 0x4A7530 / 0x416641 y = max(y, ground) do not run), so on a rising platform the F6F stayed at the hangar
 floor height (113) while the ground went 113 -> 149, then fell. Now every aircraft object sweep raises pos y to the
@@ -151,7 +152,57 @@ l_k:
     ret
 """
 slotc = bytes(ks.asm('\n'.join(l.strip() for l in slot_asm.splitlines() if l.strip()), SLOT)[0])
+REST = 0x400000 + nva + 0x6F0          # .nz+0x6F0 (raw; needs JB2 first: .nz raw 0x800; HG log code stays below it)
+# HG4l (FA.DMP 23:22, elevator ride up): FA's 2nd on-ground sweep of the same tick got the standing plane's y reset to
+# the hangar-floor height (113) by FA, so it found only the sea (17) and the plane fell. After a stock sweep, an
+# aircraft whose own memory (same idx, <= 16 ticks old) is above the result AND above its y by at most NEAR keeps the
+# remembered surface (the HG4k lift then puts it back on the platform). Frame here = cave + 4.
+rest_asm = f"""
+    mov ecx, dword ptr [esp+0x84]
+    test ecx, ecx
+    jz l_rr
+    cmp byte ptr [ecx], 4
+    jne l_rr
+    movzx ecx, word ptr [esp+0x80]
+    mov edx, ecx
+    shl edx, 22
+    cmp cx, word ptr [0x520A1C]
+    jne l_ro
+    xor ecx, ecx
+    jmp l_rk
+l_ro:
+    and ecx, 0x7F
+    jnz l_rk
+    inc ecx
+l_rk:
+    xor edx, dword ptr [ecx*8+{TAB + 4:#x}]
+    cmp edx, 0x400000
+    jae l_rr
+    test edx, edx
+    jz l_rr
+    neg edx
+    add edx, dword ptr [{CLOCK:#x}]
+    inc edx
+    and edx, 0x3FFFFF
+    cmp edx, 16
+    jae l_rr
+    mov eax, dword ptr [ecx*8+{TAB:#x}]
+    cmp eax, dword ptr [esp+0x74]
+    jle l_rr
+    mov edx, dword ptr [esp+0x88]
+    mov ecx, eax
+    sub ecx, dword ptr [edx+4]
+    jle l_rr
+    cmp ecx, {NEAR:#x}
+    jg l_rr
+    mov dword ptr [esp+0x74], eax
+l_rr:
+    ret
+"""
+restc = bytes(ks.asm('\n'.join(l.strip() for l in rest_asm.splitlines() if l.strip()), REST)[0])
 sigc = sigc + camc + clrc + slotc
+assert nrs >= 0x800 and d[nro + 0x6F0:nro + 0x6F0 + len(restc)] == bytes(len(restc)), 'run fa_jbd_sort2.py first (.nz raw 0x800)'
+d[nro + 0x6F0:nro + 0x6F0 + len(restc)] = restc
 assert len(sigc) <= 0xC0, len(sigc)
 LOG_ON = os.environ.get('HG_LOG') == '1'      # diagnostic build: last result per call site (apply after JB2: needs raw >= 0x800)
 LOGA, LOGD = 0x400000 + nva + 0x600, 0x400000 + nva + 0xE00      # code .nz+0x600 (raw); .nz+0xE00: ring of 12 x 32 B PLAYER object sweeps (clock >= 64) (ret, idx<<16|clock&0xFFFF, x, y, z, below hit or 0x7fffffff, 0, final); frozen (SCR+0x10) when the player's final drops to <= FLOOR (y logged after the HG4k lift)
@@ -160,35 +211,28 @@ SCR = 0x400000 + nva + 0x8D0     # log build scratch: +0 below hit, +8 ring inde
 STASH = f"    mov dword ptr [{SCR:#x}], eax\n" if LOG_ON else ""
 CLRCALL = f"    call {CLR:#x}\n" if CLR_ON else ""
 src_asm = f"""
-{CLRCALL}    cmp dword ptr [esp+0x80], 0
-    jne obj
+{CLRCALL}    mov eax, dword ptr [esp+0x80]
+    test eax, eax
+    jz l_b
+    cmp byte ptr [eax], 4
+    jne miss
+l_b:
     mov eax, dword ptr [esp+0x84]
     mov eax, dword ptr [eax+4]
     add eax, {MARGIN:#x}
     mov dword ptr [esp+0x64], eax
     call sweep
     mov eax, dword ptr [esp+0x70]
-    cmp eax, dword ptr [esp+0x64]
+{STASH}    cmp eax, dword ptr [esp+0x64]
     jg miss
     cmp eax, {FLOOR:#x}
     jle miss
+    cmp dword ptr [esp+0x80], 0
+    jne obj
     call {ISCAM:#x}
     je done
-{SIGUSE}    jmp miss
+    jmp miss
 obj:
-    mov eax, dword ptr [esp+0x80]
-    cmp byte ptr [eax], 4
-    jne miss
-    mov eax, dword ptr [esp+0x84]
-    mov eax, dword ptr [eax+4]
-    add eax, {MARGIN:#x}
-    mov dword ptr [esp+0x64], eax
-    call sweep
-    mov eax, dword ptr [esp+0x70]
-    cmp eax, dword ptr [esp+0x64]
-    jg miss
-{STASH}    cmp eax, {FLOOR:#x}
-    jle miss
     call {SLOT:#x}
     xor edx, dword ptr [ecx*8+{TAB + 4:#x}]
     cmp edx, 0x400000
@@ -211,6 +255,7 @@ obj:
 miss:
     mov dword ptr [esp+0x64], 0x753000
     call sweep
+    call {REST:#x}
 record:
     mov eax, dword ptr [esp+0x80]
     test eax, eax
@@ -255,7 +300,7 @@ cave = bytes(ks.asm('\n'.join(l.strip() for l in src_asm.splitlines() if l.strip
 assert len(cave) <= 0x160, len(cave)
 d[co:co + len(cave)] = cave
 if LOG_ON:
-    assert nrs >= 0x800 and d[nro + 0x600:nro + 0x780] == bytes(0x180), 'HG_LOG needs JB2 first (.nz raw 0x800, +0x600 free)'
+    assert nrs >= 0x800 and d[nro + 0x600:nro + 0x6F0] == bytes(0xF0), 'HG_LOG needs JB2 first (.nz raw 0x800, +0x600 free)'
     log_asm = f'''
     mov edx, dword ptr [esp+0x84]
     test edx, edx
@@ -311,7 +356,7 @@ l_x:
     ret
 '''
     logc = bytes(ks.asm('\n'.join(l.strip() for l in log_asm.splitlines() if l.strip()), LOGA)[0])
-    assert len(logc) <= 0x180
+    assert len(logc) <= 0xF0, len(logc)
     d[nro + 0x600:nro + 0x600 + len(logc)] = logc
 d[oco:oco + len(sigc)] = sigc
 

@@ -9,7 +9,7 @@ Stock NIMZ is wide enough to hide that; our deck markings and JBDs (raise within
 Patch: state 8 entry 0x4BBA74 (mov al,[0x50CE90], 5 B) -> cave at .nz+0x7C0: for non-human aircraft
 (0x50CE90 bit 0x80 clear) copy the cat point world x/z into the current-object copy 0x50CE91/0x50CE99 (y kept),
 then the original instruction and jmp 0x4BBA79. Heading is already the cat heading there.
-Apply after fa_jbd_sort2.py (.nz raw 0x800). File CRC kept like the other FA_BIG patches.
+Apply after fa_jbd_sort2.py and fa_hangar_ground4.py (.nz raw 0x800). File CRC kept like the other FA_BIG patches.
 Usage: python3 fa_cat_snap.py IN.EXE OUT.EXE
 """
 import sys, zlib, struct
