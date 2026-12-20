@@ -6,8 +6,8 @@ usage: python fa_jbd_sort.py IN.EXE OUT.EXE      (input: FA_HC3B = HG2 + TR4b + 
 FA has no depth buffer: the object pass 0x4A7A40 inserts each object as one entry (0x4D057C), the list is sorted by the
 distance of the object ORIGIN (0x4D0494) and painted far to near. The JBDs were drawn inside the island object (NIMZT.SH,
 origin at the island, far from the catapults), so a plane nearer than the island origin was always painted over them.
-Patch: right after the stock insert (0x4A7CC1) a cave in .nz (+0x400; the section's raw size grows 0x400 -> 0x800):
-  if the entry just added belongs to this object and its shape is NIMZT (texture name "_NIMZT.P" at shape+0x7E) and the
+Patch: right after the stock insert (0x4A7CC1) a cave in .nz (+0x290, in the existing raw data; JB1 grew the section and hung):
+  if the entry just added belongs to this object and its shape is NIMZT (texture name "ZT.P" at shape+0x82) and the
   shape holds the descriptor 'JBD1' (scanned once per loaded shape, cached at DATA+0x80):
     sets the descriptor flag (+4) -> the island's own JBD calls draw nothing (NIMZT_29+; older NIMZT have no 'JBD1');
     for each of the 4 JBDs: world = island pos + R(island hdg, pitch, roll) * plate centre (FA matrix 0x4D5E58),
@@ -34,13 +34,14 @@ assert b'.nz' in hdrs, 'needs the .nz section (FA_TR1 or later)'
 h = hdrs[b'.nz']
 vs, va, rs, ro = struct.unpack_from('<IIII', d, h + 8)
 assert ro + rs == len(d), '.nz must be the last section in the file'
-if rs < 0x800:                                    # grow the raw data (DATA at +0x800 stays virtual / zero)
-    d += bytes(0x800 - rs); rs = 0x800; struct.pack_into('<I', d, h + 16, rs)
+# JB1b: no section growth (JB1 grew the .nz raw data 0x400 -> 0x800 and FA_JB2 hung at mission start, like TR5/TR6
+# which grew it too) -> the cave goes into the free tail .nz+0x290..0x400 (HC3 ends at +0x289)
 BASE = 0x400000 + va
-CAVE, CO = BASE + 0x400, ro + 0x400
+CAVE, CO = BASE + 0x290, ro + 0x290
+END = ro + 0x400
 DATA = BASE + 0x800 + 0x80
 CS, CD = DATA, DATA + 4
-if d[CO:ro + 0x800] != bytes(ro + 0x800 - CO): sys.exit('.nz+0x400 not free (already patched?)')
+if d[CO:END] != bytes(END - CO): sys.exit('.nz+0x290 not free (already patched?)')
 
 HOOK, BACK = 0x4A7CC1, 0x4A7CC7
 assert d[off(HOOK):off(HOOK) + 6] == bytes.fromhex('66837c241200'), d[off(HOOK):off(HOOK) + 6].hex()
@@ -59,14 +60,11 @@ cave = asm(f"""
     jne done
     mov ebp, dword ptr [edi + 6]
     sub ebp, 0xE
-    cmp dword ptr [ebp + 0x7E], 0x4D494E5F
-    jne done
     cmp dword ptr [ebp + 0x82], 0x502E545A
     jne done
     cmp ebp, dword ptr [{CS:#x}]
     je cached
     mov dword ptr [{CS:#x}], ebp
-    mov dword ptr [{CD:#x}], 0
     lea ecx, [ebp + 0x80]
     lea edx, [ebp + 0x7FF0]
 scan:
@@ -75,7 +73,7 @@ scan:
     inc ecx
     cmp ecx, edx
     jb scan
-    jmp cached
+    xor ecx, ecx
 found:
     mov dword ptr [{CD:#x}], ecx
 cached:
@@ -100,42 +98,23 @@ kloop:
     mov edx, dword ptr [esp + 0x14]
     shl edx, 4
     lea edx, [ebp + edx + 8]
-    movsx eax, word ptr [esp + 0]
+    xor ebx, ebx
+rloop:
+    movsx eax, word ptr [esp + ebx*2]
     imul eax, dword ptr [edx + 4]
     mov ecx, eax
-    movsx eax, word ptr [esp + 6]
+    movsx eax, word ptr [esp + ebx*2 + 6]
     imul eax, dword ptr [edx + 8]
     add ecx, eax
-    movsx eax, word ptr [esp + 12]
+    movsx eax, word ptr [esp + ebx*2 + 12]
     imul eax, dword ptr [edx + 12]
     add ecx, eax
     sar ecx, 7
-    add ecx, dword ptr [esi + 0x11]
-    mov dword ptr [esp + 0x18], ecx
-    movsx eax, word ptr [esp + 2]
-    imul eax, dword ptr [edx + 4]
-    mov ecx, eax
-    movsx eax, word ptr [esp + 8]
-    imul eax, dword ptr [edx + 8]
-    add ecx, eax
-    movsx eax, word ptr [esp + 14]
-    imul eax, dword ptr [edx + 12]
-    add ecx, eax
-    sar ecx, 7
-    add ecx, dword ptr [esi + 0x15]
-    mov dword ptr [esp + 0x1C], ecx
-    movsx eax, word ptr [esp + 4]
-    imul eax, dword ptr [edx + 4]
-    mov ecx, eax
-    movsx eax, word ptr [esp + 10]
-    imul eax, dword ptr [edx + 8]
-    add ecx, eax
-    movsx eax, word ptr [esp + 16]
-    imul eax, dword ptr [edx + 12]
-    add ecx, eax
-    sar ecx, 7
-    add ecx, dword ptr [esi + 0x19]
-    mov dword ptr [esp + 0x20], ecx
+    add ecx, dword ptr [esi + ebx*4 + 0x11]
+    mov dword ptr [esp + ebx*4 + 0x18], ecx
+    inc ebx
+    cmp ebx, 3
+    jb rloop
     mov eax, dword ptr [{LISTP:#x}]
     mov dword ptr [esp + 0x24], eax
     movzx eax, word ptr [edi + 0x2E]
@@ -160,16 +139,19 @@ kloop:
     cmp eax, dword ptr [esp + 0x24]
     je knext
     mov eax, dword ptr [eax - 4]
-    mov ecx, dword ptr [edi + 0xA]
-    mov dword ptr [eax + 0xA], ecx
-    mov cx, word ptr [edi + 0xE]
-    mov word ptr [eax + 0xE], cx
-    mov ecx, dword ptr [edi + 0x12]
-    mov dword ptr [eax + 0x12], ecx
-    mov ecx, dword ptr [edi + 0x16]
-    mov dword ptr [eax + 0x16], ecx
-    mov ecx, dword ptr [edi + 0x1A]
-    mov dword ptr [eax + 0x1A], ecx
+    push esi
+    push edi
+    lea esi, [edi + 0xA]
+    lea edi, [eax + 0xA]
+    .byte 0xA5
+    .byte 0x66, 0xA5
+    add esi, 2
+    add edi, 2
+    .byte 0xA5
+    .byte 0xA5
+    .byte 0xA5
+    pop edi
+    pop esi
 knext:
     inc dword ptr [esp + 0x14]
     cmp dword ptr [esp + 0x14], 4
@@ -180,7 +162,7 @@ done:
     cmp word ptr [esp + 0x12], 0
     jmp {BACK:#x}
 """, CAVE)
-assert CO + len(cave) <= ro + 0x800, len(cave)
+assert CO + len(cave) <= END, len(cave)
 d[CO:CO + len(cave)] = cave
 d[off(HOOK):off(HOOK) + 6] = b'\xe9' + struct.pack('<i', CAVE - (HOOK + 5)) + b'\x90'
 
