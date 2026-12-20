@@ -14,7 +14,7 @@ Fix (only F14.SH; nothing removed, nothing else reordered):
   Node site (0x1092 / 0x107D) -> F0 trampoline -> chooser x86 -> [EARLY: call pylon stub] -> copy of the node (children via
   F0 trampolines) -> trampoline back to node+18.  Old pylon call (12 00 at 0x796A / 0x7964) -> LATE x86: v > 0 -> return,
   else -> pylon stub (0x8126 / 0x8104, the station-6 check + pylon C4).
-usage: python3 f14_pylon_order.py IN.SH OUT.SH
+usage: python3 f14_pylon_order.py IN.SH OUT.SH   (works on F14/F14B/F14J/F14S/F14W/FIR/FBC; stub/call found by signature)
 """
 import struct, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,6 +27,20 @@ SIDE_NUM, SIDE_DEN = int(os.environ.get('SIDE_NUM', 40)), int(os.environ.get('SI
 # side: (node, late call site, pylon stub, x sign)
 SIDES = {'L': (0x1092, 0x796A, 0x8126, +1), 'R': (0x107D, 0x7964, 0x8104, -1)}
 PX, PU, KX, KU = 18, 12, 857, 514
+# livery SHs (F14B/J/S/W) keep the BSP nodes but their store stubs sit elsewhere: find stub + call by signature
+STUB_SIG = {'L': bytes.fromhex('f0006806010101e86400000062000400'), 'R': bytes.fromhex('f0006806010101e88600000084000400')}
+
+
+def locate(c):
+    out = {}
+    for s, (n, site, stub, sign) in SIDES.items():
+        st = [i for i in range(len(c)) if c[i:i + 16] == STUB_SIG[s]]
+        assert len(st) == 1, (s, st)
+        calls = [i for i in range(len(c) - 4) if c[i] == 0x12 and c[i + 1] == 0 and i + 4 + struct.unpack_from('<h', c, i + 2)[0] == st[0]]
+        assert len(calls) == 1, (s, calls)
+        assert c[n] == 0x06 and c[n + 1] == 0, (s, hex(n))
+        out[s] = (n, calls[0], st[0], sign)
+    return out
 
 
 def code_of(d):
@@ -103,12 +117,13 @@ def make(d):
     pe, secs, code, c = code_of(d)
     va = code['va']; tail = c.rfind(bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])); assert tail > 0
     thunk0 = find_thunk(c)
+    sides = locate(c)
     # pass 1: sizes
-    L = sum(len(side_block(c, va, 0, 0, *SIDES[s])[0]) for s in SIDES)
+    L = sum(len(side_block(c, va, 0, 0, *sides[s])[0]) for s in sides)
     thunk = thunk0 + L                       # the thunks after the signature move by L
     blocks = bytearray(); relocs = []; sites = []; lates = []
     for s in ('L', 'R'):
-        blk, rl, st, lt = side_block(c, va, tail + len(blocks), thunk, *SIDES[s])
+        blk, rl, st, lt = side_block(c, va, tail + len(blocks), thunk, *sides[s])
         relocs += [len(blocks) + r for r in rl]; sites.append(st); lates.append(lt); blocks += blk
     assert len(blocks) == L
     out = bytearray(insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(blocks), extra_relocs=relocs,
