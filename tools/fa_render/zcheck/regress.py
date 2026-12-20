@@ -11,7 +11,7 @@ for k,(cam,ang) in enumerate(cams):
     for st in (ST,{}):
         o=[]
         for R,S in ((RA,A),(RB,B)):
-            cv=R.load_sh(S,vars={'_PLgearDown':0});R.set_object(stations=st);R.clear(0)
+            cv=R.load_sh(S,vars=VARS);R.set_object(stations=st);R.clear(0)
             try: R.draw([dict(code=cv)],cam_pos=cam,cam_ang=ang);o.append(R.frame().copy())
             except Exception as e: print('CRASH',S,k,cam,ang,'stores' if st else 'clean',str(e)[:90],flush=True);o.append(None)
         if o[0] is None or o[1] is None: continue

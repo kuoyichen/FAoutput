@@ -6,7 +6,7 @@ R=fr.FARender(width=W,height=H);R.set_weather('DAY1.LAY');rows=[]
 for az,el in views:
     cam=fr.orbit(az,el,D,tgt);ang=fr.look_at(cam,tgt);o=[]
     for S in (A,B):
-        cv=R.load_sh(S,vars={'_PLgearDown':0});R.set_object(stations=ST);R.clear(0);R.draw([dict(code=cv)],cam_pos=cam,cam_ang=ang);o.append((R.frame().copy(),R.rgb().copy()))
+        cv=R.load_sh(S,vars=VARS);R.set_object(stations=ST);R.clear(0);R.draw([dict(code=cv)],cam_pos=cam,cam_ang=ang);o.append((R.frame().copy(),R.rgb().copy()))
     m=o[0][0]!=o[1][0];ys,xs=np.nonzero(m)
     if len(xs)==0: continue
     x0,x1,y0,y1=max(xs.min()-60,0),min(xs.max()+60,W),max(ys.min()-60,0),min(ys.max()+60,H)
