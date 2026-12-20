@@ -24,6 +24,7 @@ cp $T/out/NIMZ.SH $D/CVN68.SH; cp $T/out/_WAKE.PIC $D/
 cp $T/NIMZT.SH $D/CVN68T.SH
 cp $T/_NIMZ.PIC $D/_CVN68.PIC; cp $T/_NIMZH.PIC $D/_CVN68H.PIC; cp $T/_NIMZT.PIC $D/_CVN68T.PIC
 cp $T/out/NIMZ.NT $D/CVN68.NT
+cp $H/ref/stock_NIMZ_A.SH $D/CVN68_A.SH     # wreck FA loads as <ship>_A.SH: factory NIMZ_A for now (own wreck later)
 python3 $H/cvn68_ot.py "$D/~CVN68T.OT" > /dev/null
 cp $T/prev.png $D/CVN68_${N}_preview.png; cp $T/isl.png $D/CVN68_${N}_island.png; cp $T/ov.png $D/CVN68_${N}_overlay.png
 md5sum $D/CVN68.SH $D/CVN68T.SH $D/_CVN68.PIC $D/_CVN68H.PIC $D/_CVN68T.PIC $D/CVN68.NT "$D/~CVN68T.OT"
