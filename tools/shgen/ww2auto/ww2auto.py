@@ -771,16 +771,16 @@ def donor_rows():
 def m17_cockpit_faces(M):
     D = bdonor()
     F = json.load(open(os.path.join(HERE, D['json'])))
-    fy, fz = D['ref']
+    ref_y, ref_z = D['ref']
     key, recs = {}, []
     rk = CK.get('rail_k')                       # Kuoyi 2026-12-16 F86F: side glass under the M17 frame rail (up 6..8)
     def mp(p, glass=False):                     # showed the dark cockpit as a slit above the sill -> squeeze it by rk
         x, y, z = p
-        dz = (z - fz) * CK['kz']
+        dz = (z - ref_z) * CK['kz']
         if glass and rk is not None:
             ru = CK.get('rail_up', 8)               # glass below M17 up ru squeezed by rk, the rest keeps the top at up 10
             dz = (z - 6) * CK['kz'] * rk if z <= ru else (ru - 6) * CK['kz'] * rk + (z - ru) * CK['kz'] * (4 - (ru - 6) * rk) / (10 - ru)
-        return (x * CK['kx'], (S0 - CK['s0']) * U + (y - fy) * CK['ky'], CK['z0'] * U + dz)
+        return (x * CK['kx'], (S0 - CK['s0']) * U + (y - ref_y) * CK['ky'], CK['z0'] * U + dz)
     for f in F:
         glass = D['glass'](f)
         ids = []
