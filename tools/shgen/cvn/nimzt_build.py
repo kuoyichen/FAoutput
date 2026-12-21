@@ -35,7 +35,7 @@ TILES = {
     'JBDS':   (128, 255, 240, 247), # JBD edges: red/white stripes
     'WGRID':  (140, 203, 176, 191), # CVN65: one island level with a band of windows
     'PLAN':   (140, 203, 192, 223), # CVN65: flat planar-radar face (plain panels)
-    'BRT':    (64, 127, 208, 239),  # CVN65: bridle catcher top (deck non-skid + shuttle slot)
+    'BRT':    (66, 125, 210, 237),  # CVN65: bridle catcher top (deck non-skid + shuttle slot)
     'BRS':    (204, 255, 176, 207), # CVN65: bridle catcher side (hull grey panels)
 }
 E.TILES = TILES
@@ -101,7 +101,8 @@ def build_img():
         d = np.load(os.path.join(HERE, 'ref', 'jbd_deck.npy'))                            # bridle catchers (Kuoyi photos)
         a = d[16:48, :].copy(); a[14:18, :] = BLK; a[13, :] = HDD; a[18, :] = HDD           # shuttle slot along the horn
         a[:, :2] = WHITE; a[:, -2:] = WHITE; a[0, :] = WHITE; a[31, :] = WHITE              # white edge line
-        put('BRT', a)
+        a[1, :] = WHITE; a[30, :] = WHITE
+        put('BRT', a[2:30, 2:62])                                                               # 1 row clear of the JBD tiles (bleed)
         a = np.full((32, 52), H, np.uint8); a[0:2, :] = HL; a[30:, :] = HDD
         for u in range(0, 52, 13): a[2:30, u] = HD                                         # frame panels
         a[8, :] = HD; a[20, :] = HD
@@ -728,8 +729,10 @@ def jbd_code(a, ks):
 # faces (former SCANFAR, plain, 65 on the sides); windows only on the top two levels; tall mast with three yard
 # platforms, SPS-48E on the mast front, SPS-49 on the roof aft/port. Same island origin as CVN68 (the EXE spawn
 # point), everything aft of f -90 and starboard of X 46 (crew painter planes).
-E_TRUNK, E_PLAN, E_WIN1, E_ROOF = 82, 97, 102.5, 108
-PIV48_65 = L(74, -121, 117)
+# v3 (Kuoyi: trunk half as tall, i.e. cut off the upper half of the lower box): everything above it drops by DZ
+DZ = -16
+E_TRUNK, E_PLAN, E_WIN1, E_ROOF = 82 + DZ, 97 + DZ, 102.5 + DZ, 108 + DZ
+PIV48_65 = L(74, -121, 117 + DZ)
 PIV49_65 = L(63, -166, E_ROOF + 2)
 
 def ent_body(detail):
@@ -740,57 +743,63 @@ def ent_body(detail):
          detail=detail)                                                                     # big box: planar radar faces
     if hi:
         for X, o in ((55.8, -1), (94.2, 1)):                                                # 65 on both sides
-            q = [L(X, -154, 84), L(X, -124, 84), L(X, -124, 96), L(X, -154, 96)]
+            q = [L(X, -154, 84 + DZ), L(X, -124, 84 + DZ), L(X, -124, 96 + DZ), L(X, -154, 96 + DZ)]
             if o < 0: q = q[::-1]
             fa, fb = L(0, -154, 0)[1], L(0, -124, 0)[1]
             a0, a1 = (fa, fb) if o > 0 else (fb, fa)
-            tquad(q, (o, 0, 0), 'NUM', 1, a0, a1, 2, 96 - OZ, 84 - OZ, tcol=H)
+            tquad(q, (o, 0, 0), 'NUM', 1, a0, a1, 2, 96 + DZ - OZ, 84 + DZ - OZ, tcol=H)
     win = dict.fromkeys('lraf', 'WGRID')
     fblk(56, 94, -176, -100, E_PLAN, E_WIN1, tiles=win, top=None, detail=detail)            # window level 1
     fblk(55.5, 94.5, -176.5, -99.5, E_WIN1, E_ROOF, tiles=win, bot=True, detail=detail)     # window level 2 (a bit wider)
     if hi:
         fblk(51, 55.5, -150, -130, E_PLAN, E_ROOF - 1, tiles={'l': 'PRIFLY', 'a': 'PRIFLY', 'f': 'PRIFLY'},
              bot=True, detail=detail)                                                       # pri-fly glass bay to port
-        outrigger(49, 56, -170, -160, 88, 2.4, detail)                                      # dome platforms on the sides
-        outrigger(49, 56, -112, -104, 86, 2.0, detail)
-        outrigger(94, 101, -172, -162, 88, 2.4, detail)
-        outrigger(94, 100, -112, -104, 92, 2.0, detail)
+        outrigger(49, 56, -170, -160, 88 + DZ, 2.4, detail)                                      # dome platforms on the sides
+        outrigger(49, 56, -112, -104, 86 + DZ, 2.0, detail)
+        outrigger(94, 101, -172, -162, 88 + DZ, 2.4, detail)
+        outrigger(94, 100, -112, -104, 92 + DZ, 2.0, detail)
         for X, f in ((60, -104), (90, -104), (88, -170), (70, -172)): dome(X, f, E_ROOF, 1.8)
         fblk(78, 88, -168, -150, E_ROOF, E_ROOF + 4, top=True, detail=detail)               # roof house
 
 def ent_mast(detail):
-    pole(74, -132, E_ROOF, 150, 2.0, 1.1)                                                   # taller mast (Kuoyi)
+    pole(74, -132, E_ROOF, 150 + DZ, 2.0, 1.1)                                                   # taller mast (Kuoyi)
     if detail < 2: return
-    pole(74, -132, 150, 162, 0.6, 0.3)
-    for z, w, d in ((125, 9, 3.0), (138, 11, 2.5), (148, 8, 2.0)):                          # yard platforms
+    pole(74, -132, 150 + DZ, 162 + DZ, 0.6, 0.3)
+    for z, w, d in ((125 + DZ, 9, 3.0), (138 + DZ, 11, 2.5), (148 + DZ, 8, 2.0)):                          # yard platforms
         fblk(74 - w, 74 + w, -132 - d, -132 + d, z - 0.6, z, top=True, bot=True, detail=detail)
-    fblk(73, 75, -124, -119, 113.4, 114, top=True, bot=True, detail=detail)                 # SPS-48E bracket on the mast front
-    dome(74, -129, 140, 1.3); dome(74, -135, 150, 1.2)
+    fblk(73, 75, -124, -119, 113.4 + DZ, 114 + DZ, top=True, bot=True, detail=detail)                 # SPS-48E bracket on the mast front
+    dome(74, -129, 140 + DZ, 1.3); dome(74, -135, 150 + DZ, 1.2)
 
 def ent_ped(detail):
-    pole(74, -121, 114, 117, 1.4, 1.0)
+    pole(74, -121, 114 + DZ, 117 + DZ, 1.4, 1.0)
     pole(63, -166, E_ROOF, E_ROOF + 2, 1.2, 1.2)
 
 # CVN65 bridle catchers (Kuoyi 2026-12-21: "two bridle arresters at the bow, textured"): two horns sticking forward
 # of the bow at the ends of catapults 1 and 2, flat textured top at deck level, deep tapering underside. They live in
 # this SH (CVN65.SH is full) and are drawn with the forward crew group (painter: forward of the island).
-BR_X = (19.0, -11.5)                 # horn centre lines (ends of bow catapults 1 / 2)
-BR_F0, BR_F1, BR_W = 409.0, 436.0, 3.2
-BR_D0, BR_D1 = 8.0, 2.0              # underside depth at the root / tip (vu)
+# v3 (Kuoyi screenshot): the slot must continue the PAINTED catapult lines of the deck map (measured on _CVN65.PIC:
+# port line X -23.2 at f 404, dX/df -0.038; starboard 14.6, -0.084), start at the bow edge (no part over the deck:
+# the island is drawn after the carrier, so anything below the deck showed through it), top sloping DOWN 30 deg,
+# flat (level) bottom.
+BR_LINES = ((-23.2, -0.038), (14.6, -0.084))          # (X at f 404, dX/df)
+BR_F0, BR_LEN, BR_W = 413.5, 22.0, 3.6
+BR_BOT = 15.0                                        # flat bottom this far below the deck
 def bridle_faces():
     E.reset()
-    Z = G.ZD
-    for xc in BR_X:
-        x0, x1 = xc - BR_W, xc + BR_W
-        T = [L(x0, BR_F0, Z), L(x1, BR_F0, Z), L(x1, BR_F1, Z + 0.6), L(x0, BR_F1, Z + 0.6)]      # tip turned up a little
-        B = [L(xc - BR_W * 0.6, BR_F0, Z - BR_D0), L(xc + BR_W * 0.6, BR_F0, Z - BR_D0),
-             L(xc + BR_W * 0.6, BR_F1, Z + 0.6 - BR_D1), L(xc - BR_W * 0.6, BR_F1, Z + 0.6 - BR_D1)]
+    Z = G.ZD; t = math.tan(math.radians(30))
+    for x404, k in BR_LINES:
+        f0, f1 = BR_F0, BR_F0 + BR_LEN
+        c0, c1 = x404 + k * (f0 - 404), x404 + k * (f1 - 404)
+        zt1, zb = Z - BR_LEN * t, Z - BR_BOT
+        T = [L(c0 - BR_W, f0, Z), L(c0 + BR_W, f0, Z), L(c1 + BR_W, f1, zt1), L(c1 - BR_W, f1, zt1)]
+        B = [L(c0 - BR_W, f0, zb), L(c0 + BR_W, f0, zb), L(c1 + BR_W, f1, zb), L(c1 - BR_W, f1, zb)]
         fa, fb = T[0][1], T[2][1]
-        tquad(T, (0, 0, 1), 'BRT', 1, fa, fb, 0, T[1][0], T[0][0], tcol=HD)
-        tquad([B[1], B[2], T[2], T[1]], (1, 0, -0.3), 'BRS', 1, fa, fb, 2, T[1][2], B[1][2], tcol=H)
-        tquad([B[3], B[0], T[0], T[3]], (-1, 0, -0.3), 'BRS', 1, fb, fa, 2, T[0][2], B[0][2], tcol=H)
-        poly([B[0], B[3], B[2], B[1]], (0, 0.2, -1), DARK)
+        tquad(T, (0, t, 1), 'BRT', 1, fa, fb, 0, T[1][0], T[0][0], tcol=HD)
+        tquad([B[1], B[2], T[2], T[1]], (1, 0, 0), 'BRS', 1, fa, fb, 2, T[1][2], B[1][2], tcol=H)
+        tquad([B[3], B[0], T[0], T[3]], (-1, 0, 0), 'BRS', 1, fb, fa, 2, T[0][2], B[0][2], tcol=H)
+        poly([B[0], B[3], B[2], B[1]], (0, 0, -1), DARK)
         poly([B[2], B[3], T[3], T[2]], (0, 1, 0), GREY)
+        poly([B[1], B[0], T[0], T[1]], (0, -1, 0), DARK)
     return list(E.V), list(E.FACES)
 
 def bridle_emit(a, base):
@@ -804,7 +813,7 @@ def bridle_emit(a, base):
         def fn_(a):
             for f in lst: E.emit_face(a, f)
         return fn_
-    xm = L(sum(BR_X) / 2, 0, 0)[0]
+    xm = L((BR_LINES[0][0] + BR_LINES[1][0]) / 2, 0, 0)[0]
     emit_t(a, ('node', np.array([-1.0, 0.0, 0.0]), float(-xm), ('raw', raw(pf[:half])), ('raw', raw(pf[half:])), [], []))
     E.V = keep
     a.ret()
