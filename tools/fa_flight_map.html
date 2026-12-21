@@ -80,7 +80,7 @@ button#mapBtn.on{border-color:var(--accent);color:var(--accent)}
 <script src="fashion_i18n.js"></script>
 <script src="sh_x86.js"></script>
 <script src="sh_flow.js"></script>
-<script src="sh_editor_core.js?v=20261219"></script>
+<script src="sh_editor_core.js?v=20261221"></script>
 <script src="pt_core.js"></script>
 <script src="fa_flight_model.js"></script>
 <script src="mission_core.js"></script>
@@ -680,7 +680,10 @@ const shapes = {};   // name -> { m, pic, picTex, meshes: {key: mesh} }
 async function loadShape(name){
   if (shapes[name]) return shapes[name];
   const u8 = await fetchAny(["SH/" + name + ".SH"]); if (!u8) throw new Error(L("Cannot download ", "無法下載 ") + name + ".SH");
-  const m = parseSH(u8); if (!m) throw new Error(L("Cannot read ", "無法解析 ") + name + ".SH");
+  let m = parseSH(u8), M0 = null;
+  // shapes the small parser cannot read (some new WWII builds: SBD, B25, KI43) are drawn by SHCore alone
+  if (!m){ try { M0 = SHCore.parseModel(u8); } catch(e){} if (!M0 || !M0.faces.length) throw new Error(L("Cannot read ", "無法解析 ") + name + ".SH");
+    m = { v: [], f: [], subs: [], parts: [], scale: M0.scale, imp: M0.imp || {}, ctl: { blocks: [], statics: [], vars: [], idxOf: new Map() } }; }
   const pn = shTexName(u8) || "_" + name + ".PIC";
   let pic = null; const pu8 = await fetchAny(["PIC/" + pn, "PIC/" + pn.toLowerCase()]); if (pu8) try { pic = parsePIC(pu8); } catch(e){}
   const s = { name, m, pic, picTex: pic ? mkTex(pic.w, pic.h, gl.LUMINANCE, pic.px) : blankTex, meshes: {} };
@@ -688,9 +691,11 @@ async function loadShape(name){
   // which follows the jumps into the appended blocks; the small parser above would miss them
   // also every shape FA's own run (tools/sh_flow.js: bytecode + x86) checks clean, so x86-placed parts (static-at-rest folds, rotor
   // blades, ship wakes, new aircraft) are drawn as in the game
-  try { const M = SHCore.parseModel(u8); if (SHCore.needsCore(M) || M.flow && !M.flow.skipped && M.faces.length) s.M = M; } catch(e){ console.warn(name, e); }
+  if (M0) s.M = M0;
+  else try { const M = SHCore.parseModel(u8); if (SHCore.needsCore(M) || M.flow && !M.flow.skipped && M.faces.length) s.M = M; } catch(e){ console.warn(name, e); }
   s.isPlane = !!(m.imp && (m.imp._PLgearDown || m.imp._PLafterBurner || m.imp._PLleftFlap)) || /^(F\d|A\d|B\d|C\d|E\d|J\d|KC|MIG|SU\d|TU\d|IL\d|AN\d|AV8|AH1|UH|CH4|V22|P3C|S3|E2C|AWACS|RAF|MIR|M2|F1|JAG|TOR|HAWK|HIND|HIP|HOKU|KA|MI2)/.test(name) && !SHIPS.has(name);
   s.isShip = SHIPS.has(name);
+  if (s.M && s.isPlane) try { const ns = SHFlow.run(u8, { obj: PROP_OBJ.a }).anim.map(a => a.n).filter(n => n > 1); if (ns.length) s.propN = ns.reduce(lcm, 1); } catch(e){}
   shapes[name] = s; return s;
 }
 // swing wing: sweep in degrees (20 = fully forward, 68 = fully back) -> the _PLswingWing value FA feeds the SH (as on the release page)
@@ -711,12 +716,12 @@ function isFlame(f, pic){
   return n > 0 && hot / n > 0.45;
 }
 function getMesh(s, st = {}){
-  const key = `${+!!st.gear}${+!!st.ab}${+!!st.brake}${+!!st.flaps}${st.sweep || 20}|${st.lo || ""}|${st.ab ? (st.abf || 0) + "g" + (st.abg ?? 1) : 0}|${st.fold || 0}`;
+  const key = `${+!!st.gear}${+!!st.ab}${+!!st.brake}${+!!st.flaps}${st.sweep || 20}|${st.lo || ""}|${st.ab ? (st.abf || 0) + "g" + (st.abg ?? 1) : 0}|${st.fold || 0}|${st.prop || ""}${st.prop && st.prop !== "i" ? st.pf || 0 : ""}`;
   if (s.meshes[key]) return s.meshes[key];
   const m = s.m, k = m.scale; let polys = [];
   const add = (idx, tf) => polys.push({ pts: idx.map(i => vmul(tf(m.v[i]), k)), uv: idx.uv, col: idx.col });
   if (s.M){ const fl = st.flaps ? -1 : 0;
-    polys = SHCore.polys(s.M, { scale: true, storeShown: st.lo && s === P.s && P.lo ? loShown : undefined, on: { _PLgearDown: st.gear ? 1 : 0, _PLleftFlap: fl, _PLrightFlap: fl, _PLbrake: st.brake ? 1 : 0, _PLafterBurner: st.ab ? 1 : 0, _PLswingWing: swingVal(st.sweep) }, abFrame: st.abf || 0, abGrow: st.ab ? st.abg ?? 1 : undefined, fold: st.fold || 0, park: st.fold || 0 });
+    polys = SHCore.polys(s.M, { scale: true, storeShown: st.lo && s === P.s && P.lo ? loShown : undefined, on: { _PLgearDown: st.gear ? 1 : 0, _PLleftFlap: fl, _PLrightFlap: fl, _PLbrake: st.brake ? 1 : 0, _PLafterBurner: st.ab ? 1 : 0, _PLswingWing: swingVal(st.sweep) }, abFrame: st.prop ? (st.prop !== "i" && st.pf) || 0 : st.abf || 0, obj: st.prop ? PROP_OBJ[st.prop] : undefined, abGrow: st.ab ? st.abg ?? 1 : undefined, fold: st.fold || 0, park: st.fold || 0 });
     // hide afterburner flames when the burner is off: only on shapes that import _PLafterBurner, and only faces in the rear
     // quarter of the shape (a red livery such as the M33's or a ZERO21 hinomaru is fire-coloured too and must stay)
     if (!st.ab && s.m.imp && s.m.imp._PLafterBurner){ let y0 = 1e9, y1 = -1e9; for (const f of polys) for (const q of f.pts){ y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
@@ -743,9 +748,56 @@ function getMesh(s, st = {}){
     faces.push(first, data.length / 10 - first);
   }
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-  const mesh = { buf, faces, storeAt, n: data.length / 10, lo, hi, flat, radius: Math.max(20, Math.hypot(hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]) / 2) };
+  const mesh = { buf, faces, storeAt, n: data.length / 10, lo, hi, flat, hull: lowHull(polys), radius: Math.max(20, Math.hypot(hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]) / 2) };
   s.meshes[key] = mesh; return mesh;
 }
+
+// side view (fwd, up) lower convex hull of a mesh: whatever touches the ground when the aircraft sits at some pitch
+function lowHull(polys){
+  const q = []; for (const f of polys) for (const p of f.pts) q.push([p[1], p[2]]);
+  q.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const h = [];
+  for (const p of q){ while (h.length > 1){ const a = h[h.length - 2], b = h[h.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) <= 0) h.pop(); else break; } h.push(p); }
+  return h;
+}
+// height of the model origin above the ground when it sits pitched th (rad, + nose up): its lowest point then touches
+function hAt(mesh, th){ const c = Math.cos(th), s = Math.sin(th); let m = 0; for (const [y, z] of mesh.hull || []) m = Math.min(m, z * c + y * s); return -m; }
+// FA's parked attitude (PT PLANE[65], FA.EXE 0x4514C0): the whole aircraft tilts by this many degrees on the ground, full angle
+// below 75 % of take-off speed A, fading to 0 at A, so tail-draggers sit on main wheels + tail wheel
+const gpDeg = s => s.pt ? PTCore.getF(s.pt, "groundPitch") || 0 : s.gpDeg || 0;
+// FA tilts by the PT angle about the origin from the unpitched bbox height, so with our meshes the PT angle often leaves the tail
+// wheel (or the main wheels) in the air. When the PT asks for a tilt we use the angle that puts both on the ground, from the
+// side-view lower hull: nose up = pivot on the rearmost lowest point (main wheels) until the next hull point behind it (tail
+// wheel) touches; nose down = the same towards the nose, unless main and nose wheels already both touch level (T-50, shuttle)
+function restPitch(s){
+  const d = gpDeg(s) * D2R; if (Object.prototype.hasOwnProperty.call(s, "rest") && s.restD === d) return s.rest;   // per aircraft object (+ its PT, which may load later)
+  s.restD = d; s.rest = d;
+  if (!s.isPlane) return d;
+  const h = getMesh(s, { gear: true, flaps: true, prop: propSt(s, false, true) }).hull || []; if (h.length < 2) return d;
+  const zmin = Math.min(...h.map(p => p[1])), low = h.map((p, i) => i).filter(i => h[i][1] <= zmin + 0.5);
+  if (!d){   // PT 0 (most jets): level, but when only the main or only the nose wheels touch, tilt up to 4° so all of them do
+    const L = h[h.length - 1][0] - h[0][0]; if (h[low[low.length - 1]][0] - h[low[0]][0] > 0.15 * L) return 0;
+    const c = [], i0 = low[0], i1 = low[low.length - 1];
+    if (i0 > 0) c.push(Math.atan2(h[i0 - 1][1] - h[i0][1], h[i0][0] - h[i0 - 1][0]));
+    if (i1 + 1 < h.length) c.push(-Math.atan2(h[i1 + 1][1] - h[i1][1], h[i1 + 1][0] - h[i1][0]));
+    const th = c.sort((a, b) => Math.abs(a) - Math.abs(b))[0] || 0; return (s.rest = Math.abs(th) <= 4 * D2R ? th : 0);
+  }
+  if (d > 0){ const i = low[0]; if (i > 0){ const [yr, zr] = h[i - 1], [yf, zf] = h[i], th = Math.atan2(zr - zf, yf - yr); if (th >= 0 && th < 0.45 && Math.abs(th - d) < 0.14) s.rest = th; }
+    if (s.rest === d && h[low[0]][0] < 0 && h[low[low.length - 1]][0] > 0) s.rest = 0; }   // a nose-high tricycle (AMX 2°) already on all wheels level
+  else { const i = low[low.length - 1];
+    if (h[low[0]][0] < 0 && h[i][0] > 0) s.rest = 0;
+    else if (i + 1 < h.length){ const [yr, zr] = h[i], [yf, zf] = h[i + 1], th = -Math.atan2(zf - zr, yf - yr); if (th <= 0 && th > -0.45 && Math.abs(th - d) < 0.14) s.rest = th; } }
+  return s.rest;
+}
+function groundPitch(s, v, A){ const r = restPitch(s); if (!r) return 0; A = Math.max(80, A || 150); return r * clamp((A - Math.abs(v)) / (A / 4), 0, 1); }
+async function ptPitch(s){ if (s.gpDeg != null) return; s.gpDeg = 0;
+  try { const u8 = await fetchAny(["PT/" + s.name + ".PT"]); if (u8) s.gpDeg = PTCore.getF(PTCore.parse(new TextDecoder("latin1").decode(u8)), "groundPitch") || 0; } catch(e){} }
+// propellers / rotors: SH op 40 blur frames and, on our WWII builds, real blades that stop without power (rotor_stop.py x86).
+// The SH's own x86 runs (tools/sh_flow.js) with this object state: i = on the ground, engine stopped (blades still, parked
+// wing folds), g = engine running on the ground, a = flying. The blur frames step like FA's frame counter
+const PROP_OBJ = { i: { thrust: 0, speed: 0 }, g: { thrust: 100, speed: 40 }, a: { thrust: 100, speed: 300, alt: 3000, agl: 3000 } };
+const lcm = (a, b) => { const g = (x, y) => y ? g(y, x % y) : x; return a / g(a, b) * b; };
+const propSt = (s, running, ground) => s.propN ? (running ? (ground ? "g" : "a") : "i") : "";
+const propF = s => s.propN ? Math.floor(performance.now() / 45) % s.propN : 0;
 
 // ===== world objects: everything in the theater's .MM, plus a carrier group, enemy warships and air defenses =====
 const world = { objs: [], platforms: [], fields: [], carrier: null };   // obj: { s, mesh, pos, q, hdg }; platforms: groups of landable faces
@@ -934,12 +986,13 @@ async function homeBase(field){
   }
 }
 async function parkPlane(name, x, y, hdg, fold){
-  try { const s = await loadShape(name), mesh = getMesh(s, { gear: true, fold: fold ? 1 : 0, park: 1 }), g = groundAt(x, y).h;
-    world.objs.push({ s, mesh, pos: [x, y, g - mesh.lo[2]], q: qAxis([0, 0, 1], hdg), hdg }); } catch(e){ console.warn(name, e); }
+  try { const s = await loadShape(name); await ptPitch(s);
+    const mesh = getMesh(s, { gear: true, fold: fold ? 1 : 0, park: 1, prop: propSt(s, false, true) }), g = groundAt(x, y).h, th = groundPitch(s, 0);
+    world.objs.push({ s, mesh, pos: [x, y, g + hAt(mesh, th)], q: qFromHP(hdg, th), hdg }); } catch(e){ console.warn(name, e); }
 }
 // one AI aircraft: departures roll (or are catapulted), rotate, climb out and turn away; arrivals fly a 3° final, touch down and stop
 async function launchAI(B, arrive){
-  const name = B.types[B.n++ % B.types.length]; let s; try { s = await loadShape(name); } catch(e){ return; }
+  const name = B.types[B.n++ % B.types.length]; let s; try { s = await loadShape(name); await ptPitch(s); } catch(e){ return; }
   const hdg = B.kind === "cv" ? B.c.hdg : B.hdg, f = [-Math.sin(hdg), Math.cos(hdg)], a = { s, B, hdg, f, arrive, t: 0, v: 0, pitch: 0, bank: 0, gear: true, ph: "", turn: (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.8) };
   const gh = st => -getMesh(s, { gear: st, flaps: st }).lo[2];
   a.gh = gh(true);
@@ -948,8 +1001,12 @@ async function launchAI(B, arrive){
   a.tdz = groundAt(a.td[0], a.td[1]).h;
   if (arrive){ const D = B.kind === "cv" ? 16000 : 26000, slope = Math.tan((B.kind === "cv" ? 3.5 : 3) * D2R);
     a.ph = "final"; a.v = B.kind === "cv" ? 230 : 250; a.slope = slope; a.pos = [a.td[0] - f[0] * D, a.td[1] - f[1] * D, a.tdz + a.gh + D * slope]; a.pitch = 4 * D2R; }
-  else { a.ph = B.kind === "cv" ? "cat" : "roll"; a.pos = [a.td[0], a.td[1], a.tdz + a.gh]; }
+  else { a.ph = B.kind === "cv" ? "cat" : "roll"; a.pitch = groundPitch(s, 0); a.pos = [a.td[0], a.td[1], a.tdz + hAt(aiMesh(a, true), a.pitch)]; }
   TRAFFIC.push(a);
+}
+// an AI aircraft's mesh: props spin (engines always running), blur frame by the clock unless still (for heights)
+function aiMesh(a, still){ const gr = a.ph === "roll" || a.ph === "cat" || a.ph === "rollout" || a.ph === "trap" || a.ph === "stop";
+  return getMesh(a.s, { gear: a.gear, flaps: a.gear, prop: propSt(a.s, true, gr), pf: still ? 0 : propF(a.s) });
 }
 function stepTraffic(dt){
   for (const B of BASES){
@@ -964,7 +1021,7 @@ function stepTraffic(dt){
     a.t += dt; const f = a.f;
     if (a.ph === "roll" || a.ph === "cat"){
       a.v += (a.ph === "cat" ? 110 : 24) * dt; a.pos = vadd(a.pos, [f[0] * a.v * dt, f[1] * a.v * dt, 0]);
-      a.pos[2] = groundAt(a.pos[0], a.pos[1]).h + a.gh;
+      a.pitch = groundPitch(a.s, a.v); a.pos[2] = groundAt(a.pos[0], a.pos[1]).h + hAt(aiMesh(a, true), a.pitch);
       if (a.v > (a.ph === "cat" ? 250 : 255)){ a.ph = "climb"; a.t = 0; }
     } else if (a.ph === "climb" || a.ph === "out"){
       a.pitch += (Math.min(11, 4 + a.t * 4) * D2R - a.pitch) * Math.min(1, dt * 2); a.v = Math.min(480, a.v + 9 * dt);
@@ -980,7 +1037,7 @@ function stepTraffic(dt){
       if (left <= 0){ a.ph = a.B.kind === "cv" ? "trap" : "rollout"; a.pitch = 0; }
     } else if (a.ph === "rollout" || a.ph === "trap"){
       a.v = Math.max(0, a.v - (a.ph === "trap" ? 115 : 14) * dt); a.pos = vadd(a.pos, [f[0] * a.v * dt, f[1] * a.v * dt, 0]);
-      a.pos[2] = groundAt(a.pos[0], a.pos[1]).h + a.gh; a.pitch *= 1 - dt;
+      a.pitch = Math.max(a.pitch * (1 - dt), groundPitch(a.s, a.v)); a.pos[2] = groundAt(a.pos[0], a.pos[1]).h + hAt(aiMesh(a, true), a.pitch);
       if (a.v <= 0){ a.ph = "stop"; a.t = 0; }
     } else if (a.ph === "stop"){ if (a.t > 5) a.gone = true; }
     a.q = qMul(qFromHP(a.hdg, a.pitch), qAxis([0, 1, 0], a.bank));
@@ -1007,7 +1064,7 @@ function spawn(){
   else if (where === "carrier"){ const c = world.carrier, r = rot2(c.hdg, 136, -120); P.pos = [c.x + r[0], c.y + r[1], 0]; P.hdg = c.hdg; }
   else { const f = [-Math.sin(sp.hdg), Math.cos(sp.hdg)]; P.pos = [sp.x - f[0] * 14000, sp.y - f[1] * 14000, 0]; P.pos[2] = Math.max(2500, groundAt(P.pos[0], P.pos[1]).h + 2000); P.hdg = sp.hdg;
     P.onGround = false; P.gear = false; P.thr = 0.7; P.speed = 520; P.vel = [f[0] * 520, f[1] * 520, 0]; }
-  P.pitch = 0; P.q = qFromHP(P.hdg, 0);
+  P.pitch = 0; P.vp = P.onGround ? groundPitch(P.s, 0) : 0; P.q = qFromHP(P.hdg, P.vp);
   if (P.onGround){ const g = groundAt(P.pos[0], P.pos[1]); P.pos[2] = g.h + gearH(); }
   P.park = parkTarget();
   cam.q = P.q.slice();
@@ -1031,12 +1088,15 @@ let subT = null; function sub(t){ $("sub").textContent = t; clearTimeout(subT); 
 const AB = { t0: 0, last: 0 };
 function abGrowNow(on){ const now = performance.now(); if (!on) return 1;
   if (now - AB.last > 1000) AB.t0 = now; AB.last = now; return Math.round(Math.min(1, (now - AB.t0) / 3000) * 8) / 8; }
-function curMesh(noAB){ return getMesh(P.s, { lo: P.mode === "fly" ? loKey() : "", sweep: P.mode === "fly" ? P.sweep : 20, gear: P.mode === "fly" ? P.gear : true, ab: !noAB && P.mode === "fly" && P.thr > 0.9, abf: Math.floor(performance.now() / 70) % 3 /* animated flame (SH op 40) */, abg: noAB ? 1 : abGrowNow(P.mode === "fly" && P.thr > 0.9), brake: P.mode === "fly" && P.brake && !P.onGround, flaps: P.mode === "fly" && P.gear && !(P.park > 0), fold: P.mode === "fly" ? Math.round((P.park || 0) * 20) / 20 : 0 }); }
+function curMesh(noAB){ return getMesh(P.s, { lo: P.mode === "fly" ? loKey() : "", sweep: P.mode === "fly" ? P.sweep : 20, gear: P.mode === "fly" ? P.gear : true, ab: !noAB && P.mode === "fly" && P.thr > 0.9, abf: Math.floor(performance.now() / 70) % 3 /* animated flame (SH op 40) */, abg: noAB ? 1 : abGrowNow(P.mode === "fly" && P.thr > 0.9), brake: P.mode === "fly" && P.brake && !P.onGround, flaps: P.mode === "fly" && P.gear && !(P.park > 0), fold: P.mode === "fly" ? Math.round((P.park || 0) * 20) / 20 : 0, prop: P.mode === "fly" ? propSt(P.s, engineOn(), P.onGround) : "", pf: propF(P.s) }); }
+// engine turning: flying, or the actual throttle (FA model: spooled) at 3 % or more (rotor_stop.py's limit)
+const engineOn = () => !P.onGround || (P.fs && useFA() ? P.fs.thrAct >= 3 : P.thr >= 0.03);
 // parked wing fold (F/A-18) / oversweep (F-14), as the SH's own x86 does in the game: stopped on the ground with the gear down -> fold
 // over 4 s; moving or afterburner -> spread over 3 s; a jet that starts parked starts folded
 const parkTarget = () => P.mode === "fly" && P.onGround && P.gear && Math.abs(P.speed) < 1 && !(P.thr > 0.9) ? 1 : 0;
 function stepPark(dt){ const t = parkTarget(), p = P.park || 0; P.park = t > p ? Math.min(t, p + dt / 4) : Math.max(t, p - dt / 3); }
-function gearH(){ return Math.max(0, -getMesh(P.s, { gear: P.gear, flaps: P.gear }).lo[2]); }
+// origin height above the ground with the gear down, at the aircraft's ground pitch (P.vp: + nose up; parked tail-draggers)
+function gearH(th){ return Math.max(0, hAt(getMesh(P.s, { gear: P.gear, flaps: P.gear, prop: propSt(P.s, engineOn(), P.onGround) }), th ?? (P.onGround ? P.vp || 0 : 0))); }
 // forgiving landings: touchdown limits (ft/s sink, radians) and wheel friction after touchdown (ft/s² of braking)
 const LAND = { sink: 50, roll: 0.6, pitchLo: -0.25, pitchHi: 0.7, slope: 30, roll0: 7, idle: 0.3, brake: 32 };
 // extra wheel friction on the ground: rolling resistance when the throttle is near idle (so a landed jet slows by itself) plus a strong wheel brake
@@ -1059,7 +1119,7 @@ function stepFly(dt){
     const f = [-Math.sin(P.hdg), Math.cos(P.hdg), 0];
     P.pos = vadd(P.pos, vmul(f, P.speed * dt));
     const g2 = groundAt(P.pos[0], P.pos[1]);
-    P.q = qFromHP(P.hdg, P.pitch);
+    P.vp = P.pitch + groundPitch(P.s, P.speed, AC.vRot); P.q = qFromHP(P.hdg, P.vp);
     if (g2.kind === "water" || g2.h < g.h - 25){   // rolled off the deck or the shore
       if (P.speed > AC.vStall * 0.85){ P.onGround = false; P.vel = vmul(f, P.speed); return; }
       if (g2.kind === "water"){ crash(L("Into the water!", "掉進海裡了！")); return; }
@@ -1072,6 +1132,7 @@ function stepFly(dt){
   // in the air: the nose and the flight path are separate. Lift grows with speed² and angle of attack (alpha), so at low
   // speed the nose rises to hold the path; pull further and the jet mushes down nose-high, as on a carrier approach.
   if (!P.vel) P.vel = vmul(fwd, P.speed);
+  P.vp = 0;
   let V = P.vel, spd = Math.max(1, vlen(V));
   const up = qRot(P.q, [0,0,1]), alpha = Math.atan2(-vdot(V, up), Math.max(1, vdot(V, fwd)));
   const a = clamp((spd - 50) / 120, 0, 1), dyn = (spd / AC.v1) ** 2;
@@ -1281,7 +1342,8 @@ function stepFlyFA(dt){
     s.V = Math.max(0, s.V);
   }
   let v = FAFM.velocity(s);
-  const q = qMul(qFromHP(-s.psi * D2R, s.theta * D2R), qAxis([0,1,0], s.phi * D2R));
+  P.vp = P.onGround ? s.theta * D2R + groundPitch(P.s, s.V, s.vS) : 0;   // + FA's parked tilt (tail-draggers on three wheels)
+  const q = qMul(qFromHP(-s.psi * D2R, P.onGround ? P.vp : s.theta * D2R), qAxis([0,1,0], s.phi * D2R));
   P.q = qNorm(qMul(q, qMul(qAxis([1,0,0], (s.aoaVis + (P.onGround ? 0 : 0)) * D2R), qAxis([0,0,1], -s.slip * D2R))));
   P.hdg = -s.psi * D2R; P.pitch = s.theta * D2R; P.speed = s.V; P.gN = s.n;
   if (P.onGround){
@@ -1657,7 +1719,7 @@ function camera(dt){
     cam.rcFov = cam.rcFov ? Math.exp(Math.log(cam.rcFov) + (Math.log(want) - Math.log(cam.rcFov)) * (1 - Math.exp(-dt * 4))) : want;
     return { eye, target: center0, up: [0,0,1], fov: cam.rcFov };
   }
-  const tq = P.mode === "fly" ? P.q : qFromHP(P.hdg, 0);
+  const tq = P.mode === "fly" && !P.onGround ? P.q : qFromHP(P.hdg, 0);   // on the ground: level (a tail-dragger's parked tilt does not tip the view)
   cam.q = qNorm(qSlerp(cam.q, tq, 1 - Math.exp(-dt * (P.onGround ? 8 : 4))));
   const asp = cv.width / Math.max(1, cv.height), far = [2.6, 5, 1.2][cam.mode] * cam.zoom * (asp < 1 ? 1 + (1 / asp - 1) * 0.55 : 1);   // portrait: step back so the wings fit
   const off = qRot(qMul(qAxis([0,0,1], cam.yaw), qAxis([1,0,0], -cam.pitch)), vmul([0, -1, 0.22], r * far));
@@ -1737,7 +1799,7 @@ function render(){
   gl.uniform4f(mProg.U("uTint"), 0, 0, 0, 0); gl.uniform1f(mProg.U("uShadow"), 0); gl.uniform1f(mProg.U("uAlpha"), 1);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, palTex); gl.uniform1i(mProg.U("uPal"), 1); gl.uniform1i(mProg.U("uPic"), 0);
   for (const o of world.objs){ const dd = vlen(vsub(o.pos, eye)); if (dd > FOG[1] + o.mesh.radius) continue; drawModel(o.s, o.mesh, modelMat(o.q, vsub(o.pos, eye)), false, dd > o.mesh.radius * 25); }
-  for (const a of TRAFFIC){ if (!a.q) continue; const dd = vlen(vsub(a.pos, eye)); if (dd > FOG[1]) continue; const m = getMesh(a.s, { gear: a.gear, flaps: a.gear }); drawModel(a.s, m, modelMat(a.q, vsub(a.pos, eye)), false, dd > m.radius * 25); }
+  for (const a of TRAFFIC){ if (!a.q) continue; const dd = vlen(vsub(a.pos, eye)); if (dd > FOG[1]) continue; const m = aiMesh(a); drawModel(a.s, m, modelMat(a.q, vsub(a.pos, eye)), false, dd > m.radius * 25); }
   renderCombat(eye);
   lastPV = PV; lastEye = eye; lastFov = c.fov;
   const mesh = curMesh();
