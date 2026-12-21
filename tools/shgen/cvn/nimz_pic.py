@@ -347,12 +347,21 @@ def elev(rng):
 
 HULLNO = os.path.join(HERE, 'ref', 'hull_68.png')   # NIMZ_36: Kuoyi's hull number tile (first cell of his 68..83 strip)
 NUM_BOX = (263, 302, 105, 143)                      # deck map rows/cols of the stock 69 (incl. its outline), bow at the top
+def tile_65(s):
+    """CVN65 (Enterprise): his '68' tile (transposed, 26 x 21: '6' in columns 0..9, '8' in 11..20) -> '65': the right
+    digit becomes a copy of his '6' whose lower bowl is opened on the left (rows 15..20), which is a '5' in his style"""
+    t = s.copy()
+    t[:, 11:21] = s[:, 0:10]
+    t[15:21, 11:15] = s[15:21, 4:5]                                   # fill with the bowl-interior colour (not painted)
+    return t
+
 def hull_number(img):
     """cover the stock 69 at the bow (between the two bow cats) with 68: his tile lies on its side; transposed it reads 68
     with the bow up, 6 to port (as on the real ship). Magenta specks dropped (FA palette has no such colour)."""
     import cv_pic
     r0, r1, c0, c1 = NUM_BOX
     s = np.array(Image.open(HULLNO).convert('RGB')).astype(int).transpose(1, 0, 2)
+    if G.CVN == '65': s = tile_65(s)
     mag = (s[:, :, 0] > 200) & (s[:, :, 2] > 200) & (s[:, :, 1] < 80)
     lum = s.sum(2)
     box = img[r0:r1, c0:c1]

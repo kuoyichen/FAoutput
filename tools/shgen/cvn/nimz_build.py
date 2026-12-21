@@ -178,10 +178,10 @@ def well_ends(e):
     poly([(xw, f1, ZK), (xe1, f1, ZK), (xe1, f1, ZD), (xw, f1, ZD)], (0, -1, 0), uv=uv('WENDF', xe1), tcol=0x9a)  # fwd end
 
 HANG_TEX = True                                # NIMZ_31: Kuoyi's 6-face hangar painting (_NIMZH.PIC, nimz_hangar_pic.py)
-HANG_PIC = '_CVN68H.PIC'                      # NIMZ_36: ship renamed CVN68 (Kuoyi keeps the stock NIMZ)
-MAIN_PIC = '_CVN68.PIC'
+HANG_PIC = f'_CVN{G.CVN}H.PIC'                      # NIMZ_36: ship renamed CVN68 (Kuoyi keeps the stock NIMZ)
+MAIN_PIC = f'_CVN{G.CVN}.PIC'
 WRECK = os.environ.get('NIMZ_WRECK') == '1'     # NIMZ_37 (Kuoyi rule: every new ship gets its own wreck): CVN68_A.SH
-if WRECK: MAIN_PIC = '_CVN68_A.PIC'             # = the mid-detail ship (no hangar/elevators/wires/FLOLS x86) on the burnt PIC
+if WRECK: MAIN_PIC = f'_CVN{G.CVN}_A.PIC'             # = the mid-detail ship (no hangar/elevators/wires/FLOLS x86) on the burnt PIC
 
 def hangar_uv(tile):
     """UV into _NIMZH.PIC (tiles in nimz_hangar_pic.TILES): u along f (aft->fwd) on floor/ceiling/side walls,

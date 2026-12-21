@@ -44,8 +44,13 @@ def main(src, dst):
     for n, hp in enumerate(HP):
         out = re.sub(rf'(:defaultTypeName{n}\n\tstring ")[^"]*"', rf'\g<1>{hp[5]}"', out)
     # NIMZ_36: renamed CVN68 (Kuoyi keeps the stock NIMZ; FA_HJ16 CV1 spawns the island ~CVN68T.OT for it)
-    out = out.replace('string "Nimitz"', 'string "CVN-68 Nimitz"').replace('string "Nimitz Class CVN"', 'string "Nimitz Class CVN-68"')
-    out = out.replace('string "NIMZ.NT"', 'string "CVN68.NT"').replace('string "nimz.SH"', 'string "cvn68.SH"')
+    if G.CVN == '65':    # USS Enterprise CVN-65 (2026-12-21): same ship systems, own names, commissioned 1961
+        out = out.replace('string "Nimitz"', 'string "CVN-65 Enterprise"').replace('string "Nimitz Class CVN"', 'string "Enterprise Class CVN-65"')
+        assert '    dword 1975\n' in out
+        out = out.replace('    dword 1975\n', '    dword 1961\n', 1)
+    else:
+        out = out.replace('string "Nimitz"', 'string "CVN-68 Nimitz"').replace('string "Nimitz Class CVN"', 'string "Nimitz Class CVN-68"')
+    out = out.replace('string "NIMZ.NT"', f'string "CVN{G.CVN}.NT"').replace('string "nimz.SH"', f'string "cvn{G.CVN}.SH"')
     if crlf: out = out.replace('\n', '\r\n')
     open(dst, 'w', encoding='latin-1', newline='').write(out)
     print(dst)

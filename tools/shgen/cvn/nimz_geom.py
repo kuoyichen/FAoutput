@@ -4,7 +4,13 @@ plan view bow LEFT, starboard up; side view bow left). Scale 6.91 px/m (deck 333
 Coordinates (X starboard+, f forward+, z up), waterline z = 0:
   f = (1199 - px) / K   X = (315 - py_plan) / K   z = (449 - py_side) / K
 World / F2 units = vu * 4 (0.1 m)."""
+import os
 import numpy as np
+
+# 2026-12-21: the same builders make other Nimitz-pipeline carriers. CVN=68 (default) = USS Nimitz CVN68.*,
+# CVN=65 = USS Enterprise CVN65.* (same hull/deck/elevators/x86, own island, hull number 65, names)
+CVN = os.environ.get('CVN', '68')
+NAME = dict(zip(['68', '65'], ['Nimitz', 'Enterprise']))[CVN]
 
 K = 2.764
 ZD = 50          # flight deck (side view y 311 -> 49.9; real ~20 m)
