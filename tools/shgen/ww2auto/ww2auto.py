@@ -60,6 +60,17 @@ PIC_ROWS = dict(side=64, top=96)
 KS = None                      # px per ft along s (default 250 / length)
 KX = None                      # px per ft across (top / bottom)
 ZTOP = None; ZBOT = None
+VTAIL = None                   # Kuoyi 2026-12-21 (YF-23 "注意可動翼面"): canted all-moving tails (ruddervators):
+                               # dict(root=(x, z) ft of the root hinge point, dih=deg above horizontal, hinge=s of the
+                               # spanwise pivot, out=[(s, r)] outline (r = ft along the canted span), pmax / rmax = deg
+                               # for full pitch / rudder, lim=deg clamp).  One C4 part per side; x86 mixes stick (G for
+                               # the AI) and _PLrudder and looks the (hdg, pitch, roll) of roll(dih) x pitch(d) up in a
+                               # 1-deg table (FA's C4 applies roll, then pitch, then heading).  Rest = static (stable_part).
+BAY = None                     # Kuoyi 2026-12-21 (YF-23 "彈艙"): belly weapon bay: dict(s0, s1, k=(k0, k1, k2) FUS ring
+                               # point indices of the two door strips (outer, centre, outer), depth=ft): the belly strips
+                               # between FUS stations s0..s1 become two doors hinged at their outer edges that open with
+                               # FA's _PLbayOpen / _PLbayDoorPos (roll 90 deg open); closed = drawn static on the body
+                               # vertices (no C4), an inside cavity (dark) is drawn only while the bay is open.
 FOLD = None                    # Kuoyi 2026-12-17 (F9F): dict(x=hinge |x| ft, roll=deg up, extra=fn(M, sx) for tip tanks
                                # on the panel): outer wing panels fold up about a fore-aft hinge when parked (C4 roll)
 NACELLES = []                  # dict(x, z, s0, s1): faces inside these boxes use side projections (L/R by own centre)
@@ -100,8 +111,9 @@ def fuselage(M):
     s_a, s_b = FUS[0][0], FUS[-1][0]
     for xo in ((FUS_X, -FUS_X) if FUS_X else (0.0,)):
         rr = [[(p[0] + xo * U, p[1], p[2]) for p in r] for r in rings]
-        geo.loft(M, rr, 'BODY', False, P(s_a - 0.25, xo, ring_c(s_a, FUS[0][2], FUS[0][3])),
-                 P(s_b + 0.15, xo, ring_c(s_b, FUS[-1][2], FUS[-1][3])))
+        ids = geo.loft(M, rr, 'BODY', False, P(s_a - 0.25, xo, ring_c(s_a, FUS[0][2], FUS[0][3])),
+                       P(s_b + 0.15, xo, ring_c(s_b, FUS[-1][2], FUS[-1][3])))
+        if BAY and not xo: bay_cut(M, rr, ids)
 
 
 def lathe_body(M, prof, x, z, K=10, nose=None, tail=None, n=2.0, col='BODY', zoff=None):
@@ -734,33 +746,47 @@ PILOT_KEEP, PILOT_DROP = (0x1650, 0x17B4), (0x18A9, 0x18CA)
 M17_BLOCKS = [((0, 33, 135, 97), (0, 0)), ((0, 122, 72, 149), (0, 66)), ((169, 134, 214, 246), (140, 0)),
               ((194, 261, 232, 382), (190, 0))]
 M17_ROWS = 122
+# Kuoyi 2026-12-21 (YF-23 rebuild, "座艙拿 F22的座艙來用"): CK donor='F22' = the F-22's own canopy (SH/F22.SH lod-0
+# colour-0 textured faces in its canopy box, flags 0x36c glass / 0x34c pilot billboard / 0x344 tub; f22_cockpit.json,
+# F22 units (x, fwd, up), windscreen base front fwd 82 up 6) + _F22.PIC rows 46..119 (frames, pilot, tub).
+BLOCK_DONORS = {
+    'M17': dict(json='m17_cockpit.json', pic='_M17.PIC', blocks=M17_BLOCKS, rows=M17_ROWS, ref=(32, 6), sill=6,
+                glass=lambda f: min(u for u, v in f['uv']) >= 160, recolour=True),
+    'F22': dict(json='f22_cockpit.json', pic='_F22.PIC', blocks=[((0, 46, 255, 119), (0, 0))], rows=74, ref=(82, 6),
+                sill=8, glass=lambda f: f['glass'], recolour=False),
+}
 
 
 def donor():
     return (CK or {}).get('donor', 'F51')
 
 
+def bdonor(): return BLOCK_DONORS.get(donor())
+
+
 def donor_rows():
-    return M17_ROWS if donor() == 'M17' else sum(b - a + 1 for a, b in F51_ROWS)
+    return bdonor()['rows'] if bdonor() else sum(b - a + 1 for a, b in F51_ROWS)
 
 
 def m17_cockpit_faces(M):
-    F = json.load(open(os.path.join(HERE, 'm17_cockpit.json')))
+    D = bdonor()
+    F = json.load(open(os.path.join(HERE, D['json'])))
+    fy, fz = D['ref']
     key, recs = {}, []
     rk = CK.get('rail_k')                       # Kuoyi 2026-12-16 F86F: side glass under the M17 frame rail (up 6..8)
     def mp(p, glass=False):                     # showed the dark cockpit as a slit above the sill -> squeeze it by rk
         x, y, z = p
-        dz = (z - 6) * CK['kz']
+        dz = (z - fz) * CK['kz']
         if glass and rk is not None:
             ru = CK.get('rail_up', 8)               # glass below M17 up ru squeezed by rk, the rest keeps the top at up 10
             dz = (z - 6) * CK['kz'] * rk if z <= ru else (ru - 6) * CK['kz'] * rk + (z - ru) * CK['kz'] * (4 - (ru - 6) * rk) / (10 - ru)
-        return (x * CK['kx'], (S0 - CK['s0']) * U + (y - 32) * CK['ky'], CK['z0'] * U + dz)
+        return (x * CK['kx'], (S0 - CK['s0']) * U + (y - fy) * CK['ky'], CK['z0'] * U + dz)
     for f in F:
-        glass = min(u for u, v in f['uv']) >= 160
+        glass = D['glass'](f)
         ids = []
         for p in f['pts']:
             q = mp(p, glass)
-            if glass and p[2] <= 6:                 # sill / windscreen base -> on the fuselage skin
+            if glass and p[2] <= D['sill']:        # sill / windscreen base -> on the fuselage skin
                 s_ = S0 - q[1] / U
                 fz, w = fus_surface(s_, 0.0)
                 ax = min(abs(q[0]) / U, CK['snap'] * w)
@@ -786,18 +812,19 @@ def m17_cockpit_faces(M):
 
 
 def m17_uv(u, v):
-    for (u0, v0, u1, v1), (du, dv) in M17_BLOCKS:
+    for (u0, v0, u1, v1), (du, dv) in bdonor()['blocks']:
         if u0 <= u <= u1 and v0 <= v <= v1: return (u - u0 + du, v - v0 + dv + LAY['ck'])
-    raise ValueError(('M17 uv outside the copied blocks', u, v))
+    raise ValueError(('donor uv outside the copied blocks', u, v))
 
 
 def m17_pic(img):
     """copy the MiG-17 cockpit rectangles; canopy frame texels (green / brown camouflage) -> body colour ramp"""
-    m17 = readpic(os.path.join(REPO, 'PIC', '_M17.PIC'))
-    col = frame_colour()
+    D = bdonor()
+    m17 = readpic(os.path.join(REPO, 'PIC', D['pic']))
+    col = frame_colour() if D['recolour'] else None
     pal = np.frombuffer(open(os.path.join(REPO, 'PIC', 'PALETTE.PAL'), 'rb').read()[:768], np.uint8).reshape(256, 3).astype(float)
     if pal.max() < 64: pal *= 4
-    for (u0, v0, u1, v1), (du, dv) in M17_BLOCKS:
+    for (u0, v0, u1, v1), (du, dv) in D['blocks']:
         blk = m17[v0:v1 + 1, u0:u1 + 1].copy()
         if u0 >= 160 and col is not None:          # glass blocks: frames to the body colour, glass / glints stay
             for c in np.unique(blk):
@@ -846,7 +873,7 @@ def _cockpit_faces_one(M):
     # CK = None: no transparent canopy / pilots (Kuoyi 2026-12-15 DC-3: big airliners and bombers show the cockpit as
     # painted windows in the nose skin, like his B-17; a bolted-on canopy looks wrong there)
     if not CK: return None
-    if donor() == 'M17': return m17_cockpit_faces(M)
+    if bdonor(): return m17_cockpit_faces(M)
     F = json.load(open(os.path.join(HERE, 'f51_cockpit.json')))
     key, recs = {}, []
     ky_g = CK.get('kyg') or CK['ky']
@@ -1024,6 +1051,7 @@ def layout():
     """planar blocks: R0 R1 L0 L1 (side, upper / lower facing) T B (top / bottom), then prop frames, hubs, F51 rows."""
     global KS, KX, ZTOP, ZBOT
     zt = max(max(f[2] for f in FUS), max((max(z for s, z in fn['out']) for fn in FINS), default=0)) + 0.3
+    if VTAIL: zt = max(zt, VTAIL['root'][1] + max(r for s, r in VTAIL['out']) * np.sin(np.radians(VTAIL['dih'])) + 0.3)
     zb = min(min(f[3] for f in FUS), min((w[4] - w[3] for w in WING), default=0)) - 0.3
     for nc in NACELLES: zt = max(zt, nc['z'] + nc['r'] + 0.3); zb = min(zb, nc['z'] - nc['r'] - 0.3)
     ZTOP, ZBOT = zt, zb
@@ -1042,7 +1070,7 @@ def layout():
     for k in ('T', 'B'): R[k] = v; v += top_rows
     LAY.update(SPAN=span if SIGNED_TB else 0.0, REG=R, side_rows=side_rows, top_rows=top_rows, KX=kx, prop=v, hub=v + 64)
     v += 96; f51 = []
-    if donor() == 'M17': LAY['ck'] = v; v += M17_ROWS
+    if bdonor(): LAY['ck'] = v; v += bdonor()['rows']
     else:
         for a, b in F51_ROWS: f51.append(v); v += b - a + 1
     LAY['f51'] = f51; LAY['H'] = v
@@ -1095,8 +1123,11 @@ PARTS = {}
 
 
 def to_world(name, v):
-    (px, pf, pu), h = PARTS[name]
+    (px, pf, pu), h = PARTS[name][:2]
     x, f, z = v
+    if len(PARTS[name]) > 2:          # VTAIL (Kuoyi 2026-12-21 YF-23): part frame rolled by r (C4 roll, x right / up)
+        r = PARTS[name][2]
+        x, z = x * np.cos(r) - z * np.sin(r), x * np.sin(r) + z * np.cos(r)
     return (px + x * np.cos(h) + f * np.sin(h), pf - x * np.sin(h) + f * np.cos(h), pu + z)
 
 
@@ -1492,6 +1523,277 @@ def fold_gears():
     return out
 
 
+# =============================================================================== VTAIL (YF-23 ruddervators)
+def _rot_deg(v, hdg, pitch, roll):
+    """FA C4 rotation (same convention as stable_part / sh_flow): v = (x, up, fwd); roll, then pitch, then heading"""
+    x, y, z = v
+    r, p, hh = np.radians(roll), -np.radians(pitch), np.radians(hdg)
+    x, y = x * np.cos(r) - y * np.sin(r), x * np.sin(r) + y * np.cos(r)
+    y, z = y * np.cos(p) - z * np.sin(p), y * np.sin(p) + z * np.cos(p)
+    return (x * np.cos(hh) + z * np.sin(hh), y, -x * np.sin(hh) + z * np.cos(hh))
+
+
+def _rmat(h, p, r): return np.array([_rot_deg(e, h, p, r) for e in np.eye(3)]).T
+
+
+def vtail_angles(cant, d):
+    """(hdg, pitch, roll) deg with H P R == roll(cant) . pitch(d) (deflection about the canted span axis)"""
+    T = _rmat(0, 0, cant) @ _rmat(0, d, 0)
+    a = np.array([0.0, d, cant])
+    for _ in range(60):
+        F = (_rmat(*a) - T).ravel()
+        if np.abs(F).max() < 1e-10: break
+        J = np.array([((_rmat(*(a + e * 1e-6)) - _rmat(*a)) / 1e-6).ravel() for e in np.eye(3)]).T
+        a = a - np.linalg.lstsq(J, F, rcond=None)[0]
+    assert np.abs(_rmat(*a) - T).max() < 1e-6, ('vtail angles', cant, d)
+    return a
+
+
+def vtail_x86(side, disp, tbl, nlim):
+    """eax = -pull * pmax + side * rudder * rmax (deg << 8) -> clamp -> table row -> C4 hdg / pitch / roll"""
+    from b17_ctl import calc_src
+    kp, kr = int(VTAIL.get('pmax', 20)), int(VTAIL.get('rmax', 15))
+    neg = 'neg edx' if side < 0 else ''
+    return bytes(KSA.asm(f"""
+        pushfd
+        pushad
+        call nxt
+    nxt:
+        pop ebx
+        call calc
+        imul eax, eax, {-kp}
+        mov ecx, eax
+        movsx eax, word ptr [{PH2:#x}]
+        cmp eax, 1
+        jle vr1
+        mov eax, 1
+    vr1:
+        cmp eax, -1
+        jge vr2
+        mov eax, -1
+    vr2:
+        imul eax, eax, {256 * kr * side}
+        add eax, ecx
+        sar eax, 8
+        cmp eax, {-nlim}
+        jge vc1
+        mov eax, {-nlim}
+    vc1:
+        cmp eax, {nlim}
+        jle vc2
+        mov eax, {nlim}
+    vc2:
+        add eax, {nlim}
+        imul eax, eax, 6
+        lea esi, [ebx + eax + {tbl}]
+        movsx edx, word ptr [esi]
+        {neg}
+        mov word ptr [ebx + {disp + 8}], dx
+        movsx edx, word ptr [esi + 2]
+        mov word ptr [ebx + {disp + 10}], dx
+        movsx edx, word ptr [esi + 4]
+        {neg}
+        mov word ptr [ebx + {disp + 12}], dx
+        jmp fin
+    calc:
+    """ + calc_src('pitch', PH2, ROLL_N - 1) + """
+    fin:
+        popad
+        popfd
+    """, 0)[0])
+
+
+def make_vtail_emit(name, side, piv):
+    nlim = int(VTAIL.get('lim', 25)); cant = VTAIL['dih']
+    rows = [vtail_angles(cant, d) for d in range(-nlim, nlim + 1)]
+    table = b''.join(struct.pack('<3h', *[int(round(a * 65536 / 360)) for a in r]) for r in rows)
+    rest = tuple(int(round(a * 65536 / 360)) for a in rows[nlim])
+    rest = (side * rest[0], rest[1], side * rest[2])
+    def emit(a):
+        P0 = a.here(); nb = 0
+        for _ in range(6):
+            nxt_at = P0 + 2 + 7
+            tbl_at = P0 + 2 + nb + 11
+            c4_at = tbl_at + len(table)
+            body = vtail_x86(side, c4_at - nxt_at, tbl_at - nxt_at, nlim)
+            if len(body) == nb: break
+            nb = len(body)
+        else: raise SystemExit('vtail x86 size did not settle')
+        ph = struct.pack('<I', PH2); assert body.count(ph) == 1
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        a.abs.append((st + body.find(ph), 'RUDDER', 0))
+        L = a.new('VT'); a.f0_resume(L, 'RESUME'); a.emit(table); a.label(L)
+        assert a.here() == c4_at
+        a.c4((piv[0], piv[2], piv[1]), rest, 'part_' + name)
+    return emit
+
+
+def vtail_gears():
+    if not VTAIL: return []
+    out = []
+    cant = np.radians(VTAIL['dih']); rx, rz = VTAIL['root']; hs = VTAIL['hinge']
+    for sx, nm in ((1, 'VTR'), (-1, 'VTL')):
+        r = sx * cant
+        piv = tuple(int(round(c)) for c in P(hs, sx * rx, rz))
+        # world (rest) mesh of the canted plate: point (s, d) -> root + d * (sx cos, 0, sin)
+        Mw = Mesh()
+        wpt = lambda s_, d: P(s_, sx * (rx + d * np.cos(cant)), rz + d * np.sin(cant))
+        out2 = VTAIL['out']; c = centroid(out2)
+        G.fan_plate(Mw, [wpt(s_, d) for s_, d in out2], wpt(*c), (-sx * np.sin(cant), 0.0, np.cos(cant)))
+        classify(Mw)
+        PARTS[nm] = (piv, 0.0, r)
+        Ml = Mesh(); cr, sr = np.cos(r), np.sin(r)
+        for v in Mw.V:
+            X, F_, Z = v[0] - piv[0], v[1] - piv[1], v[2] - piv[2]
+            Ml.add((X * cr + Z * sr, F_, -X * sr + Z * cr))
+        Ml.F = [(ids, (col[0], col[1], nm) if isinstance(col, tuple) and col[0] == 'proj' else col, sm,
+                 (n[0] * cr + n[2] * sr, n[1], -n[0] * sr + n[2] * cr)) for ids, col, sm, n in Mw.F]
+        g = core.Gear(nm, Ml, piv, anim=False)
+        g.emit_fn = make_vtail_emit(nm, sx, piv)
+        W = np.array(Mw.V, float); g.obox = (W.min(0), W.max(0))
+        out.append(g)
+    return out
+
+
+# =============================================================================== BAY (YF-23 weapon bay doors)
+BODY_M = None
+BAY_STRIPS = {}                # side -> (quad ids in the body mesh, hinge pos, door width units)
+BAY_CAV = []                   # cavity faces (positions -> body ids after dedupe), drawn by the bay object
+
+
+def bay_cut(M, rings, ring_ids):
+    """called from fuselage(): drop the two belly strips of BAY (body faces); the cavity (dark, inside) is kept apart
+    in BAY_CAV and drawn by the bay object only while the doors are open (closed = doors static on the body)"""
+    s_ = [f[0] for f in FUS]
+    i0, i1 = s_.index(BAY['s0']), s_.index(BAY['s1'])
+    assert i1 == i0 + 1, 'BAY s0 / s1 must be two neighbouring FUS stations'
+    k0, k1, k2 = BAY['k']
+    a, b = ring_ids[i0], ring_ids[i1]
+    drop = {frozenset((a[k0], a[k1], b[k1], b[k0])), frozenset((a[k1], a[k2], b[k2], b[k1]))}
+    n0 = len(M.F)
+    M.F = [f for f in M.F if frozenset(f[0]) not in drop]
+    assert n0 - len(M.F) == 2, ('bay strips not found', n0 - len(M.F))
+    for sd, (ko, kc) in ((1, (k0, k1)), (-1, (k2, k1))):
+        q = [a[ko], a[kc], b[kc], b[ko]]
+        Pq = np.array([M.V[i] for i in q], float)
+        BAY_STRIPS[sd] = ([tuple(p) for p in Pq], (Pq[0] + Pq[3]) / 2, abs(Pq[0][0] - Pq[1][0]))
+    dz = BAY.get('depth', 1.5) * U
+    A = [np.array(M.V[i], float) for i in (a[k0], a[k1], a[k2])]
+    B_ = [np.array(M.V[i], float) for i in (b[k0], b[k1], b[k2])]
+    top = lambda p: (p[0], p[1], max(A[0][2], A[2][2]) + dz)
+    fa, fb = [tuple(p) for p in (A[0], A[2])], [tuple(p) for p in (B_[0], B_[2])]
+    ra, rb = [top(p) for p in fa], [top(p) for p in fb]
+    BAY_CAV.clear()
+    for pts, n in (([ra[0], ra[1], rb[1], rb[0]], (0, 0, -1)),                       # floor
+                   ([fa[0], ra[0], rb[0], fb[0]], (-1, 0, 0)), ([fa[1], fb[1], rb[1], ra[1]], (1, 0, 0)),   # walls
+                   ([fa[0], fa[1], ra[1], ra[0]], (0, -1, 0)), ([fb[0], rb[0], rb[1], fb[1]], (0, 1, 0))):  # ends
+        for p in pts: M.add(p)
+        BAY_CAV.append((pts, n))
+
+
+def bay_x86(disp_r, disp_l):
+    """C4 roll = 0 unless _PLbayOpen == 1: 16383 - _PLbayDoorPos / 2 (0x7FFF closed .. 0 = 90 deg open), < 1 deg -> 0;
+    right door +roll (inner edge down), left door -roll"""
+    return bytes(KSA.asm(f"""
+        pushfd
+        pushad
+        call nxt
+    nxt:
+        pop ebx
+        xor eax, eax
+        cmp word ptr [{PH2:#x}], 1
+        jne w
+        movzx eax, word ptr [{PH3:#x}]
+        shr eax, 1
+        mov edx, 16383
+        sub edx, eax
+        mov eax, edx
+        cmp eax, 182
+        jge w
+        xor eax, eax
+    w:
+        mov word ptr [ebx + {disp_r}], ax
+        neg eax
+        mov word ptr [ebx + {disp_l}], ax
+        popad
+        popfd
+    """, 0)[0])
+
+
+def _fa_wind(ids, V, n):
+    """FA face winding: the cross product in (x, fwd, up) points against the outward normal"""
+    P_ = np.array([V[i] for i in ids], float)
+    return list(ids) if np.dot(np.cross(P_[1] - P_[0], P_[2] - P_[0]), n) < 0 else list(ids)[::-1]
+
+
+def make_bay_emit(pivs, nrms):
+    """one object for the whole bay: F0 x86 sets both door rolls; closed -> the two doors drawn static on the body
+    vertices; open -> cavity, then the doors far side first (x = 0 node)"""
+    def emit(a):
+        V = [tuple(int(round(c)) for c in v) for v in BODY_M.V]
+        key = {v: i for i, v in enumerate(V)}
+        cav = b''
+        for pts, n in BAY_CAV:                                             # open: cavity first
+            ids = _fa_wind([key[tuple(int(round(c)) for c in p)] for p in pts], V, n)
+            cav += core.fbytes(ids, V, BAY.get('col', 157), n, True)
+        P0 = a.here(); nb = 0
+        for _ in range(6):
+            nxt_at = P0 + 2 + 7
+            lcl = P0 + 2 + nb + 8 + 2 + 11 + 11 + len(cav) + 18 + 3      # cmp je resume resume cavity node jmp
+            lcr = lcl + 16 + 2
+            body = bay_x86(lcr + 0x0C - nxt_at, lcl + 0x0C - nxt_at)
+            if len(body) == nb: break
+            nb = len(body)
+        else: raise SystemExit('bay x86 size did not settle')
+        Lo, Ls, Le, LR, LL = a.new('BO'), a.new('BS'), a.new('BE'), a.new('BR'), a.new('BL')
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        a.abs.append((st + body.find(struct.pack('<I', PH2)), 'BAYOPEN', 0))
+        a.abs.append((st + body.find(struct.pack('<I', PH3)), 'BAYPOS', 0))
+        a.emit(b'\x66\x83\x3D'); a.abs32(LR, 0x0C); a.emit(b'\x00')    # cmp word [right C4 roll], 0
+        a.emit(b'\x74\x0B')                                               # je static
+        a.f0_resume(Lo, 'RESUME')
+        a.f0_resume(Ls, 'RESUME')
+        a.label(Lo); a.emit(cav)
+        a.node3((0x4000, 0, 0), (0, 0, 0), LL, LR)                       # eye x >= 0: left (far) then right
+        a.jmp(Le)
+        a.label(LL); assert a.here() == lcl
+        a.c4((pivs[-1][0], pivs[-1][2], pivs[-1][1]), (0, 0, 0), 'part_BAYL'); a.ret()
+        a.label(LR); assert a.here() == lcr
+        a.c4((pivs[1][0], pivs[1][2], pivs[1][1]), (0, 0, 0), 'part_BAYR'); a.ret()
+        a.label(Ls)                                                        # closed: the doors on the body vertices
+        for sd in (1, -1):
+            q = _fa_wind(BAY_STRIPS[sd][0], V, nrms[sd])
+            a.emit(core.tex_face(q, V, nrms[sd], [uv_of('B', V[i]) for i in q]))
+        a.label(Le)
+    return emit
+
+
+def bay_gears():
+    if not BAY: return []
+    out, pivs, nrms = [], {}, {}
+    for sd, nm in ((1, 'BAYR'), (-1, 'BAYL')):
+        q, hinge, w = BAY_STRIPS[sd]
+        Pq = np.array([BODY_M.V[i] for i in q], float)
+        n = np.cross(Pq[1] - Pq[0], Pq[3] - Pq[0]); n /= np.linalg.norm(n)
+        if n[2] > 0: n = -n
+        piv = tuple(int(round(c)) for c in hinge)
+        Ml = Mesh()
+        ids = [Ml.add(tuple(p - np.array(piv, float))) for p in Pq]
+        lid = _fa_wind(ids, Ml.V, n)
+        Ml.F.append((lid, ('proj', 'B', nm), False, tuple(n)))
+        Ml.F.append((lid[::-1], BAY.get('inner', 152), False, tuple(-n)))
+        PARTS[nm] = (piv, 0.0)
+        g = core.Gear(nm, Ml, piv, anim=False)
+        pivs[sd], nrms[sd] = piv, n
+        out.append(g)
+    lo = np.min([np.array([BODY_M.V[i] for i in BAY_STRIPS[sd][0]], float).min(0) for sd in (1, -1)], 0)
+    hi = np.max([np.array([BODY_M.V[i] for i in BAY_STRIPS[sd][0]], float).max(0) for sd in (1, -1)], 0)
+    lo = lo.copy(); lo[2] -= max(BAY_STRIPS[1][2], BAY_STRIPS[-1][2]); hi = hi.copy(); hi[2] += BAY.get('depth', 1.5) * U
+    out[0].emit_fn = make_bay_emit(pivs, nrms); out[0].obox = (lo, hi)
+    out[1].emit_fn = lambda a: None; out[1].obox = (lo, hi)
+    return out
+
+
 def ctl_gears():
     out = []
     if AIL_X[1] > AIL_X[0]:
@@ -1829,7 +2131,7 @@ def paint(path, png=None):
             col = 155 if rr > 6.6 else 153
             if any(np.hypot(x - cc - hx, y - cc - hy) <= 0.95 for hx, hy in holes): col = 159
             img[v0 + y, u0 + x] = col
-    if donor() == 'M17': m17_pic(img)
+    if bdonor(): m17_pic(img)
     else:
         f51 = readpic(os.path.join(REPO, 'PIC', '_F51.PIC'))
         for (a, b), d in zip(F51_ROWS, LAY['f51']): img[d:d + b - a + 1, :] = f51[a:b + 1, :256]
@@ -2104,6 +2406,13 @@ def body_mesh():
     G.triangulate_nonplanar(M, 0.25)
     G.drop_flat(M)
     CockpitOrder.pending = cockpit_faces(M)
+    global BODY_M
+    BODY_M = M
+    if BAY:                        # door quads -> ids after dedupe (positions are unchanged)
+        key = {tuple(int(round(c)) for c in v): i for i, v in enumerate(M.V)}
+        for sd, (q, h, w) in list(BAY_STRIPS.items()):
+            if isinstance(q[0], tuple): q = [key[tuple(int(round(c)) for c in p)] for p in q]
+            BAY_STRIPS[sd] = (q, h, w)
     return M
 
 
@@ -2118,6 +2427,7 @@ def dump_mesh(path, M, gears):
             pl = []
             for i in f[0]:
                 x, y, z = g.M.V[i]
+                if g.name in PARTS and len(PARTS[g.name]) > 2: pl.append(list(to_world(g.name, (x, y, z)))); continue
                 pl.append([px + x * c + y * s_, py - x * s_ + y * c, pz + z])
             polys.append(pl)
     json.dump(dict(U=U, S0=S0, polys=polys), open(path, 'w'))
@@ -2128,7 +2438,7 @@ def build(outdir, name=None):
     os.makedirs(outdir, exist_ok=True)
     layout()
     core.WHEELS.clear(); core.CAMBER.clear(); core.GROUPS.clear(); core.GROUP_PRE.clear(); core.GROUP_ZMIN.clear()
-    core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = 0
+    core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = 0; BAY_STRIPS.clear()
     if FORCE_X:                    # twins: root planes |x| = FORCE_X split off each engine side (nacelle BSP blow-up)
         core.FORCE[:] = [((1.0, 0.0, 0.0), FORCE_X * U), ((-1.0, 0.0, 0.0), FORCE_X * U)]
     core.SPIN_TBL_SIZE = tbl_offsets()[2] + 16 + (128 if FOLD else 0)
@@ -2150,7 +2460,7 @@ def build(outdir, name=None):
         Gb.emit_fn = make_prop_emit(k, hub, ids, lambda: Vr, agl, [(0, pv, 64), (64, pv, 64), (128, pv, 64)])
         gears.append(Gb)
     if FOLD: gears = fold_gears() + gears
-    gears = ctl_gears() + gears    # control surfaces right after the tree (C4 rel16 range; stable_part wrappers)
+    gears = ctl_gears() + vtail_gears() + bay_gears() + gears    # control surfaces right after the tree (C4 rel16 range; stable_part wrappers)
     if STORES: snug_slots(M); gears += store_gears()
     out = os.path.join(outdir, name + '.SH')
     paint(os.path.join(outdir, '_' + BASE + '.PIC'), os.path.join(outdir, 'pic_preview.png'))
@@ -2158,8 +2468,14 @@ def build(outdir, name=None):
     core.PARTS_FIRST = set(x for x in os.environ.get('WW2_PARTS_FIRST', '').split(',') if x)
     core.TRAMP = os.environ.get('WW2_TRAMP') == '1'
     core.THIN_T = float(os.environ.get("WW2_THIN", THIN_TRI))
+    donor_sh = os.path.join(REPO, 'SH', DONOR)
+    if BAY:                        # Kuoyi 2026-12-21 (YF-23 bay): the container needs FA's bay variables as imports
+        sys.path.insert(0, os.path.join(SH_DIR, 'f35'))
+        from f35_imports import add_imports
+        d_, _ = add_imports(open(donor_sh, 'rb').read(), ['_PLbayOpen', '_PLbayDoorPos'])
+        donor_sh = os.path.join('/tmp', 'ww2auto_%s_bay.SH' % os.path.splitext(DONOR)[0]); open(donor_sh, 'wb').write(d_)
     try:
-        core.build(os.path.join(REPO, 'SH', DONOR), out, M, gears, [], pic_name='_' + BASE + '.PIC',
+        core.build(donor_sh, out, M, gears, [], pic_name='_' + BASE + '.PIC',
                    smooth_ok=lambda c: False, grow=GROW, ground=int(round(GZ * U)) + SINK)
     except AssertionError as e:    # a part the tree reaches beyond the C4 rel16 range: rerun with it in front of the tree
         a = e.args[0] if e.args else None

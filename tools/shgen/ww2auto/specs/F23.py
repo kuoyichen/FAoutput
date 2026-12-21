@@ -1,0 +1,169 @@
+# Northrop YF-23 Black Widow II (PAV-1 "801", 1990 ATF prototype).  Kuoyi 2026-12-21: "YF-23 之前做的很不好，現在全新
+#重做，不用從 F-22 改，一樣有兩張圖，座艙拿 F22 的座艙來用，注意可動翼面、彈艙".  Built NEW with ww2auto (no F-22 / ATF
+# geometry): chined forebody, diamond wing (LE +40 deg, TE -40 deg), two engine nacelles = faceted humps on the wing with
+# the trapezoid intakes under it, exhaust troughs on the aft deck, all-moving V tails (ruddervators, VTAIL), flaperons +
+# ailerons, belly weapon bay doors on FA's _PLbayOpen / _PLbayDoorPos (BAY), the F-22's own canopy + pilot (CK donor F22).
+# Refs: YF23_color.png (the-blueprints 4-view, 1665 x 2040): top view nose (96, 414) 18.86 px/ft (67.4 ft = 1271 px,
+# span 43.7 ft), side view nose (98, 905 = wing / chine plane) 18.80 px/ft, front view centre x 410, wing y 1106, 18.74
+# px/ft; YF23_line.png (small dimensioned 3-view): gear stations (nose s 14.5, main s 39, track +-6.6 ft, ground -6.1).
+# Real: length 67 ft 5 in (20.6 m), span 43 ft 7 in (13.3 m), height 13 ft 11 in (4.3 m), wing 900 ft2.
+# Coordinates: s ft aft of the nose, x right, z up from the wing / chine plane.
+NAME = BASE = 'F23'
+SIGNED_TB = True
+LENGTH = 67.4
+S0 = 33.0
+K_FUS = 12
+CRASH_FIX = False
+
+
+def _chine(s): return float(np.interp(s, [0.0, 4.0, 8.0], [-0.74, -0.15, 0.0]))
+
+
+FUS_ZC = lambda s, zt, zb: _chine(s)
+#        s      w     zt     zb    n_up n_lo
+FUS = [(0.3, 0.17, -0.62, -0.86, 1.6, 1.2),
+       (1.0, 0.58, -0.37, -1.12, 1.6, 1.2),
+       (2.1, 1.11, -0.11, -1.44, 1.6, 1.2),
+       (3.2, 1.64, 0.25, -1.72, 1.6, 1.3),
+       (4.3, 1.96, 0.50, -1.82, 1.7, 1.3),
+       (6.4, 2.28, 1.20, -1.98, 1.8, 1.4),
+       (8.8, 2.52, 2.00, -2.07, 2.0, 1.5),      # windscreen base
+       (12.7, 3.02, 2.10, -2.13, 2.0, 1.6),
+       (15.2, 3.25, 2.35, -2.13, 2.0, 1.6),
+       (17.2, 3.50, 3.00, -2.13, 2.0, 1.6),     # canopy rear
+       (19.1, 3.70, 3.30, -2.13, 2.0, 1.6),
+       (22.3, 3.80, 3.20, -2.13, 2.0, 1.6),
+       (24.5, 3.80, 3.15, -2.13, 2.0, 1.6),     # weapon bay front (same lower ring as 34.5 -> flat doors)
+       (34.5, 3.80, 2.75, -2.13, 2.0, 1.6),     # weapon bay rear
+       (42.0, 3.40, 1.90, -2.00, 2.0, 1.6),
+       (50.0, 3.00, 1.30, -1.80, 2.0, 1.6),
+       (57.0, 3.20, 1.00, -1.30, 2.0, 1.6),
+       (63.9, 3.40, 0.60, -0.60, 2.0, 1.6),     # deck between the exhaust troughs
+       (67.2, 0.30, 0.15, -0.15, 2.0, 2.0)]
+BAY = dict(s0=24.5, s1=34.5, k=(5, 6, 7), depth=1.4, col=157, inner=152)
+
+
+def _le(x): return 24.39 + (x - 5.73) / 1.187
+def _te(x): return 42.42 + (20.52 - x) / 1.177
+
+
+WING = [(x, _le(x), _te(x), t, 0.0) for x, t in
+        [(3.0, 0.9), (6.0, 0.8), (9.0, 0.65), (14.5, 0.45), (17.5, 0.35), (20.5, 0.25), (21.85, 0.2)]]
+WING_BELLY = False
+AIL_X = (14.5, 20.5)
+FLAP = dict(x0=9.0, deg=30)                # flaperons inboard (down 30 with FA's flaps), ailerons outboard
+ORDER_CONORMAL = 0.95
+
+FINS = []
+TP = None
+# all-moving V tails: root on the nacelle's outer slope, 38 deg above horizontal (50 deg cant), spindle at s 58.5
+VTAIL = dict(root=(7.6, 0.6), dih=38.0, hinge=58.5, pmax=20, rmax=15, lim=25,
+             out=[(53.7, 0.0), (60.45, 11.3), (63.4, 11.3), (67.5, 3.3), (66.3, 0.0)])
+
+# nacelles: 8-point faceted rings (x, z) per station, right side; [top-in, top-out, wing-out top, wing-out bottom,
+# duct bottom-out, duct bottom-in, duct in (under the wing), hump in]; ds = per-point s offsets (raked intake / nozzle)
+NAC = [(28.6, [(3.6, 0.40), (6.0, 0.40), (8.6, 0.30), (9.6, -0.30), (9.0, -2.90), (4.6, -2.90), (3.9, -0.30), (3.4, 0.20)],
+        [-0.6, -0.6, -0.6, -0.6, 1.4, 1.4, -0.6, -0.6]),
+       (33.0, [(3.4, 1.80), (6.0, 1.80), (8.6, 0.25), (9.5, -0.30), (8.9, -2.95), (4.6, -2.95), (3.8, -0.30), (3.1, 0.90)], None),
+       (40.0, [(3.4, 2.50), (5.8, 2.50), (8.5, 0.20), (9.0, -0.30), (8.5, -2.60), (4.5, -2.60), (3.7, -0.30), (3.1, 1.00)], None),
+       (48.0, [(3.5, 2.50), (5.8, 2.50), (8.3, 0.20), (8.4, -0.30), (7.8, -2.00), (4.4, -2.00), (3.7, -0.30), (3.2, 1.00)], None),
+       (55.5, [(3.6, 2.45), (5.9, 2.45), (8.2, 0.40), (7.8, -0.30), (7.2, -1.30), (4.3, -1.30), (3.8, -0.30), (3.3, 0.90)], None),
+       (63.3, [(3.9, 0.90), (6.6, 1.00), (8.6, 0.50), (8.4, 0.00), (7.6, -0.40), (4.2, -0.50), (3.9, -0.20), (3.8, 0.30)],
+        [0.0, 1.2, 3.0, 3.0, 1.7, 0.0, 0.0, 0.0])]
+INTAKE_COL, NOZ_COL = 159, 157
+
+
+def EXTRA(M):
+    for sx in (1, -1):
+        rings = []
+        for s, pts, ds in NAC:
+            ds = ds or [0.0] * len(pts)
+            rings.append([P(s + d, sx * x, z) for (x, z), d in zip(pts, ds)])
+        if sx < 0: rings = [r[::-1] for r in rings]
+        ids = [[M.add(p) for p in r] for r in rings]
+        K = len(ids[0])
+        for a, b in zip(ids, ids[1:]):
+            ca = np.mean([M.V[i] for i in a], 0); cb = np.mean([M.V[i] for i in b], 0)
+            for k in range(K):
+                f = [a[k], a[(k + 1) % K], b[(k + 1) % K], b[k]]
+                Pp = np.array([M.V[i] for i in f], float)
+                n = np.cross(Pp[2] - Pp[0], Pp[3] - Pp[1]); n /= (np.linalg.norm(n) or 1)
+                if np.dot(n, Pp.mean(0) - (ca + cb) / 2) < 0: n = -n; f = f[::-1]
+                M.F.append((f, 'BODY', False, tuple(n)))
+        for r, col, sg in ((ids[0], INTAKE_COL, 1), (ids[-1], NOZ_COL, -1)):
+            Pp = np.array([M.V[i] for i in r], float)
+            n = np.array([0.0, sg, 0.0])
+            g = np.cross(Pp[1] - Pp[0], Pp[2] - Pp[0])
+            f = list(r) if np.dot(g, n) > 0 else list(r)[::-1]
+            M.F.append((f, col, False, tuple(n)))
+
+
+WHEELS_FT = {'M': (1.45, 0.45), 'T': (1.0, 0.35)}
+GEAR = dict(main=[dict(pivot=(37.5, 6.6, -2.4), axle=(38.6, 6.6, -4.75), fold='fwd', door=True)],
+            nose=dict(pivot=(13.2, 0.0, -1.9), axle=(14.2, 0.0, -5.2), fold='aft'))
+GZ = -6.2
+PROPS = []
+# F-22 canopy (F22.SH units): windscreen base front fwd 82 up 6 -> s 8.8 z 2.0; length 31 -> 8.7 ft; top up 13 -> z 4.25
+CK = dict(donor='F22', kx=1.0, ky=0.86, kz=1.0, s0=8.8, z0=2.0, pilots=[0.0], snap=0.92, pz=0.0, floor_skin=True)
+STORES = []
+
+OVL = dict(img='/mnt/project-files/yf23v2/ref/YF23_color.png',
+           side=dict(o=(98, 905), ppf=18.80, box=(80, 740, 1380, 970)),
+           top=dict(o=(96, 414), ppf=18.86, es=(1, 0), ea=(0, -1), box=(80, 0, 1380, 830)))
+
+
+# ------------------------------------------------------------------ paint (PAV-1 "801": two greys)
+LT, DK, BOT, TR, SEAM_ = 148, 78, 147, 156, None
+
+
+def _wing_dark(s, ax):
+    """dark upper wing panel inside a light border (top view of the ref)"""
+    if ax < 9.0 or ax > 20.3: return False
+    return _le(ax) + 1.6 < s < _te(ax) - 1.4
+
+
+def _trough(s, ax): return 56.0 < s < 63.3 and 3.95 < ax < 6.0
+
+
+def _fin_paint(s, z):
+    """V tail: light border, dark inner field (side projection, z = height)"""
+    if z < 1.4: return LT
+    r = (z - 0.6) / np.sin(np.radians(38))
+    le = 53.8 + (60.5 - 53.8) * r / 11.3; te = 66.3 + (63.2 - 66.3) * r / 11.3
+    if 1.0 < r < 10.0 and le + 1.2 < s < te - 1.0: return DK
+    return LT
+
+
+def _side(s, z, left):
+    if s > 53.0 and z > 1.3: return _fin_paint(s, z)
+    if s < 1.2: return LT
+    if s < 22.0 and z > 0.5: base = DK
+    elif 22.0 <= s < 47.0 and z > 2.0 and abs(z - 2.5) > 0.2: base = DK
+    else: base = LT
+    c = INS.us_star(s - 26.5, z - 0.9, 0.85, '1947')
+    if c is not None: return c
+    k = 'F' if any(on(s, p, 0.05) for p in (4.3, 8.8, 19.1, 34.5)) else None
+    return seam_col(base, k)
+
+
+def _top(s, x, bottom):
+    ax = abs(x)
+    if bottom:
+        if 24.5 < s < 34.5 and ax < 1.6 and (on(ax, 0.0, 0.04) or on(s, 24.6, 0.06) or on(s, 34.4, 0.06)): return 155
+        c = INS.us_star(s - chord_s(13.5, 0.45), x - 13.5, 1.6, '1947') if x > 0 else None
+        if c is not None: return c
+        return seam_col(BOT, seam_wing_generic(s, ax, True, panels=(9.0,)) if ax > 9.5 else None)
+    if _trough(s, ax): return TR if (int((s - 56.0) / 0.7) + int((ax - 3.95) / 0.7)) % 2 else 157
+    if ax < 3.0 and s < 47.0: return DK if s > 1.5 else LT           # forebody top + spine
+    if ax < 3.4: return DK if s < 47.0 - (ax * 2) else LT
+    if 3.4 <= ax <= 9.0 and s > 28.0: return LT                       # nacelle humps
+    if s < 26.0 and ax < 4.2: return DK
+    c = INS.us_star(s - chord_s(13.5, 0.45), ax - 13.5, 1.6, '1947') if x < 0 else None
+    if c is not None: return c
+    base = DK if _wing_dark(s, ax) else LT
+    return seam_col(base, seam_wing_generic(s, ax, False, panels=(9.0,)) if ax > 9.5 else None)
+
+
+def PAINT(kind, s, a, left):
+    if kind[0] in 'RL': return _side(s, a, left)
+    return _top(s, a, kind == 'B')
