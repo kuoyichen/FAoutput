@@ -21,7 +21,7 @@ SLOT = 460                        # 112 verts -> 460..571 (parts reload their ow
 HDR = (200, 100, 200)
 COL, TIPCOL = 159, 0xBC          # black blades, thin yellow-orange tip band
 # NP2000 scimitar blade: (r, half chord, centreline sweep toward +x for the blade pointing up), r 20.5 = 4.1 m
-OUT = [(3, 1.2, 0), (7, 1.6, 0), (11, 1.7, 0.6), (15, 1.5, 1.8), (18, 1.2, 3.0), (19.6, 0.9, 3.8), (20.6, 0.6, 4.4)]
+OUT = [(4, 1.2, 0), (7, 1.6, 0), (11, 1.7, 0.6), (15, 1.5, 1.8), (18, 1.2, 3.0), (19.6, 0.9, 3.8), (20.6, 0.6, 4.4)]
 
 
 def blade_part():
