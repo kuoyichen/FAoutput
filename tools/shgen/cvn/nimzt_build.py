@@ -35,8 +35,6 @@ TILES = {
     'JBDS':   (128, 255, 240, 247), # JBD edges: red/white stripes
     'WGRID':  (140, 203, 176, 191), # CVN65: one island level with a band of windows
     'PLAN':   (140, 203, 192, 223), # CVN65: flat planar-radar face (plain panels)
-    'BRT':    (66, 125, 210, 237),  # CVN65: bridle catcher top (deck non-skid + shuttle slot)
-    'BRS':    (204, 255, 176, 207), # CVN65: bridle catcher side (hull grey panels)
 }
 E.TILES = TILES
 H, HL, HD, HDD, BLK, WHITE = 0x99, 0x97, 0x9b, 0x9c, 0x9f, 0x91     # NIMZ_14: 3 steps greyer (Kuoyi: island too white)
@@ -98,15 +96,7 @@ def build_img():
         a = np.full((32, 64), H, np.uint8); a[0, :] = HL; a[31, :] = HD                    # planar array face: plain
         a[2:30, 3] = HD; a[2:30, 60] = HD; a[2, 3:61] = HD; a[29, 3:61] = HD
         put('PLAN', a)
-        d = np.load(os.path.join(HERE, 'ref', 'jbd_deck.npy'))                            # bridle catchers (Kuoyi photos)
-        a = d[16:48, :].copy(); a[14:18, :] = BLK; a[13, :] = HDD; a[18, :] = HDD           # shuttle slot along the horn
-        a[:, :2] = WHITE; a[:, -2:] = WHITE; a[0, :] = WHITE; a[31, :] = WHITE              # white edge line
-        a[1, :] = WHITE; a[30, :] = WHITE
-        put('BRT', a[2:30, 2:62])                                                               # 1 row clear of the JBD tiles (bleed)
-        a = np.full((32, 52), H, np.uint8); a[0:2, :] = HL; a[30:, :] = HDD
-        for u in range(0, 52, 13): a[2:30, u] = HD                                         # frame panels
-        a[8, :] = HD; a[20, :] = HD
-        put('BRS', a)
+        kitt_bridle_tiles(img)
     return img
 
 RED, STW, TAN, TAND = 0xa1, 0x91, 0x56, 0x5a
@@ -777,29 +767,45 @@ def ent_ped(detail):
 # CVN65 bridle catchers (Kuoyi 2026-12-21: "two bridle arresters at the bow, textured"): two horns sticking forward
 # of the bow at the ends of catapults 1 and 2, flat textured top at deck level, deep tapering underside. They live in
 # this SH (CVN65.SH is full) and are drawn with the forward crew group (painter: forward of the island).
-# v3 (Kuoyi screenshot): the slot must continue the PAINTED catapult lines of the deck map (measured on _CVN65.PIC:
-# port line X -23.2 at f 404, dX/df -0.038; starboard 14.6, -0.084), start at the bow edge (no part over the deck:
-# the island is drawn after the carrier, so anything below the deck showed through it), top sloping DOWN 30 deg,
-# flat (level) bottom.
-BR_LINES = ((-23.2, -0.038), (14.6, -0.084))          # (X at f 404, dX/df)
-BR_F0, BR_LEN, BR_W = 413.5, 22.0, 3.6
-BR_BOT = 15.0                                        # flat bottom this far below the deck
+# v4 (Kuoyi: "not that big, not a triangle - use the Kitty Hawk bridle catchers and their texture"): the factory
+# KITT.SH horns (same 0.4 m unit as ours) copied face by face with their _KITT.PIC texels: KITT deck z 58 -> ZD,
+# bow edge f 409 -> 414, X -13.6 so each slot continues our painted catapult line (port -23.6 / stbd 13.8 at f 414).
+KITT_BR = [  # (x, f, z) KITT units, (u, v) in _KITT.PIC; per horn: top, two sides, bottom
+    [((-5, 425, 52), (239, 19)), ((-5, 409, 58), (239, 4)), ((-15, 409, 58), (229, 4)), ((-12, 425, 52), (229, 19))],
+    [((-12, 425, 52), (171, 65)), ((-15, 409, 58), (231, 105)), ((-10, 409, 51), (231, 52))],
+    [((-10, 409, 51), (231, 52)), ((-5, 409, 58), (231, 105)), ((-5, 425, 52), (171, 65))],
+    [((-10, 409, 51), (242, 14)), ((-5, 425, 52), (254, 17)), ((-12, 425, 52), (254, 17))],
+    [((30, 425, 52), (239, 19)), ((32, 409, 58), (239, 4)), ((23, 409, 58), (229, 4)), ((23, 425, 52), (229, 19))],
+    [((23, 425, 52), (171, 65)), ((23, 409, 58), (231, 105)), ((28, 409, 51), (231, 52))],
+    [((28, 409, 51), (231, 52)), ((32, 409, 58), (231, 105)), ((30, 425, 52), (171, 65))],
+    [((28, 409, 51), (242, 14)), ((30, 425, 52), (254, 17)), ((23, 425, 52), (254, 17))],
+]
+KB_DX, KB_DF, KB_DZ = -14, 414 - 409, G.ZD - 58
+# where the KITT texel rectangles go in _CVN65T.PIC: (src u0, v0, w, h) -> (dst u0, v0, w, h) (side tile scaled down)
+KB_MAP = [((226, 2, 16, 20), (64, 208, 16, 20)), ((171, 52, 61, 54), (204, 178, 48, 44)), ((240, 12, 16, 8), (84, 208, 16, 8))]
+def kb_uv(u, v):
+    for (su, sv, sw, sh), (du, dv, dw, dh) in KB_MAP:
+        if su <= u <= su + sw - 1 and sv <= v <= sv + sh - 1:
+            return (du + (u - su) * (dw - 1) / (sw - 1), dv + (v - sv) * (dh - 1) / (sh - 1))
+    raise ValueError((u, v))
+
+def kitt_bridle_tiles(img):
+    from stock_proj import load_pic_fa
+    K = load_pic_fa(os.path.join(HERE, '..', '..', '..', 'PIC', '_KITT.PIC'))
+    for (su, sv, sw, sh), (du, dv, dw, dh) in KB_MAP:
+        src = K[sv:sv + sh, su:su + sw]
+        ri = (np.arange(dh) * sh / dh).astype(int); ci = (np.arange(dw) * sw / dw).astype(int)
+        img[dv:dv + dh, du:du + dw] = src[ri][:, ci]
+
 def bridle_faces():
     E.reset()
-    Z = G.ZD; t = math.tan(math.radians(30))
-    for x404, k in BR_LINES:
-        f0, f1 = BR_F0, BR_F0 + BR_LEN
-        c0, c1 = x404 + k * (f0 - 404), x404 + k * (f1 - 404)
-        zt1, zb = Z - BR_LEN * t, Z - BR_BOT
-        T = [L(c0 - BR_W, f0, Z), L(c0 + BR_W, f0, Z), L(c1 + BR_W, f1, zt1), L(c1 - BR_W, f1, zt1)]
-        B = [L(c0 - BR_W, f0, zb), L(c0 + BR_W, f0, zb), L(c1 + BR_W, f1, zb), L(c1 - BR_W, f1, zb)]
-        fa, fb = T[0][1], T[2][1]
-        tquad(T, (0, t, 1), 'BRT', 1, fa, fb, 0, T[1][0], T[0][0], tcol=HD)
-        tquad([B[1], B[2], T[2], T[1]], (1, 0, 0), 'BRS', 1, fa, fb, 2, T[1][2], B[1][2], tcol=H)
-        tquad([B[3], B[0], T[0], T[3]], (-1, 0, 0), 'BRS', 1, fb, fa, 2, T[0][2], B[0][2], tcol=H)
-        poly([B[0], B[3], B[2], B[1]], (0, 0, -1), DARK)
-        poly([B[2], B[3], T[3], T[2]], (0, 1, 0), GREY)
-        poly([B[1], B[0], T[0], T[1]], (0, -1, 0), DARK)
+    for face in KITT_BR:
+        P = [L(x + KB_DX, f + KB_DF, z + KB_DZ) for (x, f, z), _ in face]
+        U = {tuple(int(round(c)) for c in p): kb_uv(*uv) for p, (_, uv) in zip(P, face)}
+        horn = [L(x + KB_DX, f + KB_DF, z + KB_DZ) for fc in (KITT_BR[:4] if face in KITT_BR[:4] else KITT_BR[4:])
+                for (x, f, z), _ in fc]
+        n = np.mean(np.array(P, float), 0) - np.mean(np.array(horn, float), 0)        # outward from the horn centre
+        poly(P, tuple(n), uv=lambda p, U=U: U[tuple(int(round(c)) for c in p)], tcol=H)
     return list(E.V), list(E.FACES)
 
 def bridle_emit(a, base):
@@ -813,7 +819,7 @@ def bridle_emit(a, base):
         def fn_(a):
             for f in lst: E.emit_face(a, f)
         return fn_
-    xm = L((BR_LINES[0][0] + BR_LINES[1][0]) / 2, 0, 0)[0]
+    xm = L(KB_DX + 9, 0, 0)[0]                                              # between the two horns
     emit_t(a, ('node', np.array([-1.0, 0.0, 0.0]), float(-xm), ('raw', raw(pf[:half])), ('raw', raw(pf[half:])), [], []))
     E.V = keep
     a.ret()
