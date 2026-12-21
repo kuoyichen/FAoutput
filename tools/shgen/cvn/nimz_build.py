@@ -17,8 +17,24 @@ E.TILES = P.TILES
 E.UV16 = True
 E.TEXFL = 0x854   # 原廠 NIMZ 甲板旗標：0x10 -> DE（每頂點移位高精度）、0x800 -> 透視；不設 0x08/0x01
 E.VMAX = P.DV1
+import json
+_POLY0 = E.poly
+# Kuoyi 2026-12-21: his hand-moved vertices (sponson platforms, Phalanx/RAM mounts) from his edited CVN68.SH, applied to
+# every face corner that lands exactly on an old position (ref/cvn68_vert_kuoyi.json, (x, fwd, up) vu: old -> new)
+VMOVE = {tuple(a): tuple(b) for a, b in json.load(open(os.path.join(HERE, 'ref', 'cvn68_vert_kuoyi.json')))['moves']}
+_POLY = _POLY0
+def vmove():
+    """remap every built vertex that sits exactly on one of Kuoyi's old positions (after build, like his editor)"""
+    for i, v in enumerate(E.V):
+        if v in VMOVE: E.V[i] = VMOVE[v]
+    for f in E.FACES:
+        if not any(i < len(E.V) and E.V[i] != tuple(int(c) for c in f.P[j]) for j, i in enumerate(f.ids)): continue
+        f.verts = [E.V[i] for i in f.ids]; f.P = np.array(f.verts, float)
+        n = -sum(np.cross(f.P[k], f.P[(k + 1) % len(f.P)]) for k in range(len(f.P)))
+        if np.linalg.norm(n) > 1e-6 and np.dot(n, f.n) > 0: f.n = n / np.linalg.norm(n)
+        f.d = float(np.dot(f.n, f.P.mean(0)))
+E.poly = _POLY
 poly, box, frustum, tquad, rect_xy = E.poly, E.box, E.frustum, E.tquad, E.rect_xy
-_POLY = E.poly
 from nimz_geom import ZD, ZK, ZH, ZB, F_AFT, F_FWD, OUT, edge_x, w_wl, stem, F_FLARE
 
 GREY = [0x99, 0x9a, 0x9b, 0x9c]     # Kitty Hawk hull greys (NIMZ_9)
@@ -410,12 +426,35 @@ def sponson(kind, f, X, r, detail):
         H = ngon(X, f, 2.2)
         frustum(H, H, zt, zt + 6, WHITE)
         frustum(H, ngon(X, f, 1.1), zt + 6, zt + 8, WHITE)
-        E.barrel(np.array([X, f + d * 2, zt + 3]), np.array([0, d * 0.97, 0.24]), 5.0, 0.9)
+        tri_barrel(np.array([X, f + d * 2, zt + 3.0]), np.array([0, d * 0.97, 0.24]), 5.0)
+
+BARRELS = []
+def tri_barrel(S, a, L):
+    """Kuoyi 2026-12-21: Phalanx barrel = the smallest triangle section (1 vu legs). Queued and drawn after vmove() at
+    his moved mount (delta of the nearest moved vertex), so its corners never merge with not-yet-moved vertices"""
+    BARRELS.append((S, a, L, len(SPON)))
+
+def emit_barrels():
+    for S, a, L, si in BARRELS:
+        near = min(VMOVE, key=lambda o: float(np.linalg.norm(np.array(o, float) - S)))
+        if np.linalg.norm(np.array(near, float) - S) <= 6: S = S + np.array(VMOVE[near], float) - np.array(near, float)
+        S = np.round(S); a = a / np.linalg.norm(a)
+        u = np.array([1.0, 0, 0]); v = np.cross(a, u); v /= np.linalg.norm(v)
+        if v[2] < 0: v = -v
+        P0 = [S, S + u, S + np.round(v)]; P1 = [p_ + a * L for p_ in P0]
+        n0 = len(E.FACES)
+        for k in range(3):
+            q = [P0[k], P0[(k + 1) % 3], P1[(k + 1) % 3], P1[k]]
+            mid = (P0[k] + P0[(k + 1) % 3]) / 2 - sum(P0) / 3
+            poly([tuple(p_) for p_ in q], tuple(mid), [0x49, 0x48, 0x45, 0x45])
+        poly([tuple(p_) for p_ in P1], tuple(a), col=0x45)
+        if si < len(SPON): SPON[si][1].extend(E.FACES[n0:])
+    BARRELS.clear()
 
 
 DECK, SPON = [], []
 def build(detail):
-    E.reset()
+    E.reset(); BARRELS.clear()
     hull(detail)
     overhang(detail)
     SPON.clear()
@@ -432,6 +471,7 @@ def build(detail):
     INTF.clear()
     if detail >= 2:
         n0 = len(E.FACES); hangar_faces(); INTF[:] = E.FACES[n0:]
+    vmove(); emit_barrels()
     return list(E.V), list(E.FACES)
 E.build = build
 
