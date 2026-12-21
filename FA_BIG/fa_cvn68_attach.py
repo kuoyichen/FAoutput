@@ -12,6 +12,10 @@ Patch: 0x4BDCF1 -> jmp cave A (.mt+0x3A8, 88 B free after the HG helpers):
 The loop reads a copy of the list at .nz+0x148 (LIST, entry 4 = island name set by the cave): 0x4BDD33 mov eax,[LIST],
 0x4BDD40 mov ebp,LIST. Island name buffer "~CVN68T.OT" at .nz+0x160. Offsets/headings as stock (Nimitz island spot).
 So every cvnNN.NT needs its own ~CVNNNT.OT. Apply last (after fa_cat_snap.py). File CRC kept.
+CV3 (NIMZ_45, Kuoyi: "a block fell into the sea at the port quarter"): stock mule_c offset (-387, 0, -729) F2 = x -96.75 vu
+lies off our narrower deck. cvnNN ships read their own offsets table OFS (.nz+0x3E2, 5 x 6 B: catguy, mule_a/b/c,
+island; mule_c moved inboard by the island): 0x4BDD45 mov ebx,0x50CBEC -> mov ebx,[ebp+0x24] (ebp = LIST, LIST+0x24 =
+table pointer + 4); cave A stores the stock 0x50CBEC there, cave B (cvn only) stores OFS+4. Stock nimz.NT unchanged.
 Usage: python3 fa_cvn68_attach.py IN.EXE OUT.EXE
 """
 import sys, zlib, struct
@@ -28,13 +32,17 @@ _, nva, nrs, nro = sec(b'.nz'); _, mva, mrs, mro = sec(b'.mt')
 off = lambda v: v - 0x401000 + 0x400
 HOOK, OK, SKIP = 0x4BDCF1, 0x4BDD17, 0x4BDE2E
 STRICMP, NTNAME = 0x4D9660, 0x412030
-LIST = 0x400000 + nva + 0x148; S_OT = LIST + 0x18
+LIST = 0x400000 + nva + 0x148; S_OT = LIST + 0x18; PTR = LIST + 0x24
+OFS = 0x400000 + nva + 0x3E2
+MULE_C = (192, 0, -280)                      # F2 units (x, y, fwd) = vu (48, -70): inboard of elevator 2, ahead of spot 7
 CAVE = 0x400000 + mva + 0x3A8; CAVB = 0x400000 + mva + 0x1B8
 assert d[off(HOOK):off(HOOK) + 5] == bytes.fromhex('6878ee4e00'), 'name test not stock'
 assert d[off(0x4BDD33):off(0x4BDD33) + 5] == bytes.fromhex('a1d0cb5000') and d[off(0x4BDD40):off(0x4BDD40) + 5] == bytes.fromhex('bdd0cb5000')
 assert d[nro + 0x146:nro + 0x180] == bytes(0x3A), '.nz+0x146 not free'
 assert d[mro + 0x1B8:mro + 0x1F0] == bytes(0x38), '.mt+0x1B8 not free'   # .mt+0x1F0.. = MT data
 assert d[mro + 0x3A8:mro + 0x400] == bytes(0x58), '.mt+0x3A8 not free'
+assert d[nro + 0x3E2:nro + 0x400] == bytes(0x1E), '.nz+0x3E2 not free'
+assert d[off(0x4BDD45):off(0x4BDD45) + 5] == bytes.fromhex('bbeccb5000')
 data = struct.pack('<6I', 0x50CA68, 0x50CA5C, 0x50CA50, 0x50CA44, 0x50CA38, 0) + b'~CVN68T.OT\0'
 assert len(data) <= 0x38
 ks = Ks(KS_ARCH_X86, KS_MODE_32)
@@ -48,6 +56,7 @@ asm = f"""
     call {STRICMP:#x}
     add esp, 8
     test eax, eax
+    mov dword ptr [{PTR:#x}], 0x50CBEC
     mov ecx, 0x50CA38
     je l_go
     mov eax, dword ptr [esp]
@@ -65,7 +74,7 @@ ca = ks.asm('\n'.join(l.strip() for l in asm.splitlines() if l.strip()), CAVE)[0
 cave = bytes(ca)
 import capstone                                  # label addresses inside cave A
 ins = list(capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32).disasm(cave, CAVE))
-GO = next(i.address for i in ins if i.mnemonic == 'mov' and i.op_str.startswith('dword ptr [0x'))
+GO = next(i.address for i in ins if i.mnemonic == 'mov' and i.op_str.startswith('dword ptr [0x') and i.op_str.endswith('ecx'))
 NO = [i.address for i in ins if i.mnemonic == 'pop'][-1]
 asmb = f"""
     mov edx, dword ptr [eax]
@@ -75,14 +84,25 @@ asmb = f"""
     jne {NO:#x}
     mov dx, word ptr [eax+3]
     mov word ptr [{S_OT + 4:#x}], dx
+    mov dword ptr [{PTR:#x}], {OFS + 4:#x}
     jmp {GO:#x}
 """
 caveb = bytes(ks.asm('\n'.join(l.strip() for l in asmb.splitlines() if l.strip()), CAVB)[0])
-assert len(caveb) <= 0x30, len(caveb)
+assert len(caveb) <= 0x38, len(caveb)
 d[mro + 0x1B8:mro + 0x1B8 + len(caveb)] = caveb
 assert len(cave) <= 0x58, len(cave)
 d[mro + 0x3A8:mro + 0x3A8 + len(cave)] = cave
 d[nro + 0x148:nro + 0x148 + len(data)] = data
+def vfile(v):                                    # any section VA -> file offset
+    for h in hdrs.values():
+        vs_, va_, rs_, ro_ = struct.unpack_from('<IIII', d, h + 8)
+        if va_ <= v - 0x400000 < va_ + rs_: return ro_ + v - 0x400000 - va_
+tab = bytearray(d[vfile(0x50CBE8):vfile(0x50CBE8) + 30])
+assert struct.unpack_from('<3h', tab, 18) == (-387, 0, -729), 'stock mule_c offset'
+struct.pack_into('<3h', tab, 18, *MULE_C)
+d[nro + 0x3E2:nro + 0x400] = tab
+d[off(0x4BDD45):off(0x4BDD45) + 5] = bytes.fromhex('8b5d246690')   # mov ebx,[ebp+0x24]; nop
+
 d[off(HOOK):off(HOOK) + 5] = b'\xe9' + struct.pack('<i', CAVE - (HOOK + 5))
 d[off(0x4BDD33) + 1:off(0x4BDD33) + 5] = struct.pack('<I', LIST)
 d[off(0x4BDD40) + 1:off(0x4BDD40) + 5] = struct.pack('<I', LIST)
@@ -106,4 +126,4 @@ for i in range(32):
     if (m >> i) & 1: d[pos + i // 8] ^= 1 << (i % 8)
 assert zlib.crc32(d) == crc0
 open(dst, 'wb').write(d)
-print(f'{dst}: CV2 caves {CAVE:#x} ({len(cave)} B) + {CAVB:#x} ({len(caveb)} B), list {LIST:#x}, crc {crc0:#010x} kept')
+print(f'{dst}: CV3 caves {CAVE:#x} ({len(cave)} B) + {CAVB:#x} ({len(caveb)} B), list {LIST:#x}, crc {crc0:#010x} kept')
