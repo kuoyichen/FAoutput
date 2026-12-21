@@ -1,4 +1,4 @@
-JKP 601 (build v035)  -  library for Jane's Fighters Anthology  (2026-12-21)
+JKP 601 (build v036)  -  library for Jane's Fighters Anthology  (2026-12-21)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,16 +55,16 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI  499 files
-JKP601_B.LIB  ground units and ships (NT), objects (OT)              322 files
-JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                      234 files
-JKP601_D.LIB  3D shapes (SH)                                         677 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                  625 files
-JKP601_F.LIB  sound effects                                           30 files
-JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW           96 files
-JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS  242 files
-JKP601_S.LIB  music                                                   24 files
-                                                             2,727 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 499 files
+JKP601_B.LIB  ground units and ships (NT), objects (OT)               325 files
+JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
+JKP601_D.LIB  3D shapes (SH)                                          687 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   631 files
+JKP601_F.LIB  sound effects                                            30 files
+JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
+JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
+JKP601_S.LIB  music                                                    24 files
+                                                             3,074 files
 
 
 NEW IN JKP 601 (compared with JKP 600): 1,211 new files, 102 updated files, 5 removed
@@ -257,6 +257,19 @@ New ships
   Build v035, KOREAN WAR CARRIER JETS (only JKP601_A changed): the F9F-2
   Panther (F9F), F9F-8 Cougar (F9F8) and F11F-1 Tiger (F11F) now have an
   arrestor hook (H key) and can take off from and land on carriers.
+  Build v036, NEW NIMITZ: USS NIMITZ CVN-68 (CVN68.NT, CVN68.SH, island
+  CVN68T.SH via ~CVN68T.OT, textures _CVN68/_CVN68H/_CVN68T.PIC, own
+  sinking wreck CVN68_A.SH/_CVN68_A.PIC; JKP601_B, _D and _E changed):
+  real-size hull (about 330 m) and angled deck, detailed island with turning
+  SPS-48/SPS-49 radars, a hollow hangar with four working deck-edge
+  elevators (stand still on one and it takes you down or up), JBDs that
+  rise behind the plane on the catapult, a working FLOLS (meatball),
+  four arresting wires that stretch to your hook, a trap that rolls out
+  instead of stopping dead, sponsons with Phalanx guns, 18 deck crew in
+  job colours walking their routes, tractors, ten parking spots, curved
+  wake. The factory Nimitz (NIMZ) is unchanged. The hangar, elevators,
+  trap roll-out and the island/crew/tractors need FA.EXE r15 (HJ21) from
+  the FA.exe Rev list. Page: https://fashion-hawke.vercel.app/tools/cvn68.html
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
@@ -333,7 +346,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v035 has 10,570 files. The original
+  With the 4 factory LIBs, JKP601 v036 has 10,579 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -349,7 +362,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.

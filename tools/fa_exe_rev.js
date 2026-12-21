@@ -4,9 +4,12 @@
 // Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
 // To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r14",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
+  LATEST: "r15",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
+    { id: "r15", date: "2026-12-21 10:45", zip: "FA_EXE_r15_HJ21.zip", md5: "4b80f26d", page: "tools/cvn68.html", rel: 37, pr: 937,
+      en: "New Nimitz CVN-68 (JKP601 v036): any cvnNN.NT carrier gets its own island (~CVNnnT.OT), deck crew and tractors at our deck positions, JBD order matched for its island; the stock Nimitz keeps its own",
+      zh: "新版尼米茲 CVN-68（JKP601 v036）：任何 cvnNN.NT 航艦都會生成自己的艦島（~CVNnnT.OT）、甲板人員和拖車（放在新甲板的位置），JBD 前後順序也對應它的艦島；原廠尼米茲維持原樣" },
     { id: "r14", date: "2026-12-21 00:10", zip: "FA_EXE_r14_HJ15.zip", md5: "e8b217ff", pr: 912,
       en: "Carriers (made for the new Nimitz): planes stand in the hangar and ride the elevators, the trap rolls out instead of stopping dead, hangar objects hidden from outside, JBD drawn in the right order, AI planes line up exactly on the catapult",
       zh: "航艦（為新版 Nimitz 做的）：飛機可以停在機庫、搭升降梯上下，攔截索著艦會滑行減速而不是瞬間停住，從外面看不到機庫裡的東西，JBD 畫的前後順序正確，AI 飛機準確對正彈射器" },
