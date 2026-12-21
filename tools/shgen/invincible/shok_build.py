@@ -103,11 +103,13 @@ WIRES = [-190, -165, -137, -110, -78, -19, 5.6, 121.5, 170]
 FEAT = [(-229.9 - 1.5, -196.6 + 1.5, 'ELEV', -213.25), (-68.6 - 1.5, -35.6 + 1.5, 'ELEV', -52.1),
         (83.6, 119.6, 'ELEVF', 101.6), (30.5, 66.5, 'BARR', 48.5), (132.5, 150.5 + 18, 'WIND', 150.5),
         (227.5, 254, 'KANA', 245.5), (254, F_FWD, 'BOW', None), (F_AFT, -297, 'STRIPE', None)]
+AFT_WIRE_CUT = -1e9   # shok_wires.sh: -60 = no painted wires aft of the mid elevator (Kuoyi 2026-12-21)
 EDGE_F = [-297, -254, -128, 124, 130, 147, 236, 250]
 
 def deck_cells():
     feats = list(FEAT)
     for w in WIRES:
+        if w < AFT_WIRE_CUT: continue                    # drawn wires (ship_wires.py) replace the aft painted ones
         a, b = w - 8, w + 8                              # 攔截索格（夾在其他格之間就縮）
         feats.append((a, b, 'WIRE', w))
     feats.sort()
