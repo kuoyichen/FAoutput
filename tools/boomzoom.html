@@ -213,9 +213,24 @@ svg .t-acc{fill:#ffd54a;font-weight:700} svg .t-cy{fill:#6fd3ff} svg .t-bad{fill
     <tr><td><code>FWW2BZ.BI</code></td><td data-lang="en">MK 108 30 mm (1,215 ft/s)</td><td data-lang="zh">MK 108 30 公厘（1,215 ft/s）</td><td class="n">550 ft</td><td class="n">d²/38,000 <span class="muted">(max 1,300)</span></td><td class="n">105 / 420 / 950 ft</td></tr>
     <tr><td><code>FWW2BZF.BI</code></td><td data-lang="en">MG 151/20, MG 131, MG 17, Ho-103, Type 99-2… (1,575-1,935 ft/s)</td><td data-lang="zh">MG 151/20、MG 131、MG 17、Ho-103、九九式二號…（1,575-1,935 ft/s）</td><td class="n">320 ft</td><td class="n">d²/80,000 <span class="muted">(max 600)</span></td><td class="n">50 / 200 / 450 ft</td></tr>
     <tr><td><code>FWW2BZU.BI</code></td><td data-lang="en">US .50 cal M2, Hispano (1,958-1,980 ft/s)</td><td data-lang="zh">美軍 .50 M2、西斯潘諾（1,958-1,980 ft/s）</td><td class="n">170 ft</td><td class="n">d²/99,000 <span class="muted">(max 500)</span></td><td class="n">40 / 160 / 365 ft</td></tr>
+    <tr><td><code>FWW2BZK.BI</code></td><td data-lang="en">MiG-15bis N-37 37 mm, NR-23 23 mm (1,550 ft/s), vs B-29</td><td data-lang="zh">MiG-15bis N-37 37 公厘、NR-23 23 公厘（1,550 ft/s），對 B-29</td><td class="n">d/6 <span class="muted">(320-1,500)</span></td><td class="n">d²/80,000 <span class="muted">(max 600)</span></td><td class="n">50 / 200 / 450 ft</td></tr>
   </table></div>
   <p class="muted" data-lang="en">Calibration: MK 108 head-on 550 (misses 40-120 ft) and from behind /38,000 (v10, "very successful"); MG 151 head-on 400 → 320 (shells were 45-125 ft ahead); .50 head-on 270 → 170 (60-155 ft ahead). The AI language cannot read a weapon's muzzle speed, so there is one AI file per speed class; <code>tools/bz_lead.py SPEED</code> interpolates these three points for a new gun.</p>
   <p class="muted" data-lang="zh">校準：MK 108 迎頭 550（偏差 40-120 呎）、從後方 /38,000（v10，「很成功」）；MG 151 迎頭 400 → 320（原本偏前 45-125 呎）；.50 迎頭 270 → 170（原本偏前 60-155 呎）。AI 語言讀不到武器初速，所以每個速度級別一個 AI 檔；新的機砲用 <code>tools/bz_lead.py 初速</code> 從這三點內插。</p>
+
+  <h2 data-lang="en">Korea: MiG-15bis against the B-29 (Dec 21, 2026)</h2><h2 data-lang="zh">韓戰：MiG-15bis 打 B-29（2026 年 12 月 21 日）</h2>
+  <p data-lang="en">The MiG-15bis now dives on B-29s too, with its own AI file <code>FWW2BZK.BI</code>. Two things were different from the WWII fighters:</p>
+  <p data-lang="zh">MiG-15bis 現在也會俯衝攻擊 B-29，用自己的 AI 檔 <code>FWW2BZK.BI</code>。和二戰戰鬥機相比有兩點不同：</p>
+  <ul data-lang="en">
+    <li><b>The lead grows with range.</b> The B-29 is fast (371 ft/s against the B-17's 310) and the N-37 cannon fires from far out, so a fixed 320 ft lead left every shell 300-700 ft behind the bomber, more at longer range. The new lead is the distance the B-29 flies while the shell is on its way: d &times; 371 / (1,550 + 800) &asymp; <b>d/6 ft ahead</b> (at least 320, at most 1,500 ft), on every aspect. From dead astern this only slides the aim point along the line of sight, so it does no harm there. After this change the misses were spread 100 ft either side instead of all behind.</li>
+    <li><b>The N-37 holds its fire until 0.8 nm.</b> The AI language has no "fire" command: FA opens fire when the target is inside the weapon's maximum firing range (JT tMax). The N-37's was 1.6 nm (9,756 ft), so the MiG fired a third of its 40 rounds while still pushing the nose over into the dive, 1,000-4,000 ft over the bomber. <code>JT/C_40.JT</code> (the N-37) now has tMax 0.8 nm (4,878 ft): the MiG keeps its rounds until it is inside about 5,000 ft with the nose on target. The MiG-17F uses the same gun and gets the same change.</li>
+  </ul>
+  <ul data-lang="zh">
+    <li><b>前置量隨距離變大。</b>B-29 很快（每秒 371 呎，B-17 是 310），N-37 機砲又在很遠就開火，所以固定 320 呎的前置量讓每一發都落在轟炸機後方 300-700 呎，距離越遠落後越多。新的前置量就是砲彈飛行期間 B-29 前進的距離：d &times; 371 / (1,550 + 800) &asymp; <b>前方 d/6 呎</b>（最少 320、最多 1,500 呎），各個方向都適用。從正後方打時，這只是把瞄準點沿著視線往前移，不影響瞄準。改完之後彈著點前後各偏 100 呎左右，不再全部落後。</li>
+    <li><b>N-37 到 0.8 海浬才開火。</b>AI 語言沒有「開火」指令：目標進入武器的最大射程（JT tMax）時 FA 就會開火。N-37 原本是 1.6 海浬（9,756 呎），所以 MiG 還在推機頭進入俯衝時，就把 40 發裡的三分之一打掉了，從轟炸機上方 1,000-4,000 呎飛過。<code>JT/C_40.JT</code>（N-37）的 tMax 改成 0.8 海浬（4,878 呎）：MiG 會留著砲彈，到約 5,000 呎內、機頭對準後才打。MiG-17F 用同一門砲，也一起改了。</li>
+  </ul>
+  <p class="muted" data-lang="en">Not in the JKP or Korea downloads yet; it will go into the next JKP build. Until then take <code>BI/FWW2BZK.BI</code>, <code>PT/MIG15BIS.PT</code> and <code>JT/C_40.JT</code> from the repo.</p>
+  <p class="muted" data-lang="zh">JKP 和韓戰下載包裡還沒有，會放進下一次的 JKP。在那之前請從 repo 取 <code>BI/FWW2BZK.BI</code>、<code>PT/MIG15BIS.PT</code> 和 <code>JT/C_40.JT</code>。</p>
 
   <h2 data-lang="en">Against fighters: FA's own dogfight</h2><h2 data-lang="zh">對戰鬥機：照 FA 原本的纏鬥</h2>
   <p data-lang="en">When the target is a fighter, the programs jump straight to the stock F.AI air-combat code (and the dive, extend and zoom loops check this every pass, so a switch of target leaves boom &amp; zoom at once). We tried adding lead in dogfights too, but a turning fighter scatters the shells in every direction; the stock behaviour was kept, line for line.</p>
@@ -229,6 +244,7 @@ svg .t-acc{fill:#ffd54a;font-weight:700} svg .t-cy{fill:#6fd3ff} svg .t-bad{fill
     <tr><td><code>FWW2BZ.BI</code></td><td>Me 262A <code>ME262</code>, Me 163B Komet <code>ME163</code></td></tr>
     <tr><td><code>FWW2BZF.BI</code></td><td>Bf 109F <code>BF109F4</code>, Bf 109G-6 <code>BF109G</code>, Fw 190A <code>FW190A</code>, Fw 190D <code>FW190D</code>, He 162A <code>HE162</code>, Bf 110D <code>ME110</code>, Do 335 Pfeil <code>DO335</code>, Ki-44 Shoki <code>KI44</code>, J2M3 Raiden <code>J2M</code>, Ki-45 Toryu <code>KI45</code>, J7W1 Shinden <code>J7W1</code>, Typhoon IA <code>TYPH</code></td></tr>
     <tr><td><code>FWW2BZU.BI</code></td><td>P-47D <code>P47</code>, P-38J <code>P38</code>, F4U-1A <code>F4U</code>, F6F Hellcat <code>F6F</code>, P-51D <code>P51D</code></td></tr>
+    <tr><td><code>FWW2BZK.BI</code></td><td>MiG-15bis <code>MIG15BIS</code></td></tr>
   </table></div>
   <p class="muted" data-lang="en">Also: the F6F menu name is now "F6F Hellcat". Ki-45: its 37 mm Ho-203 is slow (1,283 ft/s); when FA picks that gun the lead is short.</p>
   <p class="muted" data-lang="zh">另外：F6F 選單名稱改為「F6F Hellcat」。Ki-45 的 37 公厘 Ho-203 很慢（1,283 ft/s），FA 選到這門砲時前置量會不夠。</p>
@@ -237,12 +253,12 @@ svg .t-acc{fill:#ffd54a;font-weight:700} svg .t-cy{fill:#6fd3ff} svg .t-bad{fill
   <ol class="steps" data-lang="en">
     <li>WWII pack: unzip <code>FA_WW2.v011.zip</code> into your FA folder (<code>JKPWW2.LIB</code> holds the AI files and PTs). See the <a href="ww2.html">WWII page</a>.</li>
     <li>Or JKP: copy the nine <code>JKP601_*.LIB</code> from <code>JKP601.v037.zip</code> (see the <a href="jkp601.html">JKP 601 page</a>).</li>
-    <li>Loose files for modders: <code>BI/FWW2BZ*.AI</code> sources and <code>.BI</code> in the <a href="https://github.com/kuoyichen/FAoutput/tree/main/BI">repo BI folder</a>; open them in the <a href="ai_editor.html">AI Editor</a>. To use one on another plane, set the PT's AI file (ctName) to <code>fww2bz.BI</code>, <code>fww2bzf.BI</code> or <code>fww2bzu.BI</code> by its gun speed.</li>
+    <li>Loose files for modders: <code>BI/FWW2BZ*.AI</code> sources and <code>.BI</code> in the <a href="https://github.com/kuoyichen/FAoutput/tree/main/BI">repo BI folder</a>; open them in the <a href="ai_editor.html">AI Editor</a>. To use one on another plane, set the PT's AI file (ctName) to <code>fww2bz.BI</code>, <code>fww2bzf.BI</code> or <code>fww2bzu.BI</code> by its gun speed (<code>fww2bzk.BI</code> is tuned for the MiG-15 against B-29s).</li>
   </ol>
   <ol class="steps" data-lang="zh">
     <li>二戰包：把 <code>FA_WW2.v011.zip</code> 解壓到 FA 資料夾（<code>JKPWW2.LIB</code> 裡有 AI 檔和 PT）。見 <a href="ww2.html">二戰頁面</a>。</li>
     <li>或 JKP：把 <code>JKP601.v037.zip</code> 裡的 9 個 <code>JKP601_*.LIB</code> 複製進去（見 <a href="jkp601.html">JKP 601 頁面</a>）。</li>
-    <li>給改機玩家的單檔：<code>BI/FWW2BZ*.AI</code> 原始碼和 <code>.BI</code> 在 <a href="https://github.com/kuoyichen/FAoutput/tree/main/BI">repo 的 BI 資料夾</a>，可用 <a href="ai_editor.html">AI Editor</a> 開啟。要給別的飛機用，依它的機砲初速把 PT 的 AI 檔（ctName）設成 <code>fww2bz.BI</code>、<code>fww2bzf.BI</code> 或 <code>fww2bzu.BI</code>。</li>
+    <li>給改機玩家的單檔：<code>BI/FWW2BZ*.AI</code> 原始碼和 <code>.BI</code> 在 <a href="https://github.com/kuoyichen/FAoutput/tree/main/BI">repo 的 BI 資料夾</a>，可用 <a href="ai_editor.html">AI Editor</a> 開啟。要給別的飛機用，依它的機砲初速把 PT 的 AI 檔（ctName）設成 <code>fww2bz.BI</code>、<code>fww2bzf.BI</code> 或 <code>fww2bzu.BI</code>（<code>fww2bzk.BI</code> 是 MiG-15 打 B-29 專用）。</li>
   </ol>
 </main>
 <footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
