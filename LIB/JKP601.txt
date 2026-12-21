@@ -22,6 +22,7 @@
 # 2026-12-18 (build v026): + Midway 4 June 1942 theater MDW (true-scale Kure/Midway/Pearl and Hermes atolls from Sentinel-2: MDW.MM/T2, editor map MDW.PIC, in-flight map IFMMDW.PIC, 14 ground tiles MW*.PIC, all in _M): Eastern Island 1942 runway triangle, Sand Island seaplane base, 56 guns of the 6th Defense Battalion, Kido Butai and TF16/TF17 at their documented positions, no aircraft; only _M changed.
 # 2026-12-18 (build v027): + Rabaul / New Guinea July 1942 theater RAB (320 x 320 cells true scale: RAB.MM/T2, editor map RAB.PIC, in-flight map IFMRAB.PIC, 298 ground tiles RAB0..RAB297.PIC, all in _M): Rabaul/Simpson Harbor, Lae, Salamaua, Port Moresby dromes, Milne Bay, Buna-Gona, Wau/Bulolo/Kokoda; coast drawn on sea cells, terrain x4, airfields on flat plateaus. + runway-only airfield STRIP4M.OT / RNWY4M.SH (fixed-wing; DTSTRP is helicopter/VTOL only). Midway MDW v2 (stock-style sea, STRIP4M runway on Eastern Island, 18 tiles).
 # 2026-12-20 (build v031): boom & zoom AI vs bombers FWW2BZ.BI (MK 108: ME262 ME163), FWW2BZF.BI (MG 151 class: BF109F4 BF109G FW190A FW190D HE162 ME110 DO335 KI44 J2M KI45 J7W1 TYPH), FWW2BZU.BI (US .50: P47 P38 F4U F6F P51D) + those 19 PTs; F6F menu name fix.
+# 2026-12-21 (build v036): + new Nimitz-class carrier CVN-68 Nimitz (CVN68.NT/SH, island CVN68T.SH via ~CVN68T.OT, hangar + 4 elevators, JBDs, FLOLS, arresting wires, deck crew, tractors; _CVN68/_CVN68H/_CVN68T.PIC) + own sinking wreck CVN68_A.SH/_CVN68_A.PIC. Needs FA.EXE r15 (HJ21) for hangar/elevators/trap roll-out/attachments.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -3104,3 +3105,12 @@ F82_D.SH
 F82_S.SH
 _F82.PIC
 _F82W.PIC
+CVN68.NT
+~CVN68T.OT
+CVN68.SH
+CVN68_A.SH
+CVN68T.SH
+_CVN68.PIC
+_CVN68H.PIC
+_CVN68T.PIC
+_CVN68_A.PIC
