@@ -17,11 +17,11 @@ SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 C4S = (0x8f8b, 0x8f9b)            # blade C4 records (left, right hub) in E2C_5/E2C_6
 OLD_PART = 0x8fb2                 # 4-blade part they point at
 NB = 8
-SLOT = 460                        # 64 verts -> 460..523 (gear parts reload their own slots)
+SLOT = 460                        # 112 verts -> 460..571 (parts reload their own slots)
 HDR = (200, 100, 200)
-COL, TIPCOL = 157, 0xBC
-# NP2000 blade outline (r, half chord), r 20.5 = 4.1 m prop
-OUT = [(3, 1), (10, 2), (17, 1.6), (20.5, 1)]
+COL, TIPCOL = 159, 0xBC          # black blades, thin yellow-orange tip band
+# NP2000 scimitar blade: (r, half chord, centreline sweep toward +x for the blade pointing up), r 20.5 = 4.1 m
+OUT = [(3, 1.2, 0), (7, 1.6, 0), (11, 1.7, 0.6), (15, 1.5, 1.8), (18, 1.2, 3.0), (19.6, 0.9, 3.8), (20.6, 0.6, 4.4)]
 
 
 def blade_part():
@@ -29,7 +29,7 @@ def blade_part():
     for k in range(NB):
         a = 2 * math.pi * k / NB; ca, sa = math.cos(a), math.sin(a)
         def P(r, w): return (round(r * sa + w * ca), 0, round(r * ca - w * sa))   # (x, fwd, up), prop plane
-        L = [P(r, -w) for r, w in OUT]; R = [P(r, w) for r, w in OUT]
+        L = [P(r, s - w) for r, w, s in OUT]; R = [P(r, s + w) for r, w, s in OUT]
         base = len(V); V += L + R
         n = len(OUT); l = list(range(base, base + n)); r = list(range(base + n, base + 2 * n))
         for i in range(n - 1):
