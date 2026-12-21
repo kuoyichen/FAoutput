@@ -124,7 +124,10 @@ def fill(f): return S.fill_tile(f) if hasattr(S, 'fill_tile') else 'WOOD'
 def deck_cells():
     feats = list(S.FEAT)
     if P_.WRECK: feats += [(a, b, 'BURN%d' % (k + 1), (a + b) / 2) for k, (a, b) in enumerate(P_.BURN)]
-    for w in S.WIRES: feats.append((w - 8, w + 8, 'WIRE', w))
+    # Kuoyi 2026-12-21: wires are drawn as lines by ship_wires.py (cv_make.sh) -> no painted wire cells on the deck;
+    # CV_WIRES=0 keeps the old painted wires (the wreck keeps them too: no drawn wires on a wreck)
+    if P_.WRECK or os.environ.get('CV_WIRES', '1') == '0':
+        for w in S.WIRES: feats.append((w - 8, w + 8, 'WIRE', w))
     feats.sort()
     out, f = [], S.F_AFT
     for a, b, t, c in feats:
