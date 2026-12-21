@@ -4,8 +4,11 @@ spawns it for cvn68.NT like the stock ~nimzt.OT for nimz.NT. usage: python3 cvn6
 import sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 t = open(os.path.join(HERE, 'ref', 'stock_NIMZT.OT'), encoding='latin-1', newline='').read()
-for a, b in (('string "Tower"', 'string "CVN-68 Tower"'), ('string "Eisenhower Tower"', 'string "CVN-68 Nimitz Tower"'),
-             ('string "~NIMZT.OT"', 'string "~CVN68T.OT"'), ('string "nimzt.SH"', 'string "cvn68t.SH"')):
+sys.path.insert(0, HERE)
+import nimz_geom as G
+N = G.CVN                                  # CVN=65 -> ~CVN65T.OT (Enterprise island)
+for a, b in (('string "Tower"', f'string "CVN-{N} Tower"'), ('string "Eisenhower Tower"', f'string "CVN-{N} {G.NAME} Tower"'),
+             ('string "~NIMZT.OT"', f'string "~CVN{N}T.OT"'), ('string "nimzt.SH"', f'string "cvn{N}t.SH"')):
     assert a in t, a
     t = t.replace(a, b)
 open(sys.argv[1], 'w', encoding='latin-1', newline='').write(t)

@@ -33,6 +33,7 @@ TILES = {
     'JBDF':   (0, 63, 176, 239),    # NIMZ_24 JBD face toward the plane: deck non-skid + red/white border
     'JBDB':   (64, 127, 176, 207),  # JBD back: tan rib grid
     'JBDS':   (128, 255, 240, 247), # JBD edges: red/white stripes
+    'WGRID':  (140, 203, 176, 207), # CVN65: Enterprise bridge level, big black window grid (front view of his paper model)
 }
 E.TILES = TILES
 H, HL, HD, HDD, BLK, WHITE = 0x99, 0x97, 0x9b, 0x9c, 0x9f, 0x91     # NIMZ_14: 3 steps greyer (Kuoyi: island too white)
@@ -62,7 +63,8 @@ def build_img():
     a = np.full((42, 64), H, np.uint8)
     IP.FONT.setdefault('6', ["01110", "10000", "10000", "11110", "10001", "10001", "01110"])
     IP.FONT.setdefault('8', ["01110", "10001", "10001", "01110", "10001", "10001", "01110"])
-    for k, ch in enumerate('68'):
+    IP.FONT.setdefault('5', ["11111", "10000", "11110", "00001", "00001", "10001", "01110"])
+    for k, ch in enumerate(G.CVN):
         IP.side_glyph(a, ch, 2 + k * 31 + 1, 1, 6, BLK)          # shadow
         IP.side_glyph(a, ch, 2 + k * 31, 0, 6, WHITE)
     put('NUM', a)
@@ -86,6 +88,11 @@ def build_img():
         img[r0:r0 + CT_H, uf:uf + CT_W] = crew_recolor(CATGUY[pose + '_f'], key[0])
         img[r0:r0 + CT_H, ub:ub + CT_W] = crew_recolor(CATGUY[pose + '_b'], key[0])
     jbd_tiles(img)
+    if G.CVN == '65':
+        a = np.full((32, 64), H, np.uint8); a[0, :] = HL; a[31, :] = HD; a[15:17, :] = HD  # 2 rows x 6 big windows
+        for r0 in (3, 18):
+            for u in range(2, 64, 10): a[r0:r0 + 10, u:u + 8] = BLK; a[r0, u:u + 8] = HDD
+        put('WGRID', a)
     return img
 
 RED, STW, TAN, TAND = 0xa1, 0x91, 0x56, 0x5a
@@ -531,7 +538,7 @@ def jbd_minis(a, thunk_va, ks):
     for k in range(4):
         h = bytearray(HDR); struct.pack_into('<hh', h, 2, 0, MINI_R)
         a.emit(bytes(h)); a.label(f'MINI{k}')            # the EXE passes MINI{k} - 14 as the shape (code at +0x0E)
-        a.emit(b'\xE2\x00' + b'_CVN68T.PIC'.ljust(14, b'\0'))
+        a.emit(b'\xE2\x00' + f'_CVN{G.CVN}T.PIC'.encode().ljust(14, b'\0'))
         a.call(f'JM{k}'); a.ret()
         a.label(f'JM{k}'); jbd_stub(a, k, thunk_va, ks, island=False)
 
@@ -702,24 +709,76 @@ def jbd_code(a, ks):
         ret
     """, dict(PAR=('JPAR', 0), PAR2=('JPAR', 0), JST=('JST', 0), NONE=('JNONE', 0)), ks)
 
+# ---------------------------------------------------------------- CVN65 USS Enterprise island (2000s fit)
+# From Kuoyi's refs (2026-12-21: Bedia CVN 65 profile print, 1:800 paper model 3-view, 1960s line drawing): narrow
+# trunk, a flared skirt out to a big square block carrying the 65, a bridge level with a grid of big black windows all
+# round, a smaller upper house (pri-fly glass to port), one tall pole mast with two yards, SPS-48E forward on the roof,
+# SPS-49 aft on a roof house. Same island origin as CVN68 (the EXE spawn point), everything aft of f -90 and
+# starboard of X 46 (crew painter planes).
+E_ROOF = 107
+PIV48_65 = L(74, -113, E_ROOF + 3)
+PIV49_65 = L(74, -160, E_ROOF + 5)
+
+def ent_body(detail):
+    hi = detail >= 2
+    W = dict.fromkeys('lraf', 'ISL'); U = dict.fromkeys('lraf', 'ISLU')
+    fblk(62, 84, -160, -112, 50, 66, tiles=W, top=None, detail=detail)                      # 01-03 levels: trunk
+    fblk(62, 84, -160, -112, 66, 72, ex=(6, 9, 16, 12), top=None, detail=detail)            # flared skirt
+    fblk(56, 93, -176, -100, 72, 90, tiles=U, top=None, detail=detail)                      # 04-08: big block, hull number
+    if hi:
+        for X, o in ((55.8, -1), (93.2, 1)):                                                # 65 on both sides
+            q = [L(X, -152, 74), L(X, -122, 74), L(X, -122, 89), L(X, -152, 89)]
+            if o < 0: q = q[::-1]
+            fa, fb = L(0, -152, 0)[1], L(0, -122, 0)[1]
+            a0, a1 = (fa, fb) if o > 0 else (fb, fa)
+            tquad(q, (o, 0, 0), 'NUM', 1, a0, a1, 2, 89 - OZ, 74 - OZ, tcol=H)
+    fblk(56, 93, -174, -100, 90, 100, ex=(0.5, 0.5, 0, 1),                                  # 09: bridge, window grid
+         tiles={'l': 'WGRID', 'r': 'WGRID', 'f': 'WGRID', 'a': 'ISLU'}, bot=False, detail=detail)
+    fblk(61, 88, -166, -108, 100, E_ROOF, tiles={'l': 'PRIFLY', 'r': 'ISLU', 'f': 'BRIDGE', 'a': 'ISLU'},
+         detail=detail)                                                                     # 010: upper house
+    if hi:
+        fblk(54, 61, -160, -136, 98, 105, ex=(2, 0, 1, 1), tiles={'l': 'PRIFLY', 'a': 'PRIFLY', 'f': 'PRIFLY'},
+             bot=True, detail=detail)                                                       # pri-fly cab to port
+        outrigger(49, 56, -172, -164, 84, 2.2, detail)                                      # side platforms (front view), clear of the 65
+        outrigger(93, 100, -174, -165, 84, 2.2, detail)
+        outrigger(93, 99, -118, -110, 96, 1.8, detail)
+        for X, f in ((63, -110), (86, -110), (63, -164)): dome(X, f, E_ROOF, 1.8)
+        fblk(66, 82, -168, -152, E_ROOF, E_ROOF + 4, top=True, detail=detail)               # roof house under the SPS-49
+
+def ent_mast(detail):
+    pole(74, -132, E_ROOF, 136, 1.6, 0.9)
+    if detail < 2: return
+    pole(74, -132, 136, 146, 0.6, 0.3)
+    for z, w in ((126, 13), (134, 9)):                                                      # two yards (front view)
+        fblk(74 - w, 74 + w, -132.6, -131.4, z - 0.6, z, top=True, bot=True, detail=detail)
+    fblk(70, 78, -133.5, -130.5, 112, 117, top=True, detail=detail)                         # black array box on the mast
+    dome(74, -129, 120, 1.3)
+
+def ent_ped(detail):
+    pole(74, -113, E_ROOF, E_ROOF + 3, 1.8, 1.3)
+    pole(74, -160, E_ROOF + 4, E_ROOF + 5, 1.2, 1.2)
+
 def lod(detail, base, thunk_va=None):
     """returns (blob, relocs, verts). High LOD: island tree, then the F0 radar block + 2 C4 calls."""
     E.reset()
-    island_body(detail); n_body = len(E.FACES)
-    main_mast(detail); n_mm = len(E.FACES)
-    sps48_ped(detail)
-    aft_mast(detail)
+    if G.CVN == '65':
+        ent_body(detail); ent_mast(detail); ent_ped(detail)
+        zroof = E_ROOF - OZ
+    else:
+        island_body(detail)
+        main_mast(detail)
+        sps48_ped(detail)
+        aft_mast(detail)
+        zroof = 95 - OZ
     faces = list(E.FACES)
-    body, mm, ped, aft = faces[:n_body], faces[n_body:n_mm], faces[n_mm:n_mm + 0], faces[n_mm:]
-    zroof = 95 - OZ
     # aft mast group behind plane f = -180 (local), the rest in front; roof plane separates the mast from the body
     aft_faces = [f for f in faces if np.mean([E.V[i][1] for i in f.ids]) < -180 - OF]
     fwd_faces = [f for f in faces if f not in aft_faces]
     top = [f for f in fwd_faces if min(E.V[i][2] for i in f.ids) >= zroof - 0.01]
     low = [f for f in fwd_faces if f not in top]
-    t_low, t_top, t_aft = tree_of(low), tree_of(top), tree_of(aft_faces)
+    t_low, t_top = tree_of(low), tree_of(top)
     tree_fwd = ('node', np.array([0.0, 0.0, 1.0]), float(zroof), t_low, t_top, [], [])
-    tree = ('node', np.array([0.0, -1.0, 0.0]), float(180 + OF), tree_fwd, t_aft, [], [])
+    tree = ('node', np.array([0.0, -1.0, 0.0]), float(180 + OF), tree_fwd, tree_of(aft_faces), [], []) if aft_faces else tree_fwd
     V = list(E.V)
     assert len(V) <= 900
     a = Asm(base)
@@ -834,8 +893,9 @@ def lod(detail, base, thunk_va=None):
         a.jmp('END')
         a.label(Lrad)
         sx = lambda p: tuple(int(round(c)) for c in (p[0], p[2], p[1]))      # C4 position order = (x, up, fwd)
-        c4a = a.c4(sx(PIV48), (0, 0, 0), Lc4a)
-        c4b = a.c4(sx(PIV49), (0, 0, 0), Lc4b)
+        p48, p49 = (PIV48_65, PIV49_65) if G.CVN == '65' else (PIV48, PIV49)
+        c4a = a.c4(sx(p48), (0, 0, 0), Lc4a)
+        c4b = a.c4(sx(p49), (0, 0, 0), Lc4b)
         a.ret()
         struct.pack_into('<I', a.b, fa, c4a + 8 - pop_at)
         struct.pack_into('<I', a.b, fb, c4b + 8 - pop_at)
@@ -979,7 +1039,7 @@ def main(src, tmpl, dst, picout, png=None):
     def setrel(at, target, end): struct.pack_into('<h', nc, at, target - end)
     setrel(0x10, p_f2, 0x12); setrel(0x39, p_low, 0x3b); setrel(0x41, p_mid, 0x43)
     setrel(0x45, p_end_hi, 0x47); setrel(0x61, p_mid, 0x63)
-    nc[0x7e:0x8c] = b'_CVN68T.PIC'.ljust(14, b'\0')
+    nc[0x7e:0x8c] = f'_CVN{G.CVN}T.PIC'.encode().ljust(14, b'\0')
     A = vh; lo, hi_ = A.min(0), A.max(0)
     CP = np.array([L(*p, ZCREW + 5) for c in CREW for p in (c[1], c[2])], float)     # crew reach the bow: keep them in the sphere
     rad = int(math.ceil(np.sqrt((np.vstack([A, CP]) ** 2).sum(1)).max() * 1.16))
