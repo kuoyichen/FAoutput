@@ -291,10 +291,10 @@ CREW = [  # job colour, (X0, f0), (X1, f1), phase ticks   (Yw = director waving)
     ('G', (36, 126), (36, 126), 0),       ('G', (-58, -98), (-58, -98), 0),    # catapult hook-up crew
     ('G', (-70, -205), (-70, -218), 900), ('G', (-62, -182), (-62, -182), 0),  # arresting gear crew (port edge)
     ('N', (68, 6), (68, 26), 200),        ('N', (40, -2), (40, 18), 1100),     # parking row crew (NIMZ_32: FA palette has no purple; red/blue dither looked like a checker -> brown)
-    ('R', (76, 12), (60, 12), 400),       ('R', (-40, 290), (-40, 270), 0),    # ordnance
+    ('R', (76, 12), (60, 12), 400),       ('R', (-41, 120), (-41, 110), 0),    # ordnance (2nd: Kuoyi 2026-12-21, port side of the plane on the catapult)
     ('B', (44, 24), (44, -10), 600),      ('B', (28, -88), (44, -88), 1800),   # tractor / chock crew
     ('W', (20, 150), (20, 150), 0),       ('W', (-76, -170), (-76, -150), 2500), # safety, LSO
-    ('N', (62, 132), (62, 132), 0), ('N', (-36, 250), (-36, 250), 0),  # plane captains (Kuoyi 2026-12-21: the bow one stood on the port Phalanx sponson -> inboard)
+    ('N', (62, 132), (62, 132), 0), ('N', (-47, 115), (-47, 115), 0),  # plane captains (Kuoyi 2026-12-21: the bow one -> port side of the plane on the catapult)
 ]
 ZCREW = G.ZD                        # crew stand on the flight deck
 WALK = 3.3                          # vu per second (1.3 m/s)
