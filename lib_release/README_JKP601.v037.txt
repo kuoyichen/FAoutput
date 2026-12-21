@@ -1,4 +1,4 @@
-JKP 601 (build v036)  -  library for Jane's Fighters Anthology  (2026-12-21)
+JKP 601 (build v037)  -  library for Jane's Fighters Anthology  (2026-12-21)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -270,6 +270,16 @@ New ships
   wake. The factory Nimitz (NIMZ) is unchanged. The hangar, elevators,
   trap roll-out and the island/crew/tractors need FA.EXE r15 (HJ21) from
   the FA.exe Rev list. Page: https://fashion-hawke.vercel.app/tools/cvn68.html
+  Build v037, CARRIER DECKS AND ARRESTING WIRES (JKP601_D and _E changed):
+  all 18 of our carriers (ESSEX, SHOK, KUZN, ELIZ, INVINC, KAGA and the 12
+  WWII carriers YORK ENTE SARA RANG INDE AKAG SORY HIRY RYUJ SHOH TAIH
+  SHIN) draw their deck textures in perspective like the CVN-68, so the
+  deck markings no longer warp. Every carrier with arresting gear (the 12
+  WWII carriers, Essex, Shokaku and Kuznetsov, angled deck) now has four
+  real drawn arresting wires at the wire positions instead of painted
+  ones; the caught wire stretches to your hook (needs FA.EXE r15 / HJ21,
+  with an older FA.EXE the wires just stay straight). ELIZ, INVINC and
+  KAGA are STOVL ships and have no wires.
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
@@ -346,7 +356,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v036 has 10,579 files. The original
+  With the 4 factory LIBs, JKP601 v037 has 10,579 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -362,7 +372,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
