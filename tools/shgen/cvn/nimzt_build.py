@@ -294,7 +294,7 @@ CREW = [  # job colour, (X0, f0), (X1, f1), phase ticks   (Yw = director waving)
     ('R', (76, 12), (60, 12), 400),       ('R', (-40, 290), (-40, 270), 0),    # ordnance
     ('B', (44, 24), (44, -10), 600),      ('B', (28, -88), (44, -88), 1800),   # tractor / chock crew
     ('W', (20, 150), (20, 150), 0),       ('W', (-76, -170), (-76, -150), 2500), # safety, LSO
-    ('N', (62, 132), (62, 132), 0), ('N', (-50, 250), (-50, 250), 0),  # plane captains
+    ('N', (62, 132), (62, 132), 0), ('N', (-36, 250), (-36, 250), 0),  # plane captains (Kuoyi 2026-12-21: the bow one stood on the port Phalanx sponson -> inboard)
 ]
 ZCREW = G.ZD                        # crew stand on the flight deck
 WALK = 3.3                          # vu per second (1.3 m/s)
