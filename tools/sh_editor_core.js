@@ -752,15 +752,17 @@ function flowRepair(M) {
   if (changes >= 16 || changes >= V.faces.length * 0.1) M.flowFix = true;
   // faces taken from FA's run follow the state of a later polys() call through another run (cached per state)
   const cache = new Map();
-  M.flowDrawn = (on, frame) => {
-    const k = JSON.stringify([on || {}, frame || 0]); if (cache.has(k)) return cache.get(k);
+  // obj: the drawn aircraft's state for the x86 (SHFlow.run opts.obj: thrust %, speed, agl...), e.g. stopped / spinning props
+  // (rotor_stop.py), parked wingtip folds; omitted = FA's menu view (no object)
+  M.flowDrawn = (on, frame, obj) => {
+    const k = JSON.stringify([on || {}, frame || 0, obj || 0]); if (cache.has(k)) return cache.get(k);
     const v = {}; for (const [n, x] of Object.entries(on || {})) v[n] = typeof x === "boolean" ? +x : x;
     if (!("_PLgearDown" in v)) v._PLgearDown = 0;
     if (!("_PLgearPos" in v)) v._PLgearPos = v._PLgearDown ? 0 : 32767;
-    const R = F.run(M.u8, { vars: v, frame, obj: false }), set = new Set(), at = new Map();
+    const R = F.run(M.u8, { vars: v, frame, obj: obj || false }), set = new Set(), at = new Map();
     const n = new Map();
     for (const g of R.faces) { set.add(g.o); if (!g.pts.some(p => !p)) { at.set(g.key, g.pts); n.set(g.o, (n.get(g.o) || 0) + 1); } }
-    set.at = at; set.n = n;   // n: placements of each record in this state   // corners of each placed record in this state, for the faces taken from FA's run
+    set.at = at; set.n = n; set.faces = R.faces;   // n: placements of each record in this state   // corners of each placed record in this state, for the faces taken from FA's run
     if (cache.size > 64) cache.delete(cache.keys().next().value);
     cache.set(k, set); return set;
   };
@@ -891,7 +893,7 @@ function polysAt(M, opts) {
   for (const f of M.faces) {
     if (f.lod !== 0 || f.del || f.hidden || (f.store && (f.store.type === "fall" || !shown(f.store)))) continue;
     if (M.flowDrawn) {   // checked against FA's run: drawn in this state? (faces taken from the run: where the run put them)
-      const S = M.flowDrawn(opts.on, opts.abFrame); if (!S.has(f.o)) continue;
+      const S = M.flowDrawn(opts.on, opts.abFrame, opts.obj); if (!S.has(f.o)) continue;
       if (f.flow) { const q = S.at.get(f.flowKey); if (q) out.push({ pts: q.map(w => [w[0] * k, w[1] * k, w[2] * k]), uv: f.uv, col: f.col, face: f }); continue; }
       if (!f.flowVis && M.flowN && (M.flowN.get(f.o) || 0) >= (S.n.get(f.o) || 1)) continue;   // run faces cover every placement
       if (f.flowVis) { out.push({ pts: f.refs.map(r => { const w = wpt(r); return [w[0] * k, w[1] * k, w[2] * k]; }), uv: f.uv, col: f.col, face: f }); continue; }
@@ -904,6 +906,19 @@ function polysAt(M, opts) {
     if (!f.refs.every(r => r[1] || M.bufs[M.verts[r[0]].buf].placed)) continue;
     }
     out.push({ pts: f.refs.map(r => { const w = wpt(r); return [w[0] * k, w[1] * k, w[2] * k]; }), uv: f.uv, col: f.col, face: f });
+  }
+  // with an object state (opts.obj) the x86 can draw records, or more placements of a record, that the menu-view run never
+  // drew, so the faces above do not have them (stopped prop blades of the WWII builds: rotor_stop.py): take those from the run
+  if (M.flowDrawn && opts.obj) {
+    const S = M.flowDrawn(opts.on, opts.abFrame, opts.obj), have = new Map(), storeO = new Set();
+    for (const f of M.faces) if (f.store) storeO.add(f.o);
+    for (const p of out) if (p.face) { const q = have.get(p.face.o) || []; q.push(p.pts); have.set(p.face.o, q); }
+    for (const g of S.faces || []) {
+      if (storeO.has(g.o) || g.pts.some(q => !q) || new Set(g.idx).size < 3) continue;
+      const pts = g.pts.map(w => [w[0] * k, w[1] * k, w[2] * k]), q = have.get(g.o) || [];
+      if (q.some(P => sameCorners(P, pts, 0.75 * (k || 1)))) continue;
+      q.push(pts); have.set(g.o, q); out.push({ pts, uv: g.uv, col: g.col, face: null });
+    }
   }
   return out;
 }
