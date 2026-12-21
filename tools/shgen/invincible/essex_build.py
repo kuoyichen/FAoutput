@@ -211,12 +211,15 @@ def deck_uv_strip(fa):
     u0, u1, v0, v1 = TILES['WOOD']
     return lambda p: (u0 + (p[1] - fa) * 64 / 36, v0 + (min(p[0], DECK_X0 + 18) - (DECK_X0 - 18)) * PXV * 0 + 3 + (p[0] - XPW) * PXV)
 
+AFT_WIRE_PAINT = True   # False (ESSEX with drawn wires, ship_wires.py): the aft cells' painted wire stripes -> plain wood
+
 def flight_deck(detail):
     cells = CELLS if detail >= 1 else [(F_AFT, F_W0, None), (F_W0, F_W1, None), (F_W1, F_W2, None), (F_W2, F_W3, None), (F_W3, F_FWD, None)]
     if detail == 1:   # 中 LOD：大格、單色
         cells = [(F_AFT, F_W0, None), (F_W0, F_W1, None), (F_W1, -60, None), (-60, 60, None), (60, F_W2, None), (F_W2, F_W3, None), (F_W3, F_FWD, None)]
     WOODC = 0x59
     for fa, fb, tile in cells:
+        if tile == 'WIRE' and fa < 0 and not AFT_WIRE_PAINT: tile = 'WOOD'
         P = [(XP, fa, ZD), (XS, fa, ZD), (XS, fb, ZD), (XP, fb, ZD)]
         if tile: poly(P, (0, 0, 1), uv=deck_uv(tile, fa), tcol=WOODC)
         else: poly(P, (0, 0, 1), col=WOODC)
