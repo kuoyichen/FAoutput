@@ -1651,7 +1651,7 @@ def lod_blob(detail, base, ctx=None, fl=None):
 # ---------------------------------------------------------------- collision / named points
 DT = ZD * 4
 # NIMZ_34 (Kuoyi's marked deck map): spot 6 (0x1e) from the bow beside cat 2 to the starboard stern, 7/8 inboard of the island, 9 stern
-SPOTS = [(80, 150), (80, 120), (78, 12), (-83.25, -164.75), (76, -190), (66, -318), (29.5, -111.75), (29, -164), (70, -361), (-84, -200)]  # Kuoyi hand-tuned 2026-12-21 (F2 = x4)
+SPOTS = [(80, 150), (80, 120), (78, 12), (-83.25, -164.75), (76, -190), (66, -318), (29.5, -111.75), (34.75, -164.5), (70, -361), (-84, -200)]  # Kuoyi hand-tuned 2026-12-21 (F2 = x4)
 LAUNCH_DEG = -1.5   # Kuoyi 2026-12-21: launch heading (F2 0x17) -1.5 deg; None = along the cat track
 CAT = 1                                                          # Phase 1: bow catapult 2 (straight, port of centre)
 

@@ -37,7 +37,7 @@ OFS = 0x400000 + nva + 0x3E2
 # F2 units (x, y, fwd) = vu x4. CV4 (NIMZ_47, Kuoyi's marked screenshots 2026-12-21): all three tractors moved
 MULE_A = (148, 0, -584)                      # vu (37, -146): at the nose of the F-14 on spot 0x20, aft end of the island
 MULE_B = (216, 0, -24)                       # vu (54, -6): forward of elevator 2, inboard of spot 0x1B
-MULE_C = (152, 0, 780)                       # vu (38, 195): bow, ahead of / inboard of spots 0x19/0x1A
+MULE_C = (232, 0, 704)                       # vu (58, 176): bow, ahead of the F-14 on spot 0x19, off the starboard cat track (inside the x+-62 deck box)
 CAVE = 0x400000 + mva + 0x3A8; CAVB = 0x400000 + mva + 0x1B8
 assert d[off(HOOK):off(HOOK) + 5] == bytes.fromhex('6878ee4e00'), 'name test not stock'
 assert d[off(0x4BDD33):off(0x4BDD33) + 5] == bytes.fromhex('a1d0cb5000') and d[off(0x4BDD40):off(0x4BDD40) + 5] == bytes.fromhex('bdd0cb5000')
@@ -129,4 +129,4 @@ for i in range(32):
     if (m >> i) & 1: d[pos + i // 8] ^= 1 << (i % 8)
 assert zlib.crc32(d) == crc0
 open(dst, 'wb').write(d)
-print(f'{dst}: CV4 caves {CAVE:#x} ({len(cave)} B) + {CAVB:#x} ({len(caveb)} B), list {LIST:#x}, crc {crc0:#010x} kept')
+print(f'{dst}: CV5 caves {CAVE:#x} ({len(cave)} B) + {CAVB:#x} ({len(caveb)} B), list {LIST:#x}, crc {crc0:#010x} kept')
