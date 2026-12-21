@@ -122,6 +122,15 @@ def _wing_dark(s, ax):
     return _le(ax) + 1.6 < s < _te(ax) - 1.4
 
 
+def _blotch(s, ax):
+    """irregular blue-grey field over the top of the fuselage / nacelles (wavy outer edge, a few light islands)"""
+    w = 7.4 + 0.9 * np.sin(s * 0.55) + 0.6 * np.sin(s * 1.37 + 1.0)            # outer edge |x| (wing light border)
+    if ax > w: return False
+    if s > 63.6 + 0.8 * np.sin(ax * 1.9): return False                        # tail end stays light
+    isl = np.sin(s * 0.42 + ax * 0.9) + np.sin(s * 0.9 - ax * 1.3 + 2.0)      # light islands (blotchy look)
+    return isl < 1.45
+
+
 def _trough(s, ax): return 56.0 < s < 63.3 and 3.95 < ax < 6.0
 
 
@@ -155,8 +164,11 @@ def _top(s, x, bottom):
         return seam_col(BOT, seam_wing_generic(s, ax, True, panels=(9.0,)) if ax > 9.5 else None)
     if _trough(s, ax): return TR if (int((s - 56.0) / 0.7) + int((ax - 3.95) / 0.7)) % 2 else 157
     if ax < 3.0 and s < 47.0: return DK if s > 1.5 else LT           # forebody top + spine
-    if ax < 3.4: return DK if s < 47.0 - (ax * 2) else LT
-    if 3.4 <= ax <= 9.0 and s > 28.0: return LT                       # nacelle humps
+    # Kuoyi 2026-12-21 (F23_2 "機身頂部太多白塊 塗成不規則淺藍"): spine, aft deck and nacelle humps = the same blue-grey
+    # as the forebody, with an irregular (wavy) edge instead of the old light blocks
+    if ax <= 9.0 and s > 22.0 and _blotch(s, ax): return DK
+    if ax < 3.4: return LT
+    if 3.4 <= ax <= 9.0 and s > 28.0: return LT                       # nacelle humps (outer edge)
     if s < 26.0 and ax < 4.2: return DK
     c = INS.us_star(s - chord_s(13.5, 0.45), ax - 13.5, 1.6, '1947') if x < 0 else None
     if c is not None: return c
