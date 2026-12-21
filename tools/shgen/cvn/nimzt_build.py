@@ -782,6 +782,32 @@ KITT_BR = [  # (x, f, z) KITT units, (u, v) in _KITT.PIC; per horn: top, two sid
 ]
 BR_EDGE_F = 414.0                                   # bow edge of the flight deck (horn roots)
 KB_DX, KB_DF, KB_DZ = -14, 414 - 409, G.ZD - 58
+# v6 (Kuoyi: "too big, the bottom does not join the bow; 2/3 size"): each horn scaled by KB_S about its root (KITT f 409,
+# deck z 58, horn centre X) and its bottom root vertex pulled back onto the hull bow surface, so the underside runs
+# from the hull to the tip (the deck overhangs the stem by ~10 vu there).
+KB_S = 2.0 / 3.0
+KB_XC = (-10.0, 27.5)                               # KITT horn centre X (port, starboard)
+
+def bow_hull_f(X, z):
+    """f of the hull bow surface at (X, z) for z >= ZK: faces between hull station 400 and the stem (nimz_build ring)"""
+    s = 1 if X > 0 else -1
+    fs = 400.0
+    w_k = lambda f: min(float(np.interp(f, [p[0] for p in G.W_K], [p[1] for p in G.W_K])), abs(G.edge_x(f, s)) - 1.5)
+    t = (fs - G.F_FLARE) / (G.F_FWD - G.F_FLARE)
+    xe = abs(G.edge_x(fs, s)); w0 = w_k(G.F_FLARE)
+    xk = min(xe * 0.95, w0 * (1 - t) + xe * 0.9 * t)
+    xr = xk + (xe - xk) * (z - G.ZK) / (G.ZD - G.ZK)
+    fz = G.stem(z)
+    return fz + (fs - fz) * min(1.0, abs(X) / xr)
+
+def kb_point(x, f, z, side):
+    xc = KB_XC[side]
+    X = xc + (x - xc) * KB_S + KB_DX
+    F = 409 + (f - 409) * KB_S + KB_DF
+    Z = 58 + (z - 58) * KB_S + KB_DZ
+    if f == 409 and z == 51:                        # bottom root -> on the hull surface
+        F = bow_hull_f(X, Z) - 0.5
+    return L(X, F, Z)
 # where the KITT texel rectangles go in _CVN65T.PIC: (src u0, v0, w, h) -> (dst u0, v0, w, h) (side tile scaled down)
 KB_MAP = [((226, 2, 16, 20), (64, 208, 16, 20)), ((171, 52, 61, 54), (204, 178, 48, 44)), ((240, 12, 16, 8), (84, 208, 16, 8))]
 def kb_uv(u, v):
@@ -800,11 +826,11 @@ def kitt_bridle_tiles(img):
 
 def bridle_faces():
     E.reset()
-    for face in KITT_BR:
-        P = [L(x + KB_DX, f + KB_DF, z + KB_DZ) for (x, f, z), _ in face]
+    for k, face in enumerate(KITT_BR):
+        side = 0 if k < 4 else 1
+        P = [kb_point(x, f, z, side) for (x, f, z), _ in face]
         U = {tuple(int(round(c)) for c in p): kb_uv(*uv) for p, (_, uv) in zip(P, face)}
-        horn = [L(x + KB_DX, f + KB_DF, z + KB_DZ) for fc in (KITT_BR[:4] if face in KITT_BR[:4] else KITT_BR[4:])
-                for (x, f, z), _ in fc]
+        horn = [kb_point(x, f, z, side) for fc in KITT_BR[4 * side:4 * side + 4] for (x, f, z), _ in fc]
         n = np.mean(np.array(P, float), 0) - np.mean(np.array(horn, float), 0)        # outward from the horn centre
         poly(P, tuple(n), uv=lambda p, U=U: U[tuple(int(round(c)) for c in p)], tcol=H)
     return list(E.V), list(E.FACES)
