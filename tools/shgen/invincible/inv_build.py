@@ -351,6 +351,7 @@ SKIJUMP = True
 SKI_VZ = dict(vz=80, lipk=21)   # INVINC_5（Kuoyi 2026-12-07，同 ELIZ_8）：最後約 4 階把玩家垂直速度設成至少往上 80 fps
 
 def main(src, dst):
+    E.TEXFL = 0x854   # Kuoyi 2026-12-21 (ESSEX_11/KUZN_2 '很成功'): every carrier we build uses CVN68's perspective-corrected texture flag 0x854
     d = open(src, 'rb').read()
     pe, opt, secs = E.pe_sections(d)
     code = next(s for s in secs if s['name'] == 'CODE')
