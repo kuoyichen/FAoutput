@@ -2,7 +2,7 @@
 # SHOK with drawn arresting wires: bash shok_wires.sh <N> -> /tmp/skw/out/SHOK.SH, SHOK_<N>.SH
 set -e -o pipefail
 H=$(cd "$(dirname "$0")" && pwd); R=$H/../../..
-N=${1:-3}; T=/tmp/skw; rm -rf $T; mkdir -p $T/b $T/out
+N=${1:-4}; T=/tmp/skw; rm -rf $T; mkdir -p $T/b $T/out
 (cd $H/../invincible && python3 -c "
 import shok_build as K
 K.AFT_WIRE_CUT = -60

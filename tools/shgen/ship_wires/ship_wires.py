@@ -17,6 +17,7 @@ How it hooks in: the WASP-container high-LOD wrapper (wake_curve: 12 WAKE | E2 t
 block inserted before the F2 table: call the high LOD (F0 absolute jump, it returns), then call the wire stub.
 
 usage: python3 ship_wires.py IN.SH OUT.SH [--x0 X --x1 X]   (x limits in vu; default = the F2 wire box x range)
+       python3 ship_wires.py IN.SH OUT.SH --ends "xa,fa,xb,fb;..."   (4 angled wires, 0x12..0x15 order, vu)
 """
 import os, sys, struct, math, re
 import numpy as np
@@ -240,14 +241,15 @@ def thunk_off(c):
     sys.exit('no LOD-select F0 in the header')
 
 
-def build(d, x0=None, x1=None):
+def build(d, x0=None, x1=None, ends=None):
+    """ends = [((xa, fa), (xb, fb))] x 4 in id order 0x12..0x15 (vu): explicit wire ends (angled decks); else across the
+    deck at each F2 box centre between x0/x1 (default: the box's x range)"""
     pe, opt, secs = pe_sections(d)
     names = [s['name'] for s in secs]
     assert names == ['CODE', '.idata', '.reloc', '$$DOSX'], ('WASP container expected', names)
     code = secs[0]
     c = bytes(d[code['ro']:code['ro'] + code['vs']])
     hi = 0x8c
-    assert c[hi] == 0x82
     # the high-LOD wrapper (wake_curve): 12 00 rel | E2 tex | 48 00 rel -> high LOD entry (<= its 82 block at 0x8c)
     WR = [p for p in range(len(c) - 24) if c[p:p + 2] == b'\x12\x00' and c[p + 4:p + 6] == b'\xE2\x00'
           and c[p + 20:p + 22] == b'\x48\x00' and p + 24 + struct.unpack_from('<h', c, p + 22)[0] <= hi]
@@ -257,7 +259,10 @@ def build(d, x0=None, x1=None):
     BOX = f2_wires(c)
     zd = (BOX[0x13][2] - 4) // 4                       # box z = deck top + 4 .. +48 (world = vu x 4)
     W = []
-    for i in (0x12, 0x13, 0x14, 0x15):
+    if ends:
+        for (xa, fa), (xb, fb) in ends:
+            W.append(((round(xa), round(fa)), (round(xb), round(fb)), (round((xa + xb) / 2), round((fa + fb) / 2))))
+    for i in ((0x12, 0x13, 0x14, 0x15) if not ends else ()):
         bx0, bx1, z0, z1, f0, f1 = BOX[i]
         fm = (f0 + f1) / 8.0
         xa = x0 if x0 is not None else bx0 / 4.0
@@ -306,9 +311,14 @@ if __name__ == '__main__':
     kv = {}
     for k in ('--x0', '--x1'):
         if k in args: i = args.index(k); kv[k] = float(args[i + 1]); del args[i:i + 2]
+    ends = None
+    if '--ends' in args:                 # --ends "xa,fa,xb,fb;..." (4 wires, 0x12..0x15 order, vu)
+        i = args.index('--ends'); spec = args[i + 1]; del args[i:i + 2]
+        ends = [((a, b), (c, e)) for a, b, c, e in (map(float, w.split(',')) for w in spec.split(';'))]
+        assert len(ends) == 4
     if len(args) != 2: sys.exit(__doc__)
     d = open(args[0], 'rb').read()
-    out, info = build(d, kv.get('--x0'), kv.get('--x1'))
+    out, info = build(d, kv.get('--x0'), kv.get('--x1'), ends)
     assert len(out) < 65536, len(out)
     open(args[1], 'wb').write(out)
     print(args[1], len(out), info)
