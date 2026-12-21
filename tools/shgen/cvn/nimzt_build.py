@@ -780,6 +780,7 @@ KITT_BR = [  # (x, f, z) KITT units, (u, v) in _KITT.PIC; per horn: top, two sid
     [((28, 409, 51), (231, 52)), ((32, 409, 58), (231, 105)), ((30, 425, 52), (171, 65))],
     [((28, 409, 51), (242, 14)), ((30, 425, 52), (254, 17)), ((23, 425, 52), (254, 17))],
 ]
+BR_EDGE_F = 414.0                                   # bow edge of the flight deck (horn roots)
 KB_DX, KB_DF, KB_DZ = -14, 414 - 409, G.ZD - 58
 # where the KITT texel rectangles go in _CVN65T.PIC: (src u0, v0, w, h) -> (dst u0, v0, w, h) (side tile scaled down)
 KB_MAP = [((226, 2, 16, 20), (64, 208, 16, 20)), ((171, 52, 61, 54), (204, 178, 48, 44)), ((240, 12, 16, 8), (84, 208, 16, 8))]
@@ -1052,7 +1053,28 @@ def lod(detail, base, thunk_va=None):
                 assert base_idx + nv < SPR_VTX
         jbd_mx = base_idx + jnv
         if G.CVN == '65':
-            a.label('BRDL'); nb = bridle_emit(a, jbd_mx); assert jbd_mx + nb < SPR_VTX
+            # v5 (Kuoyi: the catchers showed through the ship from the deck): this SH is drawn after the carrier, so
+            # nothing of the carrier can hide them -> draw them only while the eye is ahead of the bow edge (eye fwd
+            # word 0x51cdae, island-local vu), where nothing of the ship is in front of them.
+            a.label('BRDL')
+            a.emit(b'\xF0\x00\xE8\x00\x00\x00\x00\x5B\xE9'); a.rel.append((len(a.b), 'BRG', 'r32')); a.b += b'\0\0\0\0'
+            a.ret()                                             # ebx+6: skip
+            nb = bridle_emit(a, jbd_mx); assert jbd_mx + nb < SPR_VTX   # ebx+8: draw
+            thr = int(round(L(0, BR_EDGE_F, 0)[1]))
+            g = f"""
+                movsx eax, word ptr [0x51cdae]
+                cmp eax, {thr}
+                jle skip
+                lea eax, [ebx + 8]
+                jmp go
+            skip:
+                lea eax, [ebx + 6]
+            go:
+                push eax
+            """
+            a.label('BRG')
+            a.emit(bytes(ks.asm('\n'.join(l.strip() for l in g.splitlines() if l.strip()), 0)[0]))
+            a.emit(b'\x68'); a.abs32(thunk_va); a.emit(b'\xC3')
         jbd_code(a, ks)
         if JBD_SORT: jbd_minis(a, thunk_va, ks)
         a.label('END')
