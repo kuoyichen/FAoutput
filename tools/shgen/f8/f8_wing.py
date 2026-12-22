@@ -121,7 +121,7 @@ def main():
     DRAWN = drawn_faces(src)
     d = bytearray(open(src, 'rb').read())
     from f18g_growler import grow_vas
-    d = bytearray(grow_vas(d, 0x3000))      # 加長的 CODE 不能蓋到後面 .idata 的 VA（F8 的 CODE 原本到 VA 0x8000）
+    d = bytearray(grow_vas(d, 0x3800))      # 加長的 CODE 不能蓋到後面 .idata 的 VA（F8 的 CODE 原本到 VA 0x8000）
     pe, opt, secs = pe_sections(d)
     code = next(s for s in secs if s['name'] == 'CODE'); CB = code['va']
     c = bytearray(d[code['ro']:code['ro'] + code['vs']])
@@ -163,6 +163,10 @@ def main():
             RELO[o] = bytes([0xFC]) + struct.pack('<H', f['fl'] | 0x400) + bytes(c[o + 3:q]) + \
                 b''.join(struct.pack('<H', i) for i in FIDX[o]) + bytes(c[q + k:f['end']])
     fidx = lambda o: FIDX[o] if o in FIDX else face(c, o)['idx']
+    CTL = os.environ.get('CTL', '1') == '1'          # F8_18 起：可動翼面（f8_ctl.py）+ 方向舵裂縫
+    if CTL:
+        import f8_ctl
+        r107 = f8_ctl.prepare(c, V, face, XS, xslots, RELO)
     Wm = (W - set(dup)) | set(dup.values())          # 會動的點
     side = {i: (1 if V[i][0] > 0 else -1) for i in Wm}
     NX = len(xslots); assert XS + NX <= 480, "FA 的投影點只到格 479"
@@ -291,6 +295,8 @@ def main():
                 if len(set(pv)) > 1:
                     if bp: bytes_.append((pq + 6 + a, [max(-128, min(127, v)) for v in pv]))
                     else: words.append((pq + 6 + 2 * a, pv))
+    ctl_ents = f8_ctl.entries(c, V, face, fidx, normal_point, vaddr, WF, r107) if CTL else []
+    NE = len(ctl_ents); print("ctl entries", NE)
     # 紅面（抬起時才畫）：翼根下機身斷面 = 機身頂固定線（後緣鉸鍊、翼根前緣、前緣延伸根部）到抬起的機翼根部線，
     # 兩面都畫；加上機翼自己的根部端面（上下表面之間）
     def tri2(a, b, cc, P):
@@ -526,6 +532,7 @@ def main():
             dec edi
             jnz lb
         bdone:
+            {f8_ctl.x86(dict(lay, ne=NE)) if NE else ''}
             popad
             popfd
             push {CB + base + lay['nb2']}
@@ -537,7 +544,7 @@ def main():
         nxo = enc.find(bytes.fromhex('5b81eb'))       # pop ebx; sub ebx → call 的回到位址 = 位移 nx
         return enc
     # 版面：F0 x86 | NB2: 48 → HI | 表（words）| 表（bytes）| 狀態表 32×8 | RB_R | RB_L
-    lay = dict(pose=0, wnode=0, wallL=0, wallR=0, x82=0, fx=0, nx=0, st=0, rbR=0, rbL=0, lenR=0, lenL=0, tw=0, tb=0, nb2=0, tt=0, node=0, sub1=0, hij=0, pr=0, pl=0)
+    lay = dict(dv=0, ct=0, te=0, pose=0, wnode=0, wallL=0, wallR=0, x82=0, fx=0, nx=0, st=0, rbR=0, rbL=0, lenR=0, lenL=0, tw=0, tb=0, nb2=0, tt=0, node=0, sub1=0, hij=0, pr=0, pl=0)
     for it in range(4):
         x = build(0, lay)
         callat = x.find(bytes.fromhex('e800000000')); lay['nx'] = 2 + callat + 5
@@ -562,6 +569,9 @@ def main():
         lay['hij'] = pos; pos += 4
         lay['pr'] = pos; pos += len(PB[1])
         lay['pl'] = pos; pos += len(PB[-1])
+        lay['dv'] = pos; pos += 10                  # F8_18 翼面：這次畫的 5 個偏轉量（放最後：前面的 48 跳 HI 要在 rel16 範圍內）
+        lay['ct'] = pos; pos += 32 * 8              # 翼面：AI 滾轉速率表
+        lay['te'] = pos; pos += 16 * NE             # 翼面：頂點 / 法向量 / 平面點表
         total = pos
     x = build(total, lay)
     assert 2 + len(x) == lay['nb2']
@@ -598,6 +608,8 @@ def main():
     for off, vals in bytes_: tb += struct.pack('<h5b', remap(off) - tail, *vals)
     tt = bytearray()
     for o, orig, jmp in toggles: tt += struct.pack('<h', o - tail) + orig + jmp
+    rel_addrs = set(o for o, _ in words) | set(o for o, _ in bytes_)
+    te = f8_ctl.table(ctl_ents, remap, tail, rel_addrs) if NE else b''
     blk += tw + tb + bytes(32 * 8) + b'\x00\x00' + tt + rb_bytes + fx_bytes
     # 新點要跟主 82（格 0）一起載入，不然 FA 不畫用到它們的貼圖面：主 82 整個搬到這裡，點數加長到 XS+NX
     # （368..XS-1 填 0，那些格是襟翼零件自己的 82 會重新載入），後面照抄 F6（82 自己一起讀）+ 新點的 F6，再 38 回原 F6 之後
@@ -620,6 +632,8 @@ def main():
     blk += node6(tail + lay['sub1'], -16384, int(FX), tail + lay['hij'], tail + lay['pl']) + b'\x00\x00'
     blk += b'\x48\x00' + struct.pack('<h', HI - (tail + lay['hij'] + 4))
     blk += PB[1] + PB[-1]
+    assert len(blk) == lay['dv']
+    blk += bytes(10) + bytes(32 * 8) + te
     assert len(blk) == total, (len(blk), total)
     # 跳板：主機面開頭 → RB
     for sd in 'RL':
