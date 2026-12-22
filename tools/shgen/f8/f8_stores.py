@@ -117,14 +117,19 @@ PSHAPE = {'W': WPYL}
 def planes(slot, item='S'):
     """After-pass test: every plane value n.eye + d > 0 (eye x, up, fwd in model units)."""
     st, rank, att, kinds, sd, grp, _ = SLOTS[slot]
+    # F8_16 (Kuoyi: tank / pylon showed through the fuselage from low quarter views): the line past the
+    # fuselage bottom corner let a very low eye on the OTHER side draw the far store after everything, over the
+    # belly / intake; the after pass now also needs the eye on the store's side (x*sd > FAR_X).  From the other
+    # side and below the wing the far wing + its stores are drawn first of all instead (E list in add()).
+    side = [(sd, 0, 0, -FAR_X)] if EARLY else []
     if grp == 'W' and item == 'P':
         # F8_9 (Kuoyi: the wing pylon showed through the wing): the pylon top is inside the wing, so it is drawn
         # after the aircraft only while the eye is below the wing underside (up 10 at the pylon)
-        return [(0, -1, 0, 10), (10 * sd, -26, 0, -112)]
+        return [(0, -1, 0, 10), (10 * sd, -26, 0, -112)] + side
     if grp == 'W':
         # below the line from the store top (19, 6) to the wing tip underside (54, 10.5): the wing can't cover it;
         # below the line from the store (19, 3) past the fuselage bottom corner (-7, -7): the fuselage can't
-        return [(9 * sd, -70, 0, 249), (10 * sd, -26, 0, -112)]
+        return [(9 * sd, -70, 0, 249), (10 * sd, -26, 0, -112)] + side
     # cheek missiles stick out of the fuselage side: eye on that side, and not behind-above (the wing root
     # would cover them: that case is the hook pass, before the wing)
     if item == 'H':
@@ -137,6 +142,9 @@ def planes(slot, item='S'):
     return [(sd, 0, 0, 0), (0, -1, 1, -4)]
 
 
+FAR_X = int(os.environ.get('FAR_X', '8'))      # F8_16 far-side early draw: eye x beyond the other side by this
+FAR_UP = int(os.environ.get('FAR_UP', '8'))    # ... and below this up
+EARLY = os.environ.get('EARLY', '1') == '1'
 CONE = eval(os.environ.get('CONE', '(50, 9, -680)'))   # 50 x*sd + 9 fwd - 680 > 0: hook pass
 
 
@@ -292,8 +300,12 @@ def add(d, pose, nr, q0, log=print):
         relocs.append(x0 + rx.index(struct.pack('<I', 0x7fffffff)))
         lab['N'] = tail + x0 + 5
         mark('R2')
-        for tgt in ('F', 'Q0', 'A'):
+        for tgt in ('E', 'F', 'Q0', 'A'):
             b += b'\x12\x00'; b += rel16(tgt, here() + 2)
+        b += b'\x00\x00'
+        mark('E')                                                # F8_16: far-side wing + its stores first
+        for sd in 'LR':
+            b += b'\x12\x00' + rel16(('EG', sd), here() + 4)
         b += b'\x00\x00'
         mark('TBL')
         for s, k in WL:
@@ -337,18 +349,39 @@ def add(d, pose, nr, q0, log=print):
             n = here(); b += struct.pack('<BB6h', 6, 0, 0, 0, 0, 0, 16384, -7)
             b += rel16('BW' + sd, n + 16) + rel16('BC' + sd, n + 18) + b'\x00\x00'
             node, ln = HOOK[sd]
+            s = sd + ('7' if sd == 'L' else '8'); ssd = SLOTS[s][4]
+
+            def node_copy():
+                q = here(); nb = bytearray(c[node:node + ln])
+                if ln == 14:
+                    A = node + 12 + struct.unpack_from('<h', c, node + 10)[0]; B = node + 14 + struct.unpack_from('<h', c, node + 12)[0]
+                    struct.pack_into('<hh', nb, 10, A - (q + 12), B - (q + 14))
+                else:
+                    A = node + 16 + struct.unpack_from('<h', c, node + 14)[0]; B = node + 18 + struct.unpack_from('<h', c, node + 16)[0]
+                    struct.pack_into('<hh', nb, 14, A - (q + 16), B - (q + 18))
+                return bytes(nb)
+
+            def egate(pass_):
+                # F8_16 (Kuoyi: the far wing tank / pylon showed through the fuselage from low quarter views):
+                # eye beyond the other fuselage side and below the wing -> that wing and its stores are drawn
+                # first of all (E list), and skipped at the hook in the stock tree
+                pl = [(-ssd, 0, 0, -FAR_X), (0, -1, 0, FAR_UP)] if EARLY else []
+                o = here(); r = b'\xf0\x00\xe8' + struct.pack('<i', at.get('GATE', o + 7) - (o + 7))
+                return r + bytes([pass_, len(pl)]) + b''.join(struct.pack('<4h', *q) for q in pl) + b'\x00\x00'
             mark(('HK', sd))
-            b += b'\x12\x00'; b += rel16('H' + sd, here() + 2)
-            q = here(); nb = bytearray(c[node:node + ln])
-            if ln == 14:
-                A = node + 12 + struct.unpack_from('<h', c, node + 10)[0]; B = node + 14 + struct.unpack_from('<h', c, node + 12)[0]
-                struct.pack_into('<hh', nb, 10, A - (q + 12), B - (q + 14))
-            else:
-                A = node + 16 + struct.unpack_from('<h', c, node + 14)[0]; B = node + 18 + struct.unpack_from('<h', c, node + 16)[0]
-                struct.pack_into('<hh', nb, 14, A - (q + 16), B - (q + 18))
-            b += nb
+            b += b'\x12\x00'; b += rel16(('HN', sd), here() + 2)
             b += b'\x38'; b += rel16(('END', sd), here() + 2)
             lab[('END', sd)] = node + ln
+            mark(('HN', sd))
+            b += egate(0 if EARLY else 1)          # no planes: ebp 1 -> always drawn
+            b += b'\x12\x00'; b += rel16('H' + sd, here() + 2)
+            b += node_copy() + b'\x00\x00'
+            mark(('EG', sd))
+            b += egate(1 if EARLY else 2)
+            b += node_copy()
+            for it in ('P', 'S'):
+                b += b'\x12\x00' + rel16(('G', 0, it, s), here() + 4)
+            b += b'\x00\x00'
         # items: gate + stub
         b += b'\x00' * (len(b) % 2)
         mark('EMPTY'); b += b'\x00\x00'
