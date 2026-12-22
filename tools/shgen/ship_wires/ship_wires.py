@@ -339,6 +339,14 @@ def build(d, x0=None, x1=None, ends=None, extra=None, hide=None):
     struct.pack_into('<h', c2, wr + 22, f2t - (wr + 24))                   # wrapper's 48 -> NEW
     assert -32768 <= f2t - (wr + 24) < 32768
     struct.pack_into('<H', c2, 0x10, struct.unpack_from('<H', c2, 0x10)[0] + L)   # F2 table moves by L
+    # WASP header LOD jumps (rel16 at 0x39 low, 0x41 mid, 0x45 high end, 0x61 mid in the F0 alt path): a builder that put
+    # its LOD stubs AFTER the F2 table (Tiger's Claw) has them moved by the insert too.  Before this fix TCLAW v1/v2's
+    # mid/low LOD jumped into face data (v2: op 7F -> FA crashed entering the mission).
+    for at in (0x39, 0x41, 0x45, 0x61):
+        t = at + 2 + struct.unpack_from('<h', c2, at)[0]
+        if t >= f2t:
+            assert -32768 <= t + L - (at + 2) < 32768
+            struct.pack_into('<h', c2, at, t + L - (at + 2))
     out = bytes(insert_blocks(bytearray(d2), pe2, secs2, code2, c2, f2t, blob, extra_relocs=[r - f2t for r in rel]))
     # check: every do_start_interp thunk (ff 25 [IAT]) points into .idata
     pe3, _, secs3 = pe_sections(out); cro = secs3[0]['ro']; idv = secs3[1]
