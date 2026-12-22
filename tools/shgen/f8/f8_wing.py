@@ -32,6 +32,7 @@ WING_R = [0x2d1f, 0x4c00, 0x4bbb, 0x4bdb, 0x2cc1, 0x2ce4, 0x2cff, 0x2c8a, 0x2c9c
 WING_L = [0x5817, 0x57cd, 0x57f4, 0x5783, 0x57a4, 0x575a, 0x56cc, 0x562e, 0x5657, 0x5680, 0x56a3, 0x56ef, 0x5712, 0x5739]
 # 機翼上另外畫的零件（前緣襟翼、後緣襟翼）：各自的 82（起始格 = 欄位/8），座標就是機身座標、沒有 C4
 PARTS82 = [0x5c49, 0x5d52, 0x5e70, 0x5f94, 0x60be, 0x61dc, 0x62b5, 0x63eb]
+WING_X = [0x4c2a, 0x5862]               # FA 畫到、sh_flow 漏掉的機翼下表面（右翼根、左翼）
 HOST = {'R': 0x4c00, 'L': 0x5817}      # 各側第一個畫的機翼面：前面接紅面區塊
 STRIPS = [0x46bb, 0x43fa]              # 右邊翼根下機身頂上的細條（抬起時改紅色）
 NEWV = {84: (-8, 4, 12), 85: (-5, 6, 12), 86: (-5, -21, 11), 87: (-7, -22, 12)}   # 左邊紅面用的固定點（原本沒用到的格）
@@ -71,9 +72,50 @@ def face_bytes(fl, col, idx, P):
     return b + bytes([len(idx)]) + bytes(idx)
 
 
+def drawn_faces(path):
+    """FA 自己畫高 LOD 時經過的所有 FC 面（tools/fa_render 跑 FA.EXE 的繪圖程式，各角度 + 襟翼收放兩種）。
+    sh_flow 遇到 0x50/0x6E（BSP）會停，漏掉很多面，所以用這個。結果暫存在 /tmp（以檔案 md5 為名）。"""
+    import hashlib, json, tempfile
+    cache = os.path.join(tempfile.gettempdir(), 'f8faces_%s.json' % hashlib.md5(open(path, 'rb').read()).hexdigest())
+    if os.path.exists(cache): return json.load(open(cache))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'fa_render'))
+    import fa_render as R
+    from unicorn import UC_HOOK_CODE
+    from unicorn.x86_const import UC_X86_REG_ESI
+    out = set()
+    for vv in ({}, {'_PLleftFlap': -1, '_PLrightFlap': -1}):
+        f = R.FARender(width=640, height=480, dirs=[])
+        cv = f.load_sh(path, vars=vv); dd = f.auto_dist()
+        tab = struct.unpack('<256I', bytes(f.mu.mem_read(0x5183A0, 1024)))
+        log = []
+        hk = lambda mu, addr, size, u: log.append(mu.reg_read(UC_X86_REG_ESI) - cv - 2)
+        for a in set(tab): f.mu.hook_add(UC_HOOK_CODE, hk, begin=a, end=a)
+        for az in range(0, 360, 45):
+            for el in (-60, -20, 20, 60):
+                cam = R.orbit(az, el, dd, (0, 0, 0)); f.set_object(clock=1000, speed=400, thrust=80, alt=5000, agl=5000)
+                try: f.draw([dict(code=cv, ang=(0, 0, 0))], cam_pos=cam, cam_ang=R.look_at(cam, (0, 0, 0)))
+                except Exception: pass
+        mem = bytes(f.mu.mem_read(cv, f.code_size))
+        out |= set(o for o in log if 0 <= o < len(mem) and mem[o] == 0xFC)
+    json.dump(sorted(out), open(cache, 'w'))
+    return sorted(out)
+
+
+def face16(fl, col, idx, P, bp=True):
+    """新面，u16 索引（0x400）"""
+    nrm, pt = normal_point(P, bp)
+    fl |= 0x400 | 0x60
+    if bp: fl |= 0x200
+    else: fl &= ~0x200
+    b = struct.pack('<BHH', 0xFC, fl, col) + struct.pack('<3h', *[round(v) for v in nrm])
+    b += struct.pack('<3b' if bp else '<3h', *[round(v) for v in pt])
+    return b + bytes([len(idx)]) + b''.join(struct.pack('<H', i) for i in idx)
+
+
 def main():
     src, dst = sys.argv[1], sys.argv[2]
     FOLD = float(sys.argv[3]) if len(sys.argv) > 3 else 80.0
+    DRAWN = drawn_faces(src)
     d = bytearray(open(src, 'rb').read())
     from f18g_growler import grow_vas
     d = bytearray(grow_vas(d, 0x2000))      # 加長的 CODE 不能蓋到後面 .idata 的 VA（F8 的 CODE 原本到 VA 0x8000）
@@ -85,75 +127,159 @@ def main():
     assert c[BUF] == 0x82 and rd(c, BUF + 2, '<HH') == (368, 0)
     V = [list(rd(c, BUF + 6 + 6 * i, '<3h')) for i in range(368)]
     vaddr = lambda i: BUF + 6 + 6 * i
-    for k, p in NEWV.items(): V[k] = list(p); struct.pack_into('<3h', c, vaddr(k), *p)
-    # 這些面要整個搬到紅面區塊後面（跳板蓋掉原位置），之後平面資料的位址改成新位置
-    WR = [face(c, o) for o in WING_R]; WL = [face(c, o) for o in WING_L]
-    W = set(i for f in WR + WL for i in f['idx'])
-    side = {i: (1 if V[i][0] > 0 else -1) for i in W}
+    MAIN_END = PARTS82[0]
+    drawn_main = [o for o in DRAWN if BUF < o < MAIN_END]
+    WF = WING_R + WING_L + WING_X
+    for o in WF: assert o in drawn_main, hex(o)
+    W = set(i for o in WF for i in face(c, o)['idx'])
+    other = set(i for o in drawn_main if o not in WF for i in face(c, o)['idx'])
+    # 空格：主緩衝裡沒有任何面用到、也沒有 F6 的格（< 256，給 u8 索引的面用）
+    f6 = {}
+    q = BUF + 6 + 6 * 368
+    while c[q] == 0xF6: f6[rd(c, q + 1, '<H')[0]] = q; q += 7
+    # v3（Kuoyi：翼根亂成一團）：機翼跟機身共用的點分成兩個 → 機身面留原點（不動），機翼面用新的一格（會動）。
+    # 主緩衝 368 格全用滿了，新點放在新區塊自己的小 82（格 700+，每次畫 HI 之前載入）
+    XS = 700
+    V += [None] * (XS + 32 - len(V))
+    dup = {}; xslots = []
+    for v in sorted(W & other):
+        dup[v] = XS + len(xslots); xslots.append(dup[v]); V[dup[v]] = list(V[v])
+    FIDX = {}                        # 機翼面改過索引後的點
+    RELO = {}                        # u8 索引的面放不下新格 → 整面搬到新區塊（u16），原位置 38 跳過去
+    for o in WF:
+        f = face(c, o); q = o + 5 + (6 + (3 if f['fl'] & 0x200 else 6) if f['fl'] & 0x60 else 0) + 1
+        FIDX[o] = [dup.get(i, i) for i in f['idx']]
+        if FIDX[o] == f['idx']: continue
+        if f['fl'] & 0x400:
+            for k, i in enumerate(FIDX[o]): struct.pack_into('<H', c, q + 2 * k, i)
+        else:
+            assert o not in HOST.values()
+            k = len(f['idx'])
+            RELO[o] = bytes([0xFC]) + struct.pack('<H', f['fl'] | 0x400) + bytes(c[o + 3:q]) + bytes([k]) + \
+                b''.join(struct.pack('<H', i) for i in FIDX[o]) + bytes(c[q + 1 + k:f['end']])
+    fidx = lambda o: FIDX[o] if o in FIDX else face(c, o)['idx']
+    Wm = (W - set(dup)) | set(dup.values())          # 會動的點
+    side = {i: (1 if V[i][0] > 0 else -1) for i in Wm}
+    # 翼根前緣延伸的根部點（機身上固定 (±7,15,12)）的會動分身
+    ROOT = {}
+    for sx, F15, F4H, FHH in ((1, 192, 197, 198), (-1, 146, 159, 149)):
+        m15 = XS + len(xslots); xslots.append(m15); V[m15] = list(V[F15]); Wm.add(m15); side[m15] = sx
+        mov = lambda P: next(i for i in sorted(Wm) if V[i] == list(V[P]) and side.get(i) == sx)
+        ROOT[sx] = dict(F15=F15, F4H=F4H, FHH=FHH, M15=m15, M4H=mov(F4H), MHH=mov(FHH))
+    NX = len(xslots)
+    vaddr0 = vaddr
+    vaddr = lambda i: ('X', i - XS) if i >= XS else vaddr0(i)
 
-    def pose(i, s):
-        """s = 0..4 關鍵格：0 抬起、1 放平、2..4 折 1/3、2/3、全"""
-        if i not in W or s == 1: return tuple(V[i])
-        return pose_xyz(V[i], side[i], s)
+    # 折起來的外翼面（|x| 31..，有點到 36 以外）：全折時原位置跳過，改畫在依眼睛 x 排序的靜態區塊
+    def is_outer(P): return min(abs(p[0]) for p in P) >= 31 and max(abs(p[0]) for p in P) >= 36
+    outer_v = set()
+    for o in WF:
+        P = [V[i] for i in fidx(o)]
+        if is_outer(P): outer_v |= set(fidx(o))
+    inner_v = set(i for o in WF if not is_outer([V[j] for j in fidx(o)]) for i in fidx(o))
 
-    def pose_xyz(P, sx, s):
+    def folds(P, i=None):
+        if abs(P[0]) > FX + 0.2: return True
+        return i is not None and i in outer_v and i not in inner_v
+
+    def pose_xyz(P, sx, s, i=None):
         x, f, u = P
         if s == 1: return (x, f, u)
         if s == 0:
             a = math.radians(RAISE); df, du = f - HF, u - HU
             return (x, HF + df * math.cos(a) - du * math.sin(a), HU + df * math.sin(a) + du * math.cos(a))
-        if abs(x) <= FX + 0.2: return (x, f, u)
+        if not folds(P, i): return (x, f, u)
         a = math.radians(FOLD * (s - 1) / 3); dx, du = x - sx * FX, u - FU
         if sx > 0: return (sx * FX + dx * math.cos(a) - du * math.sin(a), f, FU + dx * math.sin(a) + du * math.cos(a))
         return (sx * FX + dx * math.cos(a) + du * math.sin(a), f, FU - dx * math.sin(a) + du * math.cos(a))
 
+    def pose(i, s):
+        """s = 0..4 關鍵格：0 抬起、1 放平、2..4 折 1/3、2/3、全"""
+        if i not in Wm or s == 1: return tuple(V[i])
+        return pose_xyz(V[i], side[i], s, i)
+
+    def rot_n(n, sx, s):
+        """法向量（x, 上, 前）跟著姿勢轉"""
+        x, u, f = n
+        if s == 0:
+            a = math.radians(RAISE); return (x, f * math.sin(a) + u * math.cos(a), f * math.cos(a) - u * math.sin(a))
+        a = math.radians(FOLD * (s - 1) / 3)
+        if sx > 0: return (x * math.cos(a) - u * math.sin(a), x * math.sin(a) + u * math.cos(a), f)
+        return (x * math.cos(a) + u * math.sin(a), -x * math.sin(a) + u * math.cos(a), f)
+
     words, bytes_ = [], []          # (CODE 位移, [5 個關鍵值])
-    for i in sorted(W):
+    for i in sorted(Wm):
         K = [pose(i, s) for s in range(5)]
         for a in range(3):
             vals = [round(k[a]) for k in K]
-            if len(set(vals)) > 1: words.append((vaddr(i) + 2 * a, vals))
-    # 平面：所有用到會動的點的面（機翼 + 共用點的機身面）
-    from_flow = sorted(set(WING_R + WING_L))
-    allfaces = []
-    o = 0
-    # 找出高 LOD 裡所有引用 W 點的面：掃描 FC 記錄（用 sh_flow 的列表較準；這裡掃 HI..tail 能完整解析的 FC）
-    import json, subprocess
-    js = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'faces.cjs'), src], capture_output=True, text=True, check=True).stdout
-    offs = [f for f in json.loads(js) if any(s is not None and s[0] == 0 and s[1] in W for s in f['src'])]
-    for fo in offs:
-        f = face(c, fo['o'])
-        if not f['pl']: continue
+            if len(set(vals)) > 1:
+                va = vaddr(i); words.append(((va[0], va[1], a) if isinstance(va, tuple) else va + 2 * a, vals))
+    # 平面：FA 畫到的面裡用到會動點的（主緩衝）
+    for o in drawn_main:
+        f = face(c, o); fi = fidx(o)
+        if not f['pl'] or not set(fi) & Wm: continue
         q, bp = f['pl']
         stock_n = list(rd(c, q, '<3h')); stock_p = list(rd(c, q + 6, '<3b' if bp else '<3h'))
-        PK = [normal_point([pose(i, s) for i in f['idx']], bp) for s in range(5)]
+        PK = [normal_point([pose(i, s) for i in fi], bp) for s in range(5)]
         for a in range(3):
-            vals = [round(stock_n[a] + PK[s][0][a] - PK[1][0][a]) for s in range(5)]
-            vals = [max(-32767, min(32767, v)) for v in vals]
+            vals = [max(-32767, min(32767, round(stock_n[a] + PK[s][0][a] - PK[1][0][a]))) for s in range(5)]
             if len(set(vals)) > 1: words.append((q + 2 * a, vals))
             pv = [round(stock_p[a] + PK[s][1][a] - PK[1][1][a]) for s in range(5)]
             if len(set(pv)) > 1:
                 if bp: bytes_.append((q + 6 + a, [max(-128, min(127, v)) for v in pv]))
                 else: words.append((q + 6 + 2 * a, pv))
     # 機翼零件：頂點 + 之後到 1E 為止的面
+    toggles = []                    # (面位移, 原 3 位元組, 跳過的 3 位元組)：全折時跳過
+    panel = {1: [], -1: []}         # 靜態折翼區塊要畫的面：(fl, col, [座標], 原記錄位移, uv 位元組, [來源 (82, 格)])
+    def add_outer(o, P, sx, uvb):
+        f = face(c, o)
+        toggles.append((o, bytes(c[o:o + 3]), b'\x38' + struct.pack('<h', f['end'] - (o + 3))))
+        return f
+    for o in WF:
+        f = face(c, o); f = dict(f, idx=fidx(o)); P = [V[i] for i in f['idx']]
+        if is_outer(P):
+            add_outer(o, P, side[f['idx'][0]] if f['idx'][0] in side else (1 if P[0][0] > 0 else -1), None)
+            sx = 1 if P[0][0] > 0 else -1
+            panel[sx].append((f, [tuple(p) for p in P], [pose_xyz(p, sx, 4, i) for p, i in zip(P, f['idx'])], o))
+    UP_VARIANT = {0x5c49, 0x5d52, 0x61dc, 0x63eb}
     for pb in PARTS82:
         assert c[pb] == 0x82
         n, st8 = rd(c, pb + 2, '<HH'); st = st8 // 8
         PV = [rd(c, pb + 6 + 6 * j, '<3h') for j in range(n)]
         PS = [1 if P[0] > 0 else -1 for P in PV]
+        pouter = set()
+        q = pb + 6 + 6 * n; fl_ = []
+        while c[q] in (0xFC, 0xF6):
+            if c[q] == 0xF6: q += 7; continue
+            f = face(c, q); fl_.append(f); q = f['end']
+        assert c[q] == 0x1E, hex(q)
+        for f in fl_:
+            if is_outer([PV[i - st] for i in f['idx']]): pouter |= set(i - st for i in f['idx'])
+        pinner = set(i - st for f in fl_ if not is_outer([PV[j - st] for j in f['idx']]) for i in f['idx'])
+        def ppose(j, t):
+            P = PV[j]
+            if t >= 2 and abs(P[0]) <= FX + 0.2 and j in pouter and j not in pinner:
+                # 只屬於外翼面的鉸鍊內側點也跟著折
+                a = math.radians(FOLD * (t - 1) / 3); sx = PS[j]; dx, du = P[0] - sx * FX, P[2] - FU
+                if sx > 0: return (sx * FX + dx * math.cos(a) - du * math.sin(a), P[1], FU + dx * math.sin(a) + du * math.cos(a))
+                return (sx * FX + dx * math.cos(a) + du * math.sin(a), P[1], FU - dx * math.sin(a) + du * math.cos(a))
+            return pose_xyz(P, PS[j], t)
         for j in range(n):
-            K = [pose_xyz(PV[j], PS[j], t) for t in range(5)]
+            K = [ppose(j, t) for t in range(5)]
             for a in range(3):
                 vals = [round(k[a]) for k in K]
                 if len(set(vals)) > 1: words.append((pb + 6 + 6 * j + 2 * a, vals))
-        q = pb + 6 + 6 * n
-        while c[q] in (0xFC, 0xF6):
-            if c[q] == 0xF6: q += 7; continue          # 頂點法向量（Gouraud），不改
-            f = face(c, q); q = f['end']
+        for f in fl_:
+            P = [PV[i - st] for i in f['idx']]
+            if is_outer(P):
+                add_outer(f['o'], P, PS[f['idx'][0] - st], None)
+                if pb in UP_VARIANT:
+                    sx = 1 if P[0][0] > 0 else -1
+                    panel[sx].append((f, [tuple(p) for p in P], [ppose(i - st, 4) for i in f['idx']], f['o']))
             if not f['pl']: continue
             pq, bp = f['pl']
             stock_n = list(rd(c, pq, '<3h')); stock_p = list(rd(c, pq + 6, '<3b' if bp else '<3h'))
-            PK = [normal_point([pose_xyz(PV[i - st], PS[i - st], t) for i in f['idx']], bp) for t in range(5)]
+            PK = [normal_point([ppose(i - st, t) for i in f['idx']], bp) for t in range(5)]
             for a in range(3):
                 vals = [max(-32767, min(32767, round(stock_n[a] + PK[t][0][a] - PK[1][0][a]))) for t in range(5)]
                 if len(set(vals)) > 1: words.append((pq + 2 * a, vals))
@@ -161,19 +287,18 @@ def main():
                 if len(set(pv)) > 1:
                     if bp: bytes_.append((pq + 6 + a, [max(-128, min(127, v)) for v in pv]))
                     else: words.append((pq + 6 + 2 * a, pv))
-        assert c[q] == 0x1E, hex(q)
-    # 紅面
-    redR = face_bytes(0x261, RED, [A_R, LE_R, H_R], [V[A_R], pose(LE_R, 0), V[H_R]])
-    nR = normal_point([V[A_R], pose(LE_R, 0), V[H_R]], True)[0]
-    if nR[0] < 0: redR = face_bytes(0x261, RED, [H_R, LE_R, A_R], [V[H_R], pose(LE_R, 0), V[A_R]])
-    triL = [84, LE_L, 87]
-    redL = face_bytes(0x261, RED, triL, [V[84], pose(LE_L, 0), V[87]])
-    if normal_point([V[84], pose(LE_L, 0), V[87]], True)[0][0] > 0: redL = face_bytes(0x261, RED, triL[::-1], [V[87], pose(LE_L, 0), V[84]])
-    fp = [84, 85, 86, 87]
-    footL = face_bytes(0x261, RED, fp, [V[i] for i in fp])
-    if normal_point([V[i] for i in fp], True)[0][1] < 0: footL = face_bytes(0x261, RED, fp[::-1], [V[i] for i in fp[::-1]])
-    RB = {'R': [redR], 'L': [redL, footL]}
-
+    # 紅面（抬起時才畫）：翼根下機身斷面 = 機身頂固定線（後緣鉸鍊、翼根前緣、前緣延伸根部）到抬起的機翼根部線，
+    # 兩面都畫；加上機翼自己的根部端面（上下表面之間）
+    def tri2(a, b, cc, P):
+        return face16(0x261, RED, [a, b, cc], P) + face16(0x261, RED, [cc, b, a], P[::-1])
+    RB = {}
+    for sx, sd in ((1, 'R'), (-1, 'L')):
+        r = ROOT[sx]; F15, F4H, FHH, M15, M4H, MHH = (r[k] for k in ('F15', 'F4H', 'FHH', 'M15', 'M4H', 'MHH'))
+        P0 = lambda i: tuple(V[i]); P1 = lambda i: pose(i, 0)
+        b = tri2(FHH, F4H, M4H, [P0(FHH), P0(F4H), P1(M4H)])
+        b += tri2(F4H, F15, M15, [P0(F4H), P0(F15), P1(M15)])
+        b += tri2(F4H, M15, M4H, [P0(F4H), P1(M15), P1(M4H)])
+        RB[sd] = [b]
     # ---- 新區塊 ----
     ks = Ks(KS_ARCH_X86, KS_MODE_32)
     thunk = None
@@ -182,7 +307,35 @@ def main():
             t = rd(c, i + 6, '<I')[0] - CB
             if t >= tail: thunk = t; break
     assert thunk
-    NW, NB = len(words), len(bytes_)
+    NW, NB, NT = len(words), len(bytes_), len(toggles)
+
+    # 靜態折翼區塊（每側一個）：E2 貼圖 + 自己的 82（全折座標，格 600+/660+）+ 面（u16 索引、全折的法向量/平面點，UV 照抄）
+    E2 = bytes(c[HI:HI + 16]); assert E2[0] == 0xE2 and c[HI + 16] == 0x82
+    def panel_block(sx, slot0):
+        pts = []
+        for f, P0, P1, o in panel[sx]:
+            for p in P1:
+                k = tuple(round(v) for v in p)
+                if k not in pts: pts.append(k)
+        b = bytearray(E2) + struct.pack('<BBHH', 0x82, 0, len(pts), slot0 * 8)
+        for p in pts: b += struct.pack('<3h', *p)
+        for f, P0, P1, o in panel[sx]:
+            fl = f['fl']; idx = [slot0 + pts.index(tuple(round(v) for v in p)) for p in P1]
+            q = o + 5; bp = bool(fl & 0x200)
+            if fl & 0x60: q += 6 + (3 if bp else 6)
+            k = c[q]; q += 1 + (2 * k if fl & 0x400 else k)
+            uv = bytes(c[q:f['end']])
+            P1r = [tuple(round(v) for v in p) for p in P1]
+            rec = struct.pack('<BHH', 0xFC, fl | 0x400, f['col'])
+            if fl & 0x60:
+                nrm, pt = normal_point(P1r, bp)
+                rec += struct.pack('<3h', *[round(v) for v in nrm]) + struct.pack('<3b' if bp else '<3h', *[round(v) for v in pt])
+            rec += bytes([len(idx)]) + b''.join(struct.pack('<H', i) for i in idx) + uv
+            b += rec
+        return bytes(b + b'\x00\x00')
+    PB = {1: panel_block(1, 600), -1: panel_block(-1, 660)}
+    def node6(p, n0, d0, a, b):
+        return struct.pack('<BB6h', 0x06, 0, n0, d0, 0, 0, 0, 0) + struct.pack('<hh', a - (p + 16), b - (p + 18))
 
     def build(L_total, lay):
         """lay: 各段在新區塊裡的位移（第一次估算後再組一次）"""
@@ -256,6 +409,41 @@ def main():
             mov eax, edx
         store:
             mov word ptr [edi + 2], ax
+            push eax
+            push ecx
+            push esi
+            cmp eax, 4096
+            jb nf
+            mov word ptr [ebx + {lay['nb2'] + 2}], {lay['node'] - lay['nb2'] - 4}
+            lea esi, [ebx + {lay['tt']}]
+            mov ecx, {NT}
+        tfa:
+            movsx eax, word ptr [esi]
+            mov dx, word ptr [esi + 5]
+            mov word ptr [ebx + eax], dx
+            mov dl, byte ptr [esi + 7]
+            mov byte ptr [ebx + eax + 2], dl
+            add esi, 8
+            dec ecx
+            jnz tfa
+            jmp fdone
+        nf:
+            mov word ptr [ebx + {lay['nb2'] + 2}], {HI - (tail + lay['nb2'] + 4)}
+            lea esi, [ebx + {lay['tt']}]
+            mov ecx, {NT}
+        tfb:
+            movsx eax, word ptr [esi]
+            mov dx, word ptr [esi + 2]
+            mov word ptr [ebx + eax], dx
+            mov dl, byte ptr [esi + 4]
+            mov byte ptr [ebx + eax + 2], dl
+            add esi, 8
+            dec ecx
+            jnz tfb
+        fdone:
+            pop esi
+            pop ecx
+            pop eax
             cmp eax, 4095
             jbe sok
             mov eax, 4095
@@ -311,7 +499,7 @@ def main():
         bdone:
             popad
             popfd
-            push {CB + base + lay['nb2']}
+            push {CB + base + lay['x82']}
             push {CB + thunk + L_total}
             ret
         """
@@ -320,23 +508,33 @@ def main():
         nxo = enc.find(bytes.fromhex('5b81eb'))       # pop ebx; sub ebx → call 的回到位址 = 位移 nx
         return enc
     # 版面：F0 x86 | NB2: 48 → HI | 表（words）| 表（bytes）| 狀態表 32×8 | RB_R | RB_L
-    lay = dict(nx=0, st=0, rbR=0, rbL=0, lenR=0, lenL=0, tw=0, tb=0, nb2=0)
+    lay = dict(x82=0, fx=0, nx=0, st=0, rbR=0, rbL=0, lenR=0, lenL=0, tw=0, tb=0, nb2=0, tt=0, node=0, sub1=0, hij=0, pr=0, pl=0)
     for it in range(4):
         x = build(0, lay)
         callat = x.find(bytes.fromhex('e800000000')); lay['nx'] = 2 + callat + 5
         pos = 2 + len(x)
+        lay['x82'] = pos; pos += 6 + 6 * NX
         lay['nb2'] = pos; pos += 4
         lay['tw'] = pos; pos += 12 * NW
         lay['tb'] = pos; pos += 7 * NB
         lay['st'] = pos; pos += 32 * 8
+        lay['tt'] = pos; pos += 8 * NT
         lay['rbR'] = pos; lay['lenR'] = sum(len(b) for b in RB['R'])
         pos += 3 + lay['lenR'] + (WR_host := face(c, HOST['R']))['end'] - HOST['R'] + 3
         lay['rbL'] = pos; lay['lenL'] = sum(len(b) for b in RB['L'])
         pos += 3 + lay['lenL'] + face(c, HOST['L'])['end'] - HOST['L'] + 3
+        lay['fx'] = pos; pos += sum(len(r) + 3 for r in RELO.values())
+        lay['node'] = pos; pos += 20
+        lay['sub1'] = pos; pos += 20
+        lay['hij'] = pos; pos += 4
+        lay['pr'] = pos; pos += len(PB[1])
+        lay['pl'] = pos; pos += len(PB[-1])
         total = pos
     x = build(total, lay)
-    assert 2 + len(x) == lay['nb2']
+    assert 2 + len(x) == lay['x82']
     blk = bytearray(b'\xf0\x00' + x)
+    blk += struct.pack('<BBHH', 0x82, 0, NX, XS * 8) + b''.join(struct.pack('<3h', *V[i]) for i in xslots)
+    assert len(blk) == lay['nb2']
     # NB2：48 → HI
     blk += b'\x48\x00' + struct.pack('<h', HI - (tail + lay['nb2'] + 4))
     host_copy = {}
@@ -352,7 +550,13 @@ def main():
         part += b'\x38' + struct.pack('<h', hf['end'] - (back + 3))
         assert len(part) == 3 + lay['len' + sd] + ln + 3
         rb_bytes += part
+    fx_bytes = bytearray(); at = lay['fx']
+    for o, rec in RELO.items():
+        host_copy[o] = (at, 5 + 9 + 3)            # 只有面頭（法向量、平面點）會被表改寫
+        back = tail + at + len(rec)
+        fx_bytes += rec + b'\x38' + struct.pack('<h', face(c, o)['end'] - (back + 3)); at += len(rec) + 3
     def remap(off):
+        if isinstance(off, tuple): return tail + lay['x82'] + 6 + 6 * off[1] + 2 * off[2]
         for h, (cp, ln) in host_copy.items():
             if h <= off < h + ln: return tail + cp + (off - h)
         return off
@@ -360,21 +564,30 @@ def main():
     for off, vals in words: tw += struct.pack('<h5h', remap(off) - tail, *vals)
     tb = bytearray()
     for off, vals in bytes_: tb += struct.pack('<h5b', remap(off) - tail, *vals)
-    blk += tw + tb + bytes(32 * 8) + rb_bytes
+    tt = bytearray()
+    for o, orig, jmp in toggles: tt += struct.pack('<h', o - tail) + orig + jmp
+    blk += tw + tb + bytes(32 * 8) + tt + rb_bytes + fx_bytes
+    assert len(blk) == lay['node']
+    blk += node6(tail + lay['node'], 16384, -int(FX), tail + lay['sub1'], tail + lay['pr']) + b'\x00\x00'
+    blk += node6(tail + lay['sub1'], -16384, int(FX), tail + lay['hij'], tail + lay['pl']) + b'\x00\x00'
+    blk += b'\x48\x00' + struct.pack('<h', HI - (tail + lay['hij'] + 4))
+    blk += PB[1] + PB[-1]
     assert len(blk) == total, (len(blk), total)
     # 跳板：主機面開頭 → RB
     for sd in 'RL':
         h = HOST[sd]; c[h:h + 3] = b'\x38' + struct.pack('<h', tail + lay['rb' + sd] - (h + 3))
+    for o, (cp, ln) in host_copy.items():
+        if o in RELO: c[o:o + 3] = b'\x38' + struct.pack('<h', tail + cp - (o + 3))
     # 標頭 48 → 新區塊（F0）
     struct.pack_into('<h', c, HDR48 + 2, tail - (HDR48 + 4))
-    pushes = [i for i in range(len(blk) - 5) if blk[i] == 0x68 and rd(blk, i + 1, '<I')[0] in (CB + tail + lay['nb2'], CB + thunk + total)]
+    pushes = [i for i in range(len(blk) - 5) if blk[i] == 0x68 and rd(blk, i + 1, '<I')[0] in (CB + tail + lay['x82'], CB + thunk + total)]
     assert len(pushes) == 2, pushes
     d[code['ro']:code['ro'] + code['vs']] = c
     out = insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(blk), extra_relocs=[p + 1 for p in pushes])
     _, _, s2 = pe_sections(out); c2 = next(x for x in s2 if x['name'] == 'CODE')
     assert c2['va'] + max(c2['vs'], c2['rs']) <= min(x['va'] for x in s2 if x['va'] > c2['va']), 'CODE overlaps the next section VA: grow_vas more'
     open(dst, 'wb').write(out)
-    print(dst, len(out), 'block', len(blk), 'words', NW, 'bytes', NB, 'W', len(W), 'fold', FOLD)
+    print(dst, len(out), 'block', len(blk), 'words', NW, 'bytes', NB, 'W', len(W), 'dup', len(dup), 'toggles', NT, 'panel', len(panel[1]), len(panel[-1]), 'fold', FOLD)
 
 
 if __name__ == '__main__':
