@@ -119,9 +119,10 @@ def planes(slot, item='S'):
     st, rank, att, kinds, sd, grp, _ = SLOTS[slot]
     # F8_16 (Kuoyi: tank / pylon showed through the fuselage from low quarter views): the line past the
     # fuselage bottom corner let a very low eye on the OTHER side draw the far store after everything, over the
-    # belly / intake; the after pass now also needs the eye on the store's side (x*sd > FAR_X).  From the other
-    # side and below the wing the far wing + its stores are drawn first of all instead (E list in add()).
-    side = [(sd, 0, 0, -FAR_X)] if EARLY else []
+    # belly / intake; the after pass now also needs the eye not beyond the other fuselage side (x*sd > -FAR_X;
+    # F8_17: x*sd > +FAR_X lost the pylon seen from straight ahead).  Beyond the other side and below the wing the
+    # far wing + its stores are drawn first of all instead (E list in add()).
+    side = [(sd, 0, 0, FAR_X)] if EARLY else []
     if grp == 'W' and item == 'P':
         # F8_9 (Kuoyi: the wing pylon showed through the wing): the pylon top is inside the wing, so it is drawn
         # after the aircraft only while the eye is below the wing underside (up 10 at the pylon)
