@@ -787,6 +787,8 @@ KB_DX, KB_DF, KB_DZ = -14, 414 - 409, G.ZD - 58
 # from the hull to the tip (the deck overhangs the stem by ~10 vu there).
 KB_S = 2.0 / 3.0
 KB_XC = (-10.0, 27.5)                               # KITT horn centre X (port, starboard)
+# v7 (Kuoyi: move the starboard catcher outboard so its outer edge meets the white edge of the catapult line)
+KB_DXS = (KB_DX, KB_DX + 3)
 
 def bow_hull_f(X, z):
     """f of the hull bow surface at (X, z) for z >= ZK: faces between hull station 400 and the stem (nimz_build ring)"""
@@ -800,12 +802,12 @@ def bow_hull_f(X, z):
     fz = G.stem(z)
     return fz + (fs - fz) * min(1.0, abs(X) / xr)
 
-def kb_point(x, f, z, side):
+def kb_point(x, f, z, side, back=True):
     xc = KB_XC[side]
-    X = xc + (x - xc) * KB_S + KB_DX
+    X = xc + (x - xc) * KB_S + KB_DXS[side]
     F = 409 + (f - 409) * KB_S + KB_DF
     Z = 58 + (z - 58) * KB_S + KB_DZ
-    if f == 409 and z == 51:                        # bottom root -> on the hull surface
+    if back and f == 409 and z == 51:               # bottom root -> on the hull surface
         F = bow_hull_f(X, Z) - 0.5
     return L(X, F, Z)
 # where the KITT texel rectangles go in _CVN65T.PIC: (src u0, v0, w, h) -> (dst u0, v0, w, h) (side tile scaled down)
@@ -825,31 +827,61 @@ def kitt_bridle_tiles(img):
         img[dv:dv + dh, du:du + dw] = src[ri][:, ci]
 
 def bridle_faces():
+    """v7: each horn = TIP (the KITT horn, root closed at the bow edge f 414) + ROOT fairing (two side faces from the
+    bow-edge root down/back to the hull surface, under the deck overhang). Returns verts, tip faces, root faces."""
     E.reset()
+    sides = lambda k: 0 if k < 4 else 1
+    def outward(P, side):
+        horn = [kb_point(x, f, z, side, False) for fc in KITT_BR[4 * side:4 * side + 4] for (x, f, z), _ in fc]
+        return tuple(np.mean(np.array(P, float), 0) - np.mean(np.array(horn, float), 0))
     for k, face in enumerate(KITT_BR):
-        side = 0 if k < 4 else 1
-        P = [kb_point(x, f, z, side) for (x, f, z), _ in face]
+        side = sides(k)
+        P = [kb_point(x, f, z, side, False) for (x, f, z), _ in face]
         U = {tuple(int(round(c)) for c in p): kb_uv(*uv) for p, (_, uv) in zip(P, face)}
-        horn = [kb_point(x, f, z, side) for fc in KITT_BR[4 * side:4 * side + 4] for (x, f, z), _ in fc]
-        n = np.mean(np.array(P, float), 0) - np.mean(np.array(horn, float), 0)        # outward from the horn centre
-        poly(P, tuple(n), uv=lambda p, U=U: U[tuple(int(round(c)) for c in p)], tcol=H)
-    return list(E.V), list(E.FACES)
+        poly(P, outward(P, side), uv=lambda p, U=U: U[tuple(int(round(c)) for c in p)], tcol=H)
+    ntip = len(E.FACES)
+    for k, face in enumerate(KITT_BR):
+        if k % 4 not in (1, 2): continue                            # the two side faces of each horn
+        side = sides(k)
+        A = next(q for q in face if q[0][2] == 58 and q[0][1] == 409)
+        Ef = next(q for q in face if q[0][2] == 51)
+        T = next(q for q in face if q[0][1] == 425)
+        pa, pe = kb_point(*A[0], side, False), kb_point(*Ef[0], side, False)
+        pb = kb_point(*Ef[0], side, True)
+        P = [pa, pe, pb]
+        U = {tuple(int(round(c)) for c in pa): kb_uv(*A[1]), tuple(int(round(c)) for c in pe): kb_uv(*Ef[1]),
+             tuple(int(round(c)) for c in pb): kb_uv(*T[1])}
+        poly(P, outward([kb_point(*q[0], side, False) for q in face], side),
+             uv=lambda p, U=U: U[tuple(int(round(c)) for c in p)], tcol=H)
+    return list(E.V), list(E.FACES[:ntip]), list(E.FACES[ntip:])
 
 def bridle_emit(a, base):
-    pv, pf = bridle_faces()
-    a.emit(struct.pack('<BBHH', 0x82, 0, len(pv), base * 8))
-    for v in pv: a.emit(struct.pack('<hhh', *v))
+    """entries (from the BRG guard): +0 ret = hidden, +2 = whole horns (root fairing + tip), +5 = tip only"""
+    pv, tip, root = bridle_faces()
     keep = E.V; E.V = [None] * base + pv
-    half = len(pf) // 2                                                    # one convex horn each: split between them
-    for f in pf: f.ids = [i + base for i in f.ids]; f.verts = [E.V[i] for i in f.ids]
+    for f in tip + root: f.ids = [i + base for i in f.ids]; f.verts = [E.V[i] for i in f.ids]
     def raw(lst):
         def fn_(a):
             for f in lst: E.emit_face(a, f)
         return fn_
     xm = L(KB_DX + 9, 0, 0)[0]                                              # between the two horns
-    emit_t(a, ('node', np.array([-1.0, 0.0, 0.0]), float(-xm), ('raw', raw(pf[:half])), ('raw', raw(pf[half:])), [], []))
-    E.V = keep
+    split = lambda lst: ('node', np.array([-1.0, 0.0, 0.0]), float(-xm),
+                         ('raw', raw([f for f in lst if np.mean([v[0] for v in f.verts]) < xm])),
+                         ('raw', raw([f for f in lst if np.mean([v[0] for v in f.verts]) >= xm])), [], [])
+    def verts():
+        a.emit(struct.pack('<BBHH', 0x82, 0, len(pv), base * 8))
+        for v in pv: a.emit(struct.pack('<hhh', *v))
+    a.ret()                                                                 # +0 hidden
+    a.jmp('BRFULL')                                                         # +2 whole
+    verts()                                                                 # +5 tip only
+    a.label('BRTIPT')
+    emit_t(a, split(tip))
     a.ret()
+    a.label('BRFULL')
+    verts()
+    emit_t(a, split(root))                                                  # fairing first (behind the tip from outside)
+    a.jmp('BRTIPT')
+    E.V = keep
     return len(pv)
 
 def lod(detail, base, thunk_va=None):
@@ -1084,17 +1116,32 @@ def lod(detail, base, thunk_va=None):
             # word 0x51cdae, island-local vu), where nothing of the ship is in front of them.
             a.label('BRDL')
             a.emit(b'\xF0\x00\xE8\x00\x00\x00\x00\x5B\xE9'); a.rel.append((len(a.b), 'BRG', 'r32')); a.b += b'\0\0\0\0'
-            a.ret()                                             # ebx+6: skip
-            nb = bridle_emit(a, jbd_mx); assert jbd_mx + nb < SPR_VTX   # ebx+8: draw
+            nb = bridle_emit(a, jbd_mx); assert jbd_mx + nb < SPR_VTX   # ebx+6 hidden / +8 whole / +11 tip only
             thr = int(round(L(0, BR_EDGE_F, 0)[1]))
+            # v7 (Kuoyi: they vanished when the view turned): eye ahead of the bow edge or below the deck plane (up word
+            # 0x51cdac, deck = 0) -> whole horns; eye above the deck behind the bow but steep enough to see past the bow
+            # edge onto the horn tops (top slope 4 / 10.7 = 3/8: 8 * up > 3 * (thr - fwd)) -> tips only (the root fairing
+            # is under the deck overhang there); otherwise the deck hides them -> nothing.
             g = f"""
                 movsx eax, word ptr [0x51cdae]
                 cmp eax, {thr}
-                jle skip
-                lea eax, [ebx + 8]
-                jmp go
-            skip:
+                jg whole
+                movsx ecx, word ptr [0x51cdac]
+                test ecx, ecx
+                jl whole
+                mov edx, {thr}
+                sub edx, eax
+                lea edx, [edx + edx * 2]
+                shl ecx, 3
+                cmp ecx, edx
+                jg tiponly
                 lea eax, [ebx + 6]
+                jmp go
+            tiponly:
+                lea eax, [ebx + 11]
+                jmp go
+            whole:
+                lea eax, [ebx + 8]
             go:
                 push eax
             """
