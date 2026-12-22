@@ -4,6 +4,8 @@
 離開狀態 9 就恢復。
 
   * 狀態 = 物件 +0xE3（FA.EXE 0x4BADB0 起飛流程，見 skill/FA_catapult.MD），物件 = [0x553848 + word[0x580BEC]*4]
+  * v2（Kuoyi：支柱頂端露出機身很突兀）：前輪 C4 往上 KNEEL，但筒身頂端那圈點往下 KNEEL，頂端留在機身下；
+    牽引桿 C4 不動，只把接支柱的前端兩點往上 KNEEL。
   * 前輪 F0（C4 (0,-6,69)）：`sar ax,1; mov [ebx+8],ax` 換成 call 子程式 + nop；牽引桿 F0（C4 (0,-5,50)）：
     `sar ax,3; mov [ebx+8],ax` 同樣換掉（那裡 ebx = C4+2）。子程式先做原本的收放角度，再依狀態寫 C4+4 的「上」座標。
     每畫一架都寫一次（共用位元組規則），所以甲板上多架 F-14 互不影響。
@@ -27,24 +29,40 @@ def find_c4(c, pos):
     return hits[0]
 
 
-def sub(sar, up, kneel, uoff):
+def sub(sar, writes, kneel):
+    """writes = [(相對 ebx 的位移, 原值, 狀態 8/9 時加的倍數)]"""
+    body = "\n".join(f"""
+        mov ax, {base}
+        test dl, dl
+        jz s_{i}
+        add ax, {mul * kneel}
+    s_{i}:
+        mov word ptr [ebx + {off}], ax""" for i, (off, base, mul) in enumerate(writes))
     return f"""
         {sar}
         mov word ptr [ebx + 8], ax
         push ecx
+        push edx
         movzx ecx, word ptr [0x580bec]
         mov ecx, dword ptr [ecx*4 + 0x553848]
         mov cl, byte ptr [ecx + 0xe3]
         sub cl, 8
         cmp cl, 1
-        mov ax, {up}
-        ja k_{abs(up)}
-        add ax, {kneel}
-    k_{abs(up)}:
-        mov word ptr [ebx + {uoff}], ax
+        setbe dl
+        {body}
+        pop edx
         pop ecx
         ret
     """
+
+
+def part_82(c, c4):
+    """C4 目標零件的 82：直接是 82，或是 F0（輪子轉動）裡 push 的位址"""
+    t = c4 + 16 + struct.unpack_from('<h', c, c4 + 14)[0]
+    if c[t] == 0x82: return t
+    assert c[t] == 0xF0
+    k = c.index(bytes.fromhex('68'), c.index(bytes.fromhex('61 9d'), t)) 
+    return struct.unpack_from('<I', c, k + 1)[0] - 0x1000
 
 
 def main():
@@ -66,8 +84,19 @@ def main():
         # ebx = F0 的 `call $+5; pop ebx; add ebx, imm32` → ebx 相對 C4 的位移（牽引桿是 C4+2）
         q = c.rfind(bytes.fromhex('e8000000005b81c3'), at - 0x40, k); assert q > 0
         ebx = q + 5 + struct.unpack_from('<i', c, q + 8)[0]
-        uoff = at + 4 - ebx                                 # C4 的「上」座標在 C4+4
-        enc, _ = ks.asm(sub(sar, pos[1], kneel, uoff), 0)
+        v = part_82(c, at); assert c[v] == 0x82
+        n = struct.unpack_from('<H', c, v + 2)[0]
+        V = [struct.unpack_from('<3h', c, v + 6 + 6 * i) for i in range(n)]
+        up = lambda i: v + 6 + 6 * i + 4 - ebx
+        if name == 'nose':
+            # C4 往上 KNEEL；筒身頂端（up -1 那圈）往下 KNEEL → 頂端留在機身下，只縮短下半段
+            top = [i for i in range(n) if V[i][2] == -1]; assert len(top) == 4, top
+            writes = [(at + 4 - ebx, pos[1], 1)] + [(up(i), -1, -1) for i in top]
+        else:
+            # 牽引桿 C4 不動：只把接在支柱上的前端兩點往上 KNEEL（後端接機身不動）
+            front = [i for i in range(n) if V[i][1] >= 20]; assert len(front) == 2, V
+            writes = [(up(i), V[i][2], 1) for i in front]
+        enc, _ = ks.asm(sub(sar, writes, kneel), 0)
         calls.append((k, len(old), tail + len(blk)))
         blk += bytes(enc)
     assert len(blk) <= 0x1AD - 16, len(blk)
