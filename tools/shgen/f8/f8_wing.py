@@ -433,10 +433,12 @@ def main():
             push esi
             cmp eax, 1024
             jae nowall
-            mov word ptr [ebx + {lay['wnode'] + 16}], {lay['wall'] - lay['wnode'] - 18}
+            mov word ptr [ebx + {lay['wnode'] + 16}], {lay['wallL'] - lay['wnode'] - 18}
+            mov word ptr [ebx + {lay['wnode'] + 36}], {lay['wallR'] - lay['wnode'] - 38}
             jmp wdone
         nowall:
             mov word ptr [ebx + {lay['wnode'] + 16}], 0
+            mov word ptr [ebx + {lay['wnode'] + 36}], 0
         wdone:
             cmp eax, 4096
             jb nf
@@ -534,7 +536,7 @@ def main():
         nxo = enc.find(bytes.fromhex('5b81eb'))       # pop ebx; sub ebx → call 的回到位址 = 位移 nx
         return enc
     # 版面：F0 x86 | NB2: 48 → HI | 表（words）| 表（bytes）| 狀態表 32×8 | RB_R | RB_L
-    lay = dict(wnode=0, wall=0, x82=0, fx=0, nx=0, st=0, rbR=0, rbL=0, lenR=0, lenL=0, tw=0, tb=0, nb2=0, tt=0, node=0, sub1=0, hij=0, pr=0, pl=0)
+    lay = dict(wnode=0, wallL=0, wallR=0, x82=0, fx=0, nx=0, st=0, rbR=0, rbL=0, lenR=0, lenL=0, tw=0, tb=0, nb2=0, tt=0, node=0, sub1=0, hij=0, pr=0, pl=0)
     for it in range(4):
         x = build(0, lay)
         callat = x.find(bytes.fromhex('e800000000')); lay['nx'] = 2 + callat + 5
@@ -550,8 +552,9 @@ def main():
         pos += 3 + lay['lenL'] + face(c, HOST['L'])['end'] - HOST['L'] + 3
         lay['fx'] = pos; pos += sum(len(r) + 3 for r in RELO.values())
         lay['x82'] = pos; pos += 6 + 6 * (XS + NX) + (Q0 - F6A) + len(XF6)
-        lay['wnode'] = pos; pos += 20
-        lay['wall'] = pos; pos += sum(len(w) for w in WALL['L'] + WALL['R']) + 2
+        lay['wnode'] = pos; pos += 40
+        lay['wallL'] = pos; pos += sum(len(w) for w in WALL['L']) + 2
+        lay['wallR'] = pos; pos += sum(len(w) for w in WALL['R']) + 2
         lay['node'] = pos; pos += 20
         lay['sub1'] = pos; pos += 20
         lay['hij'] = pos; pos += 4
@@ -599,14 +602,18 @@ def main():
     assert len(blk) == lay['x82']
     blk += struct.pack('<BBHH', 0x82, 0, XS + NX, 0) + bytes(c[BUF + 6:BUF + 6 + 6 * 368]) + bytes(6 * (XS - 368))
     blk += b''.join(struct.pack('<3h', *V[i]) for i in xslots) + bytes(c[F6A:Q0]) + XF6
-    # 06 節點：平面 = 機身頂從翼根前緣 (fwd 4, up 13) 往前到座艙 (fwd 60, up 17)。眼睛在上面 → 先畫整架（Q0 根節點）再畫紅面；
-    # 下面 → 先畫紅面，讓前面的機身蓋過去。紅面在 fwd 4 朝前，只有它前面的東西（機頭、座艙、背脊前段）會擋住它
-    assert len(blk) == lay['wnode']
-    np_ = tail + len(blk)
-    blk += struct.pack('<BB6h', 0x06, 0, 0, 0, 16000, -13, -1280, -4) + \
-        struct.pack('<hh', Q0 - (np_ + 16), 0) + b'\x00\x00'          # relB 由 x86 設：抬起時 → 紅面，否則 → 後面的 00 00
-    assert len(blk) == lay['wall']
-    blk += b''.join(WALL['L'] + WALL['R']) + b'\x00\x00'
+    # v7（Kuoyi：稍遠的側面看得到紅面另一半）：紅面左右兩半各自排序。每半的平面 = 背脊中線（x 0, up 18）到那半外緣（x ±8, up 13）：
+    # 眼睛在平面上方 → 那半整架畫完才畫（看得到）；下方 → 先畫，讓前面的背脊/機身蓋住。
+    # N_L：成立先 N_R 再左半，否則左半再 N_R；N_R：成立先整架（Q0）再右半，否則右半再整架。
+    # 紅面位移由 x86 設：抬起時才指向紅面，否則 0（= 節點後面的 00 00）
+    W0 = lay['wnode']; assert len(blk) == W0
+    nl = tail + W0; nr = nl + 20
+    blk += struct.pack('<BB6h', 0x06, 0, -10240, 0, 16384, -18, 0, 0) + struct.pack('<hh', nr - (nl + 16), 0) + b'\x00\x00'
+    blk += struct.pack('<BB6h', 0x06, 0, 10240, 0, 16384, -18, 0, 0) + struct.pack('<hh', Q0 - (nr + 16), 0) + b'\x00\x00'
+    assert len(blk) == lay['wallL']
+    blk += b''.join(WALL['L']) + b'\x00\x00'
+    assert len(blk) == lay['wallR']
+    blk += b''.join(WALL['R']) + b'\x00\x00'
     blk += node6(tail + lay['node'], 16384, -int(FX), tail + lay['sub1'], tail + lay['pr']) + b'\x00\x00'
     blk += node6(tail + lay['sub1'], -16384, int(FX), tail + lay['hij'], tail + lay['pl']) + b'\x00\x00'
     blk += b'\x48\x00' + struct.pack('<h', HI - (tail + lay['hij'] + 4))
