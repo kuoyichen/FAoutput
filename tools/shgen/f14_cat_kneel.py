@@ -21,12 +21,16 @@ SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 # v3（Kuoyi：彈出去時要馬上恢復，原本到艦首才恢復）：只在狀態 8（掛上彈射器等待）縮短，狀態 9 衝程一開始就恢復
 # v4（Kuoyi：立即恢復有點突兀）：離開狀態 8 後用 1 秒線性恢復（每架飛機一格進度表）
 # (F0 裡要換掉的位元組, C4 的原始位置)
-SITES = {'nose': (bytes.fromhex('66d1f8') + bytes.fromhex('66894308'), [(0, -6, 69), (0, -6, 57), (0, -6, 54)]),     # F-14、F/A-18
+SITES = {'nose': (bytes.fromhex('66d1f8') + bytes.fromhex('66894308'), [(0, -6, 69), (0, -6, 57), (0, -6, 54), (0, -14, 63)]),  # F-14、F/A-18、E-2
          'bar': (bytes.fromhex('66c1f803') + bytes.fromhex('66894308'), [(0, -5, 50), (0, -6, 48)])}
+# 收放角度的原始指令（照原樣在子程式裡重做）：F-14/F-18 `sar ax,1`，E-2 `sar ax,1; neg ax`
+VARIANTS = {'nose': [(bytes.fromhex('66d1f866894308'), 'sar ax, 1'), (bytes.fromhex('66d1f866f7d866894308'), 'sar ax, 1\n        neg ax')],
+            'bar': [(bytes.fromhex('66c1f80366894308'), 'sar ax, 3')]}
 
 
-def find_c4(c, poss):
+def find_c4(c, poss, optional=False):
     hits = [(i, p) for p in poss for i in range(len(c) - 16) if c[i] == 0xC4 and c[i + 1] == 0 and struct.unpack_from('<3h', c, i + 2) == p]
+    if optional and not hits: return None, None
     assert len(hits) == 1, (poss, hits)
     return hits[0]
 
@@ -138,11 +142,13 @@ def main():
     assert A.find(bytes.fromhex('e8000000005f')) + 5 == an
     blk = bytearray(A + bytes(8 * TBL_N)); calls = []
     for name, (old, pos) in SITES.items():
-        at, pos = find_c4(c, pos)
+        at, pos = find_c4(c, pos, optional=(name == 'bar'))
+        if at is None: continue                       # E-2 沒有牽引桿零件
         # F0 在 C4 前面：push C4 位址的地方之前找要換的位元组
-        k = c.rfind(old, at - 0x40, at)
+        for old, sar in VARIANTS[name]:
+            k = c.rfind(old, at - 0x40, at)
+            if k > 0: break
         assert k > 0 and c[at - 11] == 0x68 and struct.unpack_from('<I', c, at - 10)[0] == code['va'] + at, (name, hex(at))
-        sar = 'sar ax, 1' if name == 'nose' else 'sar ax, 3'
         # ebx = F0 的 `call $+5; pop ebx; add ebx, imm32` → ebx 相對 C4 的位移（牽引桿是 C4+2）
         q = c.rfind(bytes.fromhex('e8000000005b81c3'), at - 0x40, k); assert q > 0
         ebx = q + 5 + struct.unpack_from('<i', c, q + 8)[0]
@@ -153,8 +159,11 @@ def main():
         if name == 'nose':
             # C4 往上 KNEEL；筒身頂端（up -1 那圈）往下 KNEEL → 頂端留在機身下，只縮短下半段
             tz = max(v_[2] for v_ in V)
-            top = [i for i in range(n) if V[i][2] == tz]; assert len(top) == 4, top     # 筒身頂端那圈（F-14 up -1、F/A-18 up 2）
-            writes = [(at + 4 - ebx, pos[1], 1)] + [(up(i), tz, -1) for i in top]
+            top = [i for i in range(n) if V[i][2] == tz]                                  # 筒身頂端那圈（F-14 up -1、F/A-18 up 2）
+            if len(top) != 4:                          # E-2：支柱頂端 + 斜撐上端點都在頂端 6 單位內，一起留在機身
+                top = [i for i in range(n) if V[i][2] >= tz - 6]
+            assert len(top) >= 4, top
+            writes = [(at + 4 - ebx, pos[1], 1)] + [(up(i), V[i][2], -1) for i in top]
         else:
             # 牽引桿 C4 不動：只把接在支柱上的前端兩點往上 KNEEL（後端接機身不動）
             fmax = max(v_[1] for v_ in V)
