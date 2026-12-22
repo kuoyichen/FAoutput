@@ -34,7 +34,8 @@ WING_L = [0x5817, 0x57cd, 0x57f4, 0x5783, 0x57a4, 0x575a, 0x56cc, 0x562e, 0x5657
 PARTS82 = [0x5c49, 0x5d52, 0x5e70, 0x5f94, 0x60be, 0x61dc, 0x62b5, 0x63eb]
 WING_X = [0x4c2a, 0x5862]               # FA 畫到、sh_flow 漏掉的機翼下表面（右翼根、左翼）
 SPINE = [0x413b, 0x4703, 0x3dc9, 0x3e10]   # v4（Kuoyi：翼根整個抬起來）：機翼正上方那段機身頂（背脊 fwd 4..-19）跟機翼一起抬
-RING = eval(os.environ.get("RING", "[139, 159, 163, 115, 196, 197, 195]"))  # 背脊 + 翼根在 fwd 4 的斷面（左到右）：抬起後這條線前面露出紅色的正面
+BEACON = [0x3862, 0x3912]                  # 背脊上的小紅燈（兩面）
+RING = eval(os.environ.get("RING", "[159, 163, 115, 196, 197]"))  # 背脊 + 翼根在 fwd 4 的斷面（左到右）：抬起後這條線前面露出紅色的正面
 HOST = {'R': 0x4c00, 'L': 0x5817}      # 各側第一個畫的機翼面：前面接紅面區塊
 STRIPS = [0x46bb, 0x43fa]              # 右邊翼根下機身頂上的細條（抬起時改紅色）
 NEWV = {84: (-8, 4, 12), 85: (-5, 6, 12), 86: (-5, -21, 11), 87: (-7, -22, 12)}   # 左邊紅面用的固定點（原本沒用到的格）
@@ -295,11 +296,20 @@ def main():
     def tri2(a, b, cc, P):
         return face16(0x261, RED, [a, b, cc], P) + face16(0x261, RED, [cc, b, a], P[::-1])
     RB = {'R': [b''], 'L': [b'']}
+    # v5（Kuoyi：紅面從後面看得到、穿透）：紅色正面只畫朝前那一面，而且整架畫完才畫（06 節點：機身頂斜面以上才最後畫，
+    # 以下就先畫、讓前面的機身蓋過去）
+    WALL = []
+    WSIDE = int(os.environ.get('WSIDE', '-1'))
+    def tri1(a, b, cc, P):
+        ax, ay, az = (P[1][k] - P[0][k] for k in range(3)); bx, by, bz = (P[2][k] - P[0][k] for k in range(3))
+        nf = az * bx - ax * bz                          # 法向量的 fwd 分量（x, fwd, up 座標）
+        if (nf > 0) != (WSIDE > 0): a, cc, P = cc, a, P[::-1]
+        return face16(0x261, RED, [a, b, cc], P)
     mv = lambda i: dup.get(i, i)
     for a_, b_ in zip(RING, RING[1:]):
         A0, B0, A1, B1 = tuple(V[a_]), tuple(V[b_]), pose(mv(a_), 0), pose(mv(b_), 0)
         sd = 'R' if A0[0] + B0[0] >= 0 else 'L'
-        RB[sd][0] += tri2(a_, b_, mv(b_), [A0, B0, B1]) + tri2(a_, mv(b_), mv(a_), [A0, B1, A1])
+        WALL.append(tri1(a_, b_, mv(b_), [A0, B0, B1])); WALL.append(tri1(a_, mv(b_), mv(a_), [A0, B1, A1]))
     # ---- 新區塊 ----
     ks = Ks(KS_ARCH_X86, KS_MODE_32)
     thunk = None
@@ -413,6 +423,13 @@ def main():
             push eax
             push ecx
             push esi
+            cmp eax, 1024
+            jae nowall
+            mov word ptr [ebx + {lay['wnode'] + 16}], {lay['wall'] - lay['wnode'] - 18}
+            jmp wdone
+        nowall:
+            mov word ptr [ebx + {lay['wnode'] + 16}], 0
+        wdone:
             cmp eax, 4096
             jb nf
             mov word ptr [ebx + {lay['nb2'] + 2}], {lay['node'] - lay['nb2'] - 4}
@@ -509,7 +526,7 @@ def main():
         nxo = enc.find(bytes.fromhex('5b81eb'))       # pop ebx; sub ebx → call 的回到位址 = 位移 nx
         return enc
     # 版面：F0 x86 | NB2: 48 → HI | 表（words）| 表（bytes）| 狀態表 32×8 | RB_R | RB_L
-    lay = dict(x82=0, fx=0, nx=0, st=0, rbR=0, rbL=0, lenR=0, lenL=0, tw=0, tb=0, nb2=0, tt=0, node=0, sub1=0, hij=0, pr=0, pl=0)
+    lay = dict(wnode=0, wall=0, x82=0, fx=0, nx=0, st=0, rbR=0, rbL=0, lenR=0, lenL=0, tw=0, tb=0, nb2=0, tt=0, node=0, sub1=0, hij=0, pr=0, pl=0)
     for it in range(4):
         x = build(0, lay)
         callat = x.find(bytes.fromhex('e800000000')); lay['nx'] = 2 + callat + 5
@@ -524,7 +541,9 @@ def main():
         lay['rbL'] = pos; lay['lenL'] = sum(len(b) for b in RB['L'])
         pos += 3 + lay['lenL'] + face(c, HOST['L'])['end'] - HOST['L'] + 3
         lay['fx'] = pos; pos += sum(len(r) + 3 for r in RELO.values())
-        lay['x82'] = pos; pos += 6 + 6 * (XS + NX) + (Q0 - F6A) + len(XF6) + 3
+        lay['x82'] = pos; pos += 6 + 6 * (XS + NX) + (Q0 - F6A) + len(XF6)
+        lay['wnode'] = pos; pos += 20
+        lay['wall'] = pos; pos += sum(len(w) for w in WALL) + 2
         lay['node'] = pos; pos += 20
         lay['sub1'] = pos; pos += 20
         lay['hij'] = pos; pos += 4
@@ -572,7 +591,14 @@ def main():
     assert len(blk) == lay['x82']
     blk += struct.pack('<BBHH', 0x82, 0, XS + NX, 0) + bytes(c[BUF + 6:BUF + 6 + 6 * 368]) + bytes(6 * (XS - 368))
     blk += b''.join(struct.pack('<3h', *V[i]) for i in xslots) + bytes(c[F6A:Q0]) + XF6
-    blk += b'\x38' + struct.pack('<h', Q0 - (tail + len(blk) + 3))
+    # 06 節點：平面 = 機身頂從翼根前緣 (fwd 4, up 13) 往前到座艙 (fwd 60, up 17)。眼睛在上面 → 先畫整架（Q0 根節點）再畫紅面
+    assert len(blk) == lay['wnode']
+    np_ = tail + len(blk)
+    NV = eval(os.environ.get('NODE_N', '(0, 16000, -1280)')); ND = eval(os.environ.get('NODE_D', '(0, -13, -4)'))
+    blk += struct.pack('<BB6h', 0x06, 0, NV[0], ND[0], NV[1], ND[1], NV[2], ND[2]) + \
+        struct.pack('<hh', Q0 - (np_ + 16), 0) + b'\x00\x00'          # relB 由 x86 設：抬起時 → 紅面，否則 → 後面的 00 00
+    assert len(blk) == lay['wall']
+    blk += b''.join(WALL) + b'\x00\x00'
     blk += node6(tail + lay['node'], 16384, -int(FX), tail + lay['sub1'], tail + lay['pr']) + b'\x00\x00'
     blk += node6(tail + lay['sub1'], -16384, int(FX), tail + lay['hij'], tail + lay['pl']) + b'\x00\x00'
     blk += b'\x48\x00' + struct.pack('<h', HI - (tail + lay['hij'] + 4))
@@ -582,6 +608,8 @@ def main():
     for sd in 'RL':
         h = HOST[sd]; c[h:h + 3] = b'\x38' + struct.pack('<h', tail + lay['rb' + sd] - (h + 3))
     c[BUF:BUF + 3] = b'\x38' + struct.pack('<h', tail + lay['x82'] - (BUF + 3))
+    for o in BEACON:                                 # 背脊上原廠的小紅燈：抬翼後孤零零浮在紅面前面（Kuoyi），不畫
+        c[o:o + 3] = b'\x38' + struct.pack('<h', face(c, o)['end'] - (o + 3))
     for o, (cp, ln) in host_copy.items():
         if o in RELO: c[o:o + 3] = b'\x38' + struct.pack('<h', tail + cp - (o + 3))
     # 標頭 48 → 新區塊（F0）
