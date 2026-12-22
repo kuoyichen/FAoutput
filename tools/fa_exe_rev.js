@@ -4,9 +4,12 @@
 // Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
 // To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r15",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
+  LATEST: "r16",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
+    { id: "r16", date: "2026-12-22 23:45", zip: "FA_EXE_r16_FC2.zip", md5: "6f5228b3", pr: 997,
+      en: "Flying carrier (TCS Tiger's Claw): a PT with the carrier flag can be landed on, ridden and launched from while it flies; AI planes no longer mistake their own hull for terrain ahead (the flying carrier climbed forever)",
+      zh: "空中航艦（TCS Tiger's Claw）：有航艦旗標的 PT 在飛行中可以讓飛機降落、停放和彈射起飛；AI 飛機不再把自己的機身當成前方地形（空中航艦原本會一直爬升）" },
     { id: "r15", date: "2026-12-21 10:45", zip: "FA_EXE_r15_HJ21.zip", md5: "4b80f26d", page: "tools/cvn68.html", rel: 37, pr: 937,
       en: "New Nimitz CVN-68 (JKP601 v036): any cvnNN.NT carrier gets its own island (~CVNnnT.OT), deck crew and tractors at our deck positions, JBD order matched for its island; the stock Nimitz keeps its own",
       zh: "新版尼米茲 CVN-68（JKP601 v036）：任何 cvnNN.NT 航艦都會生成自己的艦島（~CVNnnT.OT）、甲板人員和拖車（放在新甲板的位置），JBD 前後順序也對應它的艦島；原廠尼米茲維持原樣" },
