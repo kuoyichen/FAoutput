@@ -191,6 +191,14 @@ def deck_hull(detail):
     w = G.DECK_HW
     poly([(-w, G.D_F1, G.ZD), (w, G.D_F1, G.ZD), (w, G.D_F1, -12), (-w, G.D_F1, -12)], (0, 1, 0), G.GREYD)
     poly([(-w, G.D_F1, -12), (w, G.D_F1, -12), (G.KEEL_HW, G.D_F1, G.HULL_ZB), (-G.KEEL_HW, G.D_F1, G.HULL_ZB)], (0, 1, -0.3), G.GREYD)
+    # v8 (Kuoyi 2026-12-23: two gaps seen from dead ahead): the front of the deck hull at D_F1 below the prong roots,
+    # between the end wall's lower edge (w,-12)->(keel,-30) and the prong bottom (w+2,-26)/(PR_BOT,-24), was open
+    pr0 = prong_sect(1, G.D_F1)
+    kh, pb = G.KEEL_HW, G.PR_BOT
+    for sg in (1, -1):
+        a, b, c, e = (sg * kh, G.HULL_ZB), (sg * pb, -24.0), (sg * pr0[5][0], pr0[5][1]), (sg * w, pr0[0][1])
+        for tri in ((a, b, c), (a, c, e)):
+            poly([(x, G.D_F1, z) for x, z in tri], (0, 1, 0), G.GREYD)
     # prongs
     pst = [G.D_F1, 385.0, G.L_FWD - 4] if detail >= 1 else [G.D_F1, G.L_FWD - 4]
     for s in (1, -1):
