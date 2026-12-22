@@ -73,6 +73,30 @@ NAC = [(28.6, [(3.6, 0.40), (6.0, 0.40), (8.6, 0.30), (9.6, -0.30), (9.0, -2.90)
 INTAKE_COL, NOZ_COL = 159, 157
 
 
+TROUGH_Z = 0.45          # trough floor height (ft) at the nozzle face (front of the trough)
+
+
+def trough(M, sx, ids):
+    """Kuoyi 2026-12-22: the engines exhaust into recessed troughs on the aft deck (not out of the nacelle ends):
+    the last nacelle segment's top face becomes a recess: black nozzle face at the front, side walls, a floor that
+    ramps up to the trailing edge.  The nacelle end cap is plain skin."""
+    a, b = ids[-2], ids[-1]
+    k0, k1 = (0, 1) if sx > 0 else (len(a) - 1, len(a) - 2)      # top-in, top-out (left rings are reversed)
+    A0, A1, B0, B1 = [np.array(M.V[i], float) for i in (a[k0], a[k1], b[k0], b[k1])]
+    zf = TROUGH_Z * U
+    F0, F1 = A0.copy(), A1.copy(); F0[2] = zf; F1[2] = zf
+    C = (A0 + A1 + B0 + B1 + F0 + F1) / 6.0                       # inside the recess
+    def face(pts, col):
+        Pp = np.array(pts, float)
+        n = np.cross(Pp[1] - Pp[0], Pp[-1] - Pp[0]); n /= (np.linalg.norm(n) or 1)
+        if np.dot(n, C - Pp.mean(0)) < 0: n = -n                   # walls face into the trough
+        M.F.append(([M.add(tuple(p)) for p in pts], col, False, tuple(n)))
+    face([A0, A1, F1, F0], 160 | core.UNLIT)              # nozzle exit (front wall)
+    face([F0, F1, B1, B0], 160 | core.UNLIT)              # floor, ramps up to the trailing edge
+    face([A0, F0, B0], 158)                  # inner wall
+    face([A1, B1, F1], 158)                  # outer wall
+
+
 def EXTRA(M):
     for sx in (1, -1):
         rings = []
@@ -82,15 +106,18 @@ def EXTRA(M):
         if sx < 0: rings = [r[::-1] for r in rings]
         ids = [[M.add(p) for p in r] for r in rings]
         K = len(ids[0])
-        for a, b in zip(ids, ids[1:]):
+        last = len(ids) - 2
+        for j, (a, b) in enumerate(zip(ids, ids[1:])):
             ca = np.mean([M.V[i] for i in a], 0); cb = np.mean([M.V[i] for i in b], 0)
             for k in range(K):
+                if j == last and k == (0 if sx > 0 else K - 2): continue    # top of the last segment = exhaust trough
                 f = [a[k], a[(k + 1) % K], b[(k + 1) % K], b[k]]
                 Pp = np.array([M.V[i] for i in f], float)
                 n = np.cross(Pp[2] - Pp[0], Pp[3] - Pp[1]); n /= (np.linalg.norm(n) or 1)
                 if np.dot(n, Pp.mean(0) - (ca + cb) / 2) < 0: n = -n; f = f[::-1]
                 M.F.append((f, 'BODY', False, tuple(n)))
-        for r, col, sg in ((ids[0], INTAKE_COL, 1), (ids[-1], NOZ_COL, -1)):
+        trough(M, sx, ids)
+        for r, col, sg in ((ids[0], INTAKE_COL, 1), (ids[-1], 'BODY', -1)):
             Pp = np.array([M.V[i] for i in r], float)
             n = np.array([0.0, sg, 0.0])
             g = np.cross(Pp[1] - Pp[0], Pp[2] - Pp[0])
@@ -162,7 +189,6 @@ def _top(s, x, bottom):
         c = INS.us_star(s - chord_s(13.5, 0.45), x - 13.5, 1.6, '1947') if x > 0 else None
         if c is not None: return c
         return seam_col(BOT, seam_wing_generic(s, ax, True, panels=(9.0,)) if ax > 9.5 else None)
-    if _trough(s, ax): return TR if (int((s - 56.0) / 0.7) + int((ax - 3.95) / 0.7)) % 2 else 157
     if ax < 3.0 and s < 47.0: return DK if s > 1.5 else LT           # forebody top + spine
     # Kuoyi 2026-12-21 (F23_2 "機身頂部太多白塊 塗成不規則淺藍"): spine, aft deck and nacelle humps = the same blue-grey
     # as the forebody, with an irregular (wavy) edge instead of the old light blocks

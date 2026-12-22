@@ -43,9 +43,11 @@ GLASS_UV = None                                            # (u, v, size) of a g
 
 
 # ------------------------------------------------------------------ face bytes
+UNLIT = 0x1000              # colour flag: draw the flat face without lighting (YF-23 exhaust troughs, 2026-12-22)
 def fbytes(ids, V, col, nrm, flat):
     P = np.array([V[i] for i in ids], float)
     fl = 0x270 | (0x01 if flat else 0x03)
+    if col & UNLIT: fl = (fl & ~0x22) | 0x01; col &= 0xFF      # unlit flat (true black: col 160, F14W lighting rule)
     if any(i > 255 for i in ids): fl |= 0x400
     n = nrm
     nn = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
