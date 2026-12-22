@@ -24,6 +24,10 @@ Patch (new section .fc, RWX):
      0x4BEB7C (rider leaves the deck: launched / rolled off): the carrier's speed is added back.
   E. Bridge view: fa_self_draw's cave (0x4E8BB7) hides the player's own PT in the cockpit view; a flying carrier is
      drawn like a ship, so the bridge view shows the deck.
+  F. (FC2) AI terrain-ahead probe 0x42DF80 sweeps the surface 1000 ft ahead with exclude index 0, so a flying carrier
+     (3,400 ft long, solid boxes) hit its OWN hull, raised the climb event 0x1000 and climbed at its max climb pitch
+     (20 deg) forever (Kuoyi's recording 2026-12-22). 0x42E025 now calls AHEAD, which passes the current object
+     [0x4F6FBC] as the exclude index (harmless for every other plane: they have no own boxes there).
 The CRC32 of the output is forged back to the input's CRC (like the other FA_BIG patches)."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
@@ -68,9 +72,10 @@ expect(0x4BDB30, '81ec74010000')
 expect(0x4E8BAD, '803e055e0f85cdf0fbffe905f1fbff')     # fa_self_draw cave: PT -> skip own object in the cockpit view
 expect(0x4BEAB0, '5333c056')
 expect(0x4BD2D0, '66a128b85800')
+expect(0x42E025, '6a006a00e882da07002bf8')           # terrain-ahead probe: push 0 (?), push 0 (exclude idx), call 0x4ABAB0
 assert d[off(0x5C5000):off(0x5C5000) + 1] != b'\0', '.nz not a TR build?'
 
-L = {'get': BASE + 0x0, 'm0': BASE + 0x40, 'm2': BASE + 0x80, 'capture': BASE + 0xc0, 'flycar': BASE + 0x140, 'radd': BASE + 0x180, 'rrem': BASE + 0x240, 'self': BASE + 0x280}
+L = {'get': BASE + 0x0, 'm0': BASE + 0x40, 'm2': BASE + 0x80, 'capture': BASE + 0xc0, 'flycar': BASE + 0x140, 'radd': BASE + 0x180, 'rrem': BASE + 0x240, 'self': BASE + 0x280, 'ahead': BASE + 0x2C0}
 CH = {}
 CH["get"] = f"""
     mov ecx, dword ptr [esi + 5]
@@ -273,6 +278,14 @@ CH["self"] = f"""
     jne 0x4A7C84
     jmp 0x4A7CC1
 """
+CH["ahead"] = f"""
+    pop ecx
+    push 0
+    movzx edx, word ptr [{CUR:#x}]
+    push edx
+    push ecx
+    jmp 0x4ABAB0
+"""
 blob = bytearray(RAW)
 for n, t in CH.items():
     c = asm(t, L[n]); o = L[n] - BASE
@@ -284,6 +297,7 @@ code = blob.rstrip(b'\0')
 d[off(0x463F57):off(0x463F57) + 5] = b'\xe9' + struct.pack('<i', L['get'] - (0x463F57 + 5))
 d[off(0x4BEB39):off(0x4BEB39) + 5] = b'\xe9' + struct.pack('<i', L['radd'] - (0x4BEB39 + 5))
 d[off(0x4E8BB7):off(0x4E8BB7) + 5] = b'\xe9' + struct.pack('<i', L['self'] - (0x4E8BB7 + 5))
+d[off(0x42E025):off(0x42E025) + 9] = b'\xe8' + struct.pack('<i', L['ahead'] - (0x42E025 + 5)) + b'\x90' * 4
 d[off(0x4BEB7C):off(0x4BEB7C) + 6] = b'\xe9' + struct.pack('<i', L['rrem'] - (0x4BEB7C + 5)) + b'\x90'
 
 struct.pack_into('<8sIIIIIIHHI', d, sh + 40 * nsec, b'.fc', VSIZE, VA, RAW, len(d), 0, 0, 0, 0, 0xE0000060)
@@ -311,5 +325,5 @@ for i in range(32):
     if (m >> i) & 1: d[pos + i // 8] ^= 1 << (i % 8)
 assert zlib.crc32(d) == crc0
 open(dst, 'wb').write(d)
-print(f'{dst}: FC1 flying carrier, .fc at {BASE:#x} ({len(code)} B), ' + ', '.join(f'{k} {v:#x}' for k, v in L.items())
+print(f'{dst}: FC2 flying carrier, .fc at {BASE:#x} ({len(code)} B), ' + ', '.join(f'{k} {v:#x}' for k, v in L.items())
       + f', crc {crc0:#010x} kept')
