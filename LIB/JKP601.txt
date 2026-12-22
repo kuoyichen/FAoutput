@@ -25,6 +25,7 @@
 # 2026-12-21 (build v036): + new Nimitz-class carrier CVN-68 Nimitz (CVN68.NT/SH, island CVN68T.SH via ~CVN68T.OT, hangar + 4 elevators, JBDs, FLOLS, arresting wires, deck crew, tractors; _CVN68/_CVN68H/_CVN68T.PIC) + own sinking wreck CVN68_A.SH/_CVN68_A.PIC. Needs FA.EXE r15 (HJ21) for hangar/elevators/trap roll-out/attachments.
 # next build: + E-2C (E2C.SH = E2C_8: Sto-Wing wing fold when parked, stopping 4-blade props drawn in the right order; AI aircraft parked at idle stop their props too, E2C_9 / E2D_6) and E-2D Advanced Hawkeye (E2D.PT/SH, _E2D.PIC: 8 scimitar NP2000 blades, black nose block with white cross).
 # next build: BULLET.SH = Kuoyi's short .50 cal round (radius 1, ~22 ft instead of the factory 150 ft streak), used by all 39 gun JTs that point at bullet.SH.
+# 2026-12-22 (build v038): + E-2C wing fold / E-2D, BULLET.SH (lines above), + YF-23 Black Widow II (new F23.SH from scratch: ruddervators, weapon bay, F-22 cockpit; own shadow/wrecks, F23.PT own envelope), + CVN-65 Enterprise (CVN65.NT/SH, island CVN65T.SH via ~CVN65T.OT, wreck CVN65_A.SH), + MiG-15bis boom & zoom vs bombers (FWW2BZK.BI, MIG15BIS.PT, C_40.JT N-37 range), + Extra 300L aerobatic plane (EX300: fixed gear, bubble canopy, wingtip lines).
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -3120,3 +3121,30 @@ _CVN68T.PIC
 _CVN68_A.PIC
 _E2D.PIC
 BULLET.SH
+CVN65.NT      CVN-65 Enterprise
+~CVN65T.OT
+CVN65.SH
+CVN65T.SH
+CVN65_A.SH
+_CVN65.PIC
+_CVN65H.PIC
+_CVN65T.PIC
+_CVN65_A.PIC
+F23.SH
+F23_A.SH
+F23_B.SH
+F23_C.SH
+F23_D.SH
+F23_S.SH
+_F23.PIC
+_F23W.PIC
+FWW2BZK.BI
+EX300.PT      Extra 300L
+EX300.SH
+EX300_A.SH
+EX300_B.SH
+EX300_C.SH
+EX300_D.SH
+EX300_S.SH
+_EX300.PIC
+_EX300W.PIC
