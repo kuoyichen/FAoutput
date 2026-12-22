@@ -1,4 +1,4 @@
-JKP 601 (build v037)  -  library for Jane's Fighters Anthology  (2026-12-21)
+JKP 601 (build v038)  -  library for Jane's Fighters Anthology  (2026-12-22)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,16 +55,16 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 499 files
-JKP601_B.LIB  ground units and ships (NT), objects (OT)               325 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 502 files
+JKP601_B.LIB  ground units and ships (NT), objects (OT)               327 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          687 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   631 files
+JKP601_D.LIB  3D shapes (SH)                                          704 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   640 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,074 files
+                                                             3,105 files
 
 
 NEW IN JKP 601 (compared with JKP 600): 1,211 new files, 102 updated files, 5 removed
@@ -280,6 +280,32 @@ New ships
   ones; the caught wire stretches to your hook (needs FA.EXE r15 / HJ21,
   with an older FA.EXE the wires just stay straight). ELIZ, INVINC and
   KAGA are STOVL ships and have no wires.
+  Build v038 (JKP601_A to _E changed):
+    YF-23 BLACK WIDOW II (F23.PT, new F23.SH built from scratch + own
+    shadow F23_S and wrecks F23_A..D, _F23.PIC, _F23W.PIC): diamond
+    wing, canted all-moving ruddervators, belly weapon bay that opens,
+    F-22 cockpit, F-22 style auto pitch thrust vectoring and high-G
+    smoke, its own flight envelope (Mach 2.2, 65,000 ft, +7 G).
+    E-2C HAWKEYE (E2C.SH): Sto-Wing wing fold when parked; the 4-blade
+    props stop when the engines are off, also on parked AI aircraft.
+    E-2D ADVANCED HAWKEYE (E2D.PT, E2D.SH, _E2D.PIC): 8-blade NP2000
+    props.
+    EXTRA 300L AEROBATIC PLANE (EX300.PT, EX300.SH + shadow/wrecks,
+    _EX300.PIC, _EX300W.PIC): red show plane with grey chevrons, fixed
+    spring-steel gear with wheel pants, bubble canopy with pilot,
+    moving ailerons/elevators/rudder, 3-blade prop that stops when the
+    engine is off, white wingtip lines, real Extra 300L performance
+    (300 hp, 185 kt, 400 deg/s roll, +/-10 G), no weapons.
+    USS ENTERPRISE CVN-65 (CVN65.NT, CVN65.SH, island CVN65T.SH via
+    ~CVN65T.OT, _CVN65/_CVN65H/_CVN65T.PIC, own sinking wreck
+    CVN65_A.SH/_CVN65_A.PIC): the CVN-68 carrier with Enterprise's own
+    island and hull number 65; same hangar, elevators, wires, FLOLS and
+    deck crew (needs FA.EXE r15 / HJ21 like the CVN-68).
+    MIG-15BIS BOOM & ZOOM AGAINST BOMBERS (FWW2BZK.BI, MIG15BIS.PT,
+    C_40.JT): the MiG-15bis dives on B-29s with range-scaled gun lead
+    instead of sitting behind their turrets; N-37 cannon range 0.8 nm.
+    GUN ROUNDS (BULLET.SH): a short .50 cal round (about 22 ft) instead
+    of the factory 150 ft streak, for every gun that uses bullet.SH.
 Updated ships
   Admiral Kuznetsov (angled deck, ski jump), USS Ticonderoga.
   Every carrier and warship above now leaves a curved wake that stays on
@@ -356,7 +382,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v037 has 10,579 files. The original
+  With the 4 factory LIBs, JKP601 v038 has 10,610 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -372,7 +398,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
