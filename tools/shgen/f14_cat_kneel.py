@@ -19,6 +19,7 @@ from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 
 SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 # v3（Kuoyi：彈出去時要馬上恢復，原本到艦首才恢復）：只在狀態 8（掛上彈射器等待）縮短，狀態 9 衝程一開始就恢復
+# v4（Kuoyi：立即恢復有點突兀）：離開狀態 8 後用 1 秒線性恢復（每架飛機一格進度表）
 # (F0 裡要換掉的位元組, C4 的原始位置)
 SITES = {'nose': (bytes.fromhex('66d1f8') + bytes.fromhex('66894308'), (0, -6, 69)),
          'bar': (bytes.fromhex('66c1f803') + bytes.fromhex('66894308'), (0, -5, 50))}
@@ -30,28 +31,81 @@ def find_c4(c, pos):
     return hits[0]
 
 
-def sub(sar, writes, kneel):
-    """writes = [(相對 ebx 的位移, 原值, 狀態 8/9 時加的倍數)]"""
+RESTORE_TICKS = 256          # 遊戲時鐘 [0x552928]（256 = 1 秒）：彈射後 1 秒內慢慢恢復原長（Kuoyi v4）
+TBL_N = 16                   # 每架飛機一格（物件編號 & 15）：編號、進度 0..256、上次時間
+
+
+def amt(tbl_rel, kneel):
+    """回傳 edx = 目前縮短量（0..KNEEL）。狀態 8 → 直接 KNEEL；離開後 RESTORE_TICKS 內線性回到 0。
+    tbl_rel = 表相對 call 回到點的位移"""
+    return f"""
+        push eax
+        push ecx
+        push esi
+        push edi
+        call an
+    an:
+        pop edi
+        movzx ecx, word ptr [0x580bec]
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        xor edx, edx
+        cmp byte ptr [esi + 0xe3], 8
+        sete dl
+        shl edx, 8
+        mov eax, ecx
+        and eax, {TBL_N - 1}
+        lea edi, [edi + eax*8 + {tbl_rel}]
+        mov eax, dword ptr [0x552928]
+        cmp word ptr [edi], cx
+        jne asnap
+        mov esi, eax
+        sub esi, dword ptr [edi + 4]
+        cmp esi, 256
+        ja asnap
+        mov dword ptr [edi + 4], eax
+        movzx eax, word ptr [edi + 2]
+        cmp edx, eax
+        jae aset
+        imul esi, esi, {256 * 256 // RESTORE_TICKS}
+        shr esi, 8
+        sub eax, esi
+        cmp eax, edx
+        jge ast
+    aset:
+        mov eax, edx
+        jmp ast
+    asnap:
+        mov word ptr [edi], cx
+        mov dword ptr [edi + 4], eax
+        mov eax, edx
+    ast:
+        mov word ptr [edi + 2], ax
+        imul eax, eax, {kneel}
+        add eax, 128
+        shr eax, 8
+        mov edx, eax
+        pop edi
+        pop esi
+        pop ecx
+        pop eax
+        ret
+    """
+
+
+def sub(sar, writes, amt_rel):
+    """writes = [(相對 ebx 的位移, 原值, ±1)]；amt_rel = 縮短量程式相對 call 結尾的位移"""
     body = "\n".join(f"""
         mov ax, {base}
-        test dl, dl
-        jz s_{i}
-        add ax, {mul * kneel}
-    s_{i}:
+        {'add' if mul > 0 else 'sub'} ax, dx
         mov word ptr [ebx + {off}], ax""" for i, (off, base, mul) in enumerate(writes))
     return f"""
         {sar}
         mov word ptr [ebx + 8], ax
-        push ecx
         push edx
-        movzx ecx, word ptr [0x580bec]
-        mov ecx, dword ptr [ecx*4 + 0x553848]
-        mov cl, byte ptr [ecx + 0xe3]
-        cmp cl, 8
-        sete dl
+        call amt_call
+    amt_call:
         {body}
         pop edx
-        pop ecx
         ret
     """
 
@@ -74,7 +128,15 @@ def main():
     c = bytearray(d[code['ro']:code['ro'] + code['vs']])
     tail = c.rfind(SIG); assert tail > 0
     ks = Ks(KS_ARCH_X86, KS_MODE_32)
-    blk, calls = bytearray(), []
+    # 區塊：縮短量程式 | 表 | 前輪子程式 | 牽引桿子程式
+    A = bytes(ks.asm(amt(0, kneel), 0)[0])
+    for _ in range(4):
+        an = A.find(bytes.fromhex('e8000000005f')) + 5        # call 的回到點
+        A2 = bytes(ks.asm(amt(len(A) - an, kneel), 0)[0])
+        if len(A2) == len(A): A = A2; break
+        A = A2
+    assert A.find(bytes.fromhex('e8000000005f')) + 5 == an
+    blk = bytearray(A + bytes(8 * TBL_N)); calls = []
     for name, (old, pos) in SITES.items():
         at = find_c4(c, pos)
         # F0 在 C4 前面：push C4 位址的地方之前找要換的位元组
@@ -96,8 +158,11 @@ def main():
             # 牽引桿 C4 不動：只把接在支柱上的前端兩點往上 KNEEL（後端接機身不動）
             front = [i for i in range(n) if V[i][1] >= 20]; assert len(front) == 2, V
             writes = [(up(i), V[i][2], 1) for i in front]
-        enc, _ = ks.asm(sub(sar, writes, kneel), 0)
-        calls.append((k, len(old), tail + len(blk)))
+        S0 = bytes(ks.asm(sub(sar, writes, 0), 0)[0])
+        ca = S0.find(bytes.fromhex('e8')); at_sub = len(blk)
+        enc = bytearray(S0)
+        enc[ca + 1:ca + 5] = struct.pack('<i', 0 - (at_sub + ca + 5))      # call 縮短量程式（區塊開頭）
+        calls.append((k, len(old), tail + at_sub))
         blk += bytes(enc)
     assert len(blk) <= 0x1AD - 16, len(blk)
     for k, n, target in calls:
