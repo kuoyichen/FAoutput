@@ -8,7 +8,13 @@ F18 (122-130, 29-39)，拉滿整條支柱）。這支程式只改這些面的 UV
   F14 主輪：正視圖支柱 u232-235 v127→89；前輪：正視圖支柱 u90-92 v51→15
   F18 主輪：側視圖支柱 u123-129 v57→8；前輪：正視圖支柱 u183-185 v89→37
 F14 的斜撐是單色面（色號 148），沒有 UV，要加 UV 檔案會超過 64K，所以不動。
-用法：python3 gear_strip_uv.py F14|F18 輸入.SH 輸出.SH
+全系列（Kuoyi 2026-12-23「依據此修改 F14 F18 全系列」）：
+  F14   = F14 F14B FIR FBC（貼圖位置同 _F14.PIC）
+  F14X  = F14J F14S F14W：PIC 原主輪支柱那條被別的圖蓋掉了，把 _F14.PIC 那條（4x39）複製到透明區 u183-186 v2-40
+          （要同時給 輸入.PIC 輸出.PIC）
+  F18   = F18 F18F F18G F18U（644 高的 PIC）
+  F18S  = F18C F18E F18M F18T（621 高的 PIC，圖往右移：主輪 u162-168、前輪 u197-199 v79→27、舊圓筒 u161-169）
+用法：python3 gear_strip_uv.py F14|F14X|F18|F18S 輸入.SH 輸出.SH [輸入.PIC 輸出.PIC]
 """
 import struct, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -19,13 +25,42 @@ PROF = {
                 MAIN=(232, 235, 127, 89), NOSE=(90, 92, 51, 15)),
     'F18': dict(OLD=((122, 39), (130, 39), (130, 29), (122, 29)), ORDER='RLN',
                 MAIN=(123, 129, 57, 8), NOSE=(183, 185, 89, 37)),
+    'F18S': dict(OLD=((161, 39), (169, 39), (169, 29), (161, 29)), ORDER='RLN',
+                 MAIN=(162, 168, 57, 8), NOSE=(197, 199, 79, 27)),
 }
+PROF['F14X'] = dict(PROF['F14'], MAIN=(183, 186, 40, 2),
+                    COPY=('_F14.PIC', (232, 235, 127, 89)))
+REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+
+
+def pic_rows(b):
+    fmt, w, h, po = struct.unpack_from('<HIII', b, 0)
+    assert fmt == 0, 'only raw PIC'
+    return w, h, po
+
+
+def copy_strip(P, src_pic, dst_pic):
+    """F14X: copy the stock main-strut strip of _F14.PIC into the transparent area of this PIC (v from the bottom row)"""
+    name, (su0, su1, svt, svb) = P['COPY']
+    du0, du1, dvt, dvb = P['MAIN']
+    s = open(os.path.join(REPO, 'PIC', name), 'rb').read(); d = bytearray(open(src_pic, 'rb').read())
+    sw, sh, sp = pic_rows(s); dw, dh, dp = pic_rows(d)
+    for k in range(svt - svb + 1):
+        for j in range(su1 - su0 + 1):
+            o = dp + (dh - 1 - (dvb + k)) * dw + du0 + j
+            assert d[o] == 255, 'target area not transparent'
+            d[o] = s[sp + (sh - 1 - (svb + k)) * sw + su0 + j]
+    open(dst_pic, 'wb').write(d)
+    print(f'PIC: {name} 支柱圖複製到 u{du0}-{du1} v{dvb}-{dvt} -> {dst_pic}')
 BASE = 594
 
 
 def main():
     prof, src, dst = sys.argv[1:4]
     P = PROF[prof]
+    if 'COPY' in P:
+        assert len(sys.argv) == 6, 'F14X needs 輸入.PIC 輸出.PIC'
+        copy_strip(P, sys.argv[4], sys.argv[5])
     d = bytearray(open(src, 'rb').read())
     pe, opt, secs = pe_sections(d)
     code = next(s for s in secs if s['name'] == 'CODE'); ro = code['ro']
@@ -72,6 +107,7 @@ def main():
             d[ro + uvp + 2 * i] = u; d[ro + uvp + 2 * i + 1] = v
         n_done += 1
     open(dst, 'wb').write(d)
+    assert n_done, 'no strut faces found (wrong profile?)'
     print(f'{prof}: {n_done} 面改貼原廠起落架貼圖 -> {dst}')
 
 
