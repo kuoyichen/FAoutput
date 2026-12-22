@@ -902,8 +902,18 @@ def _cockpit_faces_one(M):
         ids = []
         for p in f['pts']:
             if glass and p[2] >= 6: p = (p[0] * rail, p[1], p[2])
+            # Kuoyi 2026-12-22 (EX300 hand edit): the F51 glass shoulder points (up 5, |x| 4-5) read as a boxy bubble
+            # on small single seaters; CK shoulder=k pulls them toward the centre line like the up-6 rails
+            if glass and p[2] == 5 and abs(p[0]) >= 4 and CK.get('shoulder'): p = (p[0] * CK['shoulder'], p[1], p[2])
             q = ck_map(p, ky_g if glass else CK['ky'])
-            if glass and p[2] <= 1:
+            if p[1] >= 13 and p[0] == 0 and p[2] >= 3 and CK.get('ws_tip', True):   # glass AND the coaming faces
+                # Kuoyi STANDING RULE 2026-12-22 (EX300 "座艙罩最前端總是有拉高"): F51's windscreen apex (0, 14, 4) sits
+                # 3 F51 units above its side corners (P-51 nose deck rises there).  Mapped as is it stands above our
+                # fuselage top -> a forward-pointing triangle at the canopy front.  It goes ON the fuselage top centre
+                # (no -0.3 sink): the higher of its own station and 0.5 ft ahead, i.e. flush with the nose top line.
+                s_ = S0 - q[1] / U
+                q = (0.0, q[1], max(fus_surface(s_, 0.0)[0], fus_surface(s_ - 0.5, 0.0)[0]) * U)
+            elif glass and p[2] <= 1:
                 s_ = S0 - q[1] / U
                 z, w = fus_surface(s_, CK['snap'])
                 q = (np.sign(p[0]) * CK['snap'] * w * U if p[0] else 0.0, q[1], z * U - 0.3)

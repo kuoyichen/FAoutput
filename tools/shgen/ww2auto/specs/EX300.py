@@ -16,8 +16,8 @@ FUS = [(0.15, 0.22, 0.22, -0.22, 2.0, 2.0),      # spinner tip
        (1.50, 1.30, 0.72, -1.00, 2.4, 2.2),      # cowl lip
        (2.60, 1.50, 0.82, -1.45, 2.5, 2.2),
        (4.70, 1.58, 0.85, -1.90, 2.6, 2.3),      # firewall
-       (6.90, 1.52, 0.80, -1.92, 2.6, 2.3),      # windshield base
-       (7.30, 1.48, 0.78, -1.90, 5.0, 2.3),      # cockpit deck (F51 glass + pilot)
+       (6.90, 1.52, 0.98, -1.92, 2.6, 2.3),      # windshield base (Kuoyi 2026-12-22 edit: nose top up to 3 units)
+       (7.30, 1.48, 0.78, -1.90, 5.0, 2.3),      # cockpit deck (F51 glass + pilot) (F51 glass + pilot)
        (13.1, 1.15, 0.95, -1.52, 5.0, 2.2),
        (13.9, 1.08, 1.45, -1.45, 2.2, 2.2),      # spine behind the canopy
        (16.2, 0.82, 1.05, -1.25, 2.1, 2.1),
@@ -27,9 +27,11 @@ FUS = [(0.15, 0.22, 0.22, -0.22, 2.0, 2.0),      # spinner tip
 K_FUS = 10
 
 WZ = -0.55                                         # symmetric wing, no dihedral
-WING = [(h, le, te, t, WZ) for h, le, te, t in
-        [(1.45, 5.85, 11.45, 0.85), (5.0, 5.97, 10.60, 0.70), (9.0, 6.10, 9.70, 0.52), (12.85, 6.25, 8.95, 0.34),
-         (13.12, 6.27, 8.90, 0.32)]]
+# Kuoyi 2026-12-22 edit: the aileron trailing edge had a 1-unit dent at the 9 ft station (hand-typed TE off the
+# straight root-tip line) -> LE / TE now interpolated on the straight root-to-tip lines (real Extra wing is straight tapered)
+def _le(h): return 5.85 + (6.27 - 5.85) * (h - 1.45) / (13.12 - 1.45)
+def _te(h): return 11.45 + (8.90 - 11.45) * (h - 1.45) / (13.12 - 1.45)
+WING = [(h, _le(h), _te(h), t, WZ) for h, t in [(1.45, 0.85), (5.0, 0.70), (9.0, 0.52), (12.85, 0.34), (13.12, 0.32)]]
 AIL_X = (3.3, 12.8)                                # near full-span ailerons
 AIL_F = 0.72
 
@@ -44,7 +46,8 @@ WHEELS_FT = {'M': (0.60, 0.22), 'T': (0.25, 0.09)}
 GEAR = dict(tail=dict(pivot=(21.2, -0.75), len=0.75, fixed=True))   # main gear fixed: legs + pants in EXTRA
 GZ = -4.2
 PROPS = [dict(s=1.0, x=0.0, z=0.0, R=3.28, n=3, col=159, tip=191)]     # MT 3-blade composite, 2.0 m
-CK = dict(kx=0.72, ky=1.0, kyg=1.0, kz=0.70, s0=7.2, z0=0.80, pilots=[1.5], ws=0.85, snap=0.9, pz=0.0)
+CK = dict(kx=0.72, ky=1.0, kyg=1.0, kz=0.70, s0=7.2, z0=0.80, pilots=[1.5], ws=0.85, snap=0.9, pz=0.0,
+          shoulder=0.55)   # Kuoyi 2026-12-22 edit: glass shoulders x +-4 -> +-2 (rounder bubble)
 STORES = []
 
 OVL = dict(img='/mnt/project-files/ww2auto/EX300/ref/EX300_line.png',
