@@ -236,6 +236,7 @@ def convert_part(c, start, F, body, snap, done, CB):
                 for k in range(3): struct.pack_into('<h', c, p + 2 + 2 * k, h16(c, p + 2 + 2 * k) + F.pos[k])
                 p += 16; continue
             if op == 0xE0: p += 4; continue                     # insignia selector (no coordinates)
+            if op == 0xE2: p += 16; continue                    # texture name (back to the plane PIC after a decal)
             if op == 0xF0:                                      # x86 that only picks where the bytecode goes on
                 stack += x86_targets(c, p, CB); break
             raise Fail('unsupported op %02x at %x' % (op, p))

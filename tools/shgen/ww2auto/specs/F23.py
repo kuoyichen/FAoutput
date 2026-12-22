@@ -72,6 +72,14 @@ NAC = [(28.6, [(3.6, 0.40), (6.0, 0.40), (8.6, 0.30), (9.6, -0.30), (9.0, -2.90)
         [0.0, 1.2, 3.0, 3.0, 1.7, 0.0, 0.0, 0.0])]
 INTAKE_COL, NOZ_COL = 159, 157
 
+# Kuoyi 2026-12-22 ("左翼右翼和機身的美軍軍徽拿掉，把傳統的FA國徽放回尾翼和主翼上下，可找原廠F22拿國徽貼面"): no painted
+# US stars; FA's own insignia faces as stock F22.SH (E0 slots: 3 left wing top, 4 right wing bottom, 0/1 tails)
+DECALS = [dict(kind='wing', slot=3, x=-12.3, s=38.7, h=2.1, top=True),
+          dict(kind='wing', slot=4, x=12.3, s=38.7, h=2.1, top=False),
+          dict(kind='vtail', s=61.7, d=5.6, h=2.0, sides=('out', 'in'))]
+# Kuoyi 2026-12-22 ("加上F22的高速動作氣流煙霧"): F-22 high-G smoke puffs from the wing-root leading edges
+SMOKE = dict(s=23.6, x=4.6, z=1.0)
+
 
 TROUGH_Z = 0.45          # trough floor height (ft) at the nozzle face (front of the trough)
 
@@ -176,8 +184,6 @@ def _side(s, z, left):
     if s < 22.0 and z > 0.5: base = DK
     elif 22.0 <= s < 47.0 and z > 2.0 and abs(z - 2.5) > 0.2: base = DK
     else: base = LT
-    c = INS.us_star(s - 26.5, z - 0.9, 0.85, '1947')
-    if c is not None: return c
     k = 'F' if any(on(s, p, 0.05) for p in (4.3, 8.8, 19.1, 34.5)) else None
     return seam_col(base, k)
 
@@ -186,8 +192,6 @@ def _top(s, x, bottom):
     ax = abs(x)
     if bottom:
         if 24.5 < s < 34.5 and ax < 1.6 and (on(ax, 0.0, 0.04) or on(s, 24.6, 0.06) or on(s, 34.4, 0.06)): return 155
-        c = INS.us_star(s - chord_s(13.5, 0.45), x - 13.5, 1.6, '1947') if x > 0 else None
-        if c is not None: return c
         return seam_col(BOT, seam_wing_generic(s, ax, True, panels=(9.0,)) if ax > 9.5 else None)
     if ax < 3.0 and s < 47.0: return DK if s > 1.5 else LT           # forebody top + spine
     # Kuoyi 2026-12-21 (F23_2 "機身頂部太多白塊 塗成不規則淺藍"): spine, aft deck and nacelle humps = the same blue-grey
@@ -196,8 +200,6 @@ def _top(s, x, bottom):
     if ax < 3.4: return LT
     if 3.4 <= ax <= 9.0 and s > 28.0: return LT                       # nacelle humps (outer edge)
     if s < 26.0 and ax < 4.2: return DK
-    c = INS.us_star(s - chord_s(13.5, 0.45), ax - 13.5, 1.6, '1947') if x < 0 else None
-    if c is not None: return c
     base = DK if _wing_dark(s, ax) else LT
     return seam_col(base, seam_wing_generic(s, ax, False, panels=(9.0,)) if ax > 9.5 else None)
 

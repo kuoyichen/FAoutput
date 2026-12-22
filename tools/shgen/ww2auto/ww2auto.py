@@ -71,6 +71,15 @@ BAY = None                     # Kuoyi 2026-12-21 (YF-23 "彈艙"): belly weapon
                                # between FUS stations s0..s1 become two doors hinged at their outer edges that open with
                                # FA's _PLbayOpen / _PLbayDoorPos (roll 90 deg open); closed = drawn static on the body
                                # vertices (no C4), an inside cavity (dark) is drawn only while the bay is open.
+DECALS = []                    # Kuoyi 2026-12-22 (YF-23: "美軍軍徽拿掉，把傳統的FA國徽放回尾翼和主翼上下"): faces drawn
+                               # with FA's own insignia textures (SH op E0 00 slot 00 before the face, E2 back to the
+                               # plane PIC after it), as stock F22.SH: slot 3 = left wing top, 4 = right wing bottom,
+                               # 0 / 1 = tail (forward to the viewer's left / right).  Entries:
+                               # dict(kind='wing', slot, x=centre |x| ft (sign = side), s=centre, h=half size, top=bool)
+                               # dict(kind='vtail', s, d=centre along the canted span, h, sides=('out', 'in'))
+SMOKE = None                   # Kuoyi 2026-12-22 (YF-23: "加上F22的高速動作氣流煙霧"): F-22 high-G smoke (f22_vapor
+                               # add_smoke 'clear5' = F22 default): an F0 before the tree spawns FA smoke puffs at both
+                               # wing-root leading edges while pulling G.  dict(s, x, z) ft of the right root point.
 FOLD = None                    # Kuoyi 2026-12-17 (F9F): dict(x=hinge |x| ft, roll=deg up, extra=fn(M, sx) for tip tanks
                                # on the panel): outer wing panels fold up about a fore-aft hinge when parked (C4 roll)
 NACELLES = []                  # dict(x, z, s0, s1): faces inside these boxes use side projections (L/R by own centre)
@@ -1139,6 +1148,13 @@ class TexTree(core.Tree):
             a.emit(core.tex_face(f.ids, s.V, f.n, [(int(round(u0 + c + s.V[i][0] * 2.5)), int(round(v0 + c - (s.V[i][2] + 3.0) * 2.5)))
                                                     for i in f.ids]))
             return
+        if isinstance(col, tuple) and col[0] == 'ins':          # FA insignia decal (DECALS)
+            _, slot, o, au, av, u0, v0 = col
+            uv = [(int(min(127, max(0, round(u0 + float(np.dot(np.subtract(s.V[i], o), au)))))),
+                   int(min(127, max(0, round(v0 + float(np.dot(np.subtract(s.V[i], o), av))))))) for i in f.ids]
+            a.emit(bytes([0xE0, 0, slot, 0])); a.emit(_tex_face(f.ids, s.V, f.n, uv))
+            a.emit(b'\xE2\x00' + ('_' + BASE + '.PIC').encode().ljust(14, b'\0'))
+            return
         if isinstance(col, tuple) and col[0] == 'proj':
             W = (lambda i: s.V[i]) if len(col) == 2 else (lambda i: to_world(col[2], s.V[i]))
             a.emit(core.tex_face(f.ids, s.V, f.n, [uv_of(col[1], W(i)) for i in f.ids]))
@@ -1643,16 +1659,118 @@ def vtail_gears():
         classify(Mw)
         PARTS[nm] = (piv, 0.0, r)
         Ml = Mesh(); cr, sr = np.cos(r), np.sin(r)
+        vtail_decals(Mw, wpt, (-sx * np.sin(cant), 0.0, np.cos(cant)), (np.cos(cant) * sx, 0.0, np.sin(cant)),
+                     lambda q: np.array([q[0] * cr + q[2] * sr, q[1], -q[0] * sr + q[2] * cr]), piv)
         for v in Mw.V:
             X, F_, Z = v[0] - piv[0], v[1] - piv[1], v[2] - piv[2]
             Ml.add((X * cr + Z * sr, F_, -X * sr + Z * cr))
-        Ml.F = [(ids, (col[0], col[1], nm) if isinstance(col, tuple) and col[0] == 'proj' else col, sm,
+        Ml.F = [(ids, (col[0], col[1], nm) if isinstance(col, tuple) and col[0] == 'proj' else
+                 _ins_local(col, piv, cr, sr) if isinstance(col, tuple) and col[0] == 'ins' else col, sm,
                  (n[0] * cr + n[2] * sr, n[1], -n[0] * sr + n[2] * cr)) for ids, col, sm, n in Mw.F]
         g = core.Gear(nm, Ml, piv, anim=False)
         g.emit_fn = make_vtail_emit(nm, sx, piv)
         W = np.array(Mw.V, float); g.obox = (W.min(0), W.max(0))
         out.append(g)
     return out
+
+
+# =============================================================================== DECALS (FA insignia, YF-23)
+DECAL_OFF = 0.45               # ft off the skin (> bsp EPS after rounding to whole units)
+
+
+def _surf_z(M, x, s, top):
+    """skin height (units) at plan point (x, s) ft: vertical ray against the body faces; top = highest, else lowest"""
+    X, F = x * U, (S0 - s) * U; hits = []
+    for ids, col, sm, n in M.F:
+        if not (isinstance(col, tuple) and col[0] == 'proj'): continue
+        Pp = np.array([M.V[i] for i in ids], float)
+        nn = sum(np.cross(Pp[i], Pp[(i + 1) % len(Pp)]) for i in range(len(Pp)))    # Newell normal of the polygon
+        nn = nn / (np.linalg.norm(nn) or 1)
+        if abs(nn[2]) < 0.2: continue
+        if not (Pp[:, 0].min() <= X <= Pp[:, 0].max() and Pp[:, 1].min() <= F <= Pp[:, 1].max()): continue
+        inside = False; k = len(Pp)
+        for i in range(k):
+            a_, b_ = Pp[i], Pp[(i + 1) % k]
+            if (a_[1] > F) != (b_[1] > F) and X < a_[0] + (F - a_[1]) * (b_[0] - a_[0]) / (b_[1] - a_[1]): inside = not inside
+        if not inside: continue
+        hits.append(Pp[0][2] - (nn[0] * (X - Pp[0][0]) + nn[1] * (F - Pp[0][1])) / nn[2])
+    assert hits, 'decal: no skin at x %.2f s %.2f' % (x, s)
+    return max(hits) if top else min(hits)
+
+
+def wing_decals(M):
+    """DECALS kind 'wing': a flat square just off the wing skin (plane fitted to the skin under it, raised so the
+    whole skin stays below), UV as stock F22.SH (u 3..124 along +x, v 0..127 along +fwd)"""
+    for dc in DECALS:
+        if dc['kind'] != 'wing': continue
+        x0, s0, h, top = dc['x'], dc['s'], dc['h'], dc['top']
+        g = np.linspace(-h, h, 7)
+        S = np.array([(x0 + a_, s0 + b_, _surf_z(M, x0 + a_, s0 + b_, top)) for a_ in g for b_ in g])
+        A = np.c_[np.ones(len(S)), S[:, 0], S[:, 1]]; cf = np.linalg.lstsq(A, S[:, 2], rcond=None)[0]
+        pz = A @ cf; sg = 1 if top else -1
+        off = max(sg * (S[:, 2] - pz)) + DECAL_OFF * U
+        cs = [(x0 - h, s0 - h), (x0 + h, s0 - h), (x0 + h, s0 + h), (x0 - h, s0 + h)]
+        pts = [(cx * U, (S0 - cs_) * U, cf[0] + cf[1] * cx + cf[2] * cs_ + sg * off) for cx, cs_ in cs]
+        ids = [M.add(p) for p in pts]
+        nrm = np.cross(np.subtract(pts[1], pts[0]), np.subtract(pts[3], pts[0])); nrm = nrm / np.linalg.norm(nrm)
+        if nrm[2] * sg < 0: nrm = -nrm
+        o = ((x0 - h) * U, (S0 - (s0 + h)) * U, 0.0)
+        M.F.append((ids, ('ins', dc['slot'], o, (121 / (2 * h * U), 0, 0), (0, 127 / (2 * h * U), 0), 3, 0),
+                    False, tuple(nrm)))
+        print('decal wing slot %d x %.1f s %.1f h %.1f %s, %.2f ft off the skin' % (dc['slot'], x0, s0, h, 'top' if top else 'bottom', off / U))
+
+
+def vtail_decals(Mw, wpt, nu, ev, rot, piv):
+    """DECALS kind 'vtail' on one canted tail plate (world mesh Mw, wpt(s, d) -> units, nu = upper / inner normal,
+    ev = unit span direction): a square in (s, d) on each requested side, u along the viewer's right (F22 fins)"""
+    for dc in DECALS:
+        if dc['kind'] != 'vtail': continue
+        sc, dd, h = dc['s'], dc['d'], dc['h']
+        for side in dc.get('sides', ('out',)):
+            n = np.array(nu, float) * (1 if side == 'in' else -1)
+            off = n * DECAL_OFF * U
+            pts = [tuple(np.array(wpt(s_, d_)) + off) for s_, d_ in ((sc + h, dd - h), (sc - h, dd - h), (sc - h, dd + h), (sc + h, dd + h))]
+            ids = [Mw.add(p) for p in pts]
+            right = np.cross(-n, np.array(ev, float))          # viewer's right (x, fwd, up right-handed)
+            slot = 1 if right[1] > 0 else 0
+            o = np.array(wpt(sc, dd)) + off
+            k = 127 / (2 * h * U)
+            Mw.F.append((ids, ('ins', slot, tuple(o), tuple(right / np.linalg.norm(right) * k), tuple(np.array(ev) * k), 63.5, 63.5),
+                         False, tuple(n)))
+            print('decal vtail %s side slot %d s %.1f d %.1f h %.1f' % (side, slot, sc, dd, h))
+
+
+def _ins_local(col, piv, cr, sr):
+    """an 'ins' UV map from world to the rolled part frame (vtail_gears: local = R (world - piv))"""
+    _, slot, o, au, av, u0, v0 = col
+    R = lambda q: (q[0] * cr + q[2] * sr, q[1], -q[0] * sr + q[2] * cr)
+    return ('ins', slot, R(np.subtract(o, piv)), R(au), R(av), u0, v0)
+
+
+# =============================================================================== SMOKE (F-22 high-G smoke puffs)
+def make_smoke_emit():
+    sys.path.insert(0, os.path.join(SH_DIR, 'f22'))
+    import f22_vapor
+    from f22_ab import ks_asm
+    px, pf, pz = P(SMOKE['s'], SMOKE['x'], SMOKE['z'])
+    root = (int(round(px)), int(round(pz)), int(round(pf)))
+    PHC, PHD, PHR, PHT = 0x7F7F0001, 0x7F7F0002, 0x7F7F0003, 0x7F7F0004
+    src = f22_vapor.smoke_src(f'push {PHR:#x}\npush {PHT:#x}\nret', PHC, PHD, root=root,
+                              **f22_vapor.MAIN_ONLY_KW, **f22_vapor.SIDEWINDER_KW)
+    body = ks_asm(src, 0x1000)
+    print('smoke: root (x, up, fwd) units', root, 'x86', len(body), 'bytes')
+    def emit(a):
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        for ph, tgt, want in ((PHC, 2, 1), (PHD, 'SMOKE_DATA', 3), (PHR, 'SMOKE_RET', 1), (PHT, 'RESUME', 1)):
+            q = -1; k = 0
+            while True:
+                q = body.find(struct.pack('<I', ph), q + 1)
+                if q < 0: break
+                a.abs.append((st + q, tgt, 0)); k += 1
+            assert k == want, (hex(ph), k)
+        a.label('SMOKE_DATA'); a.emit(bytes(4))         # largest projection scale seen (main view test)
+        a.label('SMOKE_RET')
+    return emit
 
 
 # =============================================================================== BAY (YF-23 weapon bay doors)
@@ -2405,6 +2523,7 @@ def body_mesh():
     dedupe(M)
     G.triangulate_nonplanar(M, 0.25)
     G.drop_flat(M)
+    wing_decals(M)
     CockpitOrder.pending = cockpit_faces(M)
     global BODY_M
     BODY_M = M
@@ -2439,6 +2558,7 @@ def build(outdir, name=None):
     layout()
     core.WHEELS.clear(); core.CAMBER.clear(); core.GROUPS.clear(); core.GROUP_PRE.clear(); core.GROUP_ZMIN.clear()
     core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = 0; BAY_STRIPS.clear()
+    core.PRE_EMIT[:] = [make_smoke_emit()] if SMOKE else []
     if FORCE_X:                    # twins: root planes |x| = FORCE_X split off each engine side (nacelle BSP blow-up)
         core.FORCE[:] = [((1.0, 0.0, 0.0), FORCE_X * U), ((-1.0, 0.0, 0.0), FORCE_X * U)]
     core.SPIN_TBL_SIZE = tbl_offsets()[2] + 16 + (128 if FOLD else 0)
