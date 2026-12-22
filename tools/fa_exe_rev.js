@@ -4,9 +4,12 @@
 // Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
 // To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r16",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
+  LATEST: "r17",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
+    { id: "r17", date: "2026-12-23 01:50", zip: "FA_EXE_r17_FC3.zip", md5: "d07029a0", pr: 1002,
+      en: "Flying carrier: planes parked on the deck no longer show through the hull when the carrier is seen from below",
+      zh: "空中航艦：從艦底下方看時，甲板上停放的飛機不再穿透艦身顯示" },
     { id: "r16", date: "2026-12-22 23:45", zip: "FA_EXE_r16_FC2.zip", md5: "6f5228b3", pr: 997,
       en: "Flying carrier (TCS Tiger's Claw): a PT with the carrier flag can be landed on, ridden and launched from while it flies; AI planes no longer mistake their own hull for terrain ahead (the flying carrier climbed forever)",
       zh: "空中航艦（TCS Tiger's Claw）：有航艦旗標的 PT 在飛行中可以讓飛機降落、停放和彈射起飛；AI 飛機不再把自己的機身當成前方地形（空中航艦原本會一直爬升）" },
