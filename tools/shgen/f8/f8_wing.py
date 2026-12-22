@@ -428,6 +428,7 @@ def main():
             mov eax, edx
         store:
             mov word ptr [edi + 2], ax
+            mov word ptr [ebx + {lay['pose']}], ax
             push eax
             push ecx
             push esi
@@ -536,7 +537,7 @@ def main():
         nxo = enc.find(bytes.fromhex('5b81eb'))       # pop ebx; sub ebx → call 的回到位址 = 位移 nx
         return enc
     # 版面：F0 x86 | NB2: 48 → HI | 表（words）| 表（bytes）| 狀態表 32×8 | RB_R | RB_L
-    lay = dict(wnode=0, wallL=0, wallR=0, x82=0, fx=0, nx=0, st=0, rbR=0, rbL=0, lenR=0, lenL=0, tw=0, tb=0, nb2=0, tt=0, node=0, sub1=0, hij=0, pr=0, pl=0)
+    lay = dict(pose=0, wnode=0, wallL=0, wallR=0, x82=0, fx=0, nx=0, st=0, rbR=0, rbL=0, lenR=0, lenL=0, tw=0, tb=0, nb2=0, tt=0, node=0, sub1=0, hij=0, pr=0, pl=0)
     for it in range(4):
         x = build(0, lay)
         callat = x.find(bytes.fromhex('e800000000')); lay['nx'] = 2 + callat + 5
@@ -545,6 +546,7 @@ def main():
         lay['tw'] = pos; pos += 12 * NW
         lay['tb'] = pos; pos += 7 * NB
         lay['st'] = pos; pos += 32 * 8
+        lay['pose'] = pos; pos += 2                 # 這一架這次畫的姿勢（0 抬起 .. 1024 平 .. 4096 折），給 f8_stores 的外掛跟著抬
         lay['tt'] = pos; pos += 8 * NT
         lay['rbR'] = pos; lay['lenR'] = sum(len(b) for b in RB['R'])
         pos += 3 + lay['lenR'] + (WR_host := face(c, HOST['R']))['end'] - HOST['R'] + 3
@@ -596,7 +598,7 @@ def main():
     for off, vals in bytes_: tb += struct.pack('<h5b', remap(off) - tail, *vals)
     tt = bytearray()
     for o, orig, jmp in toggles: tt += struct.pack('<h', o - tail) + orig + jmp
-    blk += tw + tb + bytes(32 * 8) + tt + rb_bytes + fx_bytes
+    blk += tw + tb + bytes(32 * 8) + b'\x00\x00' + tt + rb_bytes + fx_bytes
     # 新點要跟主 82（格 0）一起載入，不然 FA 不畫用到它們的貼圖面：主 82 整個搬到這裡，點數加長到 XS+NX
     # （368..XS-1 填 0，那些格是襟翼零件自己的 82 會重新載入），後面照抄 F6（82 自己一起讀）+ 新點的 F6，再 38 回原 F6 之後
     assert len(blk) == lay['x82']
@@ -635,6 +637,9 @@ def main():
     out = insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(blk), extra_relocs=[p + 1 for p in pushes])
     _, _, s2 = pe_sections(out); c2 = next(x for x in s2 if x['name'] == 'CODE')
     assert c2['va'] + max(c2['vs'], c2['rs']) <= min(x['va'] for x in s2 if x['va'] > c2['va']), 'CODE overlaps the next section VA: grow_vas more'
+    if os.environ.get('STORES', '1') != '0':      # F8_8 起：AIM-9 / 油箱 / 炸彈 / 火箭巢（f8_stores.py）
+        import f8_stores
+        out = f8_stores.add(out, pose=tail + lay['pose'], nr=tail + W0 + 20, q0=Q0)
     open(dst, 'wb').write(out)
     print(dst, len(out), 'block', len(blk), 'words', NW, 'bytes', NB, 'W', len(W), 'dup', len(dup), 'toggles', NT, 'panel', len(panel[1]), len(panel[-1]), 'fold', FOLD)
 
