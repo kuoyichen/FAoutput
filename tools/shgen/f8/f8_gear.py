@@ -40,6 +40,7 @@ BASE, WBASE = 580, 640
 HUB = (117, 38, 14)                # 原主輪貼圖：中心 (u, v)、半徑（格），v 往上增加
 TOPN = int(os.environ.get('TOPN', '-4'))
 KNEEL = int(os.environ.get('KNEEL', '2'))
+FFWD = int(os.environ.get('FFWD', '1'))
 FX, FLO, FHI = int(os.environ.get('FX', '4')), int(os.environ.get('FLO', '0')), int(os.environ.get('FHI', '9'))
 NOZ, OTAIL, TAIL = -80, -121, int(os.environ.get('TAIL', '-146'))
 SLOTS = [(160, 267, False), (208, 274, False), (133, 0, True)]
@@ -210,6 +211,7 @@ def flame_block(c, at, thunk_new):
     """新火焰區塊（從 at 開始）：F0 長大 x86 → 82 八點 → 4 面 × 3 格動畫 → 噴口面 → 1E"""
     n, t = struct.unpack_from('<HH', c, FL_OLD + 2); assert c[FL_OLD] == 0x82 and n == 8
     V = [list(struct.unpack_from('<3h', c, FL_OLD + 6 + 6 * i)) for i in range(n)]
+    V0 = [list(v) for v in V]                       # 原廠座標：噴口發光圓面用（F8_20 Kuoyi：圓面改回原狀）
     for v in V:
         assert v[1] in (NOZ, OTAIL); v[1] = NOZ if v[1] == NOZ else TAIL
         # F8_19（Kuoyi：噴焰大了，要對齊噴口）：原廠火焰十字 x ±6、up -4..12 比噴口環（fwd -79：x ±4、up -1..10）大，
@@ -228,6 +230,12 @@ def flame_block(c, at, thunk_new):
     q = p; assert c[q] == 0xFC
     disc = bytes(c[disc_start:c.index(b'\x1e', disc_start + 30)])      # 噴口圓面（31 位元組）
     assert len(disc) == 31, len(disc)
+    # F8_20：圓面原本借用火焰十字的 4 個噴口點，火焰縮小後它也跟著小（出現黑邊）-> 圓面改用 4 個原廠座標的新點 8..11
+    di = list(struct.unpack_from('<4H', disc, 15)); dl = [i - t // 8 for i in di]; assert all(0 <= j < 8 for j in dl)
+    disc = bytearray(disc)
+    for k, j in enumerate(dl):
+        V.append(list(V0[j])); struct.pack_into('<H', disc, 15 + 2 * k, t // 8 + 8 + k)
+    disc = bytes(disc)
     vert_plane = lambda idx: len({V[i - t // 8][0] for i in idx}) == 1
 
     def uv(slot, tt, s):
@@ -248,7 +256,9 @@ def flame_block(c, at, thunk_new):
         Lpos = at + 2 + 2 + 5
         vb_at = None
         return Lpos
-    vb = struct.pack('<BBHH', 0x82, 0, n, t) + b''.join(struct.pack('<3h', *v) for v in V)
+    # F8_20：火焰往前 FFWD 單位（噴口點 NOZ -> NOZ + FFWD；尾端點由長大程式每次寫，也從 NOZ + FFWD 起算）
+    VD = [[v[0], v[1] + FFWD, v[2]] if k < 8 and v[1] == NOZ else v for k, v in enumerate(V)]
+    vb = struct.pack('<BBHH', 0x82, 0, len(VD), t) + b''.join(struct.pack('<3h', *v) for v in VD)
     body = bytearray()
     for hdr, idx in faces:
         fb = [face_bytes(hdr, idx, k) for k in range(3)]
@@ -294,7 +304,7 @@ def grow_src(Lpos, tbl, tails, code_va_next, thunk):
         mov ecx, {1000 * GROW}
         div ecx
         neg eax
-        add eax, {NOZ}
+        add eax, {NOZ + FFWD}
         {st}
         popad
         popfd
