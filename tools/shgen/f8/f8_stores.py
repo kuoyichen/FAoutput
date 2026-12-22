@@ -127,7 +127,17 @@ def planes(slot, item='S'):
         return [(9 * sd, -70, 0, 249), (10 * sd, -26, 0, -112)]
     # cheek missiles stick out of the fuselage side: eye on that side, and not behind-above (the wing root
     # would cover them: that case is the hook pass, before the wing)
+    if item == 'H':
+        # F8_13 (Kuoyi: from straight behind the cheek missiles showed over the aft fuselage): the hook pass only
+        # outside a ~10 deg cone behind the missile (and not on the far side); inside it they are drawn first of
+        # all ('F', before the stock tree) so the fuselage paints over them
+        return [(CONE[0] * sd, 0, CONE[1], CONE[2])]
+    if item == 'F':
+        return [(-CONE[0] * sd, 0, -CONE[1], -CONE[2])]
     return [(sd, 0, 0, 0), (0, -1, 1, -4)]
+
+
+CONE = eval(os.environ.get('CONE', '(50, 9, -680)'))   # 50 x*sd + 9 fwd - 680 > 0: hook pass
 
 
 def raise_delta(up, fwd):
@@ -282,7 +292,7 @@ def add(d, pose, nr, q0, log=print):
         relocs.append(x0 + rx.index(struct.pack('<I', 0x7fffffff)))
         lab['N'] = tail + x0 + 5
         mark('R2')
-        for tgt in ('Q0', 'A'):
+        for tgt in ('F', 'Q0', 'A'):
             b += b'\x12\x00'; b += rel16(tgt, here() + 2)
         b += b'\x00\x00'
         mark('TBL')
@@ -292,6 +302,10 @@ def add(d, pose, nr, q0, log=print):
             else: x, up, fw = SLOTS[s][2]
             du, df = raise_delta(up, fw)
             b += struct.pack('<6h', o, up, round(du * 16), fw, round(df * 16), round(RAISE * 65536 / 360))
+        mark('F')                                                # F8_13: cheek missiles first (behind cone)
+        for s in ('L6', 'L5', 'R6', 'R5'):
+            b += b'\x12\x00' + rel16(('G', 2, 'S', s), here() + 4)
+        b += b'\x00\x00'
         # pass lists
         for ps in (0, 1):
             P = 'BA'[ps]
@@ -338,14 +352,16 @@ def add(d, pose, nr, q0, log=print):
         # items: gate + stub
         b += b'\x00' * (len(b) % 2)
         mark('EMPTY'); b += b'\x00\x00'
-        for ps in (0, 1):
+        for ps in (0, 1, 2):
             for s in SLOTS:
                 for kind in ('S', 'P'):
                     if kind == 'P' and s not in PYL: continue
+                    cheek = SLOTS[s][5] == 'C'
+                    if ps == 2 and not cheek: continue
                     mark(('G', ps, kind, s))
-                    pl = planes(s, kind)
+                    pl = planes(s, kind) if not (cheek and ps != 1) else planes(s, 'H' if ps == 0 else 'F')
                     o = here(); b += b'\xf0\x00\xe8' + struct.pack('<i', at.get('GATE', o + 7) - (o + 7))
-                    b += bytes([ps, len(pl)]) + b''.join(struct.pack('<4h', *q) for q in pl) + b'\x00\x00'
+                    b += bytes([1 if cheek else ps, len(pl)]) + b''.join(struct.pack('<4h', *q) for q in pl) + b'\x00\x00'
                     o = here()
                     st, rank, att, kinds, sd, grp, dflt = SLOTS[s]
                     if kind == 'S':
