@@ -40,6 +40,7 @@ BASE, WBASE = 580, 640
 HUB = (117, 38, 14)                # 原主輪貼圖：中心 (u, v)、半徑（格），v 往上增加
 TOPN = int(os.environ.get('TOPN', '-4'))
 KNEEL = int(os.environ.get('KNEEL', '2'))
+FX, FLO, FHI = int(os.environ.get('FX', '4')), int(os.environ.get('FLO', '0')), int(os.environ.get('FHI', '9'))
 NOZ, OTAIL, TAIL = -80, -121, int(os.environ.get('TAIL', '-146'))
 SLOTS = [(160, 267, False), (208, 274, False), (133, 0, True)]
 GROW = 3000
@@ -211,6 +212,11 @@ def flame_block(c, at, thunk_new):
     V = [list(struct.unpack_from('<3h', c, FL_OLD + 6 + 6 * i)) for i in range(n)]
     for v in V:
         assert v[1] in (NOZ, OTAIL); v[1] = NOZ if v[1] == NOZ else TAIL
+        # F8_19（Kuoyi：噴焰大了，要對齊噴口）：原廠火焰十字 x ±6、up -4..12 比噴口環（fwd -79：x ±4、up -1..10）大，
+        # 縮到噴口內：x ±FX，up FLO..FHI（水平片留在 up 4）
+        if abs(v[0]) == 6: v[0] = FX if v[0] > 0 else -FX
+        if v[2] == -4: v[2] = FLO
+        elif v[2] == 12: v[2] = FHI
     faces = []; p = FL_OLD + 6 + 6 * n
     for _ in range(4):
         fl = struct.unpack_from('<H', c, p + 1)[0]; assert c[p] == 0xFC and fl == 0x64C and c[p + 14] == 4
