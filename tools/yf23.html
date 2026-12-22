@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YF-23 Black Widow II: the rival returns</title>
+<meta name="description" content="FAshion release #38: a YF-23A Black Widow II for Fighters Anthology, built from scratch, flying beside the F-22 again 35 years after the ATF fly-off.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+iframe.gal{width:100%;max-width:330px;height:400px;border:1px solid var(--line);border-radius:12px;background:#0b0f13;display:block;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.games figure{margin:0}.games img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.games figcaption{font-size:12.5px;margin-top:4px}
+.game{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;aspect-ratio:3/4;padding:12px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:linear-gradient(160deg,rgba(120,100,60,.25),rgba(40,40,40,.15));text-decoration:none;color:inherit}.game b{font-size:15px;line-height:1.25}.game span{opacity:.7;font-size:13px}.game i{font-size:12px;opacity:.8}
+.games figcaption{font-size:12.5px}
+.tr{display:grid;gap:10px;margin:12px 0}
+.tr div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+a.v3d{color:var(--text);text-decoration:underline dotted var(--cyan);text-underline-offset:3px;cursor:pointer}
+a.v3d:hover{color:var(--cyan)}
+#v3d{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000a;padding:12px}
+#v3d.on{display:flex}
+#v3d .box{position:relative;width:min(560px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#v3d .hd{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:700}
+#v3d .hd button{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:16px;line-height:1;padding:6px 10px;cursor:pointer}
+#v3d iframe{width:100%;height:min(480px,70vh);border:0;border-radius:10px;background:#0b0f13;display:block}
+.tr audio{width:100%;margin-top:6px}
+iframe.gal.big{max-width:none;height:560px}
+</style>
+<style>
+.feat2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.feat2 .card h3{margin:0 0 4px}
+.feat2 .card p{margin:0;color:#c4ccd5;font-size:14px}
+@media (max-width:700px){ .feat2{grid-template-columns:1fr} }
+</style>
+<style>
+.story{max-width:760px}
+.story p{color:#d2d9e0}
+.timeline{display:grid;gap:8px;margin:14px 0;max-width:760px}
+.timeline div{display:grid;grid-template-columns:120px 1fr;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.timeline div b{color:var(--accent);font-variant-numeric:tabular-nums}
+blockquote.moved{margin:22px 0;padding:14px 18px;border-left:3px solid var(--accent);background:#ffd54a0d;border-radius:0 10px 10px 0;font-size:17px;color:#e8edf2;max-width:760px}
+@media (max-width:560px){ .timeline div{grid-template-columns:1fr;gap:2px} }
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">YF-23 Black Widow II</span><span data-lang="zh">YF-23 黑寡婦 II</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #38 · Dec 22, 2026</span><span data-lang="zh">發布 #38 · 2026 年 12 月 22 日</span></div>
+  <h1 data-lang="en">YF-23 <b>Black Widow II</b>: the rival flies again</h1>
+  <h1 data-lang="zh">YF-23 <b>黑寡婦 II</b>：當年的對手再度起飛</h1>
+  <p class="lead" data-lang="en">In 1990 two prototypes fought for the right to become America's next air superiority fighter: the Lockheed YF-22 and the Northrop/McDonnell Douglas YF-23. The YF-22 won and became the F-22 Raptor. Fighters Anthology has always had the F-22, but it never had a real YF-23. Now it does, and for the first time in the game the two old rivals fly side by side again.</p>
+  <p class="lead" data-lang="zh">1990 年，兩架原型機爭奪美國下一代制空戰機的資格：洛克希德的 YF-22 和諾斯洛普／麥道的 YF-23。YF-22 勝出，成為後來的 F-22 猛禽。Fighters Anthology 一直都有 F-22，卻從來沒有一架真正的 YF-23。現在終於有了，遊戲裡第一次看到這對當年的對手再次比翼齊飛。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/yf23/YF23.v001.zip" download>⬇ YF23.v001.zip</a>
+    <a class="btn ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v038.zip" download>⬇ JKP601.v038.zip</a>
+    <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
+  </div>
+  <p class="muted" style="font-size:13px" data-lang="en">YF23.v001.zip: 9 aircraft files + README, 108 KB, CRC32 0DD55AAD. JKP 601 build v038 has the same files.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">YF23.v001.zip：9 個飛機檔加 README，108 KB，CRC32 0DD55AAD。JKP 601 build v038 裡是同一批檔案。</p>
+
+  <figure><img src="img/yf23/pair.jpg" alt="YF-23 and F-22 in formation over the coast in FA" loading="lazy">
+    <figcaption data-lang="en">The YF-23 in its blue-grey camouflage, with the F-22A off its left wing.</figcaption>
+    <figcaption data-lang="zh">藍灰迷彩的 YF-23，F-22A 在它的左翼旁。</figcaption></figure>
+
+  <h2 data-lang="en">The fly-off of 1990</h2><h2 data-lang="zh">1990 年的那場競標</h2>
+  <div class="story" data-lang="en">
+    <p>In the 1980s the US Air Force wanted an Advanced Tactical Fighter (ATF) to replace the F-15: stealthy, able to cruise faster than sound without afterburner (supercruise), and agile. Two teams were picked to build two prototypes each, one with Pratt &amp; Whitney's YF119 engine and one with General Electric's YF120.</p>
+    <p>Northrop and McDonnell Douglas built the YF-23. It looked like nothing else: a diamond wing, two huge canted tails that were the whole tail, engines buried deep in the body, and exhausts that ran out through troughs on top of the rear fuselage to hide their heat from the ground. The first prototype, PAV-1 "Black Widow II", flew on August 27, 1990. The second, PAV-2, nicknamed "Gray Ghost", flew on October 26. Both supercruised. It was widely seen as the stealthier and faster of the two.</p>
+    <p>Lockheed, Boeing and General Dynamics built the YF-22, more conventional with four tail surfaces and thrust-vectoring nozzles. It flew in September 1990 and showed off high-angle-of-attack manoeuvres and missile launches.</p>
+    <p>On April 23, 1991, Air Force Secretary Donald Rice announced the winner: the YF-22 with the F119 engine. Both designs met the requirements; the Air Force said it trusted the Lockheed team more to deliver on time and on cost. The YF-22 became the F-22 Raptor. The two YF-23s never flew again and went to museums: PAV-1 at the National Museum of the US Air Force in Dayton, Ohio, PAV-2 at the Western Museum of Flight in California.</p>
+  </div>
+  <div class="story" data-lang="zh">
+    <p>1980 年代，美國空軍要一款先進戰術戰鬥機（ATF）來接替 F-15：要匿蹤、不開後燃器就能超音速巡航（超巡），還要靈活。兩個團隊入選，各造兩架原型機，一架裝普惠的 YF119 引擎，一架裝奇異的 YF120。</p>
+    <p>諾斯洛普和麥道造的是 YF-23。它長得和誰都不像：菱形機翼、兩片巨大的外傾尾翼就是整個尾翼、引擎深埋在機身裡，噴口從後機身上方的凹槽排出，把熱源藏起來不讓地面看到。第一架原型機 PAV-1「黑寡婦 II」在 1990 年 8 月 27 日首飛，第二架 PAV-2 綽號「灰鬼」（Gray Ghost）在 10 月 26 日首飛。兩架都能超巡，普遍被認為是兩者中更匿蹤、更快的那一架。</p>
+    <p>洛克希德、波音和通用動力造的是 YF-22，比較傳統，有四片尾翼和向量推力噴嘴。它在 1990 年 9 月首飛，展示了大攻角機動和飛彈發射。</p>
+    <p>1991 年 4 月 23 日，空軍部長唐納德．萊斯宣布結果：YF-22 配 F119 引擎勝出。兩個設計都符合要求，空軍表示更相信洛克希德團隊能準時、照預算交機。YF-22 成為 F-22 猛禽。兩架 YF-23 從此再也沒飛過，進了博物館：PAV-1 在俄亥俄州代頓的美國空軍國家博物館，PAV-2 在加州的西部飛行博物館。</p>
+  </div>
+  <div class="timeline">
+    <div><b>Aug 27, 1990</b><span data-lang="en">YF-23 PAV-1 "Black Widow II" first flight (YF119)</span><span data-lang="zh">YF-23 PAV-1「黑寡婦 II」首飛（YF119）</span></div>
+    <div><b>Sep 29, 1990</b><span data-lang="en">YF-22 first flight</span><span data-lang="zh">YF-22 首飛</span></div>
+    <div><b>Oct 26, 1990</b><span data-lang="en">YF-23 PAV-2 "Gray Ghost" first flight (YF120)</span><span data-lang="zh">YF-23 PAV-2「灰鬼」首飛（YF120）</span></div>
+    <div><b>Apr 23, 1991</b><span data-lang="en">YF-22 and F119 announced as the winners</span><span data-lang="zh">宣布 YF-22 和 F119 勝出</span></div>
+    <div><b>Dec 22, 2026</b><span data-lang="en">The YF-23 joins the F-22 in Fighters Anthology</span><span data-lang="zh">YF-23 在 Fighters Anthology 裡和 F-22 會合</span></div>
+  </div>
+
+  <div class="two">
+    <figure><img src="img/yf23/coast.jpg" alt="YF-23 with an F-22 over the coast" loading="lazy"><figcaption data-lang="en">Over the coast, the F-22A behind.</figcaption><figcaption data-lang="zh">沿著海岸飛行，F-22A 在後方。</figcaption></figure>
+    <figure><img src="img/yf23/lead.jpg" alt="F-22 leading the YF-23" loading="lazy"><figcaption data-lang="en">This time the F-22A leads and the YF-23 holds formation.</figcaption><figcaption data-lang="zh">這次換 F-22A 帶隊，YF-23 保持編隊。</figcaption></figure>
+  </div>
+
+  <h2 data-lang="en">FA never had a YF-23</h2><h2 data-lang="zh">FA 一直沒有 YF-23</h2>
+  <div class="story" data-lang="en">
+    <p>Fighters Anthology came with a "F-23A Gray Ghost" in its aircraft list, but there was no YF-23 shape behind it: the file borrowed the F-22's model with a swing wing. For almost thirty years, anyone who picked the F-23 in FA was really flying an F-22 in disguise. Our first try at a YF-23 was also built from the F-22 model and did not look right.</p>
+    <p>This one was built again from nothing, from two reference views of the real aircraft, and then finished by hand in the SH editor. Seeing it come in next to an F-22 over the sea, two shapes that last flew in the same sky in the summer of 1990, was a moving moment.</p>
+  </div>
+  <div class="story" data-lang="zh">
+    <p>Fighters Anthology 的飛機清單裡有一架「F-23A Gray Ghost」，但後面根本沒有 YF-23 的模型：那個檔案借用的是 F-22 的外形，再加上可變後掠翼。將近三十年來，在 FA 裡選 F-23 的人，其實都在飛一架偽裝的 F-22。我們第一次做的 YF-23 也是從 F-22 模型改的，看起來就是不對。</p>
+    <p>這一架是從零重做的，依照真機的兩張參考圖建模，最後在 SH 編輯器裡手工修整。看著它在海面上飛到 F-22 旁邊，兩個上一次同時出現在天空中還是 1990 年夏天的外形，那一刻非常感動。</p>
+  </div>
+  <blockquote class="moved" data-lang="en">Thirty-five years after the fly-off, the loser of the ATF competition finally gets its turn in FA, wing to wing with the plane that beat it.</blockquote>
+  <blockquote class="moved" data-lang="zh">競標結束三十五年後，當年 ATF 競賽的落選者終於在 FA 裡有了屬於自己的一天，和打敗它的那架飛機翼尖對著翼尖。</blockquote>
+
+  <h2 data-lang="en">What is in it</h2><h2 data-lang="zh">這架 YF-23 有什麼</h2>
+  <div class="feat2">
+    <div class="card"><h3 data-lang="en">Built from scratch</h3><h3 data-lang="zh">從零建模</h3>
+      <p data-lang="en">Diamond wing, long chined nose, engine nacelles and the real 20.6 m length, not a reworked F-22. Then hand-tuned point by point in the SH editor. The cockpit is the F-22's.</p>
+      <p data-lang="zh">菱形機翼、帶稜線的長機鼻、引擎艙和真實的 20.6 公尺長度，不是改 F-22 來的。之後在 SH 編輯器裡逐點手工修整。座艙用 F-22 的。</p></div>
+    <div class="card"><h3 data-lang="en">All-moving V-tails</h3><h3 data-lang="zh">V 型全動尾翼</h3>
+      <p data-lang="en">The two canted tails move as one piece for pitch and yaw, following your stick and rudder, and sit fixed and gap-free at rest.</p>
+      <p data-lang="zh">兩片外傾尾翼整片轉動，負責俯仰和偏航，跟著你的操縱桿和方向舵動作，靜止時固定不留縫。</p></div>
+    <div class="card"><h3 data-lang="en">Recessed exhaust troughs</h3><h3 data-lang="zh">內凹的排氣槽</h3>
+      <p data-lang="en">The engines exhaust into black troughs set into the top of the rear fuselage, just like the real aircraft.</p>
+      <p data-lang="zh">引擎從後機身上方內凹的黑色排氣槽排出，和真機一樣。</p></div>
+    <div class="card"><h3 data-lang="en">Weapon bay</h3><h3 data-lang="zh">彈艙</h3>
+      <p data-lang="en">One main bay with 4 AIM-120 and 2 AIM-9X, as the YF-23 was planned to carry. The bay doors open in flight like the F-22's and close flush. An M61 gun as well.</p>
+      <p data-lang="zh">一個主彈艙，裝 4 枚 AIM-120 和 2 枚 AIM-9X，和 YF-23 原本規劃的一樣。艙門和 F-22 一樣會在飛行中打開，關上時和機身齊平。另外有一門 M61 機砲。</p></div>
+    <div class="card"><h3 data-lang="en">Blue-grey camouflage and FA insignia</h3><h3 data-lang="zh">藍灰迷彩和 FA 國徽</h3>
+      <p data-lang="en">Irregular blue-grey camouflage with wavy edges on the wings, and the classic FA insignia on the wings and tails, taken from the factory F-22.</p>
+      <p data-lang="zh">不規則的藍灰迷彩，機翼上的色塊邊緣是波浪狀的；主翼和尾翼上是傳統的 FA 國徽，取自原廠 F-22。</p></div>
+    <div class="card"><h3 data-lang="en">High-G vapour and thrust vectoring</h3><h3 data-lang="zh">高 G 氣流和向量推力</h3>
+      <p data-lang="en">The same high-G vapour as our F-22, and the F-22's automatic pitch thrust vectoring that works with your stick.</p>
+      <p data-lang="zh">和我們的 F-22 一樣的高 G 機動氣流煙霧，以及配合操縱桿的 F-22 自動俯仰向量推力。</p></div>
+    <div class="card"><h3 data-lang="en">Its own flight envelope</h3><h3 data-lang="zh">自己的飛行包線</h3>
+      <p data-lang="en">Faster and higher, less agile than the F-22: about Mach 2.2 at altitude, a 65,000 ft ceiling and a +7 g limit, with our usual landing feel.</p>
+      <p data-lang="zh">比 F-22 更快、飛更高，但沒那麼靈活：高空約 2.2 馬赫、升限 65,000 英尺、+7 G 上限，加上我們一貫的降落手感。</p></div>
+    <div class="card"><h3 data-lang="en">Shadow and wrecks</h3><h3 data-lang="zh">影子和殘骸</h3>
+      <p data-lang="en">Its own shadow and four wreck shapes with a burnt texture.</p>
+      <p data-lang="zh">有自己的影子和四種殘骸外形，搭配燒焦貼圖。</p></div>
+  </div>
+
+  <figure><img src="img/yf23/under.jpg" alt="YF-23 underside with intakes, F-22 in a bank" loading="lazy">
+    <figcaption data-lang="en">From below: the two black intakes under the wing, the F-22A banking away.</figcaption>
+    <figcaption data-lang="zh">從下方看：機翼下的兩個黑色進氣口，F-22A 正在壓坡度轉彎。</figcaption></figure>
+
+  <h2 data-lang="en">Files</h2><h2 data-lang="zh">檔案</h2>
+  <div class="scroll"><table>
+    <tr><th data-lang="en">File</th><th data-lang="zh">檔案</th><th data-lang="en">What it is</th><th data-lang="zh">用途</th></tr>
+    <tr><td><code>F23.SH</code></td><td><span data-lang="en">The YF-23 shape (53,248 B)</span><span data-lang="zh">YF-23 模型（53,248 B）</span></td></tr>
+    <tr><td><code>F23_S.SH</code></td><td><span data-lang="en">Shadow</span><span data-lang="zh">影子</span></td></tr>
+    <tr><td><code>F23_A.SH</code> … <code>F23_D.SH</code></td><td><span data-lang="en">Wrecks</span><span data-lang="zh">殘骸</span></td></tr>
+    <tr><td><code>_F23.PIC</code> · <code>_F23W.PIC</code></td><td><span data-lang="en">Texture, wreck texture</span><span data-lang="zh">貼圖、殘骸貼圖</span></td></tr>
+    <tr><td><code>F23.PT</code></td><td><span data-lang="en">YF-23A aircraft file (replaces the stock "F-23A Gray Ghost")</span><span data-lang="zh">YF-23A 飛機檔（取代原廠的「F-23A Gray Ghost」）</span></td></tr>
+  </table></div>
+
+  <h2 id="install" data-lang="en">How to install</h2><h2 data-lang="zh">安裝方式</h2>
+  <ol class="steps" data-lang="en">
+    <li>Copy the 9 files from <code>YF23.v001.zip</code> into your FA folder, or install JKP 601 build v038 (see the <a href="jkp601.html">JKP 601 page</a>), which has them.</li>
+    <li>In the mission editor pick <b>YF-23A</b>, and add an <b>F-22A</b> as its wingman.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>把 <code>YF23.v001.zip</code> 裡的 9 個檔案複製到 FA 資料夾，或安裝 JKP 601 build v038（見 <a href="jkp601.html">JKP 601 頁面</a>），裡面已經有。</li>
+    <li>在任務編輯器裡選 <b>YF-23A</b>，再加一架 <b>F-22A</b> 當僚機。</li>
+  </ol>
+  <p class="muted" style="font-size:13px"><span data-lang="en">History sources:</span><span data-lang="zh">歷史資料來源：</span> <a href="https://www.afsc.af.mil/News/Article/2919531/flashback-northrop-yf-23-black-widow-ii/">Air Force Sustainment Center, "Flashback: Northrop YF-23 Black Widow II"</a> · <a href="https://en.wikipedia.org/wiki/Northrop_YF-23">Wikipedia: Northrop YF-23</a></p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
