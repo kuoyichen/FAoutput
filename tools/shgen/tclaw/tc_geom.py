@@ -1,0 +1,54 @@
+"""TCS Tiger's Claw CV-07 (Bengal class strike carrier, Wing Commander) - shared geometry constants.
+Kuoyi 2026-12-22: all-new shape from his 4 references (render, 3-view, CV-07 concept art, WC1 sprite views);
+only the arresting wires / JBD / carrier collision boxes are borrowed from our CVN68 work.
+
+Coordinates: vu = 0.4 m, (x starboard, f forward, z up), origin = object origin (FA PT centre).
+Length 850 vu = 340 m (stern f -425, prong tips f +425); flight deck between the two forward prongs.
+"""
+
+L_AFT, L_FWD = -425.0, 425.0
+
+# stern block (engines + bridge base)
+SB_F0, SB_F1 = -425.0, -215.0          # aft face .. front face
+SB_HW, SB_HW2 = 120.0, 100.0           # half width at mid / at chamfer
+SB_ZT, SB_ZB = 38.0, -36.0             # top / bottom
+
+# forward deck section + prongs
+D_F0, D_F1 = -175.0, 345.0             # flight deck (landable) aft end .. front end
+H_F0 = -235.0                          # deck hull starts inside the stern block
+ZD = 8.0                               # flight deck top
+DECK_HW = 55.0                         # flight deck half width (= prong inner face)
+RAIL_Z = 22.0                          # prong top
+PR_OUT = 80.0                          # prong outer top edge
+PR_MID = 88.0                          # prong outer mid (widest)
+PR_BOT = 78.0                          # prong outer bottom
+HULL_ZB = -30.0                        # deck hull bottom
+KEEL_HW = 42.0
+
+# side arms + leg pods
+ARM = [(SB_HW, -405.0), (182.0, -372.0), (192.0, -262.0), (SB_HW, -228.0)]   # plan outline (x, f), stbd
+ARM_Z0, ARM_Z1 = 6.0, 20.0
+POD = (166.0, 202.0, -385.0, -240.0, -46.0, 12.0)    # x0 x1 f0 f1 z0 z1 (stbd)
+
+# bridge tower on the stern block
+BR1 = (-46.0, 46.0, -300.0, -226.0, SB_ZT, 54.0)
+BR2 = (-30.0, 30.0, -286.0, -238.0, 54.0, 70.0)
+EYE = (0.0, -236.0, 66.0)              # cockpit eye: front of the upper bridge level
+
+# landing gear (always down in v1): pads touch z = ZG
+ZG = -72.0
+GEAR = [(184.0, -312.0, POD[4]), (-184.0, -312.0, POD[4]), (70.0, 255.0, -24.0), (-70.0, 255.0, -24.0)]
+
+# carrier ops (F2 units = vu * 4)
+WIRES_F = [-120.0, -93.0, -66.0, -39.0]          # 0x12 (aft) .. 0x15 (fwd)
+WIRE_X = (-46.0, 46.0)
+CAT = (0.0, 190.0)                               # catapult start (x, f)
+JBD_F = 172.0                                    # JBD hinge line behind the cat start
+SPOTS = [(-30.0, 250.0), (30.0, 250.0), (-30.0, 305.0), (30.0, 305.0)]
+
+# palette
+GREYR = [0x91, 0x93, 0x95, 0x97]
+GREYD = [0x95, 0x97, 0x99, 0x9b]
+GREEN = [0x66, 0x67, 0x68, 0x6a]
+DARK = [0x9b, 0x9c, 0x9d, 0x9e]
+C_DECK, C_UNDER, C_NOZ, C_GLOW = 0x96, 0x99, 0x9d, 0xa8

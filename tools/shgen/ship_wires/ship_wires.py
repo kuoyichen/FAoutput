@@ -241,9 +241,10 @@ def thunk_off(c):
     sys.exit('no LOD-select F0 in the header')
 
 
-def build(d, x0=None, x1=None, ends=None):
+def build(d, x0=None, x1=None, ends=None, extra=None):
     """ends = [((xa, fa), (xb, fb))] x 4 in id order 0x12..0x15 (vu): explicit wire ends (angled decks); else across the
-    deck at each F2 box centre between x0/x1 (default: the box's x range)"""
+    deck at each F2 box centre between x0/x1 (default: the box's x range).
+    extra(asm, thunk) (optional, Tiger's Claw JBD): more F0/SH code drawn after the wires (label XTRA = its entry)"""
     pe, opt, secs = pe_sections(d)
     names = [s['name'] for s in secs]
     assert names == ['CODE', '.idata', '.reloc', '$$DOSX'], ('WASP container expected', names)
@@ -274,11 +275,14 @@ def build(d, x0=None, x1=None, ends=None):
 
     def assemble(th, L_guess):
         a = Asm(f2t)
-        a.label('NEW'); a.call('HICALL'); a.call('WS'); a.ret()
+        a.label('NEW'); a.call('HICALL'); a.call('WS')
+        if extra: a.call('XTRA')
+        a.ret()
         a.label('HICALL'); a.emit(b'\xF0\x00'); a.f0_resume(hi, th)          # absolute jump to the high LOD
         a.label('WS'); a.emit(b'\xF0\x00')
         x86(a, "mov eax, {LOG}\ncall eax\npush eax\npush {THUNK}\nret", dict(LOG=('WLOG', 0), THUNK=(th, 0)))
         wire_far(a, W, zd)
+        if extra: a.label('XTRA'); extra(a, th)
         # the thunk is OUTSIDE this block: Asm.addr(int) uses it as is (its final offset after the insert)
         blob, rel = a.link()
         return blob, rel

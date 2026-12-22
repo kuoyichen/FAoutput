@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""TCLAW.PT (Tiger's Claw CV-07 flying carrier) from the factory KC135.PT flight model (runway take-off, flies like a
+heavy jet): python3 tc_pt.py KC135.PT TCLAW.PT
+- names: "TCS Tiger's Claw" / "TCS Tiger's Claw CV-07" / TCLAW.PT; shape tclaw.SH, shadow tclaw_s.SH
+- object flags $2bf3 -> $cebf3: + 0x4000 flyable (player can pick it), + 0x8000 landable (planes land on it; FA_FC1
+  makes a PT with this bit a flying carrier), + 0x40000 catapult, + 0x80000 arresting wires (as NIMZ/KITT $c8331)
+- cockpit eye on the bridge: words (x, up, fwd) = vertex units x 4 (WASP container) = tc_geom.EYE"""
+import sys, os, re
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _HERE)
+import tc_geom as G
+
+FLAGS = 0x2bf3 | 0x4000 | 0x8000 | 0x40000 | 0x80000
+
+
+def make(src):
+    t = open(src, newline='').read()
+    nl = '\r\n' if '\r\n' in t else '\n'
+    def sub(pat, rep, n=1):
+        nonlocal t
+        t2, k = re.subn(pat, rep, t, count=n, flags=re.M)
+        assert k == n, (pat, k)
+        t = t2
+    sub(r'(ptr ot_names\s*\n\s*dword )\$2bf3', r'\g<1>$%x' % FLAGS)
+    ex, ef, ez = G.EYE
+    sub(r'word 0(\s*\n\s*)word -20(\s*\n\s*)word -108(\s*\n\s*ptr hudName)',
+        r'word %d\g<1>word %d\g<2>word %d\g<3>' % (ex * 4, ez * 4, ef * 4))
+    sub(r'string "KC-135"', 'string "Tiger\'s Claw"')
+    sub(r'string "KC-135 Stratotanker"', 'string "TCS Tiger\'s Claw CV-07"')
+    sub(r'string "KC135.PT"', 'string "TCLAW.PT"')
+    sub(r'string "kc135.SH"', 'string "tclaw.SH"')
+    sub(r'string "kc135_s.SH"', 'string "tclaw_s.SH"')
+    sub(r'^;-+ KC-135(?=\r?$)', ';-------------------------------- TCS Tiger\'s Claw CV-07 (flying carrier, needs FA_FC1.EXE)')
+    sub(r'^; 0 = rating for KC-135(?=\r?$)', '; 0 = rating for TCLAW')
+    return t
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 3: sys.exit(__doc__)
+    open(sys.argv[2], 'w', newline='').write(make(sys.argv[1]))
+    print('ok', sys.argv[2], 'flags $%x' % FLAGS)
