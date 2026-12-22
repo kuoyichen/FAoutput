@@ -11,7 +11,7 @@ from cv_pic import write_pic, save_png
 TILES = {
     'DECK': (0, 127, 0, 63), 'LAND': (0, 127, 64, 127), 'CAT': (0, 127, 128, 191), 'BOW': (0, 127, 192, 255),
     'HULL': (128, 255, 0, 127), 'ARMOR': (128, 255, 128, 191), 'WIN': (128, 255, 192, 223),
-    'NOZ': (128, 191, 224, 255), 'GRILL': (192, 255, 224, 239), 'JBDS': (192, 255, 248, 255),
+    'NOZ': (128, 191, 224, 255), 'GRILL': (192, 255, 224, 239), 'PARK': (192, 255, 240, 255),
 }
 RED, WHITE, YEL, SLOT = 0xa1, 0x90, 0xa4, 0x9d
 DECKC, SEAM = 0x96, 0x98
@@ -95,11 +95,22 @@ def build_img():
     gr = np.full((16, 64), 0x9b, np.uint8)
     for v in range(2, 16, 4): gr[v:v + 2, 2:62] = 0x9e
     img[224:240, 192:256] = gr
-    img[240:248, 192:256] = 0x9b
-    # JBDS: JBD edges, red/white stripes (CVN68 NIMZ_24 colours)
-    c = np.full((8, 64), 0x91, np.uint8)
-    for u in range(0, 64, 8): c[:, u:u + 4] = 0xa1
-    img[248:256, 192:256] = c
+    # PARK (v7): parking apron cell, u (64 px) along f (~95 vu, aft -> fwd), v (16 px) along x from the deck edge
+    # (v 0) to the outer edge (v 15).  Yellow 45 deg lead-in line through the spot centre, rising forward toward the
+    # deck centre (nose toward the bow, inward), with a nose bar at its forward end; dark edge line at the outer side.
+    pk = np.full((16, 64), DECKC, np.uint8)
+    n = rng.random((16, 64)); pk[n > 0.985] = 0x97; pk[n < 0.01] = 0x95
+    pk[15, :] = SEAM
+    du, dv = 95.0 / 64, 25.0 / 16                      # vu per pixel along f / along x
+    for t in np.linspace(-15, 15, 400):                # vu along the line
+        f = t * 0.7071; x = -t * 0.7071                # forward = toward the deck (x -> inner = v smaller)
+        u, v = int(round(31.5 + f / du)), int(round(7.5 + x / dv))
+        if 0 <= u < 64 and 0 <= v < 16: pk[v, max(0, u - 1):u + 1] = YEL
+    fu, fv = 31.5 + 15 * 0.7071 / du, 7.5 - 15 * 0.7071 / dv
+    for t in np.linspace(-4, 4, 60):                   # nose bar, perpendicular to the line
+        u, v = int(round(fu + t * 0.7071 / du)), int(round(fv + t * 0.7071 / dv))
+        if 0 <= u < 64 and 0 <= v < 16: pk[v, u] = WHITE
+    img[240:256, 192:256] = pk
     return img
 
 
