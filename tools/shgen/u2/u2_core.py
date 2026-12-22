@@ -43,6 +43,7 @@ GLASS_UV = None                                            # (u, v, size) of a g
 
 
 # ------------------------------------------------------------------ face bytes
+PRE_EMIT = []               # emit(a) callbacks run right after the trailer, before the tree (YF-23 smoke, 2026-12-22)
 UNLIT = 0x1000              # colour flag: draw the flat face without lighting (YF-23 exhaust troughs, 2026-12-22)
 def fbytes(ids, V, col, nrm, flat):
     P = np.array([V[i] for i in ids], float)
@@ -470,6 +471,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         a.label('TRL'); a.emit(bytes(c[R1:R1 + 18]))
         a.label('RET1E'); a.emit(b'\x1e\x1e')
         a.label('AFTER_TRL')
+        for fn in PRE_EMIT: fn(a)                               # once per near-LOD draw, before the model (ww2auto SMOKE)
         if FIRST_UP:
             # eye up >= val: these objects first, then the model (seen from above they lie under it); else the
             # model first.  6C runs both branches, only the order depends on the eye.
