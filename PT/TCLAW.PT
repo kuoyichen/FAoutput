@@ -265,9 +265,9 @@
     word 5
     word 2
     word 3
-    word 360
+    word 151
     dword 0
-    word 455
+    word 191
     dword 16000
     word 580
     dword 20000
@@ -311,11 +311,11 @@
     word 7
     word 3
     word 5
-    word 250
+    word 105
     dword 0
-    word 320
+    word 134
     dword 16000
-    word 455
+    word 191
     dword 32000
     word 590
     dword 39000
@@ -357,13 +357,13 @@
     word 9
     word 4
     word 7
-    word 160
+    word 67
     dword 0
-    word 200
+    word 84
     dword 15500
-    word 290
+    word 122
     dword 34250
-    word 410
+    word 172
     dword 43625
     word 580
     dword 49000
@@ -403,13 +403,13 @@
     word 9
     word 4
     word 7
-    word 287
+    word 121
     dword 0
-    word 310
+    word 130
     dword 15000
-    word 350
+    word 147
     dword 33500
-    word 450
+    word 189
     dword 40750
     word 590
     dword 45750
@@ -449,11 +449,11 @@
     word 7
     word 3
     word 5
-    word 250
+    word 105
     dword 0
-    word 320
+    word 134
     dword 16000
-    word 455
+    word 191
     dword 32000
     word 590
     dword 39000
@@ -495,11 +495,11 @@
     word 7
     word 3
     word 5
-    word 300
+    word 126
     dword 0
-    word 390
+    word 164
     dword 17000
-    word 530
+    word 223
     dword 28500
     word 600
     dword 30500
