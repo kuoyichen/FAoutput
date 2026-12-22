@@ -79,6 +79,8 @@ DECALS = [dict(kind='wing', slot=3, x=-12.3, s=38.7, h=2.1, top=True),
           dict(kind='vtail', s=61.7, d=5.6, h=2.0, sides=('out', 'in'))]
 # Kuoyi 2026-12-22 ("加上F22的高速動作氣流煙霧"): F-22 high-G smoke puffs from the wing-root leading edges
 SMOKE = dict(s=23.6, x=4.6, z=1.0)
+# Kuoyi 2026-12-22 ("須有f22的可動噴嘴能力，不用有可動元件，不用噴焰"): F22 auto pitch TV, no nozzle parts / flame
+TV = True
 
 
 TROUGH_Z = 0.45          # trough floor height (ft) at the nozzle face (front of the trough)

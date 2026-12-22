@@ -110,65 +110,13 @@ TV_RATE = 2                   # p units per 1/256 s: 0 -> 256 in 0.5 s
 TV_SIGN = 1                   # +: same sign as FA's mode 4 (down arrow) target
 
 
-def x86(ks, at_va, c4_va, tk, side='R', tv_va=None):
-    if STATIC:
-        return b'\xf0\x00\x68' + struct.pack('<I', c4_va) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
-    src = f"""
-        pushfd
-        pushad
-        call nx
-    nx:
-        pop ebx
-        xor eax, eax
-        cmp dword ptr [0x51ce26], 0
-        jle wr
-        movzx ecx, word ptr [0x580bec]
-        test ecx, ecx
-        je wr
-        cmp cx, word ptr [0x553838]
-        ja wr
-        mov edx, dword ptr [ecx*4 + 0x553848]
-        test edx, edx
-        je wr
-        cmp byte ptr [edx], 4
-        jne wr
-        cmp cx, word ptr [0x520a1c]
-        jne byg
-        mov eax, dword ptr [0x5451ec]
-        imul eax, eax, {-MAX_UP}
-        mov ecx, dword ptr [0x5451e8]
-        imul ecx, ecx, {(-1 if side == 'R' else 1) * ROLL}
-        add eax, ecx
-        sar eax, 8
-TVCODE
-        jmp a0
-    byg:
-        mov eax, dword ptr [edx + 0x19b]
-        sub eax, 256
-        imul eax, eax, {-K}
-    a0:
-        cmp eax, {-MAX_UP}
-        jge a1
-        mov eax, {-MAX_UP}
-    a1:
-        cmp eax, {MAX_DOWN}
-        jle wr
-        mov eax, {MAX_DOWN}
-    wr:
-        mov word ptr [ebx + {c4_va + 10} - nx_va], ax
-        popad
-        popfd
-        push {c4_va:#x}
-        push {tk:#x}
-        ret
-    """
-    tv = ''
-    if tv_va is not None:
-        # state: +0 byte active, +2 word p (-256..256, eased position), +4 dword last clock (1/256 s)
-        tv = f"""
+def tv_asm(edi_load):
+    """auto pitch TV (F22_37) x86, run for the PLAYER's aircraft: expects [esp] = the object (pushed edx) after its
+    own `push eax; push edx`; edi_load points edi at the 8-byte state.  Shared with ww2auto TV (YF-23, 2026-12-22)."""
+    return f"""
         push eax
         push edx
-        lea edi, [ebx + {tv_va} - nx_va]
+        {edi_load}
         mov ecx, dword ptr [0x552928]
         mov eax, ecx
         sub eax, dword ptr [edi + 4]
@@ -271,6 +219,64 @@ TVCODE
     tvx:
         pop edx
         pop eax"""
+
+
+def x86(ks, at_va, c4_va, tk, side='R', tv_va=None):
+    if STATIC:
+        return b'\xf0\x00\x68' + struct.pack('<I', c4_va) + b'\x68' + struct.pack('<I', tk) + b'\xc3'
+    src = f"""
+        pushfd
+        pushad
+        call nx
+    nx:
+        pop ebx
+        xor eax, eax
+        cmp dword ptr [0x51ce26], 0
+        jle wr
+        movzx ecx, word ptr [0x580bec]
+        test ecx, ecx
+        je wr
+        cmp cx, word ptr [0x553838]
+        ja wr
+        mov edx, dword ptr [ecx*4 + 0x553848]
+        test edx, edx
+        je wr
+        cmp byte ptr [edx], 4
+        jne wr
+        cmp cx, word ptr [0x520a1c]
+        jne byg
+        mov eax, dword ptr [0x5451ec]
+        imul eax, eax, {-MAX_UP}
+        mov ecx, dword ptr [0x5451e8]
+        imul ecx, ecx, {(-1 if side == 'R' else 1) * ROLL}
+        add eax, ecx
+        sar eax, 8
+TVCODE
+        jmp a0
+    byg:
+        mov eax, dword ptr [edx + 0x19b]
+        sub eax, 256
+        imul eax, eax, {-K}
+    a0:
+        cmp eax, {-MAX_UP}
+        jge a1
+        mov eax, {-MAX_UP}
+    a1:
+        cmp eax, {MAX_DOWN}
+        jle wr
+        mov eax, {MAX_DOWN}
+    wr:
+        mov word ptr [ebx + {c4_va + 10} - nx_va], ax
+        popad
+        popfd
+        push {c4_va:#x}
+        push {tk:#x}
+        ret
+    """
+    tv = ''
+    if tv_va is not None:
+        # state: +0 byte active, +2 word p (-256..256, eased position), +4 dword last clock (1/256 s)
+        tv = tv_asm(f'lea edi, [ebx + {tv_va} - nx_va]')
     src = src.replace('TVCODE', tv)
     # keystone has no "label - const" across symbols: assemble twice to learn nx's address
     nx_off = None
