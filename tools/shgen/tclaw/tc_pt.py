@@ -20,14 +20,11 @@ import tc_geom as G
 
 VS_K = 0.42          # 1G Vs 287 -> 120 fps at sea level: full lift from ~240 fps (142 kt)
 # (JT, flags, x, f, z vu, heading, pitch, h arc, p arc): position words = vu x 4 (x, up, fwd)
-# v9 (Kuoyi 2026-12-23: turrets only fired forward): MT8 gunners (0x4C2F20 -> 0x4C2860 with arg 1) check the target
-# against the JT's TRACK FOV (PROJ 19/20, 8190 = +-45 deg around the hardpoint heading/pitch); our copies
-# TC_KS19 / TC_M1939 / TC_20MM set both FOV pairs (PROJ 13/14 and 19/20) to 32767 = no limit (0x4C2961 shortcut).
-GUNS = [('TC_M1939.JT', 0x808, 87 + 4, 40, 4, 16380, 0, 16380, 10920)]            # primary: stbd flank fwd-mid
-GUNS += [('TC_KS19.JT', 0x80a, 95, -383, 45, 0, 5460, 32760, 8190), ('TC_KS19.JT', 0x80a, -88, -323, 45, 0, 5460, 32760, 8190),
-         ('TC_KS19.JT', 0x80a, -88, -383, 45, 0, 5460, 32760, 8190)]
-GUNS += [('TC_M1939.JT', 0x80a, s * 91, f, 4, s * 16380, 0, 16380, 10920) for s, f in ((1, 230), (-1, 40), (-1, 230))]
-GUNS += [('TC_20MM.JT', 0x80a, s * 184, f, -53, 0, -8190, 32760, 8190) for s in (1, -1) for f in (-300, -340)]
+GUNS = [('M1939.JT', 0x808, 87 + 4, 40, 4, 16380, 0, 16380, 10920)]            # primary: stbd flank fwd-mid
+GUNS += [('KS19.JT', 0x80a, 95, -383, 45, 0, 5460, 32760, 8190), ('KS19.JT', 0x80a, -88, -323, 45, 0, 5460, 32760, 8190),
+         ('KS19.JT', 0x80a, -88, -383, 45, 0, 5460, 32760, 8190)]
+GUNS += [('M1939.JT', 0x80a, s * 91, f, 4, s * 16380, 0, 16380, 10920) for s, f in ((1, 230), (-1, 40), (-1, 230))]
+GUNS += [('20MM_4.JT', 0x80a, s * 184, f, -53, 0, -8190, 32760, 8190) for s in (1, -1) for f in (-300, -340)]
 FLAGS = 0x2bf3 | 0x4000 | 0x8000 | 0x40000 | 0x80000
 
 
