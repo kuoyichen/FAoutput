@@ -21,7 +21,7 @@ SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 # v3（Kuoyi：彈出去時要馬上恢復，原本到艦首才恢復）：只在狀態 8（掛上彈射器等待）縮短，狀態 9 衝程一開始就恢復
 # v4（Kuoyi：立即恢復有點突兀）：離開狀態 8 後用 1 秒線性恢復（每架飛機一格進度表）
 # (F0 裡要換掉的位元組, C4 的原始位置)
-SITES = {'nose': (bytes.fromhex('66d1f8') + bytes.fromhex('66894308'), [(0, -6, 69), (0, -6, 57)]),     # F-14、F/A-18
+SITES = {'nose': (bytes.fromhex('66d1f8') + bytes.fromhex('66894308'), [(0, -6, 69), (0, -6, 57), (0, -6, 54)]),     # F-14、F/A-18
          'bar': (bytes.fromhex('66c1f803') + bytes.fromhex('66894308'), [(0, -5, 50), (0, -6, 48)])}
 
 
@@ -171,7 +171,7 @@ def main():
     insert = code['rs'] - code['vs'] >= len(blk) + 16 or len(d) + 0x200 < 65536     # F18（62,464 B）可以多一個 0x200
     if insert: base = tail
     else:
-        q = c.find(bytes.fromhex('e8000000005e81c6')); assert q > 0 and c[q + 12:q + 15] == bytes.fromhex('83e27f'), 'fall-tank table not found'
+        q = c.find(bytes.fromhex('e8000000005e81c6')); assert q > 0 and c[q + 12:q + 14] == bytes.fromhex('83e2') and c[q + 14] in (0x7f, 0x3f), 'fall-tank table not found'
         tbl = q + 5 + struct.unpack_from('<i', c, q + 8)[0]
         base = tbl + 0x800
         assert c[tbl:tbl + 0x1000] == bytes(0x1000) and len(blk) <= 0x800
