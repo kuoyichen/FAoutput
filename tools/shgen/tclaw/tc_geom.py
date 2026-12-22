@@ -47,7 +47,14 @@ WIRES_F = [-352.0, -325.0, -298.0, -271.0]       # 0x12 (aft) .. 0x15 (fwd); v2:
 WIRE_X = (-46.0, 46.0)
 CAT = (0.0, 190.0)                               # catapult start (x, f)
 JBD_F = 164.0                                    # JBD hinge line behind the cat start (tc_jbd: CAT - 26)
-SPOTS = [(-30.0, 250.0), (30.0, 250.0), (-30.0, 305.0), (30.0, 305.0)]
+# v7 (Kuoyi 2026-12-22): the prong tops of the middle third are pressed down to the deck = parking aprons,
+# 3 spots per side, marked at 45 deg pointing forward (nose toward the bow and the deck centre); the bow spots in
+# front of the catapult are gone.  JBD removed.
+MID_F = (-142.0, 142.0)                          # flattened rail zone (deck level)
+MID_RAMP = 6.0                                   # rail top ramps down over 6 vu at each end
+PARK_X = 66.0                                    # spot centre |x| on the apron (apron x 55..80)
+PARK_F = [-96.0, 0.0, 96.0]
+SPOTS = [(s * PARK_X, f) for f in PARK_F for s in (1, -1)]
 
 # palette
 GREYR = [0x91, 0x93, 0x95, 0x97]

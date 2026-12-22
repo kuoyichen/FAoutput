@@ -117,9 +117,17 @@ def nozzle(x, z, r, detail):
 
 
 # ---------------------------------------------------------------- deck hull + prongs
+def rail_z(f):
+    """v7: prong top height along the deck hull: deck level in the middle third (parking aprons), ramps at its ends"""
+    a, b, r = G.MID_F[0], G.MID_F[1], G.MID_RAMP
+    if a <= f <= b: return G.ZD
+    d = (a - f) if f < a else (f - b)
+    return G.ZD + (G.RAIL_Z - G.ZD) * min(1.0, d / r)
+
+
 def deck_sect(f):
     """closed section, CCW seen from +f; edge 11 (last -> first) = flight deck top (drawn separately)"""
-    w, po, pm, pb, zr, zb, kh = G.DECK_HW, G.PR_OUT, G.PR_MID, G.PR_BOT, G.RAIL_Z, G.HULL_ZB, G.KEEL_HW
+    w, po, pm, pb, zr, zb, kh = G.DECK_HW, G.PR_OUT, G.PR_MID, G.PR_BOT, rail_z(f), G.HULL_ZB, G.KEEL_HW
     return [(w, G.ZD), (w, zr), (-w, zr)][:0] + \
         [(-w, G.ZD), (-w, zr), (-po, zr), (-pm, 4), (-pb, -24), (-kh, zb), (kh, zb), (pb, -24), (pm, 4), (po, zr), (w, zr), (w, G.ZD)]
 
@@ -147,15 +155,38 @@ def prong_sect(s, f):
 
 
 def deck_hull(detail):
-    st = [G.H_F0, 0.0, 200.0, G.D_F1]
-    if detail >= 2: st = sorted(set(st + [-100.0, 100.0, 300.0]))
-    loft(st, deck_sect, G.GREYR, deck_tex, skip_edges=(0, 10, 11), detail=detail,
-         cols={1: G.GREEN[0], 9: G.GREEN[0]} if detail < 2 else None)
-    # inner walls between deck and rail top, facing the deck (v1: loft gave them outward normals -> culled = gaps)
+    a, b, r = G.MID_F[0], G.MID_F[1], G.MID_RAMP
+    st = [G.H_F0, a - r, a, b, b + r, G.D_F1]
+    if detail >= 2: st = sorted(set(st + [300.0]))
+    flat = lambda fa, fb: a <= fa and fb <= b
+    for fa, fb in zip(st[:-1], st[1:]):
+        loft([fa, fb], deck_sect, G.GREYR, deck_tex, skip_edges=(0, 10, 11) + ((1, 9) if flat(fa, fb) else ()),
+             detail=detail, cols={1: G.GREEN[0], 9: G.GREEN[0]} if detail < 2 else None)
+    # inner walls between deck and rail top, facing the deck (v1: loft gave them outward normals -> culled = gaps);
+    # none on the flat aprons, triangles on the ramps
     for sg in (1, -1):
+        x = sg * G.DECK_HW
         for fa, fb in zip(st[:-1], st[1:]):
-            poly([(sg * G.DECK_HW, fa, G.ZD), (sg * G.DECK_HW, fb, G.ZD), (sg * G.DECK_HW, fb, G.RAIL_Z),
-                  (sg * G.DECK_HW, fa, G.RAIL_Z)], (-sg, 0, 0), G.GREYD)
+            za, zb = rail_z(fa), rail_z(fb)
+            if za <= G.ZD + 0.01 and zb <= G.ZD + 0.01: continue
+            P = [(x, fa, G.ZD), (x, fb, G.ZD), (x, fb, zb), (x, fa, za)]
+            P = [p for k, p in enumerate(P) if not (k == 2 and zb <= G.ZD + 0.01) and not (k == 3 and za <= G.ZD + 0.01)]
+            poly(P, (-sg, 0, 0), G.GREYD)
+        # v7 parking aprons: deck-level cells on the flattened prong tops, one PARK cell per spot
+        w, po = G.DECK_HW, G.PR_OUT
+        cuts = apron_cuts()
+        for fa, fb in zip(cuts[:-1], cuts[1:]):
+            inner = [f for f in deck_splits(detail) if fa + 0.5 < f < fb - 0.5]     # no T-junction cracks
+            q = [(sg * w, fa, G.ZD), (sg * po, fa, G.ZD), (sg * po, fb, G.ZD), (sg * w, fb, G.ZD)] + \
+                [(sg * w, f, G.ZD) for f in reversed(inner)]
+            if sg < 0: q = q[::-1]
+            if detail >= 2:
+                u0, u1, v0, v1 = tc_pic.TILES['PARK']
+                fu = lambda p, fa=fa, fb=fb, u0=u0, u1=u1: u0 + (p[1] - fa) / (fb - fa) * (u1 - u0)
+                fv = lambda p, v0=v0, v1=v1: v0 + (abs(p[0]) - w) / (po - w) * (v1 - v0)
+                poly(q, (0, 0, 1), uv=lambda p, fu=fu, fv=fv: (fu(p), fv(p)), tcol=G.C_DECK)
+            else:
+                poly(q, (0, 0, 1), col=G.C_DECK)
     # deck end wall (between prongs, below deck) at D_F1
     w = G.DECK_HW
     poly([(-w, G.D_F1, G.ZD), (w, G.D_F1, G.ZD), (w, G.D_F1, -12), (-w, G.D_F1, -12)], (0, 1, 0), G.GREYD)
@@ -169,12 +200,31 @@ def deck_hull(detail):
     flight_deck(detail)
 
 
+def deck_splits(detail):
+    return [G.D_F0, G.H_F0, 0, 200, G.D_F1] if detail < 2 else split_f(G.D_F0, G.D_F1, 48)
+
+
+def apron_cuts():
+    a, b = G.MID_F
+    return [a] + [(G.PARK_F[k] + G.PARK_F[k + 1]) / 2 for k in range(len(G.PARK_F) - 1)] + [b]
+
+
+def edge_quad(xa, xb, a, b, w):
+    """deck cell; its edges on the apron side (|x| = w) also carry the apron cut points (no T-junction cracks)"""
+    ex = lambda: [f for f in apron_cuts() if a + 0.5 < f < b - 0.5]
+    q = [(xa, a, G.ZD), (xb, a, G.ZD)]
+    if abs(xb - w) < 0.01: q += [(xb, f, G.ZD) for f in ex()]
+    q += [(xb, b, G.ZD), (xa, b, G.ZD)]
+    if abs(xa + w) < 0.01: q += [(xa, f, G.ZD) for f in reversed(ex())]
+    return q
+
+
 def flight_deck(detail):
     w = G.DECK_HW
     if detail < 2:
-        fs = [G.D_F0, G.H_F0, 0, 200, G.D_F1]
+        fs = deck_splits(detail)
         for a, b in zip(fs[:-1], fs[1:]):
-            poly([(-w, a, G.ZD), (w, a, G.ZD), (w, b, G.ZD), (-w, b, G.ZD)], (0, 0, 1), col=G.C_DECK)
+            poly(edge_quad(-w, w, a, b, w), (0, 0, 1), col=G.C_DECK)
         return
     # textured cells <= 50 vu (FA maps affinely per face; 0x854 = perspective flag)
     def tile_at(fc):
@@ -190,7 +240,7 @@ def flight_deck(detail):
         for xa, xb in zip(xs[:-1], xs[1:]):
             fu = lambda x, u0=u0, u1=u1: u0 + (x + w) / (2 * w) * (u1 - u0)
             fv = lambda f, a=a, b=b, v0=v0, v1=v1: v0 + (f - a) / (b - a) * (v1 - v0)
-            poly([(xa, a, G.ZD), (xb, a, G.ZD), (xb, b, G.ZD), (xa, b, G.ZD)], (0, 0, 1),
+            poly(edge_quad(xa, xb, a, b, w), (0, 0, 1),
                  uv=lambda p, fu=fu, fv=fv: (fu(p[0]), fv(p[1])), tcol=G.C_DECK)
 
 
@@ -351,13 +401,18 @@ def f2_table(allv):
     W = q(G.DECK_HW)
     # landing area first (nearest box wins only by height; deck is the top surface between the prongs)
     Bx(0x10, -W, W, DT - 60, DT, q(G.D_F0), q(G.D_F1))
+    ma, mb = q(G.MID_F[0]), q(G.MID_F[1])
+    Bx(0x10, W, q(G.PR_OUT), DT - 60, DT, ma, mb)                                         # v7 parking aprons
+    Bx(0x10, -q(G.PR_OUT), -W, DT - 60, DT, ma, mb)
     Bx(0x24, W, q(G.SB_HW), DT, q(G.SB_ZT), q(G.SB_F0), q(G.SB_F1))                      # stern side blocks
     Bx(0x24, -q(G.SB_HW), -W, DT, q(G.SB_ZT), q(G.SB_F0), q(G.SB_F1))
     Bx(0x24, -q(G.SB_HW), q(G.SB_HW), q(G.SB_ZB), DT - 60, q(G.SB_F0), q(G.SB_F1))        # stern hull under the deck
     Bx(0x24, q(G.BR1[0]), q(G.BR1[1]), q(G.SB_ZT), q(G.BR2[5]) + 40, q(G.BR1[2]), q(G.BR1[3]))       # bridge
     for s in (1, -1):
         x0, x1 = (W, q(G.PR_MID)) if s > 0 else (-q(G.PR_MID), -W)
-        Bx(0x24, x0, x1, q(G.HULL_ZB), q(G.RAIL_Z), q(G.H_F0), q(G.L_FWD))                 # prongs
+        Bx(0x24, x0, x1, q(G.HULL_ZB), q(G.RAIL_Z), q(G.H_F0), ma)                         # prongs (aft of the aprons)
+        Bx(0x24, x0, x1, q(G.HULL_ZB), q(G.RAIL_Z), mb, q(G.L_FWD))                        # prongs (fwd)
+        Bx(0x24, x0, x1, q(G.HULL_ZB), DT - 60, ma, mb)                                    # under the apron
         px0, px1 = (q(G.POD[0]), q(G.POD[1])) if s > 0 else (-q(G.POD[1]), -q(G.POD[0]))
         Bx(0x24, px0, px1, q(G.POD[4]), q(G.POD[5]), q(G.POD[2]), q(G.POD[3]))            # leg pods
     Bx(0x24, -W, W, q(G.HULL_ZB), DT - 60, q(G.H_F0), q(G.D_F1))                          # under-deck hull
