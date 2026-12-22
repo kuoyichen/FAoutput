@@ -4,6 +4,8 @@ heavy jet): python3 tc_pt.py KC135.PT TCLAW.PT
 - names: "TCS Tiger's Claw" / "TCS Tiger's Claw CV-07" / TCLAW.PT; shape tclaw.SH, shadow tclaw_s.SH
 - object flags $2bf3 -> $cebf3: + 0x4000 flyable (player can pick it), + 0x8000 landable (planes land on it; FA_FC1
   makes a PT with this bit a flying carrier), + 0x40000 catapult, + 0x80000 arresting wires (as NIMZ/KITT $c8331)
+- PLANE[32] low-speed alpha 15 -> 0: FA pitches the nose up to 15 deg above the flight path when V - Vs1G < PLANE[31]
+  (0x476DAF); a carrier should stay deck-level in level flight (Kuoyi 2026-12-22: "平飛但有翹頭角度")
 - cockpit eye on the bridge: words (x, up, fwd) = vertex units x 4 (WASP container) = tc_geom.EYE"""
 import sys, os, re
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +27,7 @@ def make(src):
     ex, ef, ez = G.EYE
     sub(r'word 0(\s*\n\s*)word -20(\s*\n\s*)word -108(\s*\n\s*ptr hudName)',
         r'word %d\g<1>word %d\g<2>word %d\g<3>' % (ex * 4, ez * 4, ef * 4))
+    sub(r'(word 20\s*\n\s*word 84\s*\n\s*word )15(\s*\n\s*word 140)', r'\g<1>0\g<2>')   # PLANE[31] 84, [32] alpha 0
     sub(r'string "KC-135"', 'string "Tiger\'s Claw"')
     sub(r'string "KC-135 Stratotanker"', 'string "TCS Tiger\'s Claw CV-07"')
     sub(r'string "KC135.PT"', 'string "TCLAW.PT"')
