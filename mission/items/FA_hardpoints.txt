@@ -387,6 +387,7 @@ T80.PT        (no loadable stations)
 T90.PT        (no loadable stations)
 TBD.PT        3:MK13.JT x1 max1 2400lb centerline [OtherMsl|Tank|Store|NoA2A] | 4:empty max2 1200lb sym wing [OtherMsl|Tank|Store|NoA2A]
 TBF.PT        3:MK13.JT x1 max1 2400lb centerline [OtherMsl|Tank|Store|NoA2A]
+TCLAW.PT      (no loadable stations)
 TIGRE.PT      2:AGM114A.JT x1 max1 1000lb wing [IR|OtherMsl|Store] | 3:LAU61.JT x1 max1 1000lb wing [IR|OtherMsl|Store] | 4:FIM92.JT x1 max1 800lb wing [IR|OtherMsl|Store] | 5:FIM92.JT x1 max1 800lb wing [IR|OtherMsl|Store]
 TOR.PT        4:MK82HD.JT x4 max4 4800lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:F350.GAS x2 max2 8600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:AIM9M.JT x2 max2 2000lb sym wing [IR|OtherMsl] | 7:A102.ECM x1 max1 0lb wing [Store|NoA2A] | 8:ALQ72.ECM x1 max1 0lb wing [Store|NoA2A]
 TOR4.PT       4:PAVEWA3.JT x4 max4 5800lb sym fuselage [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:F500.GAS x2 max2 8600lb sym wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:AIM9M.JT x2 max2 1000lb sym wing [IR|OtherMsl] | 7:ALARM.JT x2 max2 1000lb wing [Store|NoA2A] | 8:ALQ72.ECM x1 max1 0lb wing [Store|NoA2A]

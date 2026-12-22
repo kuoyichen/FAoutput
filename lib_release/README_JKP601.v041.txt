@@ -1,4 +1,4 @@
-JKP 601 (build v039)  -  library for Jane's Fighters Anthology  (2026-12-22)
+JKP 601 (build v041)  -  library for Jane's Fighters Anthology  (2026-12-23)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,16 +55,16 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 502 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 503 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)               327 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          704 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   640 files
+JKP601_D.LIB  3D shapes (SH)                                          710 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   642 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,105 files
+                                                             3,114 files
 
 
 NEW IN JKP 601 (compared with JKP 600): 1,211 new files, 102 updated files, 5 removed
@@ -354,6 +354,17 @@ Other
   both fuselage sides instead of FA's generic national insignia (build v015).
   B-17G: the nine gun positions are secondary weapons, so with FA.EXE r10
   (MT8, aircraft multi-target) each gunner picks its own target (build v015).
+  Build v041 (JKP601_A, _D and _E changed; needs FA.EXE r17):
+    TCS TIGER'S CLAW CV-07, A FLYING CARRIER (TCLAW.PT): take off from a
+    runway, fly it from the bridge, and other planes land on it, park
+    and launch from its catapult while it flies. Own wrecks TCLAW_A..D,
+    shadow TCLAW_S, textures _TCLAW/_TCLAW_A. Needs FA.EXE r17 (FC3) or
+    later, which is in the FAshion download pack.
+    F-14 (7 SHs), F/A-18 (8 SHs), E-2C and E-2D: the nose gear shortens
+    while hooked to the catapult and comes back over 1 s after launch;
+    F-14/F-18 gear struts use the factory gear art.
+    YF-23: sharper nose (Kuoyi's edit), wrecks to match, F-14 grey paint.
+    F-86F: the yellow band leans like the real aircraft.
   Build v039 (only JKP601_D changed):
     YF-23 SHOOT-DOWN CRASH FIXED: the wrecks F23_A, F23_B and F23_C.SH
     carried the FA insignia op, which FA cannot draw on a wreck piece
@@ -388,7 +399,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v039 has 10,610 files. The original
+  With the 4 factory LIBs, JKP601 v041 has 10,619 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -404,7 +415,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.

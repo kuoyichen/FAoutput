@@ -70,7 +70,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
     <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/ship_ai/FA_ship_ai.zip" download>⬇ <span data-lang="en">Download FA_ship_ai.zip</span><span data-lang="zh">下載 FA_ship_ai.zip</span></a>
     <a class="btn ghost" href="#nt"><span data-lang="en">NT rule</span><span data-lang="zh">NT 規則</span></a>
     <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
-    <span class="muted" style="font-size:13px">ZIP 623 KB · FA.EXE 1,324,032 B · CRC32 7EE82875 · MD5 6f5228b3… (r16)</span>
+    <span class="muted" style="font-size:13px">ZIP 623 KB · FA.EXE 1,324,544 B · CRC32 7EE82875 · MD5 d07029a0… (r17)</span>
   </div>
 
   <h2 data-lang="en">1. Why ships stopped</h2><h2 data-lang="zh">1. 船為什麼會停</h2>
@@ -104,8 +104,8 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
   <p data-lang="zh">NT 裡武器掛點旗標 <code>$8</code>／<code>$c</code> 是主武器，<code>$a</code>（bit 0x2）是副武器。完全沒有主武器的船永遠不會開火。有好幾個主武器的船，主武器全部打主目標。所以每艘船的 NT 應該只有一個主武器，其他武器都設成副武器。<a href="https://github.com/kuoyichen/FAoutput/tree/main/NT">GitHub NT 目錄</a>裡的新船 NT（勃克級、提康德羅加級、加賀、伊莉莎白女王、庫茲涅佐夫、艾塞克斯）已經這樣設好；其他船可以用 <code>tools/nt_one_primary.py IN OUT HP</code> 轉換，用 <code>tools/nt_check.py</code> 檢查。</p>
 
   <h2 data-lang="en">What this FA.EXE has</h2><h2 data-lang="zh">這個 FA.EXE 有哪些功能</h2>
-  <p data-lang="en">One build, made from FA 1.02f, with every FAshion patch so far. The same <code>FA.EXE</code> (MD5 6f5228b3, r16 FC2) is in FA_BIG.ZIP, FA_catapult.zip, FAex_hitbox.zip, FA_vtol.zip, FA_autotaxi.zip, FA_view.zip and FA_ship_ai.zip, and is the Latest in the homepage <a href="../#fa-exe-rev">FA.exe Rev</a> list. Later builds add the sections <code>.mt</code> and <code>.pj</code>, so the file is 1,536 bytes bigger; CRC32 is kept at 7EE82875.</p>
-  <p data-lang="zh">一個版本，從 FA 1.02f 做出，包含到目前為止所有 FAshion 修改。FA_BIG.ZIP、FA_catapult.zip、FAex_hitbox.zip、FA_vtol.zip、FA_autotaxi.zip、FA_view.zip 和 FA_ship_ai.zip 裡都是同一個 <code>FA.EXE</code>（MD5 6f5228b3，r16 FC2），也是首頁 <a href="../#fa-exe-rev">FA.exe 版本</a>清單的最新版。後來的版本加了 <code>.mt</code> 和 <code>.pj</code> 區段，所以檔案大了 1,536 byte；CRC32 維持 7EE82875。</p>
+  <p data-lang="en">One build, made from FA 1.02f, with every FAshion patch so far. The same <code>FA.EXE</code> (MD5 d07029a0, r17 FC3) is in FA_BIG.ZIP, FA_catapult.zip, FAex_hitbox.zip, FA_vtol.zip, FA_autotaxi.zip, FA_view.zip and FA_ship_ai.zip, and is the Latest in the homepage <a href="../#fa-exe-rev">FA.exe Rev</a> list. Later builds add the sections <code>.mt</code> and <code>.pj</code>, so the file is 1,536 bytes bigger; CRC32 is kept at 7EE82875.</p>
+  <p data-lang="zh">一個版本，從 FA 1.02f 做出，包含到目前為止所有 FAshion 修改。FA_BIG.ZIP、FA_catapult.zip、FAex_hitbox.zip、FA_vtol.zip、FA_autotaxi.zip、FA_view.zip 和 FA_ship_ai.zip 裡都是同一個 <code>FA.EXE</code>（MD5 d07029a0，r17 FC3），也是首頁 <a href="../#fa-exe-rev">FA.exe 版本</a>清單的最新版。後來的版本加了 <code>.mt</code> 和 <code>.pj</code> 區段，所以檔案大了 1,536 byte；CRC32 維持 7EE82875。</p>
   <div class="scroll"><table class="feat">
     <tr><th data-lang="en">Patch</th><th data-lang="zh">修改</th><th data-lang="en">What it does</th><th data-lang="zh">功能</th></tr>
     <tr><td><a href="fa_big.html">FA_BIG</a></td><td><span data-lang="en">Raises FA's limits so the game starts with many more .LIB and shape files (needed for big libraries such as JKP).</span><span data-lang="zh">放大 FA 的上限，遊戲能載入更多 .LIB 和模型檔（JKP 這種大型資料庫需要）。</span></td></tr>
