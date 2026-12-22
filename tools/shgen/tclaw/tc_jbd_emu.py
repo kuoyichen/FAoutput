@@ -38,16 +38,19 @@ def place(x, y, f, speed=0):
     call(0x411d10, [CAR, x, y, f, 0x7f9000])            # carrier-local (x, up, fwd) -> world
     for i in range(3): w(AC + 0x11 + 4 * i, r32(0x7f9000 + 4 * i))
     w(AC + 0x34, speed)
-JF = [m.start() for m in re.finditer(re.escape(b'\xF0\x00\xB8'), c) if c[m.start() + 7:m.start() + 11] == b'\xFF\xD0\x50\x68']
+JF = [m.start() for m in re.finditer(re.escape(b'\xF0\x00\x52\x0F\xBF\x05\xAC\xCD\x51\x00'), c)]   # F0 + eye cull
 assert len(JF) == 2, JF
+EYE = 0x51cdaa
+def eye(x, up): w(EYE, x, 2); w(EYE + 2, up, 2)
+eye(0, 100)
 o = JF[-1]                                               # [0] = wires (WLOG), [1] = JBD (XTRA)
 labels = {}
 def run_at(clock):
     w(0x552928, clock); mu.reg_write(UC_X86_REG_ESP, 0x7f8000); hit = {}
     def hook(uc, addr, size, ud):
-        if 0x1000 + o < addr < 0x1000 + o + 40 and uc.mem_read(addr, 1) == b'\xc3' and uc.reg_read(UC_X86_REG_ESP) == 0x7f8000 - 8:
+        if 0x1000 + o < addr < 0x1000 + o + 120 and uc.mem_read(addr, 1) == b'\xc3' and uc.reg_read(UC_X86_REG_ESP) == 0x7f8000 - 8:
             hit['tgt'] = struct.unpack('<I', uc.mem_read(0x7f8000 - 4, 4))[0]; uc.emu_stop()
-    hh = mu.hook_add(UC_HOOK_CODE, hook); mu.emu_start(0x1000 + o + 2, 0x1000 + o + 100, count=400000); mu.hook_del(hh)
+    hh = mu.hook_add(UC_HOOK_CODE, hook); mu.emu_start(0x1000 + o + 2, 0x1000 + o + 160, count=400000); mu.hook_del(hh)
     return hit.get('tgt')
 t = 3000; seen = []
 def step(sec, note):
@@ -66,4 +69,9 @@ place(int(x0 * 4) + 200, YD, int(f0 * 4) - 20, 0); step(0.25, 'stopped 50 vu off
 place(int(x0 * 4), YD, int(f0 * 4) + 3000, 0x20000)
 for q in range(12): step(0.5, f'launched +{(q + 1) * 0.5:.1f} s')
 assert a == b, 'JBD raised by a plane taxiing fast'
+eye(200, 15); hid = run_at(t + 8)
+eye(200, 400); vis = run_at(t + 16)
+eye(0, 4); low = run_at(t + 24)
+print('eye cull: beside the rail low ->', hex(hid - 0x1000), '| above the rail ->', hex(vis - 0x1000), '| below deck ->', hex(low - 0x1000))
+assert hid == low and hid != vis and vis == seen[0]
 print('poses seen', len(seen), '(expect 5: none + 4)')

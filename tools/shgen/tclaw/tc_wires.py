@@ -11,7 +11,8 @@ import ship_wires
 if __name__ == '__main__':
     if len(sys.argv) != 3: sys.exit(__doc__)
     d = open(sys.argv[1], 'rb').read()
-    out, info = ship_wires.build(d, x0=G.WIRE_X[0], x1=G.WIRE_X[1], extra=tc_jbd.extra)
+    out, info = ship_wires.build(d, x0=G.WIRE_X[0], x1=G.WIRE_X[1], extra=tc_jbd.extra,
+                                     hide=(int(G.DECK_HW), int(G.ZD), int(G.SB_ZT)))
     assert len(out) < 65536, len(out)
     open(sys.argv[2], 'wb').write(out)
     print(len(out), info)

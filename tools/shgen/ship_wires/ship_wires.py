@@ -57,6 +57,40 @@ def x86(a, src, syms):
             a.abs.append((b0 + i, t, add)); i = code.find(pat, i + 4)
 
 
+def eye_cull(xw, zlo, zwall, none, show_src, xin=46):
+    """x86 source: hide (eax = label `none`) when the eye cannot see the deck lane between walls: eye below the deck
+    (up < zlo), or outside the walls (|x| > xw) with the wall's inner top edge (xw, zwall) above the line from the eye
+    to the nearest lane point (xin, zlo): (up - zlo) * (xw - xin) < (zwall - zlo) * (|x| - xin). Else run show_src
+    (sets eax). Eye = model (vertex) units at EYE (x, up, fwd). Tiger's Claw: the wires/JBD run between the stern side
+    blocks / prong rails and are drawn after the whole ship, so without this they showed through them."""
+    return f"""
+        push edx
+        movsx eax, word ptr [{EYE + 2:#x}]
+        sub eax, {zlo}
+        jl ec_hide
+        imul eax, eax, {xw - xin}
+        movsx edx, word ptr [{EYE:#x}]
+        test edx, edx
+        jns ec_abs
+        neg edx
+    ec_abs:
+        cmp edx, {xw}
+        jle ec_show
+        sub edx, {xin}
+        imul edx, edx, {zwall - zlo}
+        cmp eax, edx
+        jge ec_show
+    ec_hide:
+        pop edx
+        mov eax, {{{none}}}
+        jmp ec_go
+    ec_show:
+        pop edx
+        {show_src}
+    ec_go:
+    """
+
+
 def f2_wires(c):
     """the SH's F2 wire boxes 0x12..0x15 -> [(id, x0, x1, ztop_world, fcentre_world)] and the deck top"""
     p = 0x12 + struct.unpack_from('<H', c, 0x10)[0]
@@ -241,10 +275,11 @@ def thunk_off(c):
     sys.exit('no LOD-select F0 in the header')
 
 
-def build(d, x0=None, x1=None, ends=None, extra=None):
+def build(d, x0=None, x1=None, ends=None, extra=None, hide=None):
     """ends = [((xa, fa), (xb, fb))] x 4 in id order 0x12..0x15 (vu): explicit wire ends (angled decks); else across the
     deck at each F2 box centre between x0/x1 (default: the box's x range).
-    extra(asm, thunk) (optional, Tiger's Claw JBD): more F0/SH code drawn after the wires (label XTRA = its entry)"""
+    extra(asm, thunk) (optional, Tiger's Claw JBD): more F0/SH code drawn after the wires (label XTRA = its entry)
+    hide = (xw, zlo, zwall) vu (optional, Tiger's Claw): eye_cull() before the wire logic"""
     pe, opt, secs = pe_sections(d)
     names = [s['name'] for s in secs]
     assert names == ['CODE', '.idata', '.reloc', '$$DOSX'], ('WASP container expected', names)
@@ -280,7 +315,11 @@ def build(d, x0=None, x1=None, ends=None, extra=None):
         a.ret()
         a.label('HICALL'); a.emit(b'\xF0\x00'); a.f0_resume(hi, th)          # absolute jump to the high LOD
         a.label('WS'); a.emit(b'\xF0\x00')
-        x86(a, "mov eax, {LOG}\ncall eax\npush eax\npush {THUNK}\nret", dict(LOG=('WLOG', 0), THUNK=(th, 0)))
+        if hide:
+            x86(a, eye_cull(*hide, 'NONE', "mov eax, {LOG}\ncall eax") + "push eax\npush {THUNK}\nret",
+                dict(LOG=('WLOG', 0), THUNK=(th, 0), NONE=('WNONE', 0)))
+        else:
+            x86(a, "mov eax, {LOG}\ncall eax\npush eax\npush {THUNK}\nret", dict(LOG=('WLOG', 0), THUNK=(th, 0)))
         wire_far(a, W, zd)
         if extra: a.label('XTRA'); extra(a, th)
         # the thunk is OUTSIDE this block: Asm.addr(int) uses it as is (its final offset after the insert)
