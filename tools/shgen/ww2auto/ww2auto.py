@@ -754,6 +754,10 @@ BLOCK_DONORS = {
                 glass=lambda f: min(u for u, v in f['uv']) >= 160, recolour=True),
     'F22': dict(json='f22_cockpit.json', pic='_F22.PIC', blocks=[((0, 46, 255, 119), (0, 0))], rows=74, ref=(82, 6),
                 sill=8, glass=lambda f: f['glass'], recolour=False),
+    # Kuoyi 2026-12-22 (A6A / A6E from the line drawing): the stock A-6E's own side-by-side canopy + 2 crew
+    # (a6_cockpit.py -> a6_cockpit.json, A6 units (x, fwd, up), windscreen base front fwd 44 up 9) + _A6.PIC uv block
+    'A6': dict(json='a6_cockpit.json', pic='_A6.PIC', blocks=[((115, 57, 251, 190), (0, 0))], rows=134, ref=(44, 9),
+               sill=9, glass=lambda f: f['glass'], recolour=False),
 }
 
 
@@ -1142,6 +1146,17 @@ class TexTree(core.Tree):
         if isinstance(col, tuple) and col[0] == 'proj':
             W = (lambda i: s.V[i]) if len(col) == 2 else (lambda i: to_world(col[2], s.V[i]))
             a.emit(core.tex_face(f.ids, s.V, f.n, [uv_of(col[1], W(i)) for i in f.ids]))
+        elif isinstance(col, tuple) and col[0] == 'ins':
+            # Kuoyi 2026-12-22 (A6A/A6E, "國徽用原廠的"): FA's own national insignia = op E0 slot (3 / 4 = ROUND##.PIC
+            # 128x128, 0 / 1 tail LEFT##, 2 NOSE##) for this face, then E2 back to the plane's PIC (stock A6/F18 layout)
+            _, slot, o, eu, ev = col[:5]
+            W = (lambda i: s.V[i]) if len(col) == 5 else (lambda i: to_world(col[5], s.V[i]))
+            uv = []
+            for i in f.ids:
+                d = np.array(W(i), float) - np.array(o, float)
+                uv.append((int(round(min(127, max(0, np.dot(d, eu))))), int(round(min(127, max(0, np.dot(d, ev)))))))
+            nm = ('_' + BASE + '.PIC').encode()
+            a.emit(b'\xE0\x00' + bytes([slot, 0]) + core.tex_face(f.ids, s.V, f.n, uv) + b'\xE2\x00' + nm + b'\0' * (14 - len(nm)))
         else: super().face(a, f)
 
 
@@ -1341,7 +1356,8 @@ def part_from_world(name, Mw, pivot, hdg=0.0):
     for v in Mw.V:
         qx, qf, qz = v[0] - piv[0], v[1] - piv[1], v[2] - piv[2]
         Ml.add((qx * c - qf * s_, qx * s_ + qf * c, qz))
-    Ml.F = [(ids, (col[0], col[1], name) if isinstance(col, tuple) and col[0] == 'proj' else col, sm,
+    Ml.F = [(ids, (col[0], col[1], name) if isinstance(col, tuple) and col[0] == 'proj' else
+             tuple(col[:5]) + (name,) if isinstance(col, tuple) and col[0] == 'ins' else col, sm,
              (n[0] * c - n[1] * s_, n[0] * s_ + n[1] * c, n[2])) for ids, col, sm, n in Mw.F]
     return Ml, piv
 
@@ -1847,6 +1863,27 @@ ROCKETS = None                        # Kuoyi 2026-12-14: dict(n, dx, L, r, col)
                                       # HVAR / RP-3 / RS-82 / R4M one by one instead of a modern LAU / UB pod
 AAM = None                            # Kuoyi 2026-12-17 (F11F): dict(sh='SIDEM.SH', L=29) = draw an AIM-x JT on its
 ST_AAM = 6                            # slot as FA's own F14/F18 Sidewinder shape (fa_weapons), hung under a short pylon
+# Kuoyi 2026-12-22 (A6A / A6E, "拿之前 F18 的掛載物來用（不用鳳凰飛彈）"): MODERN = the F/A-18 store set (f18_stores.py
+# kinds) drawn with FA's own weapon shapes: AIM-9 SIDEM, other AIM AMRAM, AIM-7 SPAR, AGM HARM, GBU PAVE, GBU-3x JDAM
+# GB27, bombs MK82, LAU-/S- rocket pods, .GAS tanks (TANK_PROF lathe).  No Phoenix shape (an AIM-54 = generic AAM).
+MODERN = False
+LATHE_SHARE = False                   # share lathe ring vertices (smooth, fewer vertex slots)
+STORE_STUBS_OUT = None                # part name: store C4 stubs emitted just before it (out of the tree)
+MODERN_ALIAS = None                   # {kind: drawn_as_kind}: e.g. AIM-7/AIM-120 drawn with the AIM-9 mesh (CODE room)
+MODERN_LIGHT = None                   # {kind: (L, r, nose, sides, col, fins)} light lathe stores instead of MODERN_SH
+STORE_HP_EXACT = False                # True: STORES hp = PT hardpoint index as written (no R/L pair mapping)
+ST_AIM9, ST_AIM7, ST_ARM, ST_LGB, ST_JDAM = 7, 8, 9, 10, 11
+MODERN_SH = {ST_AIM9: ('SIDEM.SH', 29, 0), ST_AAM: ('AMRAM.SH', 37, 0), ST_AIM7: ('SPAR.SH', 37, 0),
+             ST_ARM: ('HARM.SH', 42, 0), ST_LGB: ('PAVE.SH', 38, 45), ST_JDAM: ('GB27.SH', 38, 45)}
+MISSILE_KINDS = (ST_AIM9, ST_AAM, ST_AIM7, ST_ARM)
+
+
+def store_kinds():
+    if MODERN: return tuple(k for k in (ST_TANK, ST_BOMB, ST_POD, ST_AIM9, ST_AAM, ST_AIM7, ST_ARM, ST_LGB, ST_JDAM)
+                            if k not in (MODERN_ALIAS or {}))
+    return (ST_TANK, ST_BOMB, ST_POD, ST_TORP) + ((ST_RAIL,) if ROCKETS else ()) + ((ST_AAM,) if AAM else ())
+
+
 TORP_L, TORP_R = 5.3, 0.23            # aerial torpedo (Type 91 / Mk 13 class): length, radius in m
 BOMB_ROLL = 45
 BOMB_LATHE = None                     # (length, radius) units: light lathe bomb instead of FA's MK82.SH
@@ -1881,6 +1918,13 @@ def snug_slots(M):
 
 def _lathe(M, prof, n, col, zc):
     rings = []
+    if LATHE_SHARE:                       # A6A (CODE room): ring vertices shared between faces (13 bytes per vertex)
+        cache = {}
+        def add(v, _a=M.add):
+            k = tuple(round(c, 3) for c in v)
+            if k not in cache: cache[k] = _a(v)
+            return cache[k]
+        M = type('MM', (), {'add': staticmethod(add), 'F': M.F})()
     for f, r in prof:
         rings.append([(0.0, f, zc)] if r <= 0 else
                      [(r * np.cos(2 * np.pi * (k + 0.5) / n), f, zc + r * np.sin(2 * np.pi * (k + 0.5) / n)) for k in range(n)])
@@ -1940,6 +1984,40 @@ def store_mesh(kind):
             q = [(x0, h - 3, zc + r), (x0, h - 6, zc + r), (x0, h - 6, 0.0), (x0, h - 3, 0.0)]
             M.F.append(([M.add(v) for v in q], 159, False, (1, 0, 0)))
             M.F.append(([M.add(v) for v in q[::-1]], 159, False, (-1, 0, 0)))
+    elif MODERN and MODERN_LIGHT and kind in MODERN_LIGHT:
+        # A6A/A6E 2026-12-22 (CODE room: the F18 store SHs came to 36 KB for 9 kinds): light lathe stores in the F18
+        # store sizes.  (L, r, nose, sides, col, fins) in decimetres; fins = [(y_from_tail, root, span, chord_tip)]
+        L, r, nose, n, col, fins = MODERN_LIGHT[kind]
+        h = L / 2.0; zc = -r - (1.2 if kind in MISSILE_KINDS else 0.3)
+        prof = [(h, 0), (h - nose, r), (-h + 0.3, r), (-h, r * 0.7)] if kind in MISSILE_KINDS else \
+               [(h, r * 0.35), (h - nose, r), (-h + L * 0.22, r), (-h, r * 0.45)]
+        _lathe(M, prof, n, col, zc)
+        for yf, root, span, tip in fins:                    # X fins: two through-body plates (half the faces)
+            y0 = -h + yf
+            for q2 in range(2):
+                ca, sa = np.cos(np.pi / 4 + q2 * np.pi / 2), np.sin(np.pi / 4 + q2 * np.pi / 2); e = r + span
+                q = [(-ca * e, y0 + tip, zc - sa * e), (-ca * e, y0, zc - sa * e), (ca * e, y0, zc + sa * e),
+                     (ca * e, y0 + tip, zc + sa * e), (0, y0 + root, zc)]           # root chord on the axis
+                geo.plate(M, q, (-sa, 0, ca), col, col)
+        if kind in MISSILE_KINDS:                           # launcher rail
+            q = [(0, h * 0.45, zc + r), (0, -h * 0.45, zc + r), (0, -h * 0.45, 0.0), (0, h * 0.45, 0.0)]
+            geo.plate(M, q, (1, 0, 0), 157, 157)
+    elif MODERN and kind in MODERN_SH:
+        import fa_weapons
+        sh, L, roll = MODERN_SH[kind]
+        V, FF = fa_weapons.load(sh, L, roll=roll, balance=bool(roll))
+        top = max(v[2] for v in V)
+        zc = -top - (1.2 if kind in MISSILE_KINDS else 0.3)          # top just under the pylon (missiles: launcher rail)
+        V = [(v[0], v[1], v[2] + zc) for v in V]
+        for fl, col, q in FF:
+            P_ = np.array([V[i] for i in q], float)
+            n = np.cross(P_[1] - P_[0], P_[2] - P_[0]); n = n / (np.linalg.norm(n) or 1)
+            M.F.append(([M.add(V[i]) for i in q], col, False, tuple(n)))
+        if kind in MISSILE_KINDS:                           # launcher rail: thin two-sided plate up to the pylon
+            f0, f1 = max(v[1] for v in V) * 0.45, min(v[1] for v in V) * 0.45
+            q = [(0, f0, zc + top), (0, f1, zc + top), (0, f1, 0.0), (0, f0, 0.0)]
+            M.F.append(([M.add(v) for v in q], 157, False, (1, 0, 0)))
+            M.F.append(([M.add(v) for v in q[::-1]], 157, False, (-1, 0, 0)))
     elif kind == ST_AAM:
         import fa_weapons
         V, FF = fa_weapons.load(AAM.get('sh', 'SIDEM.SH'), AAM.get('L', 29))
@@ -1962,8 +2040,89 @@ def store_mesh(kind):
 # Kuoyi 2026-12-14 (I16 FAB-250, JU87/ME110 FAB-500 drawn as rocket pods): a JT store is a BOMB unless its short name
 # is a rocket pod ('LAU-' = LAU-10/61, 'S-' = B8/B13/B32 S-8/S-5) or a torpedo ('Mk-1x' = MK13).  Was: only 'MK-8' =
 # bomb, everything else a pod.  Same length as the old block (store_kind_fix.py patches built SHs in place).
+def modern_asm():
+    A = lambda k: (MODERN_ALIAS or {}).get(k, k)
+    return f"""
+        cmp ecx, 0x2d4d4941
+        jne nA
+        mov byte ptr [edi], {A(ST_AAM)}
+        mov cl, byte ptr [eax + 4]
+        cmp cl, 0x39
+        jne a7
+        mov byte ptr [edi], {A(ST_AIM9)}
+        jmp fin
+    a7:
+        cmp cl, 0x37
+        jne fin
+        mov byte ptr [edi], {A(ST_AIM7)}
+        jmp fin
+    nA:
+        cmp ecx, 0x2d4d4741
+        jne nG
+        mov byte ptr [edi], {A(ST_ARM)}
+        jmp fin
+    nG:
+        cmp ecx, 0x2d554247
+        jne nL
+        mov byte ptr [edi], {A(ST_LGB)}
+        cmp byte ptr [eax + 4], 0x33
+        jne fin
+        mov byte ptr [edi], {A(ST_JDAM)}
+        jmp fin
+    nL:
+        cmp ecx, 0x2d55414c
+        je jp
+        cmp cx, 0x2d53
+        jne fin
+    jp:
+        mov byte ptr [edi], {A(ST_POD)}
+"""
+
+
 def store_x86(hp, rank, dflt):
     stn = hp * 0x11
+    if MODERN:
+        return bytes(KSA.asm(f"""
+        pushfd
+        pushad
+        mov edi, {PH}
+        mov byte ptr [edi], {dflt}
+        movzx ecx, word ptr [0x580bec]
+        test ecx, ecx
+        jz fin
+        cmp cx, word ptr [0x553838]
+        jae fin
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz fin
+        mov byte ptr [edi], 0
+        mov ebx, {stn}
+        add ebx, dword ptr [esi + 0x114]
+        add ebx, esi
+        movzx edx, word ptr [ebx + 4]
+        and edx, 0x7fff
+        cmp edx, {rank}
+        jb fin
+        mov edx, dword ptr [ebx]
+        test edx, edx
+        jz fin
+        cmp byte ptr [edx], 8
+        jne j7
+        mov byte ptr [edi], {ST_TANK}
+        jmp fin
+    j7:
+        cmp byte ptr [edx], 7
+        jne fin
+        mov byte ptr [edi], {ST_BOMB}
+        mov eax, dword ptr [edx + 5]
+        test eax, eax
+        jz fin
+        mov ecx, dword ptr [eax]
+""" + modern_asm() + """
+    fin:
+        popad
+        popfd
+    """, 0)[0])
     return bytes(KSA.asm(f"""
         pushfd
         pushad
@@ -2027,14 +2186,21 @@ def make_store_emit(si, hp, rank, dflt, pos, rail=False):
         a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
         a.abs.append((st + body.find(ph), 'SPIN_TBL', tbl_offsets()[2] + si))
         L_end = a.new('SE'); labs = []
-        for k in (ST_TANK, ST_BOMB, ST_POD, ST_TORP) + ((ST_AAM,) if AAM else ()):
+        for k in (store_kinds() if MODERN else (ST_TANK, ST_BOMB, ST_POD, ST_TORP) + ((ST_AAM,) if AAM else ())):
             L = a.new('SK'); labs.append((ST_RAIL if rail and k == ST_POD else k, L))
             a.emit(b'\x80\x3D'); a.abs32('SPIN_TBL', tbl_offsets()[2] + si); a.emit(bytes([k]))
             a.emit(b'\x75\x0B')
             a.f0_resume(L, 'RESUME')
         a.f0_resume(L_end, 'RESUME')
-        for k, L in labs:
-            a.label(L); a.c4((pos[0], pos[1], pos[2]), (0, 0, 0), 'part_ST%d' % k); a.jmp(L_end)
+        def stubs(a, labs=labs, L_end=L_end):
+            for k, L in labs:
+                a.label(L); a.c4((pos[0], pos[1], pos[2]), (0, 0, 0), 'part_ST%d' % k)
+                if STORE_STUBS_OUT: a.emit(b'\xF0\x00'); a.f0_resume(L_end, 'RESUME')   # absolute return to the tree
+                else: a.jmp(L_end)
+        if STORE_STUBS_OUT:        # A6A 2026-12-22: tree > 30 KB: the C4 stubs sit next to the store parts (x86 resumes
+            prev = core.PRE_PART.get(STORE_STUBS_OUT)      # by absolute address, so the tree can be any distance away)
+            core.PRE_PART[STORE_STUBS_OUT] = (lambda a, p=prev, s=stubs: (p and p(a), s(a)))
+        else: stubs(a)
         a.label(L_end)
     return emit
 
@@ -2048,7 +2214,7 @@ def store_gears():
     """parts ST1 (tank) ST2 (bomb) ST3 (pod) ST4 (torpedo) [ST5 rail rockets] always exist; slot i draws through the
     gear i's object (max 4 slots, 5 with ROCKETS)."""
     out = []
-    kinds = (ST_TANK, ST_BOMB, ST_POD, ST_TORP) + ((ST_RAIL,) if ROCKETS else ()) + ((ST_AAM,) if AAM else ())
+    kinds = store_kinds()
     assert len(STORES) <= 6, 'too many store slots'
     for i in range(len(kinds), len(STORES)):        # Kuoyi 2026-12-14: R2/L2 rocket pods on the rocket hardpoint ->
         nm, hp, rank, dflt, pos = STORES[i]          # extra draw objects; their own part is one tiny never-drawn face
@@ -2558,6 +2724,14 @@ def map_store_hps(ptjson):
     hardpoint, wing pairs ('R'/'L') the first loc-4 one; a slot with no such hardpoint is dropped."""
     if not STORES or not os.path.exists(ptjson): return
     hps = json.load(open(ptjson))['hardpoints']
+    if STORE_HP_EXACT:            # Kuoyi 2026-12-22 (A6A/A6E): one PT hardpoint per slot (no mirrored pairs): the spec's
+        out = []                  # hp IS the PT index; still checked against the PT (store hardpoint, in range)
+        for nm, hp, rank, dflt, pos in STORES:
+            ok = hp < len(hps) and hps[hp]['loc'] in (0, 4) and not hps[hp]['type'].upper().endswith('.SEE')
+            if not ok: print('store slot', nm, 'dropped: PT hardpoint', hp, 'is not a store station'); continue
+            out.append((nm, hp, rank, dflt, pos))
+        STORES[:] = out
+        return
     def find(loc, nth=0):
         for i, h in enumerate(hps):
             if h['loc'] == loc and h['flags'] not in ('8', 'c') and not h['type'].upper().endswith('.SEE'):

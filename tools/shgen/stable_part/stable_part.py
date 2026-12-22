@@ -480,7 +480,7 @@ def run(src, dst, tjson, only=None, log=print):
             for e in it['exits']:
                 g = gva if it['mode'] == 'exit' else CB + tail + it['g']
                 struct.pack_into('<I', out, code['ro'] + e, g)
-    if len(out) >= 65536: raise SystemExit(f'{dst}: {len(out)} bytes >= 65536 (FA limit)')
+    if len(out) >= 65536 and not os.environ.get('SP_NOLIMIT'): raise SystemExit(f'{dst}: {len(out)} bytes >= 65536 (FA limit)')
     open(dst, 'wb').write(out)
     log(f'{os.path.basename(dst)}: {len(d)} -> {len(out)} bytes, block {L} B, {len(items)} parts static at rest')
     return items, skipped

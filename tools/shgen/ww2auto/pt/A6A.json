@@ -1,0 +1,115 @@
+{
+ "_src": "Grumman A-6A Intruder (1963-): 2 x J52-P-6 8,500 lbf, length 16.69 m (54 ft 9 in), span 16.15 m (53 ft), height 4.93 m, 5 store stations (centre + 4 wing, 3,600 lb each, 18,000 lb total). Flight model, cockpit and HUD kept from the factory A6V.PT (A-6A). Kuoyi 2026-12-22: new A6A on a6a.SH, 5 stations with pylons, F/A-18 store shapes. Kuoyi 2026-12-22: shadow + wrecks = factory A6 (a6_s.SH -> A6_A..D.SH).",
+ "keepFlight": true,
+ "names": [
+  "A-6A",
+  "A-6A Intruder"
+ ],
+ "file": "A6A.PT",
+ "shape": "a6a.SH",
+ "shadow": "a6_s.SH",
+ "year": 1963,
+ "carrier": true,
+ "hardpoints": [
+  {
+   "flags": "1008",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS240.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "1008",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "A6R.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "1008",
+   "x": 0,
+   "up": 0,
+   "fwd": -50,
+   "type": "F4.ECM",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "1705",
+   "x": 0,
+   "up": -12,
+   "fwd": 15,
+   "type": "F350.GAS",
+   "wt": 36,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "781",
+   "x": -25,
+   "up": -8,
+   "fwd": 15,
+   "type": "MK82AIR.JT",
+   "wt": 36,
+   "qty": 1,
+   "loc": 4
+  },
+  {
+   "flags": "781",
+   "x": 25,
+   "up": -8,
+   "fwd": 15,
+   "type": "MK82AIR.JT",
+   "wt": 36,
+   "qty": 1,
+   "loc": 4
+  },
+  {
+   "flags": "781",
+   "x": -35,
+   "up": -7,
+   "fwd": 11,
+   "type": "MK82AIR.JT",
+   "wt": 36,
+   "qty": 1,
+   "loc": 4
+  },
+  {
+   "flags": "781",
+   "x": 35,
+   "up": -7,
+   "fwd": 11,
+   "type": "MK82AIR.JT",
+   "wt": 36,
+   "qty": 1,
+   "loc": 4
+  },
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "F104.ECM",
+   "wt": 0,
+   "qty": 4,
+   "loc": 1
+  },
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "YAK141.ECM",
+   "wt": 0,
+   "qty": 2,
+   "loc": 1
+  }
+ ]
+}

@@ -1,0 +1,135 @@
+{
+ "_src": "Grumman A-6E Intruder (1970-): 2 x J52-P-6 8,500 lbf, length 16.69 m (54 ft 9 in), span 16.15 m (53 ft), height 4.93 m, 5 store stations (centre + 4 wing, 3,600 lb each, 18,000 lb total). Flight model, cockpit and HUD kept from the factory A6.PT (A-6E). Kuoyi 2026-12-22: new A6E on a6e.SH, 5 stations with pylons, F/A-18 store shapes. A-6E TRAM: FLIR + laser (AV8IR/AV8L.SEE) and ECM as the factory A6.PT. Kuoyi 2026-12-22: shadow + wrecks = factory A6 (a6_s.SH -> A6_A..D.SH).",
+ "keepFlight": true,
+ "names": [
+  "A-6E",
+  "A-6E Intruder"
+ ],
+ "file": "A6E.PT",
+ "shape": "a6e.SH",
+ "shadow": "a6_s.SH",
+ "year": 1970,
+ "carrier": true,
+ "hardpoints": [
+  {
+   "flags": "1008",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS240.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "1008",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "A6R.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "1008",
+   "x": 0,
+   "up": 0,
+   "fwd": -50,
+   "type": "F104.ECM",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "1705",
+   "x": 0,
+   "up": -12,
+   "fwd": 15,
+   "type": "F350.GAS",
+   "wt": 36,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "781",
+   "x": -25,
+   "up": -8,
+   "fwd": 15,
+   "type": "GBU10.JT",
+   "wt": 36,
+   "qty": 1,
+   "loc": 4
+  },
+  {
+   "flags": "781",
+   "x": 25,
+   "up": -8,
+   "fwd": 15,
+   "type": "GBU10.JT",
+   "wt": 36,
+   "qty": 1,
+   "loc": 4
+  },
+  {
+   "flags": "781",
+   "x": -35,
+   "up": -7,
+   "fwd": 11,
+   "type": "AGM88.JT",
+   "wt": 36,
+   "qty": 1,
+   "loc": 4
+  },
+  {
+   "flags": "781",
+   "x": 35,
+   "up": -7,
+   "fwd": 11,
+   "type": "AGM88.JT",
+   "wt": 36,
+   "qty": 1,
+   "loc": 4
+  },
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "F18.ECM",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "YAK141.ECM",
+   "wt": 0,
+   "qty": 3,
+   "loc": 1
+  },
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "AV8IR.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "AV8L.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  }
+ ]
+}

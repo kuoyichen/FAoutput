@@ -258,6 +258,47 @@ def vertex_normals(faces, nV):
     return VN
 
 
+CONCAVE_TRI = False          # A6A 2026-12-22: triangulate faces the painter-tree splits left concave after rounding
+
+
+def concave_tri(tree, V):
+    """split faces (BSP split pieces) whose ROUNDED corners make a concave polygon (FA flat filler crash rule) into
+    triangles; texture uv carried per vertex"""
+    from sh_crashfix import triangulate
+    n_fix = [0]
+    def bad(f):
+        if len(f.ids) < 4: return False
+        P = np.array([[round(c) for c in V[i]] for i in f.ids], float)
+        nn = sum(np.cross(P[k], P[(k + 1) % len(P)]) for k in range(len(P)))
+        L = np.linalg.norm(nn)
+        if L < 1e-6: return False
+        nn /= L
+        return min(np.dot(np.cross(P[i] - P[i - 1], P[(i + 1) % len(P)] - P[i]), nn) for i in range(len(P))) < -0.05
+    def fix(lst):
+        out = []
+        for e in lst:
+            if isinstance(e, Face) and bad(e):
+                P = np.array([[round(c) for c in V[i]] for i in e.ids], float)
+                for a_, b_, c_ in triangulate(P):
+                    pid = [e.ids[a_], e.ids[b_], e.ids[c_]]
+                    cc = e.col
+                    if isinstance(e.col, tuple) and len(e.col) == 2 and isinstance(e.col[0], tuple) and e.col[0] and e.col[0][0] == 'tex':
+                        uvm = dict(zip(e.ids, e.col[0][1])); cc = (('tex', [uvm[i] for i in pid]),) + e.col[1:]
+                    try: g = Face(pid, [V[i] for i in pid], cc, e.n)
+                    except Exception: continue
+                    if np.isfinite(g.n).all(): out.append(g)
+                n_fix[0] += 1
+            else: out.append(e)
+        lst[:] = out
+    def walk(t):
+        if t[0] == 'list': fix(t[1]); return
+        if t[0] == 'leaf': return
+        if t[0] != 'node': return
+        fix(t[5]); fix(t[6]); walk(t[3]); walk(t[4])
+    walk(tree)
+    print('concave split faces triangulated:', n_fix[0])
+
+
 def shift_tree(t, b):
     seen = set()
     def fx(f):
@@ -278,6 +319,7 @@ def shift_tree(t, b):
 THIN_T = 0.0                 # > 0: triangulate 4+ corner faces with a corner < THIN_T units off its neighbours' line
 TRAMP = False                # True: node skip-jumps hop over each subtree separately (big trees)
 PARTS_FIRST = set()          # part names emitted before the main tree (ww2auto: C4 rel16 range)
+PRE_PART = {}                # {part name: fn(a)}: bytecode emitted just before that part (A6A: out-of-line store stubs)
 
 
 class Gear:
@@ -440,6 +482,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         print('group', gname, len(gf), 'faces +', pname, '+', len(pf), 'pre')
     B = DeepOrder(V, add_vertex); B.force = list(FORCE)
     tree = B.build(faces, objs)
+    if CONCAVE_TRI: concave_tri(tree, V)
     nn, nf = count(tree)
     base = len(V)
     for k, pd in part_data.items():
@@ -459,6 +502,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     part_hdr = PART_HDR_PREFIX + struct.pack('<3H', *EXT)
 
     def assemble(delta):
+        PRE_PART.clear()                            # refilled by the tree's emit_fns on every pass
         a = Asm(R0)
         for k, v in VARS.items(): a.ext[k] = v + delta
         a.emit(struct.pack('<BBHH', 0x82, 0, len(V), 0))
@@ -481,6 +525,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             a.ret()
             a.label(LB)
         def emit_part(k, pd):
+            if k in PRE_PART: PRE_PART[k](a)
             _p0 = a.here(); _emit_part(k, pd)
             if os.environ.get('U2_TREE_SIZE'): print('part bytes', k, a.here() - _p0)
         def _emit_part(k, pd):
@@ -504,17 +549,22 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             for v in wv: a.emit(struct.pack('<hhh', *v))
             a.emit(wheel_faces(wv, WBASE, HUB_UV[k] if isinstance(HUB_UV, dict) else HUB_UV))
             a.ret()
-        first = [k for k in part_data if k in PARTS_FIRST]
+        _bf = [x for x in os.environ.get('WW2_PARTS_BEHIND', '').split(',') if x]   # A6A: kept next to the tree
+        first = sorted([k for k in part_data if k in PARTS_FIRST], key=lambda k: k in _bf)   # (front: last)
         wfirst = [k for k in WV if 'wheel_' + k in PARTS_FIRST]
         if first or wfirst:                         # parts referenced early in a big tree (rel16 C4 range)
-            LP = a.new('PF'); a.emit(b'\x38'); a.rel16(LP)
-            for k in first: emit_part(k, part_data[k])
-            for k in wfirst: emit_wheel(k, WV[k])
+            # A6A 2026-12-22: chain the hop every few parts (one rel16 jump over > 32 KB of parts overflows)
+            items = [(emit_part, k, part_data[k]) for k in first] + [(emit_wheel, k, WV[k]) for k in wfirst]
+            LP = a.new('PF'); a.emit(b'\x38'); a.rel16(LP); g0 = a.here()
+            for fn, k, d in items:
+                if a.here() - g0 > 24000:
+                    a.label(LP); LP = a.new('PF'); a.emit(b'\x38'); a.rel16(LP); g0 = a.here()
+                fn(k, d)
             a.label(LP)
         _t0 = a.here(); Tree(V).emit(a, tree)
         a.ret()
         if os.environ.get('U2_TREE_SIZE'): print('tree bytes', a.here() - _t0)
-        for k, pd in part_data.items():
+        for k, pd in sorted(part_data.items(), key=lambda kv: _bf.index(kv[0]) if kv[0] in _bf else len(_bf)):   # (behind: first, in order)
             if k not in PARTS_FIRST: emit_part(k, pd)
         for nm, kind in sorted(CAMBER.items()):
             a.emit(part_hdr)

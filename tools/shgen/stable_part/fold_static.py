@@ -475,7 +475,7 @@ def run(src, dst, wings, fh, fp, log=print, fr=0):
     code2 = next(s for s in secs2 if s['name'] == 'CODE')
     c2 = bytearray(d2[code2['ro']:code2['ro'] + code2['vs']])
     out = bytearray(insert_blocks(d2, pe2, secs2, code2, c2, sig, blk, rels))
-    if len(out) >= 65536: raise SystemExit(f'{len(out)} bytes >= 65536 (block {len(blk)} B, in {len(d)} B)')
+    if len(out) >= 65536 and not os.environ.get('SP_NOLIMIT'): raise SystemExit(f'{len(out)} bytes >= 65536 (block {len(blk)} B, in {len(d)} B)')
     open(dst, 'wb').write(out)
     log(f'{os.path.basename(dst)}: {len(d)} -> {len(out)} bytes, block {len(blk)} B')
 
