@@ -37,6 +37,8 @@ S.NAMES = [(b'AIM-', b'9', AIM9), (b'R.55', None, AIM9), (b'S.53', None, AIM9),
            (b'LAU-', None, ROCKET), (b'Mk 4', None, ROCKET)]
 S.GENERIC = NONE                     # any other weapon: nothing drawn (pylon stays)
 EYE = 0x51cdaa
+HOOK = {'R': (0x4b4c, 14), 'L': (0x54a3, 18)}      # stock wing subtree nodes (2D 10-node / 3D 06-node)
+HOOK_BYTES = {'R': '1000ecf3e7ff9580f6ff0800a600', 'L': '0600e80b0f009180f5fff4ff0f0008006203'}
 HINGE = (12, -22)                    # wing raise hinge (up, fwd), as f8_wing.py
 RAISE = float(os.environ.get('RAISE', '7.0'))
 HDR = b'\x99\x00\x48\x00\xf2\x00'   # C4 range header before a part's 82 (stock gear header)
@@ -123,7 +125,9 @@ def planes(slot, item='S'):
         # below the line from the store top (19, 6) to the wing tip underside (54, 10.5): the wing can't cover it;
         # below the line from the store (19, 3) past the fuselage bottom corner (-7, -7): the fuselage can't
         return [(9 * sd, -70, 0, 249), (10 * sd, -26, 0, -112)]
-    return [(sd, 0, 0, 0)]                    # cheek racks stick out of the fuselage side: eye on that side
+    # cheek missiles stick out of the fuselage side: eye on that side, and not behind-above (the wing root
+    # would cover them: that case is the hook pass, before the wing)
+    return [(sd, 0, 0, 0), (0, -1, 1, -4)]
 
 
 def raise_delta(up, fwd):
@@ -146,6 +150,7 @@ def add(d, pose, nr, q0, log=print):
     tail = bytes(c).find(SIG)
     assert struct.unpack_from('<h', c, nr + 14)[0] == q0 - (nr + 16), 'N_R relA is not Q0'
     thunk_old = S.find_thunk(c, tail)
+    for sd, (node, ln) in HOOK.items(): assert c[node:node + ln].hex() == HOOK_BYTES[sd], sd
 
     def part(V, F):
         b = bytearray(struct.pack('<BBHH', 0x82, 0, len(V), BASE * 8))
@@ -277,7 +282,7 @@ def add(d, pose, nr, q0, log=print):
         relocs.append(x0 + rx.index(struct.pack('<I', 0x7fffffff)))
         lab['N'] = tail + x0 + 5
         mark('R2')
-        for tgt in ('B', 'Q0', 'A'):
+        for tgt in ('Q0', 'A'):
             b += b'\x12\x00'; b += rel16(tgt, here() + 2)
         b += b'\x00\x00'
         mark('TBL')
@@ -310,6 +315,26 @@ def add(d, pose, nr, q0, log=print):
                         n = here(); b += struct.pack('<BB6h', 6, 0, 0, 0, 16384, -2, 0, 0)
                         b += rel16(('G', ps, 'S', sd + '6'), n + 16) + rel16(('G', ps, 'S', sd + '5'), n + 18)
                         b += b'\x00\x00'
+        # F8_10 hooks: the hook pass is drawn right before the stock wing subtree of that side (the 2D node
+        # 0x4b4c = right wing, the 06 node 0x54a3 = left wing), i.e. after the fuselage side behind the store and
+        # before the wing that covers it from above.  The node is copied here; its first 3 bytes jump here.
+        for sd in 'LR':
+            mark('H' + sd)
+            n = here(); b += struct.pack('<BB6h', 6, 0, 0, 0, 0, 0, 16384, -7)
+            b += rel16('BW' + sd, n + 16) + rel16('BC' + sd, n + 18) + b'\x00\x00'
+            node, ln = HOOK[sd]
+            mark(('HK', sd))
+            b += b'\x12\x00'; b += rel16('H' + sd, here() + 2)
+            q = here(); nb = bytearray(c[node:node + ln])
+            if ln == 14:
+                A = node + 12 + struct.unpack_from('<h', c, node + 10)[0]; B = node + 14 + struct.unpack_from('<h', c, node + 12)[0]
+                struct.pack_into('<hh', nb, 10, A - (q + 12), B - (q + 14))
+            else:
+                A = node + 16 + struct.unpack_from('<h', c, node + 14)[0]; B = node + 18 + struct.unpack_from('<h', c, node + 16)[0]
+                struct.pack_into('<hh', nb, 14, A - (q + 16), B - (q + 18))
+            b += nb
+            b += b'\x38'; b += rel16(('END', sd), here() + 2)
+            lab[('END', sd)] = node + ln
         # items: gate + stub
         b += b'\x00' * (len(b) % 2)
         mark('EMPTY'); b += b'\x00\x00'
@@ -366,6 +391,8 @@ def add(d, pose, nr, q0, log=print):
     for r in relocs:
         if struct.unpack_from('<I', b, r)[0] == 0x7fffffff: struct.pack_into('<I', b, r, thv)
         else: assert struct.unpack_from('<I', b, r)[0] == thv, hex(struct.unpack_from('<I', b, r)[0])
+    for sd, (node, ln) in HOOK.items():
+        c[node:node + 3] = b'\x38' + struct.pack('<h', at[('HK', sd)] - (node + 3))
     # N_R's A: Q0 -> our root
     struct.pack_into('<h', c, nr + 14, at['ROOT'] - (nr + 16))
     out = insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(b), extra_relocs=relocs)
