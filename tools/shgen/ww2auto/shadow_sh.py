@@ -1,4 +1,4 @@
-"""shadow_sh.py MAIN.SH OUT_S.SH [--png preview.png]: build an FA shadow shape (NAME_S.SH) from an aircraft SH.
+"""shadow_sh.py MAIN.SH OUT_S.SH [--png preview.png] [--shift N]: build an FA shadow shape (NAME_S.SH) from an aircraft SH.
 
 Kuoyi 2026-12-11: every ww2auto plane gets its own shadow instead of a borrowed stock one (f26_s / atl_s / kin_s).
 Stock shadow SH layout (KIN_S.SH, decoded 2026-12-11; no relocations, scale shift 8 like the aircraft):
@@ -91,7 +91,7 @@ def merge(a, b):
     return None
 
 
-def build(sh, out, tol=0.8):
+def build(sh, out, tol=0.8, shift=8):
     U = planform(sh, tol)
     P = pieces(U)
     V, idx, faces = [], {}, []
@@ -121,7 +121,7 @@ def build(sh, out, tol=0.8):
     cb = d0[c0['ro']:c0['ro'] + c0['vs']]
     t0 = 0x12 + struct.unpack_from('<h', cb, 0x10)[0]
     head = bytearray(b'\xff\xff\x00\x00')
-    head += struct.pack('<HHIH', int(math.ceil(1.58 * rmax)), 8, 2 * X, 2 * Y)
+    head += struct.pack('<HHIH', int(math.ceil(1.58 * rmax)), shift, 2 * X, 2 * Y)
     head += b'\xf2\x00\x00\x00'                              # rel16 patched below
     head += b'\x42\x00' + name.encode() + b'\x00'
     head += b'\x7a\x00' + struct.pack('<hhh', cx, cy, 0) + b'\x00\x00\x78\x00\x00\x00' + struct.pack('<H', X) + \
@@ -165,7 +165,9 @@ def check_trailer_layout():
 if __name__ == '__main__':
     check_trailer_layout()
     sh, out = sys.argv[1], sys.argv[2]
-    V, F, U = build(sh, out)
+    # --shift N: the main SH's scale shift (aircraft 8; WASP-container ships/Tiger's Claw 10), so the shadow matches it
+    shift = int(sys.argv[sys.argv.index('--shift') + 1]) if '--shift' in sys.argv else 8
+    V, F, U = build(sh, out, shift=shift)
     print('%s: %d verts, %d faces, %d bytes, planform area %.0f' % (out, len(V), len(F), os.path.getsize(out), U.area))
     if '--png' in sys.argv:
         from PIL import Image, ImageDraw
