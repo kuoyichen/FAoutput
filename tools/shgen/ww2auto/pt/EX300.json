@@ -1,0 +1,28 @@
+{
+ "_src": "Extra EA-300L aerobatic two-seater (Lycoming AEIO-540-L1B5, 300 hp, MT 3-blade 2.0 m prop): length 6.95 m (22.8 ft), span 8.00 m (26.25 ft), height 2.62 m, wing 10.7 m2, symmetric airfoil, no dihedral; empty 667 kg (1,470 lb) + pilot/oil ~1,680 lb, MTOW 950 kg (2,095 lb, aerobatic 820 kg / 1,808 lb); fuel ~120 l usable (~190 lb); Vne 407 km/h (220 kt), max level ~185 kt SL, cruise 318 km/h; stall ~55 kt (93 fps); climb ~3,200 ft/min; ceiling 16,000 ft; +/-10 G (solo), roll rate ~400 deg/s; no armament (Wikipedia Extra 300 specifications (300L), Extra Aircraft 300L spec sheet)",
+ "names": ["EX300", "Extra 300L"],
+ "file": "EX300.PT",
+ "shape": "ex300.SH",
+ "year": 1988,
+ "eye": [5, -8],
+ "groundPitch": 12,
+ "emptyWt": 1680,
+ "fuel": 190,
+ "maxWt": 2095,
+ "stdWt": 1870,
+ "engines": 1,
+ "stall": 93,
+ "level": [[0, 312], [5000, 305], [10000, 290], [16000, 240]],
+ "climb": 3200,
+ "ceiling": 16000,
+ "dive": 371,
+ "gLim": 10,
+ "roll": 400,
+ "gDrag": 45,
+ "vne": [220, 220],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1}
+ ],
+ "armament": "none (aerobatic)",
+ "fixedGear": true
+}
