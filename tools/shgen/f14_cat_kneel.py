@@ -21,13 +21,13 @@ SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 # v3（Kuoyi：彈出去時要馬上恢復，原本到艦首才恢復）：只在狀態 8（掛上彈射器等待）縮短，狀態 9 衝程一開始就恢復
 # v4（Kuoyi：立即恢復有點突兀）：離開狀態 8 後用 1 秒線性恢復（每架飛機一格進度表）
 # (F0 裡要換掉的位元組, C4 的原始位置)
-SITES = {'nose': (bytes.fromhex('66d1f8') + bytes.fromhex('66894308'), (0, -6, 69)),
-         'bar': (bytes.fromhex('66c1f803') + bytes.fromhex('66894308'), (0, -5, 50))}
+SITES = {'nose': (bytes.fromhex('66d1f8') + bytes.fromhex('66894308'), [(0, -6, 69), (0, -6, 57)]),     # F-14、F/A-18
+         'bar': (bytes.fromhex('66c1f803') + bytes.fromhex('66894308'), [(0, -5, 50), (0, -6, 48)])}
 
 
-def find_c4(c, pos):
-    hits = [i for i in range(len(c) - 16) if c[i] == 0xC4 and c[i + 1] == 0 and struct.unpack_from('<3h', c, i + 2) == pos]
-    assert len(hits) == 1, (pos, hits)
+def find_c4(c, poss):
+    hits = [(i, p) for p in poss for i in range(len(c) - 16) if c[i] == 0xC4 and c[i + 1] == 0 and struct.unpack_from('<3h', c, i + 2) == p]
+    assert len(hits) == 1, (poss, hits)
     return hits[0]
 
 
@@ -138,7 +138,7 @@ def main():
     assert A.find(bytes.fromhex('e8000000005f')) + 5 == an
     blk = bytearray(A + bytes(8 * TBL_N)); calls = []
     for name, (old, pos) in SITES.items():
-        at = find_c4(c, pos)
+        at, pos = find_c4(c, pos)
         # F0 在 C4 前面：push C4 位址的地方之前找要換的位元组
         k = c.rfind(old, at - 0x40, at)
         assert k > 0 and c[at - 11] == 0x68 and struct.unpack_from('<I', c, at - 10)[0] == code['va'] + at, (name, hex(at))
@@ -152,11 +152,13 @@ def main():
         up = lambda i: v + 6 + 6 * i + 4 - ebx
         if name == 'nose':
             # C4 往上 KNEEL；筒身頂端（up -1 那圈）往下 KNEEL → 頂端留在機身下，只縮短下半段
-            top = [i for i in range(n) if V[i][2] == -1]; assert len(top) == 4, top
-            writes = [(at + 4 - ebx, pos[1], 1)] + [(up(i), -1, -1) for i in top]
+            tz = max(v_[2] for v_ in V)
+            top = [i for i in range(n) if V[i][2] == tz]; assert len(top) == 4, top     # 筒身頂端那圈（F-14 up -1、F/A-18 up 2）
+            writes = [(at + 4 - ebx, pos[1], 1)] + [(up(i), tz, -1) for i in top]
         else:
             # 牽引桿 C4 不動：只把接在支柱上的前端兩點往上 KNEEL（後端接機身不動）
-            front = [i for i in range(n) if V[i][1] >= 20]; assert len(front) == 2, V
+            fmax = max(v_[1] for v_ in V)
+            front = [i for i in range(n) if V[i][1] >= fmax - 1]; assert len(front) == 2, V
             writes = [(up(i), V[i][2], 1) for i in front]
         S0 = bytes(ks.asm(sub(sar, writes, 0), 0)[0])
         ca = S0.find(bytes.fromhex('e8')); at_sub = len(blk)
@@ -166,7 +168,7 @@ def main():
         blk += bytes(enc)
     # 放哪裡：CODE 原始大小還有空位就插在簽章前；不夠（F14B/J/S/W）就把副油箱狀態表從 128 架砍成 64 架
     # （`and edx,0x7f` → 0x3f，同 F18 的做法），放在空出來的表尾 2 KB
-    insert = code['rs'] - code['vs'] >= len(blk) + 16
+    insert = code['rs'] - code['vs'] >= len(blk) + 16 or len(d) + 0x200 < 65536     # F18（62,464 B）可以多一個 0x200
     if insert: base = tail
     else:
         q = c.find(bytes.fromhex('e8000000005e81c6')); assert q > 0 and c[q + 12:q + 15] == bytes.fromhex('83e27f'), 'fall-tank table not found'
@@ -184,7 +186,7 @@ def main():
         c[base:base + len(blk)] = blk
         d[code['ro']:code['ro'] + code['vs']] = c
         out = bytes(d)
-    assert len(out) == len(d) and len(out) < 65536, len(out)
+    assert len(out) < 65536, len(out)
     open(dst, 'wb').write(out)
     print(dst, len(out), 'block', len(blk), 'kneel', kneel, 'insert' if insert else 'tank-table tail %#x' % base)
 
