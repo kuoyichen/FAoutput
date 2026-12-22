@@ -63,8 +63,8 @@ OVL = dict(img='/mnt/project-files/korea/F86F/ref/F86F_line.jpg',
 # ------------------------------------------------------------------ paint (F86F_color: polished metal "FU-986")
 SILVER, SILV2, BLK, YEL, DARK, RED, OD = 146, 147, 159, 187, 157, 177, 157
 FRAMES = (4.6, 14.8, 20.8, 24.0, 29.2, 33.6)
-BAND_F = (14.9, 17.1)                     # fuselage ID band (s at z = 0) incl. black edges
-BAND_K = 0.32                             # Kuoyi 2026-12-22: band leans aft going up (~18 deg, as on the real F-86F)
+BAND_F = (15.3, 17.5)                     # fuselage ID band (s at z = 0) incl. black edges
+BAND_K = -0.32                            # Kuoyi 2026-12-22: band leans from top-front to bottom-rear (~18 deg, as on the real F-86F)
 INTAKE = 0.5                              # black intake from the nose ring back to here (ft)
 TIP_W = 15.6                              # yellow wing tip from |x| (black inner edge)
 
