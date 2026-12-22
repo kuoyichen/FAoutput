@@ -104,4 +104,30 @@ def self_draw(i):
 w(OBJ(C) + 5, TC_T)
 check(self_draw(C) == 0x4A7C84, 'own flying carrier drawn in the cockpit view')
 check(self_draw(3) == 0x4A7CC1, 'own plain plane hidden in the cockpit view (stock)')
+# 5. FC3: a rider seen from below the deck sorts just behind its carrier (drawn first, the hull covers it)
+SHP = 0x614000; w(TC_T + 0xF, SHP); w(SHP + 2, 1800, 2)
+def ins_key(ret, idx, cam, cur=0):
+    F = 0x7f7000; w(0x51CDD4, F); w(F + 4, ret); w(F + 0x24, idx, 2); w(CUR, cur, 2)
+    for k in range(3): w(0x518316 + 4 * k, cam[k])
+    w(0x518684, 0x51868C)
+    mu.reg_write(UC_X86_REG_EBX, 0x1111); mu.reg_write(UC_X86_REG_EBP, 0x2222); mu.reg_write(UC_X86_REG_ESP, 0x7f8000)
+    mu.emu_start(0x4D06A7, 0x4D06B8, count=2000)
+    return (mu.reg_read(UC_X86_REG_EBP) & 0xFFFF) << 16 | (mu.reg_read(UC_X86_REG_EBX) & 0xFFFF)
+co = [r(OBJ(C) + 0x11 + 4 * k) for k in range(3)]; ry = r(OBJ(R) + 0x15)
+def ckey(cam):
+    a, b, c = (abs(cam[k] - co[k]) for k in range(3))
+    hi, lo = max(a, b), min(a, b)
+    if c < hi: c, hi = hi, c
+    return (c + (hi >> 2) + (lo >> 2) + (1800 << 8) + 0x100) & 0xFFFFFFFF
+below = [co[0] + (900 << 8), ry - (300 << 8), co[2] - (2500 << 8)]
+above = [below[0], ry + (300 << 8), below[2]]
+k = ins_key(0x4A7CC1, R, below)
+check(k == ckey(below), f'rider seen from below: key {k:#x} = carrier key + 1 ft {ckey(below):#x}')
+check(ins_key(0x4A7CC1, R, above) == 0x22221111, 'rider seen from above: key unchanged')
+check(ins_key(0x4A7D43, 0, below, cur=R) == ckey(below), 'rider shadow seen from below: same key')
+check(ins_key(0x4A7CC1, 3, below) == 0x22221111, 'plane not on the deck: key unchanged')
+check(ins_key(0x4432AF, R, below) == 0x22221111, 'other insert callers untouched')
+w(OBJ(C) + 5, 0x613000)
+check(ins_key(0x4A7CC1, R, below) == 0x22221111, 'rider of a ship carrier: key unchanged')
+w(OBJ(C) + 5, TC_T)
 print('ALL PASS' if ok else 'SOME FAILED'); sys.exit(0 if ok else 1)
