@@ -298,7 +298,7 @@ def main():
     RB = {'R': [b''], 'L': [b'']}
     # v5（Kuoyi：紅面從後面看得到、穿透）：紅色正面只畫朝前那一面，而且整架畫完才畫（06 節點：機身頂斜面以上才最後畫，
     # 以下就先畫、讓前面的機身蓋過去）
-    WALL = []
+    WALL = {'L': [], 'R': []}
     WSIDE = int(os.environ.get('WSIDE', '-1'))
     def tri1(a, b, cc, P):
         ax, ay, az = (P[1][k] - P[0][k] for k in range(3)); bx, by, bz = (P[2][k] - P[0][k] for k in range(3))
@@ -309,7 +309,15 @@ def main():
     for a_, b_ in zip(RING, RING[1:]):
         A0, B0, A1, B1 = tuple(V[a_]), tuple(V[b_]), pose(mv(a_), 0), pose(mv(b_), 0)
         sd = 'R' if A0[0] + B0[0] >= 0 else 'L'
-        WALL.append(tri1(a_, b_, mv(b_), [A0, B0, B1])); WALL.append(tri1(a_, mv(b_), mv(a_), [A0, B1, A1]))
+        WALL[sd].append(tri1(a_, b_, mv(b_), [A0, B0, B1])); WALL[sd].append(tri1(a_, mv(b_), mv(a_), [A0, B1, A1]))
+    # v6（Kuoyi：兩側與機翼相連處補垂直灰色面，不然看穿天空）：x = ±8 平面上，機身頂邊（後鉸鍊 → fwd 4）到抬起的翼根上緣
+    GREY = 149                                       # 機身側原廠平塗灰（0x41a3 那片）
+    for sd, FB, FF, UF, UB in (('L', 137, 139, 159, 149), ('R', 187, 195, 197, 198)):
+        P = lambda i: tuple(V[i]) if i < 368 else pose(i, 0)
+        RB[sd][0] += face16(0x261, GREY, [FB, FF, mv(UF)], [P(FB), P(FF), pose(mv(UF), 0)])
+        RB[sd][0] += face16(0x261, GREY, [mv(UF), FF, FB], [pose(mv(UF), 0), P(FF), P(FB)])
+        RB[sd][0] += face16(0x261, GREY, [FB, mv(UF), mv(UB)], [P(FB), pose(mv(UF), 0), pose(mv(UB), 0)])
+        RB[sd][0] += face16(0x261, GREY, [mv(UB), mv(UF), FB], [pose(mv(UB), 0), pose(mv(UF), 0), P(FB)])
     # ---- 新區塊 ----
     ks = Ks(KS_ARCH_X86, KS_MODE_32)
     thunk = None
@@ -543,7 +551,7 @@ def main():
         lay['fx'] = pos; pos += sum(len(r) + 3 for r in RELO.values())
         lay['x82'] = pos; pos += 6 + 6 * (XS + NX) + (Q0 - F6A) + len(XF6)
         lay['wnode'] = pos; pos += 20
-        lay['wall'] = pos; pos += sum(len(w) for w in WALL) + 2
+        lay['wall'] = pos; pos += sum(len(w) for w in WALL['L'] + WALL['R']) + 2
         lay['node'] = pos; pos += 20
         lay['sub1'] = pos; pos += 20
         lay['hij'] = pos; pos += 4
@@ -591,14 +599,14 @@ def main():
     assert len(blk) == lay['x82']
     blk += struct.pack('<BBHH', 0x82, 0, XS + NX, 0) + bytes(c[BUF + 6:BUF + 6 + 6 * 368]) + bytes(6 * (XS - 368))
     blk += b''.join(struct.pack('<3h', *V[i]) for i in xslots) + bytes(c[F6A:Q0]) + XF6
-    # 06 節點：平面 = 機身頂從翼根前緣 (fwd 4, up 13) 往前到座艙 (fwd 60, up 17)。眼睛在上面 → 先畫整架（Q0 根節點）再畫紅面
+    # 06 節點：平面 = 機身頂從翼根前緣 (fwd 4, up 13) 往前到座艙 (fwd 60, up 17)。眼睛在上面 → 先畫整架（Q0 根節點）再畫紅面；
+    # 下面 → 先畫紅面，讓前面的機身蓋過去。紅面在 fwd 4 朝前，只有它前面的東西（機頭、座艙、背脊前段）會擋住它
     assert len(blk) == lay['wnode']
     np_ = tail + len(blk)
-    NV = eval(os.environ.get('NODE_N', '(0, 16000, -1280)')); ND = eval(os.environ.get('NODE_D', '(0, -13, -4)'))
-    blk += struct.pack('<BB6h', 0x06, 0, NV[0], ND[0], NV[1], ND[1], NV[2], ND[2]) + \
+    blk += struct.pack('<BB6h', 0x06, 0, 0, 0, 16000, -13, -1280, -4) + \
         struct.pack('<hh', Q0 - (np_ + 16), 0) + b'\x00\x00'          # relB 由 x86 設：抬起時 → 紅面，否則 → 後面的 00 00
     assert len(blk) == lay['wall']
-    blk += b''.join(WALL) + b'\x00\x00'
+    blk += b''.join(WALL['L'] + WALL['R']) + b'\x00\x00'
     blk += node6(tail + lay['node'], 16384, -int(FX), tail + lay['sub1'], tail + lay['pr']) + b'\x00\x00'
     blk += node6(tail + lay['sub1'], -16384, int(FX), tail + lay['hij'], tail + lay['pl']) + b'\x00\x00'
     blk += b'\x48\x00' + struct.pack('<h', HI - (tail + lay['hij'] + 4))
