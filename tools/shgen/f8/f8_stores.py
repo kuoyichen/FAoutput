@@ -7,7 +7,7 @@ C4 leaf of the kind that is loaded (PT default when no aircraft object is drawn,
 while its station holds a weapon type (also after firing).
 
 Stations (F8J.PT / F8EFN.PT, mirrored pairs = count 2):
-    hp5 / hp6  fuselage-side Y racks, two AIM-9 (or Zuni pods) per side, upper forward, lower aft (staggered)
+    hp5 / hp6  fuselage sides, two AIM-9 (or Zuni pods) per side, upper forward, lower aft (staggered), no rack
     hp7 (x -19) / hp8 (x +19)  wing pylons: tank, Mk-82/83/84, LAU-10/61 pod (also an AIM-9 if one is loaded)
     hp4 (centreline, ECM/chaff on F8EFN) is not drawn: the F-8 had no centreline store.
 
@@ -61,7 +61,26 @@ def native(name):
     return V, [f[:3] for f in F]
 
 
-SHAPES = {TANK: tank, AIM9: lambda: native('SIDEB.SH'), BOMB: lambda: native('MK82.SH'),
+BLUE = 170
+def aim9():
+    """FA's AIM-9B (SIDEB.SH).  F8_9 (Kuoyi): a blue band (the grey ring at fwd 8..9 -> blue) and fins seen from
+    both sides (FA gives each fin as two same-facing faces; orient() by the centre left them one-sided, so they
+    vanished from above)."""
+    V, F = native('SIDEB.SH')
+    G = []
+    for fl, col, q in F:
+        if col in (152, 155, 156) and all(V[i][1] in (8, 9) for i in q): col = BLUE
+        G.append((fl, col, q))
+    fins = {tuple(sorted(q)) for fl, col, q in G if col == 148}
+    seen = set()
+    for fl, col, q in list(G):
+        k = tuple(sorted(q))
+        if k in fins and k not in seen:
+            seen.add(k); G.append((fl, col, q[::-1]))
+    return V, G
+
+
+SHAPES = {TANK: tank, AIM9: aim9, BOMB: lambda: native('MK82.SH'),
           BOMB83: lambda: native('MK83.SH'), BOMB84: lambda: native('MK84.SH'), ROCKET: lau10}
 KEEP = list(SHAPES)
 
@@ -77,7 +96,10 @@ def box(x0, x1, u0, u1, f0, f1, col=GREY):
 WING_K = [TANK, AIM9, BOMB, BOMB83, BOMB84, ROCKET]
 CHEEK_K = [AIM9, ROCKET]
 W_ATT = (19, 6, -19)                 # wing pylon bottom: wing underside at x 19 is up ~10.6 (pylon ~0.5 m)
-C_UP, C_LO = (10, 0, 31), (10, -6, 25)   # Y rack rails: AIM-9 centres up -1 / -7, upper 6 ahead
+# F8_9 (Kuoyi): no Y rack plate; both missiles 6 higher (the old plate's height) and against the fuselage side.
+# Cheek slots give the store CENTRE; each kind hangs with its own top above it (CTOP).
+C_UP, C_LO = (10, 5, 31), (10, -1, 25)
+CTOP = {AIM9: 1, ROCKET: 2}
 mx = lambda p: (-p[0],) + tuple(p[1:])
 SLOTS = {
     'R8': (8, 1, W_ATT, WING_K, 1, 'W', NONE), 'L7': (7, 1, mx(W_ATT), WING_K, -1, 'W', NONE),
@@ -86,14 +108,17 @@ SLOTS = {
 }
 # pylons: (station shown with, C4 attach, shape key)
 WPYL = S.pylon(5, (4, -6), (6, -7))          # slab bottom fwd -15..-25, top (5 up, inside the wing) -13..-26
-RACK = box(-1, 1, -7, -1, -6, 8)              # Y rack plate x 7..9 between the fuselage side and the rails
-PYL = {'R8': (8, W_ATT, 'W'), 'L7': (7, mx(W_ATT), 'W'), 'R5': (5, (8, 0, 28), 'RR'), 'L5': (5, (-8, 0, 28), 'RL')}
-PSHAPE = {'W': WPYL, 'RR': RACK, 'RL': ([(-x, f, u) for x, f, u in RACK[0]], [(fl, c, q[::-1]) for fl, c, q in RACK[1]])}
+PYL = {'R8': (8, W_ATT, 'W'), 'L7': (7, mx(W_ATT), 'W')}
+PSHAPE = {'W': WPYL}
 
 
-def planes(slot):
+def planes(slot, item='S'):
     """After-pass test: every plane value n.eye + d > 0 (eye x, up, fwd in model units)."""
     st, rank, att, kinds, sd, grp, _ = SLOTS[slot]
+    if grp == 'W' and item == 'P':
+        # F8_9 (Kuoyi: the wing pylon showed through the wing): the pylon top is inside the wing, so it is drawn
+        # after the aircraft only while the eye is below the wing underside (up 10 at the pylon)
+        return [(0, -1, 0, 10), (10 * sd, -26, 0, -112)]
     if grp == 'W':
         # below the line from the store top (19, 6) to the wing tip underside (54, 10.5): the wing can't cover it;
         # below the line from the store (19, 3) past the fuselage bottom corner (-7, -7): the fuselage can't
@@ -281,14 +306,9 @@ def add(d, pose, nr, q0, log=print):
                             b += b'\x12\x00' + rel16(('G', ps) + it, here() + 4)
                         b += b'\x00\x00'
                     else:
-                        # rack, then the two rails ordered by an up node (eye above up -4: lower first)
-                        rk = [('P', sd + '5')]
-                        if ps == 1:
-                            b += b'\x12\x00' + rel16(('G', ps) + rk[0], here() + 4)
-                        n = here(); b += struct.pack('<BB6h', 6, 0, 0, 0, 16384, 4, 0, 0)
+                        # the two missiles ordered by an up node between them (eye above up 2: lower first)
+                        n = here(); b += struct.pack('<BB6h', 6, 0, 0, 0, 16384, -2, 0, 0)
                         b += rel16(('G', ps, 'S', sd + '6'), n + 16) + rel16(('G', ps, 'S', sd + '5'), n + 18)
-                        if ps == 0:
-                            b += b'\x12\x00' + rel16(('G', ps) + rk[0], here() + 4)
                         b += b'\x00\x00'
         # items: gate + stub
         b += b'\x00' * (len(b) % 2)
@@ -298,7 +318,7 @@ def add(d, pose, nr, q0, log=print):
                 for kind in ('S', 'P'):
                     if kind == 'P' and s not in PYL: continue
                     mark(('G', ps, kind, s))
-                    pl = planes(s)
+                    pl = planes(s, kind)
                     o = here(); b += b'\xf0\x00\xe8' + struct.pack('<i', at.get('GATE', o + 7) - (o + 7))
                     b += bytes([ps, len(pl)]) + b''.join(struct.pack('<4h', *q) for q in pl) + b'\x00\x00'
                     o = here()
@@ -317,6 +337,7 @@ def add(d, pose, nr, q0, log=print):
             for k in SLOTS[s][3] + (['P'] if s in PYL else []):
                 mark(('L', s, k)); lab[('C4', s, k)] = here()
                 pos = PYL[s][1] if k == 'P' else SLOTS[s][2]
+                if k != 'P' and SLOTS[s][5] == 'C': pos = (pos[0], pos[1] + CTOP[k], pos[2])
                 key = ('P', PYL[s][2]) if k == 'P' else ('K', k)
                 q = here(); b += struct.pack('<BB6h', 0xC4, 0, *pos, 0, 0, 0) + rel16(key, q + 16) + b'\x00\x00'
         mark('GATE'); x0 = len(b); b += gate; relocs.append(x0 + g_rel)
