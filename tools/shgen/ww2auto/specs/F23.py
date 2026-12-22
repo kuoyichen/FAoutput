@@ -150,7 +150,7 @@ OVL = dict(img='/mnt/project-files/yf23v2/ref/YF23_color.png',
 
 
 # ------------------------------------------------------------------ paint (PAV-1 "801": two greys)
-LT, DK, BOT, TR, SEAM_ = 148, 78, 147, 156, None
+LT, DK, BOT, TR, SEAM_ = 153, 78, 152, 156, None   # Kuoyi 2026-12-22: grey like the F-14 (was 148/147 grey-white), blue unchanged
 
 
 def _wing_dark(s, ax):
