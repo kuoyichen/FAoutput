@@ -77,6 +77,9 @@ DECALS = []                    # Kuoyi 2026-12-22 (YF-23: "美軍軍徽拿掉，
                                # 0 / 1 = tail (forward to the viewer's left / right).  Entries:
                                # dict(kind='wing', slot, x=centre |x| ft (sign = side), s=centre, h=half size, top=bool)
                                # dict(kind='vtail', s, d=centre along the canted span, h, sides=('out', 'in'))
+TV = False                     # Kuoyi 2026-12-22 (YF-23: "須有f22的可動噴嘴能力，不用有可動元件，不用噴焰"): F22_37 auto
+                               # pitch thrust vectoring for the player (stick pull / push drives FA's TV angle obj+0x2AF,
+                               # PT PLANE flag 0x80 needed); no nozzle parts.  An F0 before the tree (u2_core.PRE_EMIT).
 SMOKE = None                   # Kuoyi 2026-12-22 (YF-23: "加上F22的高速動作氣流煙霧"): F-22 high-G smoke (f22_vapor
                                # add_smoke 'clear5' = F22 default): an F0 before the tree spawns FA smoke puffs at both
                                # wing-root leading edges while pulling G.  dict(s, x, z) ft of the right root point.
@@ -1747,6 +1750,49 @@ def _ins_local(col, piv, cr, sr):
     return ('ins', slot, R(np.subtract(o, piv)), R(au), R(av), u0, v0)
 
 
+# =============================================================================== TV (F-22 auto pitch thrust vectoring)
+def make_tv_emit():
+    sys.path.insert(0, os.path.join(SH_DIR, 'f22'))
+    import f22_stabmove
+    from f22_ab import ks_asm
+    PHS, PHR, PHT = 0x7F7F0005, 0x7F7F0006, 0x7F7F0007
+    src = f"""
+        pushfd
+        pushad
+        cmp dword ptr [0x51ce26], 0
+        jle out
+        movzx ecx, word ptr [0x580bec]
+        test ecx, ecx
+        je out
+        cmp cx, word ptr [0x553838]
+        ja out
+        mov edx, dword ptr [ecx*4 + 0x553848]
+        test edx, edx
+        je out
+        cmp byte ptr [edx], 4
+        jne out
+        cmp cx, word ptr [0x520a1c]
+        jne out
+{f22_stabmove.tv_asm(f'mov edi, {PHS:#x}')}
+    out:
+        popad
+        popfd
+        push {PHR:#x}
+        push {PHT:#x}
+        ret
+    """
+    body = ks_asm(src, 0x1000)
+    print('tv: x86', len(body), 'bytes')
+    def emit(a):
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        for ph, tgt in ((PHS, 'TV_DATA'), (PHR, 'TV_RET'), (PHT, 'RESUME')):
+            q = body.find(struct.pack('<I', ph)); assert q > 0 and body.find(struct.pack('<I', ph), q + 1) < 0, hex(ph)
+            a.abs.append((st + q, tgt, 0))
+        a.label('TV_DATA'); a.emit(bytes(8))            # +0 active, +2 eased stick position, +4 last clock
+        a.label('TV_RET')
+    return emit
+
+
 # =============================================================================== SMOKE (F-22 high-G smoke puffs)
 def make_smoke_emit():
     sys.path.insert(0, os.path.join(SH_DIR, 'f22'))
@@ -2558,7 +2604,7 @@ def build(outdir, name=None):
     layout()
     core.WHEELS.clear(); core.CAMBER.clear(); core.GROUPS.clear(); core.GROUP_PRE.clear(); core.GROUP_ZMIN.clear()
     core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = 0; BAY_STRIPS.clear()
-    core.PRE_EMIT[:] = [make_smoke_emit()] if SMOKE else []
+    core.PRE_EMIT[:] = ([make_smoke_emit()] if SMOKE else []) + ([make_tv_emit()] if TV else [])
     if FORCE_X:                    # twins: root planes |x| = FORCE_X split off each engine side (nacelle BSP blow-up)
         core.FORCE[:] = [((1.0, 0.0, 0.0), FORCE_X * U), ((-1.0, 0.0, 0.0), FORCE_X * U)]
     core.SPIN_TBL_SIZE = tbl_offsets()[2] + 16 + (128 if FOLD else 0)
