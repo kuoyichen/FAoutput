@@ -154,9 +154,14 @@ LT, DK, BOT, TR, SEAM_ = 148, 78, 147, 156, None
 
 
 def _wing_dark(s, ax):
-    """dark upper wing panel inside a light border (top view of the ref)"""
-    if ax < 9.0 or ax > 20.3: return False
-    return _le(ax) + 1.6 < s < _te(ax) - 1.4
+    """dark upper wing panel inside a light border.  Kuoyi 2026-12-22 (F23_6: "主翼上的藍色三角塊塗裝太規則 參考 F22 把邊緣
+    做的迷彩一點"): every edge wanders (two sine terms each, like the F-22 camo patches)"""
+    e_in = 9.0 + 0.7 * np.sin(s * 0.8 + 0.5) + 0.4 * np.sin(s * 2.1)
+    e_out = 19.4 + 0.9 * np.sin(s * 0.9 + 1.2) + 0.45 * np.sin(s * 2.3 + 0.4)
+    if ax < e_in or ax > e_out: return False
+    le = _le(ax) + 1.8 + 0.9 * np.sin(ax * 0.95 + 0.3) + 0.5 * np.sin(ax * 2.6 + 1.1)
+    te = _te(ax) - 1.6 - 0.9 * np.sin(ax * 1.1 + 2.0) - 0.5 * np.sin(ax * 2.9)
+    return le < s < te
 
 
 def _blotch(s, ax):
