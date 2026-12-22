@@ -23,6 +23,8 @@ fi
 # Kuoyi 2026-12-14: carrier hook = ONE red line like F14.SH (degenerate triangle; FA drew the plate / solid versions badly)
 grep -q "^HOOK *= *dict" $H/specs/$NAME.py && python3 $H/editcheck/wheel_hook_fix.py $O/${NAME}_$N.SH $O/${NAME}_$N.SH --hook-only | tail -1
 node $H/ww2_pt.cjs $H/pt/$NAME.json $BASEPT $O/${NAME}_$N.PT > $T/pt.log
+# Kuoyi 2026-12-22 (YF-23): pt/NAME_env.cjs = the aircraft's own flight envelope over the kept base flight model
+if [ -f $H/pt/${NAME}_env.cjs ]; then node $H/pt/${NAME}_env.cjs $O/${NAME}_$N.PT $O/${NAME}_$N.PT > $T/env.log && python3 $R/tools/pt_envfix.py fix --inplace $O/${NAME}_$N.PT | tail -1; fi
 # Kuoyi 2026-12-12: parked pitch from the built wheels (main + tail / nose wheel both on the ground)
 python3 $H/ground_pitch.py $H/specs/$NAME.py $O/${NAME}_$N.SH $O/${NAME}_$N.PT $O/${NAME}_$N.PT | tail -1
 # Kuoyi 2026-12-14 (HO229 crashed in external view): CRASHFIX=1 -> emulator twisted-face fix (5-15 min)
