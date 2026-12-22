@@ -63,7 +63,8 @@ OVL = dict(img='/mnt/project-files/korea/F86F/ref/F86F_line.jpg',
 # ------------------------------------------------------------------ paint (F86F_color: polished metal "FU-986")
 SILVER, SILV2, BLK, YEL, DARK, RED, OD = 146, 147, 159, 187, 157, 177, 157
 FRAMES = (4.6, 14.8, 20.8, 24.0, 29.2, 33.6)
-BAND_F = (14.9, 17.1)                     # fuselage ID band (s) incl. black edges
+BAND_F = (15.3, 17.5)                     # fuselage ID band (s at z = 0) incl. black edges
+BAND_K = -0.32                            # Kuoyi 2026-12-22: band leans from top-front to bottom-rear (~18 deg, as on the real F-86F)
 INTAKE = 0.5                              # black intake from the nose ring back to here (ft)
 TIP_W = 15.6                              # yellow wing tip from |x| (black inner edge)
 
@@ -92,7 +93,7 @@ def _side(s, z, left):
         c = _fin(s, z, left)
         return c if c is not None else seam_col(SILVER, 'L' if on(s, 35.6, 0.05) else None)
     if 1.0 < s < 4.6 and z > 2.0: return OD                          # anti-glare panel ahead of the windscreen
-    c = _band(s, *BAND_F)
+    c = _band(s - BAND_K * z, *BAND_F)
     if c is not None: return c
     c = INS.us_star(s - 21.4, z + 0.2, 0.95, '1947')
     if c is not None: return c
@@ -110,7 +111,8 @@ def _top(s, x, bottom):
     if on_fus:
         if not bottom and 1.0 < s < 4.6 and ax < 1.3: return OD
         if 1.5 < s < 1.8: return RED
-        c = _band(s, *BAND_F)
+        w = max(fus_w(s), 1e-3); zz = (fus_zb(s) if bottom else fus_zt(s)) * max(0.0, 1 - min(1.0, ax / w) ** 2) ** 0.5
+        c = _band(s - BAND_K * zz, *BAND_F)   # belly too: joins the slanted side band (Kuoyi 2026-12-22)
         if c is not None: return c
         return seam_col(SILVER, 'F' if any(on(s, p, 0.05) for p in FRAMES) else None)
     if s > 30.5 and ax < 6.6:                                         # all-moving tailplane (no elevator hinge line)
