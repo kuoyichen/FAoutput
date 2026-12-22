@@ -28,6 +28,13 @@ Patch (new section .fc, RWX):
      (3,400 ft long, solid boxes) hit its OWN hull, raised the climb event 0x1000 and climbed at its max climb pitch
      (20 deg) forever (Kuoyi's recording 2026-12-22). 0x42E025 now calls AHEAD, which passes the current object
      [0x4F6FBC] as the exclude index (harmless for every other plane: they have no own boxes there).
+  G. (FC3) Planes parked on the deck showed through the hull when seen from BELOW (Kuoyi 2026-12-23; a ship carrier
+     is never seen from below). FA has no z-buffer: object insert 0x4D057C sorts objects by key = distance + SH
+     size word [CODE+2] << 8 (bigger key = drawn first), and the carrier's big size draws it before its riders.
+     0x4D06A7 now calls DECK: for an object draw (return 0x4A7CC1) or its shadow (0x4A7D43, object = [0x4F6FBC]) of a
+     rider (table 0x58E870) of a flying carrier, when the eye is more than 2 ft below the rider (= below the deck),
+     its key becomes the carrier's own key + 1 ft, so it is drawn just BEFORE the carrier and the hull covers it.
+     Seen from above nothing changes.
 The CRC32 of the output is forged back to the input's CRC (like the other FA_BIG patches)."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
@@ -55,7 +62,7 @@ raw_end = max(struct.unpack_from('<I', d, sh + 40 * i + 20)[0] + struct.unpack_f
               for i in range(nsec))
 assert raw_end == len(d) and len(d) % falign == 0, 'unexpected data after the last section'
 BASE = 0x400000 + VA
-RAW, VSIZE = 0x400, 0x1000
+RAW, VSIZE = 0x600, 0x1000
 ORIG0, ORIG2 = BASE + 0x3F0, BASE + 0x3F4
 # TR4b trap data (fa_trap_rollout.py, .nz DATA = 0x5C5800)
 TR_FLAG, TR_V0, TR_T0, TR_PIDX, TR_TT, TR_DIST = 0x5C5800, 0x5C5804, 0x5C5808, 0x5C580C, 0x5C581C, 900
@@ -72,10 +79,11 @@ expect(0x4BDB30, '81ec74010000')
 expect(0x4E8BAD, '803e055e0f85cdf0fbffe905f1fbff')     # fa_self_draw cave: PT -> skip own object in the cockpit view
 expect(0x4BEAB0, '5333c056')
 expect(0x4BD2D0, '66a128b85800')
+expect(0x4D06A7, '813d84865100048c51007205e9d7000000')   # insert: list full? -> DECK
 expect(0x42E025, '6a006a00e882da07002bf8')           # terrain-ahead probe: push 0 (?), push 0 (exclude idx), call 0x4ABAB0
 assert d[off(0x5C5000):off(0x5C5000) + 1] != b'\0', '.nz not a TR build?'
 
-L = {'get': BASE + 0x0, 'm0': BASE + 0x40, 'm2': BASE + 0x80, 'capture': BASE + 0xc0, 'flycar': BASE + 0x140, 'radd': BASE + 0x180, 'rrem': BASE + 0x240, 'self': BASE + 0x280, 'ahead': BASE + 0x2C0}
+L = {'get': BASE + 0x0, 'm0': BASE + 0x40, 'm2': BASE + 0x80, 'capture': BASE + 0xc0, 'flycar': BASE + 0x140, 'radd': BASE + 0x180, 'rrem': BASE + 0x240, 'self': BASE + 0x280, 'ahead': BASE + 0x2C0, 'deck': BASE + 0x400}
 CH = {}
 CH["get"] = f"""
     mov ecx, dword ptr [esi + 5]
@@ -286,10 +294,100 @@ CH["ahead"] = f"""
     push ecx
     jmp 0x4ABAB0
 """
+CH["deck"] = f"""
+    pushad
+    mov eax, dword ptr [0x51CDD4]
+    mov edx, dword ptr [eax + 4]
+    cmp edx, 0x4A7CC1
+    je dobj
+    cmp edx, 0x4A7D43
+    jne dout
+    movzx ecx, word ptr [{CUR:#x}]
+    jmp dhave
+dobj:
+    movzx ecx, word ptr [eax + 0x24]
+dhave:
+    test ecx, ecx
+    je dout
+    mov esi, 0x58E870
+dlp:
+    cmp word ptr [esi], cx
+    je dfnd
+    add esi, 0x18
+    cmp esi, 0x58F0E0
+    jb dlp
+    jmp dout
+dfnd:
+    mov edx, dword ptr [esi + 2]
+    test edx, edx
+    je dout
+    movzx edx, word ptr [edx + 0xE6]
+    mov edi, dword ptr [edx*4 + {OBJS:#x}]
+    test edi, edi
+    je dout
+    mov ebx, dword ptr [edi + 5]
+    test ebx, ebx
+    je dout
+    cmp byte ptr [ebx], 5
+    jne dout
+    test byte ptr [ebx + 0xA], 0x80
+    je dout
+    mov esi, dword ptr [ecx*4 + {OBJS:#x}]
+    test esi, esi
+    je dout
+    mov eax, dword ptr [esi + 0x15]
+    sub eax, 0x200
+    cmp dword ptr [0x51831A], eax
+    jge dout
+    mov ebx, dword ptr [ebx + 0xF]
+    test ebx, ebx
+    je dout
+    mov eax, dword ptr [0x518316]
+    sub eax, dword ptr [edi + 0x11]
+    cdq
+    xor eax, edx
+    sub eax, edx
+    mov ebp, eax
+    mov eax, dword ptr [0x51831A]
+    sub eax, dword ptr [edi + 0x15]
+    cdq
+    xor eax, edx
+    sub eax, edx
+    mov ecx, eax
+    mov eax, dword ptr [0x51831E]
+    sub eax, dword ptr [edi + 0x19]
+    cdq
+    xor eax, edx
+    sub eax, edx
+    cmp ebp, ecx
+    jae dk1
+    xchg ebp, ecx
+dk1:
+    cmp eax, ebp
+    jae dk2
+    xchg eax, ebp
+dk2:
+    shr ebp, 2
+    add eax, ebp
+    shr ecx, 2
+    add eax, ecx
+    movzx ebx, word ptr [ebx + 2]
+    shl ebx, 8
+    add eax, ebx
+    add eax, 0x100
+    mov word ptr [esp + 16], ax
+    shr eax, 16
+    mov word ptr [esp + 8], ax
+dout:
+    popad
+    cmp dword ptr [0x518684], 0x518C04
+    jb 0x4D06B8
+    jmp 0x4D078F
+"""
 blob = bytearray(RAW)
 for n, t in CH.items():
     c = asm(t, L[n]); o = L[n] - BASE
-    nxt = min([L[m] - BASE for m in L if L[m] > L[n]] + [0x3F0])
+    nxt = min([L[m] - BASE for m in L if L[m] > L[n]] + [0x3F0 if o < 0x3F0 else RAW])
     assert o + len(c) <= nxt, (n, len(c))
     blob[o:o + len(c)] = c
 code = blob.rstrip(b'\0')
@@ -298,6 +396,7 @@ d[off(0x463F57):off(0x463F57) + 5] = b'\xe9' + struct.pack('<i', L['get'] - (0x4
 d[off(0x4BEB39):off(0x4BEB39) + 5] = b'\xe9' + struct.pack('<i', L['radd'] - (0x4BEB39 + 5))
 d[off(0x4E8BB7):off(0x4E8BB7) + 5] = b'\xe9' + struct.pack('<i', L['self'] - (0x4E8BB7 + 5))
 d[off(0x42E025):off(0x42E025) + 9] = b'\xe8' + struct.pack('<i', L['ahead'] - (0x42E025 + 5)) + b'\x90' * 4
+d[off(0x4D06A7):off(0x4D06A7) + 17] = b'\xe9' + struct.pack('<i', L['deck'] - (0x4D06A7 + 5)) + b'\x90' * 12
 d[off(0x4BEB7C):off(0x4BEB7C) + 6] = b'\xe9' + struct.pack('<i', L['rrem'] - (0x4BEB7C + 5)) + b'\x90'
 
 struct.pack_into('<8sIIIIIIHHI', d, sh + 40 * nsec, b'.fc', VSIZE, VA, RAW, len(d), 0, 0, 0, 0, 0xE0000060)
@@ -325,5 +424,5 @@ for i in range(32):
     if (m >> i) & 1: d[pos + i // 8] ^= 1 << (i % 8)
 assert zlib.crc32(d) == crc0
 open(dst, 'wb').write(d)
-print(f'{dst}: FC2 flying carrier, .fc at {BASE:#x} ({len(code)} B), ' + ', '.join(f'{k} {v:#x}' for k, v in L.items())
+print(f'{dst}: FC3 flying carrier, .fc at {BASE:#x} ({len(code)} B), ' + ', '.join(f'{k} {v:#x}' for k, v in L.items())
       + f', crc {crc0:#010x} kept')
