@@ -18,6 +18,7 @@ from sh_subdivide import pe_sections, insert_blocks
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 
 SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
+# v3（Kuoyi：彈出去時要馬上恢復，原本到艦首才恢復）：只在狀態 8（掛上彈射器等待）縮短，狀態 9 衝程一開始就恢復
 # (F0 裡要換掉的位元組, C4 的原始位置)
 SITES = {'nose': (bytes.fromhex('66d1f8') + bytes.fromhex('66894308'), (0, -6, 69)),
          'bar': (bytes.fromhex('66c1f803') + bytes.fromhex('66894308'), (0, -5, 50))}
@@ -46,9 +47,8 @@ def sub(sar, writes, kneel):
         movzx ecx, word ptr [0x580bec]
         mov ecx, dword ptr [ecx*4 + 0x553848]
         mov cl, byte ptr [ecx + 0xe3]
-        sub cl, 8
-        cmp cl, 1
-        setbe dl
+        cmp cl, 8
+        sete dl
         {body}
         pop edx
         pop ecx
