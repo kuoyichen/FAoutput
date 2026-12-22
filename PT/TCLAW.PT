@@ -706,25 +706,25 @@
 :defaultTypeName0
 	string "VIS300.SEE"
 :defaultTypeName1
-	string "M1939.JT"
+	string "TC_M1939.JT"
 :defaultTypeName2
-	string "KS19.JT"
+	string "TC_KS19.JT"
 :defaultTypeName3
-	string "KS19.JT"
+	string "TC_KS19.JT"
 :defaultTypeName4
-	string "KS19.JT"
+	string "TC_KS19.JT"
 :defaultTypeName5
-	string "M1939.JT"
+	string "TC_M1939.JT"
 :defaultTypeName6
-	string "M1939.JT"
+	string "TC_M1939.JT"
 :defaultTypeName7
-	string "M1939.JT"
+	string "TC_M1939.JT"
 :defaultTypeName8
-	string "20MM_4.JT"
+	string "TC_20MM.JT"
 :defaultTypeName9
-	string "20MM_4.JT"
+	string "TC_20MM.JT"
 :defaultTypeName10
-	string "20MM_4.JT"
+	string "TC_20MM.JT"
 :defaultTypeName11
-	string "20MM_4.JT"
+	string "TC_20MM.JT"
 	end
