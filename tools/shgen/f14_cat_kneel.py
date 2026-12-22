@@ -162,17 +162,31 @@ def main():
         ca = S0.find(bytes.fromhex('e8')); at_sub = len(blk)
         enc = bytearray(S0)
         enc[ca + 1:ca + 5] = struct.pack('<i', 0 - (at_sub + ca + 5))      # call 縮短量程式（區塊開頭）
-        calls.append((k, len(old), tail + at_sub))
+        calls.append((k, len(old), at_sub))
         blk += bytes(enc)
-    assert len(blk) <= 0x1AD - 16, len(blk)
+    # 放哪裡：CODE 原始大小還有空位就插在簽章前；不夠（F14B/J/S/W）就把副油箱狀態表從 128 架砍成 64 架
+    # （`and edx,0x7f` → 0x3f，同 F18 的做法），放在空出來的表尾 2 KB
+    insert = code['rs'] - code['vs'] >= len(blk) + 16
+    if insert: base = tail
+    else:
+        q = c.find(bytes.fromhex('e8000000005e81c6')); assert q > 0 and c[q + 12:q + 15] == bytes.fromhex('83e27f'), 'fall-tank table not found'
+        tbl = q + 5 + struct.unpack_from('<i', c, q + 8)[0]
+        base = tbl + 0x800
+        assert c[tbl:tbl + 0x1000] == bytes(0x1000) and len(blk) <= 0x800
+        c[q + 14] = 0x3f
     for k, n, target in calls:
-        rel = target - (k + 5)
+        rel = base + target - (k + 5)
         c[k:k + n] = b'\xe8' + struct.pack('<i', rel) + b'\x90' * (n - 5)
-    d[code['ro']:code['ro'] + code['vs']] = c
-    out = insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(blk))
+    if insert:
+        d[code['ro']:code['ro'] + code['vs']] = c
+        out = insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(blk))
+    else:
+        c[base:base + len(blk)] = blk
+        d[code['ro']:code['ro'] + code['vs']] = c
+        out = bytes(d)
     assert len(out) == len(d) and len(out) < 65536, len(out)
     open(dst, 'wb').write(out)
-    print(dst, len(out), 'block', len(blk), 'kneel', kneel)
+    print(dst, len(out), 'block', len(blk), 'kneel', kneel, 'insert' if insert else 'tank-table tail %#x' % base)
 
 
 if __name__ == '__main__':
