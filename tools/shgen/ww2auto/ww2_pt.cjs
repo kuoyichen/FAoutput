@@ -26,6 +26,23 @@ const shp = strs.find(x => /\.SH$/i.test(x[1]) && !/_s\.SH$/i.test(x[1])); setS(
 // own shadow NAME_s.SH (shadow_sh.py, Kuoyi 2026-12-11) instead of the base PT's borrowed stock shadow
 const shd = strs.find(x => /_s\.SH$/i.test(x[1]));
 if (shd && S.shadow !== false) setS(shd[1], S.shadow || S.shape.replace(/\.SH$/i, '').toLowerCase() + '_s.SH');
+// keepFlight (Kuoyi 2026-12-21 YF-23 rebuild): a jet whose base PT already carries the tuned flight model, cockpit
+// and HUD (F23 <- F22 family): only names, shape, shadow, eye, ground pitch, carrier flags and hardpoints change.
+if (S.keepFlight) {
+  const PL0 = (i, v) => P.set(pt, 'PLANE', i, v);
+  const pf = P.get(pt, 'PLANE', 0); PL0(0, S.carrier ? (pf | 0x42) : (pf & ~0x42));
+  if (S.groundPitch != null) PL0(65, S.groundPitch);
+  if (S.year) P.setF(pt, 'year', S.year);
+  if (S.eye) {
+    const eye = L.findIndex(l => /ptr hudName/.test(l));
+    L[eye - 2] = L[eye - 2].replace(/word -?\d+/, 'word ' + S.eye[0]); L[eye - 1] = L[eye - 1].replace(/word -?\d+/, 'word ' + S.eye[1]);
+  }
+  if (S.hardpoints) pt.hp = S.hardpoints.map(h => ({ flags: parseInt(h.flags, 16), x: h.x, up: h.up, fwd: h.fwd, slewH: 0, slewP: 0,
+    limH: 0, limP: 0, type: h.type || '', wt: h.wt || 0, qty: h.qty || 0, loc: h.loc || 0, _orig: -1 }));
+  fs.writeFileSync(outF, P.serialize(pt), 'latin1');
+  console.log(`wrote ${outF}: flight model kept from ${baseF}`);
+  process.exit(0);
+}
 // ---- weights, engine
 const F = (k, v) => { P.setF(pt, k, v); };
 const PL = (i, v) => P.set(pt, 'PLANE', i, v);

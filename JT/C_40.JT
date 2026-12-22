@@ -105,7 +105,7 @@
     word 8190
     word 8190
     dword ^0
-    dword ^9756
+    dword ^4878
     dword $8011c180
     dword ^0
     byte 100

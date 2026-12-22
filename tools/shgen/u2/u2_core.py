@@ -43,9 +43,11 @@ GLASS_UV = None                                            # (u, v, size) of a g
 
 
 # ------------------------------------------------------------------ face bytes
+UNLIT = 0x1000              # colour flag: draw the flat face without lighting (YF-23 exhaust troughs, 2026-12-22)
 def fbytes(ids, V, col, nrm, flat):
     P = np.array([V[i] for i in ids], float)
     fl = 0x270 | (0x01 if flat else 0x03)
+    if col & UNLIT: fl = (fl & ~0x22) | 0x01; col &= 0xFF      # unlit flat (true black: col 160, F14W lighting rule)
     if any(i > 255 for i in ids): fl |= 0x400
     n = nrm
     nn = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
@@ -309,6 +311,8 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     if '_PLrudder' in th: VARS['RUDDER'] = th['_PLrudder']             # M.33 rudder part (-1 / 0 / 1)
     if '_PLleftFlap' in th: VARS['LFLAP'] = th['_PLleftFlap']          # ww2auto FLAP (Kuoyi 2026-12-17, F86F)
     if '_PLrightFlap' in th: VARS['RFLAP'] = th['_PLrightFlap']
+    if '_PLbayOpen' in th: VARS['BAYOPEN'] = th['_PLbayOpen']          # ww2auto BAY (Kuoyi 2026-12-21, YF-23)
+    if '_PLbayDoorPos' in th: VARS['BAYPOS'] = th['_PLbayDoorPos']
 
     # disc vertices in the main buffer
     dv = {}
@@ -364,6 +368,8 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         pdat = part_data[G.name]; px, py, pz = G.pos
         if getattr(G, 'emit_fn', None):                    # M.33: the caller draws the part itself (e.g. prop stop)
             lo, hi = pdat['lo'] + G.pos, pdat['hi'] + G.pos
+            if getattr(G, 'obox', None) is not None:    # ww2auto VTAIL / BAY: ordering box in model units (rolled parts)
+                lo, hi = np.array(G.obox[0], float), np.array(G.obox[1], float)
             if getattr(G, 'oclip', None) is not None:   # BF109F4_10: clip the ordering box (axis, lo, hi)
                 ax, a0, a1 = G.oclip; lo, hi = lo.copy(), hi.copy(); lo[ax] = max(lo[ax], a0); hi[ax] = min(hi[ax], a1)
             if getattr(G, 'first_if_up', None) is not None:    # ww2auto hook 2026-12-14: outside the tree, like the tail wheel

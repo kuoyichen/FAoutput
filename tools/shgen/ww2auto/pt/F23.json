@@ -1,0 +1,20 @@
+{
+ "_src": "Northrop/McDonnell Douglas YF-23A PAV-1 '801' (2 x YF119 / YF120, ~35,000 lbf class each): length 20.6 m (67 ft 5 in), span 13.3 m (43 ft 7 in), height 4.3 m (13 ft 11 in); one main weapons bay planned for 4 AIM-120 + 2 AIM-9 (prototypes flew without weapons), M61 20 mm provision. Flight model, cockpit and HUD kept from the repo F23.PT (F-22 family). Kuoyi 2026-12-21: full rebuild, F-22 cockpit.",
+ "keepFlight": true,
+ "names": ["YF-23A", "YF-23A Black Widow II"],
+ "file": "F23.PT",
+ "shape": "f23.SH",
+ "year": 1990,
+ "eye": [25, 59],
+ "hardpoints": [
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS340.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "SU37R.SEE", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "8", "x": 0, "up": 0, "fwd": -50, "type": "F14.ECM", "wt": 0, "qty": 1, "loc": 1},
+  {"flags": "8", "x": 8, "up": 6, "fwd": 50, "type": "M61.JT", "wt": 0, "qty": 480, "loc": 1},
+  {"flags": "5a4", "x": 0, "up": -6, "fwd": 12, "type": "AIM120.JT", "wt": 84, "qty": 4, "loc": 3},
+  {"flags": "5a4", "x": 0, "up": -6, "fwd": 6, "type": "AIM9X.JT", "wt": 22, "qty": 2, "loc": 3},
+  {"flags": "84", "x": 31, "up": -6, "fwd": 12, "type": "AIM120.JT", "wt": 90, "qty": 0, "loc": 4},
+  {"flags": "225", "x": 47, "up": -5, "fwd": 1, "type": "AIM9X.JT", "wt": 255, "qty": 0, "loc": 4},
+  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "EA6R.SEE", "wt": 0, "qty": 1, "loc": 1}
+ ]
+}
