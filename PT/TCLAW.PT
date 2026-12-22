@@ -71,9 +71,9 @@
     word 160
     word 20
     word 1600
-    word 0
-    word 264
-    word -944
+    word 356
+    word 236
+    word -1036
 	ptr hudName
 
 

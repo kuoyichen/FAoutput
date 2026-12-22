@@ -12,7 +12,7 @@ import numpy as np
 import essex_build as E
 import tc_geom as G
 import tc_pic
-from ship_wires import x86
+from ship_wires import x86, eye_cull
 
 JBD_HINGE, JBD_LEN, JBD_W, JBD_T = 26, 11, 16, 1
 POSES = (('A', 12), ('H', 25), ('M', 40), ('U', 55))
@@ -51,6 +51,34 @@ def parts(ang):
     return list(E.V), list(E.FACES)
 
 
+def frame_parts():
+    """v2 (Kuoyi 2026-12-22): red/white frame painted on the deck round the JBD pit (drawn after the deck)"""
+    x0, f0 = G.CAT
+    h = f0 - JBD_HINGE
+    xa, xb, fa, fb = x0 - JBD_W / 2 - 2, x0 + JBD_W / 2 + 2, h - JBD_LEN - 2, h + 2     # outer edge
+    z = G.ZD
+    s0, s1, t0, t1 = tc_pic.TILES['JBDS']
+    E.reset()
+    def strip(P, L):
+        uu = s0 + (s1 - s0) * min(1.0, L / 16.0)
+        m = {tuple(int(round(c)) for c in P[0]): (s0, t0), tuple(int(round(c)) for c in P[1]): (uu, t0),
+             tuple(int(round(c)) for c in P[2]): (uu, t1), tuple(int(round(c)) for c in P[3]): (s0, t1)}
+        E.poly(P, (0, 0, 1), uv=lambda q, m=m: m[tuple(int(round(c)) for c in q)], tcol=0xa1)
+    strip([(xa, fa, z), (xb, fa, z), (xb, fa + 2, z), (xa, fa + 2, z)], xb - xa)
+    strip([(xa, fb - 2, z), (xb, fb - 2, z), (xb, fb, z), (xa, fb, z)], xb - xa)
+    strip([(xa, fa + 2, z), (xa + 2, fa + 2, z), (xa + 2, fb - 2, z), (xa, fb - 2, z)], fb - fa)
+    strip([(xb - 2, fa + 2, z), (xb, fa + 2, z), (xb, fb - 2, z), (xb - 2, fb - 2, z)], fb - fa)
+    return list(E.V), list(E.FACES)
+
+
+def frame(a):
+    V, F = frame_parts()
+    a.emit(struct.pack('<BBHH', 0x82, 0, len(V), 0))
+    for v in V: a.emit(struct.pack('<hhh', *[int(c) for c in v]))
+    for f in F: E.emit_face(a, f)
+    a.ret()
+
+
 def variant(a, ang):
     V, F = parts(ang)
     a.emit(struct.pack('<BBHH', 0x82, 0, len(V), 0))
@@ -66,10 +94,13 @@ def extra(a, th):
         a.emit(b'\x48\x00'); a.rel16('J' + force)
     else:
         a.emit(b'\xF0\x00')
-    x86(a, "mov eax, {LOG}\ncall eax\npush eax\npush {THUNK}\nret", dict(LOG=('JLOG', 0), THUNK=(th, 0)))
-    a.label('JNONE'); a.ret()
+    x86(a, eye_cull(int(G.DECK_HW), int(G.ZD), int(G.RAIL_Z), 'NONE', "mov eax, {LOG}\ncall eax")
+        + "push eax\npush {THUNK}\nret", dict(LOG=('JLOG', 0), THUNK=(th, 0), NONE=('JHID', 0)))
+    a.label('JHID'); a.ret()
+    a.label('JNONE'); a.call('JFRAME'); a.ret()
     for nm, ang in POSES:
-        a.label('J' + nm); variant(a, ang)
+        a.label('J' + nm); a.call('JFRAME'); variant(a, ang)
+    a.label('JFRAME'); frame(a)
     lx, lf = int(G.CAT[0] * 4), int(G.CAT[1] * 4)
     a.label('JPAR'); a.emit(struct.pack('<4i', lx - ZONE_X, lx + ZONE_X, lf - ZONE_F, lf + ZONE_F))
     for nm, _ in POSES: a.abs32('J' + nm)

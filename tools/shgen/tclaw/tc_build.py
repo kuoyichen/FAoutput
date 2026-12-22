@@ -65,18 +65,35 @@ def stern_sect(f):
 
 
 def stern_block(detail):
+    """v2 (Kuoyi 2026-12-22): the flight deck runs through the stern block to the stern -> the block is a U: two
+    green side blocks (x DECK_HW..SB_HW) above the deck, the full-width hull below it."""
     st = [G.SB_F0, -400.0, G.SB_F1] if detail >= 1 else [G.SB_F0, G.SB_F1]
     if detail >= 2: st = sorted(set(st + [-310.0]))
+    w = G.DECK_HW
     def tex(k):
         return {4: 'ARMOR', 2: 'HULL', 6: 'HULL', 3: 'ARMOR', 5: 'ARMOR'}.get(k)
-    loft(st, stern_sect, G.GREYR, tex, detail=detail, cols={4: G.GREEN[1]} if detail < 2 else None)
-    # aft face (engines) and front face (wall under the bridge)
-    A = stern_sect(G.SB_F0)
-    poly([(x, G.SB_F0, z) for x, z in A], (0, -1, 0), G.GREYD)
-    B = stern_sect(G.SB_F1)
-    poly([(x, G.SB_F1, z) for x, z in B], (0, 1, 0), G.GREYR)
-    # engines: big octagonal nozzles on the aft face
-    for x, z, r in ((34, 4, 20), (-34, 4, 20), (82, 2, 17), (-82, 2, 17)):
+    # stern_sect edges: 0 bottom, 1 lower chamfer R, 2 side R, 3 upper chamfer R, 4 top, 5 upper chamfer L,
+    # 6 side L, 7 lower chamfer L -> top edge 4 is replaced by the two side-block tops + channel walls
+    loft(st, stern_sect, G.GREYR, tex, skip_edges=(4,), detail=detail)
+    for i in range(len(st) - 1):
+        fa, fb = st[i], st[i + 1]
+        for sg in (1, -1):
+            w2 = stern_sect(fa)[4][0]                      # x of the top corner (taper)
+            w2b = stern_sect(fb)[4][0]
+            q = [(sg * w, fa, G.SB_ZT), (sg * w2, fa, G.SB_ZT), (sg * w2b, fb, G.SB_ZT), (sg * w, fb, G.SB_ZT)]
+            if detail >= 2: tq(q, (0, 0, 1), 'ARMOR', 1, fa, fb, 0, sg * w, sg * w2, tcol=G.GREYR[1])
+            else: poly(q, (0, 0, 1), col=G.GREEN[1])
+            # channel wall facing the deck
+            poly([(sg * w, fa, G.ZD), (sg * w, fb, G.ZD), (sg * w, fb, G.SB_ZT), (sg * w, fa, G.SB_ZT)], (-sg, 0, 0), G.GREYD)
+    # aft face (engines) and front face: lower full-width part + two side-block parts
+    for f, o, ramp in ((G.SB_F0, -1, G.GREYD), (G.SB_F1, 1, G.GREYR)):
+        A = stern_sect(f)
+        sw = A[2][0]
+        poly([(A[0][0], f, A[0][1]), (A[1][0], f, A[1][1]), (sw, f, -18), (sw, f, G.ZD), (-sw, f, G.ZD), (-sw, f, -18)], (0, o, 0), ramp)
+        for sg in (1, -1):
+            poly([(sg * w, f, G.ZD), (sg * sw, f, G.ZD), (sg * sw, f, 22), (sg * A[4][0], f, G.SB_ZT), (sg * w, f, G.SB_ZT)], (0, o, 0), ramp)
+    # engines: octagonal nozzles on the aft face (inner pair lowered below the deck edge)
+    for x, z, r in ((32, -12, 18), (-32, -12, 18), (86, 6, 17), (-86, 6, 17)):
         nozzle(x, z, r, detail)
 
 
@@ -130,10 +147,15 @@ def prong_sect(s, f):
 
 
 def deck_hull(detail):
-    st = [G.H_F0, G.D_F0, 0.0, 200.0, G.D_F1]
+    st = [G.H_F0, 0.0, 200.0, G.D_F1]
     if detail >= 2: st = sorted(set(st + [-100.0, 100.0, 300.0]))
-    loft(st, deck_sect, G.GREYR, deck_tex, skip_edges=(11,), detail=detail,
+    loft(st, deck_sect, G.GREYR, deck_tex, skip_edges=(0, 10, 11), detail=detail,
          cols={1: G.GREEN[0], 9: G.GREEN[0]} if detail < 2 else None)
+    # inner walls between deck and rail top, facing the deck (v1: loft gave them outward normals -> culled = gaps)
+    for sg in (1, -1):
+        for fa, fb in zip(st[:-1], st[1:]):
+            poly([(sg * G.DECK_HW, fa, G.ZD), (sg * G.DECK_HW, fb, G.ZD), (sg * G.DECK_HW, fb, G.RAIL_Z),
+                  (sg * G.DECK_HW, fa, G.RAIL_Z)], (-sg, 0, 0), G.GREYD)
     # deck end wall (between prongs, below deck) at D_F1
     w = G.DECK_HW
     poly([(-w, G.D_F1, G.ZD), (w, G.D_F1, G.ZD), (w, G.D_F1, -12), (-w, G.D_F1, -12)], (0, 1, 0), G.GREYD)
@@ -150,7 +172,7 @@ def deck_hull(detail):
 def flight_deck(detail):
     w = G.DECK_HW
     if detail < 2:
-        fs = [G.H_F0, G.D_F0, 0, 200, G.D_F1]
+        fs = [G.D_F0, G.H_F0, 0, 200, G.D_F1]
         for a, b in zip(fs[:-1], fs[1:]):
             poly([(-w, a, G.ZD), (w, a, G.ZD), (w, b, G.ZD), (-w, b, G.ZD)], (0, 0, 1), col=G.C_DECK)
         return
@@ -160,7 +182,7 @@ def flight_deck(detail):
         if G.CAT[1] - 10 <= fc <= G.D_F1 - 50: return 'CAT'
         if fc > G.D_F1 - 50: return 'BOW'
         return 'DECK'
-    fs = split_f(G.H_F0, G.D_F1, 48)
+    fs = split_f(G.D_F0, G.D_F1, 48)
     xs = [-w, -w / 3, w / 3, w]
     for a, b in zip(fs[:-1], fs[1:]):
         t = tile_at((a + b) / 2)
@@ -236,15 +258,16 @@ def bridge(detail):
             if abs(a[1] - f1) < 0.1 and abs(b[1] - f1) < 0.1: k = kk
         uv = {k: ('WIN', 0, B[k][0], B[(k + 1) % len(B)][0], 2, z1, z0, 0x9c)}
     frustum(B, T, z0, z1, G.GREYR, cols={'t': G.GREYR[0]}, uvs=uv)
+    bx = G.BR_X
     if detail >= 1:
-        for s in (1, -1):
-            O = octo(s * 15, -262, 8, 8 if detail >= 2 else 6)
-            O2 = octo(s * 15, -262, 6, 8 if detail >= 2 else 6)
-            frustum([(p[0], p[1]) for p in O], [(p[0], p[1]) for p in O2], z1, z1 + 9, G.GREYD)
+        O = octo(bx, -280, 6, 8 if detail >= 2 else 6)
+        O2 = octo(bx, -280, 4.5, 8 if detail >= 2 else 6)
+        frustum([(p[0], p[1]) for p in O], [(p[0], p[1]) for p in O2], z1, z1 + 7, G.GREYD)
     if detail >= 2:
-        box(-1, 1, -270, -268, z1, z1 + 26, G.DARK, skip=('b',))           # mast
-        box(-10, 10, -270, -268, z1 + 18, z1 + 19.5, G.DARK)              # yard
-        turret(70, -360, G.SB_ZT, 1, 1, detail); turret(-70, -360, G.SB_ZT, 1, -1, detail)
+        box(bx - 1, bx + 1, -287, -285, z1, z1 + 20, G.DARK, skip=('b',))     # mast
+        box(bx - 8, bx + 8, -287, -285, z1 + 14, z1 + 15.5, G.DARK)          # yard
+        turret(95, -390, G.SB_ZT, 1, 1, detail); turret(-88, -330, G.SB_ZT, 1, -1, detail)
+        turret(-88, -390, G.SB_ZT, 1, -1, detail)
 
 
 # ---------------------------------------------------------------- gear (fixed, sci-fi landing struts)
@@ -328,8 +351,10 @@ def f2_table(allv):
     W = q(G.DECK_HW)
     # landing area first (nearest box wins only by height; deck is the top surface between the prongs)
     Bx(0x10, -W, W, DT - 60, DT, q(G.D_F0), q(G.D_F1))
-    Bx(0x24, -q(G.SB_HW), q(G.SB_HW), q(G.SB_ZB), q(G.SB_ZT), q(G.SB_F0), q(G.SB_F1))     # stern block
-    Bx(0x24, q(G.BR1[0]), q(G.BR1[1]), q(G.SB_ZT), q(G.BR2[5]) + 40, q(G.BR1[2]), q(G.BR1[3]))
+    Bx(0x24, W, q(G.SB_HW), DT, q(G.SB_ZT), q(G.SB_F0), q(G.SB_F1))                      # stern side blocks
+    Bx(0x24, -q(G.SB_HW), -W, DT, q(G.SB_ZT), q(G.SB_F0), q(G.SB_F1))
+    Bx(0x24, -q(G.SB_HW), q(G.SB_HW), q(G.SB_ZB), DT - 60, q(G.SB_F0), q(G.SB_F1))        # stern hull under the deck
+    Bx(0x24, q(G.BR1[0]), q(G.BR1[1]), q(G.SB_ZT), q(G.BR2[5]) + 40, q(G.BR1[2]), q(G.BR1[3]))       # bridge
     for s in (1, -1):
         x0, x1 = (W, q(G.PR_MID)) if s > 0 else (-q(G.PR_MID), -W)
         Bx(0x24, x0, x1, q(G.HULL_ZB), q(G.RAIL_Z), q(G.H_F0), q(G.L_FWD))                 # prongs
