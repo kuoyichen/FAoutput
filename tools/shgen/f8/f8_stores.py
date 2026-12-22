@@ -100,7 +100,7 @@ CHEEK_K = [AIM9, ROCKET]
 W_ATT = (19, 6, -19)                 # wing pylon bottom: wing underside at x 19 is up ~10.6 (pylon ~0.5 m)
 # F8_9 (Kuoyi): no Y rack plate; both missiles 6 higher (the old plate's height) and against the fuselage side.
 # Cheek slots give the store CENTRE; each kind hangs with its own top above it (CTOP).
-C_UP, C_LO = (10, 5, 31), (10, -1, 25)
+C_UP, C_LO = (9, 5, 31), (9, -1, 25)          # F8_11 (Kuoyi): 1 closer to the fuselage
 CTOP = {AIM9: 1, ROCKET: 2}
 mx = lambda p: (-p[0],) + tuple(p[1:])
 SLOTS = {

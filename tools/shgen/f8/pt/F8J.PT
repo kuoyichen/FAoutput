@@ -312,7 +312,7 @@
     byte 0
 ;-------- hardpoint 5
     word $485
-    word 10
+    word 9
     word 5
     word 31
     word 0
@@ -325,7 +325,7 @@
     byte 1
 ;-------- hardpoint 6
     word $485
-    word 10
+    word 9
     word -1
     word 25
     word 0
