@@ -403,7 +403,7 @@ class FARender:
         s.call(0x4B3480, regs=dict(ecx=int(cam_alt_ft * 256)))
 
     # ---- the game object the SH looks at ----
-    def set_object(s, speed=0, thrust=0, alt=17, agl=0, g=256, bank=0, hp=100, player=False, clock=1000, stations=None):
+    def set_object(s, speed=0, thrust=0, alt=17, agl=0, g=256, bank=0, hp=100, player=False, clock=1000, stations=None, gear=0):
         """stations: {station index: (type file name, count)}, e.g. {4: ('AIM7.JT', 4), 5: ('F250.GAS', 2)}
         (station = PT hardpoint index; record at obj + [obj+0x114] + i*0x11: dword typedef, u16 count)"""
         w = s.w
@@ -414,6 +414,7 @@ class FARender:
         w(OBJ, '<B', 4); w(OBJ + 0x0E, '<h', hp); w(OBJ + 0x15, '<i', alt << 8); w(OBJ + 0x2F, '<i', (alt - agl) << 8)
         w(OBJ + 0x34, '<i', speed << 8); w(OBJ + 0x1EE, '<i', thrust << 8); w(OBJ + 0x19B, '<i', g)
         w(OBJ + 0x21, '<h', bank); w(OBJ + 0x114, '<I', 0x400)
+        if gear: w(OBJ + 0x16F, '<B', 0x40)          # gear-down bit (parked wing folds test it)
         for i, (nm, n) in (stations or {}).items():
             a = OBJ + 0x1000 + 0x80 * int(i)          # fake typedef: byte 0 class (7 JT, 8 GAS), name pointer at +1 and +5
             short = _short_name(nm).encode()
@@ -616,7 +617,7 @@ def main(argv=None):
     ap.add_argument('--zoom', type=lambda v: int(v, 0), default=0x2EB0, help='FA view Z (0x6B0 wide .. 0x8EB0 narrow; 0x2EB0 = zoom 0)')
     ap.add_argument('--ang', default='0,0,0', help='object heading,pitch,roll in degrees')
     ap.add_argument('--var', action='append', default=[], help='SH control variable, e.g. _PLgearDown=0 (repeatable)')
-    ap.add_argument('--obj', action='append', default=[], help='object field speed=300 thrust=100 g=256 alt=17 agl=0 hp=100 bank=0 clock=1000')
+    ap.add_argument('--obj', action='append', default=[], help='object field speed=300 thrust=100 g=256 alt=17 agl=0 hp=100 bank=0 clock=1000 gear=1')
     ap.add_argument('--pt', default='', help='load the default loadout of this .PT onto the stations (weapons drawn)')
     ap.add_argument('--stn', action='append', default=[], help='station load, e.g. 4=AIM7.JT:4 (repeatable)')
     ap.add_argument('--lay', default='DAY1.LAY', help='weather .LAY for lighting (factory LIB); "none" = no lighting tables')
