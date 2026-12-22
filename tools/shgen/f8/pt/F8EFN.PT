@@ -313,7 +313,7 @@
 ;-------- hardpoint 5
     word $4c5
     word 10
-    word -1
+    word 5
     word 31
     word 0
     word 0
@@ -326,7 +326,7 @@
 ;-------- hardpoint 6
     word $4c5
     word 10
-    word -7
+    word -1
     word 25
     word 0
     word 0
