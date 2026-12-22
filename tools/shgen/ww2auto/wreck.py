@@ -405,6 +405,10 @@ def wreck_pic(outdir):
 
 if __name__ == '__main__':
     W.load_spec(sys.argv[1])
+    # Kuoyi 2026-12-22 (YF-23 crash dump FA.EXE.13888: shot down -> F23_B.SH E0 insignia op): FA picks the E0 insignia
+    # from the drawn object's nation, and a wreck piece has no owner object (index 0xF732 -> access violation at
+    # 0x4628B0). Factory wrecks never use E0. So no insignia decals, and no smoke / thrust-vectoring x86, in wrecks.
+    W.DECALS = []; W.SMOKE = None; W.TV = False
     od = sys.argv[2]; os.makedirs(od, exist_ok=True)
     kinds = sys.argv[3:] or ['PIC', 'A', 'B', 'C', 'D']
     for k in kinds:
