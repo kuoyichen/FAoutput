@@ -2,8 +2,10 @@
  * 尾跡是船 SH 裡的平面（wake_curve.py），FA 用船的完整姿態畫 → 跟著船俯仰/滾轉。
  * 航艦 SH 的尾跡 stub 原本 call wake_trail(vb, slots)，改成 call sea_wake（sea_build.py 的 x86）：
  *   r = wake_trail(vb, slots); wake_level(vb, ZW); return r
- * wake_level 把每個頂點 v 換成 M^T·H·v（H = 只轉航向、M = 完整姿態，FA 0x4D5E58），FA 再乘 M 畫 = H·v → 水平。
- * SH 頂點 = (x, 前, 上)，FA 本地 = (x, 上, 前)。高度每次先放回 ZW（上一次寫過的不能再用）。
+ * wake_level 只改每個頂點的高度 u：FA 用完整姿態 M 畫出來的世界高度 = ZW（M = FA 0x4D5E58，世界 y = (x·M1 + u·M4 + 前·M7)>>15）。
+ * x / 前 保持 wake_trail 算的值不動（v10 第一版連 x/前 一起轉 M^T·H，整數捨入讓細長面翻成反向/扭面 → Kuoyi 看到天空一秒的橫條），
+ * 所以 wake_trail 保證的「順時針凸四邊形」原封不動；高度是 x/前 的線性函數 → 面仍是平的。水平位置誤差 = 1 − cos（5° 時 0.4%）。
+ * SH 頂點 = (x, 前, 上)，FA 本地 = (x, 上, 前)。
  * 放在尾跡 slot 表的後段（NSLOT 24 → 8，wake_trail 只有一個 lea 用到 NSLOT，sea_build 一起改）：CVN68.SH 已經滿了。
  * 寫的是共用 SH 位元組，但每次畫之前（同一個 F0）由這艘船自己寫 → 多艘同型船各自正確。
  * gcc -m32 -ffreestanding，不可有重定位。 */
@@ -25,17 +27,11 @@ void wake_level(short *vb, int zw) {
         for (k = 0; k < nv; k++) vb[3 * k + 2] = (short)zw;
         return;
     }
-    short M[9], H[9];
+    short M[9];
     ((MatFn)0x4D5E58)(M, h, p, r);
-    ((MatFn)0x4D5E58)(H, h, 0, 0);
+    int den = M[4];                                    /* cos p · cos r（×32768），|p|,|r| < 30° → > 0 */
     for (k = 0; k < nv; k++) {
         short *v = vb + 3 * k;
-        int lx = v[0], ly = zw, lz = v[1];
-        int wx = dot3(lx, ly, lz, H[0], H[3], H[6]);   /* 世界 = H·本地 */
-        int wy = dot3(lx, ly, lz, H[1], H[4], H[7]);
-        int wz = dot3(lx, ly, lz, H[2], H[5], H[8]);
-        v[0] = (short)dot3(wx, wy, wz, M[0], M[1], M[2]);   /* 本地 = M^T·世界 */
-        v[2] = (short)dot3(wx, wy, wz, M[3], M[4], M[5]);
-        v[1] = (short)dot3(wx, wy, wz, M[6], M[7], M[8]);
+        v[2] = (short)((zw * 32768 - v[0] * M[1] - v[1] * M[7]) / den);
     }
 }

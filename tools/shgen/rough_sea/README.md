@@ -77,3 +77,11 @@ CVN68.SH has no room, so the code lives in the tail of the wake slot table: NSLO
 one `lea ecx,[edx+NSLOT*232]`, patched in place; at most 8 CVN68 per mission keep their own wake trail). `WAKE_LEVEL=0` gives the
 v9 hull (md5 e32a695b = W2). Test: `python3 -I wake_emu.py W10.SH W10N.SH` (FA.EXE matrix; 800 vertices within 2.2 units of the
 level wake, un-levelled would be 112 off; 12 ships drawn in turn do not overwrite the code). deck_emu.py takes PRESS from env (default 3).
+
+## v11: only the height changes (CVN68_W11 / X11)
+
+Kuoyi on v10: about one second of wide horizontal streaks across the sky looking back mid-stroke. v10 rotated x/fwd too, and
+integer rounding turned thin wake faces backwards/twisted (151 of 21,600 faces in a turning + rolling emulator run; FA's flat
+filler streaks on those). wake_level now keeps x/fwd exactly as wake_trail made them (its clockwise-convex guarantee holds) and only
+sets the height u = (ZW·32768 − x·M1 − fwd·M7) / M4, so FA's M puts every vertex at world height ZW; horizontal error = 1 − cos
+(0.4 % at 5°). wake_emu.py now checks all 78 vertices (it read the count wrong before), world height within 1 unit, x/fwd unchanged.
