@@ -7,7 +7,7 @@
   PMAX/RMAX 最大俯仰 / 滾轉度數（預設 3 / 5）
   T1..T4    俯仰兩個週期、滾轉兩個週期（秒，預設 9 5.3 12 7.1）
   FORCE=1   不看風速，固定最大（試驗用）
-  HMAX/T5   升降最大呎數 / 週期秒（預設 10 / 8.3；HMAX=0 = 不寫高度）
+  HMAX/T5   升降最大呎數 / 週期秒（預設 0 / 8.3：Kuoyi 2026-12-24 選 W12（13 太激烈），HMAX=10 = v13）
 
 做法：WASP 容器 SH 開頭的 `42 00 "wasp.asm" 00`（註解，11 位元組，FA 跳過）換成
 `F0 00 E9 rel32`：每次畫船都先跳到簽章前新加的 x86（pushfd/pushad → ship_sea(參數表) → popad/popfd →
@@ -22,7 +22,7 @@ from f18g_growler import grow_vas
 from rotor_stop import asm, SIG
 from wake_curve import find_hooks
 
-DEF = dict(W0=10.0, W1=45.0, PMAX=3.0, RMAX=5.0, T1=9.0, T2=5.3, T3=12.0, T4=7.1, FORCE=0, WAKE_LEVEL=1, HMAX=10.0, T5=8.3)
+DEF = dict(W0=10.0, W1=45.0, PMAX=3.0, RMAX=5.0, T1=9.0, T2=5.3, T3=12.0, T4=7.1, FORCE=0, WAKE_LEVEL=1, HMAX=0.0, T5=8.3)
 P_N = 11                     # ship_sea.c 的 P_N
 # MODE=deck（艦島 SH，ship_deck.c）：單位 = F2 單位（世界 >>8），預設 = CVN68.SH 的 F2 盒（x ±417、y 0..300、前後 -1616..1656）+ 餘裕
 DECK_DEF = dict(RNEAR=6000, BX=440, ZMIN=-1700, ZMAX=1750, YMIN=40, YMAX=420, AYMIN=150, AYMAX=320, AGL=64, NSLOT=24, CAT=1, LDECK=200, BOW0=1100, BOW1=1550, LIFT=0, PRESS=3.0)

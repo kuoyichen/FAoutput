@@ -103,3 +103,11 @@ HMAX 10 ft, T5 8.3 s (HMAX=0 = no height write). wake_level subtracts the heave 
 sea. ship_sea grew, so its code now also lives in the freed wake slot tail (sea_build: block before the signature = wrapper +
 params only, 88 B); WAKE_LEVEL=0 no longer fits CVN68.SH. sea_emu.py checks calm <= 10 and the maxima. Official CVN68.SH = W13.
 Untested in game: whether FA keeps a ship's y between frames (if it resets it to 0, collisions would see the level deck).
+
+## Final: W12 (Kuoyi 2026-12-24 "13 太激烈 我要採用W12")
+
+Adopted: W12 hull (wind-driven pitch/roll, no heave) + CVN68T 9P island, also built for CVN-65 Enterprise (same hull/deck,
+SH/CVN65.SH + SH/CVN65T.SH MODE=deck, built with the v12 tools at commit eec223c8):
+CVN68.SH eaeaa2c4, CVN68T.SH f6ea229d, CVN65.SH 38cc57d7, CVN65T.SH 01c742ca (/mnt/project-files/rough-sea/ROUGHSEA_F12.zip).
+sea_build default is now HMAX=0 (no heave); HMAX=10 rebuilds v13. Note: the current sea_build layout (ship_sea in the slot
+tail) gives different bytes from the W12 files; to reproduce them byte for byte, use commit eec223c8.
