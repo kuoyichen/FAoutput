@@ -19,7 +19,7 @@ for v,vo in zip(vn,vf):
         idx=np.argsort(d)[:6]; w=1/(d[idx]**2); dd=(D[idx]*w[:,None]).sum(0)/w.sum()
     q=np.round(p+dd).astype(int).tolist()
     if q!=v['p']: res[str(v['id'])]=q
-# LOD1 nose gear (buf 13 x==0 verts): factory +12 fwd
+# LOD1 gear (buf 13): nose (x==0) factory +12 fwd, mains +5
 for v,vo in zip(vn,vf):
-    if v['buf']==13 and vo['p'][0]==0: res[str(v['id'])]=[vo['p'][0],vo['p'][1]+12,vo['p'][2]]
+    if v['buf']==13: res[str(v['id'])]=[vo['p'][0],vo['p'][1]+(12 if vo['p'][0]==0 else 5),vo['p'][2]]
 json.dump(res,open(out,'w')); print(len(res)-len(base),'LOD1/2 verts moved')

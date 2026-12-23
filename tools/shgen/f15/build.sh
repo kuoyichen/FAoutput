@@ -1,5 +1,5 @@
 #!/bin/sh
-# F15_1: Kuoyi's hand-tuned F15.SH (repo SH/F15.SH) -> fixed copy
+# F15_1/F15_2: Kuoyi's hand-tuned F15.SH (repo SH/F15.SH) -> fixed copy
 #   1. right intake-shoulder points 332/329/316 that the nose stretch missed: fwd 38 -> 47 (mirror of the left side) = the crack
 #   2. LOD1/LOD2 get the same LOD0 edits (factory F15.SH -> Kuoyi's) by IDW of displacements; LOD1 nose gear +12
 #   3. nose gear C4 (0x3ce6) fwd 53 -> 65 = wheel under the line drawing's nose wheel
@@ -14,5 +14,8 @@ echo '{"332":[16,47,4],"329":[16,47,-2],"316":[16,47,-2]}' > $T/glove.json
 python3 $H/lodxfer.py $T/vf.json $T/v.json $T/map.json $T/glove.json
 node $H/apply.cjs $R/SH/F15.SH $T/map.json $T/a.SH
 python3 $H/c4fwd.py $T/a.SH 3ce6 65
+# F15_2: main gear (strut C4 0x3dcd/0x3e1d, wheel C4 0x3d33/0x3d80) fwd +5 = wheel under the drawing's main wheel; LOD1 main gear +5
+for o in 3d33 3d80; do python3 $H/c4fwd.py $T/a.SH $o 8; done
+for o in 3dcd 3e1d; do python3 $H/c4fwd.py $T/a.SH $o 16; done
 node $H/renorm_all.cjs $T/a.SH $OUT | tail -1
 md5sum $OUT

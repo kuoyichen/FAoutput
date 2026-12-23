@@ -9,7 +9,8 @@ Source = Kuoyi's hand-tuned `SH/F15.SH` (stretched nose, lower fins, moved wing 
 2. LOD1/LOD2 had none of the LOD0 edits: `lodxfer.py` carries factory->current LOD0 displacements onto them (IDW, 6
    nearest); LOD1 nose gear +12.
 3. Nose gear C4 0x3ce6 pos fwd 53 -> 65 (wheel centre local fwd 0, from the _F15.PIC billboard): under the line
-   drawing's nose wheel. Main gear left (about 5 units aft of the drawing).
+   drawing's nose wheel.
+   F15_2: main gear C4s (wheels 0x3d33/0x3d80, struts 0x3dcd/0x3e1d) fwd +5, LOD1 mains +5 (wheel under the drawing's).
 4. `renorm_all.cjs`: FC normal + plane point recomputed where the stored plane no longer fits the face (cos < 0.97 or a
    corner > 0.75 off), main buffers only (sub-part faces skipped).
 
