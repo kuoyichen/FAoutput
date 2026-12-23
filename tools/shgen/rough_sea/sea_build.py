@@ -9,7 +9,7 @@
 
 做法：WASP 容器 SH 開頭的 `42 00 "wasp.asm" 00`（註解，11 位元組，FA 跳過）換成
 `F0 00 E9 rel32`：每次畫船都先跳到簽章前新加的 x86（pushfd/pushad → ship_sea(參數表) → popad/popfd →
-位置無關地 push 下一個位元組碼（原本的 7A）+ push do_start_interp 跳板 → ret）。不需要新的重定位。
+位置無關地 push 下一個位元組碼（原本的 7A）+ push 跳板絕對位址（加一個重定位，FA 載入時改成 do_start_interp）→ ret）。
 """
 import os, struct, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -82,7 +82,7 @@ def build(src, P):
     # 42 註解 → F0 00 E9 rel32（跳到 sig 的新區塊），剩下 4 位元組不會執行
     hook = b'\xF0\x00\xE9' + struct.pack('<i', sig - (0x14 + 5)) + b'\x90' * 4
     c2[0x12:0x1D] = hook
-    out = insert_blocks(bytearray(d2), pe2, secs2, code2, c2, sig, bytes(blk))
+    out = insert_blocks(bytearray(d2), pe2, secs2, code2, c2, sig, bytes(blk), extra_relocs=[wl - 5])
     info = dict(sig=hex(sig), L=L, grow=g, cfn=hex(sig + cbase + cfn), params=hex(sig + pbase), size=len(out))
     return bytes(out), info
 
@@ -107,15 +107,21 @@ def asm_wrap(sig, thunk, L, cfn_off, pbase, _):
         pop eax
         lea ecx, [eax + GNEXT]
         push ecx
-        lea ecx, [eax + GTHUNK]
-        push ecx
+        push GTHUNK
         ret
     """
     # g 的位置：先用 0 組譯找 pop eax（58）在 call g 之後
     b = asm(src.replace('GNEXT', '0x7fffffff').replace('GTHUNK', '0x7fffffff'), va)
+    # 跳板一定要用絕對位址 + 重定位（push imm32）：FA 載入 SH 時把指向跳板的重定位改成 FA 的 0x4D4240，
+    # 然後把簽章之後（含跳板）清成 0。位置無關算出的跳板位址會跳進 0 → 跑出 SH 尾端當掉（CVN68_X1 實機 dump）。
     gpos = b.index(b'\x9d\xe8\x00\x00\x00\x00\x58') + 6          # popfd; call g; → g = pop eax
-    b = asm(src.replace('GNEXT', str(0x1D - (sig + gpos))).replace('GTHUNK', str(thunk + L - (sig + gpos))), va)
+    b = bytearray(asm(src.replace('GNEXT', str(0x1D - (sig + gpos))).replace('GTHUNK', '0x12345678'), va))
+    # keystone 會把 push 0xffxx 編成 push imm8（記憶裡的 keystone 錯誤）→ 手動填 imm32
+    assert b[-6:] == b'\x68\x78\x56\x34\x12\xc3'
+    struct.pack_into('<I', b, len(b) - 5, 0x1000 + thunk + L)
+    b = bytes(b)
     assert b.index(b'\x9d\xe8\x00\x00\x00\x00\x58') + 6 == gpos
+    assert b[-6] == 0x68 and struct.unpack_from('<I', b, len(b) - 5)[0] == 0x1000 + thunk + L, b[-8:].hex()
     assert b[2:7] == b'\xe8\x00\x00\x00\x00' and b[7] == 0x5b      # call h; h: pop ebx（h = +7）
     return b
 
