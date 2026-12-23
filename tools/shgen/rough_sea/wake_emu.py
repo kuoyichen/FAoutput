@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unicorn 檢查 v10 尾跡平貼海面：航艦 SH（sea_build 輸出，WAKE_LEVEL=1）對照同參數 WAKE_LEVEL=0 的版本。
 FA.EXE 映射進來（0x4D5E58 用 FA 自己的矩陣），照 FA 載入器處理跳板。每幀從尾跡 stub 跑（船移動 + 轉彎 + 俯仰/滾轉），
-檢查：FA 用完整姿態 M 畫出來的尾跡頂點（M·v'）= 只轉航向畫平的原頂點（H·v）±3 單位 → 平貼海面；船平時頂點跟原本一樣。
+檢查：FA 用完整姿態 M 畫出來的尾跡頂點（M·v'）高度 = 平的尾跡（H·v）±2 單位、水平差 < 1%；x/前 跟 wake_trail 一模一樣；船平時頂點跟原本一樣。
 另外查 slot 數改成 8 之後同一艘船的尾跡跟 24 slot 一樣、8 艘以上不會寫到 sea_wake 程式。
 用法：python3 -I wake_emu.py CVN68_W10.SH CVN68_W10N.SH"""
 import math, os, re, struct, sys
@@ -52,7 +52,8 @@ class Ship:
         self.stub = 0x1000 + here - 5
         self.slots = 0x1000 + here + struct.unpack_from('<i', c, here + 3)[0]
         self.vb = 0x1000 + here + struct.unpack_from('<i', c, here + 10)[0]
-        self.nv = struct.unpack_from('<H', c, here + 10 + struct.unpack_from('<i', c, here + 10)[0] - 4)[0]
+        self.nv = struct.unpack_from('<H', c, here + struct.unpack_from('<i', c, here + 10)[0] - 4)[0]
+        assert self.nv % 6 == 0 and c[self.vb - 0x1000 - 6] == 0x82, self.nv
         self.w(0x553838, 600, 2)
 
     def w(self, a, v, k=4): self.mu.mem_write(a, int(v & ((1 << 8 * k) - 1)).to_bytes(k, 'little'))
@@ -97,10 +98,12 @@ for f in range(400):
     M = A.famat(h, p_, r); H = A.famat(h, 0, 0)
     for a, b in zip(va, vbb):
         wa = world(M, (a[0], a[2], a[1])); wb = world(H, (b[0], b[2], b[1]))
-        e = max(abs(u - v) for u, v in zip(wa, wb)); worst = max(worst, e); n += 1
-        if e > 3: bad += 1
+        ey = abs(wa[1] - wb[1])                                   # 世界高度 = 平的尾跡高度
+        eh = math.hypot(wa[0] - wb[0], wa[2] - wb[2]) - 0.01 * math.hypot(wb[0], wb[2])   # 水平：1 − cos 以內
+        e = max(ey, eh); worst = max(worst, ey); n += 1
+        if ey > 2 or eh > 2 or (a[0], a[1]) != (b[0], b[1]): bad += 1   # x / 前 完全不動（凸、順時針保持）
         if p_ == 0 and r == 0 and tuple(a) != tuple(b): bad += 1
-print(f'level: {n} 頂點, 最大誤差 {worst:.2f} 單位, 不合格 {bad}')
+print(f'level: {n} 頂點, 世界高度最大誤差 {worst:.2f} 單位, x/前 不動, 不合格 {bad}')
 assert bad == 0
 # 很多艘同型船輪流畫（> 8）：sea_wake 程式不能被 slot 寫壞
 code0 = bytes(A.mu.mem_read(A.slots + 8 * 232, 24 * 232 - 8 * 232))
