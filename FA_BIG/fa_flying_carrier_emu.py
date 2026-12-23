@@ -130,4 +130,34 @@ check(ins_key(0x4432AF, R, below) == 0x22221111, 'other insert callers untouched
 w(OBJ(C) + 5, 0x613000)
 check(ins_key(0x4A7CC1, R, below) == 0x22221111, 'rider of a ship carrier: key unchanged')
 w(OBJ(C) + 5, TC_T)
+# 6. FC4: a stopped rider of a flying carrier is locked to its deck spot (tilted deck, gravity, slide); throttle up unlocks
+if r(0x5C6520, 1) == 0x60:
+    w(OBJ(C) + 5, TC_T); w(OBJ(C) + 0x1d, 0x1400, 2); w(OBJ(C) + 0x1f, 0x400, 2); w(OBJ(C) + 0x21, 0x600, 2)
+    P, SL = 11, 3; ent = 0x58E870 + SL * 0x18; LK = 0x5C6900 + SL * 8
+    mkobj(P, PL_T, 0, 0, 0, hdg=0x1C00)
+    place_local(P, 20 << 8, 30 << 8, 500 << 8); want = [r(OBJ(P) + 0x11 + 4 * k) for k in range(3)]
+    w(ent, P, 2); w(ent + 2, E); w(ent + 6, 20 << 8); w(ent + 0xA, 30 << 8); w(ent + 0xE, 500 << 8); w(ent + 0x12, 0x800, 2)
+    hit = []
+    h = mu.hook_add(UC_HOOK_CODE, lambda uc, a, sz, u: (hit.append(1), uc.emu_stop()), begin=0x4BEB96, end=0x4BEB96)
+    def frame(clock, spd, thr, dy=-50 << 8):
+        hit.clear(); to_copy(P); w(0x552928, clock); w(COPY + 0x34, spd); w(0x50D072, thr, 2)
+        w(COPY + 0x15, r(COPY + 0x15) + dy); w(0x50CFFF, 0x777); w(0x50D007, 0x555)
+        call(0x4BEB90); locked = not hit
+        if locked: from_copy(P)
+        return locked
+    lk = frame(1000, 0, 0)
+    pos = [r(OBJ(P) + 0x11 + 4 * k) for k in range(3)]
+    check(lk and pos == want, f'stopped rider locked at its deck spot (fell 50 ft, put back at {[v / 256 for v in pos]})')
+    check(r(OBJ(P) + 0x1d, 2, False) == 0x1C00 and r(OBJ(P) + 0x34) == 0 and r(0x50CFFF) == 0 and r(0x50D007) == 0,
+          f'heading = carrier + parked diff ({r(OBJ(P) + 0x1d, 2, False):#x}), speed and vertical rates zeroed')
+    check(r(ent, 2) == P, 'still in the rider table (ground / removal check skipped)')
+    check(frame(1020, 0x1800, 0) and [r(OBJ(P) + 0x11 + 4 * k) for k in range(3)] == want, 'sliding on the tilted deck: held in place')
+    check(not frame(1040, 0, 30) and r(LK, 2) == 0, 'throttle up: unlocked, stock rider check runs')
+    check(not frame(1060, 0x2000, 30), 'rolling after unlock: stock')
+    check(frame(1080, 0, 0) and not frame(1100, 0, 5), 'stops again: locked; any throttle rise unlocks')
+    frame(1120, 0, 0)
+    check(not frame(1120 + 0x200, 0x9000, 0), 'stale lock (>1 s, re-landing at speed): not locked')
+    w(OBJ(C) + 5, PL_T); check(not frame(1500, 0, 0), 'rider of a plain plane / ship carrier: stock'); w(OBJ(C) + 5, TC_T)
+    w(ent, 0, 2); check(not frame(1520, 0, 0), 'not a rider: stock')
+    mu.hook_del(h)
 print('ALL PASS' if ok else 'SOME FAILED'); sys.exit(0 if ok else 1)

@@ -35,6 +35,16 @@ Patch (new section .fc, RWX):
      rider (table 0x58E870) of a flying carrier, when the eye is more than 2 ft below the rider (= below the deck),
      its key becomes the carrier's own key + 1 ft, so it is drawn just BEFORE the carrier and the hull covers it.
      Seen from above nothing changes.
+  H. (FC4) Parked planes slid off a banking / pitching flying carrier (Kuoyi 2026-12-23): stock riders follow the
+     carrier only while FA's own ground physics keeps them on the deck; on a tilted deck they slide (speed != 0 ->
+     re-captured at the new spot) or lose ground contact and are dropped from the rider table (0x4BEB90 ->
+     0x4BEB60). 0x4BEB90 (per-frame rider check of the simulated object, copy 0x50CE80) now starts in LOCK: a rider of
+     a flying carrier that has stopped (speed 0) is LOCKED: every frame it is put back at its carrier-local spot with
+     the full carrier matrix (0x411D40), its heading = carrier heading + its parked heading difference, its speed and
+     vertical rates are zeroed and the ground / rider-removal check is skipped. It unlocks (stock behaviour again)
+     as soon as its throttle goes above the lowest throttle seen while locked, i.e. when the pilot or the AI powers
+     up to move. Lock records: 90 x 8 B at .fc+0x900 (obj idx, min throttle, last clock; a record older than 1 s is
+     void, so a re-landing plane is never locked while rolling).
 The CRC32 of the output is forged back to the input's CRC (like the other FA_BIG patches)."""
 import sys, zlib, struct
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
@@ -62,7 +72,7 @@ raw_end = max(struct.unpack_from('<I', d, sh + 40 * i + 20)[0] + struct.unpack_f
               for i in range(nsec))
 assert raw_end == len(d) and len(d) % falign == 0, 'unexpected data after the last section'
 BASE = 0x400000 + VA
-RAW, VSIZE = 0x600, 0x1000
+RAW, VSIZE = 0x800, 0x1000
 ORIG0, ORIG2 = BASE + 0x3F0, BASE + 0x3F4
 # TR4b trap data (fa_trap_rollout.py, .nz DATA = 0x5C5800)
 TR_FLAG, TR_V0, TR_T0, TR_PIDX, TR_TT, TR_DIST = 0x5C5800, 0x5C5804, 0x5C5808, 0x5C580C, 0x5C581C, 900
@@ -80,10 +90,13 @@ expect(0x4E8BAD, '803e055e0f85cdf0fbffe905f1fbff')     # fa_self_draw cave: PT -
 expect(0x4BEAB0, '5333c056')
 expect(0x4BD2D0, '66a128b85800')
 expect(0x4D06A7, '813d84865100048c51007205e9d7000000')   # insert: list full? -> DECK
+expect(0x4BEB90, '56a171d25000f6c480')                # rider check: push esi; mov eax,[0x50D271]; test ah,0x80
+expect(0x411D40, '83ec14')
 expect(0x42E025, '6a006a00e882da07002bf8')           # terrain-ahead probe: push 0 (?), push 0 (exclude idx), call 0x4ABAB0
 assert d[off(0x5C5000):off(0x5C5000) + 1] != b'\0', '.nz not a TR build?'
 
-L = {'get': BASE + 0x0, 'm0': BASE + 0x40, 'm2': BASE + 0x80, 'capture': BASE + 0xc0, 'flycar': BASE + 0x140, 'radd': BASE + 0x180, 'rrem': BASE + 0x240, 'self': BASE + 0x280, 'ahead': BASE + 0x2C0, 'deck': BASE + 0x400}
+L = {'get': BASE + 0x0, 'm0': BASE + 0x40, 'm2': BASE + 0x80, 'capture': BASE + 0xc0, 'flycar': BASE + 0x140, 'radd': BASE + 0x180, 'rrem': BASE + 0x240, 'self': BASE + 0x280, 'ahead': BASE + 0x2C0, 'deck': BASE + 0x400, 'lock': BASE + 0x520}
+LOCKS, THR = BASE + 0x900, 0x50D072
 CH = {}
 CH["get"] = f"""
     mov ecx, dword ptr [esi + 5]
@@ -384,6 +397,84 @@ dout:
     jb 0x4D06B8
     jmp 0x4D078F
 """
+CH["lock"] = f"""
+    pushad
+    movzx ecx, word ptr [{CUR:#x}]
+    test ecx, ecx
+    je lorig
+    mov esi, 0x58E870
+llp:
+    cmp word ptr [esi], cx
+    je lfnd
+    add esi, 0x18
+    cmp esi, 0x58F0E0
+    jb llp
+    jmp lorig
+lfnd:
+    mov edx, dword ptr [esi + 2]
+    test edx, edx
+    je lorig
+    movzx edx, word ptr [edx + 0xE6]
+    mov edi, dword ptr [edx*4 + {OBJS:#x}]
+    test edi, edi
+    je lorig
+    mov ebx, dword ptr [edi + 5]
+    test ebx, ebx
+    je lorig
+    cmp byte ptr [ebx], 5
+    jne lorig
+    test byte ptr [ebx + 0xA], 0x80
+    je lorig
+    mov eax, esi
+    sub eax, 0x58E870
+    xor edx, edx
+    mov ebp, 3
+    div ebp
+    lea ebp, [eax + {LOCKS:#x}]
+    mov eax, dword ptr [{CLOCK:#x}]
+    cmp word ptr [ebp], cx
+    jne lnew
+    mov edx, eax
+    sub edx, dword ptr [ebp + 4]
+    cmp edx, 0x100
+    ja lnew
+    movsx edx, word ptr [{THR:#x}]
+    movsx ebx, word ptr [ebp + 2]
+    cmp edx, ebx
+    jg lunlock
+    mov word ptr [ebp + 2], dx
+    jmp lhold
+lnew:
+    cmp dword ptr [{SPEED:#x}], 0
+    jne lunlock
+    mov word ptr [ebp], cx
+    mov dx, word ptr [{THR:#x}]
+    mov word ptr [ebp + 2], dx
+lhold:
+    mov dword ptr [ebp + 4], eax
+    push 0x50CE91
+    push dword ptr [esi + 0xE]
+    push dword ptr [esi + 0xA]
+    push dword ptr [esi + 6]
+    push edi
+    call 0x411D40
+    mov ax, word ptr [edi + 0x1D]
+    add ax, word ptr [esi + 0x12]
+    mov word ptr [0x50CE9D], ax
+    xor eax, eax
+    mov dword ptr [{SPEED:#x}], eax
+    mov dword ptr [0x50CFFF], eax
+    mov dword ptr [0x50D007], eax
+    popad
+    ret
+lunlock:
+    mov word ptr [ebp], 0
+lorig:
+    popad
+    push esi
+    mov eax, dword ptr [0x50D271]
+    jmp 0x4BEB96
+"""
 blob = bytearray(RAW)
 for n, t in CH.items():
     c = asm(t, L[n]); o = L[n] - BASE
@@ -397,6 +488,7 @@ d[off(0x4BEB39):off(0x4BEB39) + 5] = b'\xe9' + struct.pack('<i', L['radd'] - (0x
 d[off(0x4E8BB7):off(0x4E8BB7) + 5] = b'\xe9' + struct.pack('<i', L['self'] - (0x4E8BB7 + 5))
 d[off(0x42E025):off(0x42E025) + 9] = b'\xe8' + struct.pack('<i', L['ahead'] - (0x42E025 + 5)) + b'\x90' * 4
 d[off(0x4D06A7):off(0x4D06A7) + 17] = b'\xe9' + struct.pack('<i', L['deck'] - (0x4D06A7 + 5)) + b'\x90' * 12
+d[off(0x4BEB90):off(0x4BEB90) + 6] = b'\xe9' + struct.pack('<i', L['lock'] - (0x4BEB90 + 5)) + b'\x90'
 d[off(0x4BEB7C):off(0x4BEB7C) + 6] = b'\xe9' + struct.pack('<i', L['rrem'] - (0x4BEB7C + 5)) + b'\x90'
 
 struct.pack_into('<8sIIIIIIHHI', d, sh + 40 * nsec, b'.fc', VSIZE, VA, RAW, len(d), 0, 0, 0, 0, 0xE0000060)
@@ -424,5 +516,5 @@ for i in range(32):
     if (m >> i) & 1: d[pos + i // 8] ^= 1 << (i % 8)
 assert zlib.crc32(d) == crc0
 open(dst, 'wb').write(d)
-print(f'{dst}: FC3 flying carrier, .fc at {BASE:#x} ({len(code)} B), ' + ', '.join(f'{k} {v:#x}' for k, v in L.items())
+print(f'{dst}: FC4 flying carrier, .fc at {BASE:#x} ({len(code)} B), ' + ', '.join(f'{k} {v:#x}' for k, v in L.items())
       + f', crc {crc0:#010x} kept')
