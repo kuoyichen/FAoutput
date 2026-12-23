@@ -14,7 +14,7 @@
 #define S16(a) (*(volatile short *)(a))
 #define CARRIER_PROC 0x4BD5B0
 
-enum { D_RNEAR, D_BX, D_ZMIN, D_ZMAX, D_YMIN, D_YMAX, D_AYMIN, D_AYMAX, D_AGL, D_NSLOT, D_LASTCLK, D_CAT, D_LDECK, D_BOW0, D_BOW1, D_N };   /* D_CAT = 0：關掉彈射壓甲板（v4） */
+enum { D_RNEAR, D_BX, D_ZMIN, D_ZMAX, D_YMIN, D_YMAX, D_AYMIN, D_AYMAX, D_AGL, D_NSLOT, D_LASTCLK, D_CAT, D_LDECK, D_BOW0, D_BOW1, D_LIFT, D_PRESS, D_N };   /* D_CAT = 0：關掉彈射壓甲板（v4） */
 /* 全部是世界單位 <<8（= F2 單位 ×256）。D_AY* = 附掛物件第一次看到時離航艦原點的高度範圍（甲板）。 */
 
 typedef struct { int obj, idx, bx, by, bz, h; } Slot;   /* h = y − obj+0x2F（FA 的停放高度差） */
@@ -105,12 +105,14 @@ void ship_deck(int *P) {
             }
             if (!rs) continue;
             int y = G32(o + 0x15), dk = surf + rs->rest;                  /* 貼傾斜甲板的高度 */
-            if (P[D_CAT] && stt == 9 && y - dk > 256) y = dk;
+            /* v9：錄影 232509/232531/232546 — v8 把飛機抬離甲板後 FA 又讓它落回甲板 = 300 fps 觸地（0x477140 速度 − PLANE[66] > 50
+             * → 墜毀），所以不抬，改成狀態 9/17/18 都壓在甲板上（再低 PRESS 呎，船頭下沉時也不離地；FA 會把它推回地面）。 */
+            if (P[D_CAT] && y - (dk - P[D_PRESS]) > 256) y = dk - P[D_PRESS];
             /* v8（Kuoyi：7N 每次都墜海）：飛機在艦艏離開甲板時若低於「水平甲板 + rest」，FA 判定撞船（錄影：
              * 船頭只低 8 呎、飛機在 lz 1645、y 216 < 222 就死）。艦艏前一段（BOW0..BOW1）把最低高度從
              * 傾斜甲板漸漸拉到水平甲板 + rest，只往上抬。 */
             int lv = cy + P[D_LDECK] + rs->rest;
-            if (lv > dk) {
+            if (P[D_LIFT] && lv > dk) {
                 int f = (lz - P[D_BOW0]) / ((P[D_BOW1] - P[D_BOW0]) >> 8);  /* 0..256 */
                 if (f > 256) f = 256;
                 if (f > 0) {
