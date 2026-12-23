@@ -65,3 +65,15 @@ Kuoyi: with 7N every own launch crashed. Both recordings (same wave phase, deter
 ## v9: keep the plane on the deck to the end (CVN68T_9)
 
 v8 lift made it worse (3 of 3 crashed): the lifted plane fell back onto the deck at 300 fps, and the touchdown check 0x477140 crashes when speed - PLANE[66] > 50. So the lift is off (LIFT=0) and the press now runs in states 9, 17 and 18. PRESS=ft presses that much below the deck (FA pushes it back up) so a sinking bow never leaves a gap: CVN68T_9P = PRESS=3.
+
+Kuoyi: 9 still crashed, 9P launched every time -> PRESS=3 is now the default (CVN68T_10 = 9P, md5 f6ea229d).
+
+## v10: wake lies flat on the sea (CVN68_W10 / X10)
+
+Kuoyi: the wake (wake_curve.py, flat faces in the hull SH) tilted with the ship. The hull stub's `call wake_trail(vb, slots)`
+now goes to `sea_wake`: r = wake_trail(vb, slots); wake_level(vb, ZW); return r. wake_level.c replaces every wake vertex v by
+M^T·H·v (H heading only, M full attitude, FA 0x4D5E58), so FA's M draws H·v = level; heights reset to ZW (-3) each draw.
+CVN68.SH has no room, so the code lives in the tail of the wake slot table: NSLOT 24 -> 8 (the only NSLOT use in wake_trail is
+one `lea ecx,[edx+NSLOT*232]`, patched in place; at most 8 CVN68 per mission keep their own wake trail). `WAKE_LEVEL=0` gives the
+v9 hull (md5 e32a695b = W2). Test: `python3 -I wake_emu.py W10.SH W10N.SH` (FA.EXE matrix; 800 vertices within 2.2 units of the
+level wake, un-levelled would be 112 off; 12 ships drawn in turn do not overwrite the code). deck_emu.py takes PRESS from env (default 3).

@@ -12,7 +12,7 @@
 `F0 00 E9 rel32`：每次畫船都先跳到簽章前新加的 x86（pushfd/pushad → ship_sea(參數表) → popad/popfd →
 位置無關地 push 下一個位元組碼（原本的 7A）+ push 跳板絕對位址（加一個重定位，FA 載入時改成 do_start_interp）→ ret）。
 """
-import os, struct, subprocess, sys, tempfile
+import os, re, struct, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHGEN = os.path.dirname(HERE)
 sys.path[:0] = [SHGEN, os.path.join(SHGEN, 'ship_wake')]
@@ -21,10 +21,10 @@ from f18g_growler import grow_vas
 from rotor_stop import asm, SIG
 from wake_curve import find_hooks
 
-DEF = dict(W0=10.0, W1=45.0, PMAX=3.0, RMAX=5.0, T1=9.0, T2=5.3, T3=12.0, T4=7.1, FORCE=0)
+DEF = dict(W0=10.0, W1=45.0, PMAX=3.0, RMAX=5.0, T1=9.0, T2=5.3, T3=12.0, T4=7.1, FORCE=0, WAKE_LEVEL=1)
 P_N = 9                      # ship_sea.c 的 P_N
 # MODE=deck（艦島 SH，ship_deck.c）：單位 = F2 單位（世界 >>8），預設 = CVN68.SH 的 F2 盒（x ±417、y 0..300、前後 -1616..1656）+ 餘裕
-DECK_DEF = dict(RNEAR=6000, BX=440, ZMIN=-1700, ZMAX=1750, YMIN=40, YMAX=420, AYMIN=150, AYMAX=320, AGL=64, NSLOT=24, CAT=1, LDECK=200, BOW0=1100, BOW1=1550, LIFT=0, PRESS=0.0)
+DECK_DEF = dict(RNEAR=6000, BX=440, ZMIN=-1700, ZMAX=1750, YMIN=40, YMAX=420, AYMIN=150, AYMAX=320, AGL=64, NSLOT=24, CAT=1, LDECK=200, BOW0=1100, BOW1=1550, LIFT=0, PRESS=3.0)
 D_N = 17
 
 
@@ -95,9 +95,62 @@ def build(src, P):
     # 42 註解 → F0 00 E9 rel32（跳到 sig 的新區塊），剩下 4 位元組不會執行
     hook = b'\xF0\x00\xE9' + struct.pack('<i', sig - (0x14 + 5)) + b'\x90' * 4
     c2[0x12:0x1D] = hook
+    wl_info = wake_level_patch(c2, sig) if not deck and P['WAKE_LEVEL'] else None
     out = insert_blocks(bytearray(d2), pe2, secs2, code2, c2, sig, bytes(blk), extra_relocs=[wl - 5])
-    info = dict(sig=hex(sig), L=L, grow=g, cfn=hex(sig + cbase + cfn), params=hex(sig + pbase), size=len(out))
+    info = dict(sig=hex(sig), L=L, grow=g, wake=wl_info, cfn=hex(sig + cbase + cfn), params=hex(sig + pbase), size=len(out))
     return bytes(out), info
+
+
+WAKE_NSLOT = 8                # v10：尾跡 slot 24 → 8（每任務最多 8 艘同型航艦有尾跡），空出後段放 sea_wake / wake_level
+
+
+def wake_level_patch(c, sig):
+    """v10 尾跡平貼海面（就地改 CODE c，位置都在簽章前）。回傳資訊 dict。"""
+    # 1) wake_curve 的 stub：call here; pop ebx; lea eax,[ebx+SLOTS]; push eax; lea eax,[ebx+VB]; push eax; call wake_trail; add esp,8; lea edx,[ebx+NONE]; test eax,eax; js
+    hits = [m.start() for m in re.finditer(rb'\x5b\x8d\x83(....)\x50\x8d\x83(....)\x50\xe8(....)\x83\xc4\x08\x8d\x93....\x85\xc0\x78', bytes(c), re.S)]
+    assert len(hits) == 1, ('找不到唯一的尾跡 stub', hits)
+    here = hits[0]
+    slots = here + struct.unpack_from('<i', c, here + 3)[0]
+    vb = here + struct.unpack_from('<i', c, here + 10)[0]
+    cpos = here + 15
+    wt = cpos + 5 + struct.unpack_from('<i', c, cpos + 1)[0]
+    assert vb < sig and slots < sig and wt < sig and c[vb - 6] == 0x82
+    nv = struct.unpack_from('<H', c, vb - 4)[0]
+    zs = {struct.unpack_from('<h', c, vb + 6 * k + 4)[0] for k in range(nv)}
+    assert len(zs) == 1 and nv % 6 == 0, ('尾跡頂點高度不一致（已經改過？）', zs)
+    zw = zs.pop()
+    # 2) wake_trail 裡唯一跟 NSLOT 有關的指令：lea ecx,[edx + NSLOT*SLOTSZ]（slot = 8 + 16×14 = 232 B）
+    SZ = 8 + 16 * 14
+    m = [q.start() for q in re.finditer(rb'\x8d\x8a' + struct.pack('<I', 24 * SZ), bytes(c[wt:wt + 0x200]))]
+    assert len(m) == 1, m
+    struct.pack_into('<I', c, wt + m[0] + 2, WAKE_NSLOT * SZ)
+    free0, free1 = slots + WAKE_NSLOT * SZ, slots + 24 * SZ
+    assert not any(c[free0:free1]), '尾跡 slot 後段不是空的'
+    # 3) 空出來的地方：sea_wake x86 + wake_level C
+    cfn, cbin = compile_c('wake_level.c', 'wake_level')
+    sw0 = free0 + 16
+    cb = sw0 + 64
+    src = f"""
+            push dword ptr [esp + 8]
+            push dword ptr [esp + 8]
+            call {0x1000 + wt}
+            add esp, 8
+            push eax
+            push {zw & 0xFFFFFFFF}
+            push dword ptr [esp + 12]
+            call {0x1000 + cb + cfn}
+            add esp, 8
+            pop eax
+            ret
+        """
+    sw = asm(src, 0x1000 + sw0)
+    assert len(sw) <= 64
+    blk = sw + bytes(cb - sw0 - len(sw)) + cbin
+    assert sw0 + len(blk) <= free1, (len(blk), free1 - sw0)
+    c[sw0:sw0 + len(blk)] = blk
+    # 4) stub 改 call sea_wake
+    struct.pack_into('<i', c, cpos + 1, sw0 - (cpos + 5))
+    return dict(stub=hex(cpos), wake_trail=hex(wt), vb=hex(vb), nv=nv, zw=zw, slots=hex(slots), sea_wake=hex(sw0), size=len(blk))
 
 
 def asm_wrap(sig, thunk, L, cfn_off, pbase, _):

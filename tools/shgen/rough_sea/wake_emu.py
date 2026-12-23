@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Unicorn 檢查 v10 尾跡平貼海面：航艦 SH（sea_build 輸出，WAKE_LEVEL=1）對照同參數 WAKE_LEVEL=0 的版本。
+FA.EXE 映射進來（0x4D5E58 用 FA 自己的矩陣），照 FA 載入器處理跳板。每幀從尾跡 stub 跑（船移動 + 轉彎 + 俯仰/滾轉），
+檢查：FA 用完整姿態 M 畫出來的尾跡頂點（M·v'）= 只轉航向畫平的原頂點（H·v）±3 單位 → 平貼海面；船平時頂點跟原本一樣。
+另外查 slot 數改成 8 之後同一艘船的尾跡跟 24 slot 一樣、8 艘以上不會寫到 sea_wake 程式。
+用法：python3 -I wake_emu.py CVN68_W10.SH CVN68_W10N.SH"""
+import math, os, re, struct, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from sh_subdivide import pe_sections
+from unicorn import Uc, UC_ARCH_X86, UC_MODE_32
+from unicorn.x86_const import UC_X86_REG_ESP
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+X = open(os.path.join(REPO, 'FA.EXE'), 'rb').read()
+STOP = 0x7FFF00
+OBJ = 0x600000
+
+
+class Ship:
+    def __init__(self, path):
+        d = open(path, 'rb').read()
+        pe, opt, secs = pe_sections(d)
+        code = secs[0]
+        c = d[code['ro']:code['ro'] + code['vs']]
+        self.c = c
+        mu = self.mu = Uc(UC_ARCH_X86, UC_MODE_32)
+        mu.mem_map(0, 0x100000)
+        for s in secs: mu.mem_write(s['va'], d[s['ro']:s['ro'] + min(s['rs'], max(s['vs'], 1))])
+        mu.mem_map(0x400000, 0x200000); mu.mem_write(0x400000, X[:0x400])
+        p = struct.unpack_from('<I', X, 0x3c)[0]; n = struct.unpack_from('<H', X, p + 6)[0]; so = p + 24 + struct.unpack_from('<H', X, p + 20)[0]
+        for k in range(n):
+            vs, va, rs, ro = struct.unpack_from('<IIII', X, so + 40 * k + 8)
+            mu.mem_write(0x400000 + va, X[ro:ro + min(rs, vs if vs else rs)])
+        mu.mem_map(0x7F0000, 0x10000); mu.mem_map(OBJ, 0x20000)
+        thunks = {0x1000 + t for t in range(len(c) - 5) if c[t:t + 2] == b'\xff\x25'}
+        rel = next(s for s in secs if s['name'] == '.reloc')
+        rva, rsz = struct.unpack_from('<II', d, pe + 24 + 96 + 40)
+        q = rel['ro'] + rva - rel['va']
+        while q < rel['ro'] + rva - rel['va'] + rsz:
+            pg, sz = struct.unpack_from('<II', d, q)
+            if sz < 8: break
+            for k in range((sz - 8) // 2):
+                e = struct.unpack_from('<H', d, q + 8 + 2 * k)[0]
+                a = pg + (e & 0xFFF)
+                if e >> 12 and self.r32(a) in thunks: self.w(a, STOP)
+            q += sz
+        sig = c.rfind(bytes([1, 2, 3, 2, 1, 2, 3, 2, 1]))
+        mu.mem_write(0x1000 + sig, bytes(len(c) - sig))
+        m = [x.start() for x in re.finditer(rb'\x5b\x8d\x83(....)\x50\x8d\x83(....)\x50\xe8', c, re.S)]
+        assert len(m) == 1
+        here = m[0]
+        self.stub = 0x1000 + here - 5
+        self.slots = 0x1000 + here + struct.unpack_from('<i', c, here + 3)[0]
+        self.vb = 0x1000 + here + struct.unpack_from('<i', c, here + 10)[0]
+        self.nv = struct.unpack_from('<H', c, here + 10 + struct.unpack_from('<i', c, here + 10)[0] - 4)[0]
+        self.w(0x553838, 600, 2)
+
+    def w(self, a, v, k=4): self.mu.mem_write(a, int(v & ((1 << 8 * k) - 1)).to_bytes(k, 'little'))
+    def r32(self, a): return struct.unpack('<i', bytes(self.mu.mem_read(a, 4)))[0]
+
+    def famat(self, h, p_, r):
+        esp = 0x7F8000 - 20
+        self.mu.mem_write(esp, struct.pack('<IIiii', STOP, 0x7F9000, h, p_, r)); self.mu.reg_write(UC_X86_REG_ESP, esp)
+        self.mu.emu_start(0x4D5E58, STOP)
+        return struct.unpack('<9h', bytes(self.mu.mem_read(0x7F9000, 18)))
+
+    def draw(self, idx, clock, x, z, h, p_, r, spd):
+        o = OBJ + 0x400 * idx
+        self.w(0x553848 + idx * 4, o); self.w(0x580BEC, idx, 2); self.w(0x552928, clock)
+        self.w(o + 0x11, x); self.w(o + 0x19, z); self.w(o + 0x1D, h, 2); self.w(o + 0x1F, p_, 2); self.w(o + 0x21, r, 2)
+        self.w(o + 0x34, spd)
+        esp = 0x7F8000 - 4
+        self.w(esp, STOP); self.mu.reg_write(UC_X86_REG_ESP, esp)
+        self.mu.emu_start(self.stub, STOP, count=2_000_000)
+        return [struct.unpack_from('<3h', bytes(self.mu.mem_read(self.vb, 6 * self.nv)), 6 * k) for k in range(self.nv)]
+
+
+def world(m, l):           # 世界 = 列 (m0,m3,m6)/(m1,m4,m7)/(m2,m5,m8) × 本地(x, 上, 前)
+    return [(l[0] * m[i] + l[1] * m[3 + i] + l[2] * m[6 + i]) / 32768 for i in range(3)]
+
+
+A, B = Ship(sys.argv[1]), Ship(sys.argv[2])
+deg = lambda a: round(a * 65536 / 360)
+spd = round(25 * 1.68781 * 256)
+bad = 0; worst = 0; n = 0
+x = z = 0; h = 0
+for f in range(400):
+    clock = 1000 + f * 16                                       # 1/16 秒一幀
+    h = (h + (40 if 100 < f < 250 else 0)) & 0xFFFF             # 中段轉彎
+    x += spd * 16 // 256 * math.sin(h * 2 * math.pi / 65536)
+    z += spd * 16 // 256 * math.cos(h * 2 * math.pi / 65536)
+    p_ = round(deg(3) * math.sin(f / 23)); r = round(deg(5) * math.sin(f / 31 + 1))
+    if f % 50 == 0: p_ = r = 0
+    va = A.draw(1, clock, round(x), round(z), h, p_, r, spd)
+    vbb = B.draw(1, clock, round(x), round(z), h, p_, r, spd)
+    if f % 20: continue
+    M = A.famat(h, p_, r); H = A.famat(h, 0, 0)
+    for a, b in zip(va, vbb):
+        wa = world(M, (a[0], a[2], a[1])); wb = world(H, (b[0], b[2], b[1]))
+        e = max(abs(u - v) for u, v in zip(wa, wb)); worst = max(worst, e); n += 1
+        if e > 3: bad += 1
+        if p_ == 0 and r == 0 and tuple(a) != tuple(b): bad += 1
+print(f'level: {n} 頂點, 最大誤差 {worst:.2f} 單位, 不合格 {bad}')
+assert bad == 0
+# 很多艘同型船輪流畫（> 8）：sea_wake 程式不能被 slot 寫壞
+code0 = bytes(A.mu.mem_read(A.slots + 8 * 232, 24 * 232 - 8 * 232))
+for f in range(60):
+    for i in range(12):
+        A.draw(10 + i, 20000 + f * 16, i * 5000 + f * 100, i * 3000, 0, deg(2), deg(-3), spd)
+assert bytes(A.mu.mem_read(A.slots + 8 * 232, 16 * 232)) == code0, 'slot 寫到 sea_wake 程式'
+print('12 艘輪流畫：sea_wake 程式沒被寫到 OK')
