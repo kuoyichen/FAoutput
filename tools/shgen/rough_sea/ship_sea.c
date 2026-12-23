@@ -9,7 +9,8 @@
 #define G32(a) (*(volatile int *)(a))
 #define G16(a) (*(volatile unsigned short *)(a))
 
-enum { P_W0, P_W1, P_FORCE, P_PMAX, P_RMAX, P_T1, P_T2, P_T3, P_T4, P_N };
+enum { P_W0, P_W1, P_FORCE, P_PMAX, P_RMAX, P_T1, P_T2, P_T3, P_T4, P_HMAX, P_T5, P_N };
+/* v13 升降（Kuoyi 2026-12-24：風速 45 以上 ±10 ft）：P_HMAX = 呎 ×256，P_T5 = 週期 ×256；寫 obj+0x15（船在海上的高度，原本 0）。 */
 /* P_T* = 週期 ×256（秒）；P_PMAX/P_RMAX = 角度單位（65536 = 360°）；P_FORCE = 1：不看風速，固定最大；
  */
 
@@ -49,6 +50,10 @@ void ship_sea(int *P) {
     int sr = (isin(phase(now, P[P_T3]) + ph * 5) * 3 + isin(phase(now, P[P_T4]) + ph * 7)) / 4;
     int pitch = P[P_PMAX] * amp / 4096 * sp / 16384;   /* PMAX < 8192 → 32 位元不溢位 */
     int roll = P[P_RMAX] * amp / 4096 * sr / 16384;
+    if (P[P_HMAX]) {                                 /* 0 = 不寫高度（舊版行為） */
+        int sh = (isin(phase(now, P[P_T5]) + ph * 11) * 3 + isin(phase(now, P[P_T5] * 5 / 8) + ph * 13)) / 4;
+        *(volatile int *)(obj + 0x15) = P[P_HMAX] / 64 * amp / 64 * sh / 16384;   /* HMAX < 2^20 → 不溢位 */
+    }
     *(volatile short *)(obj + 0x1F) = (short)pitch;
     *(volatile short *)(obj + 0x21) = (short)roll;
 }
