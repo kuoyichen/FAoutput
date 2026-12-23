@@ -32,6 +32,7 @@ ship_deck.c now remembers each plane's rest height (y − surface) while in stat
 state 9, while the surface under it is still deck (YMIN..YMAX above the carrier), presses y back to
 surface + rest whenever the plane is more than 1 ft above that. It never lifts a plane. The
 recorded table is 8 × {obj, idx, rest} after the attachment slots. deck_emu.py checks it.
+<<<<<<< HEAD
 
 ## v5: crew / mules / island no longer flick back to level (CVN68T_5)
 
@@ -44,3 +45,5 @@ frame by frame between the tilted spot and the level spot (y exactly 200). Cause
 where that move did not run. ship_deck.c now also rewrites the rider entry's local position to
 the heading-frame coordinates of the tilted spot, so FA's own placement lands on it.
 deck_emu.py checks that 0x411D40 with zero attitude reproduces the tilted mule spot.
+=======
+>>>>>>> origin/main
