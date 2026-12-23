@@ -18,3 +18,17 @@
   船身範圍內、離地 < 64 的飛機 obj+0x27 = 0（每幀重掃）；附掛物件第一次看到時記本地座標（只轉航向），之後 = 航艦 + FA 矩陣 0x4D5E58(完整姿態) × 本地，俯仰/滾轉跟航艦。
 - 檢查：`python3 -I deck_emu.py CVN68T_3.SH`（FA.EXE 映射、FA 載入器模擬、4 幀不漂移）、fa_render --diff SH/CVN68T.SH 0 px。
 - 還沒做：彈射路徑（FA 用平的彈射點，不貼著傾斜甲板）。
+
+## v4: catapult stroke stays on the tilting deck (CVN68T_4)
+
+Kuoyi's recording flight_20261223_200436 (three launches, F-8E / E-2D / A-6E):
+on the cat (state 7/8) and during the stroke (state 9), every plane stays at deck + gear height
+(y − obj+0x2F ≈ 18–28 ft), because the per-frame ground re-sweep (v3) keeps the surface fresh,
+and its pitch follows the deck. The failure is when the bow goes DOWN during the stroke: the A-6E
+was taken off the ground at t 57.7 s (pitch 0, y frozen at 220 ft), flew level while the deck
+dropped below it, and was 64 ft above the deck at the bow.
+
+ship_deck.c now remembers each plane's rest height (y − surface) while in state 7/8, and in
+state 9, while the surface under it is still deck (YMIN..YMAX above the carrier), presses y back to
+surface + rest whenever the plane is more than 1 ft above that. It never lifts a plane. The
+recorded table is 8 × {obj, idx, rest} after the attachment slots. deck_emu.py checks it.

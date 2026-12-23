@@ -67,7 +67,8 @@ mule = mk(3, 2, 0x4403, TD_X, *at(-84, 200, -185), hdg=(CH + deg(90)) & 0xFFFF)
 park = mk(4, 4, 0x4017, TD_X, *at(135, 228, -662)); w(park + 0x2F, 200 * 256); w(park + 0x27, 9999)
 air = mk(5, 4, 0x4017, TD_X, *at(0, 900, -3000)); w(air + 0x2F, 0); w(air + 0x27, 9999)
 far = mk(6, 2, 0x4403, TD_X, 50000, 0, 50000)
-w(0x553838, 7, 2); w(0x580BEC, 2, 2)
+cat = mk(7, 4, 0x4017, TD_X, *at(-400, 223, 650)); w(cat + 0x2F, 200 * 256); w(cat + 0xE3, 8, 1)
+w(0x553838, 8, 2); w(0x580BEC, 2, 2)
 
 
 def frame(clock):
@@ -110,6 +111,15 @@ for f in range(4):
 print('island moved by %.1f ft up, mule %.1f ft; island pitch/roll %.2f/%.2f deg, mule (heading +90) %.2f/%.2f deg' % (
     (e_isl[1] - 200 * 256) / 256, (e_mule[1] - 200 * 256) / 256, r16(isl + 0x1F) * 360 / 65536, r16(isl + 0x21) * 360 / 65536,
     r16(mule + 0x1F) * 360 / 65536, r16(mule + 0x21) * 360 / 65536))
+# 彈射（v4）：狀態 8 記下停機高度 23 呎；狀態 9 甲板下沉、FA 讓飛機維持高度 → 壓回 甲板 + 23；低於就不動；過艦艏（腳下海面）就放手
+assert r32(cat + 0x15) == 223 * 256
+w(cat + 0xE3, 9, 1); w(cat + 0x2F, 180 * 256); w(cat + 0x15, 223 * 256); frame(1200)
+assert r32(cat + 0x15) == 203 * 256, r32(cat + 0x15) / 256
+w(cat + 0x2F, 190 * 256); w(cat + 0x15, 205 * 256); frame(1226)
+assert r32(cat + 0x15) == 205 * 256
+w(cat + 0x2F, 0); w(cat + 0x15, 205 * 256); frame(1252)
+assert r32(cat + 0x15) == 205 * 256
+print('cat: stroke pressed onto sinking deck (223 -> 203 ft), never lifted, released past the bow')
 # 新任務：時鐘倒退 → slot 重設；換一個本地位置不會用到舊的
 frame(10)
 print('OK: parked aircraft re-sweep, airborne untouched, attachments follow the full carrier attitude (4 frames, no drift), F0 returns via relocated thunk')

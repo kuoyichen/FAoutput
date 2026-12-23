@@ -18,6 +18,8 @@ enum { D_RNEAR, D_BX, D_ZMIN, D_ZMAX, D_YMIN, D_YMAX, D_AYMIN, D_AYMAX, D_AGL, D
 /* 全部是世界單位 <<8（= F2 單位 ×256）。D_AY* = 附掛物件第一次看到時離航艦原點的高度範圍（甲板）。 */
 
 typedef struct { int obj, idx, bx, by, bz; } Slot;
+typedef struct { int obj, idx, rest; } Rest;      /* 彈射：在彈射器上（狀態 7/8）時記下 y − 地面（停機高度） */
+#define NREST 8
 
 typedef void (__attribute__((stdcall)) *MatFn)(short *, int, int, int);
 
@@ -57,7 +59,10 @@ void ship_deck(int *P) {
     Slot *S = (Slot *)(P + D_N);
     int ns = P[D_NSLOT], k;
     int now = G32(0x552928);
-    if (now < P[D_LASTCLK]) for (k = 0; k < ns; k++) S[k].obj = 0;      /* 新任務（時鐘倒退） */
+    if (now < P[D_LASTCLK]) {                                            /* 新任務（時鐘倒退） */
+        for (k = 0; k < ns; k++) S[k].obj = 0;
+        for (k = 0; k < NREST; k++) ((Rest *)(S + ns))[k].obj = 0;
+    }
     P[D_LASTCLK] = now;
 
     int ch = G16(cv + 0x1D), cp = S16(cv + 0x1F), cr = S16(cv + 0x21);
@@ -83,6 +88,22 @@ void ship_deck(int *P) {
             if (iabs(lx) > P[D_BX] || lz < P[D_ZMIN] || lz > P[D_ZMAX] || ly < P[D_YMIN] || ly > P[D_YMAX]) continue;
             if (G32(o + 0x15) - G32(o + 0x2F) > P[D_AGL]) continue;      /* 在空中 */
             G32(o + 0x27) = 0;                                           /* 下一幀重掃地面 */
+            /* 彈射（v4，Kuoyi：彈射路徑沒有貼船）：狀態 9 衝程中 FA 只管速度，船頭往下時飛機維持高度飛離甲板（A-6 離甲板 64 呎）。
+             * 狀態 7/8 記下停機高度 rest；狀態 9 且腳下還是甲板時，飛機高於 甲板 + rest 就壓回去（跟著彈射軌道）。 */
+            int stt = *(volatile unsigned char *)(o + 0xE3), surf = G32(o + 0x2F);
+            if (stt < 7 || stt > 9) continue;
+            if (surf - cy < P[D_YMIN] || surf - cy > P[D_YMAX]) continue;    /* 腳下不是甲板（已過艦艏，海面） */
+            Rest *R = (Rest *)(S + ns), *rs = 0, *rf = 0;
+            for (k = 0; k < NREST; k++) {
+                if (R[k].obj == o && R[k].idx == (int)i) { rs = &R[k]; break; }
+                if (!rf && (!R[k].obj || k == NREST - 1)) rf = &R[k];
+            }
+            if (stt < 9) {
+                if (!rs) { rs = rf; rs->obj = o; rs->idx = i; }
+                rs->rest = G32(o + 0x15) - surf;
+            } else if (rs && G32(o + 0x15) - surf > rs->rest + 256) {
+                G32(o + 0x15) = surf + rs->rest;
+            }
             continue;
         }
         if (!(fl & 0x400)) continue;                                     /* 只動附掛物件 */
