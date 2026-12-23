@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F-8 Crusader upgrade for FA</title>
+<meta name="description" content="FAshion release #40: the factory F-8 Crusader upgraded for Fighters Anthology: variable-incidence wing, wing fold, moving control surfaces, 3D gear, animated afterburner and drawn stores.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+iframe.gal{width:100%;max-width:330px;height:400px;border:1px solid var(--line);border-radius:12px;background:#0b0f13;display:block;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.games figure{margin:0}.games img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.games figcaption{font-size:12.5px;margin-top:4px}
+.game{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;aspect-ratio:3/4;padding:12px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:linear-gradient(160deg,rgba(120,100,60,.25),rgba(40,40,40,.15));text-decoration:none;color:inherit}.game b{font-size:15px;line-height:1.25}.game span{opacity:.7;font-size:13px}.game i{font-size:12px;opacity:.8}
+.games figcaption{font-size:12.5px}
+.tr{display:grid;gap:10px;margin:12px 0}
+.tr div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+a.v3d{color:var(--text);text-decoration:underline dotted var(--cyan);text-underline-offset:3px;cursor:pointer}
+a.v3d:hover{color:var(--cyan)}
+#v3d{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000a;padding:12px}
+#v3d.on{display:flex}
+#v3d .box{position:relative;width:min(560px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#v3d .hd{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:700}
+#v3d .hd button{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:16px;line-height:1;padding:6px 10px;cursor:pointer}
+#v3d iframe{width:100%;height:min(480px,70vh);border:0;border-radius:10px;background:#0b0f13;display:block}
+.tr audio{width:100%;margin-top:6px}
+iframe.gal.big{max-width:none;height:560px}
+</style>
+<style>
+.feat2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.feat2 .card h3{margin:0 0 4px}
+.feat2 .card p{margin:0;color:#c4ccd5;font-size:14px}
+@media (max-width:700px){ .feat2{grid-template-columns:1fr} }
+</style>
+<style>
+.story{max-width:760px}
+.story p{color:#d2d9e0}
+.timeline{display:grid;gap:8px;margin:14px 0;max-width:760px}
+.timeline div{display:grid;grid-template-columns:120px 1fr;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.timeline div b{color:var(--accent);font-variant-numeric:tabular-nums}
+blockquote.moved{margin:22px 0;padding:14px 18px;border-left:3px solid var(--accent);background:#ffd54a0d;border-radius:0 10px 10px 0;font-size:17px;color:#e8edf2;max-width:760px}
+@media (max-width:560px){ .timeline div{grid-template-columns:1fr;gap:2px} }
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">F-8 Crusader upgrade</span><span data-lang="zh">F-8 十字軍升級</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #40 · Dec 23, 2026</span><span data-lang="zh">發布 #40 · 2026 年 12 月 23 日</span></div>
+  <h1 data-lang="en">F-8 Crusader: <b>the wing that lifts</b></h1>
+  <h1 data-lang="zh">F-8 十字軍：<b>會抬起來的主翼</b></h1>
+  <p class="lead" data-lang="en">The F-8 was the last American fighter built with guns as its main weapon, and its trademark was the wing: for landing, the whole wing tilted up 7 degrees on a hinge at its rear spar, so the fuselage could stay level and the pilot could still see the carrier deck over the long nose. The factory FA model never showed any of it. Now it does, together with folding wings, moving control surfaces, real landing gear, an animated afterburner and the stores it actually carried.</p>
+  <p class="lead" data-lang="zh">F-8 是美國最後一款以機砲為主要武器設計的戰鬥機，它的招牌是主翼：降落時，整片主翼以後樑上的鉸鍊向上抬起 7 度，讓機身保持水平，飛行員才能越過長長的機鼻看到航艦甲板。FA 原廠模型完全沒有表現這些。現在都有了，還加上折疊主翼、可動翼面、真正的起落架、動態後燃器噴焰，以及它實際掛載的外掛。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/f8/F8.v001.zip" download>⬇ F8.v001.zip</a>
+    <a class="btn ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v042.zip" download>⬇ JKP601.v042.zip</a>
+    <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
+  </div>
+  <p class="muted" style="font-size:13px" data-lang="en">F8.v001.zip: 4 files + README, 64 KB, CRC32 27AA4270. JKP 601 build v042 has the same F-8 files. No FA.EXE change needed.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">F8.v001.zip：4 個檔案加 README，64 KB，CRC32 27AA4270。JKP 601 build v042 裡有同樣的 F-8 檔案。不需要改 FA.EXE。</p>
+
+  <figure><img src="img/f8/afterburner.jpg" alt="F-8 Crusader in afterburner with AIM-9s, tanks and gear down" loading="lazy">
+    <figcaption data-lang="en">In the game: Sidewinders on the cheek rails, drop tanks under the wings, 3D gear and the afterburner lit.</figcaption>
+    <figcaption data-lang="zh">遊戲畫面：機身兩側滑軌上的響尾蛇飛彈、翼下副油箱、3D 起落架和點燃的後燃器。</figcaption></figure>
+
+  <h2 data-lang="en">The variable-incidence wing</h2><h2 data-lang="zh">可變安裝角主翼</h2>
+  <div class="story" data-lang="en">
+    <p>When the gear comes down, the wing rises over about two seconds; on the catapult it is already up. The leading edge of the wing root lifts away from the fuselage and shows the red-painted face underneath, just like on the real aircraft, with grey side walls closing the gap. Raise the gear and the wing settles back flush with the body.</p>
+    <p>No new FA code was needed: the shape itself moves the wing's corners every time it is drawn, so at rest the wing sits exactly where the factory model had it, with no gaps.</p>
+  </div>
+  <div class="story" data-lang="zh">
+    <p>放下起落架時，主翼會在大約兩秒內抬起；掛上彈射器時主翼已經是抬起的。翼根前緣離開機身，露出底下漆成紅色的面，就像真機一樣，兩側有灰色的側壁把縫隙封住。收起起落架，主翼就落回去和機身齊平。</p>
+    <p>不需要修改 FA 程式：模型自己在每次繪製時移動主翼的頂點，所以靜止時主翼的位置和原廠模型完全一樣，沒有縫隙。</p>
+  </div>
+  <div class="two">
+    <figure><img src="img/f8/carrier_raise.jpg" alt="F-8 approaching a carrier with the wing raised" loading="lazy"><figcaption data-lang="en">On approach to the Enterprise, wing up and gear down.</figcaption><figcaption data-lang="zh">進場降落企業號，主翼抬起、起落架放下。</figcaption></figure>
+    <figure><img src="img/f8/gear.jpg" alt="Raised wing root with red face and the 3D gear" loading="lazy"><figcaption data-lang="en">The raised root with its red face, above the new gear.</figcaption><figcaption data-lang="zh">抬起的翼根和紅色的面，下面是新的起落架。</figcaption></figure>
+  </div>
+
+  <h2 data-lang="en">What else is new</h2><h2 data-lang="zh">其他新功能</h2>
+  <div class="feat2">
+    <div class="card"><h3 data-lang="en">Folding wings</h3><h3 data-lang="zh">折疊主翼</h3>
+      <p data-lang="en">Parked with the engine at idle, the outer wings fold up over about six seconds, so the F-8 takes the same deck space as on a real carrier.</p>
+      <p data-lang="zh">停機且引擎在慢車時，外翼大約在六秒內折起，F-8 在甲板上佔的空間就跟真的航艦上一樣。</p></div>
+    <div class="card"><h3 data-lang="en">Moving control surfaces</h3><h3 data-lang="zh">可動翼面</h3>
+      <p data-lang="en">All-moving stabilators (25° up, 15° down, split in a roll), ailerons (±20°) and rudder (±20°) follow your stick and rudder keys. AI aircraft move them from their G and roll rate.</p>
+      <p data-lang="zh">全動水平尾翼（上 25°、下 15°，滾轉時左右差動）、副翼（±20°）和方向舵（±20°）跟著你的操縱桿和方向舵鍵動。AI 飛機則依照 G 值和滾轉速率動。</p></div>
+    <div class="card"><h3 data-lang="en">3D landing gear</h3><h3 data-lang="zh">3D 起落架</h3>
+      <p data-lang="en">Round struts and spinning wheels built from the factory gear art and angles, twin nose wheels, and a nose leg that kneels on the catapult.</p>
+      <p data-lang="zh">用原廠起落架貼圖和角度做成的圓形支柱和會轉的輪子、雙前輪，掛上彈射器時前起落架會縮短。</p></div>
+    <div class="card"><h3 data-lang="en">Animated afterburner</h3><h3 data-lang="zh">動態後燃器</h3>
+      <p data-lang="en">The same three-frame flame as our F-14 and F/A-18, fitted inside the nozzle; it grows to full length over three seconds when lit.</p>
+      <p data-lang="zh">和我們的 F-14、F/A-18 一樣的三格動畫噴焰，收在噴口裡；點燃後三秒內長到全長。</p></div>
+    <div class="card"><h3 data-lang="en">The stores it really carried</h3><h3 data-lang="zh">真正掛過的外掛</h3>
+      <p data-lang="en">Two AIM-9s on each cheek rail (upper and lower, staggered), and on the wing pylons drop tanks, Mk 82/83/84 bombs or rocket pods, all drawn on the model.</p>
+      <p data-lang="zh">機身兩側各兩枚 AIM-9（上下錯開），翼下派龍可掛副油箱、Mk 82/83/84 炸彈或火箭莢艙，全部畫在模型上。</p></div>
+    <div class="card"><h3 data-lang="en">Factory look kept</h3><h3 data-lang="zh">保留原廠外觀</h3>
+      <p data-lang="en">The shape and paint are the factory F-8's; everything new was added around them, including a fix for a thin crack along the rudder hinge.</p>
+      <p data-lang="zh">外形和塗裝都是原廠 F-8 的；新的東西都是加在原本的模型上，也修好了方向舵鉸鍊邊的一條細縫。</p></div>
+  </div>
+  <div class="two">
+    <figure><img src="img/f8/catapult.jpg" alt="F-8 with folded wings behind a jet blast deflector" loading="lazy"><figcaption data-lang="en">Wings folded on deck, behind the blast deflector.</figcaption><figcaption data-lang="zh">在甲板上折起主翼，停在偏流板後方。</figcaption></figure>
+    <figure><img src="img/f8/deck_raise.jpg" alt="F-8 taxiing on deck with folded wings" loading="lazy"><figcaption data-lang="en">Taxiing on the deck with the wings folded.</figcaption><figcaption data-lang="zh">主翼折起在甲板上滑行。</figcaption></figure>
+    <figure><img src="img/f8/stores.jpg" alt="F-8 with cheek Sidewinders and wing tanks" loading="lazy"><figcaption data-lang="en">Cheek Sidewinders and wing tanks.</figcaption><figcaption data-lang="zh">機身兩側的響尾蛇和翼下副油箱。</figcaption></figure>
+    <figure><img src="img/f8/surfaces.jpg" alt="F-8 rolling with ailerons and stabilators deflected" loading="lazy"><figcaption data-lang="en">Rolling: ailerons and stabilators deflect.</figcaption><figcaption data-lang="zh">滾轉中：副翼和水平尾翼偏轉。</figcaption></figure>
+    <figure><img src="img/f8/fold_rear.jpg" alt="F-8 from behind with flaps down" loading="lazy"><figcaption data-lang="en">From behind, flaps down.</figcaption><figcaption data-lang="zh">從後方看，襟翼放下。</figcaption></figure>
+    <figure><img src="img/f8/top.jpg" alt="F-8 from above in afterburner" loading="lazy"><figcaption data-lang="en">From above, afterburner lit.</figcaption><figcaption data-lang="zh">從上方看，後燃器點燃。</figcaption></figure>
+  </div>
+
+  <h2 data-lang="en">Files</h2><h2 data-lang="zh">檔案</h2>
+  <div class="scroll"><table>
+    <tr><th data-lang="en">File</th><th data-lang="zh">檔案</th><th data-lang="en">What it is</th><th data-lang="zh">用途</th></tr>
+    <tr><td><code>F8.SH</code></td><td><span data-lang="en">The upgraded shape (replaces the factory one)</span><span data-lang="zh">升級後的模型（取代原廠檔）</span></td></tr>
+    <tr><td><code>_F8.PIC</code></td><td><span data-lang="en">Factory texture plus the afterburner frames</span><span data-lang="zh">原廠貼圖加上後燃器動畫格</span></td></tr>
+    <tr><td><code>F8J.PT</code></td><td><span data-lang="en">F-8E Crusader: cheek AIM-9 rails and wing stations</span><span data-lang="zh">F-8E 十字軍：機身兩側 AIM-9 滑軌和翼下掛點</span></td></tr>
+    <tr><td><code>F8EFN.PT</code></td><td><span data-lang="en">F-8E(FN), the French Navy version: R.550 Magic on the cheek rails</span><span data-lang="zh">F-8E(FN) 法國海軍型：機身兩側掛 R.550 魔術飛彈</span></td></tr>
+  </table></div>
+
+  <h2 id="install" data-lang="en">How to install</h2><h2 data-lang="zh">安裝方式</h2>
+  <ol class="steps" data-lang="en">
+    <li>Copy the 4 files from <code>F8.v001.zip</code> into your FA folder (keep a backup of the factory files), or install JKP 601 build v042 (see the <a href="jkp601.html">JKP 601 page</a>), which has them.</li>
+    <li>Pick the F-8E or F-8E(FN) in the mission editor. Lower the gear to see the wing rise; park on deck at idle to fold the wings.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>把 <code>F8.v001.zip</code> 裡的 4 個檔案複製到 FA 資料夾（原廠檔案先備份），或安裝 JKP 601 build v042（見 <a href="jkp601.html">JKP 601 頁面</a>），裡面已經有。</li>
+    <li>在任務編輯器選 F-8E 或 F-8E(FN)。放下起落架就會看到主翼抬起；在甲板上停好、引擎慢車，主翼就會折起。</li>
+  </ol>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>

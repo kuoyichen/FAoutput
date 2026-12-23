@@ -311,10 +311,10 @@
     word 1
     byte 0
 ;-------- hardpoint 5
-    word $5c5
-    word 12
-    word -10
-    word 28
+    word $4c5
+    word 9
+    word 5
+    word 31
     word 0
     word 0
     word 0
@@ -324,23 +324,23 @@
     word 2
     byte 1
 ;-------- hardpoint 6
-    word $5c5
-    word 12
-    word -10
-    word 28
+    word $4c5
+    word 9
+    word -1
+    word 25
     word 0
     word 0
     word 0
     word 0
-    dword 0
+	ptr defaultTypeName6
     byte 10
     word 2
     byte 1
 ;-------- hardpoint 7
-    word $1701
+    word $1781
     word -19
-    word -4
-    word -21
+    word 3
+    word -19
     word 0
     word 0
     word 0
@@ -350,10 +350,10 @@
     word 1
     byte 4
 ;-------- hardpoint 8
-    word $1701
+    word $1781
     word 19
-    word -4
-    word -21
+    word 3
+    word -19
     word 0
     word 0
     word 0
@@ -981,6 +981,8 @@
 :defaultTypeName4
 	string "ALE40.ECM"
 :defaultTypeName5
+	string "R550.JT"
+:defaultTypeName6
 	string "R550.JT"
 :defaultTypeName7
 	string "F250.GAS"
