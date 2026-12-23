@@ -94,3 +94,12 @@ fa_render (FA's own renderer) shows no streaks for v9 or v11 at those poses: cau
 (0x51CDAA/AC/AE: eye - object origin, WORLD axes, model units = F2/4, measured in fa_render at the wake stub; NOT ship-local),
 turns it into ship-local with M^T and keeps the v9 tilted wake while the eye is inside the deck box (|x| 140, up 110,
 fwd -440..460 model units), ramping to fully level over 200 units outside it. wake_emu.py checks deck / half / level.
+
+## v13: heave + wind version as the official file (CVN68_W13 / X13)
+
+Kuoyi ("完美"): wind <= 10 calm, 10..45 linear, >= 45 max: pitch ±3°, roll ±5°, heave ±10 ft. Pitch/roll already followed W0/W1.
+ship_sea.c now also writes obj+0x15 (ship height, 0 at sea in FA) = HMAX·amp·(0.75 sin(t/T5) + 0.25 sin(t/(0.625 T5))),
+HMAX 10 ft, T5 8.3 s (HMAX=0 = no height write). wake_level subtracts the heave (obj y >> 10 model units) so the wake stays on the
+sea. ship_sea grew, so its code now also lives in the freed wake slot tail (sea_build: block before the signature = wrapper +
+params only, 88 B); WAKE_LEVEL=0 no longer fits CVN68.SH. sea_emu.py checks calm <= 10 and the maxima. Official CVN68.SH = W13.
+Untested in game: whether FA keeps a ship's y between frames (if it resets it to 0, collisions would see the level deck).

@@ -63,13 +63,17 @@ def run(wind, now, idx=3):
     nxt = struct.unpack('<I', bytes(mu.mem_read(sp, 4)))[0]
     assert sp == esp - 4 and nxt == 0x1000 + 0x1D, (hex(sp), hex(nxt))
     p, r = struct.unpack('<hh', bytes(mu.mem_read(obj + 0x1F, 4)))
-    return p * 360 / 65536, r * 360 / 65536
+    y = struct.unpack('<i', bytes(mu.mem_read(obj + 0x15, 4)))[0]
+    return p * 360 / 65536, r * 360 / 65536, y / 256
 
 
 for wind in (7, 10, 20, 27, 35, 47):
     vals = [run(wind, t * 64) for t in range(0, 256 * 30 // 64)]      # 30 秒，每 1/4 秒
-    pm = max(abs(v[0]) for v in vals); rm = max(abs(v[1]) for v in vals)
-    print(f'wind {wind:2d}: max pitch {pm:4.2f} deg, max roll {rm:4.2f} deg')
+    pm = max(abs(v[0]) for v in vals); rm = max(abs(v[1]) for v in vals); hm = max(abs(v[2]) for v in vals)
+    print(f'wind {wind:2d}: max pitch {pm:4.2f} deg, max roll {rm:4.2f} deg, max heave {hm:5.2f} ft')
+    if wind <= 10: assert pm == rm == hm == 0
+    assert pm <= 3.01 and rm <= 5.01 and hm <= 10.01
 a = run(47, 1000, 3); b = run(47, 1000, 4)
 print('two ships same time differ:', a, b)
+assert a != b
 print('OK: F0 returns to next op 0x1D via the relocated do_start_interp (FA loader emulated)')

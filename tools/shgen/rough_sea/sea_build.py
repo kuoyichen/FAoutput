@@ -7,6 +7,7 @@
   PMAX/RMAX 最大俯仰 / 滾轉度數（預設 3 / 5）
   T1..T4    俯仰兩個週期、滾轉兩個週期（秒，預設 9 5.3 12 7.1）
   FORCE=1   不看風速，固定最大（試驗用）
+  HMAX/T5   升降最大呎數 / 週期秒（預設 10 / 8.3；HMAX=0 = 不寫高度）
 
 做法：WASP 容器 SH 開頭的 `42 00 "wasp.asm" 00`（註解，11 位元組，FA 跳過）換成
 `F0 00 E9 rel32`：每次畫船都先跳到簽章前新加的 x86（pushfd/pushad → ship_sea(參數表) → popad/popfd →
@@ -21,8 +22,8 @@ from f18g_growler import grow_vas
 from rotor_stop import asm, SIG
 from wake_curve import find_hooks
 
-DEF = dict(W0=10.0, W1=45.0, PMAX=3.0, RMAX=5.0, T1=9.0, T2=5.3, T3=12.0, T4=7.1, FORCE=0, WAKE_LEVEL=1)
-P_N = 9                      # ship_sea.c 的 P_N
+DEF = dict(W0=10.0, W1=45.0, PMAX=3.0, RMAX=5.0, T1=9.0, T2=5.3, T3=12.0, T4=7.1, FORCE=0, WAKE_LEVEL=1, HMAX=10.0, T5=8.3)
+P_N = 11                     # ship_sea.c 的 P_N
 # MODE=deck（艦島 SH，ship_deck.c）：單位 = F2 單位（世界 >>8），預設 = CVN68.SH 的 F2 盒（x ±417、y 0..300、前後 -1616..1656）+ 餘裕
 DECK_DEF = dict(RNEAR=6000, BX=440, ZMIN=-1700, ZMAX=1750, YMIN=40, YMAX=420, AYMIN=150, AYMAX=320, AGL=64, NSLOT=24, CAT=1, LDECK=200, BOW0=1100, BOW1=1550, LIFT=0, PRESS=3.0)
 D_N = 17
@@ -52,7 +53,8 @@ def compile_c(src='ship_sea.c', fn='ship_sea'):
 def params(P):
     deg = lambda a: round(a * 65536 / 360)
     v = [round(P['W0']), round(P['W1']), int(P['FORCE']), deg(P['PMAX']), deg(P['RMAX']),
-         round(P['T1'] * 256), round(P['T2'] * 256), round(P['T3'] * 256), round(P["T4"] * 256)]
+         round(P['T1'] * 256), round(P['T2'] * 256), round(P['T3'] * 256), round(P["T4"] * 256),
+         round(P['HMAX'] * 256), round(P['T5'] * 256)]
     assert len(v) == P_N and v[1] > v[0] and max(v[3], v[4]) < 8192
     return struct.pack('<%di' % P_N, *v)
 
@@ -71,6 +73,14 @@ def build(src, P):
     deck = P.get('MODE') == 'deck'
     cfn, cbin = compile_c('ship_deck.c', 'ship_deck') if deck else compile_c()
     pblob = deck_params(P) if deck else params(P)
+    # v13：航艦本身（有尾跡）時，ship_sea 的機器碼也放進尾跡 slot 表空出來的後段（CVN68.SH 簽章前沒空間了），
+    # 新區塊只剩 包裝 x86 | 參数表。簽章前的位元組在 grow_vas 後位置不變，所以先在 c 的拷貝上改好再搬到 c2。
+    wl_info = None
+    if not deck and P['WAKE_LEVEL']:
+        cc = bytearray(c)
+        wl_info = wake_level_patch(cc, sig, extra=cbin)
+        far = wl_info['extra'] + cfn - sig                  # ship_sea 相對新區塊開頭（負數）
+        cbin = b''
     # 新區塊 = 包裝 x86 | C 函式 | 參數表（全部插在簽章 sig 之前；簽章之後的東西往後移 L）
     wl = 0
     for _ in range(8):                                       # 長度會隨位移大小（disp8/disp32）變，反覆到穩定
@@ -78,7 +88,7 @@ def build(src, P):
         pbase = cbase + len(cbin); pbase += (-pbase) % 4
         blk_len = pbase + len(pblob)
         L = blk_len + (-blk_len) % 4
-        w = asm_wrap(sig, thunk, L, cbase + cfn, pbase, 0)
+        w = asm_wrap(sig, thunk, L, far if wl_info else cbase + cfn, pbase, 0)
         if len(w) == wl: break
         wl = len(w)
     else: raise RuntimeError('wrapper length not stable')
@@ -94,17 +104,17 @@ def build(src, P):
     c2 = bytearray(d2[code2['ro']:code2['ro'] + code2['vs']])
     # 42 註解 → F0 00 E9 rel32（跳到 sig 的新區塊），剩下 4 位元組不會執行
     hook = b'\xF0\x00\xE9' + struct.pack('<i', sig - (0x14 + 5)) + b'\x90' * 4
+    if wl_info: c2[:sig] = cc[:sig]
     c2[0x12:0x1D] = hook
-    wl_info = wake_level_patch(c2, sig) if not deck and P['WAKE_LEVEL'] else None
     out = insert_blocks(bytearray(d2), pe2, secs2, code2, c2, sig, bytes(blk), extra_relocs=[wl - 5])
-    info = dict(sig=hex(sig), L=L, grow=g, wake=wl_info, cfn=hex(sig + cbase + cfn), params=hex(sig + pbase), size=len(out))
+    info = dict(sig=hex(sig), L=L, grow=g, wake=wl_info, cfn=hex(wl_info['extra'] + cfn if wl_info else sig + cbase + cfn), params=hex(sig + pbase), size=len(out))
     return bytes(out), info
 
 
 WAKE_NSLOT = 8                # v10：尾跡 slot 24 → 8（每任務最多 8 艘同型航艦有尾跡），空出後段放 sea_wake / wake_level
 
 
-def wake_level_patch(c, sig):
+def wake_level_patch(c, sig, extra=b''):
     """v10 尾跡平貼海面（就地改 CODE c，位置都在簽章前）。回傳資訊 dict。"""
     # 1) wake_curve 的 stub：call here; pop ebx; lea eax,[ebx+SLOTS]; push eax; lea eax,[ebx+VB]; push eax; call wake_trail; add esp,8; lea edx,[ebx+NONE]; test eax,eax; js
     hits = [m.start() for m in re.finditer(rb'\x5b\x8d\x83(....)\x50\x8d\x83(....)\x50\xe8(....)\x83\xc4\x08\x8d\x93....\x85\xc0\x78', bytes(c), re.S)]
@@ -146,11 +156,13 @@ def wake_level_patch(c, sig):
     sw = asm(src, 0x1000 + sw0)
     assert len(sw) <= 64
     blk = sw + bytes(cb - sw0 - len(sw)) + cbin
+    xo = sw0 + len(blk); xo += (-xo) % 16                     # v13：ship_sea 機器碼接在後面
+    if extra: blk += bytes(xo - sw0 - len(blk)) + extra
     assert sw0 + len(blk) <= free1, (len(blk), free1 - sw0)
     c[sw0:sw0 + len(blk)] = blk
     # 4) stub 改 call sea_wake
     struct.pack_into('<i', c, cpos + 1, sw0 - (cpos + 5))
-    return dict(stub=hex(cpos), wake_trail=hex(wt), vb=hex(vb), nv=nv, zw=zw, slots=hex(slots), sea_wake=hex(sw0), size=len(blk))
+    return dict(stub=hex(cpos), wake_trail=hex(wt), vb=hex(vb), nv=nv, zw=zw, slots=hex(slots), sea_wake=hex(sw0), size=len(blk), extra=xo)
 
 
 def asm_wrap(sig, thunk, L, cfn_off, pbase, _):

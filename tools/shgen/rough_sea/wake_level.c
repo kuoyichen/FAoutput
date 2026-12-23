@@ -31,6 +31,7 @@ void wake_level(short *vb, int zw) {
     if (!obj) return;
     int h = G16(obj + 0x1D);
     int p = *(volatile short *)(obj + 0x1F), r = *(volatile short *)(obj + 0x21);
+    zw -= *(volatile int *)(obj + 0x15) >> 10;          /* v13 升降：船高度（呎 ×256）→ 模型單位（呎 / 4），尾跡留在海面 */
     if (!p && !r) {
         for (k = 0; k < nv; k++) vb[3 * k + 2] = (short)zw;
         return;
