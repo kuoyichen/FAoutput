@@ -127,10 +127,17 @@ def EXTRA(M):
                 if np.dot(n, Pp.mean(0) - (ca + cb) / 2) < 0: n = -n; f = f[::-1]
                 M.F.append((f, 'BODY', False, tuple(n)))
         trough(M, sx, ids)
-        for r, col, sg in ((ids[0], INTAKE_COL, 1), (ids[-1], 'BODY', -1)):
+        # Kuoyi 2026-12-23: the intake face's top strip (z -0.3..0.4) lies inside the wing behind its LE and showed
+        # through the wing from above (painter order) -> the black intake face is only the part under the wing
+        lo = [i for i in ids[0] if M.V[i][2] <= -0.29 * U]
+        for r, col, sg in ((lo, INTAKE_COL, 1), (ids[-1], 'BODY', -1)):
             Pp = np.array([M.V[i] for i in r], float)
-            n = np.array([0.0, sg, 0.0])
             g = np.cross(Pp[1] - Pp[0], Pp[2] - Pp[0])
+            if col == INTAKE_COL:
+                n = g / (np.linalg.norm(g) or 1)
+                if n[1] * sg < 0: n = -n
+            else:
+                n = np.array([0.0, sg, 0.0])
             f = list(r) if np.dot(g, n) > 0 else list(r)[::-1]
             M.F.append((f, col, False, tuple(n)))
 
