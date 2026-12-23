@@ -32,7 +32,7 @@ def deck_params(P):
     k = ('RNEAR', 'BX', 'ZMIN', 'ZMAX', 'YMIN', 'YMAX', 'AYMIN', 'AYMAX', 'AGL')
     v = [round(P[x]) << 8 for x in k] + [int(P['NSLOT']), 0]
     assert len(v) == D_N
-    return struct.pack('<%di' % D_N, *v) + bytes(20 * int(P['NSLOT']))
+    return struct.pack('<%di' % D_N, *v) + bytes(20 * int(P['NSLOT'])) + bytes(12 * 8)   # + Rest[NREST]
 
 
 def compile_c(src='ship_sea.c', fn='ship_sea'):
