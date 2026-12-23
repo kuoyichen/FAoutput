@@ -85,3 +85,12 @@ integer rounding turned thin wake faces backwards/twisted (151 of 21,600 faces i
 filler streaks on those). wake_level now keeps x/fwd exactly as wake_trail made them (its clockwise-convex guarantee holds) and only
 sets the height u = (ZW·32768 − x·M1 − fwd·M7) / M4, so FA's M puts every vertex at world height ZW; horizontal error = 1 − cos
 (0.4 % at 5°). wake_emu.py now checks all 78 vertices (it read the count wrong before), world height within 1 unit, x/fwd unchanged.
+
+## v12: on the deck the wake tilts like v9 (CVN68_W12 / X12)
+
+Kuoyi: v11 still showed the sky streaks mid-stroke looking back; v9 (wake tilting with the ship) never did. His recording
+(flight_20261223_235907) has bow up 2.4°, roll 4.8°, eye ~240 F2 above the carrier origin, so it is not a grazing-eye case, and
+fa_render (FA's own renderer) shows no streaks for v9 or v11 at those poses: cause not found. Workaround: wake_level reads the eye
+(0x51CDAA/AC/AE: eye - object origin, WORLD axes, model units = F2/4, measured in fa_render at the wake stub; NOT ship-local),
+turns it into ship-local with M^T and keeps the v9 tilted wake while the eye is inside the deck box (|x| 140, up 110,
+fwd -440..460 model units), ramping to fully level over 200 units outside it. wake_emu.py checks deck / half / level.

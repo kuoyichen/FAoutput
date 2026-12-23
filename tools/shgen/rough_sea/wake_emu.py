@@ -65,7 +65,8 @@ class Ship:
         self.mu.emu_start(0x4D5E58, STOP)
         return struct.unpack('<9h', bytes(self.mu.mem_read(0x7F9000, 18)))
 
-    def draw(self, idx, clock, x, z, h, p_, r, spd):
+    def draw(self, idx, clock, x, z, h, p_, r, spd, eye=(0, 800, -1500)):
+        self.mu.mem_write(0x51CDAA, struct.pack('<3h', *eye))      # 眼睛 − 物件原點（世界軸向，模型單位）
         o = OBJ + 0x400 * idx
         self.w(0x553848 + idx * 4, o); self.w(0x580BEC, idx, 2); self.w(0x552928, clock)
         self.w(o + 0x11, x); self.w(o + 0x19, z); self.w(o + 0x1D, h, 2); self.w(o + 0x1F, p_, 2); self.w(o + 0x21, r, 2)
@@ -112,3 +113,15 @@ for f in range(60):
         A.draw(10 + i, 20000 + f * 16, i * 5000 + f * 100, i * 3000, 0, deg(2), deg(-3), spd)
 assert bytes(A.mu.mem_read(A.slots + 8 * 232, 16 * 232)) == code0, 'slot 寫到 sea_wake 程式'
 print('12 艘輪流畫：sea_wake 程式沒被寫到 OK')
+# v12：眼睛在甲板上（本地 x -10、上 61、前 200 → 世界 = M × 本地）→ 尾跡跟 v9 一樣（高度全 = ZW）；甲板盒外 100 單位 → 一半
+p_, r = deg(2.4), deg(4.8); h = 0x3000
+M = A.famat(h, p_, r)
+def eye_world(l): return tuple(round(v) for v in world(M, l))
+zw = A.draw(1, 90000, 0, 0, h, p_, r, spd, eye=(0, 0, 0))[0][2]
+va = A.draw(1, 90016, 0, 0, h, p_, r, spd, eye=eye_world((-10, 61, 200)))
+assert all(v[2] == -3 for v in va), [v[2] for v in va][:12]
+vfar = A.draw(1, 90032, 0, 0, h, p_, r, spd, eye=eye_world((0, 3000, -6000)))
+vmid = A.draw(1, 90048, 0, 0, h, p_, r, spd, eye=eye_world((0, 61, 460 + 100)))
+for a, b in zip(vmid, vfar):
+    assert abs(a[2] - (-3 + (b[2] + 3) / 2)) <= 2, (a, b)
+print('v12 甲板上：尾跡跟船傾斜（同 v9）；甲板外 100 單位：一半；200 以上：全平 OK')

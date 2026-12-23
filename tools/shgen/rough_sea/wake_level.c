@@ -11,6 +11,14 @@
  * gcc -m32 -ffreestanding，不可有重定位。 */
 #define G32(a) (*(volatile int *)(a))
 #define G16(a) (*(volatile unsigned short *)(a))
+/* 甲板盒（模型單位 = F2 單位 / 4；CVN68 F2 盒 x ±417、前後 -1616..1656、甲板 200 → ±104、-404..414、50） */
+#ifndef EB_X
+#define EB_X 140
+#define EB_U 110
+#define EB_F0 (-440)
+#define EB_F1 460
+#define EB_RAMP 200
+#endif
 typedef void (__attribute__((stdcall)) *MatFn)(short *, int, int, int);
 
 static int dot3(int a, int b, int c, int m0, int m1, int m2) { return (a * m0 + b * m1 + c * m2) >> 15; }
@@ -30,8 +38,25 @@ void wake_level(short *vb, int zw) {
     short M[9];
     ((MatFn)0x4D5E58)(M, h, p, r);
     int den = M[4];                                    /* cos p · cos r（×32768），|p|,|r| < 30° → > 0 */
+    /* v12：Kuoyi 在彈射中途往後看，天空出現約一秒的尾跡橫條（v11 也一樣；v9 的尾跡跟著船傾斜則沒有）。
+     * 原因還沒在模擬器重現，先繞過：眼睛（0x51CDAA / AC / AE，模型單位）
+     * 在甲板上或很近（EB_* 盒內）時，尾跡跟 v9 一樣不轉（跟著船傾斜）；離開盒子 EB_RAMP 單位內漸變到完全水平。 */
+    int wx = *(volatile short *)0x51CDAA, wu = *(volatile short *)0x51CDAC, wf = *(volatile short *)0x51CDAE;
+    /* fa_render 實測：F0 執行時這三個字 = 眼睛 − 物件原點，世界軸向（東、上、北），還沒轉到船身 → 用 M^T 轉成本地 */
+    int ex = (wx * M[0] + wu * M[1] + wf * M[2]) >> 15;
+    int eu = (wx * M[3] + wu * M[4] + wf * M[5]) >> 15;
+    int ef = (wx * M[6] + wu * M[7] + wf * M[8]) >> 15;
+    int dx = (ex < 0 ? -ex : ex) - EB_X, du = eu - EB_U, df = ef > EB_F1 ? ef - EB_F1 : EB_F0 - ef;
+    int dm = dx > du ? dx : du;
+    if (df > dm) dm = df;
+    if (dm <= 0) {
+        for (k = 0; k < nv; k++) vb[3 * k + 2] = (short)zw;
+        return;
+    }
+    if (dm > EB_RAMP) dm = EB_RAMP;
     for (k = 0; k < nv; k++) {
         short *v = vb + 3 * k;
-        v[2] = (short)((zw * 32768 - v[0] * M[1] - v[1] * M[7]) / den);
+        int ul = (zw * 32768 - v[0] * M[1] - v[1] * M[7]) / den;
+        v[2] = (short)(zw + (ul - zw) * dm / EB_RAMP);
     }
 }
