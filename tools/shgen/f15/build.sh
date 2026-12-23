@@ -1,0 +1,18 @@
+#!/bin/sh
+# F15_1: Kuoyi's hand-tuned F15.SH (repo SH/F15.SH) -> fixed copy
+#   1. right intake-shoulder points 332/329/316 that the nose stretch missed: fwd 38 -> 47 (mirror of the left side) = the crack
+#   2. LOD1/LOD2 get the same LOD0 edits (factory F15.SH -> Kuoyi's) by IDW of displacements; LOD1 nose gear +12
+#   3. nose gear C4 (0x3ce6) fwd 53 -> 65 = wheel under the line drawing's nose wheel
+#   4. FC normal + plane point recomputed for every main-buffer face whose stored plane no longer fits (stale after the stretch)
+# usage: sh build.sh OUT.SH      (needs node, python3; factory SH unpacked from Lib_factory/FA_2.LIB)
+set -e
+H=$(cd "$(dirname "$0")" && pwd); R=$H/../../..; OUT=$1; T=$(mktemp -d)
+python3 $R/tools/falib.py unpack $R/Lib_factory/FA_2.LIB $T/lib >/dev/null 2>&1 || true
+node $H/vexp.cjs $T/lib/F15.SH $T/vf.json
+node $H/vexp.cjs $R/SH/F15.SH $T/v.json
+echo '{"332":[16,47,4],"329":[16,47,-2],"316":[16,47,-2]}' > $T/glove.json
+python3 $H/lodxfer.py $T/vf.json $T/v.json $T/map.json $T/glove.json
+node $H/apply.cjs $R/SH/F15.SH $T/map.json $T/a.SH
+python3 $H/c4fwd.py $T/a.SH 3ce6 65
+node $H/renorm_all.cjs $T/a.SH $OUT | tail -1
+md5sum $OUT
