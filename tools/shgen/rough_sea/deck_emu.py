@@ -63,7 +63,7 @@ def at(lx, ly, lz):          # 航艦只轉航向的本地 → 世界（FA 擺�
     h = math.radians(CH * 360 / 65536)
     return CXY[0] + lx * math.cos(h) + lz * math.sin(h), CXY[1] + ly, CXY[2] - lx * math.sin(h) + lz * math.cos(h)
 isl = mk(2, 0, 0x4403, TD_X, *at(360, 200, -195), hdg=CH)
-mule = mk(3, 2, 0x4403, TD_X, *at(-84, 200, -185), hdg=(CH + deg(90)) & 0xFFFF)
+mule = mk(3, 2, 0x4403, TD_X, *at(-84, 200, -185), hdg=(CH + deg(90)) & 0xFFFF); w(mule + 0x2F, 194 * 256)   # 停放高度差 6
 park = mk(4, 4, 0x4017, TD_X, *at(135, 228, -662)); w(park + 0x2F, 200 * 256); w(park + 0x27, 9999)
 air = mk(5, 4, 0x4017, TD_X, *at(0, 900, -3000)); w(air + 0x2F, 0); w(air + 0x27, 9999)
 far = mk(6, 2, 0x4403, TD_X, 50000, 0, 50000)
@@ -105,6 +105,7 @@ for f in range(4):
     gi = [r32(isl + 0x11 + 4 * k) for k in range(3)]; gm = [r32(mule + 0x11 + 4 * k) for k in range(3)]
     assert gi == e_isl, (f, gi, e_isl)
     assert gm == e_mule, (f, gm, e_mule)
+    assert r32(mule + 0x2F) == e_mule[1] - 6 * 256, (r32(mule + 0x2F), e_mule[1])   # v6：GV 移動 y = +0x2F + 6 → 傾斜點
     assert (r16(isl + 0x1F), r16(isl + 0x21)) == (CP, CR) or abs(r16(isl + 0x1F) - CP) <= 2, (r16(isl + 0x1F), r16(isl + 0x21))
     assert r32(park + 0x27) == 0 and r32(air + 0x27) == 9999
     assert r32(far + 0x15) == 0

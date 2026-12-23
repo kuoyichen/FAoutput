@@ -17,7 +17,7 @@
 enum { D_RNEAR, D_BX, D_ZMIN, D_ZMAX, D_YMIN, D_YMAX, D_AYMIN, D_AYMAX, D_AGL, D_NSLOT, D_LASTCLK, D_N };
 /* 全部是世界單位 <<8（= F2 單位 ×256）。D_AY* = 附掛物件第一次看到時離航艦原點的高度範圍（甲板）。 */
 
-typedef struct { int obj, idx, bx, by, bz; } Slot;
+typedef struct { int obj, idx, bx, by, bz, h; } Slot;   /* h = y − obj+0x2F（FA 的停放高度差） */
 typedef struct { int obj, idx, rest; } Rest;      /* 彈射：在彈射器上（狀態 7/8）時記下 y − 地面（停機高度） */
 #define NREST 8
 
@@ -118,13 +118,16 @@ void ship_deck(int *P) {
             int lz = dot(dx, dy, dz, H[6], H[7], H[8]);
             if (iabs(lx) > P[D_BX] || lz < P[D_ZMIN] || lz > P[D_ZMAX] || ly < P[D_AYMIN] || ly > P[D_AYMAX]) continue;
             if (!fr) continue;
-            s = fr; s->obj = o; s->idx = i; s->bx = lx; s->by = ly; s->bz = lz;
+            s = fr; s->obj = o; s->idx = i; s->bx = lx; s->by = ly; s->bz = lz; s->h = G32(o + 0x15) - G32(o + 0x2F);
         }
         int wx = dot(s->bx, s->by, s->bz, M[0], M[3], M[6]);
         int wy = dot(s->bx, s->by, s->bz, M[1], M[4], M[7]);
         int wz = dot(s->bx, s->by, s->bz, M[2], M[5], M[8]);
         G32(o + 0x11) = cx + wx;
         G32(o + 0x15) = cy + wy;
+        /* v6（傾印檔 FA.DMP，v3）：附掛物件的地面快取 obj+0x2F = 200 呎、到期 +0x27 = 0x7FFF00（永不更新），
+         * FA 的 GV 移動每次把 y 設成 +0x2F + 停放高度差 → 回到水平。把 +0x2F 改成傾斜點的地面高度。 */
+        G32(o + 0x2F) = cy + wy - s->h;
         G32(o + 0x19) = cz + wz;
         /* v5（Kuoyi：小人又跳）：FA 的船移動（0x424BCC）把船的俯仰/滾轉清成 0 後，乘客表 0x58E870
          * （90 × 0x18：+0 物件編號、+6/+A/+E 船本地座標）用 0x411D40 重新擺放附掛物件 → 回到水平位置，
