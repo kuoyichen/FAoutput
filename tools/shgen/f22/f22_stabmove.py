@@ -110,9 +110,25 @@ TV_RATE = 2                   # p units per 1/256 s: 0 -> 256 in 0.5 s
 TV_SIGN = 1                   # +: same sign as FA's mode 4 (down arrow) target
 
 
-def tv_asm(edi_load):
+def tv_asm(edi_load, dz=0):
     """auto pitch TV (F22_37) x86, run for the PLAYER's aircraft: expects [esp] = the object (pushed edx) after its
-    own `push eax; push edx`; edi_load points edi at the 8-byte state.  Shared with ww2auto TV (YF-23, 2026-12-22)."""
+    own `push eax; push edx`; edi_load points edi at the 8-byte state.  Shared with ww2auto TV (YF-23, 2026-12-22).
+    dz > 0 (Kuoyi 2026-12-23, YF-23 dead zone): no TV while |stick| < dz, then the TV target ramps 0 -> full over
+    dz..256 (stick remapped (|s|-dz)*256/(256-dz)), so it starts gently instead of jumping."""
+    thr = dz if dz else TV_THR
+    k = 65536 // (256 - dz) if dz else 0
+    remap = f"""
+        test esi, esi
+        je tvt4
+        jg tvp
+        add esi, {dz}
+        jmp tvk
+    tvp:
+        sub esi, {dz}
+    tvk:
+        imul esi, esi, {k}
+        sar esi, 8
+    tvt4:""" if dz else ""
     return f"""
         push eax
         push edx
@@ -131,9 +147,9 @@ def tv_asm(edi_load):
     tvd2:
         imul eax, eax, {TV_RATE}
         mov esi, dword ptr [0x5451ec]
-        cmp esi, {TV_THR}
+        cmp esi, {thr}
         jge tvt1
-        cmp esi, {-TV_THR}
+        cmp esi, {-thr}
         jle tvt1
         xor esi, esi
     tvt1:
@@ -144,7 +160,7 @@ def tv_asm(edi_load):
         cmp esi, -256
         jge tvt3
         mov esi, -256
-    tvt3:
+    tvt3:{remap}
         movsx ecx, word ptr [edi + 2]
         cmp byte ptr [edi], 0
         jne tvmv

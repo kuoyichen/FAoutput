@@ -80,6 +80,7 @@ DECALS = []                    # Kuoyi 2026-12-22 (YF-23: "美軍軍徽拿掉，
 TV = False                     # Kuoyi 2026-12-22 (YF-23: "須有f22的可動噴嘴能力，不用有可動元件，不用噴焰"): F22_37 auto
                                # pitch thrust vectoring for the player (stick pull / push drives FA's TV angle obj+0x2AF,
                                # PT PLANE flag 0x80 needed); no nozzle parts.  An F0 before the tree (u2_core.PRE_EMIT).
+TV_DZ = 0                      # Kuoyi 2026-12-23: stick dead zone for TV (0..255 of 256); TV ramps 0 -> full past it
 SMOKE = None                   # Kuoyi 2026-12-22 (YF-23: "加上F22的高速動作氣流煙霧"): F-22 high-G smoke (f22_vapor
                                # add_smoke 'clear5' = F22 default): an F0 before the tree spawns FA smoke puffs at both
                                # wing-root leading edges while pulling G.  dict(s, x, z) ft of the right root point.
@@ -1783,7 +1784,7 @@ def make_tv_emit():
         jne out
         cmp cx, word ptr [0x520a1c]
         jne out
-{f22_stabmove.tv_asm(f'mov edi, {PHS:#x}')}
+{f22_stabmove.tv_asm(f'mov edi, {PHS:#x}', TV_DZ)}
     out:
         popad
         popfd
