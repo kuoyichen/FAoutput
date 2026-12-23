@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """惡劣海象：航艦甲板隨任務風速俯仰 / 滾轉（不改 FA.EXE）。見 ship_sea.c。
 
-用法：python3 sea_build.py SH/CVN68.SH 輸出.SH [KEY=值 ...]
+用法：python3 sea_build.py SH/CVN68.SH 輸出.SH [KEY=值 ...]          航艦本身：寫姿態（ship_sea.c）
+      python3 sea_build.py SH/CVN68T.SH 輸出.SH MODE=deck [KEY=值 ...] 艦島：甲板飛機每幀重掃地面 + 附掛物件跟著轉（ship_deck.c，見 DECK_DEF）
   W0 / W1   風速（任務檔 wind 的第二個數字）從 W0 開始晃，到 W1 最大（預設 10 / 45）
   PMAX/RMAX 最大俯仰 / 滾轉度數（預設 3 / 5）
   T1..T4    俯仰兩個週期、滾轉兩個週期（秒，預設 9 5.3 12 7.1）
@@ -22,18 +23,28 @@ from wake_curve import find_hooks
 
 DEF = dict(W0=10.0, W1=45.0, PMAX=3.0, RMAX=5.0, T1=9.0, T2=5.3, T3=12.0, T4=7.1, FORCE=0)
 P_N = 9                      # ship_sea.c 的 P_N
+# MODE=deck（艦島 SH，ship_deck.c）：單位 = F2 單位（世界 >>8），預設 = CVN68.SH 的 F2 盒（x ±417、y 0..300、前後 -1616..1656）+ 餘裕
+DECK_DEF = dict(RNEAR=6000, BX=440, ZMIN=-1700, ZMAX=1750, YMIN=40, YMAX=420, AYMIN=150, AYMAX=320, AGL=64, NSLOT=24)
+D_N = 11
 
 
-def compile_c():
+def deck_params(P):
+    k = ('RNEAR', 'BX', 'ZMIN', 'ZMAX', 'YMIN', 'YMAX', 'AYMIN', 'AYMAX', 'AGL')
+    v = [round(P[x]) << 8 for x in k] + [int(P['NSLOT']), 0]
+    assert len(v) == D_N
+    return struct.pack('<%di' % D_N, *v) + bytes(20 * int(P['NSLOT']))
+
+
+def compile_c(src='ship_sea.c', fn='ship_sea'):
     with tempfile.TemporaryDirectory() as td:
         o = os.path.join(td, 's.o'); b = os.path.join(td, 's.bin')
         subprocess.run(['gcc', '-m32', '-Os', '-ffreestanding', '-fno-pic', '-fno-pie', '-fno-stack-protector',
                         '-fno-asynchronous-unwind-tables', '-mno-sse', '-fno-jump-tables', '-fno-builtin', '-c',
-                        os.path.join(HERE, 'ship_sea.c'), '-o', o], check=True)
+                        os.path.join(HERE, src), '-o', o], check=True)
         rel = subprocess.run(['objdump', '-r', o], capture_output=True, text=True).stdout
         assert 'R_386' not in rel, rel
         sym = subprocess.run(['nm', o], capture_output=True, text=True).stdout
-        off = int(next(l.split()[0] for l in sym.splitlines() if l.endswith(' ship_sea')), 16)
+        off = int(next(l.split()[0] for l in sym.splitlines() if l.endswith(' ' + fn)), 16)
         subprocess.run(['objcopy', '-O', 'binary', '-j', '.text', o, b], check=True)
         return off, open(b, 'rb').read()
 
@@ -57,19 +68,21 @@ def build(src, P):
     H = find_hooks(bytearray(c), sig)
     thunk = H['thunk']; assert thunk is not None and thunk > sig and c[thunk:thunk + 2] == b'\xff\x25'
 
-    cfn, cbin = compile_c()
+    deck = P.get('MODE') == 'deck'
+    cfn, cbin = compile_c('ship_deck.c', 'ship_deck') if deck else compile_c()
+    pblob = deck_params(P) if deck else params(P)
     # 新區塊 = 包裝 x86 | C 函式 | 參數表（全部插在簽章 sig 之前；簽章之後的東西往後移 L）
     wl = 0
     for _ in range(8):                                       # 長度會隨位移大小（disp8/disp32）變，反覆到穩定
         cbase = wl + (-wl) % 4
         pbase = cbase + len(cbin); pbase += (-pbase) % 4
-        blk_len = pbase + 4 * P_N
+        blk_len = pbase + len(pblob)
         L = blk_len + (-blk_len) % 4
         w = asm_wrap(sig, thunk, L, cbase + cfn, pbase, 0)
         if len(w) == wl: break
         wl = len(w)
     else: raise RuntimeError('wrapper length not stable')
-    blk = bytearray(w + bytes(cbase - wl) + cbin + bytes(pbase - cbase - len(cbin)) + params(P) + bytes(L - blk_len))
+    blk = bytearray(w + bytes(cbase - wl) + cbin + bytes(pbase - cbase - len(cbin)) + pblob + bytes(L - blk_len))
 
     # 需要的話先把 CODE 後面的區段往上移（VA），再從新檔重讀 CODE（跳板 IAT 已被 grow_vas 改過）
     nxt = min(s['va'] for s in secs if s['va'] > code['va'])
@@ -127,10 +140,10 @@ def asm_wrap(sig, thunk, L, cfn_off, pbase, _):
 
 
 def parse_kv(args):
-    P = dict(DEF)
+    P = dict(DEF); P.update(DECK_DEF); P['MODE'] = 'sea'
     for a in args:
         k, v = a.split('=')
-        P[k] = type(DEF[k])(v)
+        P[k] = v if k == 'MODE' else type(P[k])(v)
     return P
 
 
