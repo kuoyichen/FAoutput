@@ -14,7 +14,7 @@
 #define S16(a) (*(volatile short *)(a))
 #define CARRIER_PROC 0x4BD5B0
 
-enum { D_RNEAR, D_BX, D_ZMIN, D_ZMAX, D_YMIN, D_YMAX, D_AYMIN, D_AYMAX, D_AGL, D_NSLOT, D_LASTCLK, D_CAT, D_N };   /* D_CAT = 0：關掉彈射壓甲板（v4） */
+enum { D_RNEAR, D_BX, D_ZMIN, D_ZMAX, D_YMIN, D_YMAX, D_AYMIN, D_AYMAX, D_AGL, D_NSLOT, D_LASTCLK, D_CAT, D_LDECK, D_BOW0, D_BOW1, D_N };   /* D_CAT = 0：關掉彈射壓甲板（v4） */
 /* 全部是世界單位 <<8（= F2 單位 ×256）。D_AY* = 附掛物件第一次看到時離航艦原點的高度範圍（甲板）。 */
 
 typedef struct { int obj, idx, bx, by, bz, h; } Slot;   /* h = y − obj+0x2F（FA 的停放高度差） */
@@ -91,7 +91,7 @@ void ship_deck(int *P) {
             /* 彈射（v4，Kuoyi：彈射路徑沒有貼船）：狀態 9 衝程中 FA 只管速度，船頭往下時飛機維持高度飛離甲板（A-6 離甲板 64 呎）。
              * 狀態 7/8 記下停機高度 rest；狀態 9 且腳下還是甲板時，飛機高於 甲板 + rest 就壓回去（跟著彈射軌道）。 */
             int stt = *(volatile unsigned char *)(o + 0xE3), surf = G32(o + 0x2F);
-            if (!P[D_CAT] || stt < 7 || stt > 9) continue;
+            if (stt < 7 || (stt > 9 && stt != 17 && stt != 18)) continue;
             if (surf - cy < P[D_YMIN] || surf - cy > P[D_YMAX]) continue;    /* 腳下不是甲板（已過艦艏，海面） */
             Rest *R = (Rest *)(S + ns), *rs = 0, *rf = 0;
             for (k = 0; k < NREST; k++) {
@@ -101,9 +101,24 @@ void ship_deck(int *P) {
             if (stt < 9) {
                 if (!rs) { rs = rf; rs->obj = o; rs->idx = i; }
                 rs->rest = G32(o + 0x15) - surf;
-            } else if (rs && G32(o + 0x15) - surf > rs->rest + 256) {
-                G32(o + 0x15) = surf + rs->rest;
+                continue;
             }
+            if (!rs) continue;
+            int y = G32(o + 0x15), dk = surf + rs->rest;                  /* 貼傾斜甲板的高度 */
+            if (P[D_CAT] && stt == 9 && y - dk > 256) y = dk;
+            /* v8（Kuoyi：7N 每次都墜海）：飛機在艦艏離開甲板時若低於「水平甲板 + rest」，FA 判定撞船（錄影：
+             * 船頭只低 8 呎、飛機在 lz 1645、y 216 < 222 就死）。艦艏前一段（BOW0..BOW1）把最低高度從
+             * 傾斜甲板漸漸拉到水平甲板 + rest，只往上抬。 */
+            int lv = cy + P[D_LDECK] + rs->rest;
+            if (lv > dk) {
+                int f = (lz - P[D_BOW0]) / ((P[D_BOW1] - P[D_BOW0]) >> 8);  /* 0..256 */
+                if (f > 256) f = 256;
+                if (f > 0) {
+                    int mn = dk + (int)(((long long)(lv - dk) * f) >> 8);
+                    if (y < mn) y = mn;
+                }
+            }
+            G32(o + 0x15) = y;
             continue;
         }
         if (!(fl & 0x400)) continue;                                     /* 只動附掛物件 */
