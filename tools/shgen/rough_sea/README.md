@@ -61,3 +61,7 @@ records the offset h = y - obj+0x2F at first sight and writes obj+0x2F = tilted 
 ## v8: lift at the bow (CVN68T_8)
 
 Kuoyi: with 7N every own launch crashed. Both recordings (same wave phase, deterministic) die at lz 1645 right at the bow edge with y 216 while level deck + rest = 222 (bow only 8 ft down): some FA collision still uses the level carrier there. ship_deck.c now raises the minimum height from tilted deck + rest to level deck (LDECK 200) + rest over BOW0..BOW1 (1100..1550), states 9/17/18, never pushes down. CVN68T_8 = CAT=1, CVN68T_8N = CAT=0.
+
+## v9: keep the plane on the deck to the end (CVN68T_9)
+
+v8 lift made it worse (3 of 3 crashed): the lifted plane fell back onto the deck at 300 fps, and the touchdown check 0x477140 crashes when speed - PLANE[66] > 50. So the lift is off (LIFT=0) and the press now runs in states 9, 17 and 18. PRESS=ft presses that much below the deck (FA pushes it back up) so a sinking bow never leaves a gap: CVN68T_9P = PRESS=3.

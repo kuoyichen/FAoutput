@@ -130,16 +130,13 @@ assert r32(cat + 0x15) == 205 * 256
 w(cat + 0x2F, 0); w(cat + 0x15, 205 * 256); frame(1252)
 assert r32(cat + 0x15) == 205 * 256
 print('cat: stroke pressed onto sinking deck (223 -> 203 ft), never lifted, released past the bow')
-# v8：艦艏（lz 1645 > BOW1）飛機低於水平甲板 + rest（200 + 23）→ 抬到 223；lz 1325（漸變一半）→ 只抬一半
-x_, y_, z_ = at(-90, 216, 1645)
-w(cat + 0x11, round(x_ * 256)); w(cat + 0x19, round(z_ * 256)); w(cat + 0x15, 216 * 256); w(cat + 0x2F, 193 * 256); w(cat + 0xE3, 18, 1); frame(1300)
-assert abs(r32(cat + 0x15) - 223 * 256) <= 2, r32(cat + 0x15) / 256
-x_, y_, z_ = at(-90, 216, 1325)
-w(cat + 0x11, round(x_ * 256)); w(cat + 0x19, round(z_ * 256)); w(cat + 0x15, 216 * 256); w(cat + 0x2F, 193 * 256); frame(1326)
-assert abs(r32(cat + 0x15) - 219.5 * 256) <= 64, r32(cat + 0x15) / 256
-w(cat + 0x15, 240 * 256); frame(1352)
-assert r32(cat + 0x15) == 240 * 256
-print('bow: plane lifted to level deck + rest at the bow (216 -> 223), half way at lz 1325, never pushed down')
+# v9：狀態 18 在艦艏也壓回甲板 + rest（不再抬高）
+x_, y_, z_ = at(-90, 230, 1645)
+w(cat + 0x11, round(x_ * 256)); w(cat + 0x19, round(z_ * 256)); w(cat + 0x15, 230 * 256); w(cat + 0x2F, 193 * 256); w(cat + 0xE3, 18, 1); frame(1300)
+assert r32(cat + 0x15) == 216 * 256, r32(cat + 0x15) / 256
+w(cat + 0x15, 210 * 256); frame(1326)
+assert r32(cat + 0x15) == 210 * 256
+print('bow: state 18 pressed onto the deck (230 -> 216), never lifted')
 # 新任務：時鐘倒退 → slot 重設；換一個本地位置不會用到舊的
 frame(10)
 print('OK: parked aircraft re-sweep, airborne untouched, attachments follow the full carrier attitude (4 frames, no drift), F0 returns via relocated thunk')
