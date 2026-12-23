@@ -24,13 +24,13 @@ from wake_curve import find_hooks
 DEF = dict(W0=10.0, W1=45.0, PMAX=3.0, RMAX=5.0, T1=9.0, T2=5.3, T3=12.0, T4=7.1, FORCE=0)
 P_N = 9                      # ship_sea.c 的 P_N
 # MODE=deck（艦島 SH，ship_deck.c）：單位 = F2 單位（世界 >>8），預設 = CVN68.SH 的 F2 盒（x ±417、y 0..300、前後 -1616..1656）+ 餘裕
-DECK_DEF = dict(RNEAR=6000, BX=440, ZMIN=-1700, ZMAX=1750, YMIN=40, YMAX=420, AYMIN=150, AYMAX=320, AGL=64, NSLOT=24, CAT=1, LDECK=200, BOW0=1100, BOW1=1550)
-D_N = 15
+DECK_DEF = dict(RNEAR=6000, BX=440, ZMIN=-1700, ZMAX=1750, YMIN=40, YMAX=420, AYMIN=150, AYMAX=320, AGL=64, NSLOT=24, CAT=1, LDECK=200, BOW0=1100, BOW1=1550, LIFT=0, PRESS=0.0)
+D_N = 17
 
 
 def deck_params(P):
     k = ('RNEAR', 'BX', 'ZMIN', 'ZMAX', 'YMIN', 'YMAX', 'AYMIN', 'AYMAX', 'AGL')
-    v = [round(P[x]) << 8 for x in k] + [int(P['NSLOT']), 0, int(P['CAT'])] + [round(P[x]) << 8 for x in ('LDECK', 'BOW0', 'BOW1')]
+    v = [round(P[x]) << 8 for x in k] + [int(P['NSLOT']), 0, int(P['CAT'])] + [round(P[x]) << 8 for x in ('LDECK', 'BOW0', 'BOW1')] + [int(P['LIFT']), round(P['PRESS'] * 256)]
     assert len(v) == D_N
     return struct.pack('<%di' % D_N, *v) + bytes(24 * int(P['NSLOT'])) + bytes(12 * 8)   # + Rest[NREST]
 
