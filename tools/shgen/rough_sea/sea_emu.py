@@ -33,11 +33,23 @@ def run(wind, now, idx=3):
     code = secs[0]
     c = d[code['ro']:code['ro'] + code['vs']]
     assert c[0x12:0x14] == b'\xF0\x00'
-    # 跳板 ff25 [IAT] → 把 IAT 設成 STOP
-    for t in range(len(c) - 5):
-        if c[t:t + 2] == b'\xff\x25':
-            iat = struct.unpack_from('<I', c, t + 2)[0]
-            if idata['va'] <= iat < idata['va'] + 0x1000: mu.mem_write(iat, struct.pack('<I', STOP))
+    # 照 FA 的載入器做（CVN68_X1 實機 dump）：重定位指到跳板（ff25 [IAT]）的 dword 改成 FA 的 do_start_interp（這裡 = STOP），
+    # 然後把簽章之後（含跳板）全部清 0。所以只靠位置無關算出的跳板位址會跳進 0。
+    thunks = {0x1000 + t for t in range(len(c) - 5) if c[t:t + 2] == b'\xff\x25'}
+    rel = next(s_ for s_ in secs if s_['name'] == '.reloc')
+    rva, rsz = struct.unpack_from('<II', d, pe + 24 + 96 + 40)
+    q = rel['ro'] + rva - rel['va']
+    while q < rel['ro'] + rva - rel['va'] + rsz:
+        pg, sz = struct.unpack_from('<II', d, q)
+        if sz < 8: break
+        for k in range((sz - 8) // 2):
+            e = struct.unpack_from('<H', d, q + 8 + 2 * k)[0]
+            a = pg + (e & 0xFFF)
+            if e >> 12 and struct.unpack('<I', bytes(mu.mem_read(a, 4)))[0] in thunks:
+                mu.mem_write(a, struct.pack('<I', STOP))
+        q += sz
+    sig = c.rfind(bytes([1, 2, 3, 2, 1, 2, 3, 2, 1]))
+    mu.mem_write(0x1000 + sig, bytes(len(c) - sig))
     esp = 0x808000
     mu.reg_write(UC_X86_REG_ESP, esp)
     last = []
@@ -60,4 +72,4 @@ for wind in (7, 10, 20, 27, 35, 47):
     print(f'wind {wind:2d}: max pitch {pm:4.2f} deg, max roll {rm:4.2f} deg')
 a = run(47, 1000, 3); b = run(47, 1000, 4)
 print('two ships same time differ:', a, b)
-print('OK: F0 returns to next op 0x1D via thunk')
+print('OK: F0 returns to next op 0x1D via the relocated do_start_interp (FA loader emulated)')

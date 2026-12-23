@@ -7,5 +7,6 @@
 - 用法：`python3 sea_build.py SH/CVN68.SH out/CVN68_W1.SH [W0= W1= PMAX= RMAX= T1..T4= FORCE=1]`
 - 檢查：`python3 -I sea_emu.py out/CVN68_W1.SH`（Unicorn：角度 vs 風速、回到下一個位元組碼），
   `tools/fa_render/fa_render.py out.SH x.png --diff SH/CVN68.SH`（FA 自己的直譯器跑過 F0，畫面 0 px 差異）。
+- v1 教訓（CVN68_X1 實機當掉）：FA 載入 SH 時把指向跳板的重定位改成 0x4D4240，再把簽章之後（含跳板）清 0 → 跳板位址一定要用 push imm32 + 重定位，不能位置無關算；sea_emu.py 已模擬這一步。
 - 未確認（要實機）：_CARRIERProc 是否每幀把船的俯仰/滾轉歸零；船是否照物件姿態畫；停機/攔截索/彈射是否正常。
   升降（heave）還沒做。CVN68.SH 只剩約 0 位元組的 CODE 原始空間（65024 B）。
