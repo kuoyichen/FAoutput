@@ -82,8 +82,8 @@ SMOKE = dict(s=23.6, x=4.6, z=1.0)
 # Kuoyi 2026-12-22 ("須有f22的可動噴嘴能力，不用有可動元件，不用噴焰"): F22 auto pitch TV, no nozzle parts / flame
 # Kuoyi 2026-12-23: "取消拉桿隨動向量推力的功能" (F23_13 off), then back on with a dead zone (TV_DZ)
 TV = True
-# Kuoyi 2026-12-23: "能拉桿到一半以後才起動向量推力 (dead zone)": TV only past half stick, ramping to full
-TV_DZ = 128
+# Kuoyi 2026-12-23: dead zone ("能拉桿到一半以後才起動向量推力", then "最後1/4 才起動"): TV only in the last quarter of stick, ramping to full
+TV_DZ = 192
 
 
 TROUGH_Z = 0.45          # trough floor height (ft) at the nozzle face (front of the trough)
