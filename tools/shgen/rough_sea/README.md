@@ -44,3 +44,12 @@ frame by frame between the tilted spot and the level spot (y exactly 200). Cause
 where that move did not run. ship_deck.c now also rewrites the rider entry's local position to
 the heading-frame coordinates of the tilted spot, so FA's own placement lands on it.
 deck_emu.py checks that 0x411D40 with zero attitude reproduces the tilted mule spot.
+
+## v6: the real reason the crew jumped (CVN68T_6)
+
+Kuoyi's task-manager dump with v3 (read via tools in /mnt/project-files/rough-sea/dump/faext.py):
+the attachments ARE in the rider table (so v5's rewrite was right but not enough), and each has
+the ground cache obj+0x2F = 200 ft with expiry obj+0x27 = 0x7FFF00 (never refreshed). The ground
+sweep 0x4ABAB0 returns the cached value (0x4ABAD9) while it is not expired, and their GV move puts
+y = that surface + the parking offset (catguy +6) -> level 200 every time it runs. ship_deck.c now
+records the offset h = y - obj+0x2F at first sight and writes obj+0x2F = tilted y - h every draw.
