@@ -71,7 +71,7 @@ for wind in (7, 10, 20, 27, 35, 47):
     vals = [run(wind, t * 64) for t in range(0, 256 * 30 // 64)]      # 30 秒，每 1/4 秒
     pm = max(abs(v[0]) for v in vals); rm = max(abs(v[1]) for v in vals); hm = max(abs(v[2]) for v in vals)
     print(f'wind {wind:2d}: max pitch {pm:4.2f} deg, max roll {rm:4.2f} deg, max heave {hm:5.2f} ft')
-    if wind <= 10: assert pm == rm == hm == 0
+    if wind <= 10 and os.environ.get('FORCE') != '1': assert pm == rm == hm == 0   # FORCE=1 的 X 版不看風速
     assert pm <= 3.01 and rm <= 5.01 and hm <= 10.01
 a = run(47, 1000, 3); b = run(47, 1000, 4)
 print('two ships same time differ:', a, b)
