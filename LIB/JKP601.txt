@@ -25,6 +25,7 @@
 # 2026-12-21 (build v036): + new Nimitz-class carrier CVN-68 Nimitz (CVN68.NT/SH, island CVN68T.SH via ~CVN68T.OT, hangar + 4 elevators, JBDs, FLOLS, arresting wires, deck crew, tractors; _CVN68/_CVN68H/_CVN68T.PIC) + own sinking wreck CVN68_A.SH/_CVN68_A.PIC. Needs FA.EXE r15 (HJ21) for hangar/elevators/trap roll-out/attachments.
 # 2026-12-22 (build v038): + E-2C wing fold / E-2D, BULLET.SH (lines above), + YF-23 Black Widow II (new F23.SH from scratch: ruddervators, weapon bay, F-22 cockpit; own shadow/wrecks, F23.PT own envelope), + CVN-65 Enterprise (CVN65.NT/SH, island CVN65T.SH via ~CVN65T.OT, wreck CVN65_A.SH), + MiG-15bis boom & zoom vs bombers (FWW2BZK.BI, MIG15BIS.PT, C_40.JT N-37 range), + Extra 300L aerobatic plane (EX300: fixed gear, bubble canopy, wingtip lines).
 # 2026-12-23 (build v041): + TCS Tiger's Claw CV-07 flying carrier (TCLAW.PT/SH, wrecks TCLAW_A..D, shadow TCLAW_S, _TCLAW/_TCLAW_A.PIC; needs FA.EXE r17 FC3); 7 F-14 + 8 F/A-18 + E2C/E2D SHs: catapult nose-gear kneel and factory-textured gear struts (_F14J/_F14S/_F14W.PIC); YF-23 nose edit 2 + matching wrecks F23_A/F23_C, F-14 grey _F23/_F23W.PIC; F-86F slanted yellow band _F86F/_F86FW.PIC.
+# 2026-12-23 (build v042): F-8 Crusader upgrade F8.SH (variable-incidence wing raise + red root, wing fold, moving stabilators/ailerons/rudder, 3D gear with factory-textured wheels, animated afterburner, drawn AIM-9/tanks/bombs/rocket pods) + _F8.PIC flame frames; F8J.PT / F8EFN.PT (Kuoyi's edit, wing and cheek stations).
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -3156,3 +3157,4 @@ TCLAW_D.SH
 TCLAW_S.SH
 _TCLAW.PIC
 _TCLAW_A.PIC
+F8.SH

@@ -1,4 +1,4 @@
-JKP 601 (build v041)  -  library for Jane's Fighters Anthology  (2026-12-23)
+JKP 601 (build v042)  -  library for Jane's Fighters Anthology  (2026-12-23)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -58,13 +58,13 @@ WHAT IS IN EACH LIB
 JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 503 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)               327 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          710 files
+JKP601_D.LIB  3D shapes (SH)                                          711 files
 JKP601_E.LIB  pictures and textures (PIC), nose art                   642 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,114 files
+                                                             3,115 files
 
 
 NEW IN JKP 601 (compared with JKP 600): 1,211 new files, 102 updated files, 5 removed
@@ -354,6 +354,14 @@ Other
   both fuselage sides instead of FA's generic national insignia (build v015).
   B-17G: the nine gun positions are secondary weapons, so with FA.EXE r10
   (MT8, aircraft multi-target) each gunner picks its own target (build v015).
+  Build v042 (JKP601_A, _D and _E changed):
+    F-8 CRUSADER UPGRADE (F8.SH, F8J.PT, F8EFN.PT): the variable-incidence
+    wing rises 7 degrees for landing and the catapult with the red root
+    face showing, the outer wings fold when parked, all-moving
+    stabilators, ailerons and rudder follow the stick (AI too), 3D gear
+    with the factory wheel art and a kneeling nose on the catapult, an
+    animated afterburner, and drawn AIM-9s on the cheek rails plus wing tanks,
+    bombs and rocket pods. F8J/F8EFN PTs carry the new stations.
   Build v041 (JKP601_A, _D and _E changed; needs FA.EXE r17):
     TCS TIGER'S CLAW CV-07, A FLYING CARRIER (TCLAW.PT): take off from a
     runway, fly it from the bridge, and other planes land on it, park
@@ -399,7 +407,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v041 has 10,619 files. The original
+  With the 4 factory LIBs, JKP601 v042 has 10,619 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -415,7 +423,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
