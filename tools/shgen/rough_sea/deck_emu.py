@@ -124,19 +124,20 @@ print('rider table rewritten: FA level placement lands on the tilted mule spot',
 # 彈射（v4）：狀態 8 記下停機高度 23 呎；狀態 9 甲板下沉、FA 讓飛機維持高度 → 壓回 甲板 + 23；低於就不動；過艦艏（腳下海面）就放手
 assert r32(cat + 0x15) == 223 * 256
 w(cat + 0xE3, 9, 1); w(cat + 0x2F, 180 * 256); w(cat + 0x15, 223 * 256); frame(1200)
-assert r32(cat + 0x15) == 203 * 256, r32(cat + 0x15) / 256
+PR = float(os.environ.get('PRESS', 3))          # sea_build DECK_DEF PRESS（v9P 起預設 3 呎）；舊版用 PRESS=0
+assert r32(cat + 0x15) == round((203 - PR) * 256), r32(cat + 0x15) / 256
 w(cat + 0x2F, 190 * 256); w(cat + 0x15, 205 * 256); frame(1226)
 assert r32(cat + 0x15) == 205 * 256
 w(cat + 0x2F, 0); w(cat + 0x15, 205 * 256); frame(1252)
 assert r32(cat + 0x15) == 205 * 256
-print('cat: stroke pressed onto sinking deck (223 -> 203 ft), never lifted, released past the bow')
+print(f'cat: stroke pressed onto sinking deck (223 -> {203 - PR:g} ft), never lifted, released past the bow')
 # v9：狀態 18 在艦艏也壓回甲板 + rest（不再抬高）
 x_, y_, z_ = at(-90, 230, 1645)
 w(cat + 0x11, round(x_ * 256)); w(cat + 0x19, round(z_ * 256)); w(cat + 0x15, 230 * 256); w(cat + 0x2F, 193 * 256); w(cat + 0xE3, 18, 1); frame(1300)
-assert r32(cat + 0x15) == 216 * 256, r32(cat + 0x15) / 256
+assert r32(cat + 0x15) == round((216 - PR) * 256), r32(cat + 0x15) / 256
 w(cat + 0x15, 210 * 256); frame(1326)
 assert r32(cat + 0x15) == 210 * 256
-print('bow: state 18 pressed onto the deck (230 -> 216), never lifted')
+print(f'bow: state 18 pressed onto the deck (230 -> {216 - PR:g}), never lifted')
 # 新任務：時鐘倒退 → slot 重設；換一個本地位置不會用到舊的
 frame(10)
 print('OK: parked aircraft re-sweep, airborne untouched, attachments follow the full carrier attitude (4 frames, no drift), F0 returns via relocated thunk')
