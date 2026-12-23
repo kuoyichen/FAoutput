@@ -14,7 +14,7 @@
 #define S16(a) (*(volatile short *)(a))
 #define CARRIER_PROC 0x4BD5B0
 
-enum { D_RNEAR, D_BX, D_ZMIN, D_ZMAX, D_YMIN, D_YMAX, D_AYMIN, D_AYMAX, D_AGL, D_NSLOT, D_LASTCLK, D_N };
+enum { D_RNEAR, D_BX, D_ZMIN, D_ZMAX, D_YMIN, D_YMAX, D_AYMIN, D_AYMAX, D_AGL, D_NSLOT, D_LASTCLK, D_CAT, D_N };   /* D_CAT = 0：關掉彈射壓甲板（v4） */
 /* 全部是世界單位 <<8（= F2 單位 ×256）。D_AY* = 附掛物件第一次看到時離航艦原點的高度範圍（甲板）。 */
 
 typedef struct { int obj, idx, bx, by, bz, h; } Slot;   /* h = y − obj+0x2F（FA 的停放高度差） */
@@ -91,7 +91,7 @@ void ship_deck(int *P) {
             /* 彈射（v4，Kuoyi：彈射路徑沒有貼船）：狀態 9 衝程中 FA 只管速度，船頭往下時飛機維持高度飛離甲板（A-6 離甲板 64 呎）。
              * 狀態 7/8 記下停機高度 rest；狀態 9 且腳下還是甲板時，飛機高於 甲板 + rest 就壓回去（跟著彈射軌道）。 */
             int stt = *(volatile unsigned char *)(o + 0xE3), surf = G32(o + 0x2F);
-            if (stt < 7 || stt > 9) continue;
+            if (!P[D_CAT] || stt < 7 || stt > 9) continue;
             if (surf - cy < P[D_YMIN] || surf - cy > P[D_YMAX]) continue;    /* 腳下不是甲板（已過艦艏，海面） */
             Rest *R = (Rest *)(S + ns), *rs = 0, *rf = 0;
             for (k = 0; k < NREST; k++) {

@@ -53,3 +53,7 @@ the ground cache obj+0x2F = 200 ft with expiry obj+0x27 = 0x7FFF00 (never refres
 sweep 0x4ABAB0 returns the cached value (0x4ABAD9) while it is not expired, and their GV move puts
 y = that surface + the parking offset (catguy +6) -> level 200 every time it runs. ship_deck.c now
 records the offset h = y - obj+0x2F at first sight and writes obj+0x2F = tilted y - h every draw.
+
+## v7: CAT= switch
+
+`CAT=0` turns the v4 catapult press off (A/B test: Kuoyi crashes into the sea after about half of his own launches with v6). CVN68T_7 = CAT=1 (same as v6), CVN68T_7N = CAT=0.
