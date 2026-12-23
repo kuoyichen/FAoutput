@@ -68,7 +68,8 @@ park = mk(4, 4, 0x4017, TD_X, *at(135, 228, -662)); w(park + 0x2F, 200 * 256); w
 air = mk(5, 4, 0x4017, TD_X, *at(0, 900, -3000)); w(air + 0x2F, 0); w(air + 0x27, 9999)
 far = mk(6, 2, 0x4403, TD_X, 50000, 0, 50000)
 cat = mk(7, 4, 0x4017, TD_X, *at(-400, 223, 650)); w(cat + 0x2F, 200 * 256); w(cat + 0xE3, 8, 1)
-w(0x553838, 8, 2); w(0x580BEC, 2, 2)
+w(0x553838, 8, 2)
+RID = 0x58E870 + 5 * 0x18; w(RID, 3, 2); w(RID + 6, 0x11111111); w(RID + 10, 0x22222222); w(RID + 14, 0x33333333); w(0x580BEC, 2, 2)   # mule 的乘客表項
 
 
 def frame(clock):
@@ -111,6 +112,14 @@ for f in range(4):
 print('island moved by %.1f ft up, mule %.1f ft; island pitch/roll %.2f/%.2f deg, mule (heading +90) %.2f/%.2f deg' % (
     (e_isl[1] - 200 * 256) / 256, (e_mule[1] - 200 * 256) / 256, r16(isl + 0x1F) * 360 / 65536, r16(isl + 0x21) * 360 / 65536,
     r16(mule + 0x1F) * 360 / 65536, r16(mule + 0x21) * 360 / 65536))
+# v5：乘客表的本地座標改寫後，FA 在船姿態被清成 0 時用 0x411D40 擺放 → 落在傾斜點（誤差 ≤ 16/256 呎，兩次 Q15 矩陣捨入）
+CP_ = 0x7F9100; mu.mem_write(CP_, bytes(0x40)); w(CP_ + 0x11, round(CXY[0] * 256)); w(CP_ + 0x15, round(CXY[1] * 256)); w(CP_ + 0x19, round(CXY[2] * 256)); w(CP_ + 0x1D, CH, 2)
+esp = 0x7F8000 - 24
+mu.mem_write(esp, struct.pack('<IIiiiI', STOP, CP_, *[r32(RID + o) for o in (6, 10, 14)], 0x7F9200)); mu.reg_write(UC_X86_REG_ESP, esp)
+mu.emu_start(0x411D40, STOP)
+pl = struct.unpack('<3i', bytes(mu.mem_read(0x7F9200, 12)))
+assert all(abs(a - b) <= 16 for a, b in zip(pl, e_mule)), (pl, e_mule)
+print('rider table rewritten: FA level placement lands on the tilted mule spot', pl, e_mule)
 # 彈射（v4）：狀態 8 記下停機高度 23 呎；狀態 9 甲板下沉、FA 讓飛機維持高度 → 壓回 甲板 + 23；低於就不動；過艦艏（腳下海面）就放手
 assert r32(cat + 0x15) == 223 * 256
 w(cat + 0xE3, 9, 1); w(cat + 0x2F, 180 * 256); w(cat + 0x15, 223 * 256); frame(1200)
