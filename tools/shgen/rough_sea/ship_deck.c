@@ -120,9 +120,23 @@ void ship_deck(int *P) {
             if (!fr) continue;
             s = fr; s->obj = o; s->idx = i; s->bx = lx; s->by = ly; s->bz = lz;
         }
-        G32(o + 0x11) = cx + dot(s->bx, s->by, s->bz, M[0], M[3], M[6]);
-        G32(o + 0x15) = cy + dot(s->bx, s->by, s->bz, M[1], M[4], M[7]);
-        G32(o + 0x19) = cz + dot(s->bx, s->by, s->bz, M[2], M[5], M[8]);
+        int wx = dot(s->bx, s->by, s->bz, M[0], M[3], M[6]);
+        int wy = dot(s->bx, s->by, s->bz, M[1], M[4], M[7]);
+        int wz = dot(s->bx, s->by, s->bz, M[2], M[5], M[8]);
+        G32(o + 0x11) = cx + wx;
+        G32(o + 0x15) = cy + wy;
+        G32(o + 0x19) = cz + wz;
+        /* v5（Kuoyi：小人又跳）：FA 的船移動（0x424BCC）把船的俯仰/滾轉清成 0 後，乘客表 0x58E870
+         * （90 × 0x18：+0 物件編號、+6/+A/+E 船本地座標）用 0x411D40 重新擺放附掛物件 → 回到水平位置，
+         * 所以畫面在傾斜/水平之間跳。把乘客表裡的本地座標改成「傾斜點在只轉航向座標系的位置」，
+         * FA 自己擺放時就落在傾斜點上。 */
+        for (k = 0; k < 90; k++) {
+            int e = 0x58E870 + k * 0x18;
+            if (G16(e) != i) continue;
+            G32(e + 6) = dot(wx, wy, wz, H[0], H[1], H[2]);
+            G32(e + 10) = dot(wx, wy, wz, H[3], H[4], H[5]);
+            G32(e + 14) = dot(wx, wy, wz, H[6], H[7], H[8]);
+        }
         int dh = (G16(o + 0x1D) - ch) & 0xFFFF;
         int sn = isin(dh), cs = isin(dh + 0x4000);
         S16(o + 0x1F) = (short)((cp * cs + cr * sn) >> 14);

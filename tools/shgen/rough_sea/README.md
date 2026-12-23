@@ -32,3 +32,15 @@ ship_deck.c now remembers each plane's rest height (y − surface) while in stat
 state 9, while the surface under it is still deck (YMIN..YMAX above the carrier), presses y back to
 surface + rest whenever the plane is more than 1 ft above that. It never lifts a plane. The
 recorded table is 8 × {obj, idx, rest} after the attachment slots. deck_emu.py checks it.
+
+## v5: crew / mules / island no longer flick back to level (CVN68T_5)
+
+v4 recording flight_20261223_205722: both launches (F/A-18E AI + player) now ride the deck down
+with the bow (y 244 -> 150 ft). But the attachments (island, catguy, mules, meatball) alternate
+frame by frame between the tilted spot and the level spot (y exactly 200). Cause: the GV move
+(0x424BCC) zeroes the carrier copy's pitch/roll (0x50CE9F/0x50CEA1), then the rider table
+0x58E870 (90 x 0x18: +0 obj idx, +6/+A/+E carrier-local i32) re-places riders with 0x411D40
+(full attitude of the copy = heading only) -> level. Our draw-time writes only win on frames
+where that move did not run. ship_deck.c now also rewrites the rider entry's local position to
+the heading-frame coordinates of the tilted spot, so FA's own placement lands on it.
+deck_emu.py checks that 0x411D40 with zero attitude reproduces the tilted mule spot.
