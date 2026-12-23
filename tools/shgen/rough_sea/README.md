@@ -57,3 +57,7 @@ records the offset h = y - obj+0x2F at first sight and writes obj+0x2F = tilted 
 ## v7: CAT= switch
 
 `CAT=0` turns the v4 catapult press off (A/B test: Kuoyi crashes into the sea after about half of his own launches with v6). CVN68T_7 = CAT=1 (same as v6), CVN68T_7N = CAT=0.
+
+## v8: lift at the bow (CVN68T_8)
+
+Kuoyi: with 7N every own launch crashed. Both recordings (same wave phase, deterministic) die at lz 1645 right at the bow edge with y 216 while level deck + rest = 222 (bow only 8 ft down): some FA collision still uses the level carrier there. ship_deck.c now raises the minimum height from tilted deck + rest to level deck (LDECK 200) + rest over BOW0..BOW1 (1100..1550), states 9/17/18, never pushes down. CVN68T_8 = CAT=1, CVN68T_8N = CAT=0.
