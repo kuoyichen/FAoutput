@@ -27,3 +27,14 @@ background = holes; gear/door gaps and wing-stab gaps are false positives).
   original wheel picture (u140.5 v74.5 r15.5). Nose: strut, yoke, +x fork, axle, forward drag brace, the stock slanted plate,
   single wheel (u107.5 v175 r8). Wheel spin = nested C4 pitch (C4+10) written by `f14_gear.spin_x86` (speed obj+0x34).
 - `sh build.sh OUT.SH OUT.PIC` builds F15_3 (needs `pip install keystone-engine`).
+
+## F15_4 (2026-12-24): moving control surfaces
+
+- `f15_ctl.py` (after f15_gear): all-moving stabs (25 up / 15 down about fwd -56), ailerons 20, twin rudders 25,
+  inputs exactly like the F-8 (`f8_ctl.x86`: player stick/pedals, AI from G and bank rate). No C4: each moving face is
+  replaced by `6E rel32` (call) + `38` (skip); the called block runs the shared CTL x86, loads copies of the moving
+  vertices (slots 459+) and draws the face with its plane rewritten for the current deflection, so at rest it is the stock shape.
+- The stock fins had no rudder: each fin side (R x=21, L x=-22) is split into lower fin / upper fin / rudder
+  (hinge (fwd -55, up 4) -> (-57, 19), TE point (-62, 19) on the stock TE line), UVs from the stock face's affine map.
+- f15_gear.py: untextured gear faces with 4+ corners are split into triangles (small quads can turn concave on screen).
+- fa_render sweeps show a rare emulator crash at exactly az 0 el 60 dist 220; F8/F14/F18 (all fine in game) show the same rate.

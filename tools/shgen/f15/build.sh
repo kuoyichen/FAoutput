@@ -6,6 +6,7 @@
 #   4. FC normal + plane point recomputed for every main-buffer face whose stored plane no longer fits (stale after the stretch)
 # F15_3: + animated afterburner flame (sh_ab_flame.py F15: 62 long, 3 frames in _F15.PIC, grows in 3 s)
 #        + 3D gear with spinning wheels from the original gear textures (f15_gear.py)
+# F15_4: + moving surfaces (f15_ctl.py); gear flat faces split into triangles
 # usage: sh build.sh OUT.SH [OUT.PIC]   (needs node, python3 + keystone-engine; factory SH unpacked from Lib_factory/FA_2.LIB)
 #        without OUT.PIC only the F15_2 shape fix is built
 set -e
@@ -23,5 +24,7 @@ for o in 3dcd 3e1d; do python3 $H/c4fwd.py $T/a.SH $o 16; done
 if [ -z "$2" ]; then node $H/renorm_all.cjs $T/a.SH $OUT | tail -1; md5sum $OUT; exit 0; fi
 node $H/renorm_all.cjs $T/a.SH $T/s2.SH | tail -1
 python3 $H/../sh_ab_flame.py F15 $T/s2.SH $R/PIC/_F15.PIC $T/fl.SH $2 --grow 3000
-python3 $H/f15_gear.py $T/fl.SH $OUT
+python3 $H/f15_gear.py $T/fl.SH $T/g.SH
+# F15_4: moving stabilators / ailerons / rudders (f15_ctl.py)
+python3 $H/f15_ctl.py $T/g.SH $OUT
 md5sum $OUT $2
