@@ -111,3 +111,7 @@ SH/CVN65.SH + SH/CVN65T.SH MODE=deck, built with the v12 tools at commit eec223c
 CVN68.SH eaeaa2c4, CVN68T.SH f6ea229d, CVN65.SH 38cc57d7, CVN65T.SH 01c742ca (/mnt/project-files/rough-sea/ROUGHSEA_F12.zip).
 sea_build default is now HMAX=0 (no heave); HMAX=10 rebuilds v13. Note: the current sea_build layout (ship_sea in the slot
 tail) gives different bytes from the W12 files; to reproduce them byte for byte, use commit eec223c8.
+
+Repo SH/CVN68.SH, CVN68T.SH, CVN65.SH, CVN65T.SH are now the rough-sea W12 files (JKP601 v043). The calm sources that
+sea_build needs (with the `42 "wasp.asm"` comment) are in tools/shgen/rough_sea/src/: `python3 sea_build.py src/CVN68.SH out.SH`.
+If the cvn builder (nimz_make.sh) rebuilds CVN68/CVN65, rebuild these from its new output, not from SH/.

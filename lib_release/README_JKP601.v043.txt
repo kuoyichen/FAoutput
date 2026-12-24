@@ -1,4 +1,4 @@
-JKP 601 (build v042)  -  library for Jane's Fighters Anthology  (2026-12-23)
+JKP 601 (build v043)  -  library for Jane's Fighters Anthology  (2026-12-24)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -354,6 +354,21 @@ Other
   both fuselage sides instead of FA's generic national insignia (build v015).
   B-17G: the nine gun positions are secondary weapons, so with FA.EXE r10
   (MT8, aircraft multi-target) each gunner picks its own target (build v015).
+  Build v043 (JKP601_D and _E changed):
+    ROUGH SEAS ON THE NIMITZ AND ENTERPRISE (CVN68.SH, CVN68T.SH,
+    CVN65.SH, CVN65T.SH): the carrier pitches and rolls with the mission
+    wind speed (wind 10 or less: calm sea; 10 to 45: grows evenly; 45 and
+    more: pitch +-3 and roll +-5 degrees), so landing gets harder. Parked
+    planes, the deck crew, the jet blast deflectors and the tractors stay on
+    the moving deck, catapult launches follow the deck, and the wake lies
+    flat on the sea (seen from the deck it follows the ship). No FA.EXE change.
+    F-14 (7 SHs): main wheels are drawn after the ventral fins, so they no
+    longer disappear behind them; F14J/S/W: no line under the afterburner flame.
+    F-22 (F22.SH, ATF.SH) and YF-23 (F23.SH): thrust vectoring moves the
+    nozzles only in the last quarter of stick travel; YF-23 black wing
+    leading-edge triangle fixed, wrecks F23_A/B/C rebuilt to match.
+    Bf 109F-4 and B-17G: thin bent faces split into triangles (rare crash
+    in outside views).
   Build v042 (JKP601_A, _D and _E changed):
     F-8 CRUSADER UPGRADE (F8.SH, F8J.PT, F8EFN.PT): the variable-incidence
     wing rises 7 degrees for landing and the catapult with the red root
@@ -407,7 +422,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v042 has 10,619 files. The original
+  With the 4 factory LIBs, JKP601 v043 has 10,619 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -423,7 +438,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ...) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
