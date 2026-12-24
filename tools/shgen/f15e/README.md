@@ -1,0 +1,19 @@
+# F-15E Strike Eagle (f15e.SH) from Kuoyi's F-15
+
+Kuoyi 2026-12-24: the stock F15E.SH is the same factory mesh as F15.SH (483 vs 563 LOD0 verts) but with a too-tall fin,
+a wrong tail and the short nose, so the F-15E is built from his F-15 pipeline (`tools/shgen/f15`, source
+`f15/src/F15_kuoyi.SH` = his hand-tuned F15.SH before F15_1) and takes only the E's cockpit and paint.
+
+`sh build.sh OUT.SH OUT.PIC OUT.PT` (F15E_1):
+1. `f15/build.sh` without PIC = the F-15 shape fixes (crack, gear position, wing root, renormal).
+2. `f15e_look.py`: body colour 151/149 -> 157 in the faces AND in the F6 vertex records (Gouraud faces take their colour
+   from F6: `F6, u16 vertex, colour, 3 x i8 normal`), panel-line texels 156 -> 160 inside body UV polygons;
+   two-seat cockpit in place (UVs only): rear avionics-bay floor -> the cockpit-tub texture, bay profile billboards ->
+   the pilot picture (u8 UVs: rows squeezed to <= 255), bay roof -> an empty 0xFF spot (clear canopy).
+3. `sh_hdr_shrink.py` (+1 KB of CODE room).
+4. `f15e_stores.py` (on f15_stores / f18_stores): stations of the stock F15E/F15E2.PT (hp4 centre, hp5 CFT x4,
+   hp6 wing, hp7 AIM-9 rail, hp8 AIM-120 rail); CFTs drawn as fixed parts placed first; low-poly tank, GBU-12, AGM-65,
+   GBU-39 x4 rack; GBU-31/32, GBU-28, MK-8x, CBU -> the F15_10 MK-84; AIM-7/54 -> AIM-120 shape.
+   The name table is widened to 6 letters (GBU-39 vs GBU-31).
+5. AB flame, 3D gear, moving surfaces (f15 tools), texture name `_f15e.PIC`.
+6. `f15e_pt.py`: F15E.PT = stock F15E2.PT with these station positions and the F-15 gun position.

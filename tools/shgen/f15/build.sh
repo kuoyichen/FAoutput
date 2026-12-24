@@ -15,10 +15,10 @@ set -e
 H=$(cd "$(dirname "$0")" && pwd); R=$H/../../..; OUT=$1; T=$(mktemp -d)
 python3 $R/tools/falib.py unpack $R/Lib_factory/FA_2.LIB $T/lib >/dev/null 2>&1 || true
 node $H/vexp.cjs $T/lib/F15.SH $T/vf.json
-node $H/vexp.cjs $R/SH/F15.SH $T/v.json
+node $H/vexp.cjs $H/src/F15_kuoyi.SH $T/v.json
 echo '{"332":[16,47,4],"329":[16,47,-2],"316":[16,47,-2]}' > $T/glove.json
 python3 $H/lodxfer.py $T/vf.json $T/v.json $T/map.json $T/glove.json
-node $H/apply.cjs $R/SH/F15.SH $T/map.json $T/a.SH
+node $H/apply.cjs $H/src/F15_kuoyi.SH $T/map.json $T/a.SH
 python3 $H/c4fwd.py $T/a.SH 3ce6 65
 # F15_2: main gear (strut C4 0x3dcd/0x3e1d, wheel C4 0x3d33/0x3d80) fwd +5 = wheel under the drawing's main wheel; LOD1 main gear +5
 for o in 3d33 3d80; do python3 $H/c4fwd.py $T/a.SH $o 8; done
