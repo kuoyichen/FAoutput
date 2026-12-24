@@ -7,6 +7,7 @@
 # F15_3: + animated afterburner flame (sh_ab_flame.py F15: 62 long, 3 frames in _F15.PIC, grows in 3 s)
 #        + 3D gear with spinning wheels from the original gear textures (f15_gear.py)
 # F15_4: + moving surfaces (f15_ctl.py); gear flat faces split into triangles
+# F15_5: + right wing-root slit closed (shoulder points 337/341/342 mirror the left side), right outer wing wedge closed (f15_rootfix.py)
 # usage: sh build.sh OUT.SH [OUT.PIC]   (needs node, python3 + keystone-engine; factory SH unpacked from Lib_factory/FA_2.LIB)
 #        without OUT.PIC only the F15_2 shape fix is built
 set -e
@@ -21,6 +22,12 @@ python3 $H/c4fwd.py $T/a.SH 3ce6 65
 # F15_2: main gear (strut C4 0x3dcd/0x3e1d, wheel C4 0x3d33/0x3d80) fwd +5 = wheel under the drawing's main wheel; LOD1 main gear +5
 for o in 3d33 3d80; do python3 $H/c4fwd.py $T/a.SH $o 8; done
 for o in 3dcd 3e1d; do python3 $H/c4fwd.py $T/a.SH $o 16; done
+# F15_5 root fix: right fuselage-shoulder outer edge was 1 unit inboard of the left one (x 19 vs -20), so the right
+#   wing-root edge floated above the slanted shelf face = sky slit seen from in front/above; mirror the left side
+echo '{"337":[20,-4,5],"341":[20,27,5],"342":[19,47,4]}' > $T/root.json
+node $H/apply.cjs $T/a.SH $T/root.json $T/a2.SH
+#   + right outer wing: the extra point 377 stood 0.5 above the wing edge 381->378 = sky wedge along the trailing part
+python3 $H/f15_rootfix.py $T/a2.SH $T/a.SH
 if [ -z "$2" ]; then node $H/renorm_all.cjs $T/a.SH $OUT | tail -1; md5sum $OUT; exit 0; fi
 node $H/renorm_all.cjs $T/a.SH $T/s2.SH | tail -1
 python3 $H/../sh_ab_flame.py F15 $T/s2.SH $R/PIC/_F15.PIC $T/fl.SH $2 --grow 3000
