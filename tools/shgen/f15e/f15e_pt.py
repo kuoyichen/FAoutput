@@ -4,7 +4,7 @@ positions of the F-15 shape (Kuoyi's F15.PT gun, f15e_stores.py stations) and th
 usage: f15e_pt.py PT/F15E2.PT OUT.PT
        f15e_pt.py PT/F15I.PT OUT.PT    (F-15I: same station indexes, positions only, names kept)"""
 import sys
-POS = {3: (14, 5, 21), 4: (0, -14, 0), 5: (19, -16, 12), 6: (29, -7, 12), 7: (25, -2, 19), 8: (36, -2, 12)}
+POS = {3: (14, 5, 21), 4: (0, -14, 0), 5: (19, -16, 36), 6: (29, -7, 12), 7: (25, -2, 19), 8: (36, -2, 12)}
 t = open(sys.argv[1], 'rb').read().decode('latin1').replace('\r\n', '\n')
 i, j = t.find(':hards'), t.find(':env')
 parts = t[i:j].split(';-------- ')
