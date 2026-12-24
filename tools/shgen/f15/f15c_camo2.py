@@ -4,7 +4,7 @@
 Patches are painted only into the PIC texels, so their edges are the irregular edges of his 3-view
 (ref/F15C_modeagle.png, Afterburner Decals sheet: FS 36176 patches over FS 36251).
   - top view: the 2 wing patches and the 2 stabilator patches (F15_18: nose / spine stripe and nacelle stripes dropped);
-    side view: the near fin's patch, used for both sides of both fins.  Every patch is scaled to 90 % about its centre.
+    side view: the near fin's patch, on the outer side of both fins (inner sides keep the original paint).  Every patch is scaled to 90 % about its centre.
   - image -> model mapping = f15c_camo's calibrated views (TOP_LAND / TOP_CY / TOP_K, fin outline FIN_M -> FIN_R)
   - every texel of an upward-facing (or fin) textured LOD0 body face (colour 151/149) whose 3D point falls in a patch
     -> CAMO where the texel is plain 0xFF (the face's grey); panel lines, vents and markings stay.  Other side faces,
@@ -140,10 +140,15 @@ def main(src, psrc, dst, pdst):
     u0, v0, u1, v1 = SLAT_UV; other[v0:v1 + 1, u0:u1 + 1] = True        # wing slats stay plain grey
     painted = np.zeros((Hh, W), bool); done = np.zeros((Hh, W), bool); shared = []; nt = 0
 
-    def is_fin(f):
-        P = np.array(f['P']); return abs(fnormal(d, f)[0]) > SIDE_NX and P[:, 2].max() >= 15 and P[:, 1].max() < -20
+    def fin_side(f):                  # 'out' / 'in' for the fin faces (fin plane at |x| ~ 21), else None
+        P = np.array(f['P']); n = fnormal(d, f)
+        if not (abs(n[0]) > SIDE_NX and P[:, 2].max() >= 15 and P[:, 1].max() < -20): return None
+        return 'out' if n[0] * P[:, 0].mean() > 0 else 'in'
+
+    def is_fin(f): return fin_side(f) == 'out'       # Kuoyi (F15_22): inner fin faces keep the original paint
 
     def lower(f):
+        if fin_side(f) == 'in': return True           # own copy of the original picture when it shares painted texels
         n = fnormal(d, f)
         return n[2] <= TOP_NUP
     for f in sorted(body, key=lower):
