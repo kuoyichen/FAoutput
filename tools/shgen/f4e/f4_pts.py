@@ -29,6 +29,15 @@ LOAD = {   # hp -> (default store, count[, flags])
     'F4.PT':   {4: ('AIM7.JT', 4), 5: ('AGM88.JT', 2), 6: ('AGM65D.JT', 2)},     # F-4G: AIM-7F, AGM-88 HARM, AGM-65D
 }
 KEEP = (0, 1, 2)
+# new PTs for the short-nose reskins (Kuoyi 2026-12-25 "在飛機名稱後面 () 註明"): out -> (source PT, shape, short, long, load)
+NEW = {
+    'F4DV.PT': ('F4B.PT', 'f4b.SH', 'F-4D', 'F- 4D Phantom II (USAF)',      # Vietnam SEA camo, 1972 Paveway, AIM-4D Falcon
+                {4: ('AIM7E.JT', 4), 5: ('GBU10A.JT', 2), 6: ('AIM4D.JT', 2)}),
+    'F4DI.PT': ('F4B.PT', 'f4d.SH', 'F-4D', 'F- 4D Phantom II (Iran)',      # IIAF Asia Minor camo
+                {4: ('AIM7E.JT', 4), 5: ('MK82.JT', 2), 6: ('AIM9D.JT', 2)}),
+    'F4S.PT':  ('F4J.PT', 'f4g.SH', 'F-4S', 'F- 4S Phantom II (USN)',       # 1980s low-visibility grey
+                {4: ('AIM7.JT', 4), 5: ('MK84.JT', 2), 6: ('AIM9M.JT', 2)}),
+}
 GUN = ''';-------- hardpoint {n}
     word $1008
     word 0
@@ -75,17 +84,22 @@ def main():
     v_dn = dnames(v3)
     nv = len(re.findall(r';-------- hardpoint', v_h))
     os.makedirs(out, exist_ok=True)
-    for name, (shape, gun) in SHAPE.items():
-        t = rd(os.path.join(src, name))
+    jobs = [(n, n, sh, g, None, LOAD[n]) for n, (sh, g) in SHAPE.items()] + \
+           [(n, a[0], a[1], False, a[2:4], a[4]) for n, a in NEW.items()]
+    for name, srcpt, shape, gun, nm, load in jobs:
+        t = rd(os.path.join(src, srcpt))
         top, rest = t[:t.index(':hards\n')], t[t.index(':env\n'):]
         n = nv + gun
         top, k = re.subn(r'(\n\s*byte )\d+(\n\tptr hards\n)', rf'\g<1>{n}\g<2>', top); assert k == 1
         env, strs = rest[:rest.index(':ot_names')], rest[rest.index(':ot_names'):rest.index(':defaultTypeName')]
         strs, k = re.subn(r'(:shape\n\tstring ")[^"]*(")', rf'\g<1>{shape}\g<2>', strs); assert k == 1, name
+        if nm:
+            strs, k = re.subn(r':ot_names\n\tstring "[^"]*"\n\tstring "[^"]*"\n\tstring "[^"]*"\n',
+                              f':ot_names\n\tstring "{nm[0]}"\n\tstring "{nm[1]}"\n\tstring "{name}"\n', strs); assert k == 1, name
         own = dnames(t)
         sel = {h: (v_dn.get(h), None, None) for h in range(nv)}
         sel.update({h: (own.get(h), None, None) for h in KEEP})
-        for h, v in {**T(), **LOAD[name]}.items(): sel[h] = (v[0], v[1], v[2] if len(v) > 2 else None)
+        for h, v in {**T(), **load}.items(): sel[h] = (v[0], v[1], v[2] if len(v) > 2 else None)
         h_txt, dn = hp_edit(v_h, sel)
         if gun:
             h_txt += GUN.format(n=nv); dn += f':defaultTypeName{nv}\n\tstring "M61.JT"\n'
