@@ -37,3 +37,6 @@ checked clean (quads <= 0.49 off plane, all convex, no new holes, no empty 82); 
 cft() updated to his values; `sh build.sh` gives the same vertices (b353e18e, 7 plane bytes rounded differently).
 Kuoyi 2026-12-25 "滿意": repo SH/F15E.SH = F15E_14 (21d82e19), next JKP build. F15I_9 = `sh build_f15i.sh` with the same cft()
 (SH d72841d4, PIC/PT = repo), awaiting his test.
+F15I_10 (Kuoyi: odd colours beside the CFT front): Gouraud faces that core.parseModel never reaches (0x3356 on the intake side,
+0x1f11, 0x32ba + LOD faces) kept flag 0x02 and blended camo colour INDEXES -> pink/blue streak. `f15i_flatfix.cjs` (now in
+build_f15i.sh) clears 0x02 on them. F15I_10 SH a5e015de. Same risk on any camo F-15 (F15C camo, F15G).
