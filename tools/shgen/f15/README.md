@@ -93,3 +93,10 @@ Both were already in Kuoyi's hand-tuned F15.SH (and the factory-derived edits), 
 `CAMO=2 F15C_BASE=157 F15C_CAMO=159 F15C_CAMO_FIN=158 F15C_BASE149=156 F15C_LINES=158 sh build.sh G.SH _F15G.PIC`, then rename
 the 3 `E2 00 _f15.PIC` texture names to `_f15g.PIC` = F15G.SH; PT/F15H.PT (Golden Eagle) and PT/F15M.PT (Golden Eagle ABM) use
 shape f15g.SH.
+
+## Nose wheel texture (2026-12-25)
+
+Kuoyi: white stripe across the 3D nose wheel tyre/hub on every F-15. The wheel discs sample the stock side-view picture
+(circle u108 v175 r8, v up from the bottom row), where the strut runs diagonally into the hub. `f15_nosewheel_pic.py IN.PIC OUT.PIC`
+replaces those texels with the point-mirrored ones. Applied to repo PIC/_F15, _F15A, _F15E (and F15I_7's PIC);
+run it on any new F-15 PIC built from an older _F15.PIC.
