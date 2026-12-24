@@ -23,4 +23,4 @@ a wrong tail and the short nose, so the F-15E is built from his F-15 pipeline (`
 `src/F15E_kuoyi_cft.SH` = his F15E.SH (F15E_8 with the CFT front/rear tapered onto the intake wall). `node cft_blend_fix.cjs
 src/F15E_kuoyi_cft.SH OUT.SH` = F15E_9 (md5 a86a846a): front tip quads untwisted (plane error 1.0 -> 0.5), rear ring flush on
 the wall without duplicate points, the 4 caps (front ones now inside the wall plane, rear 1-unit slivers) skipped.
-Awaiting his test; F15I gets the same once he OKs it.
+Kuoyi OK 2026-12-25 -> repo SH/F15E.SH = F15E_9. cft_blend_fix.cjs also runs on F15E_8 / F15I_6 (applies his 24 moves first): F15I_7 SH 00844003.
