@@ -7,6 +7,7 @@
 # F15_3: + animated afterburner flame (sh_ab_flame.py F15: 62 long, 3 frames in _F15.PIC, grows in 3 s)
 #        + 3D gear with spinning wheels from the original gear textures (f15_gear.py)
 # F15_4: + moving surfaces (f15_ctl.py); gear flat faces split into triangles
+# F15_6: + pylons and stores (f15_stores.py, per Kuoyi's F15.PT)
 # F15_5: + right wing-root slit closed (shoulder points 337/341/342 mirror the left side), right outer wing wedge closed (f15_rootfix.py)
 # usage: sh build.sh OUT.SH [OUT.PIC]   (needs node, python3 + keystone-engine; factory SH unpacked from Lib_factory/FA_2.LIB)
 #        without OUT.PIC only the F15_2 shape fix is built
@@ -30,7 +31,9 @@ node $H/apply.cjs $T/a.SH $T/root.json $T/a2.SH
 python3 $H/f15_rootfix.py $T/a2.SH $T/a.SH
 if [ -z "$2" ]; then node $H/renorm_all.cjs $T/a.SH $OUT | tail -1; md5sum $OUT; exit 0; fi
 node $H/renorm_all.cjs $T/a.SH $T/s2.SH | tail -1
-python3 $H/../sh_ab_flame.py F15 $T/s2.SH $R/PIC/_F15.PIC $T/fl.SH $2 --grow 3000
+# F15_6: pylons + stores from Kuoyi's F15.PT (f15_stores.py); must run first (rel16 range of the stock tree)
+python3 $H/f15_stores.py $T/s2.SH $T/st.SH | tail -2
+python3 $H/../sh_ab_flame.py F15 $T/st.SH $R/PIC/_F15.PIC $T/fl.SH $2 --grow 3000
 python3 $H/f15_gear.py $T/fl.SH $T/g.SH
 # F15_4: moving stabilators / ailerons / rudders (f15_ctl.py)
 python3 $H/f15_ctl.py $T/g.SH $OUT
