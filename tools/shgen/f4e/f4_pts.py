@@ -54,6 +54,58 @@ GUN = ''';-------- hardpoint {n}
 '''
 
 
+VAL = re.compile(r'^(\s*)(byte|word|dword|ptr|symbol|string)(\s+)("[^"]*"|\S+)(.*)$')
+ROOT = None
+
+
+def num(v): return int(v[1:], 16) if v.startswith('$') else int(v)
+
+
+def store_wt(name):
+    """PT Editor auto-weight rule: .JT OBJ value 35; .GAS/.SEE/.ECM 3rd value (+ fuel, value 5, for .GAS)"""
+    ext = name.rsplit('.', 1)[1].upper()
+    t = rd(os.path.join(ROOT, ext, name.upper()))
+    if ext == 'JT':
+        sec, k = None, 0
+        for l in t.split('\n'):
+            if 'START OF OBJ_TYPE' in l: sec = 1; continue
+            if sec and (m := VAL.match(l)):
+                if k == 35: return num(m.group(4))
+                k += 1
+    v = [m.group(4) for l in t.split('\n')[:200] if not l.startswith(':') and (m := VAL.match(l))]
+    return num(v[2]) + (num(v[4]) if ext == 'GAS' else 0)
+
+
+def auto_weight(txt):
+    """hardpoint Max Weight byte = ceil((w * max(qty, sym 2) + (sym 200 : 100)) / 100); empty 1000, SEE/ECM 0;
+    aircraft Maximum Weight (PLANE 145) raised to empty (OBJ 35) + fuel (PLANE 82) + all hardpoint limits"""
+    L = txt.split('\n'); dn = dnames(txt); tot = 0; ch = []
+    hps = [i for i, l in enumerate(L) if l.startswith(';-------- hardpoint')]
+    for i in hps:
+        n = int(L[i].split()[-1]); rows = [j for j in range(i + 1, i + 13)]
+        fl = num(L[rows[0]].split()[1]); qty = num(L[rows[10]].split()[1]); typ = dn.get(n) if 'ptr' in L[rows[8]] else None
+        if not typ: need = 1000
+        elif typ.upper().endswith(('.SEE', '.ECM')): need = 0
+        else:
+            sym = bool(fl & 4); need = store_wt(typ) * max(qty, 2 if sym else 1) + (200 if sym else 100)
+        b = min(255, -(-need // 100)); old = num(L[rows[9]].split()[1])
+        if b != old: ch.append(f'hp{n} {typ} {old * 100}->{b * 100}')
+        L[rows[9]] = '    byte %d' % b; tot += b * 100
+    vals = {}
+    sec = None
+    for i, l in enumerate(L):
+        m = re.search(r'START OF (\w+)_TYPE', l)
+        if m: sec = m.group(1); vals[sec] = []; continue
+        if 'END OF' in l: sec = None; continue
+        if sec and VAL.match(l): vals[sec].append(i)
+    g = lambda s, k: num(VAL.match(L[vals[s][k]]).group(4))
+    req = g('OBJ', 35) + g('PLANE', 82) + tot; mx = g('PLANE', 145)
+    if mx < req:
+        v = -(-req // 100) * 100; m = VAL.match(L[vals['PLANE'][145]])
+        L[vals['PLANE'][145]] = m.group(1) + m.group(2) + m.group(3) + str(v) + m.group(5); ch.append(f'maxWt {mx}->{v}')
+    return '\n'.join(L), ch
+
+
 def rd(p): return open(p, encoding='latin1', newline='').read().replace('\r\n', '\n')
 def dnames(t): return {int(a): b for a, b in re.findall(r':defaultTypeName(\d+)\n\s*string "([^"]*)"', t)}
 
@@ -78,7 +130,9 @@ def hp_edit(h, names):
 
 
 def main():
+    global ROOT
     src, out = sys.argv[1:3]
+    ROOT = os.path.dirname(os.path.abspath(src.rstrip('/')))
     v3 = rd(os.path.join(src, 'F4J.PT'))
     v_h = v3[v3.index(':hards\n'):v3.index(':env\n')]
     v_dn = dnames(v3)
@@ -103,7 +157,8 @@ def main():
         h_txt, dn = hp_edit(v_h, sel)
         if gun:
             h_txt += GUN.format(n=nv); dn += f':defaultTypeName{nv}\n\tstring "M61.JT"\n'
-        txt = top + h_txt + env + strs + dn + '\tend\n'
+        txt, ch = auto_weight(top + h_txt + env + strs + dn + '\tend\n')
+        if ch: print('   weight:', '; '.join(ch))
         open(os.path.join(out, name), 'w', encoding='latin1', newline='').write(txt.replace('\n', '\r\n'))
         print(f'{name}: {shape}, {n} hardpoints{" (+M61)" if gun else ""}, ' + ', '.join(f'hp{h} {sel[h][0]}' for h in (3, 4, 5, 6, 7)))
     open(os.path.join(out, 'F4J.PT'), 'w', encoding='latin1', newline='').write(v3.replace('\n', '\r\n'))
