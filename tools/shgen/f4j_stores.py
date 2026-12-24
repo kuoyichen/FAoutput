@@ -244,8 +244,8 @@ S.PYLON_UNITS = pylon_units
 for _sd in ('R', 'L'):
     for _k in [k for k in S.SHAPES if k and k != T]:       # bombs, and missiles (F-4G HARM) the same way
         _x, _u, _f = S.SLOTS[_sd + '8'][3]
-        _top = max(v[2] for v in S.SHAPES[_k]()[0])
-        S.KIND_POS[(_sd + '8', _k)] = (_x, TU - _top, _f)
+        # part origin = the store's BODY top (fins stick out above it: Kuoyi 04:05, pylon must meet the body)
+        S.KIND_POS[(_sd + '8', _k)] = (_x, TU, _f)
 S.FALL_SLOTS = {'R8': 0, 'L8': 1}
 for _k in S.SHAPES:
     if _k: S.KIND_POS[('C3', _k)] = att(3, _k, 1)
