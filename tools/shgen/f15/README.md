@@ -82,3 +82,8 @@ Both were already in Kuoyi's hand-tuned F15.SH (and the factory-derived edits), 
 
 - MK-8x / CBU stations draw a low-poly MK-84 (`_mk84`: diamond body + two-sided cross fins, FA MK84.SH size); FA's own MK84.SH
   (73 verts / 52 faces) would push the file to 65,536 B. File now 65,024 B (same as the F/A-18 that works in game).
+
+## F15_11 (2026-12-24): wing pylons never stick out ahead of the wing leading edge (Kuoyi)
+
+- `wing_le(x)` = 55 - |x| (LE (21,34)->(66,-11)); a pylon top front is clamped to LE - 1 at its outer x, bottom keeps its sweep
+  offset. hp8 pylon front 14 -> 9 (bottom 12 -> 7); hp6 already behind the LE.

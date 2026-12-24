@@ -104,10 +104,20 @@ def box(xs, us, fs, col=GREY):
 PW = (0, 1)   # Kuoyi 2026-12-24「都縮到1」：垂直派龍寬 1（頂點只能是整數：右側 x 中心..+1、左側 -1..中心，左右對稱）
 
 
+def wing_le(x):
+    """機翼前緣的 fwd（右翼前緣 (21,34)→(66,-11)：fwd = 55 - x）"""
+    return 55 - abs(x)
+
+
 def wing_pylon(st, f_bot, f_top, side=1):
     """機翼派龍：底 = 外掛頂（上 0），頂伸進機翼 1 單位；寬 1；前緣後掠"""
     x, u, f = S.SLOTS['R%d' % st][3]
     H = round(WING_UNDER[st] + 1 - u)
+    # Kuoyi 2026-12-24：派龍不可突出機翼前緣 → 頂端前緣最多到前緣後 1 單位，底端保持原本的後掠差
+    lim = wing_le(x + PW[1]) - 1 - f
+    if f_top[0] > lim:
+        d = f_top[0] - lim
+        f_top, f_bot = (lim, f_top[1]), (f_bot[0] - d, f_bot[1])
     xo, xi = (PW[1], PW[0]) if side > 0 else (-PW[0], -PW[1])
     return solid([(xo, H, xi, H, f_top[0], f_top[1]), (xo, 0, xi, 0, f_bot[0], f_bot[1])])
 
