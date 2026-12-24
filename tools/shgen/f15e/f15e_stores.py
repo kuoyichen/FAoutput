@@ -5,7 +5,7 @@ Same machinery as f15_stores.py (f18_stores.py: the SH reads this aircraft's sta
 loaded weapon's shape), with the station layout of the stock F15E.PT / F15E2.PT so every PT that uses f15e.SH
 draws its stores in the right place:
   hp4  centreline       (0, -14, 0)     tank / MK-84 / GBU-31 / GBU-12 ...
-  hp5  CFT x4           (19, -16, 12)   two per side under the conformal tank, front fwd 12, rear fwd -26
+  hp5  CFT x4           (19, -15, 18)   two per side under the intake / conformal tank, front fwd 18, rear fwd -19
   hp6  wing pylon x2    (29, -7, 12)    tank / bombs / AGM-65 / GBU-39
   hp7  inner rail x2    (25, -2, 19)    AIM-9X
   hp8  outer rail x2    (34, -2, 12)    AIM-120
@@ -27,7 +27,7 @@ from f18g_growler import lathe, orient, FLAT, GREY
 S = B.S
 
 T, A9, AAM, BOMB, LGB, ARM, SDB, NONE = S.TANK, S.AIM9, S.AAM, S.BOMB, S.LGB, S.ARM, S.JDAM, S.NONE
-BODY = 157                      # F-15E grey (CFT)
+BODY = int(os.environ.get('CFT_COL', 157))   # F-15E grey (CFT); F-15I: 151 (build_f15i.sh)
 
 
 def _plain(VF, top=1):
@@ -181,9 +181,12 @@ S.asm = asm6
 
 # ---------------------------------------------------------------- stations
 # F15E_3 (Kuoyi 2026-12-24): outer AIM-120 rail x 34 -> 36 (its fins came within 1 unit of the hp6 pylon = poked through)
-PT = {4: (0, -14, 0), 5: (19, -16, 12), 6: (29, -7, 12), 7: (25, -2, 19), 8: (36, -2, 12)}
-CFT_X, CFT_BOT = 19, -12        # CFT store attach: bottom of the CFT
-CFT_REAR = -38                  # rear pair: 38 behind the front pair (MK-84 36 long + 2)
+PT = {4: (0, -14, 0), 5: (19, -15, 18), 6: (29, -7, 12), 7: (25, -2, 19), 8: (36, -2, 12)}
+CFT_X, CFT_BOT = 19, -11        # CFT store attach (F15E_5: 1 up, tight under the intake)
+CFT_REAR = -37                  # rear pair: 37 behind the front pair (MK-84 36 long + 1)
+# F15E_4 (Kuoyi 2026-12-24): like the F-15C intake missiles, the front bomb's nose sits just behind the intake lip
+#   (nose fwd 51 = F-15C front AIM-120 nose) and the rear bomb's nose 1 unit behind the front bomb's fins: hp5 fwd 12 -> 36
+# F15E_5 (Kuoyi): half a bomb further back and 1 up, close under the intake: fwd 36 -> 18, top -12 -> -11
 B.PT.clear(); B.PT.update(PT)
 att = B.att
 S.SLOTS = {
@@ -197,29 +200,49 @@ S.SLOTS = {
 
 
 def cft(side=1):
-    """conformal tank against the intake / fuselage side (x 16) under the wing root, fwd 30 .. -44, closed solid"""
-    prof = [(16, -1), (21, 0), (23, -4), (22, -9), (19, -12), (16, -12)]
-    cap = [(16, -2), (18, -2), (19, -5), (18, -9), (17, -11), (16, -11)]
-    secs = [(30, cap), (22, prof), (-34, prof), (-44, cap)]
+    """conformal tank against the intake / fuselage side (x 16) under the wing root, closed against the fuselage.
+    F15E_13 (Kuoyi 2026-12-25): his hand-tuned rings (front ring at fwd 47 blended into the body, rear ring flat on the
+    wall = F15E_9) and a nose point TIP on the wall: the front ring's outer points fan to TIP (5 triangles) instead of a
+    flat cap. The rear ring lies flat on the wall, so no rear cap; the inner wall faces stay (holes from below without them)."""
+    prof = [(16, -1), (21, 0), (22, 0), (22, -9), (19, -12), (16, -12)]     # F15E_14: his 3rd point (23,-4) -> (22,0)
+    front = [(16, 3), (17, 3), (20, 2), (20, -9), (17, -10), (16, -10)]
+    mid = [(16, -1), (21, 0), (22, -4), (21, -9), (19, -12), (16, -12)]
+    rear = [(16, -2), (16, -3), (16, -5), (16, -9), (16, -10), (16, -11)]
+    TIP = (16, 58, 2)
+    WALL_K = {int(k) for k in os.environ.get('CFT_WALLS', '012')}   # inner walls only where the body behind is open (file size)                                    # (x, fwd, up)
+    secs = [(47, front), (22, prof), (-34, mid), (-44, rear)]
     V = []
     for f, P in secs:
         V += [(side * x, f, u) for x, u in P]
     n = len(prof); F = []
     for k in range(len(secs) - 1):
-        for j in range(n):
+        for j in range(n if k in WALL_K else n - 1):    # j = n-1 = inner wall (x 16)
             a, b = k * n + j, k * n + (j + 1) % n
             F.append((FLAT, BODY, [a, b, b + n, a + n]))
-    F.append((FLAT, BODY, list(range(n))))
-    F.append((FLAT, BODY, list(range((len(secs) - 1) * n, len(secs) * n))))
+    V.append((side * TIP[0], TIP[1], TIP[2])); t = len(V) - 1
+    for j in range(n - 1):
+        F.append((FLAT, BODY, [j, j + 1, t]))
     return V, orient(V, F, (side * 19, -7, -7))
+
+
+def no_top(part):
+    """drop the pylon's top cap: it sits 1 unit inside the wing, never seen (F15E_13: the bytes pay for the CFT inner wall)"""
+    V, F = part; top = max(p[2] for p in V)
+    return V, [f for f in F if not all(V[i][2] == top for i in f[2])]
+
+
+def no_end(part):
+    """drop a side rail's end face at the wing pylon (it lies against the pylon's side, never seen)"""
+    V, F = part; xs = [p[0] for p in V]; xe = max(xs, key=abs)
+    return V, [f for f in F if not all(V[i][0] == xe for i in f[2])]
 
 
 _x6 = S.SLOTS['R6'][3][0]
 S.PYLONS = {
-    'pyW6R': B.wing_pylon(6, (10, -10), (12, -8)), 'pyW6L': B.wing_pylon(6, (10, -10), (12, -8), -1),
+    'pyW6R': no_top(B.wing_pylon(6, (10, -10), (12, -8))), 'pyW6L': no_top(B.wing_pylon(6, (10, -10), (12, -8), -1)),
     'pyC': B.S.PYLONS['pyC'],
-    'rI_R': B.rail(_x6 + B.PW[0] - S.SLOTS['R7'][3][0]), 'rI_L': B.rail(-(_x6 + B.PW[0] - S.SLOTS['R7'][3][0])),
-    'rO_R': B.rail(_x6 + B.PW[1] - S.SLOTS['R8'][3][0]), 'rO_L': B.rail(-(_x6 + B.PW[1] - S.SLOTS['R8'][3][0])),
+    'rI_R': no_end(B.rail(_x6 + B.PW[0] - S.SLOTS['R7'][3][0])), 'rI_L': no_end(B.rail(-(_x6 + B.PW[0] - S.SLOTS['R7'][3][0]))),
+    'rO_R': no_end(B.rail(_x6 + B.PW[1] - S.SLOTS['R8'][3][0])), 'rO_L': no_end(B.rail(-(_x6 + B.PW[1] - S.SLOTS['R8'][3][0]))),
     'cftR': cft(1), 'cftL': cft(-1),
 }
 

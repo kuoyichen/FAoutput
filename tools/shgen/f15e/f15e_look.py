@@ -58,8 +58,11 @@ def main(src, psrc, dst, pdst):
             d[CODE + f['uvAt'] + 2*k:CODE + f['uvAt'] + 2*k + 2] = bytes((u, v))
 
     # 3. rear floor
-    T = affine(M[FLOOR_F]['P'], M[FLOOR_F]['uv'])
-    set_uv(FLOOR_R, [np.array([p[1] + SHIFT, p[2], 1]) @ T for p in M[FLOOR_R]['P']])
+    # (x, fwd) -> uv: the floor is flat, so (fwd, up) was degenerate across x and smeared one texel row that is
+    # mostly 0xFF = see-through floor behind the back seat (Kuoyi 2026-12-24, F15E_7)
+    A = np.array([[p[0], p[1], 1] for p in M[FLOOR_F]['P']], float)
+    T = np.linalg.lstsq(A, np.array(M[FLOOR_F]['uv'], float), rcond=None)[0]
+    set_uv(FLOOR_R, [np.array([p[0], p[1] + SHIFT, 1]) @ T for p in M[FLOOR_R]['P']])
     # 4. back-seat pilot
     T = affine(M[PILOT]['P'], M[PILOT]['uv'])
     v0, v1 = min(v for u, v in M[PILOT]['uv']), max(v for u, v in M[PILOT]['uv'])

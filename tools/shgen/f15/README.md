@@ -87,3 +87,15 @@ Both were already in Kuoyi's hand-tuned F15.SH (and the factory-derived edits), 
 
 - `wing_le(x)` = 55 - |x| (LE (21,34)->(66,-11)); a pylon top front is clamped to LE - 1 at its outer x, bottom keeps its sweep
   offset. hp8 pylon front 14 -> 9 (bottom 12 -> 7); hp6 already behind the LE.
+
+## F-15C camo (F15_18) and F-15C Gold Eagle F15G (F15G_1)
+`CAMO=2 F15C_BASE=151 F15C_CAMO=53 sh build.sh F15.SH _F15.PIC` = light F15 (= F15_22; F15_23 nose cone 0x9b via F15C_NOSE=155 was rejected).
+`CAMO=2 F15C_BASE=157 F15C_CAMO=159 F15C_CAMO_FIN=158 F15C_BASE149=156 F15C_LINES=158 sh build.sh G.SH _F15G.PIC`, then rename
+the 3 `E2 00 _f15.PIC` texture names to `_f15g.PIC` = F15G.SH; PT/F15H.PT (Golden Eagle) and PT/F15M.PT (Golden Eagle ABM) use
+shape f15g.SH.
+
+## Nose wheel texture (2026-12-25)
+
+Kuoyi: white stripe across the 3D nose wheel on every F-15. The point-mirror fix (PR #1091) looked worse and was reverted;
+`f15_nosewheel_pic.py IN.PIC OUT.PIC` now writes Kuoyi's own hand-painted wheel texels (33, u103-112 v179-184, from his
+_F15I.PIC) into any F-15 PIC. Applied to repo PIC/_F15, _F15A, _F15E, _F15I; run it on any new F-15 PIC (camo, _F15G...).
