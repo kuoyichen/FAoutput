@@ -1,4 +1,4 @@
-JKP 601 (build v043)  -  library for Jane's Fighters Anthology  (2026-12-24)
+JKP 601 (build v044)  -  library for Jane's Fighters Anthology  (2026-12-25)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,16 +55,16 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 503 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 507 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)               327 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          711 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   642 files
+JKP601_D.LIB  3D shapes (SH)                                          719 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   647 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,115 files
+                                                             3,132 files
 
 
 NEW IN JKP 601 (compared with JKP 600): 1,211 new files, 102 updated files, 5 removed
@@ -354,6 +354,33 @@ Other
   both fuselage sides instead of FA's generic national insignia (build v015).
   B-17G: the nine gun positions are secondary weapons, so with FA.EXE r10
   (MT8, aircraft multi-target) each gunner picks its own target (build v015).
+  Build v044 (JKP601_A, _D and _E changed):
+    F-4 PHANTOM II FAMILY: every F-4 now has drawn pylons and stores
+    (AIM-7 in the belly wells, AIM-9 on the inboard pylon rails, bombs,
+    GBUs, AGMs and tanks on the pylons and centreline, as many as are
+    loaded), an animated afterburner, 3D gear with the factory wheel art
+    and moving stabilators.
+    Short nose (US Navy / RAF): F4J.SH (wing fold when parked) and the
+    reskins F4X.SH (black), F4B.SH (Vietnam camo), F4D.SH (desert),
+    F4G.SH (grey) with their own _F4X/_F4B/_F4D/_F4G.PIC.
+    Long nose (USAF): new F-4E shape (longer nose with the M61 gun
+    fairing underneath, no wing fold) as F4E.SH (grey, own _F4E.PIC)
+    and the reskins F4EG.SH (grey), F4ED.SH (desert) and F4EB.SH (jungle).
+    PTs on the right shape with era loadouts: F4.PT (F-4G Wild Weasel,
+    four HARMs), F4E.PT, F4EE.PT, F4EV.PT, F4F.PT (F-4F ICE, AIM-120),
+    F4B.PT, F4M.PT, F4X.PT, F4J.PT, and new F4DV.PT (F-4D USAF), F4DI.PT
+    (F-4D Iran) and F4S.PT (F-4S USN). Stations: centreline heavy (big
+    bombs, tanks), four belly wells radar missiles, inboard pylon bombs
+    and missiles (no tanks), outboard pylon anything incl. tanks; weight
+    limits fit the stores; landing speed feel like the other jets.
+    F-15 EAGLE FAMILY: F15.SH (F-15C, light blue-grey top camouflage),
+    F15E.SH (F-15E Strike Eagle, new shape with conformal tanks) and
+    F15I.SH (F-15I Ra'am, IAF camouflage) with drawn pylons and stores,
+    animated afterburner, 3D gear and moving surfaces; own textures
+    _F15/_F15E/_F15I.PIC; F15.PT, F15E.PT, F15I.PT stations. New F-15A
+    (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
+    Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
+    F15J.PT is now named F-15CJ Eagle.
   Build v043 (JKP601_D and _E changed):
     ROUGH SEAS ON THE NIMITZ AND ENTERPRISE (CVN68.SH, CVN68T.SH,
     CVN65.SH, CVN65T.SH): the carrier pitches and rolls with the mission
