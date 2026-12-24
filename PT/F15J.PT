@@ -1032,8 +1032,8 @@
 ;---------------- END OF PLANE_TYPE ----------------
 
 :ot_names
-	string "F-15A"
-	string "F-15A Eagle"
+	string "F-15CJ"
+	string "F-15CJ Eagle"
 	string "F15J.PT"
 :shape
 	string "f15.SH"
