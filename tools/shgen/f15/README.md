@@ -16,3 +16,14 @@ Source = Kuoyi's hand-tuned `SH/F15.SH` (stretched nose, lower fins, moved wing 
 
 Checks: `ovl.py` (silhouette vs the 3-view, KT 1.757 KS 1.69 side y0 65), `holes.py` (fa_render views on magenta, enclosed
 background = holes; gear/door gaps and wing-stab gaps are false positives).
+
+## F15_3 (2026-12-24): afterburner flame + 3D gear
+
+- `sh_ab_flame.py F15` (profile added): stock flame block 0x4DD0 (16 verts, cross faces, nozzle fwd -60) -> 62 long (tail -122),
+  3 animated frames written into free 41x61 areas of `_F15.PIC` ((165,138) (208,138) (214,240): 0xFF and no face uses them), grows in 3 s.
+- `f15_gear.py`: old gear parts 0x4973 (R main) / 0x47A5 (L main) / 0x4A34 (nose) -> F0 trampolines (spin sub + new part);
+  stock C4s and retract F0s untouched (they write pitch = C4+10 because the x86 `ebx` = C4+2; main doors 0x4866/0x4698 kept).
+  Main: square strut (side-view strut strip u138-143), yoke + inboard fork + axle, aft brace, tread + wheel discs from the
+  original wheel picture (u140.5 v74.5 r15.5). Nose: strut, yoke, +x fork, axle, forward drag brace, the stock slanted plate,
+  single wheel (u107.5 v175 r8). Wheel spin = nested C4 pitch (C4+10) written by `f14_gear.spin_x86` (speed obj+0x34).
+- `sh build.sh OUT.SH OUT.PIC` builds F15_3 (needs `pip install keystone-engine`).
