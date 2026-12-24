@@ -42,3 +42,6 @@ F15I_10 (Kuoyi: odd colours beside the CFT front): Gouraud faces that core.parse
 build_f15i.sh) clears 0x02 on them. F15I_10 SH a5e015de. Same risk on any camo F-15 (F15C camo, F15G).
 F15I_11: Kuoyi repainted 1009 camo texels in _F15I.PIC himself -> src/_F15I_kuoyi.PIC (md5 1debafd1) = repo PIC/_F15I.PIC;
 build_f15i.sh outputs it as the PIC (f15i_look's PIC is only an intermediate now). SH = F15I_10.
+F15I_12: Kuoyi: the intake side plate in front of the CFT showed a few camo texels -> `f15i_greyside.cjs` (in build_f15i.sh)
+points all UVs of faces 0x3335/0x390d (R) and 0x3299/0x1611 (L) at one 0xFF texel = plain face colour 151. Plus his 2nd
+round of camo touch-ups: src/_F15I_kuoyi.PIC = PIC/_F15I.PIC md5 0c0548af. SH e83ca0bd.
