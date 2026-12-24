@@ -54,7 +54,40 @@ def _aim7_top():
     aim7(); return fa_weapons.LAST_TOP
 
 
+def axis_fins(V, F):
+    """make flat faces whose plane contains the weapon's long axis two-sided (X or + fins of bombs)"""
+    import math
+    cx = sum(v[0] for v in V) / len(V); cu = sum(v[2] for v in V) / len(V)
+    G = list(F); have = {tuple(q) for _, _, q, *r in F}
+    for f in F:
+        fl, col, q = f[0], f[1], f[2]
+        P = [V[i] for i in q]
+        n = [0.0, 0.0, 0.0]
+        for k in range(len(P)):
+            a, b = P[k], P[(k + 1) % len(P)]
+            n[0] += a[1] * b[2] - a[2] * b[1]; n[1] += a[2] * b[0] - a[0] * b[2]; n[2] += a[0] * b[1] - a[1] * b[0]
+        L = math.sqrt(sum(v * v for v in n))
+        if L < 1e-6: continue
+        n = [v / L for v in n]
+        dist = abs(n[0] * (P[0][0] - cx) + n[2] * (P[0][2] - cu))
+        if abs(n[1]) < 0.05 and dist < 0.6 and tuple(q[::-1]) not in have:
+            G.append((fl, col, q[::-1])); have.add(tuple(q[::-1]))
+    return V, G
+
+
+def mk84():
+    """Kuoyi's symmetric MK84.SH (Kuoyi 2026-12-24: bombs drawn as MK84), fins two-sided."""
+    V, F = fa_weapons.load('MK84.SH')[:2]
+    return axis_fins(V, [f[:3] for f in F])
+
+
 S.SHAPES[A9] = aim9b
+S.SHAPES[S.BOMB] = mk84            # every MK-8x / CBU bomb -> MK-84
+# GBU (laser and GBU-3x) -> PAVE (f18_stores' LGB part with its X-fin draw order); AGM -> the generic AIM shape
+# (the F-4J carries no HARM): the HARM and JDAM parts are dropped to keep the file under 64 KB
+S.NAMES[:] = [(a, b, (S.LGB if k == S.JDAM else S.AAM if k == S.ARM else k)) for a, b, k in S.NAMES]
+S.SHAPES[S.ARM] = S.SHAPES[S.AAM]
+S.SHAPES[S.JDAM] = S.SHAPES[S.AAM]
 S.SHAPES[A7] = aim7
 S.SHAPES[S.AIM54] = aim7          # no Phoenix: an AIM-54 on these stations is drawn as a Sparrow
 
@@ -147,6 +180,10 @@ def pylon_units():
 
 
 S.PYLON_UNITS = pylon_units
+# bombs on the inboard station hang under the pylon centre (not on the AIM-9 rail): attach = pylon bottom
+for _sd, _sg in (('R', 1), ('L', -1)):
+    for _k in (S.BOMB, S.LGB, S.JDAM):
+        S.KIND_POS[(_sd + '6', _k)] = (_sg * PX + (1 if _sg > 0 else -1) * 0, A9U, 12)
 S.FALL_SLOTS = {'R8': 0, 'L8': 1}
 
 
