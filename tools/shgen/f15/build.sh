@@ -9,6 +9,7 @@
 # F15_4: + moving surfaces (f15_ctl.py); gear flat faces split into triangles
 # F15_6: + pylons and stores (f15_stores.py, per Kuoyi's F15.PT)
 # F15_5: + right wing-root slit closed (shoulder points 337/341/342 mirror the left side), right outer wing wedge closed (f15_rootfix.py)
+# F15_13: + concave faces made convex (see the convex fix step)
 # F15_12 (rejected by Kuoyi 2026-12-24: face-shaped patches look unnatural): two-tone grey camo f15c_camo.py, opt-in CAMO=1;
 #   default = F15_11 (original paint)
 # usage: sh build.sh OUT.SH [OUT.PIC]   (needs node, python3 + keystone-engine; factory SH unpacked from Lib_factory/FA_2.LIB)
@@ -31,6 +32,14 @@ echo '{"337":[20,-4,5],"341":[20,27,5],"342":[19,47,4]}' > $T/root.json
 node $H/apply.cjs $T/a.SH $T/root.json $T/a2.SH
 #   + right outer wing: the extra point 377 stood 0.5 above the wing edge 381->378 = sky wedge along the trailing part
 python3 $H/f15_rootfix.py $T/a2.SH $T/a.SH
+# F15_13 convex fix (F-4E crash lesson: FA's flat filler 0x4c6ecc crashes on concave faces):
+#   hole behind the canopy (Kuoyi 2026-12-24): right spine point 115 was stretched to fwd 50, left mirror 112 to 54 -> 54
+#   canopy rail 114/117 up 1 (faces 0x2789/0x27c0 dented in); LOD2 spine 831/837/844 (source ids) had been pushed past their
+#   neighbours by the LOD IDW (spike face 0x747f), 842 back to its stock up 8 (0x750a dent)
+echo '{"115":[3,54,9],"114":[-5,57,8],"117":[5,57,8],"831":[0,45,5],"837":[0,35,6],"844":[0,35,6],"842":[0,-9,8]}' > $T/cvx.json
+node $H/apply.cjs $T/a.SH $T/cvx.json $T/a3.SH; mv $T/a3.SH $T/a.SH
+# F15_13: holes at the intake/fuselage joints: 5 faces renorm_all does not reach kept factory planes (f15_holefix.py)
+python3 $H/f15_holefix.py $T/a.SH $T/a3.SH; mv $T/a3.SH $T/a.SH
 if [ -z "$2" ]; then node $H/renorm_all.cjs $T/a.SH $OUT | tail -1; md5sum $OUT; exit 0; fi
 node $H/renorm_all.cjs $T/a.SH $T/s2.SH | tail -1
 PIC=$R/PIC/_F15.PIC
