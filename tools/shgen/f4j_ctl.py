@@ -49,6 +49,7 @@ WRAP_X = 44
 # for every eye, so from the cockpit (eye x 0) it was painted after the spine. Now: eye x < 0 -> the fin-node copy
 # (the F4J_4 fix), eye x >= 0 -> drawn again at its stock place (the skipped pair's bytes hold a 6E list).
 STAB_SITE, STAB_END, EYE_X = 9747, 9801, 0x51cdaa
+STAB_EYE_X = -6                     # fin-node copy only while eye x < -6 (cockpit / rear view eye x ~ 0 +- 1 in game)
 ROOT_CALL, ROOT = 0xc40, 0x6305     # main LOD: `12 call ROOT; 38 +3; 1e 1e 1e` -> `6E call wrapper; 38 +1; 1e`
 RUD_PTS = dict(H1=(-55, 4), H2=(-57, 19), T2=(-62, 19))
 
@@ -142,8 +143,8 @@ def fold_x86(DV, FT, TT, NT, TT2, NT2):
     e_lp:
         mov edi, dword ptr [esi]
         mov eax, dword ptr [esi + 4]
-        test edx, edx
-        js e_w
+        cmp edx, {STAB_EYE_X}
+        jl e_w
         mov eax, dword ptr [esi + 8]
     e_w:
         mov dword ptr [ebx + edi], eax

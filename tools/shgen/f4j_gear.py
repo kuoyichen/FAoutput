@@ -148,11 +148,16 @@ def main_block(side, at, header):
     return bytes(out), [C]
 
 
+TOPN = -3                           # nose strut / brace top (part frame)
+
+
 def nose_block(at, header):
     """nose gear part (part frame = stock C4 (0, -8, 66)): strut, aft drag brace, axle, twin wheels (radius 2)."""
     st = TPart(BASE)
-    S = bar(st, (-1, 1), (-1, 1), 0, -11, STRUT_N, caps=False)             # strut up 0 -> -11 (axle -10)
-    Br = tube(st, (0, 0, -4), (0, -5, 0), [(-1, 0, 0), (1, 0, 0), (1, 0, 1), (-1, 0, 1)], BRACE_N)   # drag brace aft-up
+    # Kuoyi 2026-12-24 "前輪支柱在側面時會插入機身": the belly under the C4 (fwd 61..66) is at up -10.5 (part -2.5),
+    # so the strut / brace tops stop at part up -3 instead of 0 (they were drawn over the fuselage side)
+    S = bar(st, (-1, 1), (-1, 1), TOPN, -11, STRUT_N, caps=False)          # strut up -3 -> -11 (axle -10)
+    Br = tube(st, (0, 0, -6), (0, -4, TOPN), [(-1, 0, 0), (1, 0, 0), (1, 0, 1), (-1, 0, 1)], BRACE_N)   # drag brace aft-up
     A = bar(st, (-2, 2), (-1, 1), -9, -11, None, DARK)                     # axle
     hubR, hubL = (2, 0, -10), (-2, 0, -10)
     TR = G.tread(st, hubR, 2, 0, 1); TL = G.tread(st, hubL, 2, -1, 0)
