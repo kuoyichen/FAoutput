@@ -204,11 +204,11 @@ def cft(side=1):
     F15E_13 (Kuoyi 2026-12-25): his hand-tuned rings (front ring at fwd 47 blended into the body, rear ring flat on the
     wall = F15E_9) and a nose point TIP on the wall: the front ring's outer points fan to TIP (5 triangles) instead of a
     flat cap. The rear ring lies flat on the wall, so no rear cap; the inner wall faces stay (holes from below without them)."""
-    prof = [(16, -1), (21, 0), (23, -4), (22, -9), (19, -12), (16, -12)]
-    front = [(16, 3), (17, 3), (21, -5), (20, -9), (17, -10), (16, -10)]
+    prof = [(16, -1), (21, 0), (22, 0), (22, -9), (19, -12), (16, -12)]     # F15E_14: his 3rd point (23,-4) -> (22,0)
+    front = [(16, 3), (17, 3), (20, 2), (20, -9), (17, -10), (16, -10)]
     mid = [(16, -1), (21, 0), (22, -4), (21, -9), (19, -12), (16, -12)]
     rear = [(16, -2), (16, -3), (16, -5), (16, -9), (16, -10), (16, -11)]
-    TIP = (16, 54, 2)
+    TIP = (16, 58, 2)
     WALL_K = {int(k) for k in os.environ.get('CFT_WALLS', '012')}   # inner walls only where the body behind is open (file size)                                    # (x, fwd, up)
     secs = [(47, front), (22, prof), (-34, mid), (-44, rear)]
     V = []
