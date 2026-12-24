@@ -34,9 +34,11 @@ node $H/apply.cjs $T/a.SH $T/root.json $T/a2.SH
 python3 $H/f15_rootfix.py $T/a2.SH $T/a.SH
 # F15_13 convex fix (F-4E crash lesson: FA's flat filler 0x4c6ecc crashes on concave faces):
 #   hole behind the canopy (Kuoyi 2026-12-24): right spine point 115 was stretched to fwd 50, left mirror 112 to 54 -> 54
+#   2nd hole behind the canopy (Kuoyi 22:25): left point 103 had been moved to (-3,57,6), below the edge 112-119 it sits on
+#   in the factory file -> faces 0x262b/0x2672 folded down; back on that edge at (-3,56,9)
 #   canopy rail 114/117 up 1 (faces 0x2789/0x27c0 dented in); LOD2 spine 831/837/844 (source ids) had been pushed past their
 #   neighbours by the LOD IDW (spike face 0x747f), 842 back to its stock up 8 (0x750a dent)
-echo '{"115":[3,54,9],"114":[-5,57,8],"117":[5,57,8],"831":[0,45,5],"837":[0,35,6],"844":[0,35,6],"842":[0,-9,8]}' > $T/cvx.json
+echo '{"103":[-3,56,9],"115":[3,54,9],"114":[-5,57,8],"117":[5,57,8],"831":[0,45,5],"837":[0,35,6],"844":[0,35,6],"842":[0,-9,8]}' > $T/cvx.json
 node $H/apply.cjs $T/a.SH $T/cvx.json $T/a3.SH; mv $T/a3.SH $T/a.SH
 # F15_13: holes at the intake/fuselage joints: 5 faces renorm_all does not reach kept factory planes (f15_holefix.py)
 python3 $H/f15_holefix.py $T/a.SH $T/a3.SH; mv $T/a3.SH $T/a.SH
