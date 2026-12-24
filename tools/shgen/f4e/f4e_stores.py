@@ -30,18 +30,25 @@ O = (0, -4, 92)                      # part origin (x, up, fwd): keeps part coor
 # Kuoyi's hand-tuned nose (SH Editor, 2026-12-24 18:42, C:\\Temp\\FAoutput\\F4\\F4E.SH): world (x, fwd, up) rings, clockwise
 # from the top seen from the front.  Ring 74 = the stock radome ring, left side widened by him to x -6 (the stock F4J
 # fuselage was 1 unit narrower on the left; f4e_base.cjs moves those body vertices too).
+# Kuoyi 21:47 "有些角度 機頭與機身會有明顯的裂縫": the part is projected through its own C4 transform, so its fwd-74 edge and the
+# body's do not land on the same pixels.  A sleeve ring with the stock ring-74 shape is added 2 units back inside the body (SLEEVE): eye
+# behind -> the body paints over the overlap, eye ahead -> the nose paints over the seam; the sleeve samples the stock nose skin
+# there (u 118 at fwd 72), so it looks like the body underneath.
+SLEEVE = 72
 RINGS = [
+    (SLEEVE, [(2, 2), (4, 1), (6, -1), (6, -9), (3, -11), (-2, -11), (-6, -9), (-6, -1), (-4, 1), (-2, 2)]),
     (74, [(2, 2), (4, 1), (6, -1), (6, -9), (3, -11), (-2, -11), (-6, -9), (-6, -1), (-4, 1), (-2, 2)]),
     (84, [(2, 0), (4, -1), (6, -2), (6, -9), (3, -11), (-3, -11), (-6, -9), (-6, -2), (-4, -1), (-2, 0)]),
     (92, [(1, -2), (3, -3), (4, -4), (4, -9), (2, -11), (-2, -11), (-4, -9), (-4, -4), (-3, -3), (-1, -2)]),   # radome joint
     (98, [(1, -4), (2, -5), (3, -6), (3, -10), (1, -11), (-1, -11), (-3, -10), (-3, -6), (-2, -5), (-1, -4)]),
 ]
 TIP = (0, 106, -8)
+JR = 3                             # RINGS index of the radome joint (grey before it, black after)
 # Kuoyi 18:42 "灰色部分要有貼圖，貼圖上要有蒙皮紋 ... 要跟原先機頭的接好": the grey sides are textured like the stock nose
 # side (u 112 at fwd 74, 3 texels per unit forward, decreasing), from a skin block that f4e_pic.py paints at u 58..111
 # (fwd 92..74) in the same texture rows.  v per ring point = the stock ring-74 v (rows 274+ there belong to other faces:
 # the top side point is held at 273/272).
-U74, DU = 112, 3
+U74, DU = 112, 3                   # u = U74 - DU * (fwd - 74): also valid behind 74 (stock skin)
 V_OF = {1: 273, 2: 266, 3: 250, 4: 242, 5: 244, 6: 252, 7: 267, 8: 272}
 SIDE = [1, 2, 3, 5, 6, 7]          # textured side bands (point i -> i+1)
 TOP = [8, 9, 0]                    # anti-glare black strip continues to the radome (stock: black between x +-4 to fwd 74)
@@ -71,14 +78,14 @@ def nose():
     V, ids, blk_top = [], [], []
     for f, r in RINGS:
         ids.append([len(V) + i for i in range(len(r))]); V += [loc(x, f, u) for x, u in r]
-    for k in range(3):                                   # black copies of the strip points (own black F6 shade)
+    for k in range(JR + 1):                               # black copies of the strip points (own black F6 shade)
         f, r = RINGS[k]
         blk_top.append({i: len(V) + j for j, i in enumerate((8, 9, 0, 1))}); V += [loc(*((r[i][0], f, r[i][1]))) for i in (8, 9, 0, 1)]
-    blk = [len(V) + i for i in range(len(RINGS[2][1]))]; V += [loc(x, RINGS[2][0], u) for x, u in RINGS[2][1]]
+    blk = [len(V) + i for i in range(len(RINGS[JR][1]))]; V += [loc(x, RINGS[JR][0], u) for x, u in RINGS[JR][1]]
     tip = len(V); V.append(loc(*TIP))
     n = 10
     faces = []                                           # (fl, col, idx, uv or None)
-    for k in range(2):                                   # grey section: rings 0-1, 1-2
+    for k in range(JR):                                   # grey section: sleeve 72-74, 74-84, 84-92
         a, b = ids[k], ids[k + 1]; fa, fb = RINGS[k][0], RINGS[k + 1][0]
         ua, ub = U74 - DU * (fa - 74), U74 - DU * (fb - 74)
         for i in SIDE:
@@ -90,8 +97,8 @@ def nose():
             j = (i + 1) % n
             faces.append((GOUR, BLACK, [ta[i], ta[j], tb[j], tb[i]], None))
     for i in range(n):                                   # radome
-        faces.append((GOUR, BLACK, [blk[i], blk[(i+1) % n], ids[3][(i+1) % n], ids[3][i]], None))
-        faces.append((GOUR, BLACK, [ids[3][i], ids[3][(i+1) % n], tip], None))
+        faces.append((GOUR, BLACK, [blk[i], blk[(i+1) % n], ids[JR+1][(i+1) % n], ids[JR+1][i]], None))
+        faces.append((GOUR, BLACK, [ids[JR+1][i], ids[JR+1][(i+1) % n], tip], None))
     cen = loc(0, 88, -5)
     F, UV = [], []
     for fl, col, idx, uv in faces:                       # FA wants sum P x P pointing inward
@@ -106,13 +113,13 @@ def nose():
         m = _cross(V, idx); L = sum(c*c for c in m) ** .5 or 1
         nx, nu, nf = -m[0]/L, -m[2]/L, -m[1]/L
         for i in idx: acc[i][0] += nx; acc[i][1] += nu; acc[i][2] += nf
-    ring0 = set(ids[0]) | set(blk_top[0].values())
+    ring0 = set(ids[0]) | set(ids[1]) | set(blk_top[0].values()) | set(blk_top[1].values())
     for i in ring0:
         x, f, u = V[i]; r = (x*x + (u - cen[2])**2) ** .5 or 1
         L = sum(c*c for c in acc[i]) ** .5 or 1
         acc[i] = [acc[i][0]/L + x/r, acc[i][1]/L + (u - cen[2])/r, acc[i][2]/L]
-    black = set(blk) | set(ids[3]) | {tip} | {v for t in blk_top for v in t.values()}
-    bottom = {ids[k][j] for k in (0, 1, 2) for j in (4, 5)}
+    black = set(blk) | set(ids[JR+1]) | {tip} | {v for t in blk_top for v in t.values()}
+    bottom = {ids[k][j] for k in range(JR + 1) for j in (4, 5)}
     f6 = []
     for i, a in enumerate(acc):
         L = sum(c*c for c in a) ** .5 or 1
