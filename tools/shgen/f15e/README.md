@@ -32,3 +32,6 @@ ring's outer points fanned to it. `cft()` in f15e_stores.py now holds all his ri
 (5 triangles per side, no flat front cap, no rear cap; inner walls kept: without them the body shows holes from below).
 File limit: the SH must stay < 64 KB (CODE raw <= 64000), so the wing pylon tops (inside the wing) and the side rails' ends
 (against the pylon) are dropped to pay for it. `sh build.sh` = F15E_13 (SH 1cdc2a27). Repo SH/F15E.SH = F15E_9 until he OKs.
+F15E_14 (Kuoyi's hand edit of F15E_13: front ring pt 3 (21,-5)->(20,2), fwd-22 ring pt 3 (23,-4)->(22,0), TIP fwd 54->58):
+checked clean (quads <= 0.49 off plane, all convex, no new holes, no empty 82); his file md5 21d82e19 delivered as is.
+cft() updated to his values; `sh build.sh` gives the same vertices (b353e18e, 7 plane bytes rounded differently).
