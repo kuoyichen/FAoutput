@@ -27,7 +27,7 @@ from f18g_growler import lathe, orient, FLAT, GREY
 S = B.S
 
 T, A9, AAM, BOMB, LGB, ARM, SDB, NONE = S.TANK, S.AIM9, S.AAM, S.BOMB, S.LGB, S.ARM, S.JDAM, S.NONE
-BODY = 157                      # F-15E grey (CFT)
+BODY = int(os.environ.get('CFT_COL', 157))   # F-15E grey (CFT); F-15I: 151 (build_f15i.sh)
 
 
 def _plain(VF, top=1):
