@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rough seas: carrier decks that pitch and roll</title>
+<meta name="description" content="FAshion release #41: the Nimitz CVN-68 and Enterprise CVN-65 pitch and roll in rough seas, driven by the mission wind speed, for Jane's Fighters Anthology. No FA.EXE change.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --bad:#ff6b6b; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:18px 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:760px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+figure{margin:16px 0}
+figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#161c22}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#ffb3470f;border-radius:0 8px 8px 0;margin:12px 0}
+.flow{display:grid;gap:8px;margin:12px 0}
+.flow div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.flow div b{color:var(--accent)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-weight:800;display:grid;place-items:center}
+iframe.gal{width:100%;max-width:330px;height:400px;border:1px solid var(--line);border-radius:12px;background:#0b0f13;display:block;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:700px){ .two{grid-template-columns:1fr} }
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.games figure{margin:0}.games img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.games figcaption{font-size:12.5px;margin-top:4px}
+.game{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;aspect-ratio:3/4;padding:12px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:linear-gradient(160deg,rgba(120,100,60,.25),rgba(40,40,40,.15));text-decoration:none;color:inherit}.game b{font-size:15px;line-height:1.25}.game span{opacity:.7;font-size:13px}.game i{font-size:12px;opacity:.8}
+.games figcaption{font-size:12.5px}
+.tr{display:grid;gap:10px;margin:12px 0}
+.tr div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+a.v3d{color:var(--text);text-decoration:underline dotted var(--cyan);text-underline-offset:3px;cursor:pointer}
+a.v3d:hover{color:var(--cyan)}
+#v3d{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000a;padding:12px}
+#v3d.on{display:flex}
+#v3d .box{position:relative;width:min(560px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#v3d .hd{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:700}
+#v3d .hd button{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:16px;line-height:1;padding:6px 10px;cursor:pointer}
+#v3d iframe{width:100%;height:min(480px,70vh);border:0;border-radius:10px;background:#0b0f13;display:block}
+.tr audio{width:100%;margin-top:6px}
+iframe.gal.big{max-width:none;height:560px}
+</style>
+<style>
+.feat2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.feat2 .card h3{margin:0 0 4px}
+.feat2 .card p{margin:0;color:#c4ccd5;font-size:14px}
+@media (max-width:700px){ .feat2{grid-template-columns:1fr} }
+</style>
+<style>
+.story{max-width:760px}
+.story p{color:#d2d9e0}
+.timeline{display:grid;gap:8px;margin:14px 0;max-width:760px}
+.timeline div{display:grid;grid-template-columns:120px 1fr;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.timeline div b{color:var(--accent);font-variant-numeric:tabular-nums}
+blockquote.moved{margin:22px 0;padding:14px 18px;border-left:3px solid var(--accent);background:#ffd54a0d;border-radius:0 10px 10px 0;font-size:17px;color:#e8edf2;max-width:760px}
+@media (max-width:560px){ .timeline div{grid-template-columns:1fr;gap:2px} }
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">Rough seas</span><span data-lang="zh">惡劣海象</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #41 · Dec 24, 2026</span><span data-lang="zh">發布 #41 · 2026 年 12 月 24 日</span></div>
+  <h1 data-lang="en">Rough seas: <b>the deck moves</b></h1>
+  <h1 data-lang="zh">惡劣海象：<b>甲板會動了</b></h1>
+  <p class="lead" data-lang="en">In Fighters Anthology the carrier deck has always been a flat, still runway at sea, whatever the weather. Now the new Nimitz (CVN-68) and Enterprise (CVN-65) pitch and roll with the wind you set in the mission. On a calm day the deck stays still; in a gale the bow rises and falls 3 degrees and the ship rolls 5, and you have to time your trap.</p>
+  <p class="lead" data-lang="zh">在 Fighters Anthology 裡，不管天氣如何，航艦甲板一直都是海上一條平穩不動的跑道。現在新版尼米茲號（CVN-68）和企業號（CVN-65）會隨著你在任務裡設定的風速俯仰和滾轉。風平浪靜時甲板不動；強風時艦艏上下 3 度、船身左右滾轉 5 度，你得抓準時機才鉤得到攔截索。</p>
+  <div class="dl">
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v043.zip" download>⬇ JKP601.v043.zip</a>
+    <a class="btn ghost" href="cvn68.html"><span data-lang="en">The new Nimitz class</span><span data-lang="zh">新版尼米茲級</span></a>
+    <a class="btn ghost" href="#wind"><span data-lang="en">How to turn it on</span><span data-lang="zh">如何啟用</span></a>
+  </div>
+  <p class="muted" style="font-size:13px" data-lang="en">In JKP 601 build v043 (CRC32 74832F80): <code>CVN68.SH</code>, <code>CVN68T.SH</code>, <code>CVN65.SH</code>, <code>CVN65T.SH</code>. No FA.EXE change; the carriers themselves need FA.EXE r15 or later (the FAshion download pack).</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">收在 JKP 601 build v043（CRC32 74832F80）：<code>CVN68.SH</code>、<code>CVN68T.SH</code>、<code>CVN65.SH</code>、<code>CVN65T.SH</code>。不需要改 FA.EXE；航艦本身需要 FA.EXE r15 以上（FAshion 下載包裡有）。</p>
+
+  <h2 data-lang="en">Why: a memory of JetFighter</h2><h2 data-lang="zh">為什麼：JetFighter 的回憶</h2>
+  <blockquote class="moved" data-lang="en">Long before Fighters Anthology I loved <a href="https://en.wikipedia.org/wiki/Jetfighter_(series)">JetFighter</a>. Before it let you fly a mission, you had to pass four carrier landings, and the carrier rose and fell on the swell under you. Catching the wire on a deck that would not hold still was the moment you earned your wings. FA never had that, and I always wanted it back.</blockquote>
+  <blockquote class="moved" data-lang="zh">早在 Fighters Anthology 之前，我很喜歡 <a href="https://en.wikipedia.org/wiki/Jetfighter_(series)">JetFighter</a> 這款遊戲。它在讓你出任務前，要先通過四次航艦降落考驗，而航艦會在浪上上下起伏。在一塊不肯停下來的甲板上鉤住攔截索，才算真的拿到飛行資格。FA 一直沒有這個，我一直想把它找回來。</blockquote>
+  <p data-lang="en">So here it is in FA: set a strong wind, fly four traps in a row on a moving deck, then go fly the mission.</p>
+  <p data-lang="zh">所以現在 FA 裡也有了：把風設強一點，在晃動的甲板上連續降落四次，再去出任務。</p>
+
+
+  <h2 data-lang="en">What moves</h2><h2 data-lang="zh">會動的東西</h2>
+  <div class="feat2">
+    <div class="card"><h3 data-lang="en">A real moving deck</h3><h3 data-lang="zh">真正會動的甲板</h3>
+      <p data-lang="en">Not just a picture: FA's own landing and collision checks use the tilted deck, so the wires and the touchdown point really rise and fall under you.</p>
+      <p data-lang="zh">不只是畫面：FA 自己的降落和碰撞判定都用傾斜後的甲板，所以攔截索和著艦點是真的在你底下上上下下。</p></div>
+    <div class="card"><h3 data-lang="en">Everything on deck rides along</h3><h3 data-lang="zh">甲板上的東西都跟著動</h3>
+      <p data-lang="en">Parked aircraft, the deck crew, the tractors and the jet blast deflectors stay on the moving deck instead of floating above it or sinking into it.</p>
+      <p data-lang="zh">停放的飛機、甲板人員、牽引車和偏流板都貼著晃動的甲板，不會浮在上面或陷進去。</p></div>
+    <div class="card"><h3 data-lang="en">Catapult launches</h3><h3 data-lang="zh">彈射起飛</h3>
+      <p data-lang="en">The catapult stroke follows the deck, so you leave the bow every time, even when it is dipping.</p>
+      <p data-lang="zh">彈射行程沿著甲板走，就算艦艏正往下沉，每次都能順利飛離艦艏。</p></div>
+    <div class="card"><h3 data-lang="en">The wake stays on the sea</h3><h3 data-lang="zh">尾跡留在海面上</h3>
+      <p data-lang="en">The ship tilts, the sea does not: seen from outside, the wake lies flat on the water behind the moving hull.</p>
+      <p data-lang="zh">船會傾斜，海不會：從外面看，尾跡平貼在晃動船身後方的海面上。</p></div>
+  </div>
+  <p data-lang="en">The motion mixes two slow swells for each axis (about 9 and 5 seconds for pitch, 12 and 7 seconds for roll), so it never repeats in an obvious rhythm.</p>
+  <p data-lang="zh">每個方向的晃動都混合了兩道慢浪（俯仰約 9 秒和 5 秒，滾轉約 12 秒和 7 秒），所以不會有明顯重複的節奏。</p>
+
+  <h2 id="wind" data-lang="en">How to turn it on: the mission wind</h2><h2 data-lang="zh">如何啟用：任務的風速</h2>
+  <p data-lang="en">There is no switch. Install JKP 601 build v043 and the carriers read the wind speed of the mission you fly. Every FA mission file (<code>.M</code>) can have a line</p>
+  <p data-lang="zh">沒有開關。安裝 JKP 601 build v043 之後，航艦會讀取你所飛任務的風速。每個 FA 任務檔（<code>.M</code>）都可以有一行</p>
+  <p><code>wind 270 45</code></p>
+  <p data-lang="en">where the first number is the direction in degrees and the second is the speed. The speed sets how much the deck moves:</p>
+  <p data-lang="zh">第一個數字是風向（度），第二個是風速。風速決定甲板晃多大：</p>
+  <div data-lang="en"><svg viewBox="0 0 640 300" role="img" style="width:100%;max-width:680px;display:block;background:#161c22;border:1px solid #26303a;border-radius:12px"><line x1="60" y1="250.0" x2="620" y2="250.0" stroke="#26303a"/><text x="52" y="254.0" fill="#8a96a4" font-size="12" text-anchor="end">0°</text><line x1="60" y1="206.0" x2="620" y2="206.0" stroke="#26303a"/><text x="52" y="210.0" fill="#8a96a4" font-size="12" text-anchor="end">1°</text><line x1="60" y1="162.0" x2="620" y2="162.0" stroke="#26303a"/><text x="52" y="166.0" fill="#8a96a4" font-size="12" text-anchor="end">2°</text><line x1="60" y1="118.0" x2="620" y2="118.0" stroke="#26303a"/><text x="52" y="122.0" fill="#8a96a4" font-size="12" text-anchor="end">3°</text><line x1="60" y1="74.0" x2="620" y2="74.0" stroke="#26303a"/><text x="52" y="78.0" fill="#8a96a4" font-size="12" text-anchor="end">4°</text><line x1="60" y1="30.0" x2="620" y2="30.0" stroke="#26303a"/><text x="52" y="34.0" fill="#8a96a4" font-size="12" text-anchor="end">5°</text><text x="60.0" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">0</text><text x="153.33333333333331" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">10</text><text x="246.66666666666666" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">20</text><text x="340.0" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">30</text><text x="433.3333333333333" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">40</text><text x="526.6666666666667" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">50</text><text x="620.0" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">60</text><rect x="60.0" y="30" width="93.33333333333331" height="220" fill="#5fd38a14"/><rect x="480.0" y="30" width="140.0" height="220" fill="#ff6b6b14"/><polyline fill="none" stroke="#6fd3ff" stroke-width="3" points="60.0,250.0 153.33333333333331,250.0 480.0,30.0 620.0,30.0"/><polyline fill="none" stroke="#ffd54a" stroke-width="3" points="60.0,250.0 153.33333333333331,250.0 480.0,118.0 620.0,118.0"/><text x="340.0" y="290" fill="#c4ccd5" font-size="13" text-anchor="middle">wind speed (mission file)</text><text x="489.3333333333333" y="22.0" fill="#6fd3ff" font-size="13">roll ±5°</text><text x="489.3333333333333" y="110.0" fill="#ffd54a" font-size="13">pitch ±3°</text><text x="106.66666666666666" y="48" fill="#5fd38a" font-size="13" text-anchor="middle">calm</text><text x="550.0" y="48" fill="#ff6b6b" font-size="13" text-anchor="middle">maximum</text></svg></div>
+  <div data-lang="zh"><svg viewBox="0 0 640 300" role="img" style="width:100%;max-width:680px;display:block;background:#161c22;border:1px solid #26303a;border-radius:12px"><line x1="60" y1="250.0" x2="620" y2="250.0" stroke="#26303a"/><text x="52" y="254.0" fill="#8a96a4" font-size="12" text-anchor="end">0°</text><line x1="60" y1="206.0" x2="620" y2="206.0" stroke="#26303a"/><text x="52" y="210.0" fill="#8a96a4" font-size="12" text-anchor="end">1°</text><line x1="60" y1="162.0" x2="620" y2="162.0" stroke="#26303a"/><text x="52" y="166.0" fill="#8a96a4" font-size="12" text-anchor="end">2°</text><line x1="60" y1="118.0" x2="620" y2="118.0" stroke="#26303a"/><text x="52" y="122.0" fill="#8a96a4" font-size="12" text-anchor="end">3°</text><line x1="60" y1="74.0" x2="620" y2="74.0" stroke="#26303a"/><text x="52" y="78.0" fill="#8a96a4" font-size="12" text-anchor="end">4°</text><line x1="60" y1="30.0" x2="620" y2="30.0" stroke="#26303a"/><text x="52" y="34.0" fill="#8a96a4" font-size="12" text-anchor="end">5°</text><text x="60.0" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">0</text><text x="153.33333333333331" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">10</text><text x="246.66666666666666" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">20</text><text x="340.0" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">30</text><text x="433.3333333333333" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">40</text><text x="526.6666666666667" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">50</text><text x="620.0" y="268" fill="#8a96a4" font-size="12" text-anchor="middle">60</text><rect x="60.0" y="30" width="93.33333333333331" height="220" fill="#5fd38a14"/><rect x="480.0" y="30" width="140.0" height="220" fill="#ff6b6b14"/><polyline fill="none" stroke="#6fd3ff" stroke-width="3" points="60.0,250.0 153.33333333333331,250.0 480.0,30.0 620.0,30.0"/><polyline fill="none" stroke="#ffd54a" stroke-width="3" points="60.0,250.0 153.33333333333331,250.0 480.0,118.0 620.0,118.0"/><text x="340.0" y="290" fill="#c4ccd5" font-size="13" text-anchor="middle">風速（任務檔）</text><text x="489.3333333333333" y="22.0" fill="#6fd3ff" font-size="13">滾轉 ±5°</text><text x="489.3333333333333" y="110.0" fill="#ffd54a" font-size="13">俯仰 ±3°</text><text x="106.66666666666666" y="48" fill="#5fd38a" font-size="13" text-anchor="middle">平靜</text><text x="550.0" y="48" fill="#ff6b6b" font-size="13" text-anchor="middle">最大</text></svg></div>
+  <div class="two">
+  <div class="scroll"><table>
+    <tr><th data-lang="en">Wind speed</th><th data-lang="zh">風速</th><th data-lang="en">Pitch</th><th data-lang="zh">俯仰</th><th data-lang="en">Roll</th><th data-lang="zh">滾轉</th></tr>
+    <tr><td class="n">0 – 10</td><td class="n" colspan="2"><span data-lang="en">calm, deck still</span><span data-lang="zh">平靜，甲板不動</span></td></tr>
+    <tr><td class="n">13</td><td class="n">±0.3°</td><td class="n">±0.4°</td></tr><tr><td class="n">20</td><td class="n">±0.9°</td><td class="n">±1.4°</td></tr><tr><td class="n">27</td><td class="n">±1.5°</td><td class="n">±2.4°</td></tr><tr><td class="n">35</td><td class="n">±2.1°</td><td class="n">±3.6°</td></tr><tr><td class="n">45+</td><td class="n">±3.0°</td><td class="n">±5.0°</td></tr>
+  </table></div>
+  <div>
+    <h3 data-lang="en">Setting the wind</h3><h3 data-lang="zh">設定風速</h3>
+    <ul data-lang="en">
+      <li><a href="mission_builder.html">Mission Builder</a>: menu <b>World → Time, weather and era…</b> → <b>Wind (direction, speed)</b>.</li>
+      <li>By hand: open the <code>.M</code> file in a text editor and change or add the <code>wind</code> line after <code>clouds</code>.</li>
+      <li>The <a href="mission_gen.html">Mission Generator</a>: ask for "rough seas, wind 45".</li>
+      <li>No <code>wind</code> line: FA picks a random speed from 7 to 28 at mission start, so the sea can be anything from calm to moderate.</li>
+    </ul>
+    <ul data-lang="zh">
+      <li><a href="mission_builder.html">Mission Builder</a>：選單 <b>環境 → 時間、天氣和年代…</b> → <b>風（方向、強度）</b>。</li>
+      <li>手動：用文字編輯器打開 <code>.M</code> 檔，修改或在 <code>clouds</code> 後面加上 <code>wind</code> 這一行。</li>
+      <li><a href="mission_gen.html">任務產生器</a>：直接說「惡劣海象，風速 45」。</li>
+      <li>沒有 <code>wind</code> 這一行：FA 在任務開始時隨機取 7 到 28 的風速，所以海面可能從平靜到中等都有。</li>
+    </ul>
+  </div>
+  </div>
+  <p class="note" data-lang="en">The factory missions already carry wind: of 517 stock missions, 370 have a <code>wind</code> line. The most common speeds are 20, 7, 27, 13 and 10, the highest is 47. So many old carrier missions now come with a gently moving deck, and a few with a rough one.</p>
+  <p class="note" data-lang="zh">原廠任務本來就有風：517 個原廠任務裡有 370 個有 <code>wind</code> 這一行，最常見的風速是 20、7、27、13 和 10，最高 47。所以很多舊的航艦任務現在甲板會輕輕晃動，少數會晃得很厲害。</p>
+
+  <h2 data-lang="en">How it was made</h2><h2 data-lang="zh">怎麼做出來的</h2>
+  <div class="story" data-lang="en">
+    <p>FA can already tilt a ship: a sinking ship leans over. The carrier shape now does the same thing on purpose. A little program inside <code>CVN68.SH</code> reads the mission wind every frame and writes the ship's pitch and roll; FA's landing code then sees the tilted deck. The island file <code>CVN68T.SH</code> carries a second program that keeps parked aircraft, crew, tractors and deflectors on the moving deck and holds a launching aircraft on the catapult. It took 12 test versions in one day, mostly to stop the deck crew from hopping and to make every catapult shot leave the bow.</p>
+  </div>
+  <div class="story" data-lang="zh">
+    <p>FA 本來就能讓船傾斜：沉船會側傾。現在航艦模型刻意做同樣的事。<code>CVN68.SH</code> 裡有一小段程式，每一格讀取任務風速並寫入船的俯仰和滾轉，FA 的降落程式就會看到傾斜的甲板。艦島檔 <code>CVN68T.SH</code> 裡還有第二段程式，讓停放的飛機、甲板人員、牽引車和偏流板貼著晃動的甲板，並在彈射時把飛機壓在彈射軌道上。一天之內做了 12 個測試版，大部分功夫花在讓甲板人員不再跳動，以及讓每一次彈射都能飛離艦艏。</p>
+  </div>
+
+  <h2 data-lang="en">Files</h2><h2 data-lang="zh">檔案</h2>
+  <div class="scroll"><table>
+    <tr><th data-lang="en">File</th><th data-lang="zh">檔案</th><th data-lang="en">What it is</th><th data-lang="zh">用途</th></tr>
+    <tr><td><code>CVN68.SH</code>, <code>CVN65.SH</code></td><td><span data-lang="en">Hull: pitch and roll from the wind, wake flat on the sea</span><span data-lang="zh">船身：依風速俯仰和滾轉，尾跡平貼海面</span></td></tr>
+    <tr><td><code>CVN68T.SH</code>, <code>CVN65T.SH</code></td><td><span data-lang="en">Island: keeps aircraft, crew, tractors and deflectors on the moving deck, catapult hold</span><span data-lang="zh">艦島：讓飛機、人員、牽引車和偏流板貼著晃動的甲板，彈射時壓住飛機</span></td></tr>
+  </table></div>
+
+  <h2 id="install" data-lang="en">How to install</h2><h2 data-lang="zh">安裝方式</h2>
+  <ol class="steps" data-lang="en">
+    <li>Install JKP 601 build v043 (see the <a href="jkp601.html">JKP 601 page</a>) with FA.EXE r15 or later from the FAshion download pack.</li>
+    <li>Fly a carrier mission with the new Nimitz (<code>CVN68.NT</code>) or Enterprise (<code>CVN65.NT</code>) and set the wind above 10. Try 45 for the full effect.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>安裝 JKP 601 build v043（見 <a href="jkp601.html">JKP 601 頁面</a>），搭配 FAshion 下載包裡 FA.EXE r15 以上的版本。</li>
+    <li>飛一個有新版尼米茲號（<code>CVN68.NT</code>）或企業號（<code>CVN65.NT</code>）的航艦任務，把風速設在 10 以上。想看最大效果就設 45。</li>
+  </ol>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+</body>
+</html>
