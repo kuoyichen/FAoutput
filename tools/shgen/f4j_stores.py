@@ -101,11 +101,11 @@ def att(st, kind, side=1):
     return (side * x, round(u + S.top_of(kind)), f)
 
 
-# ranks: FA fires the right store of a pair first; hp4/hp5 hold 4 rounds for 2 visible missiles, so each of the
-# first two shots removes one (R at count < 4, L at count < 3)
+# ranks: FA fires the right store of a pair first. hp4/hp5 hold up to 4 rounds for 2 visible missiles; a mission or
+# the loadout screen may load only 2, so (Kuoyi 2026-12-24 "機腹下沒看到四枚麻雀") R shows at count >= 2, L at >= 1
 S.SLOTS = {
-    'R4': (4, 4, A7, att(4, A7, 1)), 'L4': (4, 3, A7, att(4, A7, -1)),
-    'R5': (5, 4, A7, att(5, A7, 1)), 'L5': (5, 3, A7, att(5, A7, -1)),
+    'R4': (4, 2, A7, att(4, A7, 1)), 'L4': (4, 1, A7, att(4, A7, -1)),
+    'R5': (5, 2, A7, att(5, A7, 1)), 'L5': (5, 1, A7, att(5, A7, -1)),
     'R6': (6, 2, A9, att(6, A9, 1)), 'L6': (6, 1, A9, att(6, A9, -1)),
     'R7': (7, 2, A9, att(7, A9, 1)), 'L7': (7, 1, A9, att(7, A9, -1)),
     'R8': (8, 2, T, att(8, T, 1)),   'L8': (8, 1, T, att(8, T, -1)),
@@ -226,9 +226,11 @@ def groups(leaves, ubox):
         pyl = L('pq%s' % sd)
         a7 = fsplit(5, L(sd + '4'), L(sd + '5'))                          # aft / fwd Sparrow
         # x order from the centre line out: Sparrows | inner AIM-9 + rail | pylon | outer AIM-9 + rail | tank
+        # the tank is its own unit (TR/TL, see placer): it must be painted after the main gear seen from outboard
+        leaves['T' + sd] = [tank]
         if sg > 0:
-            return xsplit(15, [a7], [xsplit(PX, inner, [xsplit(PX + 1, pyl, [xsplit(29, outer, [tank])])])])
-        return xsplit(-29, [tank], [xsplit(-PX - 1, outer, [xsplit(-PX, pyl, [xsplit(-15, inner, [a7])])])])
+            return xsplit(15, [a7], [xsplit(PX, inner, [xsplit(PX + 1, pyl, outer)])])
+        return xsplit(-PX - 1, outer, [xsplit(-PX, pyl, [xsplit(-15, inner, [a7])])])
 
     leaves['W'] = [xsplit(0, [side('L', -1)], [side('R', 1)])]
     lo = [min(b[0][j] for b in ubox.values()) for j in range(3)]; hi = [max(b[1][j] for b in ubox.values()) for j in range(3)]
@@ -238,14 +240,21 @@ def groups(leaves, ubox):
 
 S.GROUPS = groups
 WING_EYE = -8                       # wing plate height: eye below it -> stores after the underside
+TANK_GAP = 32                       # between the main gear door (x 31) and the tank (x 32.5..39.5)
 
 
 def placer(c, ROOT, ugeo, ubox):
     import struct
     assert c[ROOT] == 0x6C and struct.unpack_from('<hh', c, ROOT + 2) == (8, -8), 'F4J root is the eye-up test'
     TA = ROOT + 8 + struct.unpack_from('<h', c, ROOT + 6)[0]          # underside subtree
-    print(f'  W -> root A {hex(TA)}  plane eye up < {WING_EYE}')
-    return {TA: [('W', (0, -16384, 0), (0, -WING_EYE, 0))]}, {TA: (None, None)}
+    print(f'  W -> root A {hex(TA)}  plane eye up < {WING_EYE}; TR/TL tilted planes through (+-{TANK_GAP}, {WING_EYE})')
+    # Kuoyi 2026-12-24 "主機輪跟油箱有穿透": with the eye just above the wing plane W comes first, so the main gear
+    # (in the underside subtree) was painted over the wing tanks.  A tank goes after the underside + W when the eye is
+    # outboard of the gear/tank gap (x 32) or below the wing: one plane through (x +-32, up -8), normal out-and-down.
+    k = 11585
+    return {TA: [('W', (0, -16384, 0), (0, -WING_EYE, 0)),
+                 ('TR', (k, -k, 0), (-TANK_GAP, -WING_EYE, 0)),
+                 ('TL', (-k, -k, 0), (TANK_GAP, -WING_EYE, 0))]}, {TA: (None, None)}
 
 
 S.PLACER = placer
