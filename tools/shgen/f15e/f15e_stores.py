@@ -200,29 +200,49 @@ S.SLOTS = {
 
 
 def cft(side=1):
-    """conformal tank against the intake / fuselage side (x 16) under the wing root, fwd 30 .. -44, closed solid"""
+    """conformal tank against the intake / fuselage side (x 16) under the wing root, closed against the fuselage.
+    F15E_13 (Kuoyi 2026-12-25): his hand-tuned rings (front ring at fwd 47 blended into the body, rear ring flat on the
+    wall = F15E_9) and a nose point TIP on the wall: the front ring's outer points fan to TIP (5 triangles) instead of a
+    flat cap. The rear ring lies flat on the wall, so no rear cap; the inner wall faces stay (holes from below without them)."""
     prof = [(16, -1), (21, 0), (23, -4), (22, -9), (19, -12), (16, -12)]
-    cap = [(16, -2), (18, -2), (19, -5), (18, -9), (17, -11), (16, -11)]
-    secs = [(30, cap), (22, prof), (-34, prof), (-44, cap)]
+    front = [(16, 3), (17, 3), (21, -5), (20, -9), (17, -10), (16, -10)]
+    mid = [(16, -1), (21, 0), (22, -4), (21, -9), (19, -12), (16, -12)]
+    rear = [(16, -2), (16, -3), (16, -5), (16, -9), (16, -10), (16, -11)]
+    TIP = (16, 54, 2)
+    WALL_K = {int(k) for k in os.environ.get('CFT_WALLS', '012')}   # inner walls only where the body behind is open (file size)                                    # (x, fwd, up)
+    secs = [(47, front), (22, prof), (-34, mid), (-44, rear)]
     V = []
     for f, P in secs:
         V += [(side * x, f, u) for x, u in P]
     n = len(prof); F = []
     for k in range(len(secs) - 1):
-        for j in range(n):
+        for j in range(n if k in WALL_K else n - 1):    # j = n-1 = inner wall (x 16)
             a, b = k * n + j, k * n + (j + 1) % n
             F.append((FLAT, BODY, [a, b, b + n, a + n]))
-    F.append((FLAT, BODY, list(range(n))))
-    F.append((FLAT, BODY, list(range((len(secs) - 1) * n, len(secs) * n))))
+    V.append((side * TIP[0], TIP[1], TIP[2])); t = len(V) - 1
+    for j in range(n - 1):
+        F.append((FLAT, BODY, [j, j + 1, t]))
     return V, orient(V, F, (side * 19, -7, -7))
+
+
+def no_top(part):
+    """drop the pylon's top cap: it sits 1 unit inside the wing, never seen (F15E_13: the bytes pay for the CFT inner wall)"""
+    V, F = part; top = max(p[2] for p in V)
+    return V, [f for f in F if not all(V[i][2] == top for i in f[2])]
+
+
+def no_end(part):
+    """drop a side rail's end face at the wing pylon (it lies against the pylon's side, never seen)"""
+    V, F = part; xs = [p[0] for p in V]; xe = max(xs, key=abs)
+    return V, [f for f in F if not all(V[i][0] == xe for i in f[2])]
 
 
 _x6 = S.SLOTS['R6'][3][0]
 S.PYLONS = {
-    'pyW6R': B.wing_pylon(6, (10, -10), (12, -8)), 'pyW6L': B.wing_pylon(6, (10, -10), (12, -8), -1),
+    'pyW6R': no_top(B.wing_pylon(6, (10, -10), (12, -8))), 'pyW6L': no_top(B.wing_pylon(6, (10, -10), (12, -8), -1)),
     'pyC': B.S.PYLONS['pyC'],
-    'rI_R': B.rail(_x6 + B.PW[0] - S.SLOTS['R7'][3][0]), 'rI_L': B.rail(-(_x6 + B.PW[0] - S.SLOTS['R7'][3][0])),
-    'rO_R': B.rail(_x6 + B.PW[1] - S.SLOTS['R8'][3][0]), 'rO_L': B.rail(-(_x6 + B.PW[1] - S.SLOTS['R8'][3][0])),
+    'rI_R': no_end(B.rail(_x6 + B.PW[0] - S.SLOTS['R7'][3][0])), 'rI_L': no_end(B.rail(-(_x6 + B.PW[0] - S.SLOTS['R7'][3][0]))),
+    'rO_R': no_end(B.rail(_x6 + B.PW[1] - S.SLOTS['R8'][3][0])), 'rO_L': no_end(B.rail(-(_x6 + B.PW[1] - S.SLOTS['R8'][3][0]))),
     'cftR': cft(1), 'cftL': cft(-1),
 }
 
