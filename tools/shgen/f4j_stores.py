@@ -186,7 +186,7 @@ def vpylon(side, h, bot, top):
 
 A9U = S.SLOTS['R6'][3][1]          # AIM-9 tops (= rail bottom)
 TU = S.SLOTS['R8'][3][1]           # tank top
-H9 = WING[PX] - A9U                # inboard pylon: rail level up to the wing plate
+H9 = WING[PX] - A9U - 1            # inboard pylon: rail tops up to the wing plate (Kuoyi 12-25: shorter)
 HT = WING[36] - TU                 # tank pylon: tank top up to the wing plate
 F9 = (21, -1)                      # inboard pylon, fwd at the rails: covers both rails (inner 10..20, outer 1..11)
 F9T = (16, -2)                     # .. at the wing (wing chord there ~17..-30)
@@ -219,8 +219,8 @@ S.PYLONS = {
     'py9R': vpylon(1, H9, F9, F9T), 'py9L': vpylon(-1, H9, F9, F9T),
     'pyTR': vpylon(1, HT, (FT[0] + 7, FT[1] + 7), (FTT[0] + 7, FTT[1] + 7)),
     'pyTL': vpylon(-1, HT, (FT[0] + 7, FT[1] + 7), (FTT[0] + 7, FTT[1] + 7)),
-    'r6R': rail(PX - PT[6][0]), 'r6L': rail(-(PX - PT[6][0])),
-    'r7R': rail(PX + 1 - PT[7][0]), 'r7L': rail(-(PX + 1 - PT[7][0])),
+    'r6R': rail(PX + 1 - PT[6][0]), 'r6L': rail(-(PX + 1 - PT[6][0])),     # rails run under the pylon
+    'r7R': rail(PX - PT[7][0]), 'r7L': rail(-(PX - PT[7][0])),
 }
 
 
@@ -229,7 +229,7 @@ def pylon_units():
     was empty at take-off."""
     out = []
     for sd, sg in (('R', 1), ('L', -1)):
-        out.append(('pq%s' % sd, 'py9' + sd, (sg * PX, A9U, 0), WING[PX]))             # inboard pylon (always)
+        out.append(('pq%s' % sd, 'py9' + sd, (sg * PX, A9U + 1, 0), WING[PX]))             # inboard pylon (always)
         out.append(('py%s7' % sd, 'r7' + sd, S.SLOTS[sd + '7'][3], A9U + 1))
         out.append(('pr%s6' % sd, 'r6' + sd, S.SLOTS[sd + '6'][3], A9U + 1))         # inner rail (always)
         x, u, f = S.SLOTS[sd + '8'][3]
@@ -238,11 +238,14 @@ def pylon_units():
 
 
 S.PYLON_UNITS = pylon_units
-BOMB_X = 20                         # MK-84 / PAVE fins reach +-5: outer edge x 25 = the main wheel's inner face
-# bombs on the inboard station hang under the pylon centre (not on the AIM-9 rail): attach = pylon bottom
-for _sd, _sg in (('R', 1), ('L', -1)):
-    for _k in (S.BOMB, S.LGB, S.JDAM):
-        S.KIND_POS[(_sd + '6', _k)] = (_sg * BOMB_X, A9U, 12)
+# Kuoyi 2026-12-25 04:00: nothing hangs under the inboard pylon (F-4: two side-rail missiles only; bombs under rail
+# missiles came with the F-15) -> bombs go on the outboard pylon (hp7, slot R8/L8, in place of the tank): store top
+# at the tank top (the tank pylon's bottom), same fore/aft point; missiles there (F-4G HARM) likewise.  (The PTs' rail stations no longer take bombs.)
+for _sd in ('R', 'L'):
+    for _k in [k for k in S.SHAPES if k and k != T]:       # bombs, and missiles (F-4G HARM) the same way
+        _x, _u, _f = S.SLOTS[_sd + '8'][3]
+        _top = max(v[2] for v in S.SHAPES[_k]()[0])
+        S.KIND_POS[(_sd + '8', _k)] = (_x, TU - _top, _f)
 S.FALL_SLOTS = {'R8': 0, 'L8': 1}
 for _k in S.SHAPES:
     if _k: S.KIND_POS[('C3', _k)] = att(3, _k, 1)

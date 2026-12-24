@@ -3,11 +3,11 @@
 The new SHs draw stores per station of Kuoyi's PT v3 (repo PT/F4J.PT), so every PT gets v3's hardpoint list; the F-4E/F
 types also get the M61 hardpoint of F4E_1.PT (hp10 $1008 (0,-12,99) x639).  Flight data, envelope, names and sounds stay
 the PT's own; the shape name and the hardpoint count byte change.
-Loadouts per era (Kuoyi 2026-12-25, LOAD): hp3 centreline, hp4 Sparrow wells x4, hp5 inboard pylon (bombs hang under it),
-hp6 outer AIM-9 rail, hp7 outboard tank pylon.  The SH draws AIM-9 / AIM-7 / AIM-120 / MK-8x (as MK-84) / GBU (PAVE) /
+Loadouts per era (Kuoyi 2026-12-25, LOAD): hp3 centreline, hp4 Sparrow wells x4, hp5/hp6 inner/outer side rails of the inboard pylon
+(missiles only), hp7 outboard pylon (bombs, Kuoyi 2026-12-25).  The SH draws AIM-9 / AIM-7 / AIM-120 / MK-8x (as MK-84) / GBU (PAVE) /
 AGM (missile shape) / tanks; LAU rocket pods and MK-20 Rockeye are NOT drawn, so the wings carry bombs only.  hp0-2 (eye,
 radar, ECM) keep the PT's own stock defaults; hp8/9 keep v3's.  Short-nose types get no gun pod.  F4J.PT (Kuoyi's PT v3)
-is copied as is.
+is copied with only the rail flags changed.
 Usage: python3 f4_pts.py REPO_PT_DIR OUT_DIR"""
 import os, re, sys
 
@@ -17,26 +17,31 @@ SHAPE = {'F4.PT': ('f4eg.SH', False),   # F-4G Wild Weasel: long nose, no gun (A
          'F4EV.PT': ('f4eb.SH', True),  # F-4E Vietnam green
          'F4F.PT': ('f4e.SH', True),    # F-4F ICE
          'F4B.PT': ('f4j.SH', False), 'F4M.PT': ('f4j.SH', False), 'F4X.PT': ('f4x.SH', False)}
-T = lambda: {3: ('F500.GAS', 1), 7: ('F350.GAS', 2)}
+T = lambda: {3: ('F500.GAS', 1)}
+# Kuoyi 2026-12-25 04:00: no stores hang under the inboard pylon (two side-rail missiles only, F-4 era; bombs under
+# rail missiles came with the F-15) -> hp5/hp6 rails take missiles only (flags $1c5 = $5c5 without "other stores");
+# bombs go on the outboard pylon hp7 (in place of the wing tanks), the centreline keeps the F500 tank.
+RAIL = '$1c5'
 LOAD = {   # hp -> (default store, count[, flags])
-    'F4B.PT':  {4: ('AIM7E.JT', 4), 5: ('MK82.JT', 2), 6: ('AIM9B.JT', 2)},      # early Vietnam USN
-    'F4X.PT':  {4: ('AIM7.JT', 4), 5: ('PAVEWAY.JT', 2), 6: ('AIM9M.JT', 2)},    # VX-4 1970s: AIM-7F, AIM-9L, GBU-12
-    'F4M.PT':  {4: ('AIM7E.JT', 4), 5: ('MK84.JT', 2), 6: ('AIM9M.JT', 2)},      # RAF FGR.2 (Skyflash -> AIM-7E), AIM-9L
-    'F4EV.PT': {4: ('AIM7E.JT', 4), 5: ('MK82.JT', 2), 6: ('AIM9D.JT', 2)},      # USAF Vietnam: AIM-7E, AIM-9J, Mk-82
-    'F4EE.PT': {4: ('AIM7.JT', 4), 5: ('MK84.JT', 2), 6: ('AIM9M.JT', 2)},       # 1980s: AIM-7F, AIM-9L, Mk-84
-    'F4E.PT':  {4: ('AIM7.JT', 4), 5: ('GBU10A.JT', 2), 6: ('AIM9M.JT', 2)},     # EAF: AIM-7F, AIM-9L, GBU-10
-    'F4F.PT':  {4: ('AIM120.JT', 4, '$465'), 5: ('MK82.JT', 2), 6: ('AIM9M.JT', 2)},  # ICE: AIM-120C (+active radar bit), AIM-9L
-    'F4.PT':   {4: ('AIM7.JT', 4), 5: ('AGM88.JT', 2), 6: ('AGM88.JT', 2)},      # F-4G: AIM-7F, AGM-88 HARM inboard + outboard (Kuoyi 2026-12-25)
+    'F4B.PT':  {4: ('AIM7E.JT', 4), 5: ('AIM9B.JT', 2), 6: ('AIM9B.JT', 2), 7: ('MK82.JT', 2)},     # early Vietnam USN
+    'F4X.PT':  {4: ('AIM7.JT', 4), 5: ('AIM9M.JT', 2), 6: ('AIM9M.JT', 2), 7: ('PAVEWAY.JT', 2)},   # VX-4: AIM-7F, AIM-9L, GBU-12
+    'F4M.PT':  {4: ('AIM7E.JT', 4), 5: ('AIM9M.JT', 2), 6: ('AIM9M.JT', 2), 7: ('MK84.JT', 2)},     # RAF FGR.2
+    'F4EV.PT': {4: ('AIM7E.JT', 4), 5: ('AIM9D.JT', 2), 6: ('AIM9D.JT', 2), 7: ('MK82.JT', 2)},     # USAF Vietnam
+    'F4EE.PT': {4: ('AIM7.JT', 4), 5: ('AIM9M.JT', 2), 6: ('AIM9M.JT', 2), 7: ('MK84.JT', 2)},      # 1980s desert
+    'F4E.PT':  {4: ('AIM7.JT', 4), 5: ('AIM9M.JT', 2), 6: ('AIM9M.JT', 2), 7: ('GBU10A.JT', 2)},    # EAF
+    'F4F.PT':  {4: ('AIM120.JT', 4, '$465'), 5: ('AIM9M.JT', 2), 6: ('AIM9M.JT', 2), 7: ('MK82.JT', 2)},  # ICE
+    # F-4G: one HARM on each inboard pylon (inner rail) + one on each outboard pylon (Kuoyi "外側也掛 HARM"); outer rail empty
+    'F4.PT':   {4: ('AIM7.JT', 4), 5: ('AGM88.JT', 2), 6: (None, 2), 7: ('AGM88.JT', 2)},
 }
 KEEP = (0, 1, 2)
 # new PTs for the short-nose reskins (Kuoyi 2026-12-25 "在飛機名稱後面 () 註明"): out -> (source PT, shape, short, long, load)
 NEW = {
     'F4DV.PT': ('F4B.PT', 'f4b.SH', 'F-4D', 'F- 4D Phantom II (USAF)',      # Vietnam SEA camo, 1972 Paveway, AIM-4D Falcon
-                {4: ('AIM7E.JT', 4), 5: ('GBU10A.JT', 2), 6: ('AIM4D.JT', 2)}),
+                {4: ('AIM7E.JT', 4), 5: ('AIM4D.JT', 2), 6: ('AIM4D.JT', 2), 7: ('GBU10A.JT', 2)}),
     'F4DI.PT': ('F4B.PT', 'f4d.SH', 'F-4D', 'F- 4D Phantom II (Iran)',      # IIAF Asia Minor camo
-                {4: ('AIM7E.JT', 4), 5: ('MK82.JT', 2), 6: ('AIM9D.JT', 2)}),
+                {4: ('AIM7E.JT', 4), 5: ('AIM9D.JT', 2), 6: ('AIM9D.JT', 2), 7: ('MK82.JT', 2)}),
     'F4S.PT':  ('F4J.PT', 'f4g.SH', 'F-4S', 'F- 4S Phantom II (USN)',       # 1980s low-visibility grey
-                {4: ('AIM7.JT', 4), 5: ('MK84.JT', 2), 6: ('AIM9M.JT', 2)}),
+                {4: ('AIM7.JT', 4), 5: ('AIM9M.JT', 2), 6: ('AIM9M.JT', 2), 7: ('MK84.JT', 2)}),
 }
 GUN = ''';-------- hardpoint {n}
     word $1008
@@ -88,6 +93,7 @@ def auto_weight(txt):
         elif typ.upper().endswith(('.SEE', '.ECM')): need = 0
         else:
             sym = bool(fl & 4); need = store_wt(typ) * max(qty, 2 if sym else 1) + (200 if sym else 100)
+        if n == 7: need = max(need, store_wt('F350.GAS') * 2 + 200)     # outboard pylon still takes the wing tanks
         b = min(255, -(-need // 100)); old = num(L[rows[9]].split()[1])
         if b != old: ch.append(f'hp{n} {typ} {old * 100}->{b * 100}')
         L[rows[9]] = '    byte %d' % b; tot += b * 100
@@ -154,6 +160,7 @@ def main():
         sel = {h: (v_dn.get(h), None, None) for h in range(nv)}
         sel.update({h: (own.get(h), None, None) for h in KEEP})
         for h, v in {**T(), **load}.items(): sel[h] = (v[0], v[1], v[2] if len(v) > 2 else None)
+        for h in (5, 6): sel[h] = sel[h][:2] + (RAIL,)
         h_txt, dn = hp_edit(v_h, sel)
         if gun:
             h_txt += GUN.format(n=nv); dn += f':defaultTypeName{nv}\n\tstring "M61.JT"\n'
@@ -161,7 +168,10 @@ def main():
         if ch: print('   weight:', '; '.join(ch))
         open(os.path.join(out, name), 'w', encoding='latin1', newline='').write(txt.replace('\n', '\r\n'))
         print(f'{name}: {shape}, {n} hardpoints{" (+M61)" if gun else ""}, ' + ', '.join(f'hp{h} {sel[h][0]}' for h in (3, 4, 5, 6, 7)))
-    open(os.path.join(out, 'F4J.PT'), 'w', encoding='latin1', newline='').write(v3.replace('\n', '\r\n'))
+    # Kuoyi's PT v3: only the two rail stations lose "other stores" (stores, positions and weights are his)
+    assert v3.count('word $5c5') == 2
+    j = v3.replace('word $5c5', 'word ' + RAIL)
+    open(os.path.join(out, 'F4J.PT'), 'w', encoding='latin1', newline='').write(j.replace('\n', '\r\n'))
 
 
 if __name__ == '__main__':
