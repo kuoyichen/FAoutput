@@ -45,3 +45,4 @@ build_f15i.sh outputs it as the PIC (f15i_look's PIC is only an intermediate now
 F15I_12: Kuoyi: the intake side plate in front of the CFT showed a few camo texels -> `f15i_greyside.cjs` (in build_f15i.sh)
 points all UVs of faces 0x3335/0x390d (R) and 0x3299/0x1611 (L) at one 0xFF texel = plain face colour 151. Plus his 2nd
 round of camo touch-ups: src/_F15I_kuoyi.PIC = PIC/_F15I.PIC md5 0c0548af. SH e83ca0bd.
+F15I_13: Kuoyi's 3rd round of camo touch-ups, src/_F15I_kuoyi.PIC = PIC/_F15I.PIC md5 703b86a6. SH = F15I_12.
