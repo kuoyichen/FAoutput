@@ -45,11 +45,13 @@ python3 $H/f15_holefix.py $T/a.SH $T/a3.SH; mv $T/a3.SH $T/a.SH
 if [ -z "$2" ]; then node $H/renorm_all.cjs $T/a.SH $OUT | tail -1; md5sum $OUT; exit 0; fi
 node $H/renorm_all.cjs $T/a.SH $T/s2.SH | tail -1
 PIC=$R/PIC/_F15.PIC
-if [ -n "$CAMO" ]; then python3 $H/f15c_camo.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC; fi
+if [ "$CAMO" = 2 ]; then python3 $H/f15c_camo2.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC
+elif [ -n "$CAMO" ]; then python3 $H/f15c_camo.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC; fi
 # F15_6: pylons + stores from Kuoyi's F15.PT (f15_stores.py); must run first (rel16 range of the stock tree)
 python3 $H/f15_stores.py $T/s2.SH $T/st.SH | tail -2
 python3 $H/../sh_ab_flame.py F15 $T/st.SH $PIC $T/fl.SH $2 --grow 3000
 python3 $H/f15_gear.py $T/fl.SH $T/g.SH
 # F15_4: moving stabilators / ailerons / rudders (f15_ctl.py)
-python3 $H/f15_ctl.py $T/g.SH $OUT
+if [ "$CAMO" = 2 ]; then python3 $H/f15_ctl.py $T/g.SH $T/c.SH; python3 $H/f15_spine.py $T/c.SH $2 $OUT
+else python3 $H/f15_ctl.py $T/g.SH $OUT; fi
 md5sum $OUT $2
