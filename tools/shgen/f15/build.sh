@@ -45,7 +45,7 @@ node $H/apply.cjs $T/a.SH $T/cvx.json $T/a3.SH; mv $T/a3.SH $T/a.SH
 python3 $H/f15_holefix.py $T/a.SH $T/a3.SH; mv $T/a3.SH $T/a.SH
 if [ -z "$2" ]; then node $H/renorm_all.cjs $T/a.SH $OUT | tail -1; md5sum $OUT; exit 0; fi
 node $H/renorm_all.cjs $T/a.SH $T/s2.SH | tail -1
-PIC=$R/PIC/_F15.PIC
+PIC=$H/src/_F15_base.PIC   # unpainted picture (repo PIC/_F15.PIC = the camo build output since F15_22)
 if [ "$CAMO" = 2 ]; then python3 $H/f15c_camo2.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC
 elif [ -n "$CAMO" ]; then python3 $H/f15c_camo.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC; fi
 # F15_6: pylons + stores from Kuoyi's F15.PT (f15_stores.py); must run first (rel16 range of the stock tree)
