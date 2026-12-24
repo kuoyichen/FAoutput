@@ -73,3 +73,7 @@ Both were already in Kuoyi's hand-tuned F15.SH (and the factory-derived edits), 
 
 - hp6 / hp8 wing pylons and the hp4 centre pylon: width 1 (integer vertices: right side x centre..+1, left -1..centre,
   separate R/L parts so the pair stays mirror-symmetric); hp7 / hp9 rails now end at the pylon faces.
+
+## F15_9 (2026-12-24): afterburner flame 1 unit lower (Kuoyi "後燃器焰往下一單位")
+
+- sh_ab_flame.py profile key DUP (up offset of all flame vertices); F15 DUP=-1.

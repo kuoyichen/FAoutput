@@ -49,7 +49,7 @@ PROFILES = {
     'F18U': dict(F0=0x3087, CALL=0x309E, OLD=0x42AA, NOZ=-70, OTAIL=-102, TAIL=-122, FL=0x064C,
                  SLOTS=[(53, 147, False), (94, 151, False), (32, 274, False)]),
     # F15（2026-12-24 Kuoyi：做動態噴焰）：原本 53 長（噴口 -60 → -113），十字剛好在噴口環內（x ±4..13、上 -6..5）→ 62
-    'F15': dict(F0=0x3879, CALL=0x3890, OLD=0x4DD0, NOZ=-60, OTAIL=-113, TAIL=-122, FL=0x064C,
+    'F15': dict(F0=0x3879, CALL=0x3890, OLD=0x4DD0, NOZ=-60, OTAIL=-113, TAIL=-122, FL=0x064C, DUP=-1,
                 SLOTS=[(165, 138, False), (208, 138, False), (214, 240, False)]),
 }
 
@@ -101,6 +101,7 @@ def main():
     for v in V:
         assert v[1] in (NOZZLE, OTAIL)
         v[1] = NOZZLE if v[1] == NOZZLE else TAIL
+        v[2] += G.get('DUP', 0)          # 整個火焰上下移（F15：Kuoyi 2026-12-24「後燃器焰往下一單位」）
     vb = struct.pack('<BBHH', 0x82, 0, n, t) + b''.join(struct.pack('<3h', *v) for v in V)
     faces = []
     p = OLD + 6 + 6*n
