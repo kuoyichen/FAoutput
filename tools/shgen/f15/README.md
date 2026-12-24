@@ -77,3 +77,8 @@ Both were already in Kuoyi's hand-tuned F15.SH (and the factory-derived edits), 
 ## F15_9 (2026-12-24): afterburner flame 1 unit lower (Kuoyi "後燃器焰往下一單位")
 
 - sh_ab_flame.py profile key DUP (up offset of all flame vertices); F15 DUP=-1.
+
+## F15_10 (2026-12-24): MK-84 drawn (Kuoyi "能塞一個 MK84 炸彈嗎")
+
+- MK-8x / CBU stations draw a low-poly MK-84 (`_mk84`: diamond body + two-sided cross fins, FA MK84.SH size); FA's own MK84.SH
+  (73 verts / 52 faces) would push the file to 65,536 B. File now 65,024 B (same as the F/A-18 that works in game).

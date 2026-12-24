@@ -31,7 +31,26 @@ def _empty():
     return V, [(FLAT, GREY, [0, 1, 2])]
 
 
-for _k in (S.ARM, S.LGB, S.BOMB, S.AIM54, S.JDAM): S.SHAPES[_k] = _empty
+for _k in (S.ARM, S.LGB, S.AIM54, S.JDAM): S.SHAPES[_k] = _empty
+
+
+def _mk84():
+    """Kuoyi 2026-12-24「能塞一個 MK84 炸彈嗎」：MK-8x / CBU 畫成 MK-84。FA 的 MK84.SH 放不進 64 KB，
+    照它的尺寸（長 -21..15、菱形彈身 x ±3 / 上 0..-8、尾翼 ±5）做低面數版本：菱形彈身 + 十字尾翼（雙面）"""
+    from f18g_growler import lathe, FLAT
+    sec = [(0, 4), (3, 0), (0, -4), (-3, 0)]
+    V, F, R = lathe(sec, [(15, 0, -4), (9, .8, -4), (0, 1, -4), (-12, 1, -4), (-19, .4, -4)], S.OLIVE)
+    V = list(V); F = list(F)
+    for p in ((5, -4), (-5, -4), (0, 2), (0, -10)):          # 尾翼：根在彈身尾段，尖到 ±5（左右）/ 上 2、下 -10
+        x, u = p
+        rx, ru = (round(x * .3), -4) if u == -4 else (0, round(-4 + (u + 4) * .3))
+        i = len(V); V += [(rx, -13, ru), (x, -17, u), (x, -21, u), (rx, -20, ru)]
+        q = [i, i + 1, i + 2, i + 3]
+        F += [(FLAT, S.OLIVE, q), (FLAT, S.OLIVE, q[::-1])]
+    return V, F
+
+
+S.SHAPES[S.BOMB] = _mk84
 
 PT = {4: (0, -14, 0), 5: (17, -11, 26), 6: (29, -7, 12), 7: (25, -2, 19), 8: (44, -2, 4), 9: (34, -2, 12)}
 A5REAR = -37      # Kuoyi 2026-12-24：前發往後退，前發彈尾和後發彈頭只差 1 單位（AAM 長 -8..28 → 前 fwd 23、後 -14）
