@@ -52,24 +52,49 @@ def tank():
     return _plain((V, F), 3.5)
 
 
+GREEN, YELLOW, RED = 108, 164, 161     # Kuoyi 2026-12-24: bomb green with a yellow band, grey stores with a red band
+
+
+def _band(F, n, seg, col):
+    """lathe faces of segment seg (between station seg and seg+1, n sides) -> band colour"""
+    F = list(F)
+    for k in range(seg * n, seg * n + n):
+        fl, _, idx = F[k]; F[k] = (fl, col, idx)
+    return F
+
+
+def mk84():
+    """F15_10 MK-84 (f15_stores._mk84) in bomb green, yellow nose band (ring added at fwd 7: band 9..7)"""
+    sec = [(0, 4), (3, 0), (0, -4), (-3, 0)]
+    V, F, R = lathe(sec, [(15, 0, -4), (9, .8, -4), (7, .85, -4), (0, 1, -4), (-12, 1, -4), (-19, .4, -4)], GREEN)
+    V = list(V); F = _band(F, 4, 1, YELLOW)
+    for p in ((5, -4), (-5, -4), (0, 2), (0, -10)):
+        x, u = p
+        rx, ru = (round(x * .3), -4) if u == -4 else (0, round(-4 + (u + 4) * .3))
+        i = len(V); V += [(rx, -13, ru), (x, -17, u), (x, -21, u), (rx, -20, ru)]
+        q = [i, i + 1, i + 2, i + 3]
+        F += [(FLAT, GREEN, q), (FLAT, GREEN, q[::-1])]
+    return _plain((V, F))
+
+
 def gbu12():
     """GBU-12 Paveway II: 31 long, diamond body (x +-2, up 0..-5), seeker nose, canards, pop-out tail wings"""
     sec = [(0, 2.5), (2, 0), (0, -2.5), (-2, 0)]
-    V, F, _ = lathe(sec, [(17, .4, -2.5), (13, 1, -2.5), (-11, 1, -2.5), (-14, .6, -2.5)], S.OLIVE)
-    V, F = list(V), list(F)
+    V, F, _ = lathe(sec, [(17, .4, -2.5), (13, 1, -2.5), (11, 1, -2.5), (-11, 1, -2.5), (-14, .6, -2.5)], GREEN)
+    V, F = list(V), _band(F, 4, 1, YELLOW)
     fins = []
     for sx, su in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         bx, bu = 2 * sx, -2.5 + 2.5 * su                                  # root on the body edge
         fins.append(((bx, 12, bu), (bx, 9, bu), (bx + 2 * sx, 10, bu + 2 * su)))          # canard
         fins.append(((bx, -8, bu), (bx, -14, bu), (bx + 4 * sx, -15, bu + 4 * su), (bx + 4 * sx, -12, bu + 4 * su)))  # tail wing
-    return _plain(_fins(V, F, S.OLIVE, fins))
+    return _plain(_fins(V, F, GREEN, fins))
 
 
 def agm65():
     """AGM-65 Maverick: 24 long, blunt glass nose, long-chord delta wings, small tail fins"""
     sec = [(0, 2.5), (2, 0), (0, -2.5), (-2, 0)]
-    V, F, _ = lathe(sec, [(12, .5, -2.5), (10, 1, -2.5), (-12, 1, -2.5)], GREY)
-    V, F = list(V), list(F)
+    V, F, _ = lathe(sec, [(12, .5, -2.5), (10, 1, -2.5), (8, 1, -2.5), (-12, 1, -2.5)], GREY)
+    V, F = list(V), _band(F, 4, 1, RED)
     fins = []
     for sx, su in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         bx, bu = 2 * sx, -2.5 + 2.5 * su
@@ -82,22 +107,23 @@ def sdb4():
     """GBU-39 SDB x4 on a BRU-61: rack (x +-3, up 0..-1, fwd -9..9) and two layers of two slim bombs"""
     V, F = [], []
     rv, rf = B.box((-3, 3), (-1, 0), (-9, 9), GREY)
-    V += rv; F += rf
+    V += rv; F += [f for f in rf if len({rv[i][2] for i in f[2]}) > 1]      # rack sides only (top / bottom hidden)
     for x in (-2, 2):
         for top in (-1, -4):
             i = len(V)
-            ring = lambda f: [(x, f, top), (x + 1, f, top - 1), (x, f, top - 2), (x - 1, f, top - 1)]
+            ring = lambda f: [(x - 1, f, top), (x + 1, f, top), (x, f, top - 2)]   # slim triangular bomb
             V += [(x, 9, top - 1)] + ring(5) + ring(-8)
             q = []
-            for j in range(4):
-                a, b = i + 1 + j, i + 1 + (j + 1) % 4
-                q += [(FLAT, GREY, [i, a, b]), (FLAT, GREY, [a, b, b + 4, a + 4])]
-            q.append((FLAT, GREY, [i + 5, i + 6, i + 7, i + 8]))
+            for j in range(3):
+                a, b = i + 1 + j, i + 1 + (j + 1) % 3
+                q += [(FLAT, RED, [i, a, b]), (FLAT, GREY, [a, b, b + 3, a + 3])]   # red nose, grey body
+            q.append((FLAT, GREY, [i + 4, i + 5, i + 6]))
             F += orient(V, q, (x, 0, top - 1))
     return _plain((V, F))
 
 
 S.SHAPES[T] = tank
+S.SHAPES[BOMB] = mk84
 S.SHAPES[LGB] = gbu12
 S.SHAPES[ARM] = agm65
 S.SHAPES[SDB] = sdb4
