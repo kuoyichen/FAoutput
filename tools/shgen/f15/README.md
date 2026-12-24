@@ -38,3 +38,15 @@ background = holes; gear/door gaps and wing-stab gaps are false positives).
   (hinge (fwd -55, up 4) -> (-57, 19), TE point (-62, 19) on the stock TE line), UVs from the stock face's affine map.
 - f15_gear.py: untextured gear faces with 4+ corners are split into triangles (small quads can turn concave on screen).
 - fa_render sweeps show a rare emulator crash at exactly az 0 el 60 dist 220; F8/F14/F18 (all fine in game) show the same rate.
+
+## F15_5 (2026-12-24): right wing cracks closed (Kuoyi: sky line on the right wing seen from behind the cockpit)
+
+Both were already in Kuoyi's hand-tuned F15.SH (and the factory-derived edits), only on the right side:
+- Wing root: the right fuselage-shoulder outer edge (337/341 at x 19, 342 at 18) was 1 unit inboard of the left (-20/-19),
+  so the right wing-root edge (19,28,5)->(21,-21,4) floated above the slanted shelf face and you could look under it.
+  Points moved to x 20 / 20 / 19 (mirror of the left side) in `build.sh` (apply.cjs map), planes renormalled afterwards.
+- Outer wing: the right outer upper triangle is split by an extra point 377 (52,-17,4) that lies on the big wing face's
+  edge 381->378 in plan but 0.5 unit above it = sky wedge along the trailing part at shallow angles.
+  `f15_rootfix.py`: face 0x4021 uses 378 instead of 377 (straight shared edge), face 0x3fd7 skipped.
+- Debug method: copy the SH, clear flag 0x02 and set a palette colour (161 red, 164 yellow, 170 blue...) on flat faces,
+  or skip a face with `38 rel16` over its record, and render the reproducing view with `--bg 1`.
