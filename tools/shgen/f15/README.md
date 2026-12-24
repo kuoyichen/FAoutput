@@ -89,7 +89,7 @@ Both were already in Kuoyi's hand-tuned F15.SH (and the factory-derived edits), 
   offset. hp8 pylon front 14 -> 9 (bottom 12 -> 7); hp6 already behind the LE.
 
 ## F-15C camo (F15_18) and F-15C Gold Eagle F15G (F15G_1)
-`CAMO=2 F15C_BASE=151 F15C_CAMO=53 sh build.sh F15.SH _F15.PIC` = light F15_18.
+`CAMO=2 F15C_BASE=151 F15C_CAMO=53 F15C_NOSE=155 sh build.sh F15.SH _F15.PIC` = light F15 (F15_23: nose cone 0x9b).
 `CAMO=2 F15C_BASE=157 F15C_CAMO=159 F15C_CAMO_FIN=158 F15C_BASE149=156 F15C_LINES=158 sh build.sh G.SH _F15G.PIC`, then rename
 the 3 `E2 00 _f15.PIC` texture names to `_f15g.PIC` = F15G.SH; PT/F15H.PT (Golden Eagle) and PT/F15M.PT (Golden Eagle ABM) use
 shape f15g.SH.

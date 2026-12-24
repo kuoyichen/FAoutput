@@ -12,7 +12,7 @@ Patches are painted only into the PIC texels, so their edges are the irregular e
     painted face get their own copy of the original picture (f15i_look.own_pictures).
   - colours by environment: F15C_CAMO, F15C_BASE / F15C_BASE149 (uniform body colour: every 151 / 149 face and F6
     record), F15C_LINES (panel-line texels 156 when the body goes darker).
-    F15 (light): base 151, camo 53.  F15G Gold Eagle (dark, in-game noon match): base 157, 149 -> 156, camo 159 (fins 158), lines 158.
+    F15 (light): base 151, camo 53, F15C_NOSE=155 (nose cone 0x9b).  F15G Gold Eagle (dark, in-game noon match): base 157, 149 -> 156, camo 159 (fins 158), lines 158.
 usage: f15c_camo2.py IN.SH IN.PIC OUT.SH OUT.PIC
 """
 import os, sys
@@ -29,6 +29,7 @@ CAMO = int(os.environ.get('F15C_CAMO', '78'))     # patch colour
 CAMO_FIN = int(os.environ.get('F15C_CAMO_FIN', CAMO))  # fin patch colour (side faces are lit darker)
 BASE = os.environ.get('F15C_BASE')                # body colour for face/F6 colour 151; None = keep
 BASE149 = os.environ.get('F15C_BASE149')          # body colour for face/F6 colour 149 (default BASE - 2)
+NOSE = os.environ.get('F15C_NOSE')                # nose cone (faces with every point fwd >= 113, all LODs) colour, flat
 LINE_TO = os.environ.get('F15C_LINES')            # panel-line texels 156 in body pictures -> this colour; None = keep
 SLAT_UV = (94, 118, 243, 135)   # texel box of the 4 leading-edge slat faces (0x404a/0x40cf R, 0x4425/0x44b6 L; fexp misses L)
 PATCH_SCALE = 0.9              # Kuoyi: wing / stabilator / fin patches 90 % of the drawing's size
@@ -194,6 +195,15 @@ def main(src, psrc, dst, pdst):
         NV = node('vexp.cjs', src)
         for q, lod, p, nn, vid in f6_records(d, NV['bufs'], NV['verts']):
             if d[q] in rec: d[q] = rec[d[q]]; nb += 1
+    nn = 0
+    if NOSE is not None:                                              # Kuoyi (F15_23): nose cone 0x9b
+        import struct
+        for f in NF:
+            if min(p[1] for p in f['P']) >= 113 and not f['uv']:
+                o = CODE + f['o']; assert d[o] == 0xFC
+                d[o + 3] = int(NOSE); fl = struct.unpack_from('<H', d, o + 1)[0]
+                struct.pack_into('<H', d, o + 1, (fl & ~2) | 1); nn += 1   # flat: no Gouraud blend with the body vertices
+        print(f'nose cone: {nn} faces -> {NOSE}')
     open(dst, 'wb').write(d); open(pdst, 'wb').write(write_pic(bytes(pb), img))
     print(f'{pdst}: {nt} texels camo {CAMO}, {nmove} underside faces own picture (+{add} rows), {nclr} -> plain; '
           f'base {BASE}: {nb} face/F6 colours')
