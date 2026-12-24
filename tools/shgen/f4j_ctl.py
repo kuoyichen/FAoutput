@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""F-4J moving surfaces (Kuoyi 2026-12-24: 可動翼面), the approved F-15 method (f15/f15_ctl.py, from F-8 f8_ctl.py).
+
+No C4 (static-at-rest rule): each moving face becomes `6E 00 rel32` (call) + `38 rel16` (skip the original); the called
+block runs the shared CTL x86 (deflection of THIS aircraft, writes every hook's vertex copies, face normals and plane
+points before use), loads the moving-vertex copies (slots XSLOT+) and draws the face; at rest it is the stock shape.
+F-4J surfaces:
+  * stabilators (anhedral plates, one quad per side, top + bottom face): R = the copies in the F4J_4 stab-order block
+    0x62cd / 0x62e8 (verts 67, 75, 196, 199), L 0x246e / 0x2489 (85, 87, 177, 178).  The whole plate turns about the
+    horizontal x axis through (fwd STAB_PIV, up 7) like the real pivot; TE up 25 / down 15; R = pitch + roll/2, L = pitch - roll/2
+    (player stick, AI from G and bank rate: f8_ctl.x86).
+  * ailerons: none (the F4J's flap parts fill the whole inner-wing trailing edge; the outer panel has none, like the real
+    jet which rolls with spoilers); rudder: the stock 3-pose rudder (_PLrudder) is kept.
+Usage: python3 f4j_ctl.py IN.SH OUT.SH
+"""
+import math, os, struct, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, 'f8'))
+from sh_subdivide import pe_sections, insert_blocks
+from f18g_growler import grow_vas
+from f18_gear import shrink_reloc
+import f8_ctl
+from f8_ctl import rodrigues, KEYS, CH
+import keystone
+
+SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
+GEAR_F0 = 0x36c3
+STAB_PIV = (float(os.environ.get('STAB_PIV', '-76')), 7.0)
+STAB_UP, STAB_DN = float(os.environ.get('STAB_UP', '25')), float(os.environ.get('STAB_DN', '15'))
+AIL_DEG = float(os.environ.get('AIL_DEG', '20'))
+RUD_DEG = float(os.environ.get('RUD_DEG', '25'))
+XSLOT = 440                        # hook vertex copies (main 82 = 0-301, parts 302-417, stores 480+)
+RUD_PTS = dict(H1=(-55, 4), H2=(-57, 19), T2=(-62, 19))
+
+
+def asm(src):
+    return bytes(keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32).asm(src, 0)[0])
+
+
+def parse_face(c, o):
+    assert c[o] == 0xFC
+    fl = struct.unpack_from('<H', c, o + 1)[0]; q = o + 5; pl = None
+    if fl & 0x60:
+        pl = (q, bool(fl & 0x200)); q += 6 + (3 if fl & 0x200 else 6)
+    k = c[q]; ci = q; q += 1
+    w = 2 if fl & 0x400 else 1
+    idx = [struct.unpack_from('<H', c, q + 2 * j)[0] if w == 2 else c[q + j] for j in range(k)]; q += w * k
+    uv = None
+    if fl & 4:
+        uw = 1 if fl & 0x100 else 2
+        uv = [(c[q + 2 * j], c[q + 2 * j + 1]) if uw == 1 else struct.unpack_from('<HH', c, q + 4 * j) for j in range(k)]
+        q += 2 * uw * k
+    return dict(o=o, fl=fl, pl=pl, idx=idx, uv=uv, ci=ci, end=q)
+
+
+def face_bytes(c, f, idx, uv):
+    """原面的表頭 + 新的索引 / UV（同樣的寬度）"""
+    fl = f['fl']; b = bytearray(c[f['o']:f['ci']])
+    if max(idx) > 255 and not fl & 0x400:        # copies sit above slot 255: u8 index face -> u16 (flag 0x400)
+        fl |= 0x400; struct.pack_into('<H', b, 1, fl)
+    b += bytes([len(idx)])
+    for i in idx: b += struct.pack('<H', i) if fl & 0x400 else bytes([i])
+    if fl & 4:
+        for u, v in uv:
+            b += bytes([round(u), round(v)]) if fl & 0x100 else struct.pack('<HH', round(u), round(v))
+    return b
+
+
+def newell(P):
+    """P：(x, 前, 上) 的點 → 法向量 (x, 上, 前)"""
+    n = [0.0, 0.0, 0.0]
+    Q = [(p[0], p[2], p[1]) for p in P]
+    for k in range(len(Q)):
+        a, b = Q[k], Q[(k + 1) % len(Q)]
+        n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1])
+    return n
+
+
+def plane_of(P, ref_n, small):
+    n = newell(P); L = math.sqrt(sum(v * v for v in n))
+    s = 1 if sum(n[i] * ref_n[i] for i in range(3)) >= 0 else -1
+    n = [s * 32767 * v / L for v in n]
+    cen = [sum(p[k] for p in P) / len(P) for k in range(3)]
+    pt = (cen[0], cen[2], cen[1])
+    return n, pt
+
+
+def affine_uv(P, uv):
+    """(前, 上) → (u, v) 的最小平方仿射"""
+    import numpy as np
+    A = np.array([[p[1], p[2], 1.0] for p in P]); U = np.array(uv, float)
+    M, *_ = np.linalg.lstsq(A, U, rcond=None)
+    return lambda f, u: tuple(np.array([f, u, 1.0]) @ M)
+
+
+class Hook:
+    """一個掛勾區塊：取代 faces（原面位置），畫 local 頂點 + new_faces"""
+    def __init__(s, at_face):
+        s.at = at_face; s.verts = []; s.faces = []      # faces: (原面 dict, 索引（'L'+k = local k）, uv, 會動的通道 or None, 轉動函式)
+    def lv(s, p, ch=None, fn=None):
+        s.verts.append((tuple(p), ch, fn)); return ('L', len(s.verts) - 1)
+
+
+def main():
+    src, dst = sys.argv[1:3]
+    d = bytearray(open(src, 'rb').read())
+    pe, opt, secs = pe_sections(d)
+    code = next(s for s in secs if s['name'] == 'CODE'); nxt = min(s['va'] for s in secs if s['va'] > code['va'])
+    if nxt - code['va'] - code['vs'] < 0x1800:
+        d = bytearray(grow_vas(d, 0x2000)); pe, opt, secs = pe_sections(d)
+        code = next(s for s in secs if s['name'] == 'CODE'); nxt = min(s['va'] for s in secs if s['va'] > code['va'])
+    c = bytearray(d[code['ro']:code['ro'] + code['vs']])
+    thunk = struct.unpack_from('<I', c, GEAR_F0 + 0x2b)[0]
+    assert c[GEAR_F0 + 0x2a] == 0x68 and c[GEAR_F0 + 0x2f] == 0xC3
+    # 主頂點表（LOD0 第一個 82：459 點，格 0）
+    m0 = None; p = 0
+    while True:
+        p = bytes(c).find(b'\x82\x00', p)
+        n, t = struct.unpack_from('<HH', c, p + 2)
+        if n == 302 and t == 0: m0 = p; break
+        p += 1
+    V = [struct.unpack_from('<3h', c, m0 + 6 + 6 * i) for i in range(302)]
+    F = lambda o: parse_face(c, o)
+    hooks = []
+
+    def stab_fn(P, dd):
+        a = math.radians(STAB_UP * dd / 256 if dd > 0 else STAB_DN * dd / 256)
+        x, fw, up = P; df, du = fw - STAB_PIV[0], up - STAB_PIV[1]; t = -a
+        return (x, STAB_PIV[0] + df * math.cos(t) - du * math.sin(t), STAB_PIV[1] + df * math.sin(t) + du * math.cos(t))
+
+    def rigid_hook(face_offs, moving, ch, fn):
+        """faces 裡 moving 的頂點換成複本、跟著 fn 轉；其他頂點留在主表"""
+        for o in face_offs:
+            h = Hook(o); f = F(o); loc = {}
+            for i in f['idx']:
+                if i in moving and i not in loc: loc[i] = h.lv(V[i], ch, fn)
+            h.faces.append((f, [loc.get(i, i) for i in f['idx']], f['uv'], ch, fn))
+            hooks.append(h)
+
+    # stabilators
+    assert F(0x62cd)['idx'] == [196, 75, 67, 199] and F(0x246e)['idx'] == [85, 87, 177, 178]
+    rigid_hook([0x62cd, 0x62e8], {67, 75, 196, 199}, CH['stabR'], stab_fn)
+    rigid_hook([0x246e, 0x2489], {85, 87, 177, 178}, CH['stabL'], stab_fn)
+
+    tail = bytes(c).find(SIG)
+    VA = lambda off: code['va'] + off
+    # ---- 區塊：資料、CTL 程式、掛勾 ----
+    L = 0
+    for _ in range(4):
+        thunk_new = thunk + L
+        blk = bytearray()
+        DV = 0; blk += bytes(12)
+        POSE = len(blk); blk += bytes(4)
+        CT = len(blk); blk += bytes(32 * 8)
+        TE = len(blk)
+        ents = []                     # (block 內位置, ch, isbyte, base, deltas)
+        hook_bytes = []
+        # 先排掛勾（位置算好才知道表的內容）；表大小固定 = 筆數 × 16，先算筆數
+        # 第一趟：表放空位，量出筆數
+        def build_hooks(start, ctl_at):
+            out = bytearray(); E = []; starts = []
+            for h in hooks:
+                at = start + len(out); starts.append(at)
+                g = bytearray(b'\xf0\x00')
+                g += b'\xe8' + struct.pack('<i', ctl_at - (at + 2 + 5))
+                ret_to = at + 2 + 5 + 11
+                g += b'\x68' + struct.pack('<I', VA(tail + ret_to)) + b'\x68' + struct.pack('<I', thunk_new) + b'\xc3'
+                relo = [at + 2 + 5 + 1, at + 2 + 5 + 6]
+                vb = at + len(g)
+                g += struct.pack('<BBHH', 0x82, 0, len(h.verts), XSLOT * 8)
+                for k, (pp, ch, fn) in enumerate(h.verts):
+                    g += struct.pack('<3h', *[round(v) for v in pp])
+                    if ch is not None:
+                        K = [fn(pp, dd) for dd in KEYS]
+                        for a in range(3):
+                            vals = [round(q[a]) - round(pp[a]) for q in K]
+                            if any(vals): E.append((vb + 6 + 6 * k + 2 * a, ch, False, round(pp[a]), vals))
+                for fe in h.faces:
+                    f, idx, uv, ch, fn = fe[:5]
+                    gi = [XSLOT + i[1] if isinstance(i, tuple) else i for i in idx]
+                    fo = at + len(g)
+                    fb = face_bytes(c, f, gi, uv)
+                    # 平面：靜止時用原面的（分割出來的面在同一平面上，也用原面的）
+                    g += fb
+                    if ch is not None and f['pl']:
+                        q, small = f['pl']; qo = fo + (q - f['o'])
+                        n0 = struct.unpack_from('<3h', c, q)
+                        p0 = struct.unpack_from('<3b' if small else '<3h', c, q + 6)
+                        rest = fe[5] if len(fe) > 5 else [V[i] if not isinstance(i, tuple) else h.verts[i[1]][0] for i in idx]
+                        movable = [not isinstance(i, tuple) or h.verts[i[1]][1] is None for i in idx]
+                        KP = []
+                        for dd in KEYS:
+                            Pm = [r if st else fn(r, dd) for r, st in zip(rest, movable)]
+                            KP.append(plane_of(Pm, n0, small))
+                        for a in range(3):
+                            vals = [round(KP[s][0][a] - KP[2][0][a]) for s in range(5)]
+                            if any(vals): E.append((qo + 2 * a, ch, False, n0[a], vals))
+                            pv = [round(KP[s][1][a] - KP[2][1][a]) for s in range(5)]
+                            if any(pv):
+                                if small: E.append((qo + 6 + a, ch, True, p0[a], pv))
+                                else: E.append((qo + 6 + 2 * a, ch, False, p0[a], pv))
+                g += b'\x1e'
+                out += g; hook_bytes.append(relo)
+            return out, E, starts
+        _, E0, _ = build_hooks(0, 0)
+        NE = len(E0)
+        blk += bytes(16 * NE)
+        CTL = len(blk)
+        Lpos = CTL + 7
+        body = f"""
+            pushfd
+            pushad
+            call next
+        next:
+            pop ebx
+            sub ebx, {Lpos}
+            {f8_ctl.x86(dict(dv=DV, ct=CT, te=TE, ne=NE, pose=POSE))}
+            popad
+            popfd
+            ret
+        """
+        ctl = asm(body); assert ctl[2] == 0xE8
+        blk += ctl
+        HS = len(blk)
+        hook_bytes.clear()
+        hb, E, starts = build_hooks(HS, CTL)
+        assert len(E) == NE
+        blk += hb
+        tb = bytearray()
+        for addr, ch, isb, base, D in E:
+            tb += struct.pack('<hBBh5h', addr, ch, 2 if isb else 0, base, *D)
+        blk[TE:TE + len(tb)] = tb
+        if len(blk) == L: break
+        L = len(blk)
+    room = nxt - code['va'] - len(c)
+    assert len(blk) <= room, (len(blk), room)
+    relocs = [r for rr in hook_bytes for r in rr]
+    # 原面 → 6E 呼叫 + 38 跳過
+    for h, at in zip(hooks, starts):
+        f = F(h.at); o = h.at
+        assert f['end'] - o >= 9
+        pat = b'\x6e\x00' + struct.pack('<i', (tail + at) - (o + 6)) + b'\x38' + struct.pack('<h', f['end'] - (o + 6 + 3))
+        c[o:o + len(pat)] = pat
+    out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk), extra_relocs=relocs)
+    out = shrink_reloc(out)
+    assert len(out) < 65536, len(out)
+    open(dst, 'wb').write(out)
+    print(f'{dst}: ctl block {len(blk)} B (room {room}), {len(hooks)} hooks, {NE} entries, file {len(out)} B')
+
+
+if __name__ == '__main__':
+    main()
