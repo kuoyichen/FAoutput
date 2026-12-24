@@ -17,7 +17,7 @@ covered by the wing). Inside W a small BSP sorts the stores by x (left/right, in
 nearer stores are painted last), fore/aft between the two AIM-7 pairs, and pylon above store.
 Usage: python3 f4j_stores.py IN.SH OUT.SH [--static]
 """
-import os, sys
+import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import f18_stores as S
 import fa_weapons
@@ -156,6 +156,22 @@ def rail(dx):
     """1-unit thick rail from the missile top (part origin) sideways to the pylon face; dx = to the face."""
     return box((0, dx) if dx > 0 else (dx, 0), (0, 1), (-6, 4))
 
+
+def wing_le(x):
+    """stock F4J wing leading edge fwd at span |x| (LE (13,26) -> (44,-8))"""
+    return 26 - (abs(x) - 13) * 34 / 31
+
+
+def le_clamp(x_out, bot, top):
+    """Kuoyi 2026-12-24 (F-15 rule): a pylon must not stick out ahead of the wing LE -> top front <= LE - 1 at its
+    outer x; the bottom front moves back by the same amount (keeps its sweep offset)."""
+    d = max(0, top[0] - math.floor(wing_le(x_out) - 1))
+    return (bot[0] - d, bot[1]), (top[0] - d, top[1])
+
+
+F9, F9T = le_clamp(PX + 1, F9, F9T)
+FT, FTT = le_clamp(37, FT, FTT)
+print('pylons (bottom, top fwd): inboard', F9, F9T, 'tank', FT, FTT)
 
 S.PYLONS = {
     'py9R': vpylon(1, H9, F9, F9T), 'py9L': vpylon(-1, H9, F9, F9T),
