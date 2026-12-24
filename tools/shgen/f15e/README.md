@@ -17,3 +17,10 @@ a wrong tail and the short nose, so the F-15E is built from his F-15 pipeline (`
    The name table is widened to 6 letters (GBU-39 vs GBU-31).
 5. AB flame, 3D gear, moving surfaces (f15 tools), texture name `_f15e.PIC`.
 6. `f15e_pt.py`: F15E.PT = stock F15E2.PT with these station positions and the F-15 gun position.
+
+## F15E_9 (2026-12-24): Kuoyi's hand-blended conformal tanks
+
+`src/F15E_kuoyi_cft.SH` = his F15E.SH (F15E_8 with the CFT front/rear tapered onto the intake wall). `node cft_blend_fix.cjs
+src/F15E_kuoyi_cft.SH OUT.SH` = F15E_9 (md5 a86a846a): front tip quads untwisted (plane error 1.0 -> 0.5), rear ring flush on
+the wall without duplicate points, the 4 caps (front ones now inside the wall plane, rear 1-unit slivers) skipped.
+Awaiting his test; F15I gets the same once he OKs it.
