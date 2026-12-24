@@ -25,7 +25,10 @@ from f18g_growler import orient, FLAT, BASE
 S = J.S
 GOUR = 0x263                         # stock radome face flags (flat colour + Gouraud from F6)
 GREYN, BELLY, BLACK, DARK = 153, 149, 159, 156
-O = (0, -4, 92)                      # part origin (x, up, fwd): keeps part coordinates small
+# Kuoyi 22:14 (F4E_5 in game) "機頭在飛行時會震動，然後出現跟機身的偏差": a C4 part is placed through its own eye transform
+# (rounded), so the nose shook and stood off the body.  NOSE and the fairing are now drawn WITHOUT C4 (S.STATIC_UNITS:
+# a plain 12 call to the part, its 82 in model coordinates, like stable_part's static path), so the part origin is 0.
+O = (0, 0, 0)
 
 # Kuoyi's hand-tuned nose (SH Editor, 2026-12-24 18:42, C:\\Temp\\FAoutput\\F4\\F4E.SH): world (x, fwd, up) rings, clockwise
 # from the top seen from the front.  Ring 74 = the stock radome ring, left side widened by him to x -6 (the stock F4J
@@ -131,12 +134,14 @@ def nose():
 
 
 def gun():
-    """canoe fairing (Kuoyi's tuned size): sections (fwd, half width, bottom); top at up -10 (inside the nose), open"""
-    TOP = -10
-    secs = [(89, 2, -12), (87, 2, -13), (77, 2, -13), (70, 2, -12)]
+    """canoe fairing (Kuoyi's tuned size): sections (fwd, bottom).  Kuoyi 22:14: from the side only about half of it may
+    show below the nose (his 2nd shot) -> the top corners sit ON the nose's flat bottom (x +-2, up -11), the sides slope
+    to the keel (x +-1, bottom); nothing reaches up inside the nose, so the copy painted after the body (G) hides nothing."""
+    TOP = -11
+    secs = [(89, -12), (87, -13), (77, -13), (70, -12)]
     V, R = [], []
-    for f, h, b in secs:
-        pts = [(h, TOP), (h, b + 1), (h - 1, b), (-(h - 1), b), (-h, b + 1), (-h, TOP)]
+    for f, b in secs:
+        pts = [(2, TOP), (1, b), (-1, b), (-2, TOP)]
         R.append([len(V) + i for i in range(len(pts))]); V += [loc(x, f, u) for x, u in pts]
     faces = []
     for a, b in zip(R, R[1:]):
@@ -159,14 +164,15 @@ S.PYLONS['nose'] = nose()
 S.PYLONS['gunf'] = gun()
 _pu = S.PYLON_UNITS
 def pylon_units():
-    return _pu() + [('NOSE', 'nose', O, 99), ('GUN1', 'gunf', O, -10), ('GUN2', 'gunf', O, -10)]
+    return _pu() + [('NOSE', 'nose', O, 99), ('GUN1', 'gunf', O, -11), ('GUN2', 'gunf', O, -11)]
+S.STATIC_UNITS = {'NOSE', 'GUN1', 'GUN2'}
 S.PYLON_UNITS = pylon_units
 
 _groups = S.GROUPS
 def groups(leaves, ubox):
     _groups(leaves, ubox)
     nose_, g1 = leaves.pop('NOSE'), leaves.pop('GUN1')
-    leaves['N'] = [J.usplit(-10, nose_, g1)]          # eye below up -10: nose, then the fairing
+    leaves['N'] = [J.usplit(-11, nose_, g1)]          # eye below up -11: nose, then the fairing
     leaves['G'] = leaves.pop('GUN2')
 S.GROUPS = groups
 
@@ -174,9 +180,9 @@ _placer = S.PLACER
 def placer(c, ROOT, ugeo, ubox):
     plan, refs = _placer(c, ROOT, ugeo, ubox)
     (TA,) = list(refs)
-    plan[TA].append(('G', (0, -16384, 0), (0, 10, 0)))         # eye up < -10: fairing after the underside
+    plan[TA].append(('G', (0, -16384, 0), (0, 11, 0)))         # eye up < -11: fairing after the underside
     plan['ROOT'] = [('N', (0, 0, 16384), (0, 0, -74))]         # eye fwd > 74: nose after everything
-    print('  NOSE on the root (eye fwd 74), fairing G on root A (eye up -10)')
+    print('  NOSE on the root (eye fwd 74), fairing G on root A (eye up -11)')
     return plan, refs
 S.PLACER = placer
 
