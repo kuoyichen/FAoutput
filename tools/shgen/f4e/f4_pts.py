@@ -26,7 +26,7 @@ LOAD = {   # hp -> (default store, count[, flags])
     'F4EE.PT': {4: ('AIM7.JT', 4), 5: ('MK84.JT', 2), 6: ('AIM9M.JT', 2)},       # 1980s: AIM-7F, AIM-9L, Mk-84
     'F4E.PT':  {4: ('AIM7.JT', 4), 5: ('GBU10A.JT', 2), 6: ('AIM9M.JT', 2)},     # EAF: AIM-7F, AIM-9L, GBU-10
     'F4F.PT':  {4: ('AIM120.JT', 4, '$465'), 5: ('MK82.JT', 2), 6: ('AIM9M.JT', 2)},  # ICE: AIM-120C (+active radar bit), AIM-9L
-    'F4.PT':   {4: ('AIM7.JT', 4), 5: ('AGM88.JT', 2), 6: ('AGM65D.JT', 2)},     # F-4G: AIM-7F, AGM-88 HARM, AGM-65D
+    'F4.PT':   {4: ('AIM7.JT', 4), 5: ('AGM88.JT', 2), 6: ('AGM88.JT', 2)},      # F-4G: AIM-7F, AGM-88 HARM inboard + outboard (Kuoyi 2026-12-25)
 }
 KEEP = (0, 1, 2)
 # new PTs for the short-nose reskins (Kuoyi 2026-12-25 "在飛機名稱後面 () 註明"): out -> (source PT, shape, short, long, load)

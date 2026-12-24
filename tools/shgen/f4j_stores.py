@@ -238,10 +238,11 @@ def pylon_units():
 
 
 S.PYLON_UNITS = pylon_units
+BOMB_X = 20                         # MK-84 / PAVE fins reach +-5: outer edge x 25 = the main wheel's inner face
 # bombs on the inboard station hang under the pylon centre (not on the AIM-9 rail): attach = pylon bottom
 for _sd, _sg in (('R', 1), ('L', -1)):
     for _k in (S.BOMB, S.LGB, S.JDAM):
-        S.KIND_POS[(_sd + '6', _k)] = (_sg * PX + (1 if _sg > 0 else -1) * 0, A9U, 12)
+        S.KIND_POS[(_sd + '6', _k)] = (_sg * BOMB_X, A9U, 12)
 S.FALL_SLOTS = {'R8': 0, 'L8': 1}
 for _k in S.SHAPES:
     if _k: S.KIND_POS[('C3', _k)] = att(3, _k, 1)
@@ -272,9 +273,13 @@ def groups(leaves, ubox):
         # x order from the centre line out: Sparrows | inner AIM-9 + rail | pylon | outer AIM-9 + rail | tank
         # the tank is its own unit (TR/TL, see placer): it must be painted after the main gear seen from outboard
         leaves['T' + sd] = [tank]
-        if sg > 0:
-            return xsplit(15, [a7], [xsplit(PX, inner, [xsplit(PX + 1, pyl, outer)])])
-        return xsplit(-PX - 1, outer, [xsplit(-PX, pyl, [xsplit(-15, inner, [a7])])])
+        # Kuoyi 2026-12-25 "機輪跟掛載物和派龍有穿透": the inboard pylon + its store (x 15..25) sit just inboard of the main
+        # wheel (x 25..27): own unit I<sd>, painted after the underside (gear) unless the eye is outboard and above (placer)
+        # (the outer AIM-9 rail x 24 goes with them, so it keeps its place in front of / behind the bomb)
+        leaves['I' + sd] = [xsplit(PX, inner, [xsplit(PX + 1, pyl, outer)]) if sg > 0 else
+                            xsplit(-PX - 1, outer, [xsplit(-PX, pyl, inner)])]
+        leaves['G' + sd] = [('call', 'G' + sd)]
+        return a7
 
     cen = L('C3')                                                                     # centreline store (no pylon)
     # centre store between the Sparrow pairs (|x| <= 4 vs >= 6): eye x > 5 -> L side, centre, R side
@@ -287,6 +292,9 @@ def groups(leaves, ubox):
 S.GROUPS = groups
 WING_EYE = -8                       # wing plate height: eye below it -> stores after the underside
 TANK_GAP = 32                       # between the main gear door (x 31) and the tank (x 32.5..39.5)
+WHEEL_GAP = 25                      # between the inboard store (x <= 25) and the main wheel (x 25..27)
+GEAR_GADGET = {'GR': 0x37e2, 'GL': 0x36c3}     # stock main gear gadgets (F0 gearDown -> C4 part -> F0 -> 1E)
+S.RAW_CALLS = dict(GEAR_GADGET)
 
 
 def placer(c, ROOT, ugeo, ubox):
@@ -298,7 +306,18 @@ def placer(c, ROOT, ugeo, ubox):
     # (in the underside subtree) was painted over the wing tanks.  A tank goes after the underside + W when the eye is
     # outboard of the gear/tank gap (x 32) or below the wing: one plane through (x +-32, up -8), normal out-and-down.
     k = 11585
+    for k_, off in GEAR_GADGET.items():
+        assert c[off:off + 5] == b'\xf0\x00\x66\x83\x3d', (k_, hex(off))
     return {TA: [('W', (0, -16384, 0), (0, -WING_EYE, 0)),
+                 # Kuoyi 2026-12-25 "機輪跟掛載物和派龍有穿透": the far main wheel (underside subtree) was painted over the
+                 # near inboard pylon + store.  Inboard units I<sd> go after the underside when the eye is on their own
+                 # side (outboard of the wheel gap x 25) or below the wing: tank-style plane through (x +-25, up -8) ...
+                 ('IR', (k, -k, 0), (-WHEEL_GAP, -WING_EYE, 0)),
+                 ('IL', (-k, -k, 0), (WHEEL_GAP, -WING_EYE, 0)),
+                 # ... and the near main gear is drawn once more after them while the eye is outboard of it (x +-25);
+                 # the gear stays in the stock tree too (a 'before' copy is painted over by the underside)
+                 ('GR', (16384, 0, 0), (-WHEEL_GAP, 0, 0)),
+                 ('GL', (-16384, 0, 0), (WHEEL_GAP, 0, 0)),
                  ('TR', (k, -k, 0), (-TANK_GAP, -WING_EYE, 0)),
                  ('TL', (-k, -k, 0), (TANK_GAP, -WING_EYE, 0))]}, {TA: (None, None)}
 
