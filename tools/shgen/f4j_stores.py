@@ -147,7 +147,9 @@ S.SLOTS = {
     'R4': (4, 2, A7, att(4, A7, 1)), 'L4': (4, 1, A7, att(4, A7, -1)),
     'R6': (5, 2, A9, att(6, A9, 1)), 'L6': (5, 1, A9, att(6, A9, -1)),
     'R7': (6, 2, A9, att(7, A9, 1)), 'L7': (6, 1, A9, att(7, A9, -1)),
-    'R8': (7, 2, T, att(8, T, 1)),   'L8': (7, 1, T, att(8, T, -1)),
+    # hp7's PT x is -36 (the rails' +18/+24): FA releases its pair the other way round -> ranks swapped (Kuoyi 12-25
+    # "外側掛架的投放順序跟掛載物消失順序相反")
+    'R8': (7, 1, T, att(8, T, 1)),   'L8': (7, 2, T, att(8, T, -1)),
     # PT v3 (2026-12-24 17:22 "讓中線掛點可掛重物", "這個點不用畫派龍"): hp3 (0, -14, -2) centreline, any heavy
     # store, centred on the PT point, no pylon (belly flat at up -8)
     'C3': (3, 1, T, att(3, T, 1)),

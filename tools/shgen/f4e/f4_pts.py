@@ -182,5 +182,18 @@ def main():
     open(os.path.join(out, 'F4J.PT'), 'w', encoding='latin1', newline='').write(j.replace('\n', '\r\n'))
 
 
+def land_feel(out):
+    """Kuoyi STANDING RULE 2026-12-06 / 2026-12-25 "每一個 PT 都要做降落感處理": high-speed jet landing feel
+    (1G 0 ft min 170 kt touchdown, HUD sink from 220 kt) via tools/shgen/env_land_feel.cjs"""
+    import subprocess
+    tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'env_land_feel.cjs')
+    for n in sorted(os.listdir(out)):
+        if n.upper().endswith('.PT'):
+            p = os.path.join(out, n)
+            r = subprocess.run(['node', tool, p, p], capture_output=True, text=True, check=True)
+            print(n, r.stdout.strip().split('\n')[-1])
+
+
 if __name__ == '__main__':
     main()
+    land_feel(sys.argv[2])
