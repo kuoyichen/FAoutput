@@ -10,7 +10,8 @@ python3 f4e/f4e_stores.py $T/e0.SH $T/e1.SH | tail -1
 python3 f4j_flame.py $T/e1.SH ../../PIC/_F4J.PIC $T/e2.SH $T/e2.PIC | tail -1
 cmp -s $T/e2.PIC ../../PIC/_F4J.PIC || echo 'WARNING: flame frames differ from PIC/_F4J.PIC'
 python3 f4j_gear.py $T/e2.SH $T/e3.SH | tail -1
-python3 f4j_ctl.py $T/e3.SH $T/e4.SH | tail -1
+python3 f4j_ctl.py $T/e3.SH $T/e3b.SH | tail -1
+python3 f4j_flame_order.py $T/e3b.SH $T/e4.SH | tail -1
 mkdir -p "$(dirname "$OUT")"; python3 f4e/f4e_texname.py $T/e4.SH "$OUT"
 python3 f4e/f4e_pic.py $T/e2.PIC "${OUT%.SH}.PIC"
 python3 ../sh_empty82_check.py "$OUT" | tail -1
