@@ -74,10 +74,49 @@ def axis_fins(V, F):
     return V, G
 
 
+def _normal(V, q):
+    P = [V[i] for i in q]; n = [0.0, 0.0, 0.0]
+    for k in range(len(P)):
+        a, b = P[k], P[(k + 1) % len(P)]
+        n[0] += a[1] * b[2] - a[2] * b[1]; n[1] += a[2] * b[0] - a[0] * b[2]; n[2] += a[0] * b[1] - a[1] * b[0]
+    return n
+
+
+def _turns(V, q, n=None):
+    """Corner turns of face q measured along normal n (default: its own area normal); all >= 0 = convex
+    and wound like n."""
+    P = [V[i] for i in q]; n = n or _normal(V, q)
+    out = []
+    for k in range(len(P)):
+        a, b, d = P[k - 1], P[k], P[(k + 1) % len(P)]
+        e1 = [b[j] - a[j] for j in range(3)]; e2 = [d[j] - b[j] for j in range(3)]
+        cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]
+        out.append(sum(cr[j] * n[j] for j in range(3)))
+    return out
+
+
+def convex_split(V, F):
+    """FA's polygon filler only takes convex faces: a concave face (MK84.SH's yellow nose 6-gon, F4E_4 crash
+    2026-12-24 in the flat filler 0x4c6ecc) is cut along an inside diagonal into convex pieces (same flags and
+    colour, same winding as the original)."""
+    def split(q, nrm):
+        ok = lambda p: min(_turns(V, p, nrm)) >= -1e-6 and max(_turns(V, p, nrm)) > 1e-6
+        if ok(q): return [q]
+        m = len(q)
+        cuts = [(q[i:j + 1], q[j:] + q[:i + 1]) for i in range(m) for j in range(i + 2, m - (i == 0))]
+        for a, b in cuts:
+            if ok(a) and ok(b): return [a, b]
+        for a, b in cuts:        # inside diagonal: both halves keep the original winding (positive area)
+            if all(sum(x * y for x, y in zip(_normal(V, p), nrm)) > 0 for p in (a, b)) and (ok(a) or ok(b)):
+                return split(a, nrm) + split(b, nrm)
+        return [q]
+    return [(fl, col, p) for fl, col, q in F for p in split(list(q), _normal(V, q))]
+
+
 def mk84():
-    """Kuoyi's symmetric MK84.SH (Kuoyi 2026-12-24: bombs drawn as MK84), fins two-sided."""
+    """Kuoyi's symmetric MK84.SH (Kuoyi 2026-12-24: bombs drawn as MK84), fins two-sided, concave faces split."""
     V, F = fa_weapons.load('MK84.SH')[:2]
-    return axis_fins(V, [f[:3] for f in F])
+    return axis_fins(V, convex_split(V, [f[:3] for f in F]))
 
 
 S.SHAPES[A9] = aim9b
