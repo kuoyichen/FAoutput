@@ -45,11 +45,15 @@ HINGE_X, HINGE_UP, FOLD_X = 43, -8, 45
 # Kuoyi 2026-12-24 "主翼前緣有一條會穿透折疊翼") and are drawn around the whole aircraft by eye x vs +-WRAP_X
 FOLD_ON = int(os.environ.get('FOLD_ON', '96'))
 WRAP_X = 44
+# right stab (Kuoyi 2026-12-24 "從駕駛艙往後看水平尾翼根部會穿透機身"): f4j_stab_order moved the pair next to the fin
+# for every eye, so from the cockpit (eye x 0) it was painted after the spine. Now: eye x < 0 -> the fin-node copy
+# (the F4J_4 fix), eye x >= 0 -> drawn again at its stock place (the skipped pair's bytes hold a 6E list).
+STAB_SITE, STAB_END, EYE_X = 9747, 9801, 0x51cdaa
 ROOT_CALL, ROOT = 0xc40, 0x6305     # main LOD: `12 call ROOT; 38 +3; 1e 1e 1e` -> `6E call wrapper; 38 +1; 1e`
 RUD_PTS = dict(H1=(-55, 4), H2=(-57, 19), T2=(-62, 19))
 
 
-def fold_x86(DV, FT, TT, NT):
+def fold_x86(DV, FT, TT, NT, TT2, NT2):
     """channel 5 (word dv+10) = parked fold 0..256 of the drawn aircraft; ebx = block start, ebp kept."""
     return f"""
         push ebp
@@ -131,6 +135,22 @@ def fold_x86(DV, FT, TT, NT):
         add esi, 12
         dec ecx
         jnz t_lp
+        push eax
+        movsx edx, word ptr [{EYE_X}]
+        lea esi, [ebx + {TT2}]
+        mov ecx, {NT2}
+    e_lp:
+        mov edi, dword ptr [esi]
+        mov eax, dword ptr [esi + 4]
+        test edx, edx
+        js e_w
+        mov eax, dword ptr [esi + 8]
+    e_w:
+        mov dword ptr [ebx + edi], eax
+        add esi, 12
+        dec ecx
+        jnz e_lp
+        pop eax
         pop ebp
         mov word ptr [ebp + 10], ax
 """
@@ -248,6 +268,7 @@ def main():
     # stabilators
     assert F(0x62cd)['idx'] == [196, 75, 67, 199] and F(0x246e)['idx'] == [85, 87, 177, 178]
     rigid_hook([0x62cd, 0x62e8], {67, 75, 196, 199}, CH['stabR'], stab_fn)
+    stab_hooks = [0, 1]
     rigid_hook([0x246e, 0x2489], {85, 87, 177, 178}, CH['stabL'], stab_fn)
     # outer wing panels fold up about x = +-43
     import sh_bsp
@@ -284,6 +305,8 @@ def main():
         FT = len(blk); blk += bytes(32 * 8)
         NT = len(fold_hooks[1]) + len(fold_hooks[-1]) + 2
         TT = len(blk); blk += bytes(12 * NT)
+        NT2 = len(stab_hooks) + 1
+        TT2 = len(blk); blk += bytes(12 * NT2)
         CT = len(blk); blk += bytes(32 * 8)
         TE = len(blk)
         ents = []                     # (block 內位置, ch, isbyte, base, deltas)
@@ -349,7 +372,7 @@ def main():
         next:
             pop ebx
             sub ebx, {Lpos}
-            {f8_ctl.x86(dict(dv=DV, ct=CT, te=TE, ne=NE, pose=POSE)).replace(chr(10) + '    c_apply:' + chr(10), chr(10) + '    c_apply:' + chr(10) + fold_x86(DV, FT, TT, NT), 1)}
+            {f8_ctl.x86(dict(dv=DV, ct=CT, te=TE, ne=NE, pose=POSE)).replace(chr(10) + '    c_apply:' + chr(10), chr(10) + '    c_apply:' + chr(10) + fold_x86(DV, FT, TT, NT, TT2, NT2), 1)}
             popad
             popfd
             ret
@@ -394,6 +417,22 @@ def main():
         blk += g
         for k, (a, v0, v1) in enumerate(TTv):
             blk[TT + 12 * k:TT + 12 * k + 12] = struct.pack('<iii', a, v0, v1)
+        # stab toggles: (offset, value for eye x < 0, value for eye x >= 0)
+        sl = bytearray(b'\x38' + struct.pack('<h', STAB_END - (STAB_SITE + 3)))
+        for k, hi in enumerate(stab_hooks):
+            at6 = STAB_SITE + 3 + 6 * k
+            sl += b'\x6e\x00' + struct.pack('<i', (tail + starts[hi]) - (at6 + 6))
+        sl += b'\x38' + struct.pack('<h', STAB_END - (STAB_SITE + len(sl) + 3))
+        assert STAB_SITE + len(sl) <= STAB_END
+        stab_list = bytes(sl)
+        T2 = [(STAB_SITE - tail, struct.unpack('<i', sl[:4])[0], struct.unpack('<i', b'\x38\x00\x00' + sl[3:4])[0])]
+        for hi in stab_hooks:
+            o = hooks[hi].at
+            sp = b'\x6e\x00' + struct.pack('<i', (tail + starts[hi]) - (o + 6))
+            T2.append((o - tail, struct.unpack('<i', sp[:4])[0], struct.unpack('<i', b'\x38\x03\x00' + sp[3:4])[0]))
+        assert len(T2) == NT2
+        for k, (a, v0, v1) in enumerate(T2):
+            blk[TT2 + 12 * k:TT2 + 12 * k + 12] = struct.pack('<iii', a, v0, v1)
         tb = bytearray()
         for addr, ch, isb, base, D in E:
             tb += struct.pack('<hBBh5h', addr, ch, 2 if isb else 0, base, *D)
@@ -405,6 +444,8 @@ def main():
     relocs = [r for rr in hook_bytes for r in rr] + wrap_relo
     assert c[ROOT_CALL:ROOT_CALL + 4] == b'\x12\x00' + struct.pack('<h', ROOT - (ROOT_CALL + 4))
     assert c[ROOT_CALL + 4:ROOT_CALL + 10] == b'\x38\x03\x00\x1e\x1e\x1e'
+    assert c[STAB_SITE:STAB_SITE + 4] == b'\x48\x00' + struct.pack('<h', STAB_END - (STAB_SITE + 4))
+    c[STAB_SITE:STAB_SITE + len(stab_list)] = stab_list
     c[ROOT_CALL:ROOT_CALL + 10] = b'\x6e\x00' + struct.pack('<i', (tail + W) - (ROOT_CALL + 6)) + b'\x38\x01\x00\x1e'
     # 原面 → 6E 呼叫 + 38 跳過
     for h, at in zip(hooks, starts):

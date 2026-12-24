@@ -90,7 +90,7 @@ S.SHAPES[S.JDAM] = S.SHAPES[S.AAM]
 S.SHAPES[A7] = aim7
 S.SHAPES[S.AIM54] = aim7          # no Phoenix: an AIM-54 on these stations is drawn as a Sparrow
 
-PT = {4: (11, -10, -19), 5: (7, -10, 28), 6: (18, -12, 16), 7: (24, -12, 7), 8: (36, -14, -7)}
+PT = {3: (0, -14, -2), 4: (11, -10, -19), 5: (7, -10, 28), 6: (18, -12, 16), 7: (24, -12, 7), 8: (36, -14, -7)}
 WING = {21: -8, 36: -9}            # wing plate height under each pylon (flat plate, up -8 at the root .. -9)
 PX = 21                            # inboard pylon centre (between the two AIM-9 rails)
 
@@ -109,6 +109,9 @@ S.SLOTS = {
     'R6': (5, 2, A9, att(6, A9, 1)), 'L6': (5, 1, A9, att(6, A9, -1)),
     'R7': (6, 2, A9, att(7, A9, 1)), 'L7': (6, 1, A9, att(7, A9, -1)),
     'R8': (7, 2, T, att(8, T, 1)),   'L8': (7, 1, T, att(8, T, -1)),
+    # PT v3 (2026-12-24 17:22 "讓中線掛點可掛重物", "這個點不用畫派龍"): hp3 (0, -14, -2) centreline, any heavy
+    # store, centred on the PT point, no pylon (belly flat at up -8)
+    'C3': (3, 1, T, att(3, T, 1)),
 }
 
 
@@ -201,6 +204,8 @@ for _sd, _sg in (('R', 1), ('L', -1)):
     for _k in (S.BOMB, S.LGB, S.JDAM):
         S.KIND_POS[(_sd + '6', _k)] = (_sg * PX + (1 if _sg > 0 else -1) * 0, A9U, 12)
 S.FALL_SLOTS = {'R8': 0, 'L8': 1}
+for _k in S.SHAPES:
+    if _k: S.KIND_POS[('C3', _k)] = att(3, _k, 1)
 
 
 # ---------------------------------------------------------------- one store group, sorted by a small BSP
@@ -232,7 +237,9 @@ def groups(leaves, ubox):
             return xsplit(15, [a7], [xsplit(PX, inner, [xsplit(PX + 1, pyl, outer)])])
         return xsplit(-PX - 1, outer, [xsplit(-PX, pyl, [xsplit(-15, inner, [a7])])])
 
-    leaves['W'] = [xsplit(0, [side('L', -1)], [side('R', 1)])]
+    cen = L('C3')                                                                     # centreline store (no pylon)
+    # centre store between the Sparrow pairs (|x| <= 4 vs >= 6): eye x > 5 -> L side, centre, R side
+    leaves['W'] = [xsplit(5, [xsplit(-5, [side('L', -1)], cen)], [side('R', 1)])]
     lo = [min(b[0][j] for b in ubox.values()) for j in range(3)]; hi = [max(b[1][j] for b in ubox.values()) for j in range(3)]
     for k in list(ubox): ubox.pop(k)
     ubox['W'] = (lo, hi)
