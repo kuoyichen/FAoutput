@@ -23,7 +23,7 @@ a wrong tail and the short nose, so the F-15E is built from his F-15 pipeline (`
 `src/F15E_kuoyi_cft.SH` = his F15E.SH (F15E_8 with the CFT front/rear tapered onto the intake wall). `node cft_blend_fix.cjs
 src/F15E_kuoyi_cft.SH OUT.SH` = F15E_9 (md5 a86a846a): front tip quads untwisted (plane error 1.0 -> 0.5), rear ring flush on
 the wall without duplicate points, the 4 caps (front ones now inside the wall plane, rear 1-unit slivers) skipped.
-Kuoyi OK 2026-12-25 -> repo SH/F15E.SH = F15E_9. cft_blend_fix.cjs also runs on F15E_8 / F15I_6 (applies his 24 moves first): F15I_7 SH 00844003.
+Kuoyi OK 2026-12-25 -> repo SH/F15E.SH = F15E_9 (later F15E_14). cft_blend_fix.cjs also runs on F15E_8 / F15I_6 (applies his 24 moves first): F15I_7 SH 00844003.
 
 ## F15E_13 (2026-12-25): CFT nose point
 
@@ -35,3 +35,5 @@ File limit: the SH must stay < 64 KB (CODE raw <= 64000), so the wing pylon tops
 F15E_14 (Kuoyi's hand edit of F15E_13: front ring pt 3 (21,-5)->(20,2), fwd-22 ring pt 3 (23,-4)->(22,0), TIP fwd 54->58):
 checked clean (quads <= 0.49 off plane, all convex, no new holes, no empty 82); his file md5 21d82e19 delivered as is.
 cft() updated to his values; `sh build.sh` gives the same vertices (b353e18e, 7 plane bytes rounded differently).
+Kuoyi 2026-12-25 "滿意": repo SH/F15E.SH = F15E_14 (21d82e19), next JKP build. F15I_9 = `sh build_f15i.sh` with the same cft()
+(SH d72841d4, PIC/PT = repo), awaiting his test.
