@@ -39,5 +39,6 @@ for v in range(V0, V1):
         q = (u + 55, v)
         d[at(u, v)] = src[q] if q in keep else BG
     d[at(58, v)] = 155                               # radome joint
+    if BG != 0xFF and d[at(112, v)] in SEAM: d[at(112, v)] = BG   # stock nose front edge (old radome joint, now mid-nose at fwd 74): Kuoyi 2026-12-25 grey line on camo
 open(sys.argv[2], 'wb').write(d)
 print(f'{sys.argv[2]}: nose skin block u 58..111 v 238..273')
