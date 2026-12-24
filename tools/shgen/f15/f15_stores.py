@@ -82,11 +82,15 @@ def box(xs, us, fs, col=GREY):
     return V, orient(V, [(FLAT, col, f) for f in q], cen)
 
 
-def wing_pylon(st, f_bot, f_top):
-    """機翼派龍：底 = 外掛頂（上 0），頂伸進機翼 1 單位；2 單位厚；前緣後掠"""
+PW = (0, 1)   # Kuoyi 2026-12-24「都縮到1」：垂直派龍寬 1（頂點只能是整數：右側 x 中心..+1、左側 -1..中心，左右對稱）
+
+
+def wing_pylon(st, f_bot, f_top, side=1):
+    """機翼派龍：底 = 外掛頂（上 0），頂伸進機翼 1 單位；寬 1；前緣後掠"""
     x, u, f = S.SLOTS['R%d' % st][3]
     H = round(WING_UNDER[st] + 1 - u)
-    return solid([(1, H, -1, H, f_top[0], f_top[1]), (1, 0, -1, 0, f_bot[0], f_bot[1])])
+    xo, xi = (PW[1], PW[0]) if side > 0 else (-PW[0], -PW[1])
+    return solid([(xo, H, xi, H, f_top[0], f_top[1]), (xo, 0, xi, 0, f_bot[0], f_bot[1])])
 
 
 def rail(side_dx):
@@ -96,12 +100,14 @@ def rail(side_dx):
 
 
 _x6 = S.SLOTS['R6'][3][0]
+_hc = BELLY + 1 - S.SLOTS['C4'][3][1]
 S.PYLONS = {
-    'pyW6': wing_pylon(6, (10, -10), (12, -8)),
-    'pyW8': wing_pylon(8, (8, -8), (10, -6)),
-    'pyC': solid([(1, BELLY + 1 - S.SLOTS['C4'][3][1], -1, BELLY + 1 - S.SLOTS['C4'][3][1], 8, -8), (1, 0, -1, 0, 7, -7)]),
-    'rI_R': rail(_x6 - S.SLOTS['R7'][3][0]), 'rI_L': rail(-(_x6 - S.SLOTS['R7'][3][0])),
-    'rO_R': rail(_x6 - S.SLOTS['R9'][3][0]), 'rO_L': rail(-(_x6 - S.SLOTS['R9'][3][0])),
+    'pyW6R': wing_pylon(6, (10, -10), (12, -8)), 'pyW6L': wing_pylon(6, (10, -10), (12, -8), -1),
+    'pyW8R': wing_pylon(8, (8, -8), (10, -6)),   'pyW8L': wing_pylon(8, (8, -8), (10, -6), -1),
+    'pyC': solid([(PW[1], _hc, PW[0], _hc, 8, -8), (PW[1], 0, PW[0], 0, 7, -7)]),
+    # 小派龍從飛彈頂伸到 6 號派龍的面（右 x 中心..+1：內側到中心、外側到中心 +1）
+    'rI_R': rail(_x6 + PW[0] - S.SLOTS['R7'][3][0]), 'rI_L': rail(-(_x6 + PW[0] - S.SLOTS['R7'][3][0])),
+    'rO_R': rail(_x6 + PW[1] - S.SLOTS['R9'][3][0]), 'rO_L': rail(-(_x6 + PW[1] - S.SLOTS['R9'][3][0])),
 }
 
 
@@ -109,7 +115,7 @@ def f15_pylon_units():
     out = []
     for s in ('R6', 'L6', 'R8', 'L8'):
         x, u, f = S.SLOTS[s][3]; st = S.SLOTS[s][0]
-        out.append(('py' + s, 'pyW%d' % st, (x, u, f), u + 8))
+        out.append(('py' + s, 'pyW%d%s' % (st, s[0]), (x, u, f), u + 8))
     for s, part in (('R7', 'rI_R'), ('L7', 'rI_L'), ('R9', 'rO_R'), ('L9', 'rO_L')):
         x, u, f = S.SLOTS[s][3]
         out.append(('py' + s, part, (x, u, f), u + 1))

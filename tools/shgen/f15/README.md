@@ -68,3 +68,8 @@ Both were already in Kuoyi's hand-tuned F15.SH (and the factory-derived edits), 
   outboard the pylon painted over the hp9 AIM-120. `placer` now hangs each wing's whole group on that wing's lower-surface
   branch (R 0x417d, L 0x4337) with the same eye plane (up 1), drawn inboard -> outboard:
   hp7 rail + AIM-9, hp6 pylon, tank, hp9 rail + AIM-120, hp8 pylon + AIM-120 (above the wing: all before = hidden).
+
+## F15_8 (2026-12-24): vertical pylons 1 unit wide (Kuoyi "都縮到1")
+
+- hp6 / hp8 wing pylons and the hp4 centre pylon: width 1 (integer vertices: right side x centre..+1, left -1..centre,
+  separate R/L parts so the pair stays mirror-symmetric); hp7 / hp9 rails now end at the pylon faces.
