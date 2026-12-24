@@ -91,25 +91,23 @@ def gbu12():
 
 
 def agm65():
-    """AGM-65 Maverick: 24 long, blunt glass nose, long-chord delta wings, small tail fins"""
+    """AGM-65 Maverick: 24 long, blunt glass nose, long-chord delta wings to the tail"""
     sec = [(0, 2.5), (2, 0), (0, -2.5), (-2, 0)]
     V, F, _ = lathe(sec, [(12, .5, -2.5), (10, 1, -2.5), (8, 1, -2.5), (-12, 1, -2.5)], GREY)
     V, F = list(V), _band(F, 4, 1, RED)
     fins = []
     for sx, su in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         bx, bu = 2 * sx, -2.5 + 2.5 * su
-        fins.append(((bx, 3, bu), (bx, -8, bu), (bx + 4 * sx, -8, bu + 4 * su)))         # delta wing
-        fins.append(((bx, -9, bu), (bx, -12, bu), (bx + 3 * sx, -12, bu + 3 * su)))       # tail fin
+        fins.append(((bx, 3, bu), (bx, -12, bu), (bx + 3 * sx, -11, bu + 3 * su)))        # long-chord delta wing (F15E_3: one fin set, span 3)
     return _plain(_fins(V, F, GREY, fins))
 
 
 def sdb4():
-    """GBU-39 SDB x4 on a BRU-61: rack (x +-3, up 0..-1, fwd -9..9) and two layers of two slim bombs"""
+    """GBU-39 SDB x4: two layers of two slim triangular bombs (red noses)"""
     V, F = [], []
-    rv, rf = B.box((-3, 3), (-1, 0), (-9, 9), GREY)
-    V += rv; F += [f for f in rf if len({rv[i][2] for i in f[2]}) > 1]      # rack sides only (top / bottom hidden)
+    # F15E_3: no rack box (file size), the four bombs hang straight from the pylon
     for x in (-2, 2):
-        for top in (-1, -4):
+        for top in (0, -3):
             i = len(V)
             ring = lambda f: [(x - 1, f, top), (x + 1, f, top), (x, f, top - 2)]   # slim triangular bomb
             V += [(x, 9, top - 1)] + ring(5) + ring(-8)
@@ -182,7 +180,8 @@ def asm6(src, addr=0):
 S.asm = asm6
 
 # ---------------------------------------------------------------- stations
-PT = {4: (0, -14, 0), 5: (19, -16, 12), 6: (29, -7, 12), 7: (25, -2, 19), 8: (34, -2, 12)}
+# F15E_3 (Kuoyi 2026-12-24): outer AIM-120 rail x 34 -> 36 (its fins came within 1 unit of the hp6 pylon = poked through)
+PT = {4: (0, -14, 0), 5: (19, -16, 12), 6: (29, -7, 12), 7: (25, -2, 19), 8: (36, -2, 12)}
 CFT_X, CFT_BOT = 19, -12        # CFT store attach: bottom of the CFT
 CFT_REAR = -38                  # rear pair: 38 behind the front pair (MK-84 36 long + 2)
 B.PT.clear(); B.PT.update(PT)
@@ -274,7 +273,32 @@ def _base_placer(c, ROOT, ugeo, ubox, pre):
     return plan, refs
 
 
-S.PLACER = placer
+# F15E_3 (Kuoyi 2026-12-24): with the flaps down, the wing stores were painted over the lowered flap seen from behind.
+# The stock flap-down gadget (F0 cmp flap,-1 / 12 call part / F0, then 1E) is called again as the last entry of each wing
+# store group, drawn after everything there while the eye is behind the flap hinge (fwd -21): the flap then covers the stores.
+FLAP_DOWN = {'R': 0x4130, 'L': 0x4594}
+FLAP_HINGE = -21
+S.RAW_CALLS = {'FL' + k: v for k, v in FLAP_DOWN.items()}
+
+
+def groups(leaves, ubox):
+    for k in FLAP_DOWN: leaves['FL' + k] = [('call', 'FL' + k)]
+
+
+S.GROUPS = groups
+_placer0 = placer
+
+
+def placer2(c, ROOT, ugeo, ubox):
+    for k, off in FLAP_DOWN.items():
+        assert c[off:off + 2] == b'\xf0\x00' and c[off + 0x28] == 0x1E, (k, hex(off))
+    plan, refs = _placer0(c, ROOT, ugeo, ubox)
+    for k in FLAP_DOWN:
+        plan.setdefault(B.WING_T[k], []).append(('FL' + k, (0, 0, -16384), (0, 0, -FLAP_HINGE)))
+    return plan, refs
+
+
+S.PLACER = placer2
 S.FALL_SLOTS = {'C4': 0, 'R6': 1, 'L6': 2}
 
 if __name__ == '__main__':

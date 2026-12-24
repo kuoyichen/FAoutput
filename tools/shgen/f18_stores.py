@@ -194,6 +194,8 @@ SPIN = {}                          # unit -> (body part, body pos, prop part, pr
                                    # entry) with a propeller on its nose that turns while the jet moves.  Only F18G uses
                                    # it; the code that draws it lives in f18g_stores.py (imported only when set)
 UNIT_GROUPS = {}                   # unit -> (member units, tree): members drawn by one hand-made sub-tree (f18g_stores.py)
+RAW_CALLS = {}                     # leaf name -> CODE offset of existing model code ending in 1E (a GROUPS hook adds the leaf
+                                   # [('call', name)]): e.g. F15E redraws the stock lowered-flap gadget after the wing stores
 
 
 # ---------------------------------------------------------------- x86
@@ -719,6 +721,7 @@ def build(d, static=False, debug=False):
     for s in fall:
         at['SF' + s] = p; p += 2 + 5 + 5 + 8
         at[('LF', s)] = p; p += 18
+    for k, off in RAW_CALLS.items(): at['S' + k] = off
     at['EMPTY'] = p; p += 2
     at['SUB'] = p
     sub, _ = sub_bytes(0, 0, debug)
