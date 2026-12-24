@@ -41,10 +41,15 @@ XSLOT = 440                        # hook vertex copies (main 82 = 0-301, parts 
 FOLD_DEG = float(os.environ.get('FOLD_DEG', '85'))
 FOLD_TICKS = int(os.environ.get('FOLD_TICKS', '1536'))
 HINGE_X, HINGE_UP, FOLD_X = 43, -8, 45
+# from fold value FOLD_ON (0..256) the panels leave the stock BSP (its dihedral planes no longer separate a raised panel:
+# Kuoyi 2026-12-24 "主翼前緣有一條會穿透折疊翼") and are drawn around the whole aircraft by eye x vs +-WRAP_X
+FOLD_ON = int(os.environ.get('FOLD_ON', '96'))
+WRAP_X = 44
+ROOT_CALL, ROOT = 0xc40, 0x6305     # main LOD: `12 call ROOT; 38 +3; 1e 1e 1e` -> `6E call wrapper; 38 +1; 1e`
 RUD_PTS = dict(H1=(-55, 4), H2=(-57, 19), T2=(-62, 19))
 
 
-def fold_x86(DV, FT):
+def fold_x86(DV, FT, TT, NT):
     """channel 5 (word dv+10) = parked fold 0..256 of the drawn aircraft; ebx = block start, ebp kept."""
     return f"""
         push ebp
@@ -113,9 +118,27 @@ def fold_x86(DV, FT):
         xor edx, edx
         mov ecx, {FOLD_TICKS}
         div ecx
+        lea esi, [ebx + {TT}]
+        mov ecx, {NT}
+    t_lp:
+        mov edi, dword ptr [esi]
+        mov edx, dword ptr [esi + 4]
+        cmp eax, {FOLD_ON}
+        jl t_w
+        mov edx, dword ptr [esi + 8]
+    t_w:
+        mov dword ptr [ebx + edi], edx
+        add esi, 12
+        dec ecx
+        jnz t_lp
         pop ebp
         mov word ptr [ebp + 10], ax
 """
+
+
+def node(at, n, d, a, b):
+    """06 node (+ its 00 00 end): n.(eye + d) >= 0 -> a then b, else b then a"""
+    return struct.pack('<BB6h', 0x06, 0, n[0], d[0], n[1], d[1], n[2], d[2]) + struct.pack('<hh', a - (at + 16), b - (at + 18)) + b'\x00\x00'
 
 
 def asm(src):
@@ -230,6 +253,7 @@ def main():
     import sh_bsp
     _, tree = sh_bsp.parse(bytes(c))
     outer = {}
+    fold_hooks = {}
     def walk(it):
         for x in it:
             if x[0] == 'face' and any(abs(q[0]) >= FOLD_X for q in x[2]): outer[x[1]] = x[2]
@@ -244,7 +268,9 @@ def main():
         rs = 1 if rodrigues(V[tip], A, B, 0.3)[2] > V[tip][2] else -1
         fn = (lambda A, B, rs: lambda P, dd: rodrigues(P, A, B, rs * math.radians(FOLD_DEG) * dd / 256))(A, B, rs)
         print('fold', 'R' if sg > 0 else 'L', [hex(o) for o in offs], sorted(mv))
+        h0 = len(hooks)
         rigid_hook(offs, mv, CH['fold'], fn)
+        fold_hooks[sg] = list(range(h0, len(hooks)))
 
     tail = bytes(c).find(SIG)
     VA = lambda off: code['va'] + off
@@ -256,6 +282,8 @@ def main():
         DV = 0; blk += bytes(12)
         POSE = len(blk); blk += bytes(4)
         FT = len(blk); blk += bytes(32 * 8)
+        NT = len(fold_hooks[1]) + len(fold_hooks[-1]) + 2
+        TT = len(blk); blk += bytes(12 * NT)
         CT = len(blk); blk += bytes(32 * 8)
         TE = len(blk)
         ents = []                     # (block 內位置, ch, isbyte, base, deltas)
@@ -321,7 +349,7 @@ def main():
         next:
             pop ebx
             sub ebx, {Lpos}
-            {f8_ctl.x86(dict(dv=DV, ct=CT, te=TE, ne=NE, pose=POSE)).replace(chr(10) + '    c_apply:' + chr(10), chr(10) + '    c_apply:' + chr(10) + fold_x86(DV, FT), 1)}
+            {f8_ctl.x86(dict(dv=DV, ct=CT, te=TE, ne=NE, pose=POSE)).replace(chr(10) + '    c_apply:' + chr(10), chr(10) + '    c_apply:' + chr(10) + fold_x86(DV, FT, TT, NT), 1)}
             popad
             popfd
             ret
@@ -333,6 +361,39 @@ def main():
         hb, E, starts = build_hooks(HS, CTL)
         assert len(E) == NE
         blk += hb
+        # wrapper: F0 (run ctl first: the toggles must be this aircraft's) -> N_R(eye x >= 44: N_L then R panels,
+        # else R panels then N_L) ; N_L(eye x <= -44: stub then L panels, else L panels then stub) ; stub = 6E ROOT
+        W = len(blk)
+        g = bytearray(b'\xf0\x00') + b'\xe8' + struct.pack('<i', CTL - (W + 7))
+        g += b'\x68' + struct.pack('<I', VA(tail + W + 18)) + b'\x68' + struct.pack('<I', thunk_new) + b'\xc3'
+        wrap_relo = [W + 8, W + 13]
+        NR = W + 18; NL = NR + 20; ST = NL + 20; RLIST = ST + 8
+        lists = {}
+        q = RLIST
+        for sg in (1, -1):
+            n = len(fold_hooks[sg]); lists[sg] = q; q += 3 + 6 * n + 2
+        LLIST = lists[-1]
+        g += node(NR, (WRAP_X * 0 + 16384, 0, 0), (-WRAP_X, 0, 0), NL, RLIST)
+        g += node(NL, (-16384, 0, 0), (WRAP_X, 0, 0), ST, LLIST)
+        g += b'\x6e\x00' + struct.pack('<i', (ROOT - tail) - (ST + 6)) + b'\x00\x00'
+        TTv = []
+        for sg in (1, -1):
+            L0 = lists[sg]; n = len(fold_hooks[sg]); endp = L0 + 3 + 6 * n
+            g += b'\x38' + struct.pack('<h', endp - (L0 + 3))
+            for k, hi in enumerate(fold_hooks[sg]):
+                at6 = L0 + 3 + 6 * k
+                g += b'\x6e\x00' + struct.pack('<i', starts[hi] - (at6 + 6))
+            g += b'\x00\x00'
+            TTv.append((L0, struct.unpack('<i', b'\x38' + struct.pack('<h', endp - (L0 + 3)) + b'\x6e')[0],
+                        struct.unpack('<i', b'\x38\x00\x00\x6e')[0]))
+            for hi in fold_hooks[sg]:
+                o = hooks[hi].at
+                sp = b'\x6e\x00' + struct.pack('<i', (tail + starts[hi]) - (o + 6))
+                TTv.append((o - tail, struct.unpack('<i', sp[:4])[0], struct.unpack('<i', b'\x38\x03\x00' + sp[3:4])[0]))
+        assert len(g) == q - W and len(TTv) == NT
+        blk += g
+        for k, (a, v0, v1) in enumerate(TTv):
+            blk[TT + 12 * k:TT + 12 * k + 12] = struct.pack('<iii', a, v0, v1)
         tb = bytearray()
         for addr, ch, isb, base, D in E:
             tb += struct.pack('<hBBh5h', addr, ch, 2 if isb else 0, base, *D)
@@ -341,7 +402,10 @@ def main():
         L = len(blk)
     room = nxt - code['va'] - len(c)
     assert len(blk) <= room, (len(blk), room)
-    relocs = [r for rr in hook_bytes for r in rr]
+    relocs = [r for rr in hook_bytes for r in rr] + wrap_relo
+    assert c[ROOT_CALL:ROOT_CALL + 4] == b'\x12\x00' + struct.pack('<h', ROOT - (ROOT_CALL + 4))
+    assert c[ROOT_CALL + 4:ROOT_CALL + 10] == b'\x38\x03\x00\x1e\x1e\x1e'
+    c[ROOT_CALL:ROOT_CALL + 10] = b'\x6e\x00' + struct.pack('<i', (tail + W) - (ROOT_CALL + 6)) + b'\x38\x01\x00\x1e'
     # 原面 → 6E 呼叫 + 38 跳過
     for h, at in zip(hooks, starts):
         f = F(h.at); o = h.at
