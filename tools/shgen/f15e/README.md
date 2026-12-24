@@ -24,3 +24,11 @@ a wrong tail and the short nose, so the F-15E is built from his F-15 pipeline (`
 src/F15E_kuoyi_cft.SH OUT.SH` = F15E_9 (md5 a86a846a): front tip quads untwisted (plane error 1.0 -> 0.5), rear ring flush on
 the wall without duplicate points, the 4 caps (front ones now inside the wall plane, rear 1-unit slivers) skipped.
 Kuoyi OK 2026-12-25 -> repo SH/F15E.SH = F15E_9. cft_blend_fix.cjs also runs on F15E_8 / F15I_6 (applies his 24 moves first): F15I_7 SH 00844003.
+
+## F15E_13 (2026-12-25): CFT nose point
+
+Kuoyi re-tuned the CFT front ring by hand (fwd 47, blended into the body) and asked for a nose point (x 16, fwd 54, up 2) with the
+ring's outer points fanned to it. `cft()` in f15e_stores.py now holds all his ring positions (front, mid, F15E_9 rear) + TIP
+(5 triangles per side, no flat front cap, no rear cap; inner walls kept: without them the body shows holes from below).
+File limit: the SH must stay < 64 KB (CODE raw <= 64000), so the wing pylon tops (inside the wing) and the side rails' ends
+(against the pylon) are dropped to pay for it. `sh build.sh` = F15E_13 (SH 1cdc2a27). Repo SH/F15E.SH = F15E_9 until he OKs.
