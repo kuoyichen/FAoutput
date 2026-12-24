@@ -32,6 +32,8 @@ BASE149 = os.environ.get('F15C_BASE149')          # body colour for face/F6 colo
 LINE_TO = os.environ.get('F15C_LINES')            # panel-line texels 156 in body pictures -> this colour; None = keep
 SLAT_UV = (94, 118, 243, 135)   # texel box of the 4 leading-edge slat faces (0x404a/0x40cf R, 0x4425/0x44b6 L; fexp misses L)
 PATCH_SCALE = 0.9              # Kuoyi: wing / stabilator / fin patches 90 % of the drawing's size
+FIN_SCALE = 0.9                # Kuoyi (F15_19): fin patch another 90 %
+STAB_ROOT_PX = 52              # ref rows from the centre line beyond which the stabilator silhouette is measured
 STAB_COL = 400                 # stabilator patches lie right of this ref column (nacelle stripes start at 322)
 FIN_M = dict(h=33, le=(-28, -55), te=(-61, -63))                # model fin (fwd at root / tip, height): face 0x1470
 FIN_R = dict(row=(594, 527), le=(385, 428), te=(450, 452))     # the same outline in the ref side view (root / tip)
@@ -45,6 +47,20 @@ def _shrink(m, k):
     sy = np.clip(np.round(cy + (yy - cy) / k).astype(int), 0, m.shape[0] - 1)
     sx = np.clip(np.round(cx + (xx - cx) / k).astype(int), 0, m.shape[1] - 1)
     return m[sy, sx]
+
+
+def _shift_cols(m, dx):
+    """mask moved dx ref columns (+ = towards the tail in both views)"""
+    dx = int(round(dx)); out = np.zeros_like(m)
+    if dx >= 0: out[:, dx:] = m[:, :m.shape[1] - dx]
+    else: out[:, :dx] = m[:, -dx:]
+    return out
+
+
+def _poly_centroid(P):
+    P = np.array(P, float); x, y = P[:, 0], P[:, 1]; x1, y1 = np.roll(x, -1), np.roll(y, -1)
+    c = x * y1 - x1 * y; A = c.sum() / 2
+    return ((x + x1) * c).sum() / (6 * A), ((y + y1) * c).sum() / (6 * A)
 
 
 def patch_mask():
@@ -61,14 +77,23 @@ def patch_mask():
         m = lab == i
         ys, xs = np.nonzero(m)
         if len(xs) > 6000: top |= _shrink(m, PATCH_SCALE)               # wing
-        elif len(xs) > 1000 and xs.min() > STAB_COL: top |= _shrink(m, PATCH_SCALE)   # stabilator
+        elif len(xs) > 1000 and xs.min() > STAB_COL:                  # stabilator: centred along the chord (Kuoyi)
+            m = _shrink(m, PATCH_SCALE)
+            cy = ys.mean(); far = np.abs(np.arange(a.shape[0]) - TOP_CY)[:, None] > STAB_ROOT_PX
+            near = np.abs(np.arange(a.shape[0]) - cy)[:, None] < 60
+            sil = (np.minimum(dd, dl) < 30) & far & near & (np.arange(a.shape[1]) > STAB_COL)[None]
+            sil = ndimage.binary_opening(sil, iterations=1)
+            top |= _shift_cols(m, np.nonzero(sil)[1].mean() - np.nonzero(m)[1].mean())
         # dropped (Kuoyi): nose + stripe behind the cockpit, nacelle stripes, specks
     dark = dark0.copy(); dark[:FIN_BOX[1]] = False; dark[FIN_BOX[3]:] = False
     dark[:, :FIN_BOX[0]] = False; dark[:, FIN_BOX[2]:] = False         # side view: the near fin only
     dark = ndimage.binary_opening(ndimage.binary_closing(dark, iterations=2), iterations=1)
     lab, n = ndimage.label(dark)
     big = max(range(1, n + 1), key=lambda i: (lab == i).sum())
-    side |= _shrink(lab == big, PATCH_SCALE)
+    m = _shrink(lab == big, PATCH_SCALE * FIN_SCALE)                    # fin: smaller and centred along the chord (Kuoyi)
+    R = FIN_R; cx, cy = _poly_centroid([(R['le'][0], R['row'][0]), (R['le'][1], R['row'][1]), (R['te'][1], R['row'][1]),
+                                        (R['te'][0], R['row'][0])])
+    side |= _shift_cols(m, cx - np.nonzero(m)[1].mean())
     return top, side
 
 
