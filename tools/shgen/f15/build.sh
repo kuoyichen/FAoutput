@@ -4,7 +4,10 @@
 #   2. LOD1/LOD2 get the same LOD0 edits (factory F15.SH -> Kuoyi's) by IDW of displacements; LOD1 nose gear +12
 #   3. nose gear C4 (0x3ce6) fwd 53 -> 65 = wheel under the line drawing's nose wheel
 #   4. FC normal + plane point recomputed for every main-buffer face whose stored plane no longer fits (stale after the stretch)
-# usage: sh build.sh OUT.SH      (needs node, python3; factory SH unpacked from Lib_factory/FA_2.LIB)
+# F15_3: + animated afterburner flame (sh_ab_flame.py F15: 62 long, 3 frames in _F15.PIC, grows in 3 s)
+#        + 3D gear with spinning wheels from the original gear textures (f15_gear.py)
+# usage: sh build.sh OUT.SH [OUT.PIC]   (needs node, python3 + keystone-engine; factory SH unpacked from Lib_factory/FA_2.LIB)
+#        without OUT.PIC only the F15_2 shape fix is built
 set -e
 H=$(cd "$(dirname "$0")" && pwd); R=$H/../../..; OUT=$1; T=$(mktemp -d)
 python3 $R/tools/falib.py unpack $R/Lib_factory/FA_2.LIB $T/lib >/dev/null 2>&1 || true
@@ -17,5 +20,8 @@ python3 $H/c4fwd.py $T/a.SH 3ce6 65
 # F15_2: main gear (strut C4 0x3dcd/0x3e1d, wheel C4 0x3d33/0x3d80) fwd +5 = wheel under the drawing's main wheel; LOD1 main gear +5
 for o in 3d33 3d80; do python3 $H/c4fwd.py $T/a.SH $o 8; done
 for o in 3dcd 3e1d; do python3 $H/c4fwd.py $T/a.SH $o 16; done
-node $H/renorm_all.cjs $T/a.SH $OUT | tail -1
-md5sum $OUT
+if [ -z "$2" ]; then node $H/renorm_all.cjs $T/a.SH $OUT | tail -1; md5sum $OUT; exit 0; fi
+node $H/renorm_all.cjs $T/a.SH $T/s2.SH | tail -1
+python3 $H/../sh_ab_flame.py F15 $T/s2.SH $R/PIC/_F15.PIC $T/fl.SH $2 --grow 3000
+python3 $H/f15_gear.py $T/fl.SH $OUT
+md5sum $OUT $2
