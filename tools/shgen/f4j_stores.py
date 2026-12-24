@@ -3,11 +3,10 @@
 same method as the approved F15_8, which is f15/f15_stores.py over f18_stores.py).
 
 Kuoyi's F4J.PT (x, up, fwd = store centre = FA launch point):
-  hp4  (11, -10, -19)  AIM-7E aft fuselage wells, L/R (count 4)
-  hp5  (7, -10, 28)    AIM-7E forward fuselage wells, L/R (count 4)
-  hp6  (18, -12, 16)   AIM-9B inboard rail on the inboard wing pylon (x 21), L/R
-  hp7  (24, -12, 7)    AIM-9B outboard rail on the same pylon, L/R
-  hp8  (36, -14, -7)   F350 wing tank on the outboard pylon, L/R
+  hp4  (7, -10, 28)    AIM-7E x4: forward wells (+-7, 28) and aft wells (+-11, -19)  (PT v2 2026-12-24)
+  hp5  (18, -12, 16)   AIM-9B inboard rail on the inboard wing pylon (x 21), L/R
+  hp6  (24, -12, 7)    AIM-9B outboard rail on the same pylon, L/R
+  hp7  (36, -14, -7)   F350 wing tank on the outboard pylon, L/R
 The AIM-7s sit against the belly (up -8/-9) with no pylon. AIM-54 is drawn with the AIM-7 shape (no Phoenix).
 
 Draw order: the F4J's wing is a flat plate at up -8/-9. The root node (6C eye up vs -8) draws the underside
@@ -101,14 +100,15 @@ def att(st, kind, side=1):
     return (side * x, round(u + S.top_of(kind)), f)
 
 
-# ranks: FA fires the right store of a pair first. hp4/hp5 hold up to 4 rounds for 2 visible missiles; a mission or
-# the loadout screen may load only 2, so (Kuoyi 2026-12-24 "機腹下沒看到四枚麻雀") R shows at count >= 2, L at >= 1
+# Kuoyi's PT v2 (2026-12-24 17:10): hp4 = ALL FOUR Sparrows (count 4, drawn at the fore pair (+-7, 28) and the aft
+# pair (+-11, -19)), hp5 inner AIM-9 (18), hp6 outer AIM-9 (24), hp7 tank (36); "掛幾枚就畫幾枚" -> count >= rank.
+# Slot names keep the geometry keys of PT (4 aft, 5 fore, 6/7 AIM-9, 8 tank); the first field is the PT station.
 S.SLOTS = {
+    'R5': (4, 4, A7, att(5, A7, 1)), 'L5': (4, 3, A7, att(5, A7, -1)),
     'R4': (4, 2, A7, att(4, A7, 1)), 'L4': (4, 1, A7, att(4, A7, -1)),
-    'R5': (5, 2, A7, att(5, A7, 1)), 'L5': (5, 1, A7, att(5, A7, -1)),
-    'R6': (6, 2, A9, att(6, A9, 1)), 'L6': (6, 1, A9, att(6, A9, -1)),
-    'R7': (7, 2, A9, att(7, A9, 1)), 'L7': (7, 1, A9, att(7, A9, -1)),
-    'R8': (8, 2, T, att(8, T, 1)),   'L8': (8, 1, T, att(8, T, -1)),
+    'R6': (5, 2, A9, att(6, A9, 1)), 'L6': (5, 1, A9, att(6, A9, -1)),
+    'R7': (6, 2, A9, att(7, A9, 1)), 'L7': (6, 1, A9, att(7, A9, -1)),
+    'R8': (7, 2, T, att(8, T, 1)),   'L8': (7, 1, T, att(8, T, -1)),
 }
 
 
