@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """惡劣海象：航艦甲板隨任務風速俯仰 / 滾轉（不改 FA.EXE）。見 ship_sea.c。
 
-用法：python3 sea_build.py SH/CVN68.SH 輸出.SH [KEY=值 ...]          航艦本身：寫姿態（ship_sea.c）
-      python3 sea_build.py SH/CVN68T.SH 輸出.SH MODE=deck [KEY=值 ...] 艦島：甲板飛機每幀重掃地面 + 附掛物件跟著轉（ship_deck.c，見 DECK_DEF）
+用法：python3 sea_build.py src/CVN68.SH 輸出.SH（平靜原始檔；repo SH/ 已是晃動版） [KEY=值 ...]          航艦本身：寫姿態（ship_sea.c）
+      python3 sea_build.py src/CVN68T.SH 輸出.SH MODE=deck [KEY=值 ...] 艦島：甲板飛機每幀重掃地面 + 附掛物件跟著轉（ship_deck.c，見 DECK_DEF）
   W0 / W1   風速（任務檔 wind 的第二個數字）從 W0 開始晃，到 W1 最大（預設 10 / 45）
   PMAX/RMAX 最大俯仰 / 滾轉度數（預設 3 / 5）
   T1..T4    俯仰兩個週期、滾轉兩個週期（秒，預設 9 5.3 12 7.1）
