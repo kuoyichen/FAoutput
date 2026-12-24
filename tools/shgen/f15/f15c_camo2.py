@@ -32,6 +32,8 @@ BASE149 = os.environ.get('F15C_BASE149')          # body colour for face/F6 colo
 LINE_TO = os.environ.get('F15C_LINES')            # panel-line texels 156 in body pictures -> this colour; None = keep
 SLAT_UV = (94, 118, 243, 135)   # texel box of the 4 leading-edge slat faces (0x404a/0x40cf R, 0x4425/0x44b6 L; fexp misses L)
 PATCH_SCALE = 0.9              # Kuoyi: wing / stabilator / fin patches 90 % of the drawing's size
+WING_SCALE, WING_DX = 0.8, 8    # Kuoyi (F15_21): wing patches another 80 %, 8 ref px (~3 units) aft
+STAB_DX = 4                    # Kuoyi (F15_21): stabilator patches 4 ref px (~2 units) aft of centre
 FIN_SCALE = 0.9                # Kuoyi (F15_19): fin patch another 90 %
 STAB_ROOT_PX = 52              # ref rows from the centre line beyond which the stabilator silhouette is measured
 STAB_COL = 400                 # stabilator patches lie right of this ref column (nacelle stripes start at 322)
@@ -76,14 +78,14 @@ def patch_mask():
     for i in range(1, n + 1):
         m = lab == i
         ys, xs = np.nonzero(m)
-        if len(xs) > 6000: top |= _shrink(m, PATCH_SCALE)               # wing
+        if len(xs) > 6000: top |= _shift_cols(_shrink(m, PATCH_SCALE * WING_SCALE), WING_DX)   # wing (Kuoyi F15_21: smaller, aft)
         elif len(xs) > 1000 and xs.min() > STAB_COL:                  # stabilator: centred along the chord (Kuoyi)
             m = _shrink(m, PATCH_SCALE)
             cy = ys.mean(); far = np.abs(np.arange(a.shape[0]) - TOP_CY)[:, None] > STAB_ROOT_PX
             near = np.abs(np.arange(a.shape[0]) - cy)[:, None] < 60
             sil = (np.minimum(dd, dl) < 30) & far & near & (np.arange(a.shape[1]) > STAB_COL)[None]
             sil = ndimage.binary_opening(sil, iterations=1)
-            top |= _shift_cols(m, np.nonzero(sil)[1].mean() - np.nonzero(m)[1].mean())
+            top |= _shift_cols(m, np.nonzero(sil)[1].mean() - np.nonzero(m)[1].mean() + STAB_DX)
         # dropped (Kuoyi): nose + stripe behind the cockpit, nacelle stripes, specks
     dark = dark0.copy(); dark[:FIN_BOX[1]] = False; dark[FIN_BOX[3]:] = False
     dark[:, :FIN_BOX[0]] = False; dark[:, FIN_BOX[2]:] = False         # side view: the near fin only
