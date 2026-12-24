@@ -96,7 +96,6 @@ shape f15g.SH.
 
 ## Nose wheel texture (2026-12-25)
 
-Kuoyi: white stripe across the 3D nose wheel tyre/hub on every F-15. The wheel discs sample the stock side-view picture
-(circle u108 v175 r8, v up from the bottom row), where the strut runs diagonally into the hub. `f15_nosewheel_pic.py IN.PIC OUT.PIC`
-replaces those texels with the point-mirrored ones. Applied to repo PIC/_F15, _F15A, _F15E (and F15I_7's PIC);
-run it on any new F-15 PIC built from an older _F15.PIC.
+Kuoyi: white stripe across the 3D nose wheel on every F-15. The point-mirror fix (PR #1091) looked worse and was reverted;
+`f15_nosewheel_pic.py IN.PIC OUT.PIC` now writes Kuoyi's own hand-painted wheel texels (33, u103-112 v179-184, from his
+_F15I.PIC) into any F-15 PIC. Applied to repo PIC/_F15, _F15A, _F15E, _F15I; run it on any new F-15 PIC (camo, _F15G...).

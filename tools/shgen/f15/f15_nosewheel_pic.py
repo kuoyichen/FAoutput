@@ -1,17 +1,11 @@
 #!/usr/bin/env python3
-"""F-15 nose wheel texture: remove the strut stripe (Kuoyi 2026-12-25: "前輪貼圖輪胎與輪鼓部分都有一個錯誤的白條").
-The 3D nose wheel (f15_gear.py, HUB_N = u107.5 v175 r8; the picture circle is centred u108) samples the stock side-view picture, where the strut/fork runs
-diagonally from the upper left into the hub (palette 155/152/147). Those texels inside the wheel circle are replaced by
-the point-mirrored texel (the wheel is round, the lower right is clean; left-right mirror at the tyre edge). Same spot in _F15/_F15A/_F15E/_F15I/_F15G.PIC
-(v counts up from the bottom row). Patches format-0 PICs in place: python3 f15_nosewheel_pic.py IN.PIC OUT.PIC"""
-import struct, sys, math
-CU, CV, R = 108, 175, 9.0
-A, B = (102.0, 186.0), (108.4, 175.6)            # strut stripe centre line (u, v)
-
-def band(u, v):
-    dx, dy = B[0] - A[0], B[1] - A[1]
-    t = max(0, min(1, ((u - A[0]) * dx + (v - A[1]) * dy) / (dx * dx + dy * dy)))
-    return math.hypot(u - A[0] - t * dx, v - A[1] - t * dy) <= 2.0
+"""F-15 nose wheel texture = Kuoyi's hand-painted wheel (2026-12-25, his C:\\Temp\\FAoutput\\F15\\_F15I.PIC).
+Replaces the rejected PR #1091 point-mirror fix. The 3D nose wheel (f15_gear.py, HUB_N) samples the stock side-view picture
+(circle u108 v175 r8, v counted up from the bottom row); his edit repaints its upper part (u103-112 v179-184).
+This writes exactly his texels into any format-0 F-15 PIC (_F15/_F15A/_F15E/_F15I/_F15G...). Idempotent.
+usage: python3 f15_nosewheel_pic.py IN.PIC OUT.PIC"""
+import struct, sys
+KUOYI = {179: {103: 157, 104: 158, 106: 147, 107: 145, 108: 145}, 180: {103: 158, 104: 157, 106: 175, 107: 145, 112: 159}, 181: {103: 159, 104: 158, 105: 157, 106: 157, 107: 155, 110: 158, 111: 158, 112: 159}, 182: {103: 160, 104: 159, 105: 158, 106: 158, 110: 159, 111: 159, 112: 160}, 183: {104: 158, 105: 159, 106: 159, 107: 159, 108: 159, 109: 159, 110: 159}, 184: {105: 158}}   # v -> {u: palette index}
 
 def patch(b):
     b = bytearray(b)
@@ -19,16 +13,10 @@ def patch(b):
     assert fmt == 0 and ps == w * h, 'format-0 PIC expected'
     ro, rs = struct.unpack('<II', b[0x22:0x2a])
     offs = struct.unpack('<%dI' % h, b[ro:ro + rs]) if rs == 4 * h else [po + i * w for i in range(h)]
-    at = lambda u, v: offs[h - v] + u              # v up from the bottom (row = h - v)
-    o, n = bytes(b), 0
-    for v in range(int(CV - R) - 1, int(CV + R) + 2):
-        for u in range(int(CU - R) - 1, int(CU + R) + 2):
-            if math.hypot(u - CU, v - CV) > R or not band(u, v): continue
-            if u >= CU and v <= CV: continue
-            src = o[at(int(2 * CU) - u, 2 * CV - v)]           # point mirror, else left-right mirror (tyre edge)
-            if src == 255: src = o[at(int(2 * CU) - u, v)]
-            if src == 255: continue
-            if b[at(u, v)] != src: b[at(u, v)] = src; n += 1
+    n = 0
+    for v, row in KUOYI.items():
+        for u, x in row.items():
+            if b[offs[h - v] + u] != x: b[offs[h - v] + u] = x; n += 1
     return bytes(b), n
 
 if __name__ == '__main__':
