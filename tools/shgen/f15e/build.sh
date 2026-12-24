@@ -7,7 +7,7 @@
 set -e
 H=$(cd "$(dirname "$0")" && pwd); R=$H/../../..; F=$H/../f15; T=$(mktemp -d)
 sh $F/build.sh $T/s2.SH >/dev/null
-python3 $H/f15e_look.py $T/s2.SH $R/PIC/_F15.PIC $T/a.SH $T/a.PIC
+python3 $H/f15e_look.py $T/s2.SH $R/tools/shgen/f15/src/_F15_base.PIC $T/a.SH $T/a.PIC
 python3 $H/../sh_hdr_shrink.py $T/a.SH $T/b.SH
 python3 $H/f15e_stores.py $T/b.SH $T/st.SH | tail -1
 python3 $H/../sh_ab_flame.py F15 $T/st.SH $T/a.PIC $T/fl.SH $2 --grow 3000 | tail -1

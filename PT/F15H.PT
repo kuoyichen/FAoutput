@@ -1062,7 +1062,7 @@
 	string "F-15C Golden Eagle"
 	string "F15H.PT"
 :shape
-	string "f15.SH"
+	string "f15g.SH"
 :shadowShape
 	string "f15_s.SH"
 :loopSound
