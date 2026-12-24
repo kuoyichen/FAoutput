@@ -41,6 +41,24 @@ STRUT_N = (102, 106, 230, 184)     # 前輪支柱：側視圖 u102-106
 BRACE_N = (96, 99, 201, 196)
 
 
+class TPart(Part):
+    """單色面（4 角以上）一律拆成三角形扇：FA 在遠處把頂點捨入到粗的格子，小的四邊形會被扭成凹的，
+    平面填色程式 0x4C6ECC 遇到負寬度的掃描線就會寫到別的記憶體 / 當機（F15_3 前輪胎面在 az 0 el 60 撞到過，
+    見 tools/sh_crashfix.js）。三角形不會變凹。貼圖面不拆。回傳面編號的串列。"""
+    def face(s, idx, col, inside, fl=FLAT, uvf=None):
+        if fl != FLAT or len(idx) <= 3:
+            return [Part.face(s, idx, col, inside, fl, uvf)]
+        return [Part.face(s, [idx[0], idx[k], idx[k + 1]], col, inside, fl, uvf) for k in range(1, len(idx) - 1)]
+
+
+def flat(F):
+    out = []
+    for f in F:
+        if isinstance(f, list): out += flat(f)
+        else: out.append(f)
+    return out
+
+
 def mid(p, idx):
     return tuple(sum(p.V[i][k] for i in idx) / len(idx) for k in range(3))
 
@@ -96,7 +114,7 @@ def main_block(side, at, header):
     """主輪零件（零件座標 = 原 C4 (±13, 上 -11, 前 8)）。R：內側 = -x"""
     sx = 1 if side == 'R' else -1
     X = lambda a, b: tuple(sorted((a * sx, b * sx)))
-    st = Part(BASE)
+    st = TPart(BASE)
     S = bar(st, X(-1, 1), (-1, 1), 0, -6, STRUT_M, caps=False)            # 支柱 上 0 → -6
     Y = bar(st, X(-3, 1), (-1, 1), -6, -7, None, DARK)                     # 叉臂上橫樑（跨過輪子上方到內側）
     K = bar(st, X(-3, -2), (-1, 1), -7, -12, FORK_M, caps=False) + bar(st, X(-2, -1), (-1, 1), -11, -13, None, GREY)
@@ -105,7 +123,7 @@ def main_block(side, at, header):
     T = G.tread(st, hub, 4, -1, 1)
     wp = wheel_part(WBASE, 4, -1, 1, HUB_M)
     out = bytearray(st.bytes())
-    g = lambda F: st.group(F)[0]
+    g = lambda F: st.group(flat(F))[0]
     Sg, Yg, Kg, Bg, Tb = g(S), g(Y), g(K), g(Br), g(T)[:-1]
     WB = header + wp.bytes() + wp.group(range(len(wp.F)))[0]
     # T0 (上 -7)：眼睛在上 → 先畫下面（輪子、叉臂），再畫上面
@@ -124,7 +142,7 @@ def main_block(side, at, header):
 
 def nose_block(at, header, plate):
     """前輪零件（零件座標 = 原 C4 (0, 上 -8, 前 65)）。叉臂在 +x 側（原正視圖）"""
-    st = Part(BASE)
+    st = TPart(BASE)
     S = bar(st, (-1, 1), (-1, 1), 0, -12, STRUT_N, caps=False)            # 支柱 上 0 → -12
     Y = bar(st, (-1, 3), (-1, 1), -12, -13, None, DARK)
     K = bar(st, (2, 3), (-1, 1), -13, -16, None, GREY, caps=False) + bar(st, (1, 2), (-1, 1), -15, -17, None, GREY)
@@ -137,7 +155,7 @@ def nose_block(at, header, plate):
     T = G.tread(st, hub, 3, -1, 1)
     wp = wheel_part(WBASE, 3, -1, 1, HUB_N)
     out = bytearray(st.bytes())
-    g = lambda F: st.group(F)[0]
+    g = lambda F: st.group(flat(F))[0]
     Sg, Yg, Kg, Bg, Pg, Tb = g(S), g(Y), g(K), g(Br), g(P), g(T)[:-1]
     WB = header + wp.bytes() + wp.group(range(len(wp.F)))[0]
     # T0 (上 -12)：眼睛在上 → 先 LOW；LOW (上 -13)：先 LOW2 再橫樑；LOW2 (x 1)：眼睛在 +x → 先輪子再叉臂
@@ -207,6 +225,7 @@ def main():
     assert len(blk) <= room, (len(blk), room)
     relocs = []
     for side, old in OLD.items():
+        if side not in os.environ.get('GEAR_SIDES', 'RLN'): continue
         tr = bytearray(b'\xf0\x00')
         o = old + 2
         tr += b'\xe8' + struct.pack('<i', subs[side] - (o + 5)); o += 5
