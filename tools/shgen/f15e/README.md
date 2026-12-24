@@ -40,3 +40,5 @@ Kuoyi 2026-12-25 "滿意": repo SH/F15E.SH = F15E_14 (21d82e19), next JKP build.
 F15I_10 (Kuoyi: odd colours beside the CFT front): Gouraud faces that core.parseModel never reaches (0x3356 on the intake side,
 0x1f11, 0x32ba + LOD faces) kept flag 0x02 and blended camo colour INDEXES -> pink/blue streak. `f15i_flatfix.cjs` (now in
 build_f15i.sh) clears 0x02 on them. F15I_10 SH a5e015de. Same risk on any camo F-15 (F15C camo, F15G).
+F15I_11: Kuoyi repainted 1009 camo texels in _F15I.PIC himself -> src/_F15I_kuoyi.PIC (md5 1debafd1) = repo PIC/_F15I.PIC;
+build_f15i.sh outputs it as the PIC (f15i_look's PIC is only an intermediate now). SH = F15I_10.
