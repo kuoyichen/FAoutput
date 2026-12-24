@@ -50,3 +50,12 @@ Both were already in Kuoyi's hand-tuned F15.SH (and the factory-derived edits), 
   `f15_rootfix.py`: face 0x4021 uses 378 instead of 377 (straight shared edge), face 0x3fd7 skipped.
 - Debug method: copy the SH, clear flag 0x02 and set a palette colour (161 red, 164 yellow, 170 blue...) on flat faces,
   or skip a face with `38 rel16` over its record, and render the reproducing view with `--bg 1`.
+
+## F15_6 (2026-12-24): pylons + stores from Kuoyi's F15.PT
+
+- `f15_stores.py` (f14_stores-style module of `f18_stores.py`), run right after the shape fix and BEFORE flame/gear/ctl
+  (the stock tree's rel16 jumps must still reach the store hooks). Build order: shape -> stores -> flame -> gear -> ctl.
+- hp4 centreline tank drawn at up -14 (PT -10 would bury half of it in the belly at -9) on a 1-unit stub pylon;
+  hp5 = 4 AIM-120 at the intake lower corners, fore (fwd 26) and aft (fwd -14) per side; hp6 wing tank pylon;
+  hp7 (AIM-9M, inboard) / hp9 (AIM-120, outboard) on 1-unit-thick side rails from the hp6 pylon; hp8 outer pylon AIM-120.
+- No AIM-54; AGM / bombs / JDAM shapes replaced by an invisible stub (file limit ~64 KB): file 64,000 B.
