@@ -1,22 +1,18 @@
 #!/usr/bin/env python3
-"""F-15C light-blue top camouflage, second try (Kuoyi 2026-12-24: "我想再試一次 _F15.PIC 的迷彩…現在先做機身上面，尾翼和機頭都不動，
-比對我給你的三視圖頂視部分，用淺藍（F23那種藍）畫出機翼兩片，駕駛艙後一條，引擎艙上兩條，水平尾翼上兩小片迷彩").
+"""F-15C two-tone top camouflage (Kuoyi 2026-12-24, after F15_12 was rejected: face colours made triangle-shaped patches).
 
-F15_12 (f15c_camo.py) was rejected because face colours / Gouraud vertex colours made patches that follow the face
-triangles.  Here NO face or vertex colour changes: the patches are painted only into the PIC texels, so their edges
-are the irregular edges of the drawing.
-  - patch shapes = the dark FS 36176 areas of the top view of ref/F15C_modeagle.png (same Afterburner Decals sheet as
-    Kuoyi's upload), cleaned (closing/opening) and split into connected areas; kept: 2 wing patches, the stripe behind
-    the cockpit (the nose part of that area, ahead of the canopy rear, is dropped), 2 nacelle stripes, 2 stabilator
-    patches.  Vertical fins, nose, canopy and underside are not touched.
-  - image -> model mapping = f15c_camo's calibrated top view (TOP_LAND, TOP_CY, TOP_K)
-  - every texel of an upward-facing textured LOD0 body face (colour 151/149) whose 3D point falls in a patch -> BLUE
-    (78 = the YF-23's light blue) where the texel is plain 0xFF (the face's grey); panel lines, vents and
-    other details stay.  Underside faces that share texels with a painted
-    top face get their own copy of the original picture (f15i_look.own_pictures).
-  - the spine between the intakes is drawn with untextured (Gouraud) triangles, which cannot carry texels; f15_spine.py
-    (run at the end of build.sh) re-draws them as textured faces mapped onto a new top-view spine block in the PIC; this
-    script paints that block (SPINE_BLOCK) with the same patch mask.
+Patches are painted only into the PIC texels, so their edges are the irregular edges of his 3-view
+(ref/F15C_modeagle.png, Afterburner Decals sheet: FS 36176 patches over FS 36251).
+  - top view: the 2 wing patches and the 2 stabilator patches (F15_18: nose / spine stripe and nacelle stripes dropped);
+    side view: the near fin's patch, used for both sides of both fins.  Every patch is scaled to 90 % about its centre.
+  - image -> model mapping = f15c_camo's calibrated views (TOP_LAND / TOP_CY / TOP_K, fin outline FIN_M -> FIN_R)
+  - every texel of an upward-facing (or fin) textured LOD0 body face (colour 151/149) whose 3D point falls in a patch
+    -> CAMO where the texel is plain 0xFF (the face's grey); panel lines, vents and markings stay.  Other side faces,
+    the underside and the leading-edge slats (SLAT_UV) are not painted; underside faces that share texels with a
+    painted face get their own copy of the original picture (f15i_look.own_pictures).
+  - colours by environment: F15C_CAMO, F15C_BASE / F15C_BASE149 (uniform body colour: every 151 / 149 face and F6
+    record), F15C_LINES (panel-line texels 156 when the body goes darker).
+    F15 (light): base 151, camo 53.  F15G Gold Eagle (dark, in-game noon match): base 157, 149 -> 156, camo 159 (fins 158), lines 158.
 usage: f15c_camo2.py IN.SH IN.PIC OUT.SH OUT.PIC
 """
 import os, sys
@@ -26,54 +22,79 @@ from PIL import Image, ImageDraw
 H = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, H); sys.path.insert(0, os.path.join(H, '..', 'f15e'))
 from f15i_look import CODE, node, read_pic, newell, fnormal, own_pictures, write_pic, f6_records, TOP_NUP
-from f15c_camo import REF, REFDARK, REFLIGHT, TOP_CY, TOP_K, TOP_LAND
+from f15c_camo import REF, REFDARK, REFLIGHT, TOP_CY, TOP_K, TOP_LAND, SIDE_NX
 
 BODY = (151, 149)
 CAMO = int(os.environ.get('F15C_CAMO', '78'))     # patch colour
+CAMO_FIN = int(os.environ.get('F15C_CAMO_FIN', CAMO))  # fin patch colour (side faces are lit darker)
 BASE = os.environ.get('F15C_BASE')                # body colour for face/F6 colour 151; None = keep
 BASE149 = os.environ.get('F15C_BASE149')          # body colour for face/F6 colour 149 (default BASE - 2)
 LINE_TO = os.environ.get('F15C_LINES')            # panel-line texels 156 in body pictures -> this colour; None = keep
 SLAT_UV = (94, 118, 243, 135)   # texel box of the 4 leading-edge slat faces (0x404a/0x40cf R, 0x4425/0x44b6 L; fexp misses L)
-WING_SCALE = 0.9               # Kuoyi: wing patches 90 % of the drawing's size
-NOSE_COL = 100                 # the nose / spine-stripe area starts at the nose tip (col 3); wing patches start at col 136
+PATCH_SCALE = 0.9              # Kuoyi: wing / stabilator / fin patches 90 % of the drawing's size
+STAB_COL = 400                 # stabilator patches lie right of this ref column (nacelle stripes start at 322)
+FIN_M = dict(h=33, le=(-28, -55), te=(-61, -63))                # model fin (fwd at root / tip, height): face 0x1470
+FIN_R = dict(row=(594, 527), le=(385, 428), te=(450, 452))     # the same outline in the ref side view (root / tip)
+FIN_BOX = (380, 515, 452, 592) # ref box (col0, row0, col1, row1) of the near fin in the side view (fin root ~ row 592)
+
+
+def _shrink(m, k):
+    """component mask m scaled by k about its centre"""
+    ys, xs = np.nonzero(m); cy, cx = ys.mean(), xs.mean()
+    yy, xx = np.mgrid[0:m.shape[0], 0:m.shape[1]]
+    sy = np.clip(np.round(cy + (yy - cy) / k).astype(int), 0, m.shape[0] - 1)
+    sx = np.clip(np.round(cx + (xx - cx) / k).astype(int), 0, m.shape[1] - 1)
+    return m[sy, sx]
 
 
 def patch_mask():
-    """bool image (ref pixels): the 7 patches"""
+    """bool images (ref pixels): top-view patches (2 wings, 2 stabilators) and the fin patch of the side view"""
     from scipy import ndimage
     a = np.array(Image.open(REF).convert('RGB')).astype(int)
-    top = np.zeros(a.shape[:2], bool); top[:330] = True               # top view only
     dd = np.linalg.norm(a - REFDARK, axis=2); dl = np.linalg.norm(a - REFLIGHT, axis=2)
-    dark = (dd < 30) & (dd < dl) & top
+    dark0 = (dd < 30) & (dd < dl)
+    top = np.zeros_like(dark0); side = np.zeros_like(dark0)
+    dark = dark0.copy(); dark[330:] = False                           # top view
     dark = ndimage.binary_opening(ndimage.binary_closing(dark, iterations=2), iterations=1)
     lab, n = ndimage.label(dark)
-    keep = np.zeros_like(dark)
-    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
     for i in range(1, n + 1):
         m = lab == i
         ys, xs = np.nonzero(m)
-        if len(xs) < 500 or xs.max() < 140: continue                  # legend boxes / specks
-        if xs.min() < NOSE_COL: continue                              # nose + stripe behind the cockpit: not painted
-        if len(xs) > 6000:                                            # wing patch: shrink about its centre
-            cy, cx = ys.mean(), xs.mean()
-            sy = np.clip(np.round(cy + (yy - cy) / WING_SCALE).astype(int), 0, a.shape[0] - 1)
-            sx = np.clip(np.round(cx + (xx - cx) / WING_SCALE).astype(int), 0, a.shape[1] - 1)
-            m = m[sy, sx]
-        keep |= m
-    return keep
+        if len(xs) > 6000: top |= _shrink(m, PATCH_SCALE)               # wing
+        elif len(xs) > 1000 and xs.min() > STAB_COL: top |= _shrink(m, PATCH_SCALE)   # stabilator
+        # dropped (Kuoyi): nose + stripe behind the cockpit, nacelle stripes, specks
+    dark = dark0.copy(); dark[:FIN_BOX[1]] = False; dark[FIN_BOX[3]:] = False
+    dark[:, :FIN_BOX[0]] = False; dark[:, FIN_BOX[2]:] = False         # side view: the near fin only
+    dark = ndimage.binary_opening(ndimage.binary_closing(dark, iterations=2), iterations=1)
+    lab, n = ndimage.label(dark)
+    big = max(range(1, n + 1), key=lambda i: (lab == i).sum())
+    side |= _shrink(lab == big, PATCH_SCALE)
+    return top, side
 
 
 class Mask:
     def __init__(s):
-        s.m = patch_mask()
+        s.top, s.side = patch_mask()
         f = np.array([a for a, b in TOP_LAND], float); px = np.array([b for a, b in TOP_LAND], float)
         s.lf, s.lt = f, (px - TOP_LAND[0][1]) / (TOP_LAND[-1][1] - TOP_LAND[0][1])
 
-    def __call__(s, x, fwd):
+    def _pick(s, m, X, Y):
+        h, w = m.shape
+        return m[np.clip(np.round(Y).astype(int), 0, h - 1), np.clip(np.round(X).astype(int), 0, w - 1)]
+
+    def __call__(s, x, fwd, z=None, fin=False):
+        if fin:                       # side view, fin-local: height fraction h, chord fraction c (0 = LE, 1 = TE)
+            fwd = np.asarray(fwd, float); h = np.clip(np.asarray(z, float) / FIN_M['h'], 0, 1)
+            le = FIN_M['le'][0] + (FIN_M['le'][1] - FIN_M['le'][0]) * h
+            te = FIN_M['te'][0] + (FIN_M['te'][1] - FIN_M['te'][0]) * h
+            c = (le - fwd) / (le - te)
+            Y = FIN_R['row'][0] + (FIN_R['row'][1] - FIN_R['row'][0]) * h
+            lc = FIN_R['le'][0] + (FIN_R['le'][1] - FIN_R['le'][0]) * h
+            tc = FIN_R['te'][0] + (FIN_R['te'][1] - FIN_R['te'][0]) * h
+            return s._pick(s.side, lc + c * (tc - lc), Y)
         t = np.interp(fwd, s.lf, s.lt)
         X = TOP_LAND[0][1] + t * (TOP_LAND[-1][1] - TOP_LAND[0][1]); Y = TOP_CY - np.asarray(x) * TOP_K
-        h, w = s.m.shape
-        return s.m[np.clip(np.round(Y).astype(int), 0, h - 1), np.clip(np.round(X).astype(int), 0, w - 1)]
+        return s._pick(s.top, X, Y)
 
 
 def main(src, psrc, dst, pdst):
@@ -92,6 +113,9 @@ def main(src, psrc, dst, pdst):
     u0, v0, u1, v1 = SLAT_UV; other[v0:v1 + 1, u0:u1 + 1] = True        # wing slats stay plain grey
     painted = np.zeros((Hh, W), bool); done = np.zeros((Hh, W), bool); shared = []; nt = 0
 
+    def is_fin(f):
+        P = np.array(f['P']); return abs(fnormal(d, f)[0]) > SIDE_NX and P[:, 2].max() >= 15 and P[:, 1].max() < -20
+
     def lower(f):
         n = fnormal(d, f)
         return n[2] <= TOP_NUP
@@ -99,8 +123,9 @@ def main(src, psrc, dst, pdst):
         if f['lod'] != 0 or not f['uv'] or len(f['P']) < 3: continue
         m = Image.new('L', (W, Hh), 0); ImageDraw.Draw(m).polygon([tuple(p) for p in f['uv']], fill=255, outline=255)
         m = np.array(m) > 0
-        if lower(f):
-            if (painted & m).sum() > 3: shared.append(f)
+        fin = is_fin(f)
+        if lower(f) or (abs(fnormal(d, f)[0]) > SIDE_NX and not fin):   # underside / other side faces: not painted
+            if lower(f) and (painted & m).sum() > 3: shared.append(f)
             continue
         P = np.array(f['P'], float); n = newell(P)
         if not n.any(): continue
@@ -116,9 +141,9 @@ def main(src, psrc, dst, pdst):
         if not len(uu): continue
         q2d = (np.c_[uu, vv] - T[2]) @ np.linalg.inv(A).T
         X = o + q2d[:, :1] * e1 + q2d[:, 1:] * e2
-        K = M(X[:, 0], X[:, 1])
+        K = M(X[:, 0], X[:, 1], X[:, 2], fin)
         for tu, tv, k in zip(uu, vv, K):
-            if k and img[tv, tu] == 0xFF: img[tv, tu] = CAMO; nt += 1
+            if k and img[tv, tu] == 0xFF: img[tv, tu] = CAMO_FIN if fin else CAMO; nt += 1
         done[vv, uu] = True; painted[vv[K], uu[K]] = True
     img, nmove, nclr, add = own_pictures(d, img, img0, NF, shared)
     if LINE_TO is not None:                                           # panel lines darker than a darker body colour
