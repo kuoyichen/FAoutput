@@ -239,6 +239,9 @@ def main():
         d = bytearray(grow_vas(d, 0x2000)); pe, opt, secs = pe_sections(d)
         code = next(s for s in secs if s['name'] == 'CODE'); nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     c = bytearray(d[code['ro']:code['ro'] + code['vs']])
+    global ROOT                       # the stores step's root copy (F4J 0x6305; the F-4E's nose chain sits before it)
+    assert c[ROOT_CALL:ROOT_CALL + 2] == b'\x12\x00'
+    ROOT = ROOT_CALL + 4 + struct.unpack_from('<h', c, ROOT_CALL + 2)[0]
     thunk = struct.unpack_from('<I', c, GEAR_F0 + 0x2b)[0]
     assert c[GEAR_F0 + 0x2a] == 0x68 and c[GEAR_F0 + 0x2f] == 0xC3
     # 主頂點表（LOD0 第一個 82：459 點，格 0）

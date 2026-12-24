@@ -303,6 +303,15 @@ function parseModel(u8in) {
     const t = o + 4 + dv.getInt16(o + 2, true);
     if (t > lastLod && t < stop - 2 && [0x82, 0xFC, 0x06, 0x0C, 0x0E, 0x10, 0x12].includes(c[t])) hooks.set(o, t);
   }
+  // F-4J/F-4E control wrapper (tools/shgen/f4j_ctl.py): the main-LOD call became `6E 00 rel32 38 01 00 1E` (rel32 from the end of
+  // the 6E op); the wrapper starts with an `F0 00 E8 <ctl> 68 <cont> 68 <thunk> C3` gadget and ends in `6E 00 rel32` to the root
+  const hookLen = new Map();
+  for (let o = start; o < stop - 9; o++) {
+    if (c[o] !== 0x6E || c[o + 1] !== 0 || c[o + 6] !== 0x38 || hooks.has(o)) continue;
+    const t = o + 6 + dv.getInt32(o + 2, true);
+    if (t > lastLod && t < stop - 18 && c[t] === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0xE8 && c[t + 7] === 0x68 && c[t + 12] === 0x68 && c[t + 17] === 0xC3) { hooks.set(o, t); hookLen.set(o, 9); }
+  }
+  const gadgetCont = t => c[t] === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0xE8 && c[t + 7] === 0x68 && c[t + 12] === 0x68 && c[t + 17] === 0xC3 ? dv.getUint32(t + 8, true) - SH_VA : -1;
   // Code reached from the hooks: our generators append blocks before the signature, and later edits stack
   // (the F-14 stores chain jumps back into the F-14N nose block), so the appended area starts at the lowest
   // address reached from any hook, not just the lowest hook target.
@@ -320,6 +329,8 @@ function parseModel(u8in) {
       else if (op === 0x12 && c[t + 1] === 0) { fwd(t + 4 + dv.getInt16(t + 2, true)); t += 4; }
       else if (op === 0x38) { t = t + 3 + dv.getInt16(t + 1, true); }
       else if (op === 0xC4 && c[t + 1] === 0) { fwd(t + 16 + dv.getInt16(t + 14, true)); t += 16; }
+      else if (op === 0x6E && c[t + 1] === 0 && hookLen.size) { fwd(t + 6 + dv.getInt32(t + 2, true)); t += 6; }
+      else if (op === 0xF0 && hookLen.size && gadgetCont(t) >= 0) { t = gadgetCont(t); }
       else break;
     }
   }
@@ -389,6 +400,8 @@ function parseModel(u8in) {
       // a jump may also land in the original area: f14_jolly.py (F14J nose) moved grown faces into dead 1E filler runs
       // there (each after a 38 jump of the original code) and chains them with 38 jumps
       else if (op === 0x38) { const g2 = t + 3 + dv.getInt16(t + 1, true); if (g2 < start || g2 >= stop - 1) return; if (g2 < appendStart) M.jumpIns.add(g2); t = g2; }
+      else if (op === 0x6E && c[t + 1] === 0 && hookLen.size) { const g2 = t + 6 + dv.getInt32(t + 2, true); if (g2 >= appendStart && g2 < stop - 1 && depth < 40) walk(g2, map, inst, lod, depth + 1, seen, meta); t += 6; }
+      else if (op === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0xE8 && hookLen.size && gadgetCont(t) >= 0) { const g2 = gadgetCont(t); if (g2 < appendStart || g2 >= stop - 1) return; t = g2; }
       else if (op === 0xC4 && c[t + 1] === 0) {
         const pos = [0, 1, 2].map(k => dv.getInt16(t + 2 + 2 * k, true)), rot = [3, 4, 5].map(k => dv.getInt16(t + 2 + 2 * k, true));
         const pt = t + 16 + dv.getInt16(t + 14, true);
@@ -481,7 +494,7 @@ function parseModel(u8in) {
   let byteStep = -1;   // o reached by a one-byte step of this scan (not by consuming a whole record)
   for (let o = start; o < appendStart - 1;) {
     while (si < sites.length && sites[si][0] <= o) { walk(sites[si][1], map.slice(), 0, Math.max(lod, 0), 0, siteSeen); si++; }
-    if (hooks.has(o)) { walk(hooks.get(o), map.slice(), 0, Math.max(lod, 0), 0, new Set()); o += 7; continue; }
+    if (hooks.has(o)) { walk(hooks.get(o), map.slice(), 0, Math.max(lod, 0), 0, new Set()); o += hookLen.get(o) || 7; continue; }
     if (faceCalls.has(o) && lod >= 0) { const FC = faceCalls.get(o); for (const F of FC.got) addFace(F, map, lod, false, false); o = FC.R; continue; }
     const op = c[o];
     // F/A-18 parked wing fold (tools/shgen/f18_wing_fold.py): the root hook became `F0 00 68 <block> 68 <thunk> C3`; the block is
