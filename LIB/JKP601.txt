@@ -27,6 +27,7 @@
 # 2026-12-23 (build v041): + TCS Tiger's Claw CV-07 flying carrier (TCLAW.PT/SH, wrecks TCLAW_A..D, shadow TCLAW_S, _TCLAW/_TCLAW_A.PIC; needs FA.EXE r17 FC3); 7 F-14 + 8 F/A-18 + E2C/E2D SHs: catapult nose-gear kneel and factory-textured gear struts (_F14J/_F14S/_F14W.PIC); YF-23 nose edit 2 + matching wrecks F23_A/F23_C, F-14 grey _F23/_F23W.PIC; F-86F slanted yellow band _F86F/_F86FW.PIC.
 # 2026-12-23 (build v042): F-8 Crusader upgrade F8.SH (variable-incidence wing raise + red root, wing fold, moving stabilators/ailerons/rudder, 3D gear with factory-textured wheels, animated afterburner, drawn AIM-9/tanks/bombs/rocket pods) + _F8.PIC flame frames; F8J.PT / F8EFN.PT (Kuoyi's edit, wing and cheek stations).
 # 2026-12-24 (next build): F-4J Phantom upgrade F4J.SH (drawn pylons/AIM-7/AIM-9/tanks/centreline stores incl. MK84 + PAVE shapes, animated afterburner, 3D gear with factory-textured wheels, moving stabilators, parked wing fold) + Kuoyi's F4J.PT (hp3 centreline) + _F4J.PIC (flame frames).
+# 2026-12-24 (next build): F-15 upgrades: F15.SH (F-15C) / F15E.SH / F15I.SH (new E shape, IAF camo _F15I.PIC) with drawn pylons + stores, animated afterburner, 3D gear, moving surfaces; _F15.PIC/_F15E.PIC flame frames; F15.PT (Kuoyi), F15E.PT/F15I.PT stations; new F-15A (F15A.SH/PT/_F15A.PIC, AIM-9B/AIM-7E/tanks); F15J.PT renamed F-15CJ Eagle.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -633,6 +634,9 @@ _F14J.PIC
 _F14S.PIC
 _F14W.PIC
 _F15I.PIC
+_F15.PIC
+_F15A.PIC
+_F15E.PIC
 _F16E.PIC
 _F16F.PIC
 _F18.PIC
@@ -1192,8 +1196,11 @@ F15.PT
 F15.SH
 F15_S.SH
 F150.GAS
+F15A.PT
+F15A.SH
 F15E.PT
 F15E2.PT
+F15E.SH
 F15H.PT
 F15I.PT
 F15I.SH
