@@ -4,14 +4,16 @@
 The stock nose side is textured from u 112 (fwd 74) to u 168 (fwd 55), 3 texels per unit, rows v 242..280. The new section
 (fwd 74..92) maps to u 112..58 in the same rows (f4e_stores.py).  u 58..111 x v 238..273 is used by no face, so it gets a crop
 of the stock nose skin (u 113..166) keeping only straight seam lines (colours 155-157, runs >= 6 texels: no modex, no V, no red triangle), plus a
-seam at the radome joint (u 58).  Usage: python3 f4e_pic.py _F4J.PIC _F4E.PIC"""
+seam at the radome joint (u 58).  --bg N fills the rest of the block with colour N instead of 0xFF (face colour shows):
+Kuoyi 2026-12-25 long-nose camo F-4Es: desert 86 (the sand of _F4D), Vietnam 108 (the green of _F4B), no camo pattern.
+Usage: python3 f4e_pic.py _F4J.PIC _F4E.PIC [--bg N]"""
 import struct, sys
 d = bytearray(open(sys.argv[1], 'rb').read())
 fmt, w, h = struct.unpack_from('<HII', d, 0)
 ro = struct.unpack_from('<I', d, 0x22)[0]
 rows = struct.unpack_from('<%dI' % h, d, ro)
 at = lambda u, v: rows[h - 1 - v] + u              # rows are stored bottom-up
-SEAM, BG = {155, 156, 157}, 0xFF
+SEAM, BG = {155, 156, 157}, (int(sys.argv[sys.argv.index('--bg') + 1]) if '--bg' in sys.argv else 0xFF)
 U0, U1, V0, V1 = 113, 167, 238, 274
 src = {(u, v): d[at(u, v)] for u in range(U0, U1) for v in range(V0, V1)}
 MODEX = (125, 142, 250, 264)                         # the '101' digits' grey outlines (u0, u1, v0, v1)
