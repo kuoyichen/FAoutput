@@ -34,19 +34,21 @@ def _empty():
 for _k in (S.ARM, S.LGB, S.BOMB, S.AIM54, S.JDAM): S.SHAPES[_k] = _empty
 
 PT = {4: (0, -14, 0), 5: (17, -11, 26), 6: (29, -7, 12), 7: (25, -2, 19), 8: (44, -2, 4), 9: (34, -2, 12)}
-A5REAR = -40
+A5REAR = -37      # Kuoyi 2026-12-24：前發往後退，前發彈尾和後發彈頭只差 1 單位（AAM 長 -8..28 → 前 fwd 23、後 -14）
+A5FRONT = -3
+A5DOWN = -1       # 進氣道飛彈畫低 1：內側水平尾翼不插進進氣道底（-11.5）
 WING_UNDER = {6: 1.7, 8: 2.1}
 BELLY = -9
 
 
-def att(st, kind, side=1, dfwd=0):
+def att(st, kind, side=1, dfwd=0, dup=0):
     x, u, f = PT[st]
-    return (side * x, round(u + S.top_of(kind)), f + dfwd)
+    return (side * x, round(u + S.top_of(kind)) + dup, f + dfwd)
 
 
 S.SLOTS = {
-    'BRL': (5, 1, AAM, att(5, AAM, -1, A5REAR)), 'BRR': (5, 2, AAM, att(5, AAM, 1, A5REAR)),
-    'BFL': (5, 3, AAM, att(5, AAM, -1)),         'BFR': (5, 4, AAM, att(5, AAM, 1)),
+    'BRL': (5, 1, AAM, att(5, AAM, -1, A5FRONT + A5REAR, A5DOWN)), 'BRR': (5, 2, AAM, att(5, AAM, 1, A5FRONT + A5REAR, A5DOWN)),
+    'BFL': (5, 3, AAM, att(5, AAM, -1, A5FRONT, A5DOWN)),          'BFR': (5, 4, AAM, att(5, AAM, 1, A5FRONT, A5DOWN)),
     'L6': (6, 1, T, att(6, T, -1)),    'R6': (6, 2, T, att(6, T, 1)),
     'L7': (7, 1, A9, att(7, A9, -1)),  'R7': (7, 2, A9, att(7, A9, 1)),
     'L9': (9, 1, AAM, att(9, AAM, -1)), 'R9': (9, 2, AAM, att(9, AAM, 1)),
@@ -119,11 +121,29 @@ def f15_pylon_units():
 S.PYLON_UNITS = f15_pylon_units
 
 
+# 機翼下的外掛一律接在同一個機翼下表面分支（右 0x417d、左 0x4337），眼睛在機翼下方時由內往外畫
+# （7 號小派龍 + AIM-9 → 6 號派龍 → 油箱 → 9 號小派龍 + AIM-120 → 8 號派龍 → AIM-120），
+# 在機翼上方時整組先畫、被機翼蓋住。Kuoyi 2026-12-24：原本油箱 / 派龍被放到別的分支，從外側看會蓋掉 9 號飛彈
+WING_T = {'R': 0x417d, 'L': 0x4337}
+WING_EYE = 1     # 機翼下表面約上 1.7：眼睛低於上 1 時整組畫在機翼下表面之後
+WING_SEQ = ('py%s7', '%s7', 'py%s6', '%s6', 'py%s9', '%s9', 'py%s8', '%s8')
+
+
 def placer(c, ROOT, ugeo, ubox):
     import sh_order
+    wing = {side: [f % side for f in WING_SEQ] for side in 'RL'}
+    wnames = {u for v in wing.values() for u in v}
     big = sorted(ugeo, key=lambda u: -(ubox[u][1][0] - ubox[u][0][0]) * (ubox[u][1][1] - ubox[u][0][1]) * (ubox[u][1][2] - ubox[u][0][2]))
-    pyl = [u for u in big if u.startswith('py')]; rest = [u for u in big if not u.startswith('py')]
-    plan, refs, *_ = sh_order.place(c, ROOT, ugeo, ubox, pyl + rest)
+    rest = [u for u in big if u not in wnames]
+    plan, refs, M, *_ = sh_order.place(c, ROOT, ugeo, ubox, [u for u in rest if u.startswith('py')] + [u for u in rest if not u.startswith('py')])
+    for side, seq in wing.items():
+        T = WING_T[side]
+        assert T in M.refs, hex(T)
+        for u in seq:
+            if u not in ugeo: continue
+            plan.setdefault(T, []).append((u, (0, -16384, 0), (0, -WING_EYE, 0)))
+            print(f'  {u:5s} -> {hex(T)}  plane up - at {WING_EYE} (wing group, inboard -> outboard)')
+        refs[T] = M.refs[T]
     return plan, refs
 
 

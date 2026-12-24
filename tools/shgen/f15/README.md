@@ -59,3 +59,12 @@ Both were already in Kuoyi's hand-tuned F15.SH (and the factory-derived edits), 
   hp5 = 4 AIM-120 at the intake lower corners, fore (fwd 26) and aft (fwd -14) per side; hp6 wing tank pylon;
   hp7 (AIM-9M, inboard) / hp9 (AIM-120, outboard) on 1-unit-thick side rails from the hp6 pylon; hp8 outer pylon AIM-120.
 - No AIM-54; AGM / bombs / JDAM shapes replaced by an invisible stub (file limit ~64 KB): file 64,000 B.
+
+## F15_7 (2026-12-24): Kuoyi on F15_6 "整體很好但有一大堆穿透問題", intake front missile back
+
+- hp5: front AIM-120 drawn 3 units further aft (fwd 23) so its tail is 1 unit ahead of the rear missile's nose;
+  both drawn 1 unit lower so the inboard fin no longer pokes into the intake floor (-11.5).
+- Draw order: sh_order had put the right tank / hp6 pylon on another branch (a fin face) drawn after the wing, so from
+  outboard the pylon painted over the hp9 AIM-120. `placer` now hangs each wing's whole group on that wing's lower-surface
+  branch (R 0x417d, L 0x4337) with the same eye plane (up 1), drawn inboard -> outboard:
+  hp7 rail + AIM-9, hp6 pylon, tank, hp9 rail + AIM-120, hp8 pylon + AIM-120 (above the wing: all before = hidden).
