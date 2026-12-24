@@ -3,11 +3,10 @@
 same method as the approved F15_8, which is f15/f15_stores.py over f18_stores.py).
 
 Kuoyi's F4J.PT (x, up, fwd = store centre = FA launch point):
-  hp4  (11, -10, -19)  AIM-7E aft fuselage wells, L/R (count 4)
-  hp5  (7, -10, 28)    AIM-7E forward fuselage wells, L/R (count 4)
-  hp6  (18, -12, 16)   AIM-9B inboard rail on the inboard wing pylon (x 21), L/R
-  hp7  (24, -12, 7)    AIM-9B outboard rail on the same pylon, L/R
-  hp8  (36, -14, -7)   F350 wing tank on the outboard pylon, L/R
+  hp4  (7, -10, 28)    AIM-7E x4: forward wells (+-7, 28) and aft wells (+-11, -19)  (PT v2 2026-12-24)
+  hp5  (18, -12, 16)   AIM-9B inboard rail on the inboard wing pylon (x 21), L/R
+  hp6  (24, -12, 7)    AIM-9B outboard rail on the same pylon, L/R
+  hp7  (36, -14, -7)   F350 wing tank on the outboard pylon, L/R
 The AIM-7s sit against the belly (up -8/-9) with no pylon. AIM-54 is drawn with the AIM-7 shape (no Phoenix).
 
 Draw order: the F4J's wing is a flat plate at up -8/-9. The root node (6C eye up vs -8) draws the underside
@@ -17,7 +16,7 @@ covered by the wing). Inside W a small BSP sorts the stores by x (left/right, in
 nearer stores are painted last), fore/aft between the two AIM-7 pairs, and pylon above store.
 Usage: python3 f4j_stores.py IN.SH OUT.SH [--static]
 """
-import os, sys
+import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import f18_stores as S
 import fa_weapons
@@ -54,11 +53,44 @@ def _aim7_top():
     aim7(); return fa_weapons.LAST_TOP
 
 
+def axis_fins(V, F):
+    """make flat faces whose plane contains the weapon's long axis two-sided (X or + fins of bombs)"""
+    import math
+    cx = sum(v[0] for v in V) / len(V); cu = sum(v[2] for v in V) / len(V)
+    G = list(F); have = {tuple(q) for _, _, q, *r in F}
+    for f in F:
+        fl, col, q = f[0], f[1], f[2]
+        P = [V[i] for i in q]
+        n = [0.0, 0.0, 0.0]
+        for k in range(len(P)):
+            a, b = P[k], P[(k + 1) % len(P)]
+            n[0] += a[1] * b[2] - a[2] * b[1]; n[1] += a[2] * b[0] - a[0] * b[2]; n[2] += a[0] * b[1] - a[1] * b[0]
+        L = math.sqrt(sum(v * v for v in n))
+        if L < 1e-6: continue
+        n = [v / L for v in n]
+        dist = abs(n[0] * (P[0][0] - cx) + n[2] * (P[0][2] - cu))
+        if abs(n[1]) < 0.05 and dist < 0.6 and tuple(q[::-1]) not in have:
+            G.append((fl, col, q[::-1])); have.add(tuple(q[::-1]))
+    return V, G
+
+
+def mk84():
+    """Kuoyi's symmetric MK84.SH (Kuoyi 2026-12-24: bombs drawn as MK84), fins two-sided."""
+    V, F = fa_weapons.load('MK84.SH')[:2]
+    return axis_fins(V, [f[:3] for f in F])
+
+
 S.SHAPES[A9] = aim9b
+S.SHAPES[S.BOMB] = mk84            # every MK-8x / CBU bomb -> MK-84
+# GBU (laser and GBU-3x) -> PAVE (f18_stores' LGB part with its X-fin draw order); AGM -> the generic AIM shape
+# (the F-4J carries no HARM): the HARM and JDAM parts are dropped to keep the file under 64 KB
+S.NAMES[:] = [(a, b, (S.LGB if k == S.JDAM else S.AAM if k == S.ARM else k)) for a, b, k in S.NAMES]
+S.SHAPES[S.ARM] = S.SHAPES[S.AAM]
+S.SHAPES[S.JDAM] = S.SHAPES[S.AAM]
 S.SHAPES[A7] = aim7
 S.SHAPES[S.AIM54] = aim7          # no Phoenix: an AIM-54 on these stations is drawn as a Sparrow
 
-PT = {4: (11, -10, -19), 5: (7, -10, 28), 6: (18, -12, 16), 7: (24, -12, 7), 8: (36, -14, -7)}
+PT = {3: (0, -14, -2), 4: (11, -10, -19), 5: (7, -10, 28), 6: (18, -12, 16), 7: (24, -12, 7), 8: (36, -14, -7)}
 WING = {21: -8, 36: -9}            # wing plate height under each pylon (flat plate, up -8 at the root .. -9)
 PX = 21                            # inboard pylon centre (between the two AIM-9 rails)
 
@@ -68,14 +100,18 @@ def att(st, kind, side=1):
     return (side * x, round(u + S.top_of(kind)), f)
 
 
-# ranks: FA fires the right store of a pair first; hp4/hp5 hold 4 rounds for 2 visible missiles, so each of the
-# first two shots removes one (R at count < 4, L at count < 3)
+# Kuoyi's PT v2 (2026-12-24 17:10): hp4 = ALL FOUR Sparrows (count 4, drawn at the fore pair (+-7, 28) and the aft
+# pair (+-11, -19)), hp5 inner AIM-9 (18), hp6 outer AIM-9 (24), hp7 tank (36); "掛幾枚就畫幾枚" -> count >= rank.
+# Slot names keep the geometry keys of PT (4 aft, 5 fore, 6/7 AIM-9, 8 tank); the first field is the PT station.
 S.SLOTS = {
-    'R4': (4, 4, A7, att(4, A7, 1)), 'L4': (4, 3, A7, att(4, A7, -1)),
-    'R5': (5, 4, A7, att(5, A7, 1)), 'L5': (5, 3, A7, att(5, A7, -1)),
-    'R6': (6, 2, A9, att(6, A9, 1)), 'L6': (6, 1, A9, att(6, A9, -1)),
-    'R7': (7, 2, A9, att(7, A9, 1)), 'L7': (7, 1, A9, att(7, A9, -1)),
-    'R8': (8, 2, T, att(8, T, 1)),   'L8': (8, 1, T, att(8, T, -1)),
+    'R5': (4, 4, A7, att(5, A7, 1)), 'L5': (4, 3, A7, att(5, A7, -1)),
+    'R4': (4, 2, A7, att(4, A7, 1)), 'L4': (4, 1, A7, att(4, A7, -1)),
+    'R6': (5, 2, A9, att(6, A9, 1)), 'L6': (5, 1, A9, att(6, A9, -1)),
+    'R7': (6, 2, A9, att(7, A9, 1)), 'L7': (6, 1, A9, att(7, A9, -1)),
+    'R8': (7, 2, T, att(8, T, 1)),   'L8': (7, 1, T, att(8, T, -1)),
+    # PT v3 (2026-12-24 17:22 "讓中線掛點可掛重物", "這個點不用畫派龍"): hp3 (0, -14, -2) centreline, any heavy
+    # store, centred on the PT point, no pylon (belly flat at up -8)
+    'C3': (3, 1, T, att(3, T, 1)),
 }
 
 
@@ -124,6 +160,22 @@ def rail(dx):
     return box((0, dx) if dx > 0 else (dx, 0), (0, 1), (-6, 4))
 
 
+def wing_le(x):
+    """stock F4J wing leading edge fwd at span |x| (LE (13,26) -> (44,-8))"""
+    return 26 - (abs(x) - 13) * 34 / 31
+
+
+def le_clamp(x_out, bot, top):
+    """Kuoyi 2026-12-24 (F-15 rule): a pylon must not stick out ahead of the wing LE -> top front <= LE - 1 at its
+    outer x; the bottom front moves back by the same amount (keeps its sweep offset)."""
+    d = max(0, top[0] - math.floor(wing_le(x_out) - 1))
+    return (bot[0] - d, bot[1]), (top[0] - d, top[1])
+
+
+F9, F9T = le_clamp(PX + 1, F9, F9T)
+FT, FTT = le_clamp(37, FT, FTT)
+print('pylons (bottom, top fwd): inboard', F9, F9T, 'tank', FT, FTT)
+
 S.PYLONS = {
     'py9R': vpylon(1, H9, F9, F9T), 'py9L': vpylon(-1, H9, F9, F9T),
     'pyTR': vpylon(1, HT, (FT[0] + 7, FT[1] + 7), (FTT[0] + 7, FTT[1] + 7)),
@@ -147,7 +199,13 @@ def pylon_units():
 
 
 S.PYLON_UNITS = pylon_units
+# bombs on the inboard station hang under the pylon centre (not on the AIM-9 rail): attach = pylon bottom
+for _sd, _sg in (('R', 1), ('L', -1)):
+    for _k in (S.BOMB, S.LGB, S.JDAM):
+        S.KIND_POS[(_sd + '6', _k)] = (_sg * PX + (1 if _sg > 0 else -1) * 0, A9U, 12)
 S.FALL_SLOTS = {'R8': 0, 'L8': 1}
+for _k in S.SHAPES:
+    if _k: S.KIND_POS[('C3', _k)] = att(3, _k, 1)
 
 
 # ---------------------------------------------------------------- one store group, sorted by a small BSP
@@ -173,11 +231,15 @@ def groups(leaves, ubox):
         pyl = L('pq%s' % sd)
         a7 = fsplit(5, L(sd + '4'), L(sd + '5'))                          # aft / fwd Sparrow
         # x order from the centre line out: Sparrows | inner AIM-9 + rail | pylon | outer AIM-9 + rail | tank
+        # the tank is its own unit (TR/TL, see placer): it must be painted after the main gear seen from outboard
+        leaves['T' + sd] = [tank]
         if sg > 0:
-            return xsplit(15, [a7], [xsplit(PX, inner, [xsplit(PX + 1, pyl, [xsplit(29, outer, [tank])])])])
-        return xsplit(-29, [tank], [xsplit(-PX - 1, outer, [xsplit(-PX, pyl, [xsplit(-15, inner, [a7])])])])
+            return xsplit(15, [a7], [xsplit(PX, inner, [xsplit(PX + 1, pyl, outer)])])
+        return xsplit(-PX - 1, outer, [xsplit(-PX, pyl, [xsplit(-15, inner, [a7])])])
 
-    leaves['W'] = [xsplit(0, [side('L', -1)], [side('R', 1)])]
+    cen = L('C3')                                                                     # centreline store (no pylon)
+    # centre store between the Sparrow pairs (|x| <= 4 vs >= 6): eye x > 5 -> L side, centre, R side
+    leaves['W'] = [xsplit(5, [xsplit(-5, [side('L', -1)], cen)], [side('R', 1)])]
     lo = [min(b[0][j] for b in ubox.values()) for j in range(3)]; hi = [max(b[1][j] for b in ubox.values()) for j in range(3)]
     for k in list(ubox): ubox.pop(k)
     ubox['W'] = (lo, hi)
@@ -185,14 +247,21 @@ def groups(leaves, ubox):
 
 S.GROUPS = groups
 WING_EYE = -8                       # wing plate height: eye below it -> stores after the underside
+TANK_GAP = 32                       # between the main gear door (x 31) and the tank (x 32.5..39.5)
 
 
 def placer(c, ROOT, ugeo, ubox):
     import struct
     assert c[ROOT] == 0x6C and struct.unpack_from('<hh', c, ROOT + 2) == (8, -8), 'F4J root is the eye-up test'
     TA = ROOT + 8 + struct.unpack_from('<h', c, ROOT + 6)[0]          # underside subtree
-    print(f'  W -> root A {hex(TA)}  plane eye up < {WING_EYE}')
-    return {TA: [('W', (0, -16384, 0), (0, -WING_EYE, 0))]}, {TA: (None, None)}
+    print(f'  W -> root A {hex(TA)}  plane eye up < {WING_EYE}; TR/TL tilted planes through (+-{TANK_GAP}, {WING_EYE})')
+    # Kuoyi 2026-12-24 "主機輪跟油箱有穿透": with the eye just above the wing plane W comes first, so the main gear
+    # (in the underside subtree) was painted over the wing tanks.  A tank goes after the underside + W when the eye is
+    # outboard of the gear/tank gap (x 32) or below the wing: one plane through (x +-32, up -8), normal out-and-down.
+    k = 11585
+    return {TA: [('W', (0, -16384, 0), (0, -WING_EYE, 0)),
+                 ('TR', (k, -k, 0), (-TANK_GAP, -WING_EYE, 0)),
+                 ('TL', (-k, -k, 0), (TANK_GAP, -WING_EYE, 0))]}, {TA: (None, None)}
 
 
 S.PLACER = placer
