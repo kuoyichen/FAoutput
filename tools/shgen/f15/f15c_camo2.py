@@ -25,13 +25,17 @@ from PIL import Image, ImageDraw
 
 H = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, H); sys.path.insert(0, os.path.join(H, '..', 'f15e'))
-from f15i_look import CODE, node, read_pic, newell, fnormal, own_pictures, write_pic, TOP_NUP
+from f15i_look import CODE, node, read_pic, newell, fnormal, own_pictures, write_pic, f6_records, TOP_NUP
 from f15c_camo import REF, REFDARK, REFLIGHT, TOP_CY, TOP_K, TOP_LAND
-import f15_spine
 
 BODY = (151, 149)
-BLUE = 78                      # YF-23 light blue (PIC/_F23.PIC)
-CANOPY_REAR_COL = 182          # ref column of the canopy rear: the nose part of the spine area is ahead of it
+CAMO = int(os.environ.get('F15C_CAMO', '78'))     # patch colour
+BASE = os.environ.get('F15C_BASE')                # body colour for face/F6 colour 151; None = keep
+BASE149 = os.environ.get('F15C_BASE149')          # body colour for face/F6 colour 149 (default BASE - 2)
+LINE_TO = os.environ.get('F15C_LINES')            # panel-line texels 156 in body pictures -> this colour; None = keep
+SLAT_UV = (94, 118, 243, 135)   # texel box of the 4 leading-edge slat faces (0x404a/0x40cf R, 0x4425/0x44b6 L; fexp misses L)
+WING_SCALE = 0.9               # Kuoyi: wing patches 90 % of the drawing's size
+NOSE_COL = 100                 # the nose / spine-stripe area starts at the nose tip (col 3); wing patches start at col 136
 
 
 def patch_mask():
@@ -44,13 +48,17 @@ def patch_mask():
     dark = ndimage.binary_opening(ndimage.binary_closing(dark, iterations=2), iterations=1)
     lab, n = ndimage.label(dark)
     keep = np.zeros_like(dark)
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
     for i in range(1, n + 1):
-        ys, xs = np.nonzero(lab == i)
-        if len(xs) < 500: continue                                    # legend boxes are left of col 140 / below
-        if xs.max() < 140: continue
         m = lab == i
-        if xs.min() < CANOPY_REAR_COL:                                # nose + stripe behind the cockpit: keep the stripe
-            m &= (np.arange(a.shape[1]) >= CANOPY_REAR_COL)[None]
+        ys, xs = np.nonzero(m)
+        if len(xs) < 500 or xs.max() < 140: continue                  # legend boxes / specks
+        if xs.min() < NOSE_COL: continue                              # nose + stripe behind the cockpit: not painted
+        if len(xs) > 6000:                                            # wing patch: shrink about its centre
+            cy, cx = ys.mean(), xs.mean()
+            sy = np.clip(np.round(cy + (yy - cy) / WING_SCALE).astype(int), 0, a.shape[0] - 1)
+            sx = np.clip(np.round(cx + (xx - cx) / WING_SCALE).astype(int), 0, a.shape[1] - 1)
+            m = m[sy, sx]
         keep |= m
     return keep
 
@@ -81,10 +89,12 @@ def main(src, psrc, dst, pdst):
         if f['uv'] and f['col'] not in BODY:
             ImageDraw.Draw(other).polygon([tuple(p) for p in f['uv']], fill=255, outline=255)
     other = np.array(other) > 0
+    u0, v0, u1, v1 = SLAT_UV; other[v0:v1 + 1, u0:u1 + 1] = True        # wing slats stay plain grey
     painted = np.zeros((Hh, W), bool); done = np.zeros((Hh, W), bool); shared = []; nt = 0
 
     def lower(f):
-        return fnormal(d, f)[2] <= TOP_NUP
+        n = fnormal(d, f)
+        return n[2] <= TOP_NUP
     for f in sorted(body, key=lower):
         if f['lod'] != 0 or not f['uv'] or len(f['P']) < 3: continue
         m = Image.new('L', (W, Hh), 0); ImageDraw.Draw(m).polygon([tuple(p) for p in f['uv']], fill=255, outline=255)
@@ -108,20 +118,28 @@ def main(src, psrc, dst, pdst):
         X = o + q2d[:, :1] * e1 + q2d[:, 1:] * e2
         K = M(X[:, 0], X[:, 1])
         for tu, tv, k in zip(uu, vv, K):
-            if k and img[tv, tu] == 0xFF: img[tv, tu] = BLUE; nt += 1
+            if k and img[tv, tu] == 0xFF: img[tv, tu] = CAMO; nt += 1
         done[vv, uu] = True; painted[vv[K], uu[K]] = True
     img, nmove, nclr, add = own_pictures(d, img, img0, NF, shared)
-    # spine block (f15_spine.py maps the spine triangles onto it): 0xFF = the face's own grey, BLUE in the stripe
-    u0, v0, bw, bh = f15_spine.block_rect(img)
-    img = np.vstack([img, np.full((bh, img.shape[1]), 0xFF, np.uint8)])
-    assert img.shape[0] <= 1024                                       # FA row-pointer table
-    for v in range(bh):
-        for u in range(bw):
-            x, fw = f15_spine.texel_to_model(u, v)
-            img[v0 + v, u0 + u] = BLUE if M(x, fw) else 0xFF
+    if LINE_TO is not None:                                           # panel lines darker than a darker body colour
+        import tempfile
+        tmp = tempfile.mktemp(suffix='.SH'); open(tmp, 'wb').write(d); NF2 = node('fexp.cjs', tmp); os.unlink(tmp)   # UVs after own_pictures
+        bm = Image.new('L', (img.shape[1], img.shape[0]), 0)
+        for f in NF2:
+            if f['uv'] and f['col'] in BODY: ImageDraw.Draw(bm).polygon([tuple(p) for p in f['uv']], fill=255, outline=255)
+        bm = np.array(bm) > 0; bm[:other.shape[0]] &= ~other
+        img[bm & (img == 156)] = int(LINE_TO)
+    nb = 0
+    if BASE is not None:                                              # body colour (uniform: every 151 / 149 face + F6)
+        B = int(BASE); rec = {151: B, 149: int(BASE149) if BASE149 else B - 2}
+        for f in NF:
+            if f['col'] in rec: d[CODE + f['o'] + 3] = rec[f['col']]; nb += 1
+        NV = node('vexp.cjs', src)
+        for q, lod, p, nn, vid in f6_records(d, NV['bufs'], NV['verts']):
+            if d[q] in rec: d[q] = rec[d[q]]; nb += 1
     open(dst, 'wb').write(d); open(pdst, 'wb').write(write_pic(bytes(pb), img))
-    print(f'{pdst}: {nt} texels blue {BLUE}, {nmove} underside faces own picture (+{add} rows), {nclr} -> plain; '
-          f'spine block {bw}x{bh} at ({u0},{v0})')
+    print(f'{pdst}: {nt} texels camo {CAMO}, {nmove} underside faces own picture (+{add} rows), {nclr} -> plain; '
+          f'base {BASE}: {nb} face/F6 colours')
 
 
 if __name__ == '__main__':

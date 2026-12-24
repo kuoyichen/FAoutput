@@ -10,6 +10,7 @@
 # F15_6: + pylons and stores (f15_stores.py, per Kuoyi's F15.PT)
 # F15_5: + right wing-root slit closed (shoulder points 337/341/342 mirror the left side), right outer wing wedge closed (f15_rootfix.py)
 # F15_13: + concave faces made convex (see the convex fix step)
+# F15_16/17: CAMO=2 f15c_camo2.py (texel-only patches; F15_16 = F15C_BASE=151 F15C_CAMO=53, F15_17 = F15C_BASE=157 F15C_CAMO=159 F15C_BASE149=156 F15C_LINES=158)
 # F15_12 (rejected by Kuoyi 2026-12-24: face-shaped patches look unnatural): two-tone grey camo f15c_camo.py, opt-in CAMO=1;
 #   default = F15_11 (original paint)
 # usage: sh build.sh OUT.SH [OUT.PIC]   (needs node, python3 + keystone-engine; factory SH unpacked from Lib_factory/FA_2.LIB)
@@ -52,6 +53,5 @@ python3 $H/f15_stores.py $T/s2.SH $T/st.SH | tail -2
 python3 $H/../sh_ab_flame.py F15 $T/st.SH $PIC $T/fl.SH $2 --grow 3000
 python3 $H/f15_gear.py $T/fl.SH $T/g.SH
 # F15_4: moving stabilators / ailerons / rudders (f15_ctl.py)
-if [ "$CAMO" = 2 ]; then python3 $H/f15_ctl.py $T/g.SH $T/c.SH; python3 $H/f15_spine.py $T/c.SH $2 $OUT
-else python3 $H/f15_ctl.py $T/g.SH $OUT; fi
+python3 $H/f15_ctl.py $T/g.SH $OUT
 md5sum $OUT $2
