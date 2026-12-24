@@ -74,10 +74,49 @@ def axis_fins(V, F):
     return V, G
 
 
+def _normal(V, q):
+    P = [V[i] for i in q]; n = [0.0, 0.0, 0.0]
+    for k in range(len(P)):
+        a, b = P[k], P[(k + 1) % len(P)]
+        n[0] += a[1] * b[2] - a[2] * b[1]; n[1] += a[2] * b[0] - a[0] * b[2]; n[2] += a[0] * b[1] - a[1] * b[0]
+    return n
+
+
+def _turns(V, q, n=None):
+    """Corner turns of face q measured along normal n (default: its own area normal); all >= 0 = convex
+    and wound like n."""
+    P = [V[i] for i in q]; n = n or _normal(V, q)
+    out = []
+    for k in range(len(P)):
+        a, b, d = P[k - 1], P[k], P[(k + 1) % len(P)]
+        e1 = [b[j] - a[j] for j in range(3)]; e2 = [d[j] - b[j] for j in range(3)]
+        cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]
+        out.append(sum(cr[j] * n[j] for j in range(3)))
+    return out
+
+
+def convex_split(V, F):
+    """FA's polygon filler only takes convex faces: a concave face (MK84.SH's yellow nose 6-gon, F4E_4 crash
+    2026-12-24 in the flat filler 0x4c6ecc) is cut along an inside diagonal into convex pieces (same flags and
+    colour, same winding as the original)."""
+    def split(q, nrm):
+        ok = lambda p: min(_turns(V, p, nrm)) >= -1e-6 and max(_turns(V, p, nrm)) > 1e-6
+        if ok(q): return [q]
+        m = len(q)
+        cuts = [(q[i:j + 1], q[j:] + q[:i + 1]) for i in range(m) for j in range(i + 2, m - (i == 0))]
+        for a, b in cuts:
+            if ok(a) and ok(b): return [a, b]
+        for a, b in cuts:        # inside diagonal: both halves keep the original winding (positive area)
+            if all(sum(x * y for x, y in zip(_normal(V, p), nrm)) > 0 for p in (a, b)) and (ok(a) or ok(b)):
+                return split(a, nrm) + split(b, nrm)
+        return [q]
+    return [(fl, col, p) for fl, col, q in F for p in split(list(q), _normal(V, q))]
+
+
 def mk84():
-    """Kuoyi's symmetric MK84.SH (Kuoyi 2026-12-24: bombs drawn as MK84), fins two-sided."""
+    """Kuoyi's symmetric MK84.SH (Kuoyi 2026-12-24: bombs drawn as MK84), fins two-sided, concave faces split."""
     V, F = fa_weapons.load('MK84.SH')[:2]
-    return axis_fins(V, [f[:3] for f in F])
+    return axis_fins(V, convex_split(V, [f[:3] for f in F]))
 
 
 S.SHAPES[A9] = aim9b
@@ -147,7 +186,7 @@ def vpylon(side, h, bot, top):
 
 A9U = S.SLOTS['R6'][3][1]          # AIM-9 tops (= rail bottom)
 TU = S.SLOTS['R8'][3][1]           # tank top
-H9 = WING[PX] - A9U                # inboard pylon: rail level up to the wing plate
+H9 = WING[PX] - A9U - 1            # inboard pylon: rail tops up to the wing plate (Kuoyi 12-25: shorter)
 HT = WING[36] - TU                 # tank pylon: tank top up to the wing plate
 F9 = (21, -1)                      # inboard pylon, fwd at the rails: covers both rails (inner 10..20, outer 1..11)
 F9T = (16, -2)                     # .. at the wing (wing chord there ~17..-30)
@@ -180,8 +219,8 @@ S.PYLONS = {
     'py9R': vpylon(1, H9, F9, F9T), 'py9L': vpylon(-1, H9, F9, F9T),
     'pyTR': vpylon(1, HT, (FT[0] + 7, FT[1] + 7), (FTT[0] + 7, FTT[1] + 7)),
     'pyTL': vpylon(-1, HT, (FT[0] + 7, FT[1] + 7), (FTT[0] + 7, FTT[1] + 7)),
-    'r6R': rail(PX - PT[6][0]), 'r6L': rail(-(PX - PT[6][0])),
-    'r7R': rail(PX + 1 - PT[7][0]), 'r7L': rail(-(PX + 1 - PT[7][0])),
+    'r6R': rail(PX + 1 - PT[6][0]), 'r6L': rail(-(PX + 1 - PT[6][0])),     # rails run under the pylon
+    'r7R': rail(PX - PT[7][0]), 'r7L': rail(-(PX - PT[7][0])),
 }
 
 
@@ -190,7 +229,7 @@ def pylon_units():
     was empty at take-off."""
     out = []
     for sd, sg in (('R', 1), ('L', -1)):
-        out.append(('pq%s' % sd, 'py9' + sd, (sg * PX, A9U, 0), WING[PX]))             # inboard pylon (always)
+        out.append(('pq%s' % sd, 'py9' + sd, (sg * PX, A9U + 1, 0), WING[PX]))             # inboard pylon (always)
         out.append(('py%s7' % sd, 'r7' + sd, S.SLOTS[sd + '7'][3], A9U + 1))
         out.append(('pr%s6' % sd, 'r6' + sd, S.SLOTS[sd + '6'][3], A9U + 1))         # inner rail (always)
         x, u, f = S.SLOTS[sd + '8'][3]
@@ -199,10 +238,14 @@ def pylon_units():
 
 
 S.PYLON_UNITS = pylon_units
-# bombs on the inboard station hang under the pylon centre (not on the AIM-9 rail): attach = pylon bottom
-for _sd, _sg in (('R', 1), ('L', -1)):
-    for _k in (S.BOMB, S.LGB, S.JDAM):
-        S.KIND_POS[(_sd + '6', _k)] = (_sg * PX + (1 if _sg > 0 else -1) * 0, A9U, 12)
+# Kuoyi 2026-12-25 04:00: nothing hangs under the inboard pylon (F-4: two side-rail missiles only; bombs under rail
+# missiles came with the F-15) -> bombs go on the outboard pylon (hp7, slot R8/L8, in place of the tank): store top
+# at the tank top (the tank pylon's bottom), same fore/aft point; missiles there (F-4G HARM) likewise.  (The PTs' rail stations no longer take bombs.)
+for _sd in ('R', 'L'):
+    for _k in [k for k in S.SHAPES if k and k != T]:       # bombs, and missiles (F-4G HARM) the same way
+        _x, _u, _f = S.SLOTS[_sd + '8'][3]
+        # part origin = the store's BODY top (fins stick out above it: Kuoyi 04:05, pylon must meet the body)
+        S.KIND_POS[(_sd + '8', _k)] = (_x, TU, _f)
 S.FALL_SLOTS = {'R8': 0, 'L8': 1}
 for _k in S.SHAPES:
     if _k: S.KIND_POS[('C3', _k)] = att(3, _k, 1)
@@ -233,9 +276,13 @@ def groups(leaves, ubox):
         # x order from the centre line out: Sparrows | inner AIM-9 + rail | pylon | outer AIM-9 + rail | tank
         # the tank is its own unit (TR/TL, see placer): it must be painted after the main gear seen from outboard
         leaves['T' + sd] = [tank]
-        if sg > 0:
-            return xsplit(15, [a7], [xsplit(PX, inner, [xsplit(PX + 1, pyl, outer)])])
-        return xsplit(-PX - 1, outer, [xsplit(-PX, pyl, [xsplit(-15, inner, [a7])])])
+        # Kuoyi 2026-12-25 "機輪跟掛載物和派龍有穿透": the inboard pylon + its store (x 15..25) sit just inboard of the main
+        # wheel (x 25..27): own unit I<sd>, painted after the underside (gear) unless the eye is outboard and above (placer)
+        # (the outer AIM-9 rail x 24 goes with them, so it keeps its place in front of / behind the bomb)
+        leaves['I' + sd] = [xsplit(PX, inner, [xsplit(PX + 1, pyl, outer)]) if sg > 0 else
+                            xsplit(-PX - 1, outer, [xsplit(-PX, pyl, inner)])]
+        leaves['G' + sd] = [('call', 'G' + sd)]
+        return a7
 
     cen = L('C3')                                                                     # centreline store (no pylon)
     # centre store between the Sparrow pairs (|x| <= 4 vs >= 6): eye x > 5 -> L side, centre, R side
@@ -248,6 +295,9 @@ def groups(leaves, ubox):
 S.GROUPS = groups
 WING_EYE = -8                       # wing plate height: eye below it -> stores after the underside
 TANK_GAP = 32                       # between the main gear door (x 31) and the tank (x 32.5..39.5)
+WHEEL_GAP = 25                      # between the inboard store (x <= 25) and the main wheel (x 25..27)
+GEAR_GADGET = {'GR': 0x37e2, 'GL': 0x36c3}     # stock main gear gadgets (F0 gearDown -> C4 part -> F0 -> 1E)
+S.RAW_CALLS = dict(GEAR_GADGET)
 
 
 def placer(c, ROOT, ugeo, ubox):
@@ -259,7 +309,18 @@ def placer(c, ROOT, ugeo, ubox):
     # (in the underside subtree) was painted over the wing tanks.  A tank goes after the underside + W when the eye is
     # outboard of the gear/tank gap (x 32) or below the wing: one plane through (x +-32, up -8), normal out-and-down.
     k = 11585
+    for k_, off in GEAR_GADGET.items():
+        assert c[off:off + 5] == b'\xf0\x00\x66\x83\x3d', (k_, hex(off))
     return {TA: [('W', (0, -16384, 0), (0, -WING_EYE, 0)),
+                 # Kuoyi 2026-12-25 "機輪跟掛載物和派龍有穿透": the far main wheel (underside subtree) was painted over the
+                 # near inboard pylon + store.  Inboard units I<sd> go after the underside when the eye is on their own
+                 # side (outboard of the wheel gap x 25) or below the wing: tank-style plane through (x +-25, up -8) ...
+                 ('IR', (k, -k, 0), (-WHEEL_GAP, -WING_EYE, 0)),
+                 ('IL', (-k, -k, 0), (WHEEL_GAP, -WING_EYE, 0)),
+                 # ... and the near main gear is drawn once more after them while the eye is outboard of it (x +-25);
+                 # the gear stays in the stock tree too (a 'before' copy is painted over by the underside)
+                 ('GR', (16384, 0, 0), (-WHEEL_GAP, 0, 0)),
+                 ('GL', (-16384, 0, 0), (WHEEL_GAP, 0, 0)),
                  ('TR', (k, -k, 0), (-TANK_GAP, -WING_EYE, 0)),
                  ('TL', (-k, -k, 0), (TANK_GAP, -WING_EYE, 0))]}, {TA: (None, None)}
 

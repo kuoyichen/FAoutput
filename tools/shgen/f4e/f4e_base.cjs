@@ -21,6 +21,13 @@ for (const v of M.verts) {
   const [x, fw, u] = v.p, t = (fw - 75) / (94 - 75);          // 0 at the ring, 1 at the old tip
   v.p = [x, Math.round(75 + t * (109 - 75)), Math.round(u + t * (-8 - -7))]; moved++;
 }
+// Kuoyi's hand edits (SH Editor 2026-12-24, C:\\Temp\\FAoutput\\F4\\F4E.SH): the stock left forward fuselage (fwd 55..74) was
+// 1 unit narrower than the right; he widened it (x -5 -> -6, -6 -> -7).  Main-LOD vertex index -> new (x, fwd, up).
+const KUOYI = {104: [-6, 56, 4], 105: [-7, 55, 4], 117: [-7, 55, -10], 207: [-6, 55, -9], 208: [-6, 56, 4], 209: [-7, 55, 4],
+  236: [-6, 74, -1], 242: [-6, 74, -9], 243: [-6, 56, 4], 244: [-6, 55, -9], 245: [-6, 74, -9], 246: [-6, 74, -1],
+  247: [-7, 67, -2], 248: [-7, 67, 1], 249: [-7, 63, 2], 250: [-7, 63, -1], 292: [-6, 55, -9], 293: [-7, 55, -10]};
+const main0 = M.verts.filter(v => v.buf === MAIN); let hand = 0;
+for (const [i, q] of Object.entries(KUOYI)) { const v = main0[+i]; if (v.p[0] !== q[0] + 1 || v.p[1] !== q[1] || v.p[2] !== q[2]) throw new Error('main vertex ' + i + ' is ' + v.p); v.p = q.slice(); hand++; }
 const r = S.buildFile(M);
 fs.writeFileSync(outF, r.bytes);
-console.log(`radome faces skipped ${del}, low-LOD verts moved ${moved}`, JSON.stringify(r.report));
+console.log(`radome faces skipped ${del}, low-LOD verts moved ${moved}, hand-tuned verts ${hand}`, JSON.stringify(r.report));

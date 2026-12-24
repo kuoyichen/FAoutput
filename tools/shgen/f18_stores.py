@@ -181,6 +181,7 @@ def f18_pylon_units():
     return out
 
 
+STATIC_UNITS = set()               # unit names drawn by a plain call (part 82 in model coordinates, no C4)
 PYLON_UNITS = f18_pylon_units      # an aircraft module (f14_stores.py) replaces SLOTS, PYLONS and this
 HIDE_EMPTY_PYLONS = True           # pylon drawn only if its station holds a weapon type (fired: type kept)
 KIND_POS = {}                      # (slot, kind) -> attach point when that kind is loaded there (else the slot's)
@@ -654,6 +655,7 @@ def build(d, static=False, debug=False):
     for name, part, ps, top in pyu:
         if HIDE_EMPTY_PYLONS and name[2:] in SLOTS:
             pstub[name] = (SLOTS[name[2:]][0], part, ps); leaves[name] = [('call', name)]
+        elif name in STATIC_UNITS: leaves[name] = [('part', ('P', part))]
         else: leaves[name] = [('c4', ('P', part), ps)]
     for name in SPIN: leaves[name] = [('call', 'X' + name)]
     for g, (mem, tr) in UNIT_GROUPS.items():
@@ -773,6 +775,8 @@ def build(d, static=False, debug=False):
                 out += struct.pack('<BB6h', 0x06, 0, nn[0], dd[0], nn[1], dd[1], nn[2], dd[2])
                 out += struct.pack('<hh', (o+21) - (o+16), (o+21+la) - (o+18)) + b'\x38' + struct.pack('<h', la + lb)
                 out += emit(A, o+21) + b'\x1e' + emit(B, o+21+la) + b'\x1e'; o += 21 + la + lb
+            elif it[0] == 'part':
+                out += b'\x12\x00' + struct.pack('<h', at[it[1]] - (o+4)); o += 4
             else:
                 out += b'\x12\x00' + struct.pack('<h', at['S' + it[1]] - (o+4)); o += 4
         return out
