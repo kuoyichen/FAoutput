@@ -5,7 +5,7 @@ Same machinery as f15_stores.py (f18_stores.py: the SH reads this aircraft's sta
 loaded weapon's shape), with the station layout of the stock F15E.PT / F15E2.PT so every PT that uses f15e.SH
 draws its stores in the right place:
   hp4  centreline       (0, -14, 0)     tank / MK-84 / GBU-31 / GBU-12 ...
-  hp5  CFT x4           (19, -16, 12)   two per side under the conformal tank, front fwd 12, rear fwd -26
+  hp5  CFT x4           (19, -16, 36)   two per side under the conformal tank, front fwd 36 (nose behind the intake lip), rear fwd -1
   hp6  wing pylon x2    (29, -7, 12)    tank / bombs / AGM-65 / GBU-39
   hp7  inner rail x2    (25, -2, 19)    AIM-9X
   hp8  outer rail x2    (34, -2, 12)    AIM-120
@@ -181,9 +181,11 @@ S.asm = asm6
 
 # ---------------------------------------------------------------- stations
 # F15E_3 (Kuoyi 2026-12-24): outer AIM-120 rail x 34 -> 36 (its fins came within 1 unit of the hp6 pylon = poked through)
-PT = {4: (0, -14, 0), 5: (19, -16, 12), 6: (29, -7, 12), 7: (25, -2, 19), 8: (36, -2, 12)}
+PT = {4: (0, -14, 0), 5: (19, -16, 36), 6: (29, -7, 12), 7: (25, -2, 19), 8: (36, -2, 12)}
 CFT_X, CFT_BOT = 19, -12        # CFT store attach: bottom of the CFT
-CFT_REAR = -38                  # rear pair: 38 behind the front pair (MK-84 36 long + 2)
+CFT_REAR = -37                  # rear pair: 37 behind the front pair (MK-84 36 long + 1)
+# F15E_4 (Kuoyi 2026-12-24): like the F-15C intake missiles, the front bomb's nose sits just behind the intake lip
+#   (nose fwd 51 = F-15C front AIM-120 nose) and the rear bomb's nose 1 unit behind the front bomb's fins: hp5 fwd 12 -> 36
 B.PT.clear(); B.PT.update(PT)
 att = B.att
 S.SLOTS = {
