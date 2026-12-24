@@ -246,6 +246,12 @@ for _sd in ('R', 'L'):
         _x, _u, _f = S.SLOTS[_sd + '8'][3]
         # part origin = the store's BODY top (fins stick out above it: Kuoyi 04:05, pylon must meet the body)
         S.KIND_POS[(_sd + '8', _k)] = (_x, TU, _f)
+# Kuoyi 2026-12-25 04:12: the inboard pylon is multi-role again (bombs and missiles, no tank): a bomb on hp5 hangs under
+# the pylon centre, its body top at the pylon bottom (A9U + 1), x 20 (fins clear the main wheel at x 25).
+BOMB_X = 20
+for _sd, _sg in (('R', 1), ('L', -1)):
+    for _k in (S.BOMB, S.LGB, S.JDAM):
+        S.KIND_POS[(_sd + '6', _k)] = (_sg * BOMB_X, A9U + 1, 12)
 S.FALL_SLOTS = {'R8': 0, 'L8': 1}
 for _k in S.SHAPES:
     if _k: S.KIND_POS[('C3', _k)] = att(3, _k, 1)

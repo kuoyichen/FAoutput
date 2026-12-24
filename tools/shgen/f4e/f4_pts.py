@@ -18,10 +18,16 @@ SHAPE = {'F4.PT': ('f4eg.SH', False),   # F-4G Wild Weasel: long nose, no gun (A
          'F4F.PT': ('f4e.SH', True),    # F-4F ICE
          'F4B.PT': ('f4j.SH', False), 'F4M.PT': ('f4j.SH', False), 'F4X.PT': ('f4x.SH', False)}
 T = lambda: {3: ('F500.GAS', 1)}
-# Kuoyi 2026-12-25 04:00: no stores hang under the inboard pylon (two side-rail missiles only, F-4 era; bombs under
-# rail missiles came with the F-15) -> hp5/hp6 rails take missiles only (flags $1c5 = $5c5 without "other stores");
-# bombs go on the outboard pylon hp7 (in place of the wing tanks), the centreline keeps the F500 tank.
-RAIL = '$1c5'
+# Station roles (Kuoyi 2026-12-25 04:12, flags like stock F18.PT; bits: 1 ext, 4 sym, $20 active radar, $40 SARH, $80 IR,
+# $100 other missile, $200 tank, $400 other stores, $1000 no air-to-air):
+#   hp3 centreline: heavy only (big bombs, tanks)      hp4 belly wells x4: radar-guided missiles only
+#   hp5 inboard pylon: bombs (hung under the pylon) and every missile, no tank
+#   hp6 outer rail of the inboard pylon: missiles      hp7 outboard pylon: multi-role (bombs, missiles, AGM-65, tanks)
+FLAGS = {3: '$1601', 4: '$65', 5: '$5e5', 6: '$1e5', 7: '$7e5'}
+# weight limit = the PT Editor rule for the heaviest of these (and for the default store)
+CAND = {3: [('F500.GAS', 1), ('MK84.JT', 1), ('GBU10A.JT', 1)], 4: [('AIM7.JT', 4), ('AIM120.JT', 4)],
+        5: [('MK84.JT', 2), ('GBU10A.JT', 2), ('AGM65D.JT', 2), ('AGM88.JT', 2)], 6: [('AIM7.JT', 2), ('AGM65D.JT', 2), ('AGM88.JT', 2)],
+        7: [('F350.GAS', 2), ('MK84.JT', 2), ('GBU10A.JT', 2), ('AGM65D.JT', 2), ('AGM88.JT', 2)]}
 LOAD = {   # hp -> (default store, count[, flags])
     'F4B.PT':  {4: ('AIM7E.JT', 4), 5: ('AIM9B.JT', 2), 6: ('AIM9B.JT', 2), 7: ('MK82.JT', 2)},     # early Vietnam USN
     'F4X.PT':  {4: ('AIM7.JT', 4), 5: ('AIM9M.JT', 2), 6: ('AIM9M.JT', 2), 7: ('PAVEWAY.JT', 2)},   # VX-4: AIM-7F, AIM-9L, GBU-12
@@ -93,7 +99,8 @@ def auto_weight(txt):
         elif typ.upper().endswith(('.SEE', '.ECM')): need = 0
         else:
             sym = bool(fl & 4); need = store_wt(typ) * max(qty, 2 if sym else 1) + (200 if sym else 100)
-        if n == 7: need = max(need, store_wt('F350.GAS') * 2 + 200)     # outboard pylon still takes the wing tanks
+        for st, q in CAND.get(n, []):
+            need = max(need, store_wt(st) * max(q, 2 if fl & 4 else 1) + (200 if fl & 4 else 100))
         b = min(255, -(-need // 100)); old = num(L[rows[9]].split()[1])
         if b != old: ch.append(f'hp{n} {typ} {old * 100}->{b * 100}')
         L[rows[9]] = '    byte %d' % b; tot += b * 100
@@ -160,7 +167,7 @@ def main():
         sel = {h: (v_dn.get(h), None, None) for h in range(nv)}
         sel.update({h: (own.get(h), None, None) for h in KEEP})
         for h, v in {**T(), **load}.items(): sel[h] = (v[0], v[1], v[2] if len(v) > 2 else None)
-        for h in (5, 6): sel[h] = sel[h][:2] + (RAIL,)
+        for h, f in FLAGS.items(): sel[h] = sel[h][:2] + (f,)
         h_txt, dn = hp_edit(v_h, sel)
         if gun:
             h_txt += GUN.format(n=nv); dn += f':defaultTypeName{nv}\n\tstring "M61.JT"\n'
@@ -168,9 +175,10 @@ def main():
         if ch: print('   weight:', '; '.join(ch))
         open(os.path.join(out, name), 'w', encoding='latin1', newline='').write(txt.replace('\n', '\r\n'))
         print(f'{name}: {shape}, {n} hardpoints{" (+M61)" if gun else ""}, ' + ', '.join(f'hp{h} {sel[h][0]}' for h in (3, 4, 5, 6, 7)))
-    # Kuoyi's PT v3: only the two rail stations lose "other stores" (stores, positions and weights are his)
-    assert v3.count('word $5c5') == 2
-    j = v3.replace('word $5c5', 'word ' + RAIL)
+    # Kuoyi's PT v3: his stores and positions; station flags + weight limits as above
+    sel = {h: (v_dn.get(h), None, FLAGS.get(h)) for h in range(nv)}
+    j, ch = auto_weight(v3[:v3.index(':hards\n')] + hp_edit(v_h, sel)[0] + v3[v3.index(':env\n'):])
+    print('F4J.PT:', '; '.join(ch))
     open(os.path.join(out, 'F4J.PT'), 'w', encoding='latin1', newline='').write(j.replace('\n', '\r\n'))
 
 
