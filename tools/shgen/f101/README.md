@@ -35,3 +35,6 @@ Master = Kuoyi's edit of F101A_3 (`F101A_kuoyi_edit2.SH`). `sh build4.sh OUT.SH`
 `sh build5.sh OUT.SH` (PIC from v3; `--nogrow` = preview build with full-length flame).
 - intake_rim.py: intake mouth + hole patch drawn grey, inset black 5-gon on top = black block with a grey ring.
 - flame_order.py: each engine's flame is a leaf hung on the main BSP root (node per side: eye beside/behind the nozzle line -> flame drawn after the body, else before) so the boom/rear fuselage no longer paints over the near flame. Leaves = F0 x86 (3 s grow + _PLafterBurner test); the old call site at 0x2BEE just returns. grow_vas +0x1000.
+
+## v6 (F101A_6, 2026-12-25) — tools/shgen/f101/v6
+SH = Kuoyi's edit3 as is (`F101A_kuoyi_edit3.SH`). engine_ring.py paints the last 8 units of the nacelle strip (texels u >= 76, fwd -28..-36) black = exposed engine ring ahead of each nozzle. `F3PIC=<F101A_3 PIC> sh build6.sh OUT.PIC`.
