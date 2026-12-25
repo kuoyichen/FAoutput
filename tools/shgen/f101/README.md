@@ -1,0 +1,18 @@
+# F-101A Voodoo (F101A.SH / _F101A.PIC / F101A.PT) from FA's BUC.SH
+
+Kuoyi 2026-12-25: "製作 F-101A，不需要用美國國徽，找 FA 裡面最相近的來改".
+Base = factory `BUC.SH` (FA's own F-101B stand-in, used by F101B.PT; Buccaneer geometry: T-tail, twin engines, swept mid wing).
+Points only moved (no new faces); factory shadow `buc_s.SH` kept.
+
+`sh build.sh OUT.SH OUT.PIC` (needs node, python3, numpy, Pillow; `W=` work dir):
+- `morph_f101.py`  vertex map to the line drawing `ref/F101_line.png` (2.0 px/unit, nose tip fwd 105, side row 72 = up 0):
+  fuselage station/height/width tables, nacelles -> wing-root intakes (front at fwd 31, x 19-20), wing planform with the
+  inboard trailing-edge notch, fin + T-stab by explicit points (IDW for the far LODs), single-seat canopy (fwd 79..45),
+  flaps/rudder/spoiler alternates (body-coordinate subs), afterburner flames moved under the tail boom.
+- `c4set.py` gear C4s: nose fwd 49 -> 56, mains (±15/16, fwd -5) = wheels on the drawing's wheel marks.
+- `final_f101.py` F2 bbox, CE tips, 6C view tests, BSP plane refit; `renorm.cjs` face normals (gear subs skipped only).
+- `f101_paint.py` natural metal (stock panel shading kept, Buccaneer numbers/colours dropped), black radome + anti-glare,
+  rear pilot erased (single seat). No painted insignia: FA factory E0 insignia slots stay. Texture name -> `_f101a.PIC`.
+- `skipprobe.py` skips the Buccaneer refuel-probe billboard above the nose.
+- `ovl.py` overlay (red = model) on the drawing; `sil.py` drawing silhouettes.
+`F101A.PT` = F101B.PT with f101a.SH, 4x 20 mm (20MM_4.JT, primary, nose), centreline MK82, F350.GAS tanks, year 1957.
