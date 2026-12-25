@@ -36,3 +36,11 @@ messages into the body. Never write the literal tag in a commit message unless y
 
 Forgot the tag? Push/merge a tiny follow-up commit whose message has `[deploy]`.
 Check: `gh api repos/kuoyichen/FAoutput/commits/<sha>/status` shows a Vercel status, then curl the live page.
+
+## Release page view counts (2026-12-25)
+
+Every release page ends with `<script src="fa_views.js" defer></script>` (homepage: `tools/fa_views.js`).
+It counts one view per browser per 12 h through `api/views.js` (Blob file `views/counts.json`) and shows
+the count after the page's "Release #N" kicker and under the number on the homepage card.
+**Add that script tag to every new release page.** The counter needs no deploy per page; only changes
+to `api/views.js` itself need a Vercel deploy.
