@@ -400,5 +400,6 @@ addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 for (const [id, set] of [["lay", v => layout = v], ["view", v => view = v]]) for (const b of $(id).children) b.onclick = () => { set(b.dataset.v); for (const c of $(id).children) c.classList.toggle("on", c === b); if (curR) build(); };
 $("ref").onchange = $("grid").onchange = () => { if (curR) build(); };
 </script>
+<script src="fa_views.js" defer></script>
 </body>
 </html>
