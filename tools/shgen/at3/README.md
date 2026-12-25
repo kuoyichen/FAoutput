@@ -21,3 +21,13 @@ scrambled the Hawk texture. Ask: put the paint back in the right places from his
 - untextured faces (nose cone tip, LOD1 / LOD2) get the drawing's flat colour; Gouraud flag 0x02 cleared.
 - colours: white 144, seam 147, black 159, red 177 (top / bottom) / 178 (sides), blue 170, yellow 187.
   FA lights top surfaces strongly at noon (red shows orange, blue light blue, as with every FA texture).
+
+## AT3A_2 (Kuoyi 2026-12-26 on AT3A_1)
+- "2103" sat on the engine nozzles: moved aft onto the flat rear-fuselage sides (centre fwd -33) by moving the digits
+  inside the drawing before sampling (`DIGITS`, `move_digits`).
+- the two engine nozzles are back: the nacelle rear caps 0x1ED8 / 0x203C use the Hawk PIC's orange nozzle ellipse.
+  core.cjs (fexp) misses 19 FC records of this SH; `extra_faces()` now reads them with the walker: cockpit / nozzle art
+  keeps its texels (moved with the other kept art), 5 stray skin slivers point at a white patch. (AT3A_1 had painted
+  chart texels over the art those missed faces still used.)
+- belly red/blue chevron moved 6 units aft (`BELLY_SHIFT`, bottom view fuselage only).
+- the white strip along the fin root / dorsal fillet is dark blue (`FINBASE`: fwd -47..-22, side up 8.5..13, top |x| <= 2.5).

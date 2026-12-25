@@ -29,6 +29,7 @@ TOP_C = [1513, 1485, 1395, 1258, 1000, 900]   # windscreen, nose tip -> top-view
 SIDE_F = [-56, -47, 10, 55, 80]
 SIDE_C = [45, 95, 330, 556, 650]              # right-side view column
 SIDE_ROW0, SIDE_K = 919.0, 4.64               # row of up -4 (nose tip), px per unit
+FINBASE = (-47.0, -22.0, 8.5, 13.0)        # fwd, up band painted navy (fin root)
 FUS_SY = 4.0                                  # top view px per unit across the fuselage
 # model planforms (x, fwd)
 W_ROOT, W_TIP = 12.0, 58.0; W_LE = (16.0, 6.8); W_TE = (-13.2, -9.0)      # measured from the LOD0 mesh
@@ -81,6 +82,7 @@ def view_px(kind, a, b, part=None):
             m = P == pt; c[m], r[m] = view_px(kind, a[m], b[m], str(pt))
         return c, r
     if kind in ('top', 'bottom'):
+        if kind == 'bottom' and part == 'fus': a = a + BELLY_SHIFT
         c, r = top_px(a, abs(b), part)
         if kind == 'bottom': c = 1554.0 - c
         return c, r
@@ -93,14 +95,28 @@ def view_px(kind, a, b, part=None):
 # FA lights textured faces strongly (top surfaces at noon wash out), so reds come from the 176-187 ramp
 # (177 like the WWII builds; 178 on the side charts, which take less sun), blue = 170 (Kuoyi's own AT3A fin blue)
 RED_TOP, RED_SIDE = 177, 178
+BELLY_SHIFT = float(os.environ.get('AT3_BELLY', '6'))   # AT3A_2: belly red/blue chevron moved aft (units)
 CLS = [((250, 250, 250), 144), ((206, 206, 206), 144), ((150, 150, 150), 147), ((35, 35, 35), 159),
        ((225, 25, 30), RED_TOP), ((35, 35, 125), 170), ((240, 200, 40), 187), ((120, 190, 235), 144)]
 CLS_RGB = np.array([c for c, _ in CLS], float); CLS_IDX = np.array([i for _, i in CLS], np.uint8)
 FLAT = {144: 144, 147: 144, 159: 160, RED_TOP: RED_TOP, 170: 170, 187: 144}
 
 
+# AT3A_2 (Kuoyi): "2103" sat on the engine nozzles -> moved aft onto the flat rear-fuselage sides (centre fwd -33)
+DIGITS = dict(R=((205, 876, 250, 897), 153 - 227), L=((1307, 877, 1351, 898), 1403 - 1329))
+
+
+def move_digits(im):
+    im = im.copy()
+    for (c0, r0, c1, r1), dc in DIGITS.values():
+        blk = im[r0:r1, c0:c1].copy(); dark = blk.sum(2) < 300
+        im[r0:r1, c0:c1] = 255
+        dst = im[r0:r1, c0 + dc:c1 + dc]; dst[:] = 255; dst[dark] = blk[dark]
+    return im
+
+
 class Ref:
-    def __init__(s, path): s.im = np.asarray(Image.open(path).convert('RGB'), float)
+    def __init__(s, path): s.im = move_digits(np.asarray(Image.open(path).convert('RGB'), float))
     def sample(s, cols, rows):
         H, W, _ = s.im.shape
         c = np.clip(cols, 0, W - 1.001); r = np.clip(rows, 0, H - 1.001)
@@ -144,6 +160,34 @@ def part_of(P, kind, f):
 
 
 def is_e0(f): return f['col'] == 0 and f['fl'] in (0x34C, 0x74C) and f['uv'] and max(max(q) for q in f['uv']) == 127 and min(min(q) for q in f['uv']) <= 10 and abs(np.array(f['P'])[:, 0].mean()) > 25
+
+
+# AT3A_2 (Kuoyi: "原貼圖有兩塊引擎噴嘴 請貼回來"): the nacelle rear caps 0x1ED8 / 0x203C carry the Hawk PIC's orange
+# nozzle ellipse.  core.cjs (fexp) does not list them (19 such FC records), so AT3A_1 moved other art over those texels.
+# extra_faces() reads every FC record the walker sees and fexp missed: cockpit / nozzle art keeps its texels,
+# stray skin slivers point at a plain white patch.
+NOZZLE_CAPS = (0x1ED8, 0x203C)
+
+
+def extra_faces(b, ro, known):
+    here = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, os.path.join(here, '..', 'a6m')); sys.path.insert(0, os.path.join(here, '..'))
+    sys.path.insert(0, os.path.join(here, '..', 'f101'))
+    import sh_scale2 as SS
+    from sh_subdivide import pe_sections
+    import shlib
+    pe, opt, secs = pe_sections(bytes(b)); c = next(s for s in secs if s['name'] == 'CODE')
+    assert c['ro'] == ro
+    cc = bytes(b[ro:ro + c['vs']]); out = []
+    for p, o in sorted(SS.walk(cc)[0].items()):
+        if o != 'FC' or p in known: continue
+        f = shlib.face(cc, p)
+        if 'uvAt' not in f: continue
+        k = f['k']; q = f['uvAt']
+        uv = [[cc[q + 2 * i], cc[q + 2 * i + 1]] for i in range(k)] if f['uv8'] else \
+             [list(struct.unpack_from('<HH', cc, q + 4 * i)) for i in range(k)]
+        out.append(dict(o=p, fl=f['fl'], col=f['col'], uv=uv, uvAt=q, lod=0, P=None, extra=True))
+    return out
 
 
 def is_kept(f):
@@ -250,7 +294,11 @@ def main(sh, fj, pic, refp, osh, opic, dbg=None):
     b = bytearray(open(sh, 'rb').read()); ro = struct.unpack_from('<I', b, b.find(b'CODE') + 20)[0]
     old = pic_load(pic)
     tex_faces = [f for f in F if f['lod'] == 0 and f['uv']]
-    kept = [f for f in tex_faces if is_kept(f) and not is_e0(f)]
+    extra = extra_faces(b, ro, set(f['o'] for f in F))
+    ex_keep = [f for f in extra if f['col'] in (0, 157, 159) or f['o'] in NOZZLE_CAPS]
+    ex_white = [f for f in extra if f not in ex_keep]
+    print('faces fexp missed: kept', [hex(f['o']) for f in ex_keep], 'white', [hex(f['o']) for f in ex_white])
+    kept = [f for f in tex_faces if is_kept(f) and not is_e0(f)] + ex_keep
     targ = [f for f in tex_faces if not is_kept(f)]
     print('E0 insignia faces left alone:', [hex(f['o']) for f in tex_faces if is_e0(f)])
     krects = kept_rects(kept)
@@ -296,7 +344,16 @@ def main(sh, fj, pic, refp, osh, opic, dbg=None):
                 cols, rows = view_px(kind, a, bb)
                 acc += ref.sample(cols, rows)
         blk = ref.classify(acc / 9)
-        if kind in ('sideR', 'sideL'): blk[blk == RED_TOP] = RED_SIDE
+        if kind == 'top':                               # fin root seen from above: dark blue as well
+            a = p['lo'][0] + (uu + 0.5 - p['pad']) / D; bb = p['lo'][1] + (vv + 0.5 - p['pad']) / D
+            m = (a > FINBASE[0]) & (a < FINBASE[1]) & (np.abs(bb) <= 2.5) & np.isin(blk, (144, 147))
+            blk[m] = 170
+        if kind in ('sideR', 'sideL'):
+            blk[blk == RED_TOP] = RED_SIDE
+            # AT3A_2 (Kuoyi): the white strip along the fin root / dorsal fillet is dark blue too
+            a = p['lo'][0] + (uu + 0.5 - p['pad']) / D; bb = p['lo'][1] + (vv + 0.5 - p['pad']) / D
+            m = (a > FINBASE[0]) & (a < FINBASE[1]) & (bb >= FINBASE[2]) & (bb <= FINBASE[3]) & np.isin(blk, (144, 147))
+            blk[m] = 170
         tex[p['r']:p['r'] + p['h'], p['c']:p['c'] + p['w']] = blk
         print('%-6s %-4s u8=%d  rows %3d..%3d cols %3d..%3d  D %.2f  faces %d' % (
             kind, part, u8, p['r'], p['r'] + p['h'], p['c'], p['c'] + p['w'], D,
@@ -324,6 +381,13 @@ def main(sh, fj, pic, refp, osh, opic, dbg=None):
         for k in range(len(f['uv'])):
             if u8: b[at + 2 * k] = cpos + 1 + (k & 1); b[at + 2 * k + 1] = r + 1 + ((k >> 1) & 1)
             else: struct.pack_into('<HH', b, at + 4 * k, cpos + 1 + (k & 1), r + 1 + ((k >> 1) & 1))
+    if ex_white:
+        r, cpos = place(tex != 255, 4, 4, 0, 256); tex[r:r + 4, cpos:cpos + 4] = 144
+        for f in ex_white:
+            at = ro + f['uvAt']; u8 = bool(f['fl'] & 0x100)
+            for k in range(len(f['uv'])):
+                if u8: b[at + 2 * k] = cpos + 1 + (k & 1); b[at + 2 * k + 1] = r + 1 + ((k >> 1) & 1)
+                else: struct.pack_into('<HH', b, at + 4 * k, cpos + 1 + (k & 1), r + 1 + ((k >> 1) & 1))
     # untextured skin faces (LOD0 nose tip / cockpit sill strip, LOD1, LOD2): flat colour from the drawing
     nflat = 0
     for f in F:
