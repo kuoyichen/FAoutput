@@ -11,6 +11,7 @@
 # F15_5: + right wing-root slit closed (shoulder points 337/341/342 mirror the left side), right outer wing wedge closed (f15_rootfix.py)
 # F15_13: + concave faces made convex (see the convex fix step)
 # F15_16/17: CAMO=2 f15c_camo2.py (texel-only patches; F15_16 = F15C_BASE=151 F15C_CAMO=53, F15_17 = F15C_BASE=157 F15C_CAMO=159 F15C_BASE149=156 F15C_LINES=158)
+# F15J_1: CAMO=J f15j_flame.py (F-15CJ flame livery, then build_f15j.sh)
 # F15_12 (rejected by Kuoyi 2026-12-24: face-shaped patches look unnatural): two-tone grey camo f15c_camo.py, opt-in CAMO=1;
 #   default = F15_11 (original paint)
 # usage: sh build.sh OUT.SH [OUT.PIC]   (needs node, python3 + keystone-engine; factory SH unpacked from Lib_factory/FA_2.LIB)
@@ -46,7 +47,8 @@ python3 $H/f15_holefix.py $T/a.SH $T/a3.SH; mv $T/a3.SH $T/a.SH
 if [ -z "$2" ]; then node $H/renorm_all.cjs $T/a.SH $OUT | tail -1; md5sum $OUT; exit 0; fi
 node $H/renorm_all.cjs $T/a.SH $T/s2.SH | tail -1
 PIC=$H/src/_F15_base.PIC   # unpainted picture (repo PIC/_F15.PIC = the camo build output since F15_22)
-if [ "$CAMO" = 2 ]; then python3 $H/f15c_camo2.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC
+if [ "$CAMO" = J ]; then python3 $H/f15j_flame.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC   # F-15CJ flame livery
+elif [ "$CAMO" = 2 ]; then python3 $H/f15c_camo2.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC
 elif [ -n "$CAMO" ]; then python3 $H/f15c_camo.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC; fi
 # F15_6: pylons + stores from Kuoyi's F15.PT (f15_stores.py); must run first (rel16 range of the stock tree)
 python3 $H/f15_stores.py $T/s2.SH $T/st.SH | tail -2
