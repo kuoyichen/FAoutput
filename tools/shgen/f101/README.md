@@ -22,3 +22,8 @@ Master shape = Kuoyi's hand edit `F101A_kuoyi_edit1.SH`. `sh build2.sh OUT.SH OU
 - geocheck.py: twist / pierce / cover check of LOD0; untwist.py finds ±1 point moves; fix2.json applied by ptfix.py (0 twisted faces after).
 - f101_paint2.py + swatch.py: P-51/P-47 polished aluminium bands by facet angle, flat one-colour swatches so chrome and the black anti-glare panel have straight edges.
 - f101_gear.py: 3D gear + spinning wheels (f15_gear method), 1/3 shorter (ground up -18), mains straight down from mid-wing (C4 ±30,-2,-6). f2box.py sets the F2 bbox.
+
+## v3 (F101A_3, 2026-12-25) — tools/shgen/f101/v3
+`sh build3.sh OUT.SH OUT.PIC` reproduces F101A_3 byte-identically (uses v2 scripts).
+- f101_grey.py: F101A_1 grey skin back (Kuoyi cancelled the polished aluminium), black radome / anti-glare decided per face + swatches = straight edges.
+- f101_flame.py: the LOD0 afterburner was BUC's x ±5 cross at fwd -62..-90 (never morphed; F0 0xF39 -> block 0x2BEE). Replaced by an animated 3-frame op-40 flame (sh_ab_flame.py method, grows over 3 s) at the real nozzles (x ±11, up -1, fwd -36 -> -84). LOD1 flame (F0 0x3BA4, buf 13) already sat on the nozzles, left as is.
