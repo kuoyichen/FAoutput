@@ -24,7 +24,7 @@ PILOT = 0x2a5f
 ROOF = (0x2b56, 0x2b70, 0x2b8e, 0x2ba8)
 SHIFT = 16                       # rear seat = front seat 16 units back
 CLEAR = (130, 2)                 # 0xFF texels no face uses (checked below)
-BODY_COLS = {151: 157, 149: 157}
+BODY_COLS = {151: int(os.environ.get('F15E_BODY', '157')), 149: int(os.environ.get('F15E_BODY', '157'))}   # F15E_BODY: F-15EX lighter grey
 LINE_OLD, LINE_NEW = 156, 160
 
 
