@@ -6,9 +6,9 @@
 set -e
 H=$(cd "$(dirname "$0")" && pwd); R=$H/../../..; F=$H/../f15; T=$(mktemp -d)
 sh $F/build.sh $T/s2.SH >/dev/null
-F15C_CAMO=${F15EX_CAMO:-143} F15C_CAMO_FIN=${F15EX_CAMO:-143} F15C_NOSE=${F15EX_NOSE:-141} \
+F15C_CAMO=${F15EX_CAMO:-143} F15C_CAMO_FIN=${F15EX_CAMO:-143} F15C_NOSE=${F15EX_NOSE:-157} \
   python3 $F/f15c_camo2.py $T/s2.SH $R/tools/shgen/f15/src/_F15_base.PIC $T/k.SH $T/k.PIC | tail -1
-F15E_BODY=${F15EX_BODY:-146} python3 $H/f15e_look.py $T/k.SH $T/k.PIC $T/a.SH $T/a.PIC
+F15E_BODY=${F15EX_BODY:-151} python3 $H/f15e_look.py $T/k.SH $T/k.PIC $T/a.SH $T/a.PIC
 python3 $H/../sh_hdr_shrink.py $T/a.SH $T/b.SH
 python3 $H/f15e_stores.py $T/b.SH $T/st.SH | tail -1
 python3 $H/../sh_ab_flame.py F15 $T/st.SH $T/a.PIC $T/fl.SH $2 --grow 3000 | tail -1
