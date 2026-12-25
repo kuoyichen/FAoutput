@@ -38,3 +38,6 @@ Master = Kuoyi's edit of F101A_3 (`F101A_kuoyi_edit2.SH`). `sh build4.sh OUT.SH`
 
 ## v6 (F101A_6, 2026-12-25) — tools/shgen/f101/v6
 SH = Kuoyi's edit3 as is (`F101A_kuoyi_edit3.SH`). engine_ring.py paints the last 8 units of the nacelle strip (texels u >= 76, fwd -28..-36) black = exposed engine ring ahead of each nozzle. `F3PIC=<F101A_3 PIC> sh build6.sh OUT.PIC`.
+
+## v7 (F101A_7, 2026-12-25) — tools/shgen/f101/v7
+nose_star.py: USAF 1947 star-and-bar (ww2_insignia.us_star) as a decal quad on each nose side (fwd 49..63, up -4..3), texture at 4 px/unit in a free 57x29 PIC area, drawn right after the nose-side face via a `12 00` hook. Kuoyi asked for it explicitly (exception to the factory-insignia rule for this plane).
