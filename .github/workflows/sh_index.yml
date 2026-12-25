@@ -44,12 +44,16 @@ jobs:
         run: python3 tools/update_indexes.py
       - name: Commit
         shell: bash
+        env:
+          HEAD_MSG: ${{ github.event.head_commit.message }}
         run: |
           if git diff --quiet; then echo "lists already up to date"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A tools
-          git commit -m "shape lists: update from SH/PIC/PT/NT/OT/JT (tools/update_indexes.py)"
+          # carry a [deploy] tag over from the commit that triggered this run, so Vercel deploys the updated lists too
+          tag=""; case "$HEAD_MSG" in *"[deploy]"*|*"[DEPLOY]"*|*"[Deploy]"*) tag=" [deploy]";; esac
+          git commit -m "shape lists: update from SH/PIC/PT/NT/OT/JT (tools/update_indexes.py)$tag"
           for i in 1 2 3 4; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0
             sleep $((i * 5))
