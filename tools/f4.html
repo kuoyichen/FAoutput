@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F-4 Phantom II family</title>
+<meta name="description" content="FAshion release #42: the F-4 Phantom II family for Fighters Anthology. Nine F-4 shapes and twelve aircraft, short-nose Navy Phantoms and the new long-nose F-4E, F-4F ICE and F-4G Wild Weasel, with drawn weapons, 3D gear, moving stabilators and an animated afterburner. Compare with the 1997 factory F4.SH, view them in 3D and read where each one comes from.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:780px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+button,select{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+button:hover,select:hover{border-color:var(--muted)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label.ck{display:inline-flex;gap:5px;align-items:center;cursor:pointer;font-size:14px}
+/* viewer */
+#viewer{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;margin-top:22px}
+#stage{position:relative;min-width:0}
+#ac{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#ac button{padding:8px 16px;text-align:left;border-radius:10px}
+#ac button b{display:block;font-size:16px}
+#ac button span{font-size:12px;color:var(--muted)}
+#cv{width:100%;aspect-ratio:16/10;display:block;cursor:grab;touch-action:none;background:radial-gradient(ellipse at 55% 45%,#2a3541,#141a20 70%);border-radius:12px;border:1px solid var(--line)}
+#cv:active{cursor:grabbing}
+.cvwrap{position:relative}
+#overlay{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+#overlay > *{pointer-events:auto}
+#overlay .stat{margin-left:auto;font-size:12px;color:var(--muted);background:#0e1216b0;border-radius:8px;padding:3px 8px}
+#cfg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+#cfg .t{font-weight:700;color:var(--accent);font-size:14px}
+#sweepBox,#stabBox{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+#sweepBox input,#stabBox input{accent-color:var(--accent);width:120px}
+/* wing sweep: 20..72 deg in flight, then a red detent at the right end = parked oversweep (76 deg) */
+#sweepBox input#sweep{width:150px;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(to right,var(--line) 0 92%,#d33 92% 100%);outline:none}
+#sweep::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
+#sweep::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
+#sweep.park::-webkit-slider-thumb{background:#e33}
+#sweep.park::-moz-range-thumb{background:#e33}
+#sweepOut.park{color:#f55;font-weight:700}
+#cfg .presets{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+#side{display:flex;flex-direction:column;gap:12px;min-width:0}
+#side h3{display:flex;align-items:center;gap:8px}
+#side h3 small{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 150px 66px;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.lrow:first-of-type{border-top:0}
+.lrow .nm{font-size:13px;line-height:1.3}
+.lrow .nm small{display:block;color:var(--muted);font-size:11px}
+.lrow select{width:100%;padding:5px 6px}
+.cnt{display:flex;align-items:center;gap:2px}
+.cnt button{width:22px;height:26px;padding:0;border-radius:6px}
+.cnt output{min-width:22px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
+.lpre{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.dlrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.dlrow:first-of-type{border-top:0}
+.dlrow .f{font-family:ui-monospace,Consolas,monospace;font-weight:700}
+.dlrow .d{font-size:12px;color:var(--muted)}
+.dlrow a.b{margin-left:auto;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:8px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.dlrow .dl3{margin-left:auto;display:flex;gap:4px}
+.dlrow .dl3 a.b{margin-left:0;padding:6px 8px}
+.dlrow a.b.ghost{background:none;color:var(--text);border:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:10px 16px;border:0;font-size:14px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+/* changes */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.chg h3{font-size:19px}
+.chg h3 span{color:var(--muted);font-weight:500;font-size:13px}
+.chg ul{margin:8px 0 0;padding-left:20px}
+.chg li{margin:6px 0}
+.chg li b{color:var(--accent);font-weight:600}
+table.num{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+table.num th,table.num td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.num th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+table.num td.n{font-variant-numeric:tabular-nums}
+.warnbox{border:1px solid #ffb34766;background:#ffb3470f;border-radius:12px;padding:12px 14px;margin-top:14px}
+.warnbox b{color:var(--warn)}
+ol.steps{padding-left:22px}
+ol.steps li{margin:6px 0}
+.fleet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.fleet img{width:100%;display:block;border-radius:10px;border:1px solid var(--line)}
+@media (max-width:700px){ .fleet{grid-template-columns:1fr} }
+footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:900px){ #viewer{grid-template-columns:1fr} .two{grid-template-columns:1fr} }
+@media (max-width:520px){ header .crumb{display:none} #overlay{position:static;margin-top:8px} #overlay .stat{margin-left:0} .lrow{grid-template-columns:minmax(0,1fr) 130px 62px} #cv{aspect-ratio:4/3} }
+.wide{margin:14px 0 0}.wide img{width:100%;max-width:720px;display:block;margin:0 auto;border-radius:12px;background:#fff}
+.story p{max-width:820px;color:#c4ccd5}
+h3.grp{margin:22px 0 4px;color:var(--accent)}
+.ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
+.ph .p{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer}
+.ph .p:hover{border-color:var(--accent)}
+.ph .p img{width:100%;display:block;aspect-ratio:2/1;background:#141a20}
+.ph .p .t{padding:10px 12px}
+.ph .p h4{margin:0;font-size:16px}.ph .p h4 small{color:var(--muted);font-weight:500;font-size:12px;margin-left:6px}
+.ph .p .s{color:var(--accent);font-size:12px;margin:2px 0 6px}
+.ph .p p{margin:0;font-size:13.5px;color:#c4ccd5}
+@media (max-width:900px){ .ph{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:560px){ .ph{grid-template-columns:1fr} }
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb">Release #42 · F-4 Phantom II family</span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker">Release #42 · Dec 25, 2026</div>
+  <h1 data-lang="en">The <b>F-4 Phantom II</b> family, rebuilt</h1>
+  <h1 data-lang="zh">重新打造的 <b>F-4 幽靈 II</b> 家族</h1>
+  <p class="lead" data-lang="en">Nine F-4 shapes and twelve aircraft for Fighters Anthology: the short-nose Navy Phantoms (F-4B, J, S, the Black Bunny, the RAF FGR.2) and the USAF and export F-4D, and a new long-nose F-4E with the M61 gun under its chin, flown as the F-4E, F-4F ICE and F-4G Wild Weasel. All of them draw the weapons they carry, lower 3D landing gear, move their stabilators, light an animated afterburner and land like a real jet. Pick any of them below, change the loadout, then download.</p>
+  <p class="lead" data-lang="zh">給 Fighters Anthology 的九個 F-4 外形、十二架飛機：短機頭的海軍幽靈（F-4B、J、S、黑兔子、英國皇家空軍 FGR.2）、美國空軍和外銷的 F-4D，以及全新的長機頭 F-4E，機鼻下方有 M61 機砲，衍生出 F-4E、F-4F ICE 和 F-4G 野鼬鼠。每一架都會畫出自己掛的武器、放下 3D 起落架、轉動全動式水平尾翼、點燃動態後燃器，而且降落手感像真的噴射機。下面可以挑任何一架、換掛載，再下載檔案。</p>
+
+  <h2 id="outline"><span data-lang="en">1997 versus now: the factory F4.SH and the new F-4E</span><span data-lang="zh">1997 年與現在：原廠 F4.SH 對照新的 F-4E</span></h2>
+  <p data-lang="en"><b>Blue</b> is the oldest F-4 in FA, the factory <code>F4.SH</code> from the game's library (<code>FA_2.LIB</code>). <b>Red</b> is the new long-nose <code>F4E.SH</code>. Both are drawn by FA's own renderer from the side, from above and from the front, at the same scale. The factory model was smaller than the real jet: a short nose, a narrow wing with little span, small stabilators sitting too far forward. The new one follows the real three-view: the long gun nose, the full wing with its dog-tooth, the big anhedral stabilators set further back and the taller fin.</p>
+  <p data-lang="zh"><b>藍色</b>是 FA 裡最早的 F-4，也就是遊戲資料庫（<code>FA_2.LIB</code>）裡的原廠 <code>F4.SH</code>；<b>紅色</b>是新的長機頭 <code>F4E.SH</code>。兩者都用 FA 自己的渲染器，從側面、上方和正前方，以同樣比例畫出來。原廠模型比真機小：機鼻短、主翼窄而且翼展不夠、水平尾翼太小而且位置太前面。新的照真機三視圖：長長的機砲機鼻、完整的主翼（有鋸齒前緣）、位置更後面且下反角明顯的大型水平尾翼，以及更高的垂直尾翼。</p>
+  <figure class="wide"><img src="img/f4/outline.webp" alt="Outline of the factory F4.SH (blue) over the new F4E.SH (red), side, top and front" loading="lazy"></figure>
+
+  <h2 id="film"><span data-lang="en">The film: every Phantom turns once</span><span data-lang="zh">展示影片：每一架幽靈轉一圈</span></h2>
+  <figure class="wide">
+    <video controls preload="metadata" playsinline poster="img/f4/film_poster.jpg" style="width:100%;max-width:960px;display:block;margin:0 auto;border-radius:12px;border:1px solid var(--line);background:#000">
+      <source src="../release/f4/F4_family.mp4" type="video/mp4">
+    </video>
+    <figcaption class="muted" data-lang="en">The factory F4.SH and the new F4E.SH turn side by side, then each short-nose and each long-nose Phantom turns once with its default loadout. Every frame is drawn by FA's own renderer; music: Kuoyi's edits of the FA soundtrack. <a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/f4/F4_family.mp4" download>Download MP4</a>.</figcaption>
+    <figcaption class="muted" data-lang="zh">原廠 F4.SH 和新版 F4E.SH 先並排一起轉，接著每一架短機頭和長機頭的幽靈都掛著預設掛載轉一圈。每一格都是 FA 自己的渲染器畫的；配樂是 Kuoyi 改編的 FA 原聲。<a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/f4/F4_family.mp4" download>下載 MP4</a>。</figcaption>
+  </figure>
+
+  <section id="viewer">
+    <div id="stage">
+      <div id="ac"></div>
+      <div class="cvwrap">
+      <canvas id="cv"></canvas>
+      <div id="overlay">
+        <span class="views"><button data-v="iso">3/4</button> <button data-v="under">Below</button> <button data-v="side">Side</button> <button data-v="top">Top</button> <button data-v="front">Front</button></span>
+        <label class="ck" style="background:#0e1216b0;border-radius:8px;padding:3px 8px"><input type="checkbox" id="spin" checked> Auto-rotate</label>
+        <label class="ck" style="background:#0e1216b0;border-radius:8px;padding:3px 8px"><input type="checkbox" id="edges"> Wireframe</label>
+        <span class="stat" id="stat">Loading…</span>
+      </div>
+      </div>
+      <div id="cfg">
+        <span class="t">Configuration</span>
+        <label class="ck"><input type="checkbox" id="gear"> Landing gear down</label>
+        <label class="ck" id="flapsBox" style="display:none"><input type="checkbox" id="flaps"> Flaps down</label>
+        <label class="ck" style="display:none"><input type="checkbox" id="hook"> Tailhook down</label>
+        <label class="ck" style="display:none"><input type="checkbox" id="brake"> Speed brake open</label>
+        <label class="ck"><input type="checkbox" id="ab"> Afterburner</label>
+        <span id="sweepBox" style="display:none"><input type="range" id="sweep" min="20" max="73" value="20"><output id="sweepOut">20°</output></span>
+        <span id="stabBox"><span>Horizontal tail</span> <input type="range" id="stab" min="-15" max="25" step="1" value="0"> <output id="stabOut">0°</output></span>
+        <span class="presets"><button data-p="clean">Clean</button><button data-p="trap">Carrier landing</button><button data-p="fight">Combat</button></span>
+      </div>
+    </div>
+    <div id="side">
+      <div class="card">
+        <h3>Loadout <small id="acName"></small></h3>
+        <div class="lpre"><button id="ldDef">Default</button><button id="ldFired">All fired</button><button id="ldEmpty">Empty</button></div>
+        <div id="lrows"></div>
+        <p class="note" data-lang="en">In the game the shape reads each station from the aircraft, so it shows whatever you load in the arming screen. Here you pick it yourself. The shapes come from FA's own weapon models: Mk-84 for bombs, the Paveway for laser bombs, and an air-to-air missile shape for the AGMs.</p>
+        <p class="note" data-lang="zh">遊戲裡外形會直接讀飛機每個掛點的內容，所以掛載畫面選什麼就畫什麼。這裡讓你自己選。外掛的形狀來自 FA 自己的武器模型：炸彈用 Mk-84、雷射導引炸彈用鋪路（Paveway），AGM 飛彈則用空對空飛彈的形狀。</p>
+      </div>
+      <div class="card" id="dl">
+        <h3>Download</h3>
+        <div id="dlrows"></div>
+        <div style="margin-top:10px"><button class="btn" id="zip">⬇ All files (.zip)</button></div>
+        <p class="note" data-lang="en">Files come straight from <a href="https://github.com/kuoyichen/FAoutput">GitHub</a>. Each PT needs its SH and PIC (the table below says which).</p>
+        <p class="note" data-lang="zh">檔案直接從 <a href="https://github.com/kuoyichen/FAoutput">GitHub</a> 下載。每個 PT 都需要它的 SH 和 PIC（下面的表格有寫是哪一個）。</p>
+        <div id="zipMsg" class="note"></div>
+      </div>
+    </div>
+  </section>
+
+  <h2 id="history"><span data-lang="en">The Phantom in one page</span><span data-lang="zh">一頁看懂幽靈</span></h2>
+  <div class="story" data-lang="en">
+    <p>McDonnell flew the first Phantom II on 27 May 1958 as a two-seat Navy interceptor with two J79 engines, a big radar and no gun: eight missiles were thought to be enough. It broke 16 world records, among them 1,606 mph in Operation Skyburner (1961), and was so good that the US Air Force, which never bought Navy fighters, took it too as the F-4C in 1963. The Marines flew it as well, and so did the Navy's Blue Angels and the Air Force Thunderbirds.</p>
+    <p>Vietnam made it famous and changed it. Missiles of the 1960s often failed at close range, and after losing dogfights to nimble MiG-17s the Air Force asked for a gun. The answer was the F-4E (1967), with an M61 Vulcan cannon in a longer nose, and later leading-edge slats for turning. All five American aces of the war flew Phantoms, all in 1972: Navy pilot Randy Cunningham and his radar intercept officer Willie Driscoll in an F-4J, and on the Air Force side pilot Steve Ritchie and weapon systems officers Chuck DeBellevue and Jeffrey Feinstein in F-4Ds and F-4Es.</p>
+    <p>By 1981, 5,195 had been built, 138 of them by Mitsubishi in Japan, more than any other American supersonic fighter. A dozen countries flew it, from Britain, Germany, Israel and Iran to Egypt, Greece, Turkey, Japan and South Korea. The last US combat Phantoms were F-4G Wild Weasels in Desert Storm (1991); target-drone QF-4s flew until 2016, and a few air forces still fly the F-4 today.</p>
+  </div>
+  <div class="story" data-lang="zh">
+    <p>麥克唐納公司在 1958 年 5 月 27 日讓第一架幽靈 II 首飛。它原本是海軍的雙座攔截機，兩具 J79 發動機、大型雷達，而且沒有機砲：當時認為八枚飛彈就夠了。它打破 16 項世界紀錄，包括 1961 年「天空燃燒者」行動中的時速 1,606 英里，好到連從來不買海軍戰機的美國空軍也在 1963 年採用，成為 F-4C。陸戰隊也飛它，海軍藍天使和空軍雷鳥特技隊也都用過。</p>
+    <p>越戰讓它成名，也改變了它。1960 年代的飛彈在近距離常常失靈，空軍在纏鬥中輸給靈活的 MiG-17 之後，要求加裝機砲。答案就是 1967 年的 F-4E：加長的機鼻裡裝了一門 M61 火神機砲，後來又加上前緣縫翼來提升迴旋性能。越戰美國的五位王牌全都飛幽靈，而且都在 1972 年：海軍飛行員蘭迪·康寧漢和雷達攔截官威利·德里斯科爾駕駛 F-4J；空軍則是飛行員史提夫·里奇，以及武器系統官查克·德貝勒維和傑佛瑞·范斯坦，駕駛 F-4D 和 F-4E。</p>
+    <p>到 1981 年共生產 5,195 架，其中 138 架由日本三菱製造，比任何其他美國超音速戰鬥機都多。共有十多個國家使用，從英國、德國、以色列、伊朗到埃及、希臘、土耳其、日本和南韓。美國最後一批作戰的幽靈是 1991 年沙漠風暴中的 F-4G 野鼬鼠；改成靶機的 QF-4 一直飛到 2016 年，今天仍有少數國家的空軍在飛 F-4。</p>
+  </div>
+
+  <h2 id="fleet"><span data-lang="en">Twelve Phantoms, and where each one comes from</span><span data-lang="zh">十二架幽靈，以及它們各自的來歷</span></h2>
+  <p class="muted" data-lang="en">Each picture is drawn by FA's own renderer with the PT's default loadout. Click a card to load that aircraft in the 3D viewer above.</p>
+  <p class="muted" data-lang="zh">每張圖都是用 FA 自己的渲染器、配上該 PT 的預設掛載畫出來的。點一張卡片，就會在上面的 3D 檢視器載入那架飛機。</p>
+  <h3 class="grp" data-lang="en">Short nose: the Navy Phantoms and the early F-4D</h3><h3 class="grp" data-lang="zh">短機頭：海軍幽靈與早期 F-4D</h3>
+  <div class="ph" id="phShort"></div>
+  <h3 class="grp" data-lang="en">Long nose: the F-4E with the gun, and what came from it</h3><h3 class="grp" data-lang="zh">長機頭：有機砲的 F-4E，以及它的衍生型</h3>
+  <div class="ph" id="phLong"></div>
+
+  <h2 id="changes"><span data-lang="en">What changed from the factory F-4</span><span data-lang="zh">跟原廠 F-4 相比改了什麼</span></h2>
+  <div class="two">
+    <div class="card chg">
+      <h3 data-lang="en">Shape <span>two noses, one airframe</span></h3><h3 data-lang="zh">外形 <span>兩種機頭、同一個機身</span></h3>
+      <ul data-lang="en">
+        <li><b>Base = the factory F-4J</b>, fitted to the real three-view. The short-nose radome is the factory one, as it came from the game.</li>
+        <li><b>New long nose for the F-4E:</b> a grey section with skin seams continuing the stock nose, a black radome to the tip and the M61 gun fairing underneath. It is drawn as a fixed part of the body, so it never shakes or cracks away from the fuselage. Kuoyi raised it by one unit by hand, the low-detail noses too.</li>
+        <li><b>Drawing order fixed</b> where the factory model showed the right flap and right stabilator through the fuselage and fin, and where the left afterburner was painted over by the keel.</li>
+      </ul>
+      <ul data-lang="zh">
+        <li><b>以原廠 F-4J 為底</b>，照真機三視圖調整。短機頭的雷達罩保留遊戲原廠的形狀。</li>
+        <li><b>F-4E 的新長機頭：</b>灰色段的蒙皮接縫延續原本的機鼻，前面是黑色雷達罩到鼻尖，下方是 M61 機砲整流罩。機頭是機身的固定零件，所以不會抖動，也不會和機身裂開。Kuoyi 親手把它抬高了一個單位，遠距離的低精度機頭也一起抬高。</li>
+        <li><b>修正繪製順序：</b>原廠模型會讓右襟翼和右水平尾翼透過機身和垂直尾翼顯示出來，左後燃器也會被機腹蓋住，現在都修好了。</li>
+      </ul>
+    </div>
+    <div class="card chg">
+      <h3 data-lang="en">Weapons <span>drawn, by era</span></h3><h3 data-lang="zh">武器 <span>畫出來、依年代配置</span></h3>
+      <ul data-lang="en">
+        <li><b>Four AIM-7 Sparrows</b> in the belly wells, <b>AIM-9s on the inboard pylon rails</b>, a <b>centreline</b> for big bombs and the 600-gallon tank, and an <b>outboard pylon</b> for tanks, Mk-84s, Paveways, Mavericks and HARMs.</li>
+        <li><b>As on the real F-4:</b> nothing hangs under the inboard pylon (only its two side-rail missiles), so bombs go outboard. Store limits follow the PT Editor rule, so a Mk-84 fits where it should.</li>
+        <li><b>Era loadouts:</b> AIM-7E and Mk-82 for the F-4B, AIM-4 Falcons on the USAF F-4D, AIM-120 on the F-4F ICE, HARM and Maverick on the F-4G.</li>
+        <li><b>Draw what is loaded:</b> rounds disappear as they are fired, in launch order, and the far main wheel no longer paints over the near bomb.</li>
+      </ul>
+      <ul data-lang="zh">
+        <li>機腹凹槽裡<b>四枚 AIM-7 麻雀</b>，<b>內側派龍滑軌上的 AIM-9</b>，<b>中線掛點</b>掛大型炸彈和 600 加侖副油箱，<b>外側派龍</b>可掛副油箱、Mk-84、鋪路雷射炸彈、小牛和 HARM。</li>
+        <li><b>跟真的 F-4 一樣：</b>內側派龍下面不掛東西（只有兩側滑軌的飛彈），所以炸彈掛在外側。掛點限重照 PT Editor 的規則，Mk-84 掛得上去。</li>
+        <li><b>依年代配置：</b>F-4B 用 AIM-7E 和 Mk-82，美國空軍 F-4D 掛 AIM-4 獵鷹，F-4F ICE 掛 AIM-120，F-4G 掛 HARM 和小牛。</li>
+        <li><b>掛什麼畫什麼：</b>飛彈照發射順序射一發少一發，遠側主輪也不再蓋過近側的炸彈。</li>
+      </ul>
+    </div>
+    <div class="card chg">
+      <h3 data-lang="en">Moving parts <span>gear, tails, fold, flame</span></h3><h3 data-lang="zh">會動的零件 <span>起落架、尾翼、折疊、火焰</span></h3>
+      <ul data-lang="en">
+        <li><b>3D landing gear</b> made from the factory gear pictures: round struts, spinning wheels, twin nose wheels.</li>
+        <li><b>All-moving stabilators</b> follow your stick; AI aircraft move them from their G and roll.</li>
+        <li><b>Wing fold on the short-nose Navy jets</b> when parked; the long-nose Air Force jets keep their wings spread.</li>
+        <li><b>Animated afterburner</b> inside each nozzle, the same three-frame flame as our F-14 and F/A-18, growing over three seconds.</li>
+      </ul>
+      <ul data-lang="zh">
+        <li><b>3D 起落架</b>用原廠起落架貼圖做成：圓形支柱、會轉的輪子、雙前輪。</li>
+        <li><b>全動式水平尾翼</b>跟著你的操縱桿轉動；AI 飛機則依 G 值和滾轉來動。</li>
+        <li><b>短機頭的海軍機停機時會折起主翼</b>；長機頭的空軍機主翼保持展開。</li>
+        <li>每個噴口裡都有<b>動態後燃器</b>，和我們的 F-14、F/A-18 一樣是三格動畫火焰，點燃後三秒內長到全長。</li>
+      </ul>
+    </div>
+    <div class="card chg">
+      <h3 data-lang="en">Flight <span>landing feel and fixes</span></h3><h3 data-lang="zh">飛行 <span>降落手感與修正</span></h3>
+      <ul data-lang="en">
+        <li><b>Landing feel on every PT:</b> touchdown at about 170 kt and the flight path starts to sink below 220 kt, as on our F-14 and F/A-18.</li>
+        <li><b>Crash fix:</b> the Mk-84 shape had a dented (concave) face that could crash FA's polygon filler. It is now split into convex pieces.</li>
+        <li>Every PT keeps its own flight data, names and sounds; only stations, loadouts and the landing envelope changed.</li>
+      </ul>
+      <ul data-lang="zh">
+        <li><b>每個 PT 都有降落手感：</b>大約 170 節接地，低於 220 節時航跡開始下沉，跟我們的 F-14、F/A-18 一樣。</li>
+        <li><b>當機修正：</b>Mk-84 外形有一個凹進去的面，可能讓 FA 的多邊形填色程式當機，現在已經切成凸的面。</li>
+        <li>每個 PT 都保留自己的飛行資料、名稱和音效；只改了掛點、掛載和降落包線。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="files"><span data-lang="en">Files</span><span data-lang="zh">檔案</span></h2>
+  <table class="num" id="ftab"></table>
+
+  <h2 id="install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></h2>
+  <ol class="steps" data-lang="en">
+    <li>Download the zip above (or the single files you want).</li>
+    <li>Copy the SH, PIC and PT files into your Fighters Anthology folder, next to FA.EXE. Keep a backup of the old ones.</li>
+    <li>Use the matching PT: the SH draws stores by station number, so the stock PTs show the wrong weapons.</li>
+    <li>JKP 601 build v044 already has this family; the raised F-4E nose of Dec 25 will come with the next build.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>下載上面的 zip（或只下載想要的檔案）。</li>
+    <li>把 SH、PIC 和 PT 檔複製到 Fighters Anthology 資料夾，放在 FA.EXE 旁邊。請先備份舊檔。</li>
+    <li>要用對應的 PT：SH 是依掛點編號畫外掛，用原廠 PT 會畫出錯的武器。</li>
+    <li>JKP 601 build v044 已經包含這個家族；12 月 25 日抬高的 F-4E 機頭會放在下一版。</li>
+  </ol>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Tools that built these shapes are in <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen">tools/shgen</a> on GitHub. Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。產生這些外形的工具在 GitHub 的 <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen">tools/shgen</a>。請保留原本檔案的備份。</footer>
+
+<script src="sh_x86.js"></script>
+<script src="sh_flow.js"></script>
+<script src="sh_editor_core.js?v=20261219"></script>
+<script>
+"use strict";
+// SH parser: tools/sh_editor_core.js (SHCore), the same one the SH editor uses. It follows the hooks into blocks our generators
+// appended (F-14N nose, loadout stores), tags every store face with its station / kind / round, and places the moving parts.
+const { parsePIC, palFromBytes } = SHCore; let gamePal = null;
+FAI18N.register({
+  "FAshion home": "FAshion 首頁", "Release #4 · New F-14 Tomcat": "發布 #4 · 全新 F-14 雄貓", "Release #4 · Nov 16, 2026 · updated Dec 20": "發布 #4 · 2026 年 11 月 16 日 · 12 月 20 日更新",
+  "Below": "下方", "Side": "側視", "Top": "上視", "Front": "前視", "Auto-rotate": "自動旋轉", "Wireframe": "線框", "Loading…": "載入中…",
+  "Configuration": "狀態", "Landing gear down": "起落架放下", "Flaps down": "襟翼放下", "Tailhook down": "尾鉤放下", "Speed brake open": "減速板打開", "Afterburner": "後燃器",
+  "Wing sweep": "後掠角", "Horizontal tail": "水平尾翼", "(+ = trailing edge up)": "（正值 = 後緣上揚）", "Clean": "乾淨外形", "Carrier landing": "航艦降落", "Combat": "空戰",
+  "Loadout": "掛載", "Default": "預設", "All fired": "全部射完", "Empty": "全空", "Download": "下載", "⬇ All files (.zip)": "⬇ 全部檔案一起下載（.zip）",
+  "What changed from the factory SH": "跟原廠 SH 相比改了什麼", "How to install": "安裝方式"
+});
+document.getElementById("langSlot").append(FAI18N.picker());
+const $ = id => document.getElementById(id), L = (en, zh) => FAI18N.L(en, zh);
+const REMOTE = "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/";
+async function fetchAny(path){
+  const urls = []; if (/^https?:$/.test(location.protocol)) urls.push(new URL("../" + path, location.href).href); urls.push(REMOTE + path);
+  for (const u of urls){ try { const r = await fetch(u); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch(e){} }
+  return null;
+}
+
+// ===== The F-4 family =====
+const KIND = [["Nothing", "不掛"], ["Fuel tank", "副油箱"], ["AIM-9 Sidewinder", "AIM-9 響尾蛇"], ["AIM-120 / other air-to-air missile", "AIM-120／其他空對空飛彈"], ["AGM-88 / AGM-65 (missile shape)", "AGM-88／AGM-65（飛彈外形）"],
+  ["Paveway laser bomb", "鋪路雷射導引炸彈"], ["Mk-82 / Mk-84 bomb (Mk-84 shape)", "Mk-82／Mk-84 炸彈（Mk-84 外形）"], ["AIM-7 Sparrow", "AIM-7 麻雀"], ["AIM-7 Sparrow", "AIM-7 麻雀"], ["JDAM (Paveway shape)", "JDAM（鋪路外形）"]];
+const kindName = k => { const o = KIND[k]; return o ? L(...o) : L("kind " + k, "種類 " + k); };
+const ST = { 3: ["Centreline", "中線"], 4: ["Belly Sparrow wells", "機腹麻雀凹槽"], 5: ["Inboard pylon, inner rail", "內側派龍內滑軌"], 6: ["Inboard pylon, outer rail", "內側派龍外滑軌"], 7: ["Outboard pylon", "外側派龍"] };
+// key = PT name; sh / pic = files it flies
+const AC = {
+  F4J: { g: "s", sh: "F4J", pic: "F4J", name: "F-4J Phantom II", sub: ["US Navy, 1966", "美國海軍，1966"],
+    en: "The F-4J (1966) gave the Navy a pulse-Doppler radar that could look down, drooping ailerons and a slotted stabilator for slower carrier approaches. On 10 May 1972 Randy Cunningham and Willie Driscoll of VF-96 shot down three MiGs in one mission in F-4J “Showtime 100” and became the first US aces of the Vietnam War. The Blue Angels flew F-4Js from 1969 to 1974.",
+    zh: "F-4J（1966 年）讓海軍有了能往下看的脈衝都卜勒雷達、下垂副翼和開縫水平尾翼，航艦進場速度更慢。1972 年 5 月 10 日，VF-96 中隊的蘭迪·康寧漢和威利·德里斯科爾駕駛 F-4J「Showtime 100」，一次任務擊落三架米格機，成為越戰美國第一組王牌。藍天使特技隊在 1969 到 1974 年飛 F-4J。" },
+  F4S: { g: "s", sh: "F4G", pic: "F4G", name: "F-4S Phantom II", sub: ["US Navy and Marines, 1977", "美國海軍與陸戰隊，1977"],
+    en: "From 1977 the Navy rebuilt 265 F-4Js as F-4S: leading-edge slats for turning, smokeless engines, a stronger wing and digital radar parts, painted in the low-visibility grey of the late 1970s. They were the last Phantoms on US carriers (Midway, 1986) and the Marines flew them until 1992.",
+    zh: "從 1977 年起，海軍把 265 架 F-4J 改成 F-4S：加了前緣縫翼提升迴旋性能、無煙發動機、加強的主翼和數位化的雷達零件，塗上 1970 年代末期的低視度灰色。它們是美國航艦上最後的幽靈（中途島號，1986 年），陸戰隊一直飛到 1992 年。" },
+  F4X: { g: "s", sh: "F4X", pic: "F4X", name: "F-4J Black Bunny", sub: ["VX-4 test squadron", "VX-4 測試中隊"],
+    en: "The most famous paint job a Phantom ever wore. VX-4 “The Evaluators”, the Navy's weapons test squadron at Point Mugu, California, painted an F-4J glossy black in the 1970s and put the Playboy bunny on its tail. It tested missiles and tactics for the fleet, and the black jet became a legend at air shows.",
+    zh: "幽靈最有名的塗裝。美國海軍在加州穆古角的武器測試中隊 VX-4「評估者」，在 1970 年代把一架 F-4J 漆成亮黑色，尾翼畫上花花公子的兔子標誌。它替艦隊測試飛彈和戰術，這架黑色戰機也成了航空展上的傳奇。" },
+  F4B: { g: "s", sh: "F4J", pic: "F4J", name: "F-4B Phantom II", sub: ["US Navy and Marines, 1961", "美國海軍與陸戰隊，1961"],
+    en: "The first Phantom built in numbers (649), at sea from 1961. In June 1965 F-4Bs of VF-21 scored the Navy's first MiG kills of the Vietnam War with AIM-7 Sparrows. It carried no gun, only Sparrows and Sidewinders, plus Mk-82 bombs for the Marines' close support.",
+    zh: "第一種大量生產的幽靈（649 架），1961 年起上艦服役。1965 年 6 月，VF-21 中隊的 F-4B 用 AIM-7 麻雀飛彈拿下越戰海軍第一批米格擊落紀錄。它沒有機砲，只有麻雀和響尾蛇飛彈，陸戰隊另外掛 Mk-82 炸彈做近接支援。" },
+  F4M: { g: "s", sh: "F4J", pic: "F4J", name: "F-4M Phantom FGR.2", sub: ["Royal Air Force, 1968", "英國皇家空軍，1968"],
+    en: "Britain's Phantoms had Rolls-Royce Spey engines and British avionics. The RAF's FGR.2 (fighter, ground attack, reconnaissance) first flew strike missions from Germany, then became the main air defence fighter of the UK and the Falklands until 1992. FA draws it with the short-nose F-4J shape.",
+    zh: "英國的幽靈換裝勞斯萊斯斯貝發動機和英國航電。皇家空軍的 FGR.2（戰鬥、對地攻擊、偵察）先在德國擔任打擊任務，後來成為英國本土和福克蘭群島的主力防空戰機，直到 1992 年。FA 用短機頭的 F-4J 外形來畫它。" },
+  F4DV: { g: "s", sh: "F4B", pic: "F4B", name: "F-4D Phantom II", sub: ["USAF, Vietnam camouflage", "美國空軍，越戰迷彩"],
+    en: "The F-4D (1966) was the first Phantom designed for the Air Force, with better bombing computers and the AIM-4 Falcon instead of the Sidewinder. In the green and tan Southeast Asia camouflage it dropped the first Paveway laser-guided bombs; in 1972 laser bombs from F-4s finally dropped the Thanh Hoa bridge. Steve Ritchie scored his fifth kill in an F-4D.",
+    zh: "F-4D（1966 年）是第一種為空軍設計的幽靈，有更好的投彈電腦，並改用 AIM-4 獵鷹飛彈取代響尾蛇。它塗著綠褐色的東南亞迷彩，投下了第一批鋪路雷射導引炸彈；1972 年，F-4 的雷射炸彈終於炸斷了清化大橋。史提夫·里奇的第五個擊落紀錄就是在 F-4D 上拿到的。" },
+  F4DI: { g: "s", sh: "F4D", pic: "F4D", name: "F-4D Phantom II (Iran)", sub: ["Imperial Iranian Air Force, 1968", "伊朗帝國空軍，1968"],
+    en: "Iran received its first F-4Ds in 1968, one of the first export Phantoms, in desert camouflage. After the 1979 revolution they fought on through the eight-year Iran–Iraq War (1980–88), kept flying with spare parts made at home, and Iran still flies Phantoms today.",
+    zh: "伊朗在 1968 年收到第一批 F-4D，是最早外銷的幽靈之一，塗沙漠迷彩。1979 年革命之後，它們一路打完長達八年的兩伊戰爭（1980–88），靠國內自製零件繼續飛，伊朗到今天仍在飛幽靈。" },
+  F4EV: { g: "l", sh: "F4EB", pic: "F4B", name: "F-4E Phantom II", sub: ["USAF, Vietnam camouflage", "美國空軍，越戰迷彩"],
+    en: "The F-4E (1967) answered the Vietnam dogfights: an M61 Vulcan cannon in a longer nose, stronger J79-17 engines and, from 1972, leading-edge slats. It became the most built Phantom of all (1,389). In the Linebacker raids of 1972 F-4Es escorted the strikes and fought MiG-21s over Hanoi.",
+    zh: "F-4E（1967 年）是越戰纏鬥給出的答案：加長的機鼻裡裝 M61 火神機砲、推力更大的 J79-17 發動機，1972 年起再加上前緣縫翼。它是產量最多的幽靈（1,389 架）。1972 年的「後衛」轟炸行動中，F-4E 護航打擊機隊，在河內上空和 MiG-21 交戰。" },
+  F4EE: { g: "l", sh: "F4ED", pic: "F4D", name: "F-4E Phantom II (Desert)", sub: ["Middle East, 1969", "中東，1969"],
+    en: "Desert-camouflaged F-4Es went to Israel (the Kurnass, from 1969), Iran and Turkey. Israeli F-4Es fought the War of Attrition and the Yom Kippur War of 1973, deep strikes and air battles against Egyptian and Syrian MiGs, and flew until 2004.",
+    zh: "沙漠迷彩的 F-4E 外銷到以色列（希伯來語稱 Kurnass「大鐵鎚」，1969 年起）、伊朗和土耳其。以色列的 F-4E 打過消耗戰爭和 1973 年的贖罪日戰爭，執行深入打擊，也和埃及、敘利亞的米格機空戰，一直飛到 2004 年。" },
+  F4E: { g: "l", sh: "F4EG", pic: "F4G", name: "F-4E Phantom II (EAF)", sub: ["Egyptian Air Force, 1979", "埃及空軍，1979"],
+    en: "After the 1979 peace treaty with Israel, Egypt bought 35 ex-USAF F-4Es under Peace Pharaoh, flying the same jet its pilots had fought against in 1973. They served Egypt for about three decades.",
+    zh: "1979 年埃及和以色列簽訂和約之後，以「和平法老」計畫買進 35 架美國空軍退役的 F-4E，飛起了 1973 年戰爭中對手開的同一種戰機。它們在埃及服役了大約三十年。" },
+  F4: { g: "l", sh: "F4EG", pic: "F4G", name: "F-4G Wild Weasel V", sub: ["USAF, Desert Storm 1991", "美國空軍，沙漠風暴 1991"],
+    en: "116 F-4Es were turned into F-4G Wild Weasels, hunters of surface-to-air missile radars: the gun was replaced by radar-warning receivers that find and locate enemy radars, and AGM-88 HARMs fly down their beams. In Desert Storm (1991) F-4Gs flew ahead of the strike packages; they were the last Phantoms in US combat service, until 1996.",
+    zh: "116 架 F-4E 改裝成 F-4G 野鼬鼠，專門獵殺地對空飛彈雷達：機砲拆掉，換成能找出並定位敵方雷達的雷達警告接收器，AGM-88 HARM 沿著雷達波束飛下去。1991 年沙漠風暴時，F-4G 飛在打擊機群前面；它們是美國最後的作戰用幽靈，服役到 1996 年。" },
+  F4F: { g: "l", sh: "F4E", pic: "F4E", name: "F-4F Phantom II ICE", sub: ["German Luftwaffe, 1973", "德國空軍，1973"],
+    en: "Germany's F-4F (1973) was a lighter F-4E built for air superiority. In the 1990s the ICE upgrade (Improved Combat Efficiency) gave it the APG-65 radar of the F/A-18 and AIM-120 AMRAAMs, keeping it a front-line fighter until the Eurofighter arrived; Jagdgeschwader 71 “Richthofen” flew the last ones in 2013.",
+    zh: "德國的 F-4F（1973 年）是減重、專攻制空的 F-4E。1990 年代的 ICE（提升作戰效能）升級換上 F/A-18 的 APG-65 雷達和 AIM-120 AMRAAM，讓它一直撐到颱風戰機服役；第 71「里希霍芬」戰鬥機聯隊在 2013 年飛完最後一批。" }
+};
+const cache = {};   // name -> { M (SHCore model), pic, stations, loadout }
+
+// ===== WebGL (same shading as the F/A-18 Showcase) =====
+const cv = $("cv"), gl = cv.getContext("webgl", { antialias: true });
+const VS = `attribute vec3 aP; attribute vec2 aUV; attribute vec3 aN; attribute vec2 aC;
+uniform mat4 uM; uniform float uZB; varying vec2 vUV; varying vec3 vN; varying vec2 vC;
+void main(){ vUV = aUV; vN = aN; vC = aC; gl_Position = uM * vec4(aP, 1.0); gl_Position.z -= uZB * gl_Position.w; }`;
+const FS = `precision mediump float; varying vec2 vUV; varying vec3 vN; varying vec2 vC;
+uniform sampler2D uPic; uniform sampler2D uPal; uniform vec2 uSize; uniform float uHasPic; uniform float uEdge;
+void main(){
+  if (uEdge > 0.5){ gl_FragColor = vec4(0.44, 0.83, 1.0, 0.6); return; }
+  float d = abs(dot(normalize(vN), normalize(vec3(0.35, 0.85, 0.4))));
+  float idx = vC.x; bool own = true;
+  if (vC.y > 0.5 && uHasPic > 0.5){
+    float t = floor(texture2D(uPic, (floor(vUV) + 0.5) / uSize).r * 255.0 + 0.5);
+    if (t > 254.5){ if (vC.x < 0.5) discard; } else { idx = t; own = false; }
+  }
+  if (own && idx >= 144.0 && idx <= 155.0) idx = clamp(idx + floor((0.75 - d) * 8.0 + 0.5), 144.0, 155.0);
+  vec3 c = texture2D(uPal, vec2((idx + 0.5) / 256.0, 0.5)).rgb;
+  if (!(own && idx >= 144.0 && idx <= 155.0)) c *= 0.7 + 0.4 * d;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+function mkProg(){
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); return p;
+}
+const prog = mkProg(), U = n => gl.getUniformLocation(prog, n), A = n => gl.getAttribLocation(prog, n);
+const vbo = gl.createBuffer(), edgeVbo = gl.createBuffer(), picTex = gl.createTexture(), palTex = gl.createTexture();
+function setTex(t, w, h, fmt, data){ gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, data);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+setTex(picTex, 1, 1, gl.LUMINANCE, new Uint8Array([0]));
+{ const g = new Uint8Array(768); for (let i = 0; i < 256; i++) g[3*i] = g[3*i+1] = g[3*i+2] = i; setTex(palTex, 256, 1, gl.RGB, g); }
+
+let cur = null, curName = null;   // cur = { faces, n, en, center, radius }
+const view = { yaw: -2.4, pitch: -0.45, zoom: 1 };
+
+// aircraft configuration -> FA control variables (_PLgearDown, _PLleftFlap, _PLswingWing…)
+function ctlState(m){ const vars = {}, nm = Object.fromEntries(Object.entries(m.imp || {}).map(([n, a]) => [a, n]));
+  const g = $("gear").checked, sw = Math.min(32767, Math.round((Math.min(72, +$("sweep").value) - 20) / 52 * 32767));   // F14 SHs since 2026-12-07: sweep = 20 + 52 x swing/32767 deg
+  const on = { _PLgearDown: g ? 1 : 0, _PLgearPos: g ? 0 : 32767, _PLleftFlap: $("flaps").checked ? -1 : 0, _PLrightFlap: $("flaps").checked ? -1 : 0,
+    _PLhook: $("hook").checked ? 1 : 0, _PLbrake: $("brake").checked ? 1 : 0, _PLafterBurner: $("ab").checked ? 1 : 0, _PLswingWing: sw, _PLbayOpen: 0 };
+  for (const x of m.ctl ? m.ctl.vars : []) vars[x.v] = nm[x.v] ? (on[nm[x.v]] ?? 0) : x.vals.length ? x.vals[0] : 0;
+  return vars; }
+// the loadout picked in the panel -> is this store / pylon face drawn (same rule as the SH editor)
+function storeShown(lo, t){ const s = lo.get(t.st); if (!s) return true; if (t.type === "pylon") return s.kind !== 0; return s.kind === t.kind && s.count >= t.rank; }
+
+// Afterburner flames: textured faces with no base colour whose texture area is mostly fire-coloured (as on the homepage).
+// FA draws them only with the burner lit; the parser cannot see that condition, so they are hidden unless Afterburner is on.
+function isFlame(idx, C){
+  const pic = C.pic, pal = gamePal; if (!idx.uv || idx.col || !pic || !pal) return false;
+  const us = idx.uv.map(q => q[0]), vs = idx.uv.map(q => q[1]);
+  const u0 = Math.max(0, Math.min(...us) | 0), u1 = Math.min(pic.w - 1, Math.max(...us) | 0), v0 = Math.max(0, Math.min(...vs) | 0), v1 = Math.min(pic.h - 1, Math.max(...vs) | 0);
+  let n = 0, hot = 0;
+  for (let y = v0; y <= v1; y++) for (let x = u0; x <= u1; x++){ const k = pic.px[y * pic.w + x]; if (k === 255) continue; n++;
+    const r = pal[3*k], g = pal[3*k+1], b = pal[3*k+2]; if (r > 150 && r > g + 40 && b < 120 || r + g + b < 40) hot++; }
+  return n > 0 && hot / n > 0.45;
+}
+// afterburner animation: frame every 70 ms (FA flips per game frame), flame grows over 3 s from the moment it is switched on
+const AB = { frame: 0, grow: 1, t0: 0 };
+function abTick(t){
+  if ($("ab").checked && cur && curName && cache[curName]){
+    const M = cache[curName].M, fr = Math.floor(t / 70) % 6, g = Math.min(1, (t - AB.t0) / 3000);
+    const anim = M.faces.some(f => f.ab), grow = !!M.abGrow && AB.grow < 1;
+    if ((anim && fr !== AB.frame) || grow){ AB.frame = fr; AB.grow = M.abGrow ? Math.floor(g * 8) / 8 : 1; if (g >= 1) AB.grow = 1; build(); }
+  }
+  requestAnimationFrame(abTick);
+}
+requestAnimationFrame(abTick);
+function build(){
+  const C = cache[curName], M = C.M, ab = $("ab").checked;
+  M.place({ vars: ctlState(M), park: AC[curName].sweep && +$("sweep").value === 73 ? 1 : 0 });
+  const faces = [], gr = ab && M.abGrow ? M.abGrow : null, g = Math.min(1, AB.grow);
+  const flapShown = false;
+  // growing flame (F0 x86 in the SH): FA moves the tail points from 15 % to full length over 3 s after the burner lights
+  if (gr) for (const G of gr) for (const id of G.vids) M.verts[id].p[1] = Math.round(G.noz - (G.noz - G.tail) * (0.15 + 0.85 * g));
+  // all-moving horizontal tails: the SH sets each stabilator part's pitch from the stick in x86, which the parser cannot run;
+  // turn those parts here about their spanwise pivot (the part origin) by the slider angle, + = trailing edge up
+  const movers = new Set((M.movingInsts || []).map(q => q.inst)), sa = (+$("stab").value || 0) * Math.PI / 180, sc = Math.cos(sa), ss = Math.sin(sa);
+  const stabPt = (w, inst) => { if (!sa || !inst || !movers.has(inst)) return w; const t = M.insts[inst].t, df = w[1] - t[1], du = w[2] - t[2];
+    return [w[0], t[1] + df * sc + du * ss, t[2] - df * ss + du * sc]; };
+  try {
+    for (const f of M.faces){
+      if (f.lod !== 0 || f.del || (f.store && (f.store.type === "fall" || !storeShown(C.loadout, f.store))) || (!ab && isFlame(f, C))) continue;
+      if (f.ab && (!ab || f.ab.frame !== AB.frame % f.ab.frames)) continue;   // animated flame (SH op 40): one frame at a time
+      if (f.grp && !f.grp.placed) continue;
+      if (f.flap && (f.flap === "down") !== flapShown) continue;   // F-14: lowered flap only with flaps down and the wings fully spread, else the full band strip
+      if (!f.refs.every(r => r[1] || M.bufs[M.verts[r[0]].buf].placed)) continue;
+      faces.push({ pts: f.refs.map(r => { const w = stabPt(SHCore.worldOf(M, r[0], r[1]), r[1]); return [w[0], w[2], w[1]]; }), uv: f.uv, col: f.col });
+    }
+  } finally { if (gr) for (const G of gr) for (const id of G.vids) M.verts[id].p[1] = G.tail; }
+  const data = [], ed = [];
+  faces.forEach(f => { const p = f.pts; let nx = 0, ny = 0, nz = 0;
+    for (let k = 0; k < p.length; k++){ const q = p[k], r = p[(k+1) % p.length]; nx += (q[1]-r[1])*(q[2]+r[2]); ny += (q[2]-r[2])*(q[0]+r[0]); nz += (q[0]-r[0])*(q[1]+r[1]); }
+    f.first = data.length / 10;
+    for (let k = 1; k < p.length - 1; k++) for (const j of [0, k, k+1]){ const q = p[j], uv = f.uv ? f.uv[j] : [0, 0]; data.push(q[0], q[1], q[2], uv[0], uv[1], nx, ny, nz, f.col, f.uv ? 1 : 0); }
+    f.cnt = data.length / 10 - f.first;
+    for (let k = 0; k < p.length; k++){ const q = p[k], r = p[(k+1) % p.length]; ed.push(...q, 0,0, 0,0,0, 0,0, ...r, 0,0, 0,0,0, 0,0); } });
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, edgeVbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ed), gl.STATIC_DRAW);
+  // keep the camera target fixed per aircraft (the body without stores), so changing the loadout does not move the view
+  if (!C.box){ let lo = [1e9,1e9,1e9], hi = [-1e9,-1e9,-1e9]; for (const f of faces) for (const q of f.pts) for (let k = 0; k < 3; k++){ lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); }
+    C.box = { center: lo.map((x, k) => (x + hi[k]) / 2), radius: Math.max(1, Math.hypot(hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]) / 2) }; }
+  cur = { faces, en: ed.length / 10, ...C.box, pic: C.pic };
+  $("stat").textContent = `${AC[curName].sh}.SH · ${new Set(faces.flatMap(f => f.pts.map(q => q.join()))).size} ${L("points", "點")} · ${faces.length} ${L("faces", "面")}`;
+  draw();
+}
+function mul(a, b){ const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+j] * b[i*4+k]; o[i*4+j] = s; } return o; }
+function matrix(){
+  const w = cv.width, h = cv.height, r = cur.radius, asp = w / h, dist = r * (asp < 1 ? 1.9 / asp : 1.65) / view.zoom, f = 1 / Math.tan(0.5 * 0.7), near = Math.max(dist - r * 2, dist * 0.02), far = dist + r * 2;
+  const P = [f / asp,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
+  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+  const R = [cy, sy*sp, -sy*cp, 0,  0, cp, sp, 0,  sy, -cy*sp, cy*cp, 0,  0, 0, 0, 1];
+  const T = [1,0,0,0, 0,1,0,0, 0,0,1,0, -cur.center[0], -cur.center[1], -cur.center[2], 1];
+  const V = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-dist,1];
+  const S = [-1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];   // SH x is right but GL +z faces the viewer: negate x or the shape is drawn mirrored
+  return mul(P, mul(V, mul(R, mul(S, T))));
+}
+function resize(){ const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; } }
+function bindAttrs(buf){ gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (const [n, sz, off] of [["aP",3,0],["aUV",2,12],["aN",3,20],["aC",2,32]]){ const l = A(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 40, off); } }
+function draw(){
+  resize(); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (!cur) return;
+  gl.useProgram(prog); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  gl.uniformMatrix4fv(U("uM"), false, matrix());
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, picTex); gl.uniform1i(U("uPic"), 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, palTex); gl.uniform1i(U("uPal"), 1);
+  gl.uniform2f(U("uSize"), cur.pic ? cur.pic.w : 1, cur.pic ? cur.pic.h : 1); gl.uniform1f(U("uHasPic"), cur.pic ? 1 : 0);
+  gl.uniform1f(U("uEdge"), 0); gl.uniform1f(U("uZB"), 0);
+  // FA draws faces in order (later covers earlier), and decals share a plane with the body: pull later faces slightly forward
+  gl.enable(gl.POLYGON_OFFSET_FILL); bindAttrs(vbo);
+  cur.faces.forEach((f, i) => { if (!f.cnt) return; gl.polygonOffset(-i * 0.004, -i * 0.5); gl.drawArrays(gl.TRIANGLES, f.first, f.cnt); });
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  if ($("edges").checked){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); bindAttrs(edgeVbo); gl.uniform1f(U("uEdge"), 1); gl.uniform1f(U("uZB"), 0.0008); gl.drawArrays(gl.LINES, 0, cur.en); gl.disable(gl.BLEND); }
+}
+{ let drag = null, pinch = null; const pts = new Map();
+  cv.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); $("spin").checked = false;
+    if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0]-b[0], a[1]-b[1]), z: view.zoom }; drag = null; } else drag = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && pts.size === 2){ const [a, b] = [...pts.values()]; view.zoom = Math.max(0.4, Math.min(8, pinch.z * Math.hypot(a[0]-b[0], a[1]-b[1]) / pinch.d)); draw(); return; }
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    view.yaw += dx * 0.01; view.pitch = Math.max(-1.55, Math.min(1.55, view.pitch + dy * 0.01)); draw(); });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("wheel", e => { e.preventDefault(); view.zoom = Math.max(0.4, Math.min(8, view.zoom * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
+  addEventListener("resize", () => cur && draw());
+}
+const VIEWS = { iso: [-2.4, 0.4], under: [-2.3, -0.8], side: [-Math.PI/2, 0], top: [Math.PI, 1.55], front: [Math.PI, 0] };
+document.querySelectorAll(".views button").forEach(b => b.onclick = () => { const [y, p] = VIEWS[b.dataset.v]; view.yaw = y; view.pitch = p; view.zoom = 1; $("spin").checked = false; draw(); });
+{ let last = 0; const tick = t => { if ($("spin").checked && cur && last){ view.yaw += (t - last) * 0.0003; draw(); } last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+
+// ===== Loadout panel =====
+function preset(which){
+  const C = cache[curName]; C.loadout = new Map();
+  for (const S of C.stations.values()) C.loadout.set(S.st, { kind: which === "empty" ? 0 : S.def, count: which === "default" ? S.maxRank : 0 });
+}
+function loadUI(){
+  const C = cache[curName], ac = AC[curName], sts = [...C.stations.values()].sort((a, b) => a.st - b.st);
+  $("acName").textContent = ac.name;
+  $("lrows").innerHTML = sts.map(S => { const lo = C.loadout.get(S.st), kinds = [0, ...[...S.kinds].sort((a, b) => a - b)], nm = ST[S.st];
+    return `<div class="lrow" data-st="${S.st}"><div class="nm">${nm ? L(...nm) : L("Station", "掛點") + " " + S.st}<small>${L("Station", "掛點")} ${S.st}${S.pylons ? L(" · pylon", " · 有派龍") : ""}</small></div>`
+      + `<select aria-label="${L("Store on station", "掛點外掛")} ${S.st}">${kinds.map(k => `<option value="${k}"${k === lo.kind ? " selected" : ""}>${kindName(k)}${k === S.def && k ? " ★" : ""}</option>`).join("")}</select>`
+      + `<span class="cnt"><button data-d="-1" aria-label="${L("One less", "少一發")}">−</button><output>${lo.count}/${S.maxRank}</output><button data-d="1" aria-label="${L("One more", "多一發")}">+</button></span></div>`; }).join("");
+  for (const row of $("lrows").querySelectorAll(".lrow")){
+    const st = +row.dataset.st, S = C.stations.get(st), lo = C.loadout.get(st), out = row.querySelector("output");
+    row.querySelector("select").onchange = e => { lo.kind = +e.target.value; if (lo.kind && !lo.count) lo.count = S.maxRank; out.textContent = lo.count + "/" + S.maxRank; build(); };
+    row.querySelectorAll(".cnt button").forEach(b => b.onclick = () => { lo.count = Math.max(0, Math.min(S.maxRank, lo.count + +b.dataset.d)); out.textContent = lo.count + "/" + S.maxRank; build(); });
+  }
+}
+$("ldDef").onclick = () => { preset("default"); loadUI(); build(); };
+$("ldFired").onclick = () => { preset("fired"); loadUI(); build(); };
+$("ldEmpty").onclick = () => { preset("empty"); loadUI(); build(); };
+
+// ===== Configuration =====
+for (const id of ["gear", "flaps", "hook", "brake"]) $(id).onchange = () => cur && build();
+$("ab").onchange = () => { AB.t0 = performance.now(); AB.grow = 0; cur && build(); };
+// the last stretch of the slider is one detent: the parked oversweep (76 deg, what the SH does stopped on deck with the gear down)
+function sweepUI(){ const e = $("sweep"); const park = +e.value === 73;
+  e.classList.toggle("park", park); $("sweepOut").classList.toggle("park", park); $("sweepOut").textContent = park ? L("76° parked", "76° 停機") : e.value + "°"; }
+$("sweep").oninput = () => { sweepUI(); cur && build(); };
+$("stab").oninput = () => { $("stabOut").textContent = $("stab").value + "°"; cur && build(); };
+$("edges").onchange = () => draw();
+const PRESETS = { clean: [0,0,0,0,0,20,0], trap: [1,1,1,0,0,20,0], fight: [0,0,0,1,1,72,20] };
+document.querySelectorAll("#cfg .presets button").forEach(b => b.onclick = () => { const p = PRESETS[b.dataset.p];
+  ["gear","flaps","hook","brake","ab"].forEach((id, k) => $(id).checked = !!p[k]); $("sweep").value = p[5]; sweepUI(); $("stab").value = p[6]; $("stabOut").textContent = p[6] + "°"; cur && build(); });
+
+// ===== Loading =====
+let palReady = null;
+async function loadPal(){ const u8 = await fetchAny("PIC/PALETTE.PAL"); const p = u8 ? palFromBytes(u8) : null; if (p){ gamePal = p; const rgb = new Uint8Array(768); rgb.set(p); setTex(palTex, 256, 1, gl.RGB, rgb); } }
+async function show(name){
+  curName = name; document.querySelectorAll("#ac button").forEach(b => b.classList.toggle("on", b.dataset.n === name));
+  
+  if (!cache[name]){
+    $("stat").textContent = L("Loading ", "載入 ") + AC[name].sh + ".SH…";
+    const [u8, p8] = await Promise.all([fetchAny("SH/" + AC[name].sh + ".SH"), fetchAny("PIC/_" + AC[name].pic + ".PIC")]);
+    if (!u8){ $("stat").textContent = L("Could not load ", "無法載入 ") + AC[name].sh + ".SH"; return; }
+    let pic = null; try { if (p8) pic = parsePIC(p8); } catch(e){}
+    const M = SHCore.parseModel(u8); if (!M || !M.faces.length){ $("stat").textContent = L("Could not parse ", "無法解析 ") + AC[name].sh + ".SH"; return; }
+    cache[name] = { M, pic, stations: M.stations || new Map() };
+    preset("default");
+  }
+  if (curName !== name) return;
+  const C = cache[name]; if (C.pic) setTex(picTex, C.pic.w, C.pic.h, gl.LUMINANCE, C.pic.px);
+  await palReady; loadUI(); build();
+  try { history.replaceState(null, "", "?ac=" + name + location.hash); } catch(e){}
+}
+for (const [n, ac] of Object.entries(AC)){ const b = document.createElement("button"); b.dataset.n = n; b.innerHTML = `<b>${ac.name}</b><span></span>`; b.onclick = () => show(n); $("ac").appendChild(b); }
+function labelAc(){ document.querySelectorAll("#ac button").forEach(b => b.querySelector("span").textContent = L(...AC[b.dataset.n].sub) + " · " + b.dataset.n + ".PT"); }
+
+// ===== Zip of the six files (stored, no compression: no library needed) =====
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (const b of u8) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function makeZip(files){
+  const parts = [], central = []; let off = 0;
+  for (const f of files){
+    const name = new TextEncoder().encode(f.name), crc = crc32(f.data), n = f.data.length, h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, crc, true); h.setUint32(18, n, true); h.setUint32(22, n, true); h.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(h.buffer), name, f.data);
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), name); off += 30 + name.length + n;
+  }
+  const size = central.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: "application/zip" });
+}
+$("zip").onclick = async () => {
+  const b = $("zip"), label = b.textContent; b.disabled = true; b.textContent = L("Preparing zip…", "正在打包…"); $("zipMsg").textContent = "";
+  try {
+    const files = [];
+    for (const p of ZIPFILES){ const d = await fetchAny(p); if (!d) throw new Error(L("Could not download ", "無法下載 ") + p); files.push({ name: p.split("/")[1], data: d }); }
+    const url = URL.createObjectURL(makeZip(files)), a = document.createElement("a"); a.href = url; a.download = "FAshion_F4.zip"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch(e){ $("zipMsg").textContent = e.message; }
+  b.disabled = false; b.textContent = label;
+};
+
+
+// ===== cards, downloads, file table =====
+const RAW = REMOTE;
+const SHS = [...new Set(Object.values(AC).map(a => a.sh))], PICS = [...new Set(Object.values(AC).map(a => a.pic))];
+const ZIPFILES = [...SHS.map(s => "SH/" + s + ".SH"), ...PICS.map(p => "PIC/_" + p + ".PIC"), ...Object.keys(AC).map(k => "PT/" + k + ".PT")];
+function renderStatic(){
+  for (const [k, a] of Object.entries(AC)){ }
+  const card = (k, a) => `<div class="p" data-n="${k}"><img src="img/f4/${k}.webp" alt="${a.name}" loading="lazy"><div class="t"><h4>${a.name}<small>${k}.PT · ${a.sh}.SH</small></h4><div class="s">${L(...a.sub)}</div><p>${L(a.en, a.zh)}</p></div></div>`;
+  $("phShort").innerHTML = Object.entries(AC).filter(([k, a]) => a.g === "s").map(([k, a]) => card(k, a)).join("");
+  $("phLong").innerHTML = Object.entries(AC).filter(([k, a]) => a.g === "l").map(([k, a]) => card(k, a)).join("");
+  document.querySelectorAll(".ph .p").forEach(e => e.onclick = () => { show(e.dataset.n); $("viewer").scrollIntoView({ behavior: "smooth" }); });
+  $("dlrows").innerHTML = Object.entries(AC).map(([k, a]) => `<div class="dlrow"><div><div class="f">${k}</div><div class="d">${a.name}</div></div><span class="dl3"><a class="b ghost" href="${RAW}PT/${k}.PT" download>PT</a><a class="b ghost" href="${RAW}SH/${a.sh}.SH" download>SH</a><a class="b ghost" href="${RAW}PIC/_${a.pic}.PIC" download>PIC</a></span></div>`).join("");
+  $("ftab").innerHTML = `<tr><th>PT</th><th>${L("Aircraft", "飛機")}</th><th>SH</th><th>PIC</th></tr>` + Object.entries(AC).map(([k, a]) => `<tr><td><code>${k}.PT</code></td><td>${a.name}</td><td><code>${a.sh}.SH</code></td><td><code>_${a.pic}.PIC</code></td></tr>`).join("")
+    + `<tr><td colspan="4" class="muted">${L("Shadow and wrecks: the PTs keep using the factory F-4 shadow and wreck files, so nothing else is needed.", "影子和殘骸：PT 繼續用原廠的 F-4 影子和殘骸檔，不需要其他檔案。")}</td></tr>`;
+}
+FAI18N.register({ "Release #42 · F-4 Phantom II family": "發布 #42 · F-4 幽靈 II 家族", "Release #42 · Dec 25, 2026": "發布 #42 · 2026 年 12 月 25 日" });
+renderStatic(); FAI18N.onChange(renderStatic);
+FAI18N.apply(); labelAc();
+FAI18N.onChange(() => { labelAc(); if (curName && cache[curName]){ loadUI(); build(); } });
+palReady = loadPal();
+{ const q = (new URLSearchParams(location.search).get("ac") || "").toUpperCase(); show(AC[q] ? q : "F4J"); }
+</script>
+<script src="fa_views.js" defer></script>
+</body>
+</html>
