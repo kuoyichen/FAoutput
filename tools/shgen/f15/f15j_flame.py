@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 
 H = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, H); sys.path.insert(0, os.path.join(H, '..', 'f15e'))
-from f15i_look import CODE, node, read_pic, newell, fnormal, own_pictures, write_pic, TOP_NUP, SIDE_NX
+from f15i_look import CODE, node, read_pic, newell, fnormal, own_pictures, write_pic, TOP_NUP, SIDE_NX, FLAME as FLAME_SPOTS
 
 REF = os.path.join(H, 'ref', 'F15J_flame.png')
 BODY = (151, 149)
@@ -30,6 +30,8 @@ REFC = dict(grey=(222, 220, 215), grey2=(150, 150, 150), white=(255, 255, 255), 
 HOLE_MAX = 5000                # px: enclosed non-navy spots smaller than this become navy
 UNLIT = os.environ.get('F15J_UNLIT', '1') == '1'
 GREY = int(os.environ.get('F15J_GREY', '146'))   # unlit stand-in for lit grey 151 (noon: 151 -> ~210)
+REUV_MAXROWS = 760                 # PIC rows the re-UV may use (own_pictures adds ~254 more; FA max 1024)
+ORIG = os.environ.get('F15J_ORIG')   # SH before the point moves: re-UV moved faces, face colours from it
 FLAME_ROW = 380                 # ref rows above this (nose emblem) are never coloured
 TOP_COLS = 720                  # top view = ref columns left of this
 TOP_CX, TOP_KX = 368, 4.81      # centre column, px per unit across (wing tips x +-68 at cols 41 / 695)
@@ -87,12 +89,118 @@ def is_fin(f):
                 and (np.abs(P[:, 0]) >= FIN['xmin']).all() and (np.abs(P[:, 0]) <= FIN['xmax']).all())
 
 
+def _plane_map(P, uv):
+    """face plane basis (o, e1, e2) and the affine T: (q1, q2, 1) -> uv of a face"""
+    P = np.array(P, float); n = newell(P); o = P.mean(0)
+    e1 = max((P[i] - P[0] for i in range(1, len(P))), key=np.linalg.norm); e1 = e1 - n * (e1 @ n) / (n @ n)
+    e1 /= np.linalg.norm(e1); e2 = np.cross(n / np.linalg.norm(n), e1)
+    Q = np.c_[(P - o) @ e1, (P - o) @ e2]
+    T = np.linalg.lstsq(np.c_[Q, np.ones(len(Q))], np.array(uv, float), rcond=None)[0]
+    return o, e1, e2, T
+
+
+def reuv(d, img, NF, NFo):
+    """Kuoyi (F15J_6): textured faces whose points he moved keep the ORIGINAL texel density: each new point gets the uv
+    the original face's plane map gives it, and the picture is copied into a new block (texels outside the original UV
+    polygon continue the nearest edge texel, so panel lines run on).  Faces sharing one original UV box (mirror pairs,
+    the 3 aft-spine faces) share one block.  The block goes where the old picture was if it fits there (the old spot
+    is free once all its faces move; wing insignia faces never show this picture), else into free 0xFF space
+    (u8-UV faces: v < 256), else (u16 only) into new rows; scaled down along v if the PIC would pass REUV_MAXROWS."""
+    from scipy import ndimage
+    Hh, W = img.shape
+    orig = {f['o']: f for f in NFo}
+    moved = [f for f in NF if f['uv'] and f['o'] in orig and not np.allclose(f['P'], orig[f['o']]['P'])]
+    if not moved: return img
+
+    def poly(uvs, shape):
+        m = Image.new('L', (shape[1], shape[0]), 0)
+        for uv in uvs: ImageDraw.Draw(m).polygon([tuple(p) for p in uv], fill=1, outline=1)
+        return np.array(m) > 0
+    # groups: faces whose original UV polygons overlap
+    groups = []
+    for f in moved:
+        mf = poly([orig[f['o']]['uv']], img.shape)
+        for g in groups:
+            if (g['m'] & mf).any(): g['f'].append(f); g['m'] |= mf; break
+        else: groups.append(dict(f=[f], m=mf))
+    mid = {f['o'] for f in moved}
+    used = poly([f['uv'] for f in NF if f['uv'] and f['o'] not in mid and not insignia(f)], img.shape)
+    used = ndimage.binary_dilation(used, iterations=1)
+    for fu, fv in FLAME_SPOTS: used[fv:fv + 61, fu:fu + 41] = True
+    old = img.copy(); extra = []; ex = 0; shelf = 0; done = []
+    for g in groups:
+        fs = g['f']; m = g['m']
+        uvs = []
+        for f in fs:
+            go = orig[f['o']]; o, e1, e2, T = _plane_map(go['P'], go['uv'])
+            P = np.array(f['P'], float); uvs.append(np.c_[(P - o) @ e1, (P - o) @ e2, np.ones(len(P))] @ T)
+        allp = np.vstack(uvs)
+        u0, v0 = np.floor(allp.min(0)).astype(int); u1, v1 = np.ceil(allp.max(0)).astype(int)
+        bw, bh = u1 - u0 + 1, v1 - v0 + 1
+        _, (iy, ix) = ndimage.distance_transform_edt(~m, return_indices=True)
+        yy, xx = np.mgrid[v0:v1 + 1, u0:u1 + 1]
+        cy = np.clip(yy, 0, Hh - 1); cx = np.clip(xx, 0, W - 1)
+        block = old[iy[cy, cx], ix[cy, cx]]
+        inn = (yy >= 0) & (yy < Hh) & (xx >= 0) & (xx < W) & m[cy, cx]
+        block[inn] = old[cy, cx][inn]
+        u8 = any(f['fl'] & 0x100 for f in fs); vmax = 256 if u8 else Hh
+        free = (img == 0xFF) | m
+        free &= ~used
+        spot = None
+        cand = [(u0, v0)] + [(tu, tv) for tv in range(1, vmax - bh - 1) for tu in range(1, W - bw - 1)]
+        for tu, tv in cand:
+            if 1 <= tu and tu + bw < W and 1 <= tv and tv + bh < vmax and free[tv - 1:tv + bh + 1, tu - 1:tu + bw + 1].all():
+                spot = (tu, tv); break
+        k = 1.0
+        if spot is None and not u8:
+            if ex + bw + 1 > W: ex = 0
+            spot = ('new', ex); ex += bw + 1; shelf = max(shelf, bh)
+        sx = sy = 1.0
+        if spot is None:                                  # u8: squeeze the block into the old picture's own box
+            ys, xs = np.nonzero(m); tu, tv = xs.min(), ys.min(); nw, nh = xs.max() - tu + 1, ys.max() - tv + 1
+            sx, sy = (nw - 1) / max(bw - 1, 1), (nh - 1) / max(bh - 1, 1)
+            block = block[np.clip(np.round(np.arange(nh) / sy).astype(int), 0, bh - 1)][:, np.clip(np.round(np.arange(nw) / sx).astype(int), 0, bw - 1)]
+            spot = (tu, tv); bw, bh = nw, nh
+            print(f'reuv {[hex(f["o"]) for f in fs]}: squeezed into the old box (x{sx:.2f}, y{sy:.2f})')
+        if spot[0] != 'new':
+            tu, tv = spot; img[tv:tv + bh, tu:tu + bw] = block; used[tv - 1:tv + bh + 1, tu - 1:tu + bw + 1] = True
+        else:
+            extra.append((spot[1], block, fs, uvs, u0, v0)); continue
+        for f, uvn in zip(fs, uvs):
+            new = np.round((uvn - (u0, v0)) * (sx, sy) + (tu, tv)).astype(int)
+            for i, (u, v) in enumerate(new):
+                if f['fl'] & 0x100: d[CODE + f['uvAt'] + 2*i:CODE + f['uvAt'] + 2*i + 2] = bytes((int(u), int(v)))
+                else: struct.pack_into('<HH', d, CODE + f['uvAt'] + 4*i, int(u), int(v))
+            done.append(hex(f['o']))
+    if extra:
+        k = min(1.0, (REUV_MAXROWS - Hh) / shelf)
+        rows = int(np.ceil(shelf * k)) + 1
+        img = np.vstack([img, np.full((rows, W), 0xFF, np.uint8)])
+        for tu, block, fs, uvs, u0, v0 in extra:
+            bh = block.shape[0]; nh = max(1, int(round(bh * k)))
+            src = np.clip(np.round(np.arange(nh) / k).astype(int), 0, bh - 1)
+            img[Hh:Hh + nh, tu:tu + block.shape[1]] = block[src]
+            for f, uvn in zip(fs, uvs):
+                q = uvn - (u0, v0); q[:, 1] *= k
+                new = np.round(q + (tu, Hh)).astype(int)
+                for i, (u, v) in enumerate(new): struct.pack_into('<HH', d, CODE + f['uvAt'] + 4*i, int(u), int(v))
+                done.append(hex(f['o']) + (f'(v x{k:.2f})' if k < 1 else ''))
+    print(f'reuv: {done}, rows {Hh} -> {img.shape[0]}')
+    return img
+
 def main(src, psrc, dst, pdst):
     d = bytearray(open(src, 'rb').read())
     pb = bytearray(open(psrc, 'rb').read()); W, Hh, rows = read_pic(pb)
     NF = node('fexp.cjs', src)
     M = Paint()
     img = np.array([np.frombuffer(bytes(pb[rows[Hh-1-v]:rows[Hh-1-v] + W]), np.uint8) for v in range(Hh)])
+    NFo = node('fexp.cjs', ORIG) if ORIG else None      # shape before Kuoyi's point moves (same face offsets)
+    if NFo:
+        img = reuv(d, img, NF, NFo)
+        import tempfile
+        tmp = tempfile.mktemp(suffix='.SH'); open(tmp, 'wb').write(d); NF = node('fexp.cjs', tmp); os.unlink(tmp)
+        Hh, W = img.shape
+    vote = {f['o']: f['P'] for f in (NFo or NF)}         # untextured face colours from the ORIGINAL shape (Kuoyi F15J_6)
     img0 = img.copy()
     other = Image.new('L', (W, Hh), 0)
     for f in NF:
@@ -116,7 +224,7 @@ def main(src, psrc, dst, pdst):
             if lower(f): continue
             if fin: c = NAVY
             else:
-                P = np.array(f['P'], float); K = M(P[:, 0], P[:, 1]); vals, cnt = np.unique(K, return_counts=True)
+                P = np.array(vote.get(f['o'], f['P']), float); K = M(P[:, 0], P[:, 1]); vals, cnt = np.unique(K, return_counts=True)
                 c = int(vals[cnt.argmax()])
                 if c not in (0, NAVY): c = 0                  # flame colours only as texels
             if c: flat(f, c); nf += 1

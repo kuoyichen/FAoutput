@@ -49,8 +49,8 @@ node $H/renorm_all.cjs $T/a.SH $T/s2.SH | tail -1
 PIC=$H/src/_F15_base.PIC   # unpainted picture (repo PIC/_F15.PIC = the camo build output since F15_22)
 if [ "$CAMO" = J ]; then   # F15J_3: Kuoyi moved 3 spine points forward (his F15J.SH 79be70f4; F15J_4: 177 -> (0,37,7), his b4213d7c; F15J_5: 150/333 up 1, his 96ccc45d) so the grey spine is shorter
   echo '{"151":[-7,27,6],"154":[7,27,6],"177":[0,37,7],"150":[-16,27,7],"333":[16,27,7]}' > $T/spine.json
-  node $H/apply.cjs $T/s2.SH $T/spine.json $T/sp.SH >/dev/null; node $H/renorm_all.cjs $T/sp.SH $T/s2.SH | tail -1
-  python3 $H/f15j_flame.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC   # F-15CJ flame livery
+  cp $T/s2.SH $T/s2o.SH; node $H/apply.cjs $T/s2.SH $T/spine.json $T/sp.SH >/dev/null; node $H/renorm_all.cjs $T/sp.SH $T/s2.SH | tail -1
+  F15J_ORIG=$T/s2o.SH python3 $H/f15j_flame.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC   # F-15CJ flame livery
 elif [ "$CAMO" = 2 ]; then python3 $H/f15c_camo2.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC
 elif [ -n "$CAMO" ]; then python3 $H/f15c_camo.py $T/s2.SH $PIC $T/s3.SH $T/c.PIC; mv $T/s3.SH $T/s2.SH; PIC=$T/c.PIC; fi
 # F15_6: pylons + stores from Kuoyi's F15.PT (f15_stores.py); must run first (rel16 range of the stock tree)
