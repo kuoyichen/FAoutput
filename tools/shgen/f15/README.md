@@ -99,3 +99,5 @@ shape f15g.SH.
 Kuoyi: white stripe across the 3D nose wheel on every F-15. The point-mirror fix (PR #1091) looked worse and was reverted;
 `f15_nosewheel_pic.py IN.PIC OUT.PIC` now writes Kuoyi's own hand-painted wheel texels (33, u103-112 v179-184, from his
 _F15I.PIC) into any F-15 PIC. Applied to repo PIC/_F15, _F15A, _F15E, _F15I; run it on any new F-15 PIC (camo, _F15G...).
+
+- F-15CJ flame livery (F15J_1): `CAMO=J sh build.sh J.SH _J.PIC` then `sh build_f15j.sh J.SH _J.PIC ../../../PT/F15J.PT OUTDIR` (f15j_flame.py; livery faces drawn unlit so the navy stays navy)
