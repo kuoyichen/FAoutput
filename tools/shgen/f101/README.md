@@ -59,3 +59,15 @@ Kuoyi 2026-12-25: "進氣道黑色面穿越機身". The intake mouth blocks from
 `v9/intake_order.py` hangs each intake block on the main root chain with a plane at x = ∓9. When the eye is on that intake's side, the body is drawn first and the intake on top; otherwise the intake is drawn first and the body covers it. The old call sites become no-op jumps.
 
 To rebuild: `F6PIC=<F101A_6 PIC> sh v9/build9.sh OUT.SH OUT.PIC OUT.PT`. The output is byte-identical to the delivered F101A_9.
+
+## v10: real envelope + landing feel (F101A_10)
+
+Kuoyi 2026-12-25: "依照實機調整包絡線 降落感調整". `v10/f101_env.cjs` rewrites the F101A_9 PT envelope (the PT came from F101B) using the NMUSAF fact sheet and Wikipedia:
+- 1G top speed: 1,475 fps (M1.52) at 35,000 ft.
+- Sea-level dash: 1,120 fps (PLANE[4] Vne 1,150).
+- Ceiling: 50,300 ft.
+- G blocks: -2..6, from the 6.33 g airframe limit. The block count is the same as before, so the PT size is unchanged.
+
+Landing-feel jet rule: 287 fps touchdown, PLANE[31] 84 / [32] 15. The SH and PIC are the same as v9.
+
+To rebuild: `node v10/f101_env.cjs <F101A_9 PT> OUT.PT`
