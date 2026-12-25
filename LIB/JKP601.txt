@@ -32,6 +32,7 @@
 # 2026-12-25 (build v045): F-15CJ flame livery: new F15J.SH (navy + flames on top, navy fins, no hinomaru) + _F15J.PIC; F15J.PT now uses f15j.SH.
 # 2026-12-25 (build v045): long-nose F-4E shapes F4E/F4EG/F4ED/F4EB.SH with the nose raised 1 unit (Kuoyi's SH Editor edit, all LODs).
 # 2026-12-25 (build v044): F-4 Phantom family: short-nose F4J/F4X/F4B/F4D/F4G.SH (factory nose, F4J upgrades) and new long-nose F-4E shapes F4E/F4EG/F4ED/F4EB.SH (longer nose + gun fairing, no wing fold) with own _F4E/_F4X/_F4B/_F4D/_F4G.PIC; 12 F-4 PTs on the new shapes (era loadouts, multi-role stations, landing feel), new F4DV.PT (F-4D USAF), F4DI.PT (F-4D Iran), F4S.PT (F-4S USN).
+# 2026-12-25 (build v046): new F-15EX Eagle II: F15EX.SH (F-15E shape, F-15C simple camo in EX blue-grey on light grey, grey nose cone) + _F15X.PIC + F15EX.PT (GBU-31, GBU-39 SDB x4 racks, AIM-9X, AIM-120D, no tanks, F-15E flight model).
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -643,6 +644,7 @@ _F15A.PIC
 _F15E.PIC
 _F15G.PIC
 _F15J.PIC
+_F15X.PIC
 _F16E.PIC
 _F16F.PIC
 _F18.PIC
@@ -1209,6 +1211,8 @@ F15E2.PT
 F15E.SH
 F15G.SH
 F15J.SH
+F15EX.SH
+F15EX.PT
 F15H.PT
 F15I.PT
 F15I.SH

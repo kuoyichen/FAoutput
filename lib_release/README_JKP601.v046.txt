@@ -1,4 +1,4 @@
-JKP 601 (build v045)  -  library for Jane's Fighters Anthology  (2026-12-25)
+JKP 601 (build v046)  -  library for Jane's Fighters Anthology  (2026-12-25)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,19 +55,19 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 507 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 508 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)               327 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          720 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   648 files
+JKP601_D.LIB  3D shapes (SH)                                          721 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   649 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,134 files
+                                                             3,137 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 1,211 new files, 102 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 1,214 new files, 102 updated files, 5 removed
 -------------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -381,6 +381,12 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v046 (JKP601_A, _D and _E changed):
+    F-15EX EAGLE II: new F15EX.PT, F15EX.SH and _F15X.PIC. The F-15E
+    shape with the simple F-15C camouflage pattern in the EX colours
+    (blue-grey patches over light grey, grey nose cone). No tanks:
+    GBU-31 JDAM, GBU-39 SDB x4 racks on the conformal tanks, AIM-9X,
+    AIM-120D. F-15E flight model.
   Build v045 (JKP601_A, _D and _E changed):
     F-15CJ FLAME LIVERY: new F15J.SH (navy with flames on top, navy fins,
     no hinomaru) + _F15J.PIC; F15J.PT (F-15CJ Eagle) now uses f15j.SH.
