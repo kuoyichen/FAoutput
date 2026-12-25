@@ -47,3 +47,4 @@ points all UVs of faces 0x3335/0x390d (R) and 0x3299/0x1611 (L) at one 0xFF texe
 round of camo touch-ups: src/_F15I_kuoyi.PIC = PIC/_F15I.PIC md5 0c0548af. SH e83ca0bd.
 F15I_13: Kuoyi's 3rd round of camo touch-ups, src/_F15I_kuoyi.PIC = PIC/_F15I.PIC md5 703b86a6. SH = F15I_12.
 DONE 2026-12-25: Kuoyi OK'd F15I_13 -> repo SH/F15I.SH (e83ca0bd) + PIC/_F15I.PIC (703b86a6). Next JKP build.
+- F-15EX Eagle II (F15EX_1): `sh build_f15ex.sh F15EX.SH _F15X.PIC F15EX.PT` (F-15E shape + F15E_14 CFT hand bytes f15e_hand14.py, F-15C patch pattern f15c_camo2.py in steel blue 143, nose 141, texture _f15x.PIC; f15ex_pt.py: M61, GBU-31 x3, GBU-39 SDB x16 on the CFTs, AIM-9X, AIM-120D, no tanks)
