@@ -54,7 +54,7 @@ def frame(kind, t, length, data, gt):
     elif kind == 'card':
         text(d, (WD // 2, 320), data[0], fBig, ACC, a, 'mm'); text(d, (WD // 2, 400), data[1], fMid, (230, 235, 240), a, 'mm')
     elif kind == 'end':
-        text(d, (WD // 2, 300), 'FAshion Release #42', fBig, (255, 255, 255), a, 'mm')
+        text(d, (WD // 2, 300), 'FAshion Release #43', fBig, (255, 255, 255), a, 'mm')
         text(d, (WD // 2, 380), '3D viewer, loadouts, downloads', fMid, ACC, a, 'mm')
         text(d, (WD // 2, 440), 'kuoyichen.github.io/FAoutput/tools/f4.html', fEra, (200, 210, 225), a, 'mm')
     elif kind == 'pair':

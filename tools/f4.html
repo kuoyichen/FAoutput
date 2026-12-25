@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>F-4 Phantom II family</title>
-<meta name="description" content="FAshion release #42: the F-4 Phantom II family for Fighters Anthology. Nine F-4 shapes and twelve aircraft, short-nose Navy Phantoms and the new long-nose F-4E, F-4F ICE and F-4G Wild Weasel, with drawn weapons, 3D gear, moving stabilators and an animated afterburner. Compare with the 1997 factory F4.SH, view them in 3D and read where each one comes from.">
+<meta name="description" content="FAshion release #43: the F-4 Phantom II family for Fighters Anthology. Nine F-4 shapes and twelve aircraft, short-nose Navy Phantoms and the new long-nose F-4E, F-4F ICE and F-4G Wild Weasel, with drawn weapons, 3D gear, moving stabilators and an animated afterburner. Compare with the 1997 factory F4.SH, view them in 3D and read where each one comes from.">
 <style>
 :root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --warn:#ffb347; }
 *{box-sizing:border-box}
@@ -117,11 +117,11 @@ h3.grp{margin:22px 0 4px;color:var(--accent)}
 <body>
 <header>
   <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
-  <span class="crumb">Release #42 · F-4 Phantom II family</span>
+  <span class="crumb">Release #43 · F-4 Phantom II family</span>
   <span id="langSlot"></span>
 </header>
 <main>
-  <div class="kicker">Release #42 · Dec 25, 2026</div>
+  <div class="kicker">Release #43 · Dec 25, 2026</div>
   <h1 data-lang="en">The <b>F-4 Phantom II</b> family, rebuilt</h1>
   <h1 data-lang="zh">重新打造的 <b>F-4 幽靈 II</b> 家族</h1>
   <p class="lead" data-lang="en">Nine F-4 shapes and twelve aircraft for Fighters Anthology: the short-nose Navy Phantoms (F-4B, J, S, the Black Bunny, the RAF FGR.2) and the USAF and export F-4D, and a new long-nose F-4E with the M61 gun under its chin, flown as the F-4E, F-4F ICE and F-4G Wild Weasel. All of them draw the weapons they carry, lower 3D landing gear, move their stabilators, light an animated afterburner and land like a real jet. Pick any of them below, change the loadout, then download.</p>
@@ -603,7 +603,7 @@ function renderStatic(){
   $("ftab").innerHTML = `<tr><th>PT</th><th>${L("Aircraft", "飛機")}</th><th>SH</th><th>PIC</th></tr>` + Object.entries(AC).map(([k, a]) => `<tr><td><code>${k}.PT</code></td><td>${a.name}</td><td><code>${a.sh}.SH</code></td><td><code>_${a.pic}.PIC</code></td></tr>`).join("")
     + `<tr><td colspan="4" class="muted">${L("Shadow and wrecks: the PTs keep using the factory F-4 shadow and wreck files, so nothing else is needed.", "影子和殘骸：PT 繼續用原廠的 F-4 影子和殘骸檔，不需要其他檔案。")}</td></tr>`;
 }
-FAI18N.register({ "Release #42 · F-4 Phantom II family": "發布 #42 · F-4 幽靈 II 家族", "Release #42 · Dec 25, 2026": "發布 #42 · 2026 年 12 月 25 日" });
+FAI18N.register({ "Release #43 · F-4 Phantom II family": "發布 #43 · F-4 幽靈 II 家族", "Release #43 · Dec 25, 2026": "發布 #43 · 2026 年 12 月 25 日" });
 renderStatic(); FAI18N.onChange(renderStatic);
 FAI18N.apply(); labelAc();
 FAI18N.onChange(() => { labelAc(); if (curName && cache[curName]){ loadUI(); build(); } });

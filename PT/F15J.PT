@@ -1036,7 +1036,7 @@
 	string "F-15CJ Eagle"
 	string "F15J.PT"
 :shape
-	string "f15.SH"
+	string "f15j.SH"
 :shadowShape
 	string "f15_s.SH"
 :loopSound
