@@ -16,3 +16,9 @@ Points only moved (no new faces); factory shadow `buc_s.SH` kept.
 - `skipprobe.py` skips the Buccaneer refuel-probe billboard above the nose.
 - `ovl.py` overlay (red = model) on the drawing; `sil.py` drawing silhouettes.
 `F101A.PT` = F101B.PT with f101a.SH, 4x 20 mm (20MM_4.JT, primary, nose), centreline MK82, F350.GAS tanks, year 1957.
+
+## v2 (F101A_2, 2026-12-25) — tools/shgen/f101/v2
+Master shape = Kuoyi's hand edit `F101A_kuoyi_edit1.SH`. `sh build2.sh OUT.SH OUT.PIC` reproduces F101A_2 byte-identically.
+- geocheck.py: twist / pierce / cover check of LOD0; untwist.py finds ±1 point moves; fix2.json applied by ptfix.py (0 twisted faces after).
+- f101_paint2.py + swatch.py: P-51/P-47 polished aluminium bands by facet angle, flat one-colour swatches so chrome and the black anti-glare panel have straight edges.
+- f101_gear.py: 3D gear + spinning wheels (f15_gear method), 1/3 shorter (ground up -18), mains straight down from mid-wing (C4 ±30,-2,-6). f2box.py sets the F2 bbox.
