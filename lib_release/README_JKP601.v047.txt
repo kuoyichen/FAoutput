@@ -1,4 +1,4 @@
-JKP 601 (build v046)  -  library for Jane's Fighters Anthology  (2026-12-25)
+JKP 601 (build v047)  -  library for Jane's Fighters Anthology  (2026-12-26)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,19 +55,19 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 508 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 509 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)               327 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          721 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   649 files
+JKP601_D.LIB  3D shapes (SH)                                          722 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   650 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,137 files
+                                                             3,140 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 1,214 new files, 102 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 1,217 new files, 102 updated files, 5 removed
 -------------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -381,6 +381,14 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v047 (JKP601_A, _D and _E changed):
+    F-101A VOODOO (Century Series #1): new F101A.PT, F101A.SH and
+    _F101A.PIC. Built from the factory Buccaneer shape (BUC.SH) with
+    Kuoyi's hand edits: grey skin, black radome and anti-glare panel,
+    US star-and-bar on the nose, 3D gear, animated afterburner, black
+    intakes with grey rims, F350 tanks and a MK-82 drawn against the
+    belly (no pylons). Real F-101A envelope (Mach 1.52, 50,300 ft,
+    +6/-2 G) and landing feel. Uses the factory buc_s.SH shadow.
   Build v046 (JKP601_A, _D and _E changed):
     F-15EX EAGLE II: new F15EX.PT, F15EX.SH and _F15X.PIC. The F-15E
     shape with the simple F-15C camouflage pattern in the EX colours
