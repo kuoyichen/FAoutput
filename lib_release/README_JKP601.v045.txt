@@ -1,4 +1,4 @@
-JKP 601 (build v044)  -  library for Jane's Fighters Anthology  (2026-12-25)
+JKP 601 (build v045)  -  library for Jane's Fighters Anthology  (2026-12-25)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -58,13 +58,13 @@ WHAT IS IN EACH LIB
 JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 507 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)               327 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          719 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   647 files
+JKP601_D.LIB  3D shapes (SH)                                          720 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   648 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,132 files
+                                                             3,134 files
 
 
 NEW IN JKP 601 (compared with JKP 600): 1,211 new files, 102 updated files, 5 removed
@@ -381,6 +381,11 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v045 (JKP601_A, _D and _E changed):
+    F-15CJ FLAME LIVERY: new F15J.SH (navy with flames on top, navy fins,
+    no hinomaru) + _F15J.PIC; F15J.PT (F-15CJ Eagle) now uses f15j.SH.
+    F-4E LONG NOSE RAISED: F4E.SH, F4EG.SH, F4ED.SH and F4EB.SH get the
+    nose 1 unit higher (all detail levels), matching the real F-4E line.
   Build v043 (JKP601_D and _E changed):
     ROUGH SEAS ON THE NIMITZ AND ENTERPRISE (CVN68.SH, CVN68T.SH,
     CVN65.SH, CVN65T.SH): the carrier pitches and rolls with the mission
