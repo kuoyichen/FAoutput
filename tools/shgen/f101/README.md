@@ -41,3 +41,14 @@ SH = Kuoyi's edit3 as is (`F101A_kuoyi_edit3.SH`). engine_ring.py paints the las
 
 ## v7 (F101A_7, 2026-12-25) — tools/shgen/f101/v7
 nose_star.py: USAF 1947 star-and-bar (ww2_insignia.us_star) as a decal quad on each nose side (fwd 49..63, up -4..3), texture at 4 px/unit in a free 57x29 PIC area, drawn right after the nose-side face via a `12 00` hook. Kuoyi asked for it explicitly (exception to the factory-insignia rule for this plane).
+
+## v8: stores against the belly (F101A_8)
+
+Kuoyi 2026-12-25: "照 PT 畫出武器外型，貼近機身一點就不用派龍只有油箱和炸彈".
+`v8/f101_stores.py` is an f18_stores aircraft module with no pylons. It draws only two kinds:
+- hp3: 2 × F350.GAS tanks (`tank330`), centred at (±10, -9, 0). The tank tops sit right under the nacelles.
+- hp5: 1 × MK-82, centred at (0, -10, -5). It is drawn in bomb green with a yellow nose band.
+
+Every other store kind is an invisible stub. The PT hp3 up value changes from -10 to -9 to match.
+
+To rebuild: `F6PIC=<F101A_6 PIC> sh v8/build8.sh OUT.SH OUT.PIC OUT.PT`. The output is byte-identical to the delivered F101A_8.
