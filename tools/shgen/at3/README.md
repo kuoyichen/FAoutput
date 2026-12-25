@@ -31,3 +31,18 @@ scrambled the Hawk texture. Ask: put the paint back in the right places from his
   chart texels over the art those missed faces still used.)
 - belly red/blue chevron moved 6 units aft (`BELLY_SHIFT`, bottom view fuselage only).
 - the white strip along the fin root / dorsal fillet is dark blue (`FINBASE`: fwd -47..-22, side up 8.5..13, top |x| <= 2.5).
+
+## AT3A_3 (draw order, normals, twisted faces) - `sh build3.sh OUT.SH OUT.PIC`
+
+Kuoyi moved the Hawk 100 (SH/BAHA.SH) points by hand; normals, F6 vertex normals and draw-order planes were still the Hawk's.
+- `zorder/zo.py SH` - FA painter order (tools/sh_flow.js order + stored-normal culling) vs a z-buffer over 84 views;
+  prints wrongly painted pixel totals and face pairs. `zorder/lca.py` maps pairs to the deciding node; `zorder/zview.py` = labelled z-buffer render.
+- Geometry (`zorder/movev.cjs`): the wing-root top points sat 4 units inside the widened fuselage (Hawk x 8 vs AT-3 side x 12) and the
+  stab trailing-edge root (fwd -50) cut through the rudder: moved onto the fuselage surface / hinge line (11 points, hidden areas only).
+- `zorder/renorm_from_base.cjs BAHA.SH EDIT.SH OUT` - every FC normal + plane point and F6 normal touching a moved point,
+  parsing the base SH (whose normals still match) so no face is lost (core.cjs drops faces whose stored normal disagrees).
+- `zorder/tail.py`, `tail2.py` - stabs (up 9) cross the rudder (up -2..23): nested 6C nodes order rear fuselage / rudder / stabs by eye side,
+  height and fore-aft; enclosed chine faces 0x22E4 / 0x25F7 skipped, their bytes reused.
+- `zorder/planes.json` - 13 refitted planes (wing/body tilted plane, 0x22CF = chine plane, 11 found by `zorder/opt.py`, greedy search vs zo.py).
+Result (wrong pixels, gear up, 60 / 150 units): Hawk stock 24,166 / 2,460; AT3A_2 271,285 / 46,195; AT3A_3 27,335 / 3,633.
+Twist: 10 faces 0.35-0.68 units off plane (integer rounding, Hawk-like); crash-check list 33 (stock Hawk 31, mostly far LODs), not changed.
