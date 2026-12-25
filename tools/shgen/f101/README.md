@@ -27,3 +27,6 @@ Master shape = Kuoyi's hand edit `F101A_kuoyi_edit1.SH`. `sh build2.sh OUT.SH OU
 `sh build3.sh OUT.SH OUT.PIC` reproduces F101A_3 byte-identically (uses v2 scripts).
 - f101_grey.py: F101A_1 grey skin back (Kuoyi cancelled the polished aluminium), black radome / anti-glare decided per face + swatches = straight edges.
 - f101_flame.py: the LOD0 afterburner was BUC's x ±5 cross at fwd -62..-90 (never morphed; F0 0xF39 -> block 0x2BEE). Replaced by an animated 3-frame op-40 flame (sh_ab_flame.py method, grows over 3 s) at the real nozzles (x ±11, up -1, fwd -36 -> -84). LOD1 flame (F0 0x3BA4, buf 13) already sat on the nozzles, left as is.
+
+## v4 (F101A_4, 2026-12-25) — tools/shgen/f101/v4
+Master = Kuoyi's edit of F101A_3 (`F101A_kuoyi_edit2.SH`). `sh build4.sh OUT.SH` (PIC from v3). intake_patch.py closes the open hole under each intake mouth at fwd 31 and makes mouth + patch one solid black block (black swatch UVs); called via `12 00` from the old hexagon record.
