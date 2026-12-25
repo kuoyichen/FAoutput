@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Century Series for FA: F-101A Voodoo</title>
+<meta name="description" content="FAshion release #45: the US Air Force Century Series fighters for Fighters Anthology, starting with the McDonnell F-101A Voodoo: 3D viewer, download, the story of the series and of the Voodoo.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:780px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+button,select{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+button:hover,select:hover{border-color:var(--muted)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label.ck{display:inline-flex;gap:5px;align-items:center;cursor:pointer;font-size:14px}
+/* viewer */
+#viewer{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;margin-top:22px}
+#stage{position:relative;min-width:0}
+#ac{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#ac button{padding:8px 16px;text-align:left;border-radius:10px}
+#ac button b{display:block;font-size:16px}
+#ac button span{font-size:12px;color:var(--muted)}
+#cv{width:100%;aspect-ratio:16/10;display:block;cursor:grab;touch-action:none;background:radial-gradient(ellipse at 55% 45%,#2a3541,#141a20 70%);border-radius:12px;border:1px solid var(--line)}
+#cv:active{cursor:grabbing}
+.cvwrap{position:relative}
+#overlay{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+#overlay > *{pointer-events:auto}
+#overlay .stat{margin-left:auto;font-size:12px;color:var(--muted);background:#0e1216b0;border-radius:8px;padding:3px 8px}
+#cfg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+#cfg .t{font-weight:700;color:var(--accent);font-size:14px}
+#sweepBox,#stabBox{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+#sweepBox input,#stabBox input{accent-color:var(--accent);width:120px}
+/* wing sweep: 20..72 deg in flight, then a red detent at the right end = parked oversweep (76 deg) */
+#sweepBox input#sweep{width:150px;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(to right,var(--line) 0 92%,#d33 92% 100%);outline:none}
+#sweep::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
+#sweep::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
+#sweep.park::-webkit-slider-thumb{background:#e33}
+#sweep.park::-moz-range-thumb{background:#e33}
+#sweepOut.park{color:#f55;font-weight:700}
+#cfg .presets{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+#side{display:flex;flex-direction:column;gap:12px;min-width:0}
+#side h3{display:flex;align-items:center;gap:8px}
+#side h3 small{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 150px 66px;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.lrow:first-of-type{border-top:0}
+.lrow .nm{font-size:13px;line-height:1.3}
+.lrow .nm small{display:block;color:var(--muted);font-size:11px}
+.lrow select{width:100%;padding:5px 6px}
+.cnt{display:flex;align-items:center;gap:2px}
+.cnt button{width:22px;height:26px;padding:0;border-radius:6px}
+.cnt output{min-width:22px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
+.lpre{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.dlrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.dlrow:first-of-type{border-top:0}
+.dlrow .f{font-family:ui-monospace,Consolas,monospace;font-weight:700}
+.dlrow .d{font-size:12px;color:var(--muted)}
+.dlrow a.b{margin-left:auto;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:8px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.dlrow .dl3{margin-left:auto;display:flex;gap:4px}
+.dlrow .dl3 a.b{margin-left:0;padding:6px 8px}
+.dlrow a.b.ghost{background:none;color:var(--text);border:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:10px 16px;border:0;font-size:14px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+/* changes */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.chg h3{font-size:19px}
+.chg h3 span{color:var(--muted);font-weight:500;font-size:13px}
+.chg ul{margin:8px 0 0;padding-left:20px}
+.chg li{margin:6px 0}
+.chg li b{color:var(--accent);font-weight:600}
+table.num{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+table.num th,table.num td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.num th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+table.num td.n{font-variant-numeric:tabular-nums}
+.warnbox{border:1px solid #ffb34766;background:#ffb3470f;border-radius:12px;padding:12px 14px;margin-top:14px}
+.warnbox b{color:var(--warn)}
+ol.steps{padding-left:22px}
+ol.steps li{margin:6px 0}
+.fleet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.fleet img{width:100%;display:block;border-radius:10px;border:1px solid var(--line)}
+@media (max-width:700px){ .fleet{grid-template-columns:1fr} }
+footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:900px){ #viewer{grid-template-columns:1fr} .two{grid-template-columns:1fr} }
+@media (max-width:520px){ header .crumb{display:none} #overlay{position:static;margin-top:8px} #overlay .stat{margin-left:0} .lrow{grid-template-columns:minmax(0,1fr) 130px 62px} #cv{aspect-ratio:4/3} }
+.jets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.jet img{width:100%;display:block;border-radius:10px;border:1px solid var(--line);background:#141a20;margin-bottom:10px}
+.jet h3{margin:0 0 4px;font-size:18px}.jet h3 a{color:var(--text);text-decoration:none}.jet h3 a:hover{color:var(--cyan)}
+.jet h3 small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.jet p{margin:6px 0;font-size:14px;color:#c4ccd5}.jet p.fa{color:var(--text);border-left:3px solid var(--accent);padding-left:10px}
+.timeline{display:grid;gap:8px;margin:14px 0;max-width:860px}
+.timeline div{display:grid;grid-template-columns:70px 1fr;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.timeline div b{color:var(--accent);font-variant-numeric:tabular-nums}
+@media (max-width:900px){ .jets{grid-template-columns:1fr} }
+.thanks{margin:22px 0 6px;padding:16px 20px;border-left:3px solid var(--accent);background:#ffd54a0d;border-radius:0 12px 12px 0;max-width:820px}
+.thanks h2{margin:0 0 6px;font-size:20px}.thanks p{margin:0;color:#e2e8ee;font-size:16px}
+table.num tr.now td{background:#ffd54a12}table.num td.soon{color:var(--muted)}table.num tr.exp td{color:var(--muted);font-size:13px}
+.ok{color:var(--ok);font-weight:700}.scroll{overflow-x:auto}
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">Release #45 · The Century Series</span><span data-lang="zh">發布 #45 · 世紀系列</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #45 · Dec 26, 2026</span><span data-lang="zh">發布 #45 · 2026 年 12 月 26 日</span></div>
+  <h1 data-lang="en">The <b>Century Series</b></h1>
+  <h1 data-lang="zh"><b>世紀系列</b>戰鬥機</h1>
+  <p class="lead" data-lang="en">In the 1950s the US Air Force numbered its new jet fighters from F-100 upward, and in less than ten years it went from the first fighter that could fly supersonic in level flight to Mach 2 interceptors. This page will collect them for Fighters Anthology one by one. The first is the McDonnell F-101A Voodoo, the first Air Force fighter to pass 1,000 mph. More Century Series jets will be added here as they are finished.</p>
+  <p class="lead" data-lang="zh">1950 年代，美國空軍把新的噴射戰鬥機從 F-100 開始往上編號。不到十年，就從第一架能平飛超音速的戰鬥機，一路做到兩倍音速的攔截機。這一頁會把它們一架一架做進 Fighters Anthology。第一架是麥克唐納 F-101A 巫毒，美國空軍第一架飛超過每小時 1,000 英里的戰鬥機。之後完成的世紀系列戰機，都會陸續加到這一頁。</p>
+
+  <div class="thanks">
+    <h2 data-lang="en">Thank you, Chris</h2><h2 data-lang="zh">感謝 Chris</h2>
+    <p data-lang="en">Before anything else: thank you, Chris. For ten years you have stayed with FA, testing, adjusting and fixing it with me, long after most players had moved on. You were also the pioneer who was willing to put in the work to change FA's screen resolution, years before anyone else tried, and everything we now do at high resolution grew from that. This series is for you.</p>
+    <p data-lang="zh">在開始之前，先感謝 Chris。十年來，你一直陪著 FA，和我一起測試、調整、修改，大部分玩家早已離開，你還在。你也是願意付出心力修改 FA 解析度的先驅，比任何人都早；我們現在做的高解析度，都是從那裡長出來的。這個系列獻給你。</p>
+  </div>
+
+  <section id="viewer">
+    <div id="stage">
+      <div id="ac"></div>
+      <div class="cvwrap">
+      <canvas id="cv"></canvas>
+      <div id="overlay">
+        <span class="views"><button data-v="iso">3/4</button> <button data-v="under">Below</button> <button data-v="side">Side</button> <button data-v="top">Top</button> <button data-v="front">Front</button></span>
+        <label class="ck" style="background:#0e1216b0;border-radius:8px;padding:3px 8px"><input type="checkbox" id="spin" checked> Auto-rotate</label>
+        <label class="ck" style="background:#0e1216b0;border-radius:8px;padding:3px 8px"><input type="checkbox" id="edges"> Wireframe</label>
+        <span class="stat" id="stat">Loading…</span>
+      </div>
+      </div>
+      <div id="cfg">
+        <span class="t">Configuration</span>
+        <label class="ck"><input type="checkbox" id="gear"> Landing gear down</label>
+        <label class="ck" id="flapsBox" style="display:none"><input type="checkbox" id="flaps"> Flaps down</label>
+        <label class="ck" id="hookBox" style="display:none"><input type="checkbox" id="hook"> Tailhook down</label>
+        <label class="ck" style="display:none"><input type="checkbox" id="brake"> Speed brake open</label>
+        <label class="ck" style="display:none"><input type="checkbox" id="ab"> Afterburner</label>
+        <span id="sweepBox" style="display:none"><input type="range" id="sweep" min="20" max="73" step="1" value="20"> <output id="sweepOut">20°</output></span>
+        <span id="stabBox" style="display:none"><input type="range" id="stab" min="-15" max="25" step="1" value="0"> <output id="stabOut">0°</output></span>
+        <span class="presets"><button data-p="clean">Clean</button><button data-p="trap">Landing</button><button data-p="fight">Combat</button></span>
+      </div>
+    </div>
+    <div id="side">
+      <div class="card">
+        <h3>Loadout <small id="acName"></small></h3>
+        <div class="lpre"><button id="ldDef">Default</button><button id="ldFired">All fired</button><button id="ldEmpty">Empty</button></div>
+        <div id="lrows"></div>
+        <p class="note" data-lang="en">In the game the shape reads each station from the aircraft, so it shows whatever you load in the arming screen. Here you pick it yourself. The Voodoo carries its stores right against the belly, with no pylons.</p>
+        <p class="note" data-lang="zh">遊戲裡外形會直接讀飛機每個掛點的內容，所以掛載畫面選什麼就畫什麼。這裡讓你自己選。巫毒的外掛直接貼在機腹，不用派龍。</p>
+      </div>
+      <div class="card" id="dl">
+        <h3>Download</h3>
+        <div class="dlrow"><div><div class="f">F101A.v001.zip</div><div class="d" data-lang="en">F-101A Voodoo · SH + PIC + PT + README, 33 KB</div><div class="d" data-lang="zh">F-101A 巫毒 · SH + PIC + PT + README，33 KB</div></div><a class="b" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/century/F101A.v001.zip" download>ZIP</a></div>
+        <div class="dlrow"><div><div class="f">F101A</div><div class="d" data-lang="en">Single files</div><div class="d" data-lang="zh">個別檔案</div></div><span class="dl3"><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/F101A.SH" download>SH</a><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/F101A.PT" download>PT</a><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_F101A.PIC" download>PIC</a></span></div>
+        <div class="dlrow"><div><div class="f">JKP601.v047.zip</div><div class="d" data-lang="en">The whole JKP 601 library, with the F-101A inside</div><div class="d" data-lang="zh">完整的 JKP 601 資料庫，已包含 F-101A</div></div><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v047.zip" download>ZIP</a></div>
+        <p class="note">F101A.v001.zip · CRC32 2A3EF096 · JKP601 build v047 · CRC32 85825F6F</p>
+        <p class="note" data-lang="en">Files come straight from <a href="https://github.com/kuoyichen/FAoutput">GitHub</a>. <a href="#install">How to install</a></p>
+        <p class="note" data-lang="zh">檔案直接從 <a href="https://github.com/kuoyichen/FAoutput">GitHub</a> 下載。<a href="#install">安裝方式</a></p>
+      </div>
+    </div>
+  </section>
+
+  <h2 id="series"><span data-lang="en">What the Century Series is</span><span data-lang="zh">什麼是世紀系列</span></h2>
+  <p class="lead" data-lang="en">"Century Series" is the name for the US Air Force fighters and fighter-bombers numbered F-100 to F-109, most of them second-generation jets. They entered service in the 1950s and 1960s and flew into the 1970s and 1980s, the last ones with the Air Force Reserve and Air National Guard. Three became target drones (QF-100, QF-102, QF-106) that flew until the late 1990s. The series mixed fighter-bombers with pure interceptors, set many of the first supersonic records, and three of its interceptors could carry nuclear air-to-air weapons against Soviet bombers. The numbering stopped when the 1962 tri-service system renamed the planned F-110 Spectre as the F-4 Phantom II.</p>
+  <p class="lead" data-lang="zh">「世紀系列」指美國空軍編號 F-100 到 F-109 的戰鬥機與戰鬥轟炸機，大多是第二代噴射機。它們在 1950 到 60 年代服役，一直飛到 1970、80 年代，最後幾架在空軍後備隊和空中國民兵手上。其中三型改成靶機（QF-100、QF-102、QF-106），一直用到 1990 年代末。這個系列有戰鬥轟炸機也有純攔截機，創下許多最早的超音速紀錄，其中三型攔截機可以掛核子空對空武器對付蘇聯轟炸機。1962 年三軍統一命名，原本要叫 F-110 Spectre 的飛機改名 F-4 幽靈 II，這個編號就停了。</p>
+  <div class="scroll"><table class="num">
+    <tr><th data-lang="en">Aircraft</th><th data-lang="zh">機型</th><th data-lang="en">Maker</th><th data-lang="zh">製造商</th><th data-lang="en">Role</th><th data-lang="zh">任務</th><th data-lang="en">Known for</th><th data-lang="zh">特色</th><th data-lang="en">In FA</th><th data-lang="zh">FA</th></tr>
+    <tr><td><b>F-100 Super Sabre</b></td><td>North American</td><td><span data-lang="en">Fighter-bomber</span><span data-lang="zh">戰鬥轟炸機</span></td><td><span data-lang="en">First USAF aircraft to fly supersonic in level flight</span><span data-lang="zh">美國空軍第一架能平飛超音速的飛機</span></td><td class="soon"><span data-lang="en">Coming</span><span data-lang="zh">之後加入</span></td></tr>
+    <tr class="now"><td><b>F-101 Voodoo</b></td><td>McDonnell</td><td><span data-lang="en">Fighter-bomber (F-101A/C), interceptor (F-101B), reconnaissance (RF-101)</span><span data-lang="zh">戰鬥轟炸機（F-101A/C）、攔截機（F-101B）、偵察機（RF-101）</span></td><td><span data-lang="en">First USAF aircraft past 1,000 mph</span><span data-lang="zh">美國空軍第一架超過每小時 1,000 英里的飛機</span></td><td class="ok"><span data-lang="en">F-101A here</span><span data-lang="zh">F-101A 在這裡</span></td></tr>
+    <tr><td><b>F-102 Delta Dagger</b></td><td>Convair</td><td><span data-lang="en">Interceptor</span><span data-lang="zh">攔截機</span></td><td><span data-lang="en">First aircraft designed with the area rule</span><span data-lang="zh">第一架以面積律設計的飛機</span></td><td class="soon"><span data-lang="en">Coming</span><span data-lang="zh">之後加入</span></td></tr>
+    <tr><td><b>F-104 Starfighter</b></td><td>Lockheed</td><td><span data-lang="en">Interceptor</span><span data-lang="zh">攔截機</span></td><td><span data-lang="en">First fighter to fly Mach 2; held the speed and altitude records at the same time</span><span data-lang="zh">第一架能飛兩倍音速的戰鬥機，曾同時保持速度和高度紀錄</span></td><td class="soon"><span data-lang="en">Coming</span><span data-lang="zh">之後加入</span></td></tr>
+    <tr><td><b>F-105 Thunderchief</b></td><td>Republic</td><td><span data-lang="en">Fighter-bomber</span><span data-lang="zh">戰鬥轟炸機</span></td><td><span data-lang="en">Carried most of the bombing over North Vietnam</span><span data-lang="zh">越戰轟炸北越的主力</span></td><td class="soon"><span data-lang="en">Coming</span><span data-lang="zh">之後加入</span></td></tr>
+    <tr><td><b>F-106 Delta Dart</b></td><td>Convair</td><td><span data-lang="en">Interceptor</span><span data-lang="zh">攔截機</span></td><td><span data-lang="en">The "Ultimate Interceptor", successor to the F-102</span><span data-lang="zh">「終極攔截機」，F-102 的後繼機</span></td><td class="soon"><span data-lang="en">Coming</span><span data-lang="zh">之後加入</span></td></tr>
+    <tr class="exp"><td>XF-103, F-107, XF-108, XF-109</td><td>Republic, North American, Bell</td><td><span data-lang="en">Prototypes and test aircraft</span><span data-lang="zh">原型機與試驗機</span></td><td><span data-lang="en">Never entered service</span><span data-lang="zh">都沒有量產服役</span></td><td></td></tr>
+  </table></div>
+
+  <h2 id="history"><span data-lang="en">The F-101 Voodoo: from bomber escort to spy plane</span><span data-lang="zh">F-101 巫毒：從轟炸機護航到偵察機</span></h2>
+  <p class="lead" data-lang="en">The Voodoo was born to escort bombers. In Korea, B-29s fell to MiG-15s and the F-86 did not have the range to go with them. In February 1951 the Air Force asked for a long-range escort fighter, and in May McDonnell won with an enlarged version of its XF-88 prototype, a twin-jet that had first flown in 1948. The Air Force skipped the usual prototype stage and ordered production aircraft straight away, which brought many early problems.</p>
+  <p class="lead" data-lang="zh">巫毒是為了護航轟炸機而生的。韓戰中 B-29 被 MiG-15 擊落，F-86 的航程又不夠跟著去。1951 年 2 月美國空軍提出長程護航戰鬥機的需求，同年 5 月麥克唐納以放大的 XF-88 得標；XF-88 是 1948 年首飛的雙發原型機。空軍跳過一般的原型機測試階段，直接訂購量產型，也因此帶來很多早期問題。</p>
+  <p class="lead" data-lang="en">When the Korean War ended and the B-52 arrived, Strategic Air Command no longer needed an escort. Tactical Air Command took the design over as a low-level nuclear strike fighter. McDonnell made more than 2,300 changes in 1955 and 1956; the pitch-up at high angles of attack was never fully cured, but for low-level work it was acceptable.</p>
+  <p class="lead" data-lang="zh">韓戰結束、B-52 服役後，戰略空軍司令部不再需要護航機，戰術空軍司令部接手，把它改成低空核打擊戰機。1955 到 1956 年間麥克唐納做了超過 2,300 項設計修改；大攻角時機頭上仰的問題始終沒有完全解決，但對低空任務來說可以接受。</p>
+  <div class="timeline">
+    <div><b>1948</b><span data-lang="en">20 October: the XF-88 prototype first flies at Muroc.</span><span data-lang="zh">10 月 20 日：XF-88 原型機在穆洛克首飛。</span></div>
+    <div><b>1951</b><span data-lang="en">May: McDonnell wins the bomber-escort competition with the enlarged XF-88.</span><span data-lang="zh">5 月：麥克唐納以放大的 XF-88 贏得轟炸機護航機競標。</span></div>
+    <div><b>1954</b><span data-lang="en">29 September: the first F-101A flies at Edwards AFB, reaching Mach 0.9; within a month it reaches Mach 1.4.</span><span data-lang="zh">9 月 29 日：第一架 F-101A 在愛德華空軍基地首飛，達到 0.9 馬赫；一個月內飛到 1.4 馬赫。</span></div>
+    <div><b>1957</b><span data-lang="en">May: the RF-101A reconnaissance version enters service. 27 November, Operation Sun Run: RF-101Cs set the Los Angeles – New York – Los Angeles record. 12 December, Operation Firewall: a JF-101A sets a world speed record of 1,207.6 mph.</span><span data-lang="zh">5 月：RF-101A 偵察型服役。11 月 27 日「日奔行動」：RF-101C 創下洛杉磯—紐約—洛杉磯的紀錄。12 月 12 日「防火牆行動」：一架 JF-101A 創下時速 1,207.6 英里的世界速度紀錄。</span></div>
+    <div><b>1958</b><span data-lang="en">F-101A and F-101C go to the 81st Tactical Fighter Wing at RAF Bentwaters and Woodbridge in England, on nuclear alert.</span><span data-lang="zh">F-101A 和 F-101C 進駐英國本特沃特斯和伍德布里奇的第 81 戰術戰鬥機聯隊，擔任核子戒備。</span></div>
+    <div><b>1959</b><span data-lang="en">November: RF-101As arrive in Taiwan for the Republic of China Air Force's 4th Reconnaissance Squadron at Taoyuan.</span><span data-lang="zh">11 月：RF-101A 抵達台灣，交給桃園的中華民國空軍第 4 偵察中隊。</span></div>
+    <div><b>1961</b><span data-lang="en">RF-101Cs deploy to Southeast Asia and start flying reconnaissance over Laos and Vietnam.</span><span data-lang="zh">RF-101C 部署東南亞，開始在寮國和越南上空執行偵察。</span></div>
+    <div><b>1962</b><span data-lang="en">October, Cuban Missile Crisis: RF-101s fly low over Cuba and confirm the Soviet missiles; fifteen pilots receive the Distinguished Flying Cross.</span><span data-lang="zh">10 月古巴飛彈危機：RF-101 低空飛越古巴，確認蘇聯飛彈部署，15 位飛行員獲頒傑出飛行十字勳章。</span></div>
+    <div><b>1966</b><span data-lang="en">The F-4C replaces the F-101C in England; the F-101A starts to retire.</span><span data-lang="zh">英國的 F-101C 由 F-4C 取代，F-101A 開始退役。</span></div>
+    <div><b>1970</b><span data-lang="en">November: the RF-101C leaves Vietnam after some 35,000 sorties; 39 were lost, 33 in combat.</span><span data-lang="zh">11 月：RF-101C 在約 35,000 架次後撤出越南，共損失 39 架，其中 33 架是戰損。</span></div>
+    <div><b>1973</b><span data-lang="en">1 August: the ROC Air Force retires its RF-101As.</span><span data-lang="zh">8 月 1 日：中華民國空軍的 RF-101A 退役。</span></div>
+    <div><b>1983</b><span data-lang="en">14 April: the last US Voodoo flight. Canada flies its CF-101Bs until 1984. 807 Voodoos were built in all.</span><span data-lang="zh">4 月 14 日：美國最後一架巫毒飛行。加拿大的 CF-101B 飛到 1984 年。巫毒總共生產 807 架。</span></div>
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="card chg"><h3 data-lang="en">The variants</h3><h3 data-lang="zh">各型號</h3>
+      <ul data-lang="en">
+        <li><b>F-101A:</b> the single-seat fighter-bomber in this release. 77 built, four (later three) 20 mm guns, a low-altitude bombing system for one nuclear store under the fuselage. The airframe was limited to 6.33 g instead of the planned 7.33 g.</li>
+        <li><b>F-101C:</b> about 500 lb of extra structure for 7.33 g; otherwise like the A.</li>
+        <li><b>F-101B:</b> the two-seat interceptor with a bigger radar, more powerful J57-P-55 engines and missiles instead of guns; Canada also flew it. The most-built Voodoo.</li>
+        <li><b>RF-101A/C:</b> camera-nosed reconnaissance versions, the Voodoos that went to war.</li>
+      </ul>
+      <ul data-lang="zh">
+        <li><b>F-101A：</b>這次發布的單座戰鬥轟炸機。生產 77 架，四門（後來改成三門）20 公厘機砲，有低空投彈系統，機腹可掛一枚核彈。機體只能承受 6.33 G，而不是原本設計的 7.33 G。</li>
+        <li><b>F-101C：</b>結構加重約 500 磅以承受 7.33 G，其他和 A 型相同。</li>
+        <li><b>F-101B：</b>雙座攔截機，雷達更大、換上更強的 J57-P-55 發動機，用飛彈取代機砲；加拿大也有使用。是產量最多的巫毒。</li>
+        <li><b>RF-101A/C：</b>機鼻裝相機的偵察型，真正上過戰場的巫毒。</li>
+      </ul></div>
+    <div class="card chg"><h3 data-lang="en">The Voodoo in Taiwan</h3><h3 data-lang="zh">巫毒在台灣</h3>
+      <ul data-lang="en">
+        <li>The Republic of China Air Force received RF-101As from November 1959 for the 4th Reconnaissance Squadron of the 401st Wing at Taoyuan, replacing the RF-100A.</li>
+        <li>From December 1960 they flew low-level photo missions over the mainland. Four were lost to anti-aircraft fire and J-6 fighters between 1961 and 1965.</li>
+        <li>The squadron was disbanded in February 1973 and the fleet retired that August. Survivors are on show at Taoyuan, at the ROCAF museum and at Hualien.</li>
+      </ul>
+      <ul data-lang="zh">
+        <li>中華民國空軍從 1959 年 11 月接收 RF-101A，交給桃園第 401 聯隊第 4 偵察中隊，取代 RF-100A。</li>
+        <li>1960 年 12 月起執行大陸低空照相偵察。1961 到 1965 年間有四架被高射砲和殲-6 擊落。</li>
+        <li>中隊在 1973 年 2 月解編，機隊同年 8 月退役。現存的機體展示在桃園、空軍軍史館和花蓮。</li>
+      </ul></div>
+  </div>
+
+  <h2 id="fa"><span data-lang="en">The F-101A in FA</span><span data-lang="zh">FA 裡的 F-101A</span></h2>
+  <p class="lead" data-lang="en">FA never had a Voodoo of its own: the factory F101B.PT borrowed the Buccaneer shape. The new F101A.SH starts from that same factory BUC.SH, its points moved to a real F-101 three-view and then hand-tuned by Kuoyi over several rounds.</p>
+  <p class="lead" data-lang="zh">FA 原本沒有自己的巫毒：原廠 F101B.PT 借用的是海盜式（Buccaneer）的外形。新的 F101A.SH 就從這個原廠 BUC.SH 開始，先把點移到真實 F-101 三視圖的位置，再經過 Kuoyi 好幾輪手動調整。</p>
+  <figure class="card" style="margin:12px 0 14px"><img src="img/century/f101a.jpg" alt="F-101A Voodoo with drop tanks, drawn by FA's renderer" loading="lazy" style="width:100%;border-radius:8px"><figcaption data-lang="en">Drawn by FA's own renderer with the PT's default loadout.</figcaption><figcaption data-lang="zh">用 FA 自己的繪圖程式畫出，掛 PT 的預設掛載。</figcaption></figure>
+  <div class="two">
+    <figure class="card" style="margin:0"><img src="img/century/f101a_side.jpg" alt="F-101A side view with a drop tank, drawn by FA's renderer" loading="lazy" style="width:100%;border-radius:8px"><figcaption data-lang="en">Side view: grey skin, black radome and anti-glare panel, star-and-bar on the nose.</figcaption><figcaption data-lang="zh">側視：灰色機身、黑色雷達罩和防眩條、機鼻美軍軍徽。</figcaption></figure>
+    <figure class="card" style="margin:0"><img src="img/century/f101a_gear.jpg" alt="F-101A with gear down, MK-82 and tanks under the belly" loading="lazy" style="width:100%;border-radius:8px"><figcaption data-lang="en">Gear down: the mains drop straight from mid-wing; the MK-82 and the tanks sit against the belly.</figcaption><figcaption data-lang="zh">起落架放下：主輪從主翼中段垂直放下；MK-82 和副油箱貼在機腹。</figcaption></figure>
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="card chg"><h3 data-lang="en">What is new</h3><h3 data-lang="zh">新功能</h3>
+      <ul data-lang="en">
+        <li><b>3D landing gear</b>, a third shorter than the factory art, with the mains straight down from mid-wing.</li>
+        <li><b>Animated afterburner</b> at the real nozzles, growing over three seconds, with a black engine ring just ahead of each nozzle like the real jet. Each flame is drawn in the right order against the body from any side.</li>
+        <li><b>Intakes</b>: solid black with a grey rim, the hole under each mouth closed, and the far intake no longer shows through the fuselage.</li>
+        <li><b>Insignia</b>: the 1947 US star-and-bar on both sides of the nose, as on the real F-101A.</li>
+        <li><b>Stores from the PT</b>: two F350 tanks and a MK-82 drawn against the belly when loaded, no pylons.</li>
+      </ul>
+      <ul data-lang="zh">
+        <li><b>3D 起落架</b>，比原廠短三分之一，主輪從主翼中段垂直放下。</li>
+        <li><b>動態後燃器</b>在真正的噴口位置，三秒內慢慢變長；每個噴口前面有一圈黑色引擎環，和真機一樣。從任何一側看，噴焰和機身的前後順序都正確。</li>
+        <li><b>進氣口</b>：整塊黑色、外圈保留灰邊，進氣口下方的破洞補起來，遠側進氣口也不會再穿過機身。</li>
+        <li><b>國徽</b>：機鼻兩側畫上 1947 年式美軍星條軍徽，和真的 F-101A 一樣。</li>
+        <li><b>照 PT 畫出外掛</b>：掛上時，兩顆 F350 副油箱和一枚 MK-82 直接貼在機腹，不用派龍。</li>
+      </ul></div>
+    <div class="card chg"><h3 data-lang="en">How it flies</h3><h3 data-lang="zh">飛行性能</h3>
+      <ul data-lang="en">
+        <li><b>Real envelope:</b> top speed Mach 1.52 at 35,000 ft, 1,120 ft/s at sea level, ceiling 50,300 ft, +6 / −2 G (the real airframe limit was 6.33 g). The factory PT used F-101B numbers.</li>
+        <li><b>Landing feel</b> like our other jets: touchdown at about 170 kt, and below 220 kt the flight path marker starts to sink under the nose.</li>
+        <li><b>Weapons:</b> three 20 mm guns (1,200 rounds), two F350 tanks and one MK-82.</li>
+      </ul>
+      <ul data-lang="zh">
+        <li><b>照實機的包線：</b>35,000 呎最高速度 1.52 馬赫、海平面每秒 1,120 呎、升限 50,300 呎、+6／−2 G（真機機體上限 6.33 G）。原廠 PT 用的是 F-101B 的數字。</li>
+        <li><b>降落手感</b>和我們其他噴射機一樣：大約 170 節接地，低於 220 節時航跡標記開始沉到機頭下方。</li>
+        <li><b>武器：</b>三門 20 公厘機砲（1,200 發）、兩顆 F350 副油箱、一枚 MK-82。</li>
+      </ul></div>
+  </div>
+
+  <h2 id="install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></h2>
+  <ol class="steps" data-lang="en">
+    <li>Download <code>F101A.v001.zip</code> and copy <code>F101A.SH</code>, <code>_F101A.PIC</code> and <code>F101A.PT</code> into your FA folder, or install JKP 601 build v047 (see the <a href="jkp601.html">JKP 601 page</a>), which has them.</li>
+    <li>The shadow is the factory <code>buc_s.SH</code>, already in FA.</li>
+    <li>Pick "F-101A Voodoo" in the mission editor.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>下載 <code>F101A.v001.zip</code>，把 <code>F101A.SH</code>、<code>_F101A.PIC</code>、<code>F101A.PT</code> 複製到 FA 資料夾；或安裝 JKP 601 build v047（見 <a href="jkp601.html">JKP 601 頁面</a>），裡面已經有。</li>
+    <li>影子用的是 FA 原本就有的原廠 <code>buc_s.SH</code>。</li>
+    <li>在任務編輯器選「F-101A Voodoo」。</li>
+  </ol>
+  <p class="muted" style="font-size:13px" data-lang="en">Sources: Wikipedia (<a href="https://zh.wikipedia.org/wiki/%E7%BE%8E%E8%BB%8D%E4%B8%96%E7%B4%80%E7%B3%BB%E5%88%97%E6%88%B0%E9%AC%A5%E6%A9%9F">美軍世紀系列戰鬥機</a>, <a href="https://zh.wikipedia.org/wiki/F-101%E6%88%B0%E9%AC%A5%E6%A9%9F">F-101戰鬥機</a>, <a href="https://en.wikipedia.org/wiki/McDonnell_F-101_Voodoo">McDonnell F-101 Voodoo</a>) and the <a href="https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/858859/mcdonnell-f-101a-and-c/">National Museum of the USAF</a>.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">資料來源：維基百科（<a href="https://zh.wikipedia.org/wiki/%E7%BE%8E%E8%BB%8D%E4%B8%96%E7%B4%80%E7%B3%BB%E5%88%97%E6%88%B0%E9%AC%A5%E6%A9%9F">美軍世紀系列戰鬥機</a>、<a href="https://zh.wikipedia.org/wiki/F-101%E6%88%B0%E9%AC%A5%E6%A9%9F">F-101戰鬥機</a>、<a href="https://en.wikipedia.org/wiki/McDonnell_F-101_Voodoo">McDonnell F-101 Voodoo</a>）與<a href="https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/858859/mcdonnell-f-101a-and-c/">美國空軍國家博物館</a>。</p>
+</main>
+
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+
+<script src="sh_x86.js"></script>
+<script src="sh_flow.js"></script>
+<script src="sh_editor_core.js?v=20261219"></script>
+<script src="sh_x86.js"></script>
+<script src="sh_flow.js"></script>
+<script src="sh_editor_core.js?v=20261219"></script>
+<script>
+"use strict";
+// SH parser: tools/sh_editor_core.js (SHCore), the same one the SH editor uses. It follows the hooks into blocks our generators
+// appended (F-14N nose, loadout stores), tags every store face with its station / kind / round, and places the moving parts.
+const { parsePIC, palFromBytes } = SHCore; let gamePal = null;
+FAI18N.register({
+  "FAshion home": "FAshion 首頁", "Landing": "降落",
+  "Below": "下方", "Side": "側視", "Top": "上視", "Front": "前視", "Auto-rotate": "自動旋轉", "Wireframe": "線框", "Loading…": "載入中…",
+  "Configuration": "狀態", "Landing gear down": "起落架放下", "Flaps down": "襟翼放下", "Tailhook down": "尾鉤放下", "Speed brake open": "減速板打開", "Afterburner": "後燃器",
+  "Wing sweep": "後掠角", "Horizontal tail": "水平尾翼", "(+ = trailing edge up)": "（正值 = 後緣上揚）", "Clean": "乾淨外形", "Carrier landing": "航艦降落", "Combat": "空戰",
+  "Loadout": "掛載", "Default": "預設", "All fired": "全部射完", "Empty": "全空", "Download": "下載",
+  "What changed from the factory SH": "跟原廠 SH 相比改了什麼", "How to install": "安裝方式"
+});
+document.getElementById("langSlot").append(FAI18N.picker());
+const $ = id => document.getElementById(id), L = (en, zh) => FAI18N.L(en, zh);
+const REMOTE = "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/";
+async function fetchAny(path){
+  const urls = []; if (/^https?:$/.test(location.protocol)) urls.push(new URL("../" + path, location.href).href); urls.push(REMOTE + path);
+  for (const u of urls){ try { const r = await fetch(u); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch(e){} }
+  return null;
+}
+
+// ===== The Century Series aircraft =====
+// kind numbers (f18_stores.py): 0 none 1 tank 6 bomb; the F-101A shape draws only these two
+const KIND = [["Nothing", "不掛"], ["F350 fuel tank", "F350 副油箱"], ["", ""], ["", ""], ["", ""], ["", ""], ["MK-82 bomb", "MK-82 炸彈"]];
+const kindName = k => { const o = AC[curName] && AC[curName].kind && AC[curName].kind[k] || KIND[k]; return o && o[0] ? L(...o) : L("kind " + k, "種類 " + k); };
+const ST_101 = { 3: ["Belly tanks", "機腹副油箱"], 5: ["Centreline bomb", "中線炸彈"] };
+const AC = {
+  F101A: { name: "F-101A Voodoo", sub: ["McDonnell, 1957 · Century Series #1", "麥克唐納，1957 · 世紀系列 #1"], flaps: false, st: ST_101, kinds: [1, 6], pt: "F101A" }
+};
+const cache = {};   // name -> { M (SHCore model), pic, stations, loadout }
+
+// ===== WebGL (same shading as the F/A-18 Showcase) =====
+const cv = $("cv"), gl = cv.getContext("webgl", { antialias: true });
+const VS = `attribute vec3 aP; attribute vec2 aUV; attribute vec3 aN; attribute vec2 aC;
+uniform mat4 uM; uniform float uZB; varying vec2 vUV; varying vec3 vN; varying vec2 vC;
+void main(){ vUV = aUV; vN = aN; vC = aC; gl_Position = uM * vec4(aP, 1.0); gl_Position.z -= uZB * gl_Position.w; }`;
+const FS = `precision mediump float; varying vec2 vUV; varying vec3 vN; varying vec2 vC;
+uniform sampler2D uPic; uniform sampler2D uPal; uniform vec2 uSize; uniform float uHasPic; uniform float uEdge;
+void main(){
+  if (uEdge > 0.5){ gl_FragColor = vec4(0.44, 0.83, 1.0, 0.6); return; }
+  float d = abs(dot(normalize(vN), normalize(vec3(0.35, 0.85, 0.4))));
+  float idx = vC.x; bool own = true;
+  if (vC.y > 0.5 && uHasPic > 0.5){
+    float t = floor(texture2D(uPic, (floor(vUV) + 0.5) / uSize).r * 255.0 + 0.5);
+    if (t > 254.5){ if (vC.x < 0.5) discard; } else { idx = t; own = false; }
+  }
+  if (own && idx >= 144.0 && idx <= 155.0) idx = clamp(idx + floor((0.75 - d) * 8.0 + 0.5), 144.0, 155.0);
+  vec3 c = texture2D(uPal, vec2((idx + 0.5) / 256.0, 0.5)).rgb;
+  if (!(own && idx >= 144.0 && idx <= 155.0)) c *= 0.7 + 0.4 * d;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+function mkProg(){
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); return p;
+}
+const prog = mkProg(), U = n => gl.getUniformLocation(prog, n), A = n => gl.getAttribLocation(prog, n);
+const vbo = gl.createBuffer(), edgeVbo = gl.createBuffer(), picTex = gl.createTexture(), palTex = gl.createTexture();
+function setTex(t, w, h, fmt, data){ gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, data);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+setTex(picTex, 1, 1, gl.LUMINANCE, new Uint8Array([0]));
+{ const g = new Uint8Array(768); for (let i = 0; i < 256; i++) g[3*i] = g[3*i+1] = g[3*i+2] = i; setTex(palTex, 256, 1, gl.RGB, g); }
+
+let cur = null, curName = null;   // cur = { faces, n, en, center, radius }
+const view = { yaw: -2.4, pitch: -0.45, zoom: 1 };
+
+// aircraft configuration -> FA control variables (_PLgearDown, _PLleftFlap, _PLswingWing…)
+function ctlState(m){ const vars = {}, nm = Object.fromEntries(Object.entries(m.imp || {}).map(([n, a]) => [a, n]));
+  const g = $("gear").checked, sw = Math.min(32767, Math.round((Math.min(72, +$("sweep").value) - 20) / 52 * 32767));   // F14 SHs since 2026-12-07: sweep = 20 + 52 x swing/32767 deg
+  const on = { _PLgearDown: g ? 1 : 0, _PLgearPos: g ? 0 : 32767, _PLleftFlap: $("flaps").checked ? -1 : 0, _PLrightFlap: $("flaps").checked ? -1 : 0,
+    _PLhook: $("hook").checked ? 1 : 0, _PLbrake: $("brake").checked ? 1 : 0, _PLafterBurner: $("ab").checked ? 1 : 0, _PLswingWing: sw, _PLbayOpen: 0 };
+  for (const x of m.ctl ? m.ctl.vars : []) vars[x.v] = nm[x.v] ? (on[nm[x.v]] ?? 0) : x.vals.length ? x.vals[0] : 0;
+  return vars; }
+// the loadout picked in the panel -> is this store / pylon face drawn (same rule as the SH editor)
+function storeShown(lo, t){ const s = lo.get(t.st); if (!s) return true; if (t.type === "pylon") return s.kind !== 0; return s.kind === t.kind && s.count >= t.rank; }
+
+// Afterburner flames: textured faces with no base colour whose texture area is mostly fire-coloured (as on the homepage).
+// FA draws them only with the burner lit; the parser cannot see that condition, so they are hidden unless Afterburner is on.
+function isFlame(idx, C){
+  const pic = C.pic, pal = gamePal; if (!idx.uv || idx.col || !pic || !pal) return false;
+  const us = idx.uv.map(q => q[0]), vs = idx.uv.map(q => q[1]);
+  const u0 = Math.max(0, Math.min(...us) | 0), u1 = Math.min(pic.w - 1, Math.max(...us) | 0), v0 = Math.max(0, Math.min(...vs) | 0), v1 = Math.min(pic.h - 1, Math.max(...vs) | 0);
+  let n = 0, hot = 0;
+  for (let y = v0; y <= v1; y++) for (let x = u0; x <= u1; x++){ const k = pic.px[y * pic.w + x]; if (k === 255) continue; n++;
+    const r = pal[3*k], g = pal[3*k+1], b = pal[3*k+2]; if (r > 150 && r > g + 40 && b < 120 || r + g + b < 40) hot++; }
+  return n > 0 && hot / n > 0.45;
+}
+// afterburner animation: frame every 70 ms (FA flips per game frame), flame grows over 3 s from the moment it is switched on
+const AB = { frame: 0, grow: 1, t0: 0 };
+function abTick(t){
+  if ($("ab").checked && cur && curName && cache[curName]){
+    const M = cache[curName].M, fr = Math.floor(t / 70) % 6, g = Math.min(1, (t - AB.t0) / 3000);
+    const anim = M.faces.some(f => f.ab), grow = !!M.abGrow && AB.grow < 1;
+    if ((anim && fr !== AB.frame) || grow){ AB.frame = fr; AB.grow = M.abGrow ? Math.floor(g * 8) / 8 : 1; if (g >= 1) AB.grow = 1; build(); }
+  }
+  requestAnimationFrame(abTick);
+}
+requestAnimationFrame(abTick);
+function build(){
+  const C = cache[curName], M = C.M, ab = $("ab").checked;
+  M.place({ vars: ctlState(M), park: AC[curName].sweep && +$("sweep").value === 73 ? 1 : 0 });
+  const faces = [], gr = ab && M.abGrow ? M.abGrow : null, g = Math.min(1, AB.grow);
+  const flapShown = $("flaps").checked && AC[curName].flaps && !(AC[curName].sweep && +$("sweep").value > 20);
+  // growing flame (F0 x86 in the SH): FA moves the tail points from 15 % to full length over 3 s after the burner lights
+  if (gr) for (const G of gr) for (const id of G.vids) M.verts[id].p[1] = Math.round(G.noz - (G.noz - G.tail) * (0.15 + 0.85 * g));
+  // all-moving horizontal tails: the SH sets each stabilator part's pitch from the stick in x86, which the parser cannot run;
+  // turn those parts here about their spanwise pivot (the part origin) by the slider angle, + = trailing edge up
+  const movers = new Set((M.movingInsts || []).map(q => q.inst)), sa = (+$("stab").value || 0) * Math.PI / 180, sc = Math.cos(sa), ss = Math.sin(sa);
+  const stabPt = (w, inst) => { if (!sa || !inst || !movers.has(inst)) return w; const t = M.insts[inst].t, df = w[1] - t[1], du = w[2] - t[2];
+    return [w[0], t[1] + df * sc + du * ss, t[2] - df * ss + du * sc]; };
+  try {
+    for (const f of M.faces){
+      if (f.lod !== 0 || f.del || (f.store && (f.store.type === "fall" || !storeShown(C.loadout, f.store))) || (!ab && isFlame(f, C))) continue;
+      if (f.ab && (!ab || f.ab.frame !== AB.frame % f.ab.frames)) continue;   // animated flame (SH op 40): one frame at a time
+      if (f.grp && !f.grp.placed) continue;
+      if (f.flap && (f.flap === "down") !== flapShown) continue;   // F-14: lowered flap only with flaps down and the wings fully spread, else the full band strip
+      if (!f.refs.every(r => r[1] || M.bufs[M.verts[r[0]].buf].placed)) continue;
+      faces.push({ pts: f.refs.map(r => { const w = stabPt(SHCore.worldOf(M, r[0], r[1]), r[1]); return [w[0], w[2], w[1]]; }), uv: f.uv, col: f.col });
+    }
+  } finally { if (gr) for (const G of gr) for (const id of G.vids) M.verts[id].p[1] = G.tail; }
+  const data = [], ed = [];
+  faces.forEach(f => { const p = f.pts; let nx = 0, ny = 0, nz = 0;
+    for (let k = 0; k < p.length; k++){ const q = p[k], r = p[(k+1) % p.length]; nx += (q[1]-r[1])*(q[2]+r[2]); ny += (q[2]-r[2])*(q[0]+r[0]); nz += (q[0]-r[0])*(q[1]+r[1]); }
+    f.first = data.length / 10;
+    for (let k = 1; k < p.length - 1; k++) for (const j of [0, k, k+1]){ const q = p[j], uv = f.uv ? f.uv[j] : [0, 0]; data.push(q[0], q[1], q[2], uv[0], uv[1], nx, ny, nz, f.col, f.uv ? 1 : 0); }
+    f.cnt = data.length / 10 - f.first;
+    for (let k = 0; k < p.length; k++){ const q = p[k], r = p[(k+1) % p.length]; ed.push(...q, 0,0, 0,0,0, 0,0, ...r, 0,0, 0,0,0, 0,0); } });
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, edgeVbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ed), gl.STATIC_DRAW);
+  // keep the camera target fixed per aircraft (the body without stores), so changing the loadout does not move the view
+  if (!C.box){ let lo = [1e9,1e9,1e9], hi = [-1e9,-1e9,-1e9]; for (const f of faces) for (const q of f.pts) for (let k = 0; k < 3; k++){ lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); }
+    C.box = { center: lo.map((x, k) => (x + hi[k]) / 2), radius: Math.max(1, Math.hypot(hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]) / 2) }; }
+  cur = { faces, en: ed.length / 10, ...C.box, pic: C.pic };
+  $("stat").textContent = `${curName}.SH · ${new Set(faces.flatMap(f => f.pts.map(q => q.join()))).size} ${L("points", "點")} · ${faces.length} ${L("faces", "面")}`;
+  draw();
+}
+function mul(a, b){ const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+j] * b[i*4+k]; o[i*4+j] = s; } return o; }
+function matrix(){
+  const w = cv.width, h = cv.height, r = cur.radius, asp = w / h, dist = r * (asp < 1 ? 1.9 / asp : 1.65) / view.zoom, f = 1 / Math.tan(0.5 * 0.7), near = Math.max(dist - r * 2, dist * 0.02), far = dist + r * 2;
+  const P = [f / asp,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
+  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+  const R = [cy, sy*sp, -sy*cp, 0,  0, cp, sp, 0,  sy, -cy*sp, cy*cp, 0,  0, 0, 0, 1];
+  const T = [1,0,0,0, 0,1,0,0, 0,0,1,0, -cur.center[0], -cur.center[1], -cur.center[2], 1];
+  const V = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-dist,1];
+  const S = [-1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];   // SH x is right but GL +z faces the viewer: negate x or the shape is drawn mirrored
+  return mul(P, mul(V, mul(R, mul(S, T))));
+}
+function resize(){ const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; } }
+function bindAttrs(buf){ gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (const [n, sz, off] of [["aP",3,0],["aUV",2,12],["aN",3,20],["aC",2,32]]){ const l = A(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 40, off); } }
+function draw(){
+  resize(); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (!cur) return;
+  gl.useProgram(prog); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  gl.uniformMatrix4fv(U("uM"), false, matrix());
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, picTex); gl.uniform1i(U("uPic"), 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, palTex); gl.uniform1i(U("uPal"), 1);
+  gl.uniform2f(U("uSize"), cur.pic ? cur.pic.w : 1, cur.pic ? cur.pic.h : 1); gl.uniform1f(U("uHasPic"), cur.pic ? 1 : 0);
+  gl.uniform1f(U("uEdge"), 0); gl.uniform1f(U("uZB"), 0);
+  // FA draws faces in order (later covers earlier), and decals share a plane with the body: pull later faces slightly forward
+  gl.enable(gl.POLYGON_OFFSET_FILL); bindAttrs(vbo);
+  cur.faces.forEach((f, i) => { if (!f.cnt) return; gl.polygonOffset(-i * 0.004, -i * 0.5); gl.drawArrays(gl.TRIANGLES, f.first, f.cnt); });
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  if ($("edges").checked){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); bindAttrs(edgeVbo); gl.uniform1f(U("uEdge"), 1); gl.uniform1f(U("uZB"), 0.0008); gl.drawArrays(gl.LINES, 0, cur.en); gl.disable(gl.BLEND); }
+}
+{ let drag = null, pinch = null; const pts = new Map();
+  cv.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); $("spin").checked = false;
+    if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0]-b[0], a[1]-b[1]), z: view.zoom }; drag = null; } else drag = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && pts.size === 2){ const [a, b] = [...pts.values()]; view.zoom = Math.max(0.4, Math.min(8, pinch.z * Math.hypot(a[0]-b[0], a[1]-b[1]) / pinch.d)); draw(); return; }
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    view.yaw += dx * 0.01; view.pitch = Math.max(-1.55, Math.min(1.55, view.pitch + dy * 0.01)); draw(); });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("wheel", e => { e.preventDefault(); view.zoom = Math.max(0.4, Math.min(8, view.zoom * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
+  addEventListener("resize", () => cur && draw());
+}
+const VIEWS = { iso: [-2.4, 0.4], under: [-2.3, -0.8], side: [-Math.PI/2, 0], top: [Math.PI, 1.55], front: [Math.PI, 0] };
+document.querySelectorAll(".views button").forEach(b => b.onclick = () => { const [y, p] = VIEWS[b.dataset.v]; view.yaw = y; view.pitch = p; view.zoom = 1; $("spin").checked = false; draw(); });
+{ let last = 0; const tick = t => { if ($("spin").checked && cur && last){ view.yaw += (t - last) * 0.0003; draw(); } last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+
+// ===== Loadout panel =====
+function preset(which){
+  const C = cache[curName]; C.loadout = new Map();
+  const dd = AC[curName].def || {}; for (const S of C.stations.values()){ const d = S.st in dd ? dd[S.st] : S.def; C.loadout.set(S.st, { kind: which === "empty" ? 0 : d, count: which === "default" ? S.maxRank : 0 }); }
+}
+function loadUI(){
+  const C = cache[curName], ac = AC[curName], sts = [...C.stations.values()].sort((a, b) => a.st - b.st);
+  $("acName").textContent = ac.name;
+  $("lrows").innerHTML = sts.map(S => { const lo = C.loadout.get(S.st), kinds = [0, ...[...S.kinds].filter(k => !ac.kinds || ac.kinds.includes(k)).sort((a, b) => a - b)], nm = ac.st[S.st];
+    return `<div class="lrow" data-st="${S.st}"><div class="nm">${nm ? L(...nm) : L("Station", "掛點") + " " + S.st}<small>${L("Station", "掛點")} ${S.st}${S.pylons ? L(" · pylon", " · 有派龍") : ""}</small></div>`
+      + `<select aria-label="${L("Store on station", "掛點外掛")} ${S.st}">${kinds.map(k => `<option value="${k}"${k === lo.kind ? " selected" : ""}>${kindName(k)}${k === S.def && k ? " ★" : ""}</option>`).join("")}</select>`
+      + `<span class="cnt"><button data-d="-1" aria-label="${L("One less", "少一發")}">−</button><output>${lo.count}/${S.maxRank}</output><button data-d="1" aria-label="${L("One more", "多一發")}">+</button></span></div>`; }).join("");
+  for (const row of $("lrows").querySelectorAll(".lrow")){
+    const st = +row.dataset.st, S = C.stations.get(st), lo = C.loadout.get(st), out = row.querySelector("output");
+    row.querySelector("select").onchange = e => { lo.kind = +e.target.value; if (lo.kind && !lo.count) lo.count = S.maxRank; out.textContent = lo.count + "/" + S.maxRank; build(); };
+    row.querySelectorAll(".cnt button").forEach(b => b.onclick = () => { lo.count = Math.max(0, Math.min(S.maxRank, lo.count + +b.dataset.d)); out.textContent = lo.count + "/" + S.maxRank; build(); });
+  }
+}
+$("ldDef").onclick = () => { preset("default"); loadUI(); build(); };
+$("ldFired").onclick = () => { preset("fired"); loadUI(); build(); };
+$("ldEmpty").onclick = () => { preset("empty"); loadUI(); build(); };
+
+// ===== Configuration =====
+for (const id of ["gear", "flaps", "hook", "brake"]) $(id).onchange = () => cur && build();
+$("ab").onchange = () => { AB.t0 = performance.now(); AB.grow = 0; cur && build(); };
+// the last stretch of the slider is one detent: the parked oversweep (76 deg, what the SH does stopped on deck with the gear down)
+function sweepUI(){ const e = $("sweep"); const park = +e.value === 73;
+  e.classList.toggle("park", park); $("sweepOut").classList.toggle("park", park); $("sweepOut").textContent = park ? L("76° parked", "76° 停機") : e.value + "°"; }
+$("sweep").oninput = () => { sweepUI(); cur && build(); };
+$("stab").oninput = () => { $("stabOut").textContent = $("stab").value + "°"; cur && build(); };
+$("edges").onchange = () => draw();
+const PRESETS = { clean: [0,0,0,0,0,20,0], trap: [1,1,0,0,0,20,0], fight: [0,0,0,1,1,20,0] };
+document.querySelectorAll("#cfg .presets button").forEach(b => b.onclick = () => { const p = PRESETS[b.dataset.p];
+  ["gear","flaps","hook","brake","ab"].forEach((id, k) => $(id).checked = !!p[k]); $("sweep").value = p[5]; sweepUI(); $("stab").value = p[6]; $("stabOut").textContent = p[6] + "°"; cur && build(); });
+
+// ===== Loading =====
+let palReady = null;
+async function loadPal(){ const u8 = await fetchAny("PIC/PALETTE.PAL"); const p = u8 ? palFromBytes(u8) : null; if (p){ gamePal = p; const rgb = new Uint8Array(768); rgb.set(p); setTex(palTex, 256, 1, gl.RGB, rgb); } }
+async function show(name){
+  curName = name; document.querySelectorAll("#ac button").forEach(b => b.classList.toggle("on", b.dataset.n === name));
+  $("flapsBox").style.display = AC[name].flaps ? "" : "none"; $("sweepBox").style.display = AC[name].sweep ? "" : "none"; $("stabBox").style.display = AC[name].sweep ? "" : "none";
+  if (!cache[name]){
+    $("stat").textContent = L("Loading ", "載入 ") + name + ".SH…";
+    const [u8, p8] = await Promise.all([fetchAny("SH/" + name + ".SH"), fetchAny("PIC/_" + (AC[name].pic || name) + ".PIC")]);
+    if (!u8){ $("stat").textContent = L("Could not load ", "無法載入 ") + name + ".SH"; return; }
+    let pic = null; try { if (p8) pic = parsePIC(p8); } catch(e){}
+    const M = SHCore.parseModel(u8); if (!M || !M.faces.length){ $("stat").textContent = L("Could not parse ", "無法解析 ") + name + ".SH"; return; }
+    cache[name] = { M, pic, stations: M.stations || new Map() };
+    preset("default");
+  }
+  if (curName !== name) return;
+  const C = cache[name]; if (C.pic) setTex(picTex, C.pic.w, C.pic.h, gl.LUMINANCE, C.pic.px);
+  await palReady; loadUI(); build();
+  try { history.replaceState(null, "", "?ac=" + name + location.hash); } catch(e){}
+}
+for (const [n, ac] of Object.entries(AC)){ const b = document.createElement("button"); b.dataset.n = n; b.innerHTML = `<b>${ac.name}</b><span></span>`; b.onclick = () => show(n); $("ac").appendChild(b); }
+function labelAc(){ document.querySelectorAll("#ac button").forEach(b => b.querySelector("span").textContent = L(...AC[b.dataset.n].sub) + " · " + b.dataset.n + ".SH"); }
+
+FAI18N.apply(); labelAc();
+FAI18N.onChange(() => { labelAc(); if (curName && cache[curName]){ loadUI(); build(); } });
+palReady = loadPal();
+{ const q = (new URLSearchParams(location.search).get("ac") || "").toUpperCase();
+  show(AC[q] ? q : "F101A"); }
+document.querySelectorAll("a.pick").forEach(a => a.onclick = e => { e.preventDefault(); show(a.dataset.ac); $("viewer").scrollIntoView({ behavior: "smooth" }); });
+</script>
+<script src="fa_views.js" defer></script>
+</body>
+</html>
