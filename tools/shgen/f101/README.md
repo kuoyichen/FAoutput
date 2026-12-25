@@ -30,3 +30,8 @@ Master shape = Kuoyi's hand edit `F101A_kuoyi_edit1.SH`. `sh build2.sh OUT.SH OU
 
 ## v4 (F101A_4, 2026-12-25) — tools/shgen/f101/v4
 Master = Kuoyi's edit of F101A_3 (`F101A_kuoyi_edit2.SH`). `sh build4.sh OUT.SH` (PIC from v3). intake_patch.py closes the open hole under each intake mouth at fwd 31 and makes mouth + patch one solid black block (black swatch UVs); called via `12 00` from the old hexagon record.
+
+## v5 (F101A_5, 2026-12-25) — tools/shgen/f101/v5
+`sh build5.sh OUT.SH` (PIC from v3; `--nogrow` = preview build with full-length flame).
+- intake_rim.py: intake mouth + hole patch drawn grey, inset black 5-gon on top = black block with a grey ring.
+- flame_order.py: each engine's flame is a leaf hung on the main BSP root (node per side: eye beside/behind the nozzle line -> flame drawn after the body, else before) so the boom/rear fuselage no longer paints over the near flame. Leaves = F0 x86 (3 s grow + _PLafterBurner test); the old call site at 0x2BEE just returns. grow_vas +0x1000.
