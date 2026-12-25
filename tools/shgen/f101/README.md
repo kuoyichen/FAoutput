@@ -52,3 +52,10 @@ Kuoyi 2026-12-25: "照 PT 畫出武器外型，貼近機身一點就不用派龍
 Every other store kind is an invisible stub. The PT hp3 up value changes from -10 to -9 to match.
 
 To rebuild: `F6PIC=<F101A_6 PIC> sh v8/build8.sh OUT.SH OUT.PIC OUT.PT`. The output is byte-identical to the delivered F101A_8.
+
+## v9: intake draw order (F101A_9)
+
+Kuoyi 2026-12-25: "進氣道黑色面穿越機身". The intake mouth blocks from v4/v5 sat in a BSP leaf that is drawn after the forward fuselage, so the black of the far-side intake showed through the spine.
+`v9/intake_order.py` hangs each intake block on the main root chain with a plane at x = ∓9. When the eye is on that intake's side, the body is drawn first and the intake on top; otherwise the intake is drawn first and the body covers it. The old call sites become no-op jumps.
+
+To rebuild: `F6PIC=<F101A_6 PIC> sh v9/build9.sh OUT.SH OUT.PIC OUT.PT`. The output is byte-identical to the delivered F101A_9.
