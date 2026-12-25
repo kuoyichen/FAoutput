@@ -74,6 +74,13 @@ class Paint:
         return s.c[np.clip(np.round(Y).astype(int), 0, h - 1), np.clip(np.round(X).astype(int), 0, w - 1)]
 
 
+def insignia(f):
+    """wing insignia faces (E0 slot, col 0, UV = the 128-wide ROUND art box): they never show _F15.PIC, so their UV box
+    must not block painting (Kuoyi F15J_1: grey panels on the intake tops 0x2c83 / 0x2cc4 were blocked by 0x4202 / 0x4544)"""
+    uv = np.array(f['uv']) if f['uv'] else None
+    return f['col'] == 0 and uv is not None and np.ptp(uv[:, 0]) >= 127
+
+
 def is_fin(f):
     P = np.array(f['P'], float)
     return bool((P[:, 2] >= FIN['zmin']).all() and (P[:, 1] < FIN['fwd']).all()
@@ -89,7 +96,7 @@ def main(src, psrc, dst, pdst):
     img0 = img.copy()
     other = Image.new('L', (W, Hh), 0)
     for f in NF:
-        if f['uv'] and f['col'] not in BODY and not is_fin(f):
+        if f['uv'] and f['col'] not in BODY and not is_fin(f) and not insignia(f):
             ImageDraw.Draw(other).polygon([tuple(p) for p in f['uv']], fill=255, outline=255)
     other = np.array(other) > 0
     painted = np.zeros((Hh, W), bool); done = np.zeros((Hh, W), bool); shared = []; nt = nf = 0
