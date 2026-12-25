@@ -56,7 +56,7 @@ def frame(kind, t, length, data, gt):
     elif kind == 'end':
         text(d, (WD // 2, 300), 'FAshion Release #43', fBig, (255, 255, 255), a, 'mm')
         text(d, (WD // 2, 380), '3D viewer, loadouts, downloads', fMid, ACC, a, 'mm')
-        text(d, (WD // 2, 440), 'kuoyichen.github.io/FAoutput/tools/f4.html', fEra, (200, 210, 225), a, 'mm')
+        text(d, (WD // 2, 440), 'fashion-hawke.vercel.app/tools/f4.html', fEra, (200, 210, 225), a, 'mm')
     elif kind == 'pair':
         i = min(int(t * FPS), int(PAIR * FPS) - 1)
         for k, (seg, x, lab, col) in enumerate((('pair_fac', 5, '1997 factory F4.SH', BLUE), ('pair_new', 645, '2026 new F4E.SH', RED))):
