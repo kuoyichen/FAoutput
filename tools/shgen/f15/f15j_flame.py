@@ -85,6 +85,9 @@ def insignia(f):
 
 def is_fin(f):
     P = np.array(f['P'], float)
+    ax = np.abs(P[:, 0])
+    if (ax >= 20).all() and (ax <= 23).all() and (P[:, 1] < -20).all() and (P[:, 2] >= -5).all():
+        return True               # Kuoyi (F15J_6): fin root strip / fuselage wall in the fin plane (|x| 21-22) navy too
     return bool((P[:, 2] >= FIN['zmin']).all() and (P[:, 1] < FIN['fwd']).all()
                 and (np.abs(P[:, 0]) >= FIN['xmin']).all() and (np.abs(P[:, 0]) <= FIN['xmax']).all())
 
@@ -267,6 +270,14 @@ def main(src, psrc, dst, pdst):
             struct.pack_into('<H', d, o + 1, fl & ~0x22); nu += 1
             img[m & ~other & (img == 0xFF)] = GREY      # its plain grey as bright as the lit grey around it
     print(f'unlit faces: {nu}')
+    nr = 0                                               # Kuoyi (F15J_7): grey bit at the fin root = the outer
+    for f in NF:                                         # engine-shroud faces (col 146, |x| >= 13, not facing down)
+        P = np.array(f['P'], float)
+        if (f['col'] == 146 and (np.abs(P[:, 0]) >= 13).all() and (P[:, 1] < -30).all() and (P[:, 1] > -60).all()
+                and fnormal(d, f)[2] > -0.05):
+            o = CODE + f['o']; d[o + 3] = NAVY; fl = struct.unpack_from('<H', d, o + 1)[0]
+            struct.pack_into('<H', d, o + 1, (fl & ~0x22) | (0 if f['uv'] else 1)); nr += 1   # its 0xFF texels show NAVY
+    print(f'fin-root shroud faces navy: {nr}')
     img, nmove, nclr, add = own_pictures(d, img, img0, NF, shared)
     open(dst, 'wb').write(d); open(pdst, 'wb').write(write_pic(bytes(pb), img))
     print(f'{pdst}: {nt} texels, {nf} untextured faces flat, {nmove} underside faces own picture (+{add} rows), {nclr} -> plain')
