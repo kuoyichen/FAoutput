@@ -10,9 +10,9 @@ The ww2auto F100C.SH has no afterburner at all (no _PLafterBurner import, no fla
     82 (8 cross points + 4 disc points, slots SLOT..), F-8/F-14 cross (vertical sheet x 0 up -3..4, horizontal sheet
     up 1 x +-4, both windings, nozzle fwd NOZ -> TAIL) as 3-frame op-40 groups, and the glow disc (diamond with the F-8
     disc UVs, faces backward) just behind the nozzle end
-  * draw order (no z-buffer in FA): the main LOD entry (`38` over 20 free bytes after the F6s) becomes an F0 jump to node
-    N1 (eye behind the nozzle plane: the whole aircraft first and the flame last, else the flame first and the aircraft
-    over it); the aircraft branch is an F0 jump to the untouched root 06 node (rel16 can't reach the block).
+  * draw order (no z-buffer in FA): the root 06 node becomes an F0 jump to node N1 (F100C_5; F100C_4 wrote the jump over the
+    20 bytes after the main LOD entry, which are box data, and the plane exploded at mission start) (eye behind the nozzle plane: the whole aircraft first and the flame last, else the flame first and the aircraft
+    over it); the aircraft branch is a copy of the root node whose children are F0 jumps to the original subtrees.
 Nozzle (Kuoyi's edit1): last ring fwd -66, x +-4, up -4..5, cone tip (0,-67,1).
 usage: f100_flame.py IN.SH IN.PIC F8.PIC OUT.SH OUT.PIC [--nogrow]"""
 import os, sys, struct
@@ -118,6 +118,7 @@ def main():
     assert c[ENT] == 0x38 and struct.unpack_from('<h', c, ENT + 1)[0] == 20 and c[ENT + 23] == 0x38, c[ENT:ENT + 26].hex()
     ROOT = ENT + 23 + 3 + struct.unpack_from('<h', c, ENT + 24)[0]
     assert c[ROOT] == 0x06 and c[ROOT + 1] == 0 and c[ROOT + 18] == 0x38, c[ROOT:ROOT + 20].hex()
+    TA = ROOT + 16 + struct.unpack_from('<h', c, ROOT + 14)[0]; TB = ROOT + 18 + struct.unpack_from('<h', c, ROOT + 16)[0]
     vb = struct.pack('<BBHH', 0x82, 0, len(V), SLOT * 8) + b''.join(struct.pack('<3h', *v) for v in V)
     tail_i = [i for i, v in enumerate(V) if v[1] == TAIL]
 
@@ -207,20 +208,27 @@ def main():
                 if k < 0: break
                 relocs.append(o + k - tail); k += 4
         blk += body
-        # N1 (eye behind the nozzle plane: A = aircraft first, B = flame last); A = F0 jump to the untouched root node
-        # (its own `38` -> 00 returns from the A call); after N1 the object ends (00)
+        # N1 (eye behind the nozzle plane: A = aircraft first, B = flame last), then 00 = end of object.
+        # A = copy of the root 06 node whose two children are F0 jumps to the original subtrees (rel16 can't reach them)
         at['N1'] = tail + len(blk); at['BODY'] = at['N1'] + 20
         o = at['N1']
         blk += struct.pack('<BB6h', 0x06, 0, 0, 0, 0, 0, -16384, -NOZ) + struct.pack('<hh', at['BODY'] - (o + 16), at['leaf'] - (o + 18)) + b'\x00\x00'
-        jb = b'\xf0\x00\x68' + struct.pack('<I', VA0 + ROOT) + b'\x68' + struct.pack('<I', THUNK + L) + b'\xc3'
-        relocs += [at['BODY'] + 3 - tail, at['BODY'] + 8 - tail]
-        blk += jb + b'\x1e'
+        sA = at['BODY'] + 20; sB = sA + 14
+        o = at['BODY']
+        blk += bytes(c[ROOT:ROOT + 14]) + struct.pack('<hh', sA - (o + 16), sB - (o + 18)) + b'\x00\x00'
+        for tgt, so in ((TA, sA), (TB, sB)):
+            blk += b'\xf0\x00\x68' + struct.pack('<I', VA0 + tgt) + b'\x68' + struct.pack('<I', THUNK + L) + b'\xc3\x1e'
+            relocs += [so + 3 - tail, so + 8 - tail]
         return blk, at, sorted(set(relocs))
     blk, at, relocs = build(0); L = len(blk); blk, at, relocs = build(L); assert len(blk) == L
     room = nxt - VA0 - len(c); assert L <= room, (L, room)
+    # the root 06 node (18 B) becomes an F0 jump to N1; the main LOD entry `38 +20` and the 20 bytes it skips
+    # (ww2auto box data, F100C_4 overwrote it -> plane exploded at mission start) stay untouched
     ent = b'\xf0\x00\x68' + struct.pack('<I', VA0 + at['N1']) + b'\x68' + struct.pack('<I', THUNK + L) + b'\xc3'
-    c[ENT:ENT + 23] = ent + b'\x1e' * (23 - len(ent))
-    relocs = relocs + [ENT + 3 - tail, ENT + 8 - tail]
+    f2 = c.find(b'\xf2\x00', 0x40, 0x80); box = f2 + 4 + struct.unpack_from('<h', c, f2 + 2)[0]
+    assert not (ROOT < box + 20 and box < ROOT + 18), 'patch would overwrite the F2 box'   # F100C_4 lesson
+    c[ROOT:ROOT + 18] = ent + b'\x1e' * (18 - len(ent))
+    relocs = relocs + [ROOT + 3 - tail, ROOT + 8 - tail]
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk), extra_relocs=tuple(relocs))
     assert len(out) < 65536, len(out)
     open(dst, 'wb').write(out); open(pdst, 'wb').write(pb)
