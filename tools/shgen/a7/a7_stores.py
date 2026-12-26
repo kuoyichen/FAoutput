@@ -40,6 +40,12 @@ S.SHAPES[ARM] = A.xfin('HARM.SH')         # default AGM-88 HARM (the A-4 used th
 S.SHAPES[A.K83] = A._empty                # file-size budget (65,024 B): MK-83 is drawn with the Mk-82 shape
 S.NAMES[:] = [(n, k, A.BOMB if kind == A.K83 else kind) for n, k, kind in S.NAMES]
 
+import numpy as np
+import sh_crashfix as CF
+TRI_T = float(os.environ.get('A7_TRI_T', '0.7'))
+STATS = [0, 0]
+
+
 def no_lines(fn):
     """Drop zero-area faces (all corners on one line) from a store shape.  A-4 X fins turned 45 deg and rounded to whole
     units can collapse a small fin into a line (HARM mid fins: (1,-12,-2) (1,-13,-2) (1,-9,-2)); FA's flat filler ran
@@ -56,11 +62,26 @@ def no_lines(fn):
                 n[0] += a[1] * b[2] - a[2] * b[1]; n[1] += a[2] * b[0] - a[0] * b[2]; n[2] += a[0] * b[1] - a[1] * b[0]
             return sum(x * x for x in n)
         keep = [k for k, x in enumerate(F) if area(x[2]) > 1e-9]
-        if len(keep) == len(F): return V, F
-        new = {k: j for j, k in enumerate(keep)}
-        if G: fa_weapons.LAST_GROUPS = {g: [new[k] for k in ks if k in new] for g, ks in G.items()}
-        print('  store shape: %d zero-area face(s) dropped' % (len(F) - len(keep)))
-        return V, [F[k] for k in keep]
+        # Kuoyi 2026-12-27 crash dump (external view from behind, A7_4): FA's flat filler 0x4C6ECC leaked 16 B of
+        # stack on a small store-shape pentagon squeezed concave by eye-space rounding (classic negative-span crash).
+        # Store faces with >= 4 corners and a corner closer than TRI_T units to its neighbours' line are drawn as
+        # triangles (sh_crashfix.triangulate fan), only in these new store shapes.
+        out, new = [], {}
+        for k in keep:
+            fl, col, q = F[k]
+            q = [q[j] for j in range(len(q)) if tuple(V[q[j]]) != tuple(V[q[j - 1]])]   # repeated corner
+            if len(q) < 3: new[k] = []; continue
+            P = [np.array(V[i], float) for i in q]
+            if len(q) >= 4 and CF.metric(P) < TRI_T:
+                tris = CF.triangulate(P)
+                new[k] = list(range(len(out), len(out) + len(tris)))
+                out += [(fl, col, [q[i] for i in t]) for t in tris]
+                STATS[0] += 1; STATS[1] += len(tris) - 1
+            else:
+                new[k] = [len(out)]; out.append((fl, col, q))
+        if G: fa_weapons.LAST_GROUPS = {g: [j for k in ks if k in new for j in new[k]] for g, ks in G.items()}
+        if len(keep) < len(F): print('  store shape: %d zero-area face(s) dropped' % (len(F) - len(keep)))
+        return V, out
     return f
 
 
