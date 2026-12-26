@@ -6,8 +6,8 @@ Kuoyi 2026-12-26: CVN70 is the stock Nimitz, only the bow-deck and island number
     third = 70). His cells are the stock glyph mirrored (his 69 cell = the stock 69 flipped top/bottom), so the cell is
     flipped top/bottom: in the PIC the glyph tops point to small u (= the bow) and the first digit lies at the bottom
     (= port), as the stock 69 reads from astern.
-  * island number (_NIMZT.PIC, damaged _NIMZT_A.PIC, two 69s there): redrawn in the stock island font (1-px white
-    stroke 0xAF, light edge 0x95, dark drop shadow 0x9F/0x9D to the lower right) on the cleared background.
+  * island number (_NIMZT.PIC, damaged _NIMZT_A.PIC, two 69s there): v2 = the '70' of Kuoyi's number sheet
+    ref/hull_59_80.png (white, black edge), area-scaled to 24 x 24 px and blended over the plate's own grey.
 The 69s are found by matching the stock glyphs, so the burnt copies are handled the same way.
 usage: python3 cvn70_pic.py FACTORY_DIR OUT_DIR   (writes _CVN70.PIC _CVN70_A.PIC _CVN70T.PIC _CVN70TA.PIC)"""
 import os, sys, struct
@@ -101,24 +101,43 @@ ISL69 = [('T', 34, 134, 25, 1, 20, 0xAF, 0x95),     # _NIMZT.PIC side
          ('A', 70, 28, 26, 2, 21, 0x50, 0x96)]      # _NIMZT_A.PIC, 3 rows taller tile, white 0x50
 
 
+ISLAND_SRC = os.path.join(HERE, 'ref', 'hull_59_80.png')   # Kuoyi 2026-12-26 v2: 軍艦編號貼圖集 (59..80, white, black edge)
+ISLAND_BOX = (1326, 302, 1498, 483)                      # the '70' in it (incl. its black edge and drop shadow)
+ISLAND_RAMP = list(range(0x90, 0xA0)) + [0xAF]           # FA grey ramp + white
+
+
+def isl_glyph(h, w):
+    """Kuoyi's '70' scaled to h x w: (rgb, coverage) with area averaging, background grey = 0 coverage"""
+    im = Image.open(ISLAND_SRC).convert('RGB').crop(ISLAND_BOX)
+    a = np.array(im).astype(float); bgc = np.array(Image.open(ISLAND_SRC).convert('RGB').getpixel((10, 10)), float)
+    cov = np.clip(np.abs(a - bgc).sum(2) / 60.0, 0, 1)
+    big_w, big_h = im.size
+    covs = np.array(Image.fromarray((cov * 255).astype(np.uint8)).resize((w, h), Image.BOX)).astype(float) / 255
+    prem = np.array(Image.fromarray(np.clip(a * cov[..., None], 0, 255).astype(np.uint8)).resize((w, h), Image.BOX)).astype(float)
+    rgb = prem / np.maximum(covs[..., None], 1e-3)
+    return rgb, covs
+
+
 def isl(pics):
+    """v2: the island 69s become Kuoyi's '70' (his number sheet), blended over the plate's own grey"""
     ref = pics['T'].a[34:59, 134:160].copy()
+    pal = cv_pic.pal()
     for k, y, x, h, r0, r1, col, edge in ISL69:
         blk = pics[k].a[y:y + h, x:x + 26]
         if col == 0xAF: assert (blk[ref == 0xAF] == 0xAF).all(), ('island 69 not found', k, y, x)
         else: assert (blk[r0, 3:9] == col).all() and (blk[r1, 16:22] == col).all(), ('island 69 not found', k, y, x)
-        S = isl_strokes(h, r0, r1)
         bg = blk[:, 0].copy()
         out = np.repeat(bg[:, None], 26, 1)
-        ys, xs = np.nonzero(S)
-        for yy, xx in zip(ys, xs):                                       # drop shadow (lower right)
-            for dy, dx, v in ((2, 2, 0x9D), (1, 2, 0x9F), (2, 1, 0x9F), (1, 1, 0x9F)):
-                if yy + dy < h and xx + dx < 26 and not S[yy + dy, xx + dx]: out[yy + dy, xx + dx] = v
-        for yy, xx in zip(ys, xs):                                       # light edge round the stroke
-            for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-                q, p = yy + dy, xx + dx
-                if 0 <= q < h and 0 <= p < 26 and not S[q, p] and out[q, p] == bg[q]: out[q, p] = edge
-        out[S] = col
+        gh, gw = 24, 24
+        rgb, cov = isl_glyph(gh, gw)
+        y0 = r0 - 1                                                     # glyph top = one row above the old stroke top
+        for yy in range(gh):
+            for xx in range(gw):
+                c = cov[yy, xx]
+                if c < 0.08: continue
+                b = pal[bg[y0 + yy]].astype(float)
+                m = c * rgb[yy, xx] + (1 - c) * b
+                out[y0 + yy, 1 + xx] = cv_pic.nearest(m[None], allowed=ISLAND_RAMP)[0]
         blk[:] = out
 
 
