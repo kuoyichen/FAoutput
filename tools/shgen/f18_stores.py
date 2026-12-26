@@ -203,6 +203,12 @@ IN_PLACE = None                    # (start, end) dead CODE bytes that take the 
 HOLES = ()                         # [(start, end)] CODE offsets of dead bytes before the signature (e.g. switched-off old
                                    # store parts, F100C_8): parts go there first (first fit, each with its header) instead of
                                    # growing CODE; C4 rel16 must reach them from the inserted block
+MULTI = []                         # [(4-char short-name prefix, last 2 chars of the LONG name, kind)]: racks that FA counts as
+                                   # one weapon (MK82AIR "Mk-82 Slick x6"): checked before NAMES; the long name is the
+                                   # second ot_names string, right after the short name's 0 (A-6 MER, a6_stores.py)
+SLOT_KINDS = {}                    # slot -> kinds it draws (others -> EMPTY, no C4 list): e.g. A-6 per-bomb MER slots (BOMB only)
+RAW_PARTS = {}                     # kind -> fn(HDR) returning the finished part bytes (HDR + 82 ...) instead of SHAPES[kind]'s
+                                   # (V, F), which then only gives the draw-order box (A-6 MER: rack + C4 bombs)
 RAW_CALLS = {}                     # leaf name -> CODE offset of existing model code ending in 1E (a GROUPS hook adds the leaf
                                    # [('call', name)]): e.g. F15E redraws the stock lowered-flap gadget after the wing stores
 
@@ -378,6 +384,68 @@ def sub_bytes(sub_at, thunk_at, debug=False):
         mov eax, %d
     BACK:
     ''' % GENERIC)
+    if MULTI:                       # rack weapons: match prefix + the long name's last 2 characters first
+        mt = b''.join(pre + tail + bytes([k]) for pre, tail, k in MULTI) + b'\x00' * 4
+        tbl += mt
+        look = asm('''
+        pop eax
+        push eax
+        mov edi, esi
+    S1:
+        cmp byte ptr [edi], 0
+        je S2
+        inc edi
+        jmp S1
+    S2:
+        inc edi
+        mov esi, edi
+    S3:
+        cmp byte ptr [edi], 0
+        je S4
+        inc edi
+        jmp S3
+    S4:
+        sub esi, edi
+        cmp esi, -2
+        jg NOM
+        movzx edi, word ptr [edi - 2]
+        lea esi, [eax + %d]
+    ML:
+        cmp dword ptr [esi], 0
+        je NOM
+        cmp dword ptr [esi], ecx
+        jne MN
+        cmp di, word ptr [esi + 4]
+        jne MN
+        pop eax
+        movzx eax, byte ptr [esi + 6]
+        jmp BACK
+    MN:
+        add esi, 7
+        jmp ML
+    NOM:
+        pop esi
+    LOOP:
+        mov eax, dword ptr [esi]
+        test eax, eax
+        je GEN
+        cmp eax, ecx
+        jne NEXT
+        mov al, byte ptr [esi + 4]
+        test al, al
+        je HIT
+        cmp al, dl
+        je HIT
+    NEXT:
+        add esi, 6
+        jmp LOOP
+    HIT:
+        movzx eax, byte ptr [esi + 5]
+        jmp BACK
+    GEN:
+        mov eax, %d
+    BACK:
+    ''' % (len(tbl) - len(mt), GENERIC))
     # layout: head | jmp thunk | call over table | table | lookup | jmp OUT
     nop_at = head.index(b'\x90' * 5); out_at = nop_at + 5
     global SUB_OUT; SUB_OUT = out_at
@@ -653,6 +721,7 @@ def build(d, static=False, debug=False):
         b = struct.pack('<BBHH', 0x82, 0, len(V), BASE*8) + b''.join(struct.pack('<hhh', *v) for v in V)
         b += fa_weapons.xfin_code(V, F, xg, xt, faces_bytes)
         parts[('K', kd)] = HDR + b + b'\0' * (len(b) % 2)
+    for kd, fn in RAW_PARTS.items(): parts[('K', kd)] = fn(HDR)
     parts.update({('P', k): (PART_BYTES[k](HDR) if k in PART_BYTES else part_bytes(*v)) for k, v in PYLONS.items()})
     nv = max(len(v[0]) for v in list(shapes.values()) + list(PYLONS.values()))
     if BASE + nv > 900: sys.exit('vertex table over 900')
@@ -751,6 +820,7 @@ def build(d, static=False, debug=False):
     for s in SLOTS:                                   # slot: stub (or, static, a call to its default list)
         at['S' + s] = p; p += (STUB if not static else 6)
         for kd in range(1, NK):
+            if kd not in SLOT_KINDS.get(s, range(NK)): continue
             at[('L', s, kd)] = p; p += 18             # C4 + 00 00
     for s in pstub:
         at['S' + s] = p; p += (2 + 5 + 5 + 4 if not static else 6)
@@ -831,16 +901,17 @@ def build(d, static=False, debug=False):
     for s, (st, rank, dflt, ps) in SLOTS.items():
         o = at['S' + s]; assert len(blk) == o - tail
         if static:
-            tgt = at[('L', s, dflt)] if dflt else at['EMPTY']
+            tgt = at.get(('L', s, dflt), at['EMPTY']) if dflt else at['EMPTY']
             blk += b'\x12\x00' + struct.pack('<h', tgt - (o+4)) + b'\x00\x00'
         else:
             blk += b'\xf0\x00' + b'\x68' + struct.pack('<I', st | rank << 8 | dflt << 16)
             blk += b'\xe8' + struct.pack('<i', at['SUB'] - (o + 12))
             tb = o + 12
             for kd in range(NK):
-                tgt = at[('L', s, kd)] if kd else at['EMPTY']
+                tgt = at.get(('L', s, kd), at['EMPTY']) if kd else at['EMPTY']
                 blk += struct.pack('<h', tgt - tb)
         for kd in range(1, NK):
+            if ('L', s, kd) not in at: continue
             q = at[('L', s, kd)]
             blk += struct.pack('<BB6h', 0xC4, 0, *KIND_POS.get((s, kd), ps), 0, 0, 0) + struct.pack('<h', at[('K', kd)] - (q+16)) + b'\x00\x00'
     for s, (st, part, ps) in pstub.items():

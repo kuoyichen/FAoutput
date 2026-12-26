@@ -418,8 +418,8 @@ class FARender:
         if state: w(OBJ + 0xE3, '<B', state)          # carrier take-off/landing state (8 = on the catapult, 9 = stroke)
         for i, (nm, n) in (stations or {}).items():
             a = OBJ + 0x1000 + 0x80 * int(i)          # fake typedef: byte 0 class (7 JT, 8 GAS), name pointer at +1 and +5
-            short = _short_name(nm).encode()
-            s.mu.mem_write(a, bytes(0x80)); s.mu.mem_write(a + 0x40, short + b'\0')
+            short = b'\0'.join(x.encode() for x in _names(nm))   # ot_names strings back to back, like FA's loaded JT
+            s.mu.mem_write(a, bytes(0x80)); s.mu.mem_write(a + 0x40, short[:0x3e] + b'\0')
             w(a, '<B', 8 if nm.upper().endswith('.GAS') else 7); w(a + 1, '<I', a + 0x40); w(a + 5, '<I', a + 0x40)
             w(OBJ + 0x400 + int(i) * 0x11, '<I', a); w(OBJ + 0x404 + int(i) * 0x11, '<H', n)
 
@@ -541,6 +541,17 @@ def _short_name(nm):
             m = re.search(r':(?:ot|si)_names\s+string "([^"]*)"', open(p, errors='replace').read())
             if m: return m.group(1)
     return nm.split('.')[0]
+
+
+def _names(nm):
+    """all ot_names / si_names strings (short name, long name, file name) of a repo .JT/.GAS"""
+    import re
+    for d in ('JT', 'GAS'):
+        p = os.path.join(REPO, d, nm.upper())
+        if os.path.exists(p):
+            m = re.search(r':(?:ot|si)_names((?:\s+string "[^"]*")+)', open(p, errors='replace').read())
+            if m: return re.findall(r'string "([^"]*)"', m.group(1))
+    return [nm.split('.')[0]]
 
 
 def pt_stations(pt):
