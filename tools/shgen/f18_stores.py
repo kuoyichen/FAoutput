@@ -203,6 +203,11 @@ IN_PLACE = None                    # (start, end) dead CODE bytes that take the 
 HOLES = ()                         # [(start, end)] CODE offsets of dead bytes before the signature (e.g. switched-off old
                                    # store parts, F100C_8): parts go there first (first fit, each with its header) instead of
                                    # growing CODE; C4 rel16 must reach them from the inserted block
+MULTI = []                         # [(4-char short-name prefix, last 2 chars of the LONG name, kind)]: racks that FA counts as
+                                   # one weapon (MK82AIR "Mk-82 Slick x6"): checked before NAMES; the long name is the
+                                   # second ot_names string, right after the short name's 0 (A-6 MER, a6_stores.py)
+RAW_PARTS = {}                     # kind -> fn(HDR) returning the finished part bytes (HDR + 82 ...) instead of SHAPES[kind]'s
+                                   # (V, F), which then only gives the draw-order box (A-6 MER: rack + C4 bombs)
 RAW_CALLS = {}                     # leaf name -> CODE offset of existing model code ending in 1E (a GROUPS hook adds the leaf
                                    # [('call', name)]): e.g. F15E redraws the stock lowered-flap gadget after the wing stores
 
@@ -378,6 +383,68 @@ def sub_bytes(sub_at, thunk_at, debug=False):
         mov eax, %d
     BACK:
     ''' % GENERIC)
+    if MULTI:                       # rack weapons: match prefix + the long name's last 2 characters first
+        mt = b''.join(pre + tail + bytes([k]) for pre, tail, k in MULTI) + b'\x00' * 4
+        tbl += mt
+        look = asm('''
+        pop eax
+        push eax
+        mov edi, esi
+    S1:
+        cmp byte ptr [edi], 0
+        je S2
+        inc edi
+        jmp S1
+    S2:
+        inc edi
+        mov esi, edi
+    S3:
+        cmp byte ptr [edi], 0
+        je S4
+        inc edi
+        jmp S3
+    S4:
+        sub esi, edi
+        cmp esi, -2
+        jg NOM
+        movzx edi, word ptr [edi - 2]
+        lea esi, [eax + %d]
+    ML:
+        cmp dword ptr [esi], 0
+        je NOM
+        cmp dword ptr [esi], ecx
+        jne MN
+        cmp di, word ptr [esi + 4]
+        jne MN
+        pop eax
+        movzx eax, byte ptr [esi + 6]
+        jmp BACK
+    MN:
+        add esi, 7
+        jmp ML
+    NOM:
+        pop esi
+    LOOP:
+        mov eax, dword ptr [esi]
+        test eax, eax
+        je GEN
+        cmp eax, ecx
+        jne NEXT
+        mov al, byte ptr [esi + 4]
+        test al, al
+        je HIT
+        cmp al, dl
+        je HIT
+    NEXT:
+        add esi, 6
+        jmp LOOP
+    HIT:
+        movzx eax, byte ptr [esi + 5]
+        jmp BACK
+    GEN:
+        mov eax, %d
+    BACK:
+    ''' % (len(tbl) - len(mt), GENERIC))
     # layout: head | jmp thunk | call over table | table | lookup | jmp OUT
     nop_at = head.index(b'\x90' * 5); out_at = nop_at + 5
     global SUB_OUT; SUB_OUT = out_at
@@ -653,6 +720,7 @@ def build(d, static=False, debug=False):
         b = struct.pack('<BBHH', 0x82, 0, len(V), BASE*8) + b''.join(struct.pack('<hhh', *v) for v in V)
         b += fa_weapons.xfin_code(V, F, xg, xt, faces_bytes)
         parts[('K', kd)] = HDR + b + b'\0' * (len(b) % 2)
+    for kd, fn in RAW_PARTS.items(): parts[('K', kd)] = fn(HDR)
     parts.update({('P', k): (PART_BYTES[k](HDR) if k in PART_BYTES else part_bytes(*v)) for k, v in PYLONS.items()})
     nv = max(len(v[0]) for v in list(shapes.values()) + list(PYLONS.values()))
     if BASE + nv > 900: sys.exit('vertex table over 900')
