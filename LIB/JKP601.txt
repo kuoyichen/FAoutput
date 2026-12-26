@@ -34,6 +34,7 @@
 # 2026-12-25 (build v044): F-4 Phantom family: short-nose F4J/F4X/F4B/F4D/F4G.SH (factory nose, F4J upgrades) and new long-nose F-4E shapes F4E/F4EG/F4ED/F4EB.SH (longer nose + gun fairing, no wing fold) with own _F4E/_F4X/_F4B/_F4D/_F4G.PIC; 12 F-4 PTs on the new shapes (era loadouts, multi-role stations, landing feel), new F4DV.PT (F-4D USAF), F4DI.PT (F-4D Iran), F4S.PT (F-4S USN).
 # 2026-12-25 (build v046): new F-15EX Eagle II: F15EX.SH (F-15E shape, F-15C simple camo in EX blue-grey on light grey, grey nose cone) + _F15X.PIC + F15EX.PT (GBU-31, GBU-39 SDB x4 racks, AIM-9X, AIM-120D, no tanks, F-15E flight model).
 # 2026-12-26 (build v047): new F-101A Voodoo (Century Series #1): F101A.SH (from factory BUC.SH, Kuoyi hand edits, grey skin, US star-and-bar on the nose, 3D gear, animated afterburner, drawn F350 tanks + MK-82 against the belly) + _F101A.PIC + F101A.PT (real F-101A envelope, landing feel).
+# 2026-12-26 (build v048): new CVN-70 Carl Vinson (CVN70.NT/SH, island CVN70T.SH via ~CVN70T.OT, sinking wreck CVN70_A.SH; _CVN70/_CVN70T/_CVN70TA/_CVN70_A.PIC) = factory Nimitz + drawn arresting wires (V on the caught wire) + rough-sea motion, hull number 70; CVN-68/CVN-65 island numbers from Kuoyi's number sheet (_CVN68T/_CVN65T.PIC). Needs FA.EXE r15+.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -3191,3 +3192,12 @@ _F4E.PIC
 F4DV.PT
 F4DI.PT
 F4S.PT
+CVN70.NT      CVN-70 Carl Vinson
+~CVN70T.OT
+CVN70.SH
+CVN70T.SH
+CVN70_A.SH
+_CVN70.PIC
+_CVN70T.PIC
+_CVN70TA.PIC
+_CVN70_A.PIC
