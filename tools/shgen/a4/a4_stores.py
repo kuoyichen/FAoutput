@@ -38,12 +38,49 @@ def tank():
     return V, F
 
 
+# Kuoyi 2026-12-26 22:37: "火箭筒前面要加孔洞貼圖" -> the pod front is a flat cap at full radius (LAU-61/10 with the
+# frangible nose fairing gone) textured with the tube mouths that a4_pic.py paints into a free _A4.PIC block.
+LAU_UV = (199, 257, 230, 296)          # u0, v0, u1, v1 (v counted from the bottom row, like the gear pictures)
+HOLE = 0x7FFE                          # marker colour: faces_bytes writes such a face as a textured face
+TEXF = 0x25C                           # textured, u16 UVs (v > 255) (face_bytes adds 0x400 for u16 indices)
+
+
 def pod():
-    """LAU-10/61/68 rocket pod: 26 long, radius 2.5, blunt front with the tube face, flat rear (F-8 LAU-10 lathe)"""
+    """LAU-10/61/68 rocket pod: 26 long, radius 2.5, flat front with the tube-mouth picture, flat rear"""
     r = 2.5; e = r * .7
     sec = [(0, r), (e, e), (r, 0), (e, -e), (0, -r), (-e, -e), (-r, 0), (-e, e)]
-    V, F, _ = lathe(sec, [(13, .55, -r), (12, .85, -r), (10, 1, -r), (-13, 1, -r)], WHITE)
+    V, F, rings = lathe(sec, [(13, 1, -r), (11, 1, -r), (-13, 1, -r)], WHITE)
+    front = set(rings[0])
+    F = [(fl, HOLE if set(q) == front else col, q) for fl, col, q in F]
     return V, F
+
+
+_faces_bytes = S.faces_bytes
+def faces_bytes(V, F):
+    """HOLE faces -> textured face; UVs from the face's own x / up extent onto LAU_UV (vertices are (x, fwd, up))"""
+    from f14_nose import face_bytes
+    out = b''; rest = []
+    def flush():
+        nonlocal out, rest
+        if rest: out += _faces_bytes(V, rest); rest = []
+    for f in F:
+        fl, col, q = f[:3]
+        if col != HOLE: rest.append(f); continue
+        flush()
+        P = [V[i] for i in q]
+        xs = [p[0] for p in P]; ups = [p[2] for p in P]
+        u0, v0, u1, v1 = LAU_UV
+        uv = [(round(u0 + (p[0] - min(xs)) * (u1 - u0) / (max(xs) - min(xs))),
+               round(v0 + (p[2] - min(ups)) * (v1 - v0) / (max(ups) - min(ups)))) for p in P]
+        m = dict(zip(q, uv)); n = len(q)
+        # FA's texture mapper takes 3/4-corner faces only (stock textured faces are all <= 4): cut the cap into a strip
+        for a in range(0, n // 2 - 1):
+            sub = [q[a], q[a + 1], q[n - 2 - a], q[n - 1 - a]] if a + 1 < n - 2 - a else [q[a], q[a + 1], q[n - 1 - a]]
+            sub = [i for k, i in enumerate(sub) if i != sub[k - 1]]
+            out += face_bytes(TEXF, 0, [S.BASE + i for i in sub], [V[i] for i in sub], [m[i] for i in sub])
+    flush()
+    return out
+S.faces_bytes = faces_bytes
 
 
 FIN_ROLL = 45

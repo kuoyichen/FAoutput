@@ -8,4 +8,4 @@ and its plan view cropped (150,560,1250,1450) and rotated 37.45 deg as `plan_r.p
 
 ## A4_11 (2026-12-26): gear + moving surfaces + stores
 Build: `python3 a4_gear.py A4_1.SH g.SH && python3 a4_stores.py g.SH s.SH && python3 a4_ctl.py s.SH OUT.SH`;
-PIC: `python3 a4_pic.py PIC/_A4.PIC OUT.PIC` (nose wheel cleaned); PTs: `node a4_pts.cjs` (park 3 deg) + env_land_feel + `a4_pt_hards.py`.
+PIC: `python3 a4_pic.py PIC/_A4.PIC OUT.PIC` (nose wheel cleaned + rocket-pod front tubes, A4_13); PTs: `node a4_pts.cjs` (park 3 deg) + env_land_feel + `a4_pt_hards.py`.
