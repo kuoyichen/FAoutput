@@ -25,7 +25,7 @@ TILES = {
     'ISLU':   (64, 127, 0, 31),     # upper wall with window band
     'BRIDGE': (128, 191, 0, 15),    # navigation / flag bridge glass
     'PRIFLY': (128, 191, 16, 31),   # primary flight control glass (angled)
-    'NUM':    (192, 255, 0, 41),    # hull number 68 (white, black shadow)
+    'NUM':    (192, 255, 0, 41),    # hull number (Kuoyi's number sheet, hullnum.py)
     'TOWER':  (0, 63, 32, 63),      # mast tower panels
     'SPS48':  (64, 95, 32, 63),     # SPS-48 planar array face
     'SPS49':  (96, 127, 32, 63),    # SPS-49 mesh
@@ -61,13 +61,13 @@ def build_img():
     a = np.full((16, 64), TEAL, np.uint8); a[0:2, :] = HL; a[14:, :] = HD
     for u in range(0, 64, 6): a[2:14, u] = HD
     put('PRIFLY', a)
+    # hull number (Kuoyi 2026-12-26: the island numbers of his number sheet, ref/hull_59_80.png, like CVN70): full tile
+    # height, width from the sheet's proportions and the side quad's shape (CVN68 25 x 16 vu, CVN65 30 x 12 vu)
     a = np.full((42, 64), H, np.uint8)
-    IP.FONT.setdefault('6', ["01110", "10000", "10000", "11110", "10001", "10001", "01110"])
-    IP.FONT.setdefault('8', ["01110", "10001", "10001", "01110", "10001", "10001", "01110"])
-    IP.FONT.setdefault('5', ["11111", "10000", "11110", "00001", "00001", "10001", "01110"])
-    for k, ch in enumerate(G.CVN):
-        IP.side_glyph(a, ch, 2 + k * 31 + 1, 1, 6, BLK)          # shadow
-        IP.side_glyph(a, ch, 2 + k * 31, 0, 6, WHITE)
+    import hullnum, cv_pic
+    qw, qh = (30, 12) if G.CVN == '65' else (25, 16)
+    w = int(round(42 * hullnum.ASPECT * (qh / 42) / (qw / 64)))
+    hullnum.paste(a, int(G.CVN), 0, (64 - w) // 2, 42, w, cv_pic.pal(), cv_pic.nearest)
     put('NUM', a)
     a = np.full((32, 64), H, np.uint8); a[0, :] = HL
     for u in range(0, 64, 8): a[:, u] = HD
