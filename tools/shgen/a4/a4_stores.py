@@ -45,11 +45,16 @@ HOLE = 0x7FFE                          # marker colour: faces_bytes writes such 
 TEXF = 0x25C                           # textured, u16 UVs (v > 255) (face_bytes adds 0x400 for u16 indices)
 
 
+# Kuoyi 22:57: rear shortened so the pod ends at the lowered-flap hinge (inboard centre fwd -11 -> rear -17; outboard
+# centre -13 -> rear -19, ahead of the aileron hinge -22)
+REAR = -6
+
+
 def pod():
     """LAU-10/61/68 rocket pod: 26 long, radius 2.5, flat front with the tube-mouth picture, flat rear"""
     r = 2.5; e = r * .7
     sec = [(0, r), (e, e), (r, 0), (e, -e), (0, -r), (-e, -e), (-r, 0), (-e, e)]
-    V, F, rings = lathe(sec, [(13, 1, -r), (11, 1, -r), (-13, 1, -r)], WHITE)
+    V, F, rings = lathe(sec, [(13, 1, -r), (11, 1, -r), (REAR, 1, -r)], WHITE)
     front = set(rings[0])
     F = [(fl, HOLE if set(q) == front else col, q) for fl, col, q in F]
     return V, F
