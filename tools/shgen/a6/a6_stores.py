@@ -9,12 +9,12 @@ Kuoyi's A6.PT stations (x, up, fwd = FA launch point):
   hp3  F350.GAS tank   (-1, -15, 10)  centreline (belly up -10)
   hp4  MK84.JT         (+-25, -5, 4)  inboard wing pylons (wing underside 2.8, LE fwd 9, flap hinge -16)
   hp5  MK82AIR.JT      (+-36, -5, -6) outboard wing pylons (underside 2.6, LE 3, hinge -18)
-Right store of a pair = rank 2, left = rank 1.  Wing pylon bottom (= store body top) at up -3.
+Right store of a pair = rank 2, left = rank 1.  Wing pylon bottom (= store body top) at up -4.
 MER (multiple ejector rack): FA's 6-bomb JTs are ONE weapon whose short name is just "MK-82" (MK82AIR = "Mk-82 Slick
 x6", MK82HD = "x3", Rockeye SAN11 x6 / R440 x3), so f18_stores.MULTI looks at the long name's last 2 characters:
-  x6 -> MER kind: rack beam + two groups (front / rear) of three Mk-82 in a T (left and right shoulder, one below),
-  x3 -> TER kind: rack + one T group.  Bombs = the A-4 Mk-82 part (X fins) placed by C4s inside the rack part, with
-  their own small BSP (shoulders above the bottom bomb, left / rack / right by x, rear / front by fwd).
+  x6 -> MER kind: two groups (front / rear) of three Mk-82 in a T: one at each side of the pylon, one under it (no
+  rack beam, Kuoyi 02:59), x3 -> TER kind: one T group.  Bombs = the A-4 Mk-82 part (X fins) placed by C4s inside the
+  kind's part, with their own small BSP (shoulders above up 0, left / right by x, rear / front by fwd).
 Rocket pod front = LAU tube picture painted by a6_pic.py into a free _A6.PIC block (LAU_UV).
 Usage: python3 a6_stores.py IN.SH OUT.SH [--static]
 """
@@ -57,15 +57,15 @@ def no_lines(fn):
 for _k in list(S.SHAPES): S.SHAPES[_k] = no_lines(S.SHAPES[_k])
 
 # ---------------------------------------------------------------- MER / TER
-BOMB_C = (5, -3, 9)          # shoulder axis |x| 5, up -3 (bomb top = rack top 0); bottom axis up -9 (top = rack bottom -6)
-RACK_UP = -6
+# Kuoyi 2026-12-27 02:59: no rack beam - the pylon is the only rectangle; the two shoulder Mk-82s sit at the pylon's
+# sides and the third hangs under the pylon bottom (front and rear groups alike).  Origin = pylon bottom (up 0).
+SH_X, SH_UP, BOT_UP = 4, 3, -3   # shoulder axis |x| 4 (inner side at the 1-unit pylon), up 3 (bottom at 0); lower axis -3 (top at 0)
 GROUPS = {MER: (16, -6), TER: (5,)}        # C4 fwd of each T group (Mk-82 part spans fwd -13..7 -> front 3..23, rear -19..1)
-RACK_F = {MER: (18, -14), TER: (8, -3)}    # rack beam fwd front / rear
 
 
 def rack_bounds(kind):
     g = GROUPS[kind]
-    return (-8, 8), (RACK_UP - 6, 0), (min(g) - 13, max(g) + 7)
+    return (-SH_X - 3, SH_X + 3), (BOT_UP - 3, SH_UP + 3), (min(g) - 13, max(g) + 7)
 
 
 def hull(kind):
@@ -89,50 +89,40 @@ def bomb_body():
 def rack_part(kind):
     def build(HDR):
         bb, nb = bomb_body()
-        RB = S.BASE + nb + 2                     # rack vertices after the bomb's (the bomb C4s reload BASE..)
-        assert RB + 8 < 900
-        f0, f1 = RACK_F[kind]
-        RV = [(x, fw, u) for x in (-1, 1) for fw in (f0, f1) for u in (0, RACK_UP)]
-        # boxes: x(-1,1) fw (f0,f1) u (0,RACK_UP); index = 4*ix + 2*ifw + iu
-        q = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]
-        RF = F4.orient(RV, [(FLAT, GREY, x) for x in q]) if hasattr(F4, 'orient') else S.orient(RV, [(FLAT, GREY, x) for x in q])
-        rack = b''.join(face_bytes(fl, col, [RB + i for i in idx], [RV[i] for i in idx]) for fl, col, idx in RF)
-        sx, su, bu = BOMB_C
+        RB = S.BASE + nb + 2
+        RV = [(0, 0, 0)]                         # one dummy vertex: the part must start with a non-empty 82
         gs = GROUPS[kind]
 
-        def c4s(x, u):                           # one bomb per group: rear group first (eye ahead of the plane fwd 2)
+        def c4s(x, u):
             return [('c4', (x, u, g)) for g in sorted(gs)]
 
-        def fsplit(items):
+        def fsplit(items):                       # rear group first when the eye is ahead of the gap
             if len(items) == 1: return items
             mid = (sorted(gs)[0] + 7 + sorted(gs)[1] - 13) // 2
             return [('node', (0, 0, 16384), (0, 0, -mid), [items[0]], [items[1]])]
-        upper = [('node', (16384, 0, 0), (-1, 0, 0),
-                  [('node', (-16384, 0, 0), (1, 0, 0), [('raw', rack)], fsplit(c4s(-sx, su)))],
-                  fsplit(c4s(sx, su)))]
-        tree = [('node', (0, -16384, 0), (0, -RACK_UP, 0), upper, fsplit(c4s(0, bu)))]
+        # eye above up 0 -> lower bombs, then shoulders (left | right by x = 0); below -> the other way round
+        upper = [('node', (16384, 0, 0), (0, 0, 0), fsplit(c4s(-SH_X, SH_UP)), fsplit(c4s(SH_X, SH_UP)))]
+        tree = [('node', (0, 16384, 0), (0, 0, 0), fsplit(c4s(0, BOT_UP)), upper)]
         head = struct.pack('<BBHH', 0x82, 0, len(RV), RB * 8) + b''.join(struct.pack('<hhh', *v) for v in RV)
         body = bytearray(head)
 
         def isz(it):
             if it[0] == 'node': return 21 + sum(isz(x) for x in it[3]) + 1 + sum(isz(x) for x in it[4]) + 1
-            return 16 if it[0] == 'c4' else len(it[1])
+            return 16
         tlen = sum(isz(x) for x in tree) + 2
-        sub_at = len(body) + tlen + (len(body) + tlen) % 2 + len(HDR)    # inner bomb 82, relative to the part's 82
+        sub_at = len(body) + tlen + (len(body) + tlen) % 2 + len(HDR)
 
         def emit(items, o):
             out = bytearray()
             for it in items:
                 if it[0] == 'c4':
                     out += struct.pack('<BB6h', 0xC4, 0, *it[1], 0, 0, 0) + struct.pack('<h', sub_at - (o + 16)); o += 16
-                elif it[0] == 'node':
+                else:
                     _, nn, dd, Aa, Bb = it
                     la = sum(isz(x) for x in Aa) + 1; lb = sum(isz(x) for x in Bb) + 1
                     out += struct.pack('<BB6h', 0x06, 0, nn[0], dd[0], nn[1], dd[1], nn[2], dd[2])
                     out += struct.pack('<hh', 5, la + 3) + b'\x38' + struct.pack('<h', la + lb)
                     out += emit(Aa, o + 21) + b'\x1e' + emit(Bb, o + 21 + la) + b'\x1e'; o += 21 + la + lb
-                else:
-                    out += it[1]; o += len(it[1])
             return out
         body += emit(tree, len(body)) + b'\0\0'
         body += b'\0' * (len(body) % 2)
@@ -163,7 +153,7 @@ DEF = {3: T, 4: K84, 5: MER}
 UNDER = {3: -10, 4: 2.8, 5: 2.6}
 LE = {4: 9, 5: 3}
 HINGE = {4: -16, 5: -18}
-ATT_W = -3                                   # wing pylon bottom = every wing store's body top
+ATT_W = -4                                   # wing pylon bottom (-4: MER shoulder bombs clear the wing) = every wing store's body top
 ATT = {3: round(PT[3][1] + top(T)), 4: ATT_W, 5: ATT_W}
 MER_FWD = 2                                  # rack origin this far ahead of the PT point (rear bombs end near the hinge)
 S.SLOTS = {'C3': (3, 1, T, (PT[3][0], ATT[3], PT[3][2]))}
