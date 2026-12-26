@@ -195,9 +195,10 @@ NAME = {2: 'C2', 3: 'L3', 4: 'R4', 5: 'L5', 6: 'R6'}
 S.SLOTS = {NAME[st]: (st, 1, DEF[st], (x, ATT_UP, f)) for st, (x, f) in PT.items()}
 # Kuoyi 23:30 + 23:32 (14 units in all): wing bombs, rocket pods and Mavericks hang further forward (tanks / AIM-9 / centreline unchanged)
 FWD_KINDS, FWD_SHIFT = (BOMB, K83, K84, ROCKET, ARM, LGB), 14
+FWD_KIND_SHIFT = {ARM: 9, ROCKET: 7}  # Kuoyi 23:38: Maverick back 5, rocket pod back 7
 for s, (st, rank, d, ps) in S.SLOTS.items():
     for k in S.SHAPES:
-        S.KIND_POS[(s, k)] = (ps[0], ps[1], ps[2] + FWD_SHIFT) if st != 2 and k in FWD_KINDS else ps
+        S.KIND_POS[(s, k)] = (ps[0], ps[1], ps[2] + FWD_KIND_SHIFT.get(k, FWD_SHIFT)) if st != 2 and k in FWD_KINDS else ps
 S.FALL_SLOTS = {'C2': 0, 'L3': 1, 'R4': 2}
 
 
