@@ -118,10 +118,12 @@ p_, r = deg(2.4), deg(4.8); h = 0x3000
 M = A.famat(h, p_, r)
 def eye_world(l): return tuple(round(v) for v in world(M, l))
 zw = A.draw(1, 90000, 0, 0, h, p_, r, spd, eye=(0, 0, 0))[0][2]
-va = A.draw(1, 90016, 0, 0, h, p_, r, spd, eye=eye_world((-10, 61, 200)))
-assert all(v[2] == -3 for v in va), [v[2] for v in va][:12]
+# CVN68 defaults; CVN70 (stock NIMZ hull): ZW=0 EYEU=74 EBF1=560
+ZW, EYEU, EBF1 = (int(os.environ.get(k, v)) for k, v in (('ZW', -3), ('EYEU', 61), ('EBF1', 460)))
+va = A.draw(1, 90016, 0, 0, h, p_, r, spd, eye=eye_world((-10, EYEU, 200)))
+assert all(v[2] == ZW for v in va), [v[2] for v in va][:12]
 vfar = A.draw(1, 90032, 0, 0, h, p_, r, spd, eye=eye_world((0, 3000, -6000)))
-vmid = A.draw(1, 90048, 0, 0, h, p_, r, spd, eye=eye_world((0, 61, 460 + 100)))
+vmid = A.draw(1, 90048, 0, 0, h, p_, r, spd, eye=eye_world((0, EYEU, EBF1 + 100)))
 for a, b in zip(vmid, vfar):
-    assert abs(a[2] - (-3 + (b[2] + 3) / 2)) <= 2, (a, b)
+    assert abs(a[2] - (ZW + (b[2] - ZW) / 2)) <= 2, (a, b)
 print('v12 甲板上：尾跡跟船傾斜（同 v9）；甲板外 100 單位：一半；200 以上：全平 OK')

@@ -22,7 +22,7 @@ from f18g_growler import grow_vas
 from rotor_stop import asm, SIG
 from wake_curve import find_hooks
 
-DEF = dict(W0=10.0, W1=45.0, PMAX=3.0, RMAX=5.0, T1=9.0, T2=5.3, T3=12.0, T4=7.1, FORCE=0, WAKE_LEVEL=1, HMAX=0.0, T5=8.3)
+DEF = dict(EB='', W0=10.0, W1=45.0, PMAX=3.0, RMAX=5.0, T1=9.0, T2=5.3, T3=12.0, T4=7.1, FORCE=0, WAKE_LEVEL=1, HMAX=0.0, T5=8.3)
 P_N = 11                     # ship_sea.c 的 P_N
 # MODE=deck（艦島 SH，ship_deck.c）：單位 = F2 單位（世界 >>8），預設 = CVN68.SH 的 F2 盒（x ±417、y 0..300、前後 -1616..1656）+ 餘裕
 DECK_DEF = dict(RNEAR=6000, BX=440, ZMIN=-1700, ZMAX=1750, YMIN=40, YMAX=420, AYMIN=150, AYMAX=320, AGL=64, NSLOT=24, CAT=1, LDECK=200, BOW0=1100, BOW1=1550, LIFT=0, PRESS=3.0)
@@ -36,11 +36,11 @@ def deck_params(P):
     return struct.pack('<%di' % D_N, *v) + bytes(24 * int(P['NSLOT'])) + bytes(12 * 8)   # + Rest[NREST]
 
 
-def compile_c(src='ship_sea.c', fn='ship_sea'):
+def compile_c(src='ship_sea.c', fn='ship_sea', defs=()):
     with tempfile.TemporaryDirectory() as td:
         o = os.path.join(td, 's.o'); b = os.path.join(td, 's.bin')
         subprocess.run(['gcc', '-m32', '-Os', '-ffreestanding', '-fno-pic', '-fno-pie', '-fno-stack-protector',
-                        '-fno-asynchronous-unwind-tables', '-mno-sse', '-fno-jump-tables', '-fno-builtin', '-c',
+                        '-fno-asynchronous-unwind-tables', '-mno-sse', '-fno-jump-tables', '-fno-builtin', *defs, '-c',
                         os.path.join(HERE, src), '-o', o], check=True)
         rel = subprocess.run(['objdump', '-r', o], capture_output=True, text=True).stdout
         assert 'R_386' not in rel, rel
@@ -48,6 +48,14 @@ def compile_c(src='ship_sea.c', fn='ship_sea'):
         off = int(next(l.split()[0] for l in sym.splitlines() if l.endswith(' ' + fn)), 16)
         subprocess.run(['objcopy', '-O', 'binary', '-j', '.text', o, b], check=True)
         return off, open(b, 'rb').read()
+
+
+def eb_defs(P):
+    """EB=x,up,f0,f1：wake_level.c 的甲板盒（模型單位），預設 = CVN68（140,110,-440,460）。CVN70（原廠 NIMZ 船形，甲板 63、
+    艦首 512）用 EB=140,123,-440,560"""
+    if not P['EB']: return ()
+    x, u, f0, f1 = (int(v) for v in P['EB'].split(','))
+    return ('-DEB_X=%d' % x, '-DEB_U=%d' % u, '-DEB_F0=(%d)' % f0, '-DEB_F1=%d' % f1, '-DEB_RAMP=200')
 
 
 def params(P):
@@ -65,10 +73,19 @@ def build(src, P):
     assert [s['name'] for s in secs] == ['CODE', '.idata', '.reloc', '$$DOSX'], '只支援 WASP 容器'
     code = secs[0]
     c = bytes(d[code['ro']:code['ro'] + code['vs']])
-    assert c[0x12:0x1D] == b'\x42\x00wasp.asm\x00', ('開頭不是 42 "wasp.asm" 註解（已經加過海象？）', c[0x0E:0x20].hex())
+    # 42 註解：我們的 WASP 容器是 "wasp.asm"（下一個位元組碼在 0x1D），原廠船（CVN70 = 原廠 NIMZ / NIMZT）是 "nimz.asm"、"nimzt.asm"
+    nlen = c[0x14:0x24].index(b'\0'); NEXT = 0x15 + nlen
+    assert nlen >= 8 and re.fullmatch(rb'\x42\x00[A-Za-z0-9_]{1,9}\.asm\x00', c[0x12:NEXT]), \
+        ('開頭不是 42 "xxxx.asm" 註解（已經加過海象？）', c[0x0E:0x20].hex())
     sig = c.rfind(SIG)
     H = find_hooks(bytearray(c), sig)
-    thunk = H['thunk']; assert thunk is not None and thunk > sig and c[thunk:thunk + 2] == b'\xff\x25'
+    thunk = H['thunk']
+    if thunk is None:            # 原廠 NIMZT.SH：sh_scale.walk 在 AC 停住，看不到 F0 → 直接找 `push X; push 跳板; ret`
+        ths = {struct.unpack_from('<I', c, m.start() + 6)[0] - 0x1000 for m in re.finditer(rb'\x68....\x68....\xc3', c, re.S)}
+        ths = [t for t in ths if sig < t < len(c)]
+        assert len(ths) == 1, ths
+        thunk = ths[0]
+    assert thunk > sig and c[thunk:thunk + 2] == b'\xff\x25'
 
     deck = P.get('MODE') == 'deck'
     cfn, cbin = compile_c('ship_deck.c', 'ship_deck') if deck else compile_c()
@@ -78,7 +95,7 @@ def build(src, P):
     wl_info = None
     if not deck and P['WAKE_LEVEL']:
         cc = bytearray(c)
-        wl_info = wake_level_patch(cc, sig, extra=cbin)
+        wl_info = wake_level_patch(cc, sig, extra=cbin, defs=eb_defs(P))
         far = wl_info['extra'] + cfn - sig                  # ship_sea 相對新區塊開頭（負數）
         cbin = b''
     # 新區塊 = 包裝 x86 | C 函式 | 參數表（全部插在簽章 sig 之前；簽章之後的東西往後移 L）
@@ -88,7 +105,7 @@ def build(src, P):
         pbase = cbase + len(cbin); pbase += (-pbase) % 4
         blk_len = pbase + len(pblob)
         L = blk_len + (-blk_len) % 4
-        w = asm_wrap(sig, thunk, L, far if wl_info else cbase + cfn, pbase, 0)
+        w = asm_wrap(sig, thunk, L, far if wl_info else cbase + cfn, pbase, NEXT)
         if len(w) == wl: break
         wl = len(w)
     else: raise RuntimeError('wrapper length not stable')
@@ -103,9 +120,9 @@ def build(src, P):
     code2 = secs2[0]
     c2 = bytearray(d2[code2['ro']:code2['ro'] + code2['vs']])
     # 42 註解 → F0 00 E9 rel32（跳到 sig 的新區塊），剩下 4 位元組不會執行
-    hook = b'\xF0\x00\xE9' + struct.pack('<i', sig - (0x14 + 5)) + b'\x90' * 4
+    hook = b'\xF0\x00\xE9' + struct.pack('<i', sig - (0x14 + 5)) + b'\x90' * (NEXT - 0x19)
     if wl_info: c2[:sig] = cc[:sig]
-    c2[0x12:0x1D] = hook
+    c2[0x12:NEXT] = hook
     out = insert_blocks(bytearray(d2), pe2, secs2, code2, c2, sig, bytes(blk), extra_relocs=[wl - 5])
     info = dict(sig=hex(sig), L=L, grow=g, wake=wl_info, cfn=hex(wl_info['extra'] + cfn if wl_info else sig + cbase + cfn), params=hex(sig + pbase), size=len(out))
     return bytes(out), info
@@ -114,7 +131,7 @@ def build(src, P):
 WAKE_NSLOT = 8                # v10：尾跡 slot 24 → 8（每任務最多 8 艘同型航艦有尾跡），空出後段放 sea_wake / wake_level
 
 
-def wake_level_patch(c, sig, extra=b''):
+def wake_level_patch(c, sig, extra=b'', defs=()):
     """v10 尾跡平貼海面（就地改 CODE c，位置都在簽章前）。回傳資訊 dict。"""
     # 1) wake_curve 的 stub：call here; pop ebx; lea eax,[ebx+SLOTS]; push eax; lea eax,[ebx+VB]; push eax; call wake_trail; add esp,8; lea edx,[ebx+NONE]; test eax,eax; js
     hits = [m.start() for m in re.finditer(rb'\x5b\x8d\x83(....)\x50\x8d\x83(....)\x50\xe8(....)\x83\xc4\x08\x8d\x93....\x85\xc0\x78', bytes(c), re.S)]
@@ -137,7 +154,7 @@ def wake_level_patch(c, sig, extra=b''):
     free0, free1 = slots + WAKE_NSLOT * SZ, slots + 24 * SZ
     assert not any(c[free0:free1]), '尾跡 slot 後段不是空的'
     # 3) 空出來的地方：sea_wake x86 + wake_level C
-    cfn, cbin = compile_c('wake_level.c', 'wake_level')
+    cfn, cbin = compile_c('wake_level.c', 'wake_level', defs)
     sw0 = free0 + 16
     cb = sw0 + 64
     src = f"""
@@ -165,7 +182,7 @@ def wake_level_patch(c, sig, extra=b''):
     return dict(stub=hex(cpos), wake_trail=hex(wt), vb=hex(vb), nv=nv, zw=zw, slots=hex(slots), sea_wake=hex(sw0), size=len(blk), extra=xo)
 
 
-def asm_wrap(sig, thunk, L, cfn_off, pbase, _):
+def asm_wrap(sig, thunk, L, cfn_off, pbase, NEXT=0x1D):
     """包裝 x86（位於 CODE 位移 sig）：cfn_off / pbase = 相對區塊開頭"""
     va = 0x1000 + sig
     src = f"""
@@ -193,7 +210,7 @@ def asm_wrap(sig, thunk, L, cfn_off, pbase, _):
     # 跳板一定要用絕對位址 + 重定位（push imm32）：FA 載入 SH 時把指向跳板的重定位改成 FA 的 0x4D4240，
     # 然後把簽章之後（含跳板）清成 0。位置無關算出的跳板位址會跳進 0 → 跑出 SH 尾端當掉（CVN68_X1 實機 dump）。
     gpos = b.index(b'\x9d\xe8\x00\x00\x00\x00\x58') + 6          # popfd; call g; → g = pop eax
-    b = bytearray(asm(src.replace('GNEXT', str(0x1D - (sig + gpos))).replace('GTHUNK', '0x12345678'), va))
+    b = bytearray(asm(src.replace('GNEXT', str(NEXT - (sig + gpos))).replace('GTHUNK', '0x12345678'), va))
     # keystone 會把 push 0xffxx 編成 push imm8（記憶裡的 keystone 錯誤）→ 手動填 imm32
     assert b[-6:] == b'\x68\x78\x56\x34\x12\xc3'
     struct.pack_into('<I', b, len(b) - 5, 0x1000 + thunk + L)

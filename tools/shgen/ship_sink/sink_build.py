@@ -102,6 +102,8 @@ def map_faces(c, entries):
             elif op == 0xC8: go(p + 8 + h(p + 6), state, depth + 1); p += 8
             elif op == 0xA6: go(p + 6 + h(p + 2), state, depth + 1); p += 6
             elif op == 0x96: p += 6
+            elif op in (0x72, 0xAC, 0xB8, 0xCA, 0xDA): p += 4               # 72 = line between loaded slots (stock NIMZ_A wires)
+            elif op in (0xB2, 0x70): p += 2
             elif op == 0x46: p += 2                               # 46 00：FA 設旗標 0x51D57B（近距離）後繼續
             elif op in (0xD0, 0xE0): p += 4
             elif op == 0x7A: p += 10
