@@ -46,16 +46,76 @@ def pod():
     return V, F
 
 
-def bomb(name):
+FIN_ROLL = 45
+
+
+def xfin(name, recolour=None, convex=False):
+    """Kuoyi 2026-12-26 18:36: every finned store gets X fins - ONLY the fins turn 45 deg about the store axis, the
+    body stays as it is (FA's + fins hit the 1-unit pylon); the store hangs by its BODY top (fa_weapons' top, never
+    the fin top).  Fin faces (plane x = 0 or up = axis, two-sided after fa_weapons) get their own copies of the
+    vertices; a fin root on the body is put back on the body surface along the 45 deg direction.  The fins are grouped
+    by quadrant for fa_weapons.xfin_code (far fins, body, near fins: f18_stores builds the part with it)."""
     def f():
         V, F = fa_weapons.load(name)[:2]
-        return F4.axis_fins(V, F4.convex_split(V, [x[:3] for x in F]))
+        top = fa_weapons.LAST_TOP; au = -top                       # axis at up -top (body top at 0)
+        F = [x[:3] for x in F]
+        if recolour: F = recolour(V, F)
+        def area(q):
+            n = F4._normal(V, q); return math.sqrt(sum(x * x for x in n))
+        isfin = lambda q: len(q) >= 3 and (all(V[i][0] == 0 for i in q) or all(V[i][2] == au for i in q)) and area(q) > .5
+        body = [x for x in F if not isfin(x[2])]
+        fins = [x for x in F if isfin(x[2])]
+        if convex: body = F4.convex_split(V, body)
+        bv = {i for _, _, q in body for i in q}
+
+        def ext(fw):                                               # body half width / half depth at station fwd
+            P = [V[i] for i in bv if V[i][1] == fw]
+            xr = max([abs(p[0]) for p in P if p[2] == au] or [0]); ur = max([abs(p[2] - au) for p in P if p[0] == 0] or [0])
+            return xr, ur
+        c, s_ = math.cos(math.radians(FIN_ROLL)), math.sin(math.radians(FIN_ROLL))
+        V = list(V); m = {}
+
+        def rot(i):
+            if i in m: return m[i]
+            x, fw, u = V[i]; u -= au
+            x2, u2 = x * c - u * s_, x * s_ + u * c
+            r = math.hypot(x, u); xr, ur = ext(fw)
+            if i in bv and xr and ur and 0 < r <= max(xr, ur) + .01:   # root on the body: onto the body surface (diamond)
+                t = 1 / (abs(x2) / r / xr + abs(u2) / r / ur); x2, u2 = x2 / r * t, u2 / r * t
+            V.append((round(x2), fw, round(u2 + au))); m[i] = len(V) - 1
+            return m[i]
+        fins = [(fl, col, [rot(i) for i in q]) for fl, col, q in fins]
+        fins = [x for x in fins if len({V[i] for i in x[2]}) >= 3]
+        # fins turned up to the pylon: hang the store lower on a launcher rail (2 wide) so the upper fins clear the
+        # pylon bottom by 1 (AIM-9 / Maverick); bombs' fins stay below their body top
+        fu = max([V[i][2] for _, _, q in fins for i in q if abs(V[i][0]) <= 2] or [-9])
+        g = max(0, math.ceil(fu) + 1)
+        if g:
+            V = [(x, fw, u - g) for x, fw, u in V]; au -= g
+            fc = round(sum(V[i][1] for i in bv) / len(bv))
+            RV, RF = F4.box((-1, 1), (-g, 0), (fc - 7, fc + 7))
+            o = len(V); V += RV; body = body + [(fl, col, [i + o for i in q]) for fl, col, q in RF]
+            top += g
+        G = body + fins
+        used = sorted({i for _, _, q in G for i in q}); k = {v: j for j, v in enumerate(used)}
+        V2 = [V[i] for i in used]; G = [(fl, col, [k[i] for i in q]) for fl, col, q in G]
+        groups = {'body': list(range(len(body)))}
+        for j in range(len(body), len(G)):
+            q = G[j][2]
+            cx = sum(V2[i][0] for i in q) / len(q); cu = sum(V2[i][2] for i in q) / len(q) - au
+            groups.setdefault((cx > 0, cu > 0), []).append(j)
+        fa_weapons.LAST_GROUPS = groups; fa_weapons.LAST_TOP = top
+        return V2, G
     return f
 
 
-def mav():
-    V, F = fa_weapons.load('MAVRK.SH')[:2]
-    return F4.twosided_fins(V, [x[:3] for x in F])
+def _band(V, F):                    # AIM-9B blue band (F-8 / F-4 look)
+    return [(fl, F4.BLUE if col in (152, 155, 156) and all(V[i][1] in (8, 9) for i in q) else col, q) for fl, col, q in F]
+
+
+def bomb(name): return xfin(name, convex=True)
+def mav(): return xfin('MAVRK.SH')()
+aim9 = xfin('SIDEB.SH', _band)
 
 
 def _empty():
@@ -64,7 +124,7 @@ def _empty():
     return [(0, 0, 0), (0, 1, 0), (0, 0, 1)], [(FLAT, GREY, [0, 1, 2])]
 
 
-S.SHAPES = {T: tank, A9: F4.aim9b, S.AAM: _empty, ARM: mav, LGB: S.SHAPES[LGB], BOMB: bomb('MK82.SH'),
+S.SHAPES = {T: tank, A9: aim9, S.AAM: _empty, ARM: mav, LGB: S.SHAPES[LGB], BOMB: bomb('MK82.SH'),
             S.AIM7: _empty, S.AIM54: _empty, S.JDAM: _empty, ROCKET: pod, K83: bomb('MK83.SH'),
             K84: bomb('MK84.SH')}
 assert sorted(S.SHAPES) == list(range(1, len(S.SHAPES) + 1))
@@ -72,13 +132,14 @@ assert sorted(S.SHAPES) == list(range(1, len(S.SHAPES) + 1))
 S.NAMES[:] = [(b'AIM-', b'9', A9), (b'AGM-', None, ARM), (b'GBU-', None, LGB), (b'MK-8', b'3', K83),
               (b'MK-8', b'4', K84), (b'MK-8', None, BOMB), (b'MK-2', None, BOMB), (b'CBU-', None, BOMB),
               (b'LAU-', None, ROCKET), (b'AIM-', None, A9)]
+S.XFIN_KINDS = (A9, ARM, LGB, BOMB, K83, K84)
 S.GENERIC = BOMB                    # any other ground weapon: drawn as a Mk-82
 
 
 def top(kind):
     if kind in (T, ROCKET): return {T: 3, ROCKET: 2.5}[kind]
     S.SHAPES[kind]()
-    return fa_weapons.LAST_TOP
+    return fa_weapons.LAST_TOP          # body top above the store centre
 
 
 S.top_of = top
@@ -114,9 +175,11 @@ def le_clamp(x_out, bot, top_):
 
 HW = WING_UP - ATT_UP + 1           # wing pylon height: 1 unit into the wing
 HC = BELLY_UP - ATT_UP + 1
-PYI = ((6, -19), (8, -17))          # inboard: bottom / top (fwd front, back) relative to the store centre
-PYO = ((7, -7), (8, -7))            # outboard: short chord ahead of the aileron hinge (fwd -22)
-PYC = ((8, -10), (9, -11))
+# Kuoyi 18:36: pylons shorter fore and aft - they must end ahead of the flap hinge (x 5..21, fwd -17/-18, the
+# lowered flap drops to up -12) and the aileron hinge (fwd -22): inboard rear -15, outboard rear -19
+PYI = ((8, -4), (10, -4))           # inboard: bottom / top (fwd front, back) relative to the store centre (-11)
+PYO = ((4, -6), (3, -6))            # outboard (centre -13), top front behind the LE (-8 at x 27)
+PYC = ((5, -7), (6, -8))
 
 
 def rel(p, f0): return ((p[0][0] + f0, p[0][1] + f0), (p[1][0] + f0, p[1][1] + f0))

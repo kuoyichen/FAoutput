@@ -195,6 +195,7 @@ SPIN = {}                          # unit -> (body part, body pos, prop part, pr
                                    # entry) with a propeller on its nose that turns while the jet moves.  Only F18G uses
                                    # it; the code that draws it lives in f18g_stores.py (imported only when set)
 UNIT_GROUPS = {}                   # unit -> (member units, tree): members drawn by one hand-made sub-tree (f18g_stores.py)
+XFIN_KINDS = None                  # kinds whose shape function may set fa_weapons.LAST_GROUPS (None: LGB only)
 RAW_CALLS = {}                     # leaf name -> CODE offset of existing model code ending in 1E (a GROUPS hook adds the leaf
                                    # [('call', name)]): e.g. F15E redraws the stock lowered-flap gadget after the wing stores
 
@@ -636,12 +637,14 @@ def build(d, static=False, debug=False):
     assert all(v > 0 for v in struct.unpack('<3h', HDR)), HDR
     shapes = {k: aft(f()) for k, f in SHAPES.items()}
     parts = {('K', k): part_bytes(*v) for k, v in shapes.items()}
-    SHAPES[LGB](); xg, xt = fa_weapons.LAST_GROUPS, fa_weapons.LAST_TOP      # GBU: X fins with their own draw order
-    if xg:
-        V, F = shapes[LGB]
+    for kd in (XFIN_KINDS if XFIN_KINDS is not None else (LGB,)):    # X fins with their own draw order (GBU; A-4: all)
+        fa_weapons.LAST_GROUPS = None
+        SHAPES[kd](); xg, xt = fa_weapons.LAST_GROUPS, fa_weapons.LAST_TOP
+        if not xg: continue
+        V, F = shapes[kd]
         b = struct.pack('<BBHH', 0x82, 0, len(V), BASE*8) + b''.join(struct.pack('<hhh', *v) for v in V)
         b += fa_weapons.xfin_code(V, F, xg, xt, faces_bytes)
-        parts[('K', LGB)] = HDR + b + b'\0' * (len(b) % 2)
+        parts[('K', kd)] = HDR + b + b'\0' * (len(b) % 2)
     parts.update({('P', k): part_bytes(*v) for k, v in PYLONS.items()})
     nv = max(len(v[0]) for v in list(shapes.values()) + list(PYLONS.values()))
     if BASE + nv > 900: sys.exit('vertex table over 900')
