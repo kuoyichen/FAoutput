@@ -28,6 +28,9 @@ for az, el in zip(views[::2], views[1::2]):
         k = key(f)
         if base[k] > 0: base[k] -= 1; isst = False
         else: isst = True
+        if os.environ.get('ZDECAL'):          # F100C_9: check only the FA insignia decal squares
+            isst = bool(((np.abs(P[:, 0]) >= 36) & (np.abs(P[:, 0]) <= 42) & (P[:, 1] >= -25) & (P[:, 1] <= -19)
+                         & np.isin(P[:, 2], (1, -3))).all())
         faces.append(P); store.append(isst)
     for i, P in enumerate(faces):
         X = P @ r * S + W / 2; Y = H / 2 - P @ u * S; Z = P @ dv
