@@ -81,10 +81,14 @@ def bar(p, xs, fs, up0, up1, uv=None, col=GREY, caps=True):
 
 
 def diamond(p, up0, up1, uv):
-    """slim strut: diamond prism (x, fwd) = (+-1, 0), (0, +-1) on integer points, each side face = the whole strip picture"""
+    """slim strut: diamond prism (x, fwd) = (+-1, 0), (0, +-1) on integer points.  Two faces are always seen side by side,
+    so each face carries HALF of the strut picture (u0..um, um..u1, then mirrored back), continuous at every edge: any two
+    neighbours show the whole strut once (Kuoyi 17:53: the full picture on each face read as two posts)"""
     D = ((1, 0), (0, 1), (-1, 0), (0, -1))
     A = [p.v((x, f, up0)) for x, f in D]; B = [p.v((x, f, up1)) for x, f in D]
-    return [strip_face(p, A, B, i, (i + 1) % 4, uv) for i in range(4)], A, B
+    u0, u1, va, vb = uv; um = (u0 + u1) // 2
+    us = ((u0, um), (um, u1), (u1, um), (um, u0))
+    return [strip_face(p, A, B, i, (i + 1) % 4, (us[i][0], us[i][1], va, vb)) for i in range(4)], A, B
 
 
 def wheel_part(base, r, x0, x1, hub):
