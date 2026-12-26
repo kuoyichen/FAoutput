@@ -122,6 +122,13 @@ def ail_split(poly, s):
     return [poly[a:b + 1], poly[b:] + poly[:a + 1]]
 
 
+def zero_area(P):
+    import numpy as np
+    P = [np.array(q, float) for q in P]
+    a = sum((np.cross(P[k] - P[0], P[k + 1] - P[0]) for k in range(1, len(P) - 1)), np.zeros(3))
+    return float(np.linalg.norm(a)) < 1e-6
+
+
 def face_bytes(f, idx, uv, wide):
     fl = f['fl'] | 0x400 if wide else f['fl'] & ~0x400
     if f['uv'] is None: uv = []                                       # untextured face
@@ -337,6 +344,10 @@ def build(d, folded=False, grown=False):
     removed = [o for o, (s_, idx, uv) in inner_new.items() if idx is None]
     for o, (s_, idx, uv) in inner_new.items():
         f = fo[o]; size = f['end'] - o
+        if idx is not None:                                   # repeated corner after the hinge clip (crash fix)
+            keep = [k for k in range(len(idx)) if idx[k] != idx[k - 1]]
+            idx = [idx[k] for k in keep]; uv = [uv[k] for k in keep] if uv else uv
+            if len(set(idx)) < 3: print(f'  inboard piece {o:#x}: degenerate, skipped'); idx = None
         if idx is None:
             c[o:o+3] = b'\x38' + struct.pack('<h', f['end'] - (o + 3)); continue
         put(o, f['end'], face_bytes(f, idx, uv, True))      # in place, or a copy in the block when it grew
@@ -365,6 +376,13 @@ def build(d, folded=False, grown=False):
                 lq = (q[0] - s * H, q[1], q[2] - UH)
                 if lq not in pv: pv.append(lq)
                 idx.append(PSLOT + pv.index(lq))
+            # 2026-12-27 crash fix: a split / clipped poly can repeat a corner (same panel vertex twice).  Such a
+            # zero-area face made FA's flat filler write off-screen over the SH (fa_render 320x200, az 180 el 0):
+            # drop repeated corners, skip what is left with < 3 corners or no area.
+            keep = [k for k in range(len(idx)) if idx[k] != idx[k - 1]]
+            poly = [poly[k] for k in keep]; idx = [idx[k] for k in keep]
+            if len(set(idx)) < 3 or zero_area([q for q, uv, _ in poly]):
+                print(f'  panel {s:+d}: degenerate face {f["o"]:#x} skipped'); continue
             # plane point (i8 x, up, fwd when 0x200) moves into the panel frame too
             f2 = dict(f); head = bytearray(f['head'])
             if f['fl'] & 0x60:

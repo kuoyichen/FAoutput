@@ -16,7 +16,7 @@ flame node's body copy (F100C_5 root = F0 jump -> N1 -> BODY).  The parts are wr
 parts (f18_stores.HOLES) so the file stays < 64 KB.
 usage: f100_stores.py IN.SH OUT.SH"""
 import os, struct, sys
-sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')]
+sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'), os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../u2')]
 import f18_stores as S
 import fa_weapons
 from f18g_growler import lathe, orient, FLAT, GREY
@@ -143,7 +143,45 @@ def pylon_units():
     return out
 
 
-S.PYLON_UNITS = pylon_units
+# ---- F100C_9 (Kuoyi 2026-12-27 "移除主翼上的 USAF字樣與美國國徽 ... 在主翼上下加入FA的內建國徽貼圖面"): FA's own insignia
+# faces as stock F22.SH / ww2auto DECALS: slot 3 = left wing top, slot 4 = right wing bottom; `E0 00 slot 00`, one face
+# textured with FA's nation art (u 3..124 along +x, v 0..127 along +fwd), `E2 00 _F100C.PIC` back to the plane PIC.
+# Square x 36..42 (centre ±39), fwd -25..-19: between the MK-84 pylon (x 33..35) and the AIM-9 pylon (43..45), 1 unit
+# off the 2-unit wing (top 0 -> up 1, underside -2 -> up -3).  Drawn as fixed parts placed in the tree like the stores.
+DECALS = {'dcL': (3, -1, 1), 'dcR': (4, 1, -3)}          # unit: (E0 slot, side, up)
+DX, DF = (36, 42), (-25, -19)
+
+
+def _decal(side, up):
+    xs = sorted(side * x for x in DX)
+    V = [(xs[0], DF[0], up), (xs[1], DF[0], up), (xs[1], DF[1], up), (xs[0], DF[1], up)]
+    return V, [(FLAT, GREY, [0, 1, 2, 3])]
+
+
+def _decal_bytes(slot, side, up):
+    from f18g_growler import BASE
+    import u2_core
+    V, _ = _decal(side, up)
+    W = {BASE + i: v for i, v in enumerate(V)}
+    x0 = min(v[0] for v in V); f0 = DF[0]
+    uv = [(int(round(3 + (v[0] - x0) * 121 / (DX[1] - DX[0]))), int(round((v[1] - f0) * 127 / (DF[1] - DF[0])))) for v in V]
+    face = u2_core.tex_face(list(W), W, (0, 0, 1 if up > 0 else -1), uv)
+    body = struct.pack('<BBHH', 0x82, 0, len(V), BASE * 8) + b''.join(struct.pack('<hhh', *v) for v in V)
+    body += bytes([0xE0, 0, slot, 0]) + face + b'\xE2\x00' + b'_F100C.PIC'.ljust(14, b'\0') + b'\x00\x00'
+    return lambda HDR: HDR + body + b'\0' * (len(body) % 2)
+
+
+for u, (slot, side, up) in DECALS.items():
+    S.PYLONS['p' + u] = _decal(side, up)
+    S.PART_BYTES['p' + u] = _decal_bytes(slot, side, up)
+S.STATIC_UNITS = set(DECALS)
+
+
+def pylon_units_and_decals():
+    return pylon_units() + [(u, 'p' + u, (0, 0, 0), None) for u in DECALS]
+
+
+S.PYLON_UNITS = pylon_units_and_decals
 S.MERGE_PYLONS = True                        # pylon in its slot's leaf ...
 S.XFIN_KINDS = (A9, S.AAM, S.AIM7, BOMB, S.ARM, MK84, S.LGB, S.JDAM)   # far fin, body, near fin
 

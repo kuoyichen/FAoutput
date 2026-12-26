@@ -29,3 +29,14 @@ the tank part); MK-83 drawn as Mk-82 to fit 65,024 B) -> `a7_fold.py` (from the 
 root, roll 100 deg, panel faces split along the aileron hinge) -> `stable_part/fold_static.py` -> `a7_ctl.py` (A-4 method:
 stabs pitch, ailerons on the spread panel parts; stock rudder / flap / brake alternatives kept) -> `a7_lodsel.py` (parked
 aircraft use the main LOD). PT = Kuoyi's A7 (1).PT unchanged. fa_render: 0 crashes in flight / parked / catapult sweeps.
+
+## A7_4 (2026-12-27): pylons (Kuoyi: "內側兩個派龍會穿透機翼，最外側頂面也縮短一單位")
+Same `sh build3.sh A7_2.SH OUT.SH` (A7_4 md5 c35e842d, 64,000 B). `a7_stores.py`: Kuoyi's edit moved the wing LE back
+(LE ~17 / 9 / 2 at x 13 / 22 / 31, measured by ray-casting his faces), so the pylon tops stuck out ahead of the LE: top front
+now TOPF 12 / 5 / -2 (wing upper surface >= ~1 above the pylon top), bottom front at most 4 ahead of it; outer pylon top 1
+lower (up 3; wing 2.1..4.2 there). Draw order: the default placer put the inner pylons behind x planes, drawn after the wing
+whenever the eye was outboard -> seen through the wing from above; now `sh_order.place` (measured painter errors) places all
+store units. `a7_fold.py`: hinge-clipped / aileron-split faces with a repeated corner are dropped (zero area).
+NOTE: the A7_3 "crash" findings (windscreen line 0x1451, HARM fin) were a fa_render bug: the surface header +0xa (pixel
+base used by FA's span filler 0x497770) was 0, so those spans were written over the SH image at VA 0. Fixed in
+tools/fa_render; the skips are kept (zero-area faces, 0 px change).

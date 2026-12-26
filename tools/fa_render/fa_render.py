@@ -227,7 +227,7 @@ class FARender:
         hdr = SCREEN; rows = SCREEN + 0x100; pix = SCREEN + 0x10000
         s.pix = pix
         s.mu.mem_write(hdr, bytes(0x100))
-        s.w(hdr, '<HIII', 0, w, h, 0)
+        s.w(hdr, '<HIII', 0, w, h, pix)       # +0xa = pixel base (0x497770 span filler, 0x497750 getpixel use it)
         s.w(hdr + 0x22, '<I', rows)
         for y in range(h): s.w(rows + 4 * y, '<I', pix + y * w)
         s.w(G['SURF'], '<I', hdr)
