@@ -71,6 +71,13 @@ DEF = {4: A9, 5: T, 6: K84, 7: ARM}
 UNDER = {4: -11, 5: 3.5, 6: 2.8, 7: 2.2}          # fuselage lower corner / wing underside over the station
 LE = {5: 18, 6: 12, 7: 5}                          # wing leading edge fwd at the pylon
 HINGE = {5: -17, 6: -18, 7: -19}                   # flap hinge fwd
+# Kuoyi 2026-12-27 (A7_3 in game): inner pylons came out through the wing, outer top 1 unit shorter.  Kuoyi's edit
+# moved the LE back (real LE ~17 / 9 / 2 at x 13 / 22 / 31), so the old LE limit let the pylon tops stick out ahead of
+# the LE.  TOPF = top front where the wing upper surface (ray-cast on his A7_2 faces) is >= ~1 unit above the
+# pylon top at both pylon sides; the bottom front is at most 4 ahead of it.  Outer pylon top 1 lower (upper surface
+# 4.1-4.3 there, underside 2.1).
+TOPF = {5: 12, 6: 5, 7: -2}
+TOP_DROP = {5: 0, 6: 0, 7: 1}
 ATT = {st: round(u + S.top_of(DEF[st])) for st, (x, u, f) in PT.items()}
 S.SLOTS = {}
 for st, (x, u, f) in PT.items():
@@ -86,8 +93,9 @@ for st, (x, u, f) in PT.items():
         for side, nm in ((1, 'R'), (-1, 'L')):
             S.PYLONS['py%s4' % nm] = F4.solid([(side, h, -side, h, top[0], top[1]), (side, 0, -side, 0, bot[0], bot[1])])
         continue
-    bot = (f + 7, f - 8)
-    top = (min(f + 7, LE[st] - 1), max(f - 8, HINGE[st] + 2))
+    h -= TOP_DROP[st]
+    bot = (min(f + 7, TOPF[st] + 4), f - 8)
+    top = (min(f + 7, LE[st] - 1, TOPF[st]), max(f - 8, HINGE[st] + 2))
     print('pylon', st, 'height', h, 'bottom', bot, 'top', top)
     for side, nm in ((1, 'R'), (-1, 'L')):
         S.PYLONS['py%s%d' % (nm, st)] = A.vpylon(side, h, bot, top)
@@ -101,6 +109,21 @@ def pylon_units():
 
 
 S.PYLON_UNITS = pylon_units
+
+
+# Kuoyi 2026-12-27: the inner pylons showed through the wing from above.  The default placer put them at 0xe95
+# behind an x plane (x + at 13 / 22), so with the eye outboard of the pylon it was drawn after the wing.  Use the
+# measured placer (tools/shgen/sh_order.py: painter vs depth from ~80 eye positions), pylons first.
+def placer(c, ROOT, ugeo, ubox):
+    import sh_order
+    big = sorted(ugeo, key=lambda u: -(ubox[u][1][0] - ubox[u][0][0]) * (ubox[u][1][1] - ubox[u][0][1]) * (ubox[u][1][2] - ubox[u][0][2]))
+    order = [u for u in big if u.startswith('py')] + [u for u in big if not u.startswith('py')]
+    plan, refs, *_ = sh_order.place(c, ROOT, ugeo, ubox, order)
+    plan = {T: [(u, n, tuple(int(math.floor(v + 0.5)) for v in d)) for u, n, d in L] for T, L in plan.items()}
+    return plan, refs
+
+
+S.PLACER = placer
 
 if __name__ == '__main__':
     S.main()
