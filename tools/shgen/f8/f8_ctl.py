@@ -144,7 +144,7 @@ def entries(c, V, face, fidx, normal_point, vaddr, wing_faces, r107):
 
 
 def x86(L):
-    """L: dict dv, ct, te, ne, pose (block-relative offsets). Inline code, ebx = block start."""
+    """L: dict dv, ct, te, ne, pose (block-relative offsets); optional stab_roll=False: stabs pitch only (A-4). Inline code, ebx = block start."""
     return f"""
         lea ebp, [ebx + {L['dv']}]
         xor eax, eax
@@ -212,12 +212,12 @@ def x86(L):
         mov eax, edi
         call c_clamp
         mov edi, eax
-        sar eax, 1
+        {'sar eax, 1' if L.get('stab_roll', True) else 'xor eax, eax'}
         add eax, esi
         call c_clamp
         mov word ptr [ebp], ax
         mov eax, edi
-        sar eax, 1
+        {'sar eax, 1' if L.get('stab_roll', True) else 'xor eax, eax'}
         neg eax
         add eax, esi
         call c_clamp

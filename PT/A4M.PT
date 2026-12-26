@@ -129,7 +129,7 @@
     word 90
     word 90
     word 20
-    word 70
+    word 84
     word 15
     word 116
     word -2
@@ -163,7 +163,7 @@
     word 70
     word 15
     word 5
-    word 2
+    word 3
     word 330
     word 51
     word 95
@@ -274,7 +274,7 @@
 ;-------- hardpoint 2
     word $1781
     word 0
-    word -16
+    word -14
     word -6
     word 0
     word 0
@@ -287,8 +287,8 @@
 ;-------- hardpoint 3
     word $781
     word -17
-    word -16
-    word -10
+    word -14
+    word 3
     word 0
     word 0
     word 0
@@ -300,8 +300,8 @@
 ;-------- hardpoint 4
     word $581
     word 17
-    word -16
-    word -13
+    word -14
+    word 3
     word 0
     word 0
     word 0
@@ -313,8 +313,8 @@
 ;-------- hardpoint 5
     word $581
     word -26
-    word -16
-    word -13
+    word -14
+    word 1
     word 0
     word 0
     word 0
@@ -326,8 +326,8 @@
 ;-------- hardpoint 6
     word $581
     word 26
-    word -16
-    word -13
+    word -14
+    word 1
     word 0
     word 0
     word 0
@@ -586,7 +586,7 @@
     word 7
     word 3
     word 5
-    word 165
+    word 287
     dword 0
     word 290
     dword 22000
@@ -938,9 +938,9 @@
 :defaultTypeName2
 	string "F250.GAS"
 :defaultTypeName3
-	string "MK82HD.JT"
+	string "MK82.JT"
 :defaultTypeName4
-	string "MK82HD.JT"
+	string "MK82.JT"
 :defaultTypeName5
 	string "AGM65G.JT"
 :defaultTypeName6
