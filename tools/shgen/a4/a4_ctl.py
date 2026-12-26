@@ -261,7 +261,7 @@ def main():
         next:
             pop ebx
             sub ebx, {Lpos}
-            {f8_ctl.x86(dict(dv=DV, ct=CT, te=TE, ne=NE, pose=POSE))}
+            {f8_ctl.x86(dict(dv=DV, ct=CT, te=TE, ne=NE, pose=POSE, stab_roll=False))}
             popad
             popfd
             ret

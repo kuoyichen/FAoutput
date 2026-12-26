@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""A-4 Skyhawk: shorter gear (Kuoyi 2026-12-26 17:39: mains 1/3 shorter, nose leg 1/5 shorter, parked nose-high) + 3D gear with
+"""A-4 Skyhawk: shorter gear (Kuoyi 2026-12-26: short legs, parked nose-high like his A-4 photos) + 3D gear with
 spinning wheels from the ORIGINAL gear pictures (F-4J / F-15 / F-8 method, tools/shgen/f4j_gear.py) + catapult nose kneel.
 
 Stock A4 gear (C4s + their retract F0s are kept):
   * main R C4 0x3af8 (9, up -8, fwd -7) -> part 0x4329, main L C4 0x3aab (-9, -8, -7) -> part 0x449e: one billboard x 0,
     fwd 2..-4, up 0..-16 = sideways picture (strut u 4..32 v 70..76, wheel centre u 53.5 v 73.5 r 11 px)
   * nose C4 0x23ef (0, -10, 26) -> part 0x4624: billboard fwd 3..-2, up 2..-16 (wheel u 232.7 v 13.3 r 5, strut u 231..235)
-New: main wheel bottom world -19 (was -24: leg 16 -> 11), nose wheel bottom -23 (was -26: 16 -> 13). Doors: main door
-parts 0x422e/0x43a3 and the nose doors 0x4518/0x4592 shortened by about the same ratio; LOD1 gear (buffer 0x5925) moved up the same way.
-Parked pitch: atan((23-19)/34) = 7 deg -> PT PLANE[65] 7, F2 bbox up min -20 (main wheel bottom after the pitch).
-(First try 12-26 17:30: mains 1/2, nose 1/3 -> bottoms -16 / -21, pitch 8: DM=0 DN=0 YMIN=-17.)
+New: main wheel bottom world -14 (was -24: leg 16 -> 6), nose wheel bottom -19 (was -26: 16 -> 9). Doors: main door
+parts 0x422e/0x43a3 (both local axes, KM/KD) and the nose doors 0x4518/0x4592 shortened too; LOD1 gear (buffer 0x5925) moved up the same way.
+Parked pitch: atan((19-14)/34) = 8 deg -> PT PLANE[65] 8, F2 bbox up min -15 (main wheel bottom after the pitch).
+History: A4_2 DM=0 DN=0 YMIN=-17 (bottoms -16/-21); A4_3 DM=3 DN=2 YMIN=-20 pitch 7 (Kuoyi: mains must sit higher);
+A4_5 = defaults (photos: main wheel just under the wing).
 Usage: python3 a4_gear.py IN.SH OUT.SH
 """
 import math, os, struct, sys
@@ -33,9 +34,9 @@ BASE, WBASE = 580, 640
 HUB_M = (53.5, 73.5, 11)          # stock main wheel picture centre (u, v), radius px
 HUB_N = (232.7, 13.3, 5)
 KNEEL = int(os.environ.get('KNEEL', '2'))
-DM = int(os.environ.get('DM', '3'))    # main leg longer than the 1/2 version (units)
-DN = int(os.environ.get('DN', '2'))    # nose leg longer than the 1/3 version
-YMIN = int(os.environ.get('YMIN', '-20'))
+DM = int(os.environ.get('DM', '-2'))   # main leg change vs the A4_2 build (units)
+DN = int(os.environ.get('DN', '-2'))   # nose leg change vs A4_2
+YMIN = int(os.environ.get('YMIN', '-15'))
 TOPN = -1                          # nose strut top (part frame; belly under the C4 at world up -10.7)
 
 
@@ -221,6 +222,7 @@ def edit82(c, o, fn):
 
 
 KM = (8 + DM) / 16 + .1                 # door ratios follow the leg (0.6 for leg 8/16)
+KD = float(os.environ.get('KD', '.5'))  # main door 3rd local coordinate (negative side)
 KN = (11 + DN) / 16 if DN else 2 / 3
 KN2 = 0.6 + DN * 0.1
 
@@ -228,7 +230,7 @@ KN2 = 0.6 + DN * 0.1
 def short_parts(c):
     # main door parts (local up 1..-6 -> x0.6), big nose door (local up 0..-11 -> x2/3)
     for o in (0x422e, 0x43a3):
-        edit82(c, o, lambda x, u, f: (x, round(u * KM) if u < 0 else u, f))
+        edit82(c, o, lambda x, u, f: (x, round(u * KM) if u < 0 else u, round(f * KD) if f < 0 else f))
     edit82(c, 0x4518, lambda x, u, f: (x, round(u * KN), f))
     edit82(c, 0x4592, lambda x, u, f: (x, round(u * KN2), round(f * KN2)))   # long nose-bay door (hangs to the ground)
     # LOD1 gear (always drawn there): main wheels (|x| 10, up <= -18) +8, nose wheel (x 0, fwd 24..30, up <= -20) +5
