@@ -40,3 +40,12 @@ store units. `a7_fold.py`: hinge-clipped / aileron-split faces with a repeated c
 NOTE: the A7_3 "crash" findings (windscreen line 0x1451, HARM fin) were a fa_render bug: the surface header +0xa (pixel
 base used by FA's span filler 0x497770) was 0, so those spans were written over the SH image at VA 0. Fixed in
 tools/fa_render; the skips are kept (zero-area faces, 0 px change).
+
+## A7_5 (2026-12-27): store-shape crash fix (Kuoyi's dump: external view from behind)
+Dump FA.EXE.18360: RET to 0 after FA's flat filler 0x4C6ECC left the stack 16 B off (negative-span leak) on a 5-corner
+store-shape face (part 0xb8c2, face 0xbb1e: projected ~7 px pentagon squeezed concave). `a7_stores.py` now drops repeated
+corners and draws every store-shape face with >= 4 corners and a corner < A7_TRI_T (0.7) units from its neighbours' line as
+a triangle fan (sh_crashfix.triangulate); body / gear / pylons untouched. A7_5 md5 7b5697dd, 64,512 B, 0 px change.
+NOTE fa_render: default detail d7 0xFFFF = Gouraud on; Kuoyi's game has [0x515EF0] = 0x1DFFB (Gouraud off, perspective
+textures on): pass d7=0x1DFFB to test the flat filler path. The first dump (rear view, 15224) crashed in the
+perspective-texture span loop on a terrain polygon (rows 1024..1034 on a 1280x1024 screen), not on an A7 face.
