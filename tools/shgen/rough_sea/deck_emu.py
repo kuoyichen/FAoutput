@@ -78,7 +78,8 @@ def frame(clock):
     mu.emu_start(0x1000 + 0x14, STOP, count=200000)
     assert mu.reg_read(UC_X86_REG_EIP) == STOP
     sp = mu.reg_read(UC_X86_REG_ESP)
-    assert sp == esp - 4 and r32(sp) == 0x101D, (hex(sp), hex(r32(sp)))
+    # NEXT=0x1E for the stock island (42 "nimzt.asm", CVN70T)
+    assert sp == esp - 4 and r32(sp) == 0x1000 + int(os.environ.get('NEXT', '0x1D'), 0), (hex(sp), hex(r32(sp)))
 
 
 # FA 的矩陣（同 ship_deck.c 用的）算期望值
