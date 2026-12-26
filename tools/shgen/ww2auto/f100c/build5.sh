@@ -1,5 +1,5 @@
 #!/bin/sh
-# F100C_4 = Kuoyi's hand edit (F100C_kuoyi_edit1.SH = master shape, canopy front point flush) + checks/fixes + F-8 style
+# F100C_5 (F100C_4 + flame hook moved off the F2 box) = Kuoyi's hand edit (F100C_kuoyi_edit1.SH = master shape, canopy front point flush) + checks/fixes + F-8 style
 # afterburner.  usage: sh build4.sh V3_PIC OUT.SH OUT.PIC [--nogrow]
 set -e
 H=$(cd "$(dirname "$0")" && pwd); S=$H/../..; R=$S/../..; W=${W:-/tmp/f100/w4}; mkdir -p $W
