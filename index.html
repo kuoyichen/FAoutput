@@ -6,6 +6,9 @@
 <title>FAshion</title>
 <meta name="description" content="FAshion by hawke (kuoyichen): new and improved .SH shapes and new features for Fighters Anthology.">
 <style>
+#av{margin:22px 0 0;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;background:var(--card);color:var(--muted);font-size:14px}
+#av b{color:var(--text)}
+#av p{margin:0}
 :root{ --bg:#0e1216; --card:#161c22; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -608,6 +611,10 @@ footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);f
     </div>
   </a>
   <a class="board" href="tools/board.html"><span class="ico">✉</span><span><b>Message Board</b><br><span class="bsub">Say hello, ask questions, or reply to other pilots.</span></span><span class="go">Open →</span></a>
+  <div id="av">
+    <p data-lang="en"><b>About antivirus warnings:</b> some SH model files carry a little x86 code for animated effects, exactly as FA's original 1990s models do. Antivirus programs (and sometimes FA.EXE itself) may flag this as a virus. It is a false alarm: the code runs only inside FA, only draws graphics, and never touches the internet or your files. If blocked, add your game folder to the antivirus exclusions, or check the file on VirusTotal.</p>
+    <p data-lang="zh"><b>關於防毒軟體誤判：</b>部分 SH 模型檔嵌有一小段 x86 程式碼做動態效果，和 FA 1990 年代原廠模型一樣。防毒軟體（有時連 FA.EXE）可能把它當成病毒，這是誤判：程式碼只在 FA 裡執行、只負責畫面，不連網路也不碰你的檔案。被攔下時，請把遊戲資料夾加入排除清單，或上傳 VirusTotal 檢查。</p>
+  </div>
 </main>
 <footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Models, tools and source are on <a href="https://github.com/kuoyichen/FAoutput">GitHub</a>.</footer>
 <footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。模型、工具和原始碼都在 <a href="https://github.com/kuoyichen/FAoutput">GitHub</a>。</footer>
