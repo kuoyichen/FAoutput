@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""A-7 Corsair II pylons and stores (Kuoyi 2026-12-26: "依據我給你的 PT 做派龍 武器掛載", outermost pylon right at the
+wing fold).  Same machinery and store shapes as the approved A-4 (tools/shgen/a4/a4_stores.py on f18_stores.py: the SH
+reads the drawn aircraft's station records and draws what is loaded, pylons hidden while their station was empty at
+take-off, X fins on every finned store, store BODY top on the pylon bottom).
+
+Kuoyi's A7.PT stations (x, up, fwd = FA launch point = default store centre; each a mirrored pair, count 2):
+  hp4  AIM-9 (AIM9M.JT = AIM-9L)  (+-8, -12, 2)   fuselage-side rails below the wing root (fuselage side x 7)
+  hp5  F350.GAS 300 gal tank       (+-13, -4, 11)  inboard wing pylons (wing underside up 3.5)
+  hp6  MK84.JT                     (+-22, -4, 6)   middle pylons (underside 2.8)
+  hp7  AGM88.JT HARM               (+-31, -4, 3)   outboard pylons (underside 2.2), outer side x 32 at the fold (x 33/34)
+Right store of a pair = rank 2 (FA fires it first), left = rank 1.  Pylon tops stay between the wing LE and the flap
+hinge (LE fwd 18 / 12 / 5, hinge -17 / -18 / -19 at x 13 / 22 / 31); the AIM-9 rail is a 2-wide block on the fuselage
+side.  Rocket pods get a plain front (the A-4 tube picture is not in _A7.PIC).
+Usage: python3 a7_stores.py IN.SH OUT.SH [--static]
+"""
+import math, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); SG = os.path.dirname(HERE)
+sys.path[:0] = [HERE, SG, os.path.join(SG, 'a4')]
+import f18_stores as S
+import a4_stores as A                     # store shapes / names / X fins (configures S for the A-4: slots redone below)
+import f4j_stores as F4
+import fa_weapons
+from f18g_growler import lathe
+
+T, A9, ARM, K84, ROCKET = S.TANK, S.AIM9, S.ARM, A.K84, A.ROCKET
+S.KIND_POS.clear()
+
+
+def pod():
+    """LAU-10/61/68 rocket pod, plain flat front (no tube picture in _A7.PIC)"""
+    r = 2.5; e = r * .7
+    sec = [(0, r), (e, e), (r, 0), (e, -e), (0, -r), (-e, -e), (-r, 0), (-e, e)]
+    V, F, _ = lathe(sec, [(13, 1, -r), (11, 1, -r), (-13, 1, -r)], A.WHITE)
+    return V, F
+
+
+S.SHAPES[ROCKET] = pod
+S.SHAPES[ARM] = A.xfin('HARM.SH')         # default AGM-88 HARM (the A-4 used the Maverick shape for every AGM)
+S.SHAPES[A.K83] = A._empty                # file-size budget (65,024 B): MK-83 is drawn with the Mk-82 shape
+S.NAMES[:] = [(n, k, A.BOMB if kind == A.K83 else kind) for n, k, kind in S.NAMES]
+
+def no_lines(fn):
+    """Drop zero-area faces (all corners on one line) from a store shape.  A-4 X fins turned 45 deg and rounded to whole
+    units can collapse a small fin into a line (HARM mid fins: (1,-12,-2) (1,-13,-2) (1,-9,-2)); FA's flat filler ran
+    off the screen on it and wrote over the SH's own tank part (fa_render, A7_3 build), so such faces are removed and the
+    X-fin draw groups are renumbered."""
+    def f():
+        fa_weapons.LAST_GROUPS = None
+        V, F = fn()
+        G = fa_weapons.LAST_GROUPS
+        def area(q):
+            n = [0.0, 0.0, 0.0]
+            for k in range(len(q)):
+                a, b = V[q[k]], V[q[(k + 1) % len(q)]]
+                n[0] += a[1] * b[2] - a[2] * b[1]; n[1] += a[2] * b[0] - a[0] * b[2]; n[2] += a[0] * b[1] - a[1] * b[0]
+            return sum(x * x for x in n)
+        keep = [k for k, x in enumerate(F) if area(x[2]) > 1e-9]
+        if len(keep) == len(F): return V, F
+        new = {k: j for j, k in enumerate(keep)}
+        if G: fa_weapons.LAST_GROUPS = {g: [new[k] for k in ks if k in new] for g, ks in G.items()}
+        print('  store shape: %d zero-area face(s) dropped' % (len(F) - len(keep)))
+        return V, [F[k] for k in keep]
+    return f
+
+
+for _k in list(S.SHAPES): S.SHAPES[_k] = no_lines(S.SHAPES[_k])
+
+PT = {4: (8, -12, 2), 5: (13, -4, 11), 6: (22, -4, 6), 7: (31, -4, 3)}
+DEF = {4: A9, 5: T, 6: K84, 7: ARM}
+UNDER = {4: -11, 5: 3.5, 6: 2.8, 7: 2.2}          # fuselage lower corner / wing underside over the station
+LE = {5: 18, 6: 12, 7: 5}                          # wing leading edge fwd at the pylon
+HINGE = {5: -17, 6: -18, 7: -19}                   # flap hinge fwd
+ATT = {st: round(u + S.top_of(DEF[st])) for st, (x, u, f) in PT.items()}
+S.SLOTS = {}
+for st, (x, u, f) in PT.items():
+    S.SLOTS['R%d' % st] = (st, 2, DEF[st], (x, ATT[st], f))
+    S.SLOTS['L%d' % st] = (st, 1, DEF[st], (-x, ATT[st], f))
+S.FALL_SLOTS = {'R5': 0, 'L5': 1, 'R6': 2, 'L6': 3}
+
+S.PYLONS = {}
+for st, (x, u, f) in PT.items():
+    h = math.ceil(UNDER[st] - ATT[st]) + 1         # 1 unit into the wing / fuselage
+    if st == 4:                                    # rail: x 7..9 (fuselage side 7), 14 long
+        bot = top = (f + 7, f - 7)
+        for side, nm in ((1, 'R'), (-1, 'L')):
+            S.PYLONS['py%s4' % nm] = F4.solid([(side, h, -side, h, top[0], top[1]), (side, 0, -side, 0, bot[0], bot[1])])
+        continue
+    bot = (f + 7, f - 8)
+    top = (min(f + 7, LE[st] - 1), max(f - 8, HINGE[st] + 2))
+    print('pylon', st, 'height', h, 'bottom', bot, 'top', top)
+    for side, nm in ((1, 'R'), (-1, 'L')):
+        S.PYLONS['py%s%d' % (nm, st)] = A.vpylon(side, h, bot, top)
+
+
+def pylon_units():
+    out = []
+    for s, (st, rank, d, ps) in S.SLOTS.items():
+        out.append(('py' + s, 'py' + s, (ps[0], ps[1], 0), UNDER[st] if st != 4 else -10))
+    return out
+
+
+S.PYLON_UNITS = pylon_units
+
+if __name__ == '__main__':
+    S.main()
