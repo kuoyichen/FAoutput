@@ -196,6 +196,11 @@ SPIN = {}                          # unit -> (body part, body pos, prop part, pr
                                    # it; the code that draws it lives in f18g_stores.py (imported only when set)
 UNIT_GROUPS = {}                   # unit -> (member units, tree): members drawn by one hand-made sub-tree (f18g_stores.py)
 XFIN_KINDS = None                  # kinds whose shape function may set fa_weapons.LAST_GROUPS (None: LGB only)
+IN_PLACE = None                    # (start, end) dead CODE bytes that take the whole new block instead of inserting it at the
+                                   # signature (F100C_8); its HIGHLOW relocations are added to .reloc
+HOLES = ()                         # [(start, end)] CODE offsets of dead bytes before the signature (e.g. switched-off old
+                                   # store parts, F100C_8): parts go there first (first fit, each with its header) instead of
+                                   # growing CODE; C4 rel16 must reach them from the inserted block
 RAW_CALLS = {}                     # leaf name -> CODE offset of existing model code ending in 1E (a GROUPS hook adds the leaf
                                    # [('call', name)]): e.g. F15E redraws the stock lowered-flap gadget after the wing stores
 
@@ -622,6 +627,7 @@ def build(d, static=False, debug=False):
     # 06 = 3D plane (18 B); 0C/0E/10 = 2D planes (14 B, F18C/E/T); 6C = eye-component test (10 B, F-22)
     NL = {0x06: 18, 0x6C: 10}.get(c[ROOT], 14)
     tail = bytes(c).find(SIG)
+    if IN_PLACE: tail = IN_PLACE[0]                   # whole block written over dead bytes (no CODE growth)
     thunk_old = find_thunk(c, tail)
 
     def part_bytes(V, F):
@@ -710,7 +716,16 @@ def build(d, static=False, debug=False):
     if HOOK is not None: size['BODY'] = 22
     size.update({k: sum(isz(it) for it in v) + 2 for k, v in leaves.items()})
     at, p = {}, tail
-    for k in order: at[k] = p; p += size[k]
+    holes = [list(hl) for hl in HOLES]; inhole = {}
+    def take(n):                                      # first fit in a hole -> CODE offset (None: no room)
+        hl = next((hl for hl in holes if hl[1] - hl[0] >= n), None)
+        if hl is None: return None
+        hl[0] += n; return hl[0] - n
+    for k in order:
+        if k[0] == 'N' and HOLES:                     # plane nodes into holes too: they sit between the original
+            o = take(size[k])                         # branch (rel16 from the hole) and the leaf in the new block
+            if o is not None: at[k] = o; inhole[k] = o; continue
+        at[k] = p; p += size[k]
     for s in SLOTS:                                   # slot: stub (or, static, a call to its default list)
         at['S' + s] = p; p += (STUB if not static else 6)
         for kd in range(1, NK):
@@ -739,9 +754,13 @@ def build(d, static=False, debug=False):
     first = {}                                        # identical parts (a kind drawn with another kind's shape) stored once
     for k in parts:
         if parts[k] in first: at[k] = at[first[parts[k]]]; continue
-        first[parts[k]] = k; at[k] = p + len(HDR); p += len(parts[k])   # target = the 82 after the header
+        first[parts[k]] = k
+        o = take(len(parts[k]))
+        if o is not None:                             # into a hole (bytes before the signature, written in place)
+            inhole[k] = o; at[k] = o + len(HDR); continue
+        at[k] = p + len(HDR); p += len(parts[k])   # target = the 82 after the header
     L = p - tail                                      # inserted length; thunk moves by L
-    thunk_new = thunk_old + L
+    thunk_new = thunk_old + (0 if IN_PLACE else L)
 
     def addr(r):                                      # ('T', original target) / ('K', node key)
         if r[0] == 'K': return at[r[1]]
@@ -757,8 +776,10 @@ def build(d, static=False, debug=False):
     blk += b'\x00' * (18 - NL)                         # BODY slot is sized for an 06 node
     for k, nn, dd, a, u in nodes:
         o = at[k]
-        blk += struct.pack('<BB6h', 0x06, 0, nn[0], dd[0], nn[1], dd[1], nn[2], dd[2]) + \
+        nb = struct.pack('<BB6h', 0x06, 0, nn[0], dd[0], nn[1], dd[1], nn[2], dd[2]) + \
             struct.pack('<hh', addr(a) - (o+16), at[u] - (o+18)) + b'\x00\x00'
+        if k in inhole: c[o:o+20] = nb
+        else: blk += nb
     for T, (fa, base) in rootrefs.items():            # original branch fields that now lead into a chain
         if T in chain_top and fa is not None: struct.pack_into('<h', c, fa, addr(chain_top[T]) - base)
     top = addr(chain_top['ROOT']) if 'ROOT' in chain_top else at['BODY']
@@ -839,11 +860,22 @@ def build(d, static=False, debug=False):
     relocs += spin_rel
     blk += b'\x00' * pad
     for k in parts:
-        if first[parts[k]] == k: blk += parts[k]
+        if first[parts[k]] != k: continue
+        if k in inhole: c[inhole[k]:inhole[k] + len(parts[k])] = parts[k]
+        else: blk += parts[k]
+    if inhole:
+        for k, o in inhole.items(): assert -32768 <= o - tail <= 0 and o < tail
+        print('parts in holes:', {str(k): hex(o) for k, o in inhole.items()}, 'left', [(hex(a_), b_ - a_) for a_, b_ in holes])
     assert len(blk) == L, (len(blk), L)
     room = nxt - code['va'] - len(c)
     print({str(k): len(v) for k, v in parts.items()}, 'total', len(blk), 'room', room, 'max part verts', nv,
           'sub', sub_len, 'thunk', hex(thunk_old), '->', hex(thunk_new))
+    if IN_PLACE:
+        assert len(blk) <= IN_PLACE[1] - IN_PLACE[0], ('block does not fit its hole', len(blk), IN_PLACE[1] - IN_PLACE[0])
+        assert thunk_new == thunk_old and not spin_rel
+        c[tail:tail + len(blk)] = blk
+        print('block in place at', hex(tail), len(blk), 'of', IN_PLACE[1] - IN_PLACE[0])
+        return insert_blocks(d, pe, secs, code, c, tail, b'', (), extra_abs=[tail + r for r in relocs]), len(blk), room, at
     if len(blk) > room: return None, len(blk), room, at
     return insert_blocks(d, pe, secs, code, c, tail, bytes(blk), relocs), len(blk), room, at
 
