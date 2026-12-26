@@ -1,4 +1,4 @@
-JKP 601 (build v047)  -  library for Jane's Fighters Anthology  (2026-12-26)
+JKP 601 (build v048)  -  library for Jane's Fighters Anthology  (2026-12-26)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -56,15 +56,15 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 WHAT IS IN EACH LIB
 -------------------
 JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 509 files
-JKP601_B.LIB  ground units and ships (NT), objects (OT)               327 files
+JKP601_B.LIB  ground units and ships (NT), objects (OT)               329 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          722 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   650 files
+JKP601_D.LIB  3D shapes (SH)                                          725 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   654 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,140 files
+                                                             3,149 files
 
 
 NEW IN JKP 601 (compared with JKP 600): 1,217 new files, 102 updated files, 5 removed
@@ -381,6 +381,15 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v048 (JKP601_B, _D and _E changed):
+    CVN-70 CARL VINSON: new CVN70.NT, CVN70.SH, island CVN70T.SH (via
+    ~CVN70T.OT), sinking wreck CVN70_A.SH and _CVN70/_CVN70T/_CVN70TA/
+    _CVN70_A.PIC. The factory Nimitz shape with only two additions:
+    drawn arresting wires that pull into a V on the caught wire, and
+    rough-sea pitch and roll set by the mission wind. Hull number 70 on
+    the bow deck and the island. Needs FA.EXE r15 or later.
+    CVN-68 NIMITZ and CVN-65 ENTERPRISE: new island hull numbers
+    (_CVN68T.PIC, _CVN65T.PIC) drawn from Kuoyi's number sheet.
   Build v047 (JKP601_A, _D and _E changed):
     F-101A VOODOO (Century Series #1): new F101A.PT, F101A.SH and
     _F101A.PIC. Built from the factory Buccaneer shape (BUC.SH) with
