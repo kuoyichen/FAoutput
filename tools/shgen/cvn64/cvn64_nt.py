@@ -13,7 +13,7 @@ def sub(t, pairs):
 
 def main(nt, ot, outd):
     t = open(nt, encoding='latin-1', newline='').read()
-    t = sub(t, (('string "Kitty Hawk Class CV"', 'string "Kitty Hawk Class CV-64 Constellation"'), ('string "Kitty Hawk"', 'string "CV-64 Constellation"'),
+    t = sub(t, (('string "Kitty Hawk Class CV"', 'string "Kitty Hawk Class CV-64"'), ('string "Kitty Hawk"', 'string "CV-64 Constellation"'),
                 ('string "KITT.NT"', 'string "CVN64.NT"'), ('string "kitt.SH"', 'string "cvn64.SH"')))
     open(os.path.join(outd, 'CVN64.NT'), 'w', encoding='latin-1', newline='').write(t)      # commissioned 1961 like Kitty Hawk
     o = open(ot, encoding='latin-1', newline='').read()
