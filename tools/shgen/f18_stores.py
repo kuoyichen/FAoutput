@@ -196,6 +196,8 @@ SPIN = {}                          # unit -> (body part, body pos, prop part, pr
                                    # it; the code that draws it lives in f18g_stores.py (imported only when set)
 UNIT_GROUPS = {}                   # unit -> (member units, tree): members drawn by one hand-made sub-tree (f18g_stores.py)
 XFIN_KINDS = None                  # kinds whose shape function may set fa_weapons.LAST_GROUPS (None: LGB only)
+PART_BYTES = {}                    # pylon part name -> fn(HDR) giving its own bytes (HDR + 82 ... 00 00), e.g. F100C_9 FA insignia
+                                   # decals (E0 + textured face + E2); PYLONS keeps (V, F) for its box
 IN_PLACE = None                    # (start, end) dead CODE bytes that take the whole new block instead of inserting it at the
                                    # signature (F100C_8); its HIGHLOW relocations are added to .reloc
 HOLES = ()                         # [(start, end)] CODE offsets of dead bytes before the signature (e.g. switched-off old
@@ -651,7 +653,7 @@ def build(d, static=False, debug=False):
         b = struct.pack('<BBHH', 0x82, 0, len(V), BASE*8) + b''.join(struct.pack('<hhh', *v) for v in V)
         b += fa_weapons.xfin_code(V, F, xg, xt, faces_bytes)
         parts[('K', kd)] = HDR + b + b'\0' * (len(b) % 2)
-    parts.update({('P', k): part_bytes(*v) for k, v in PYLONS.items()})
+    parts.update({('P', k): (PART_BYTES[k](HDR) if k in PART_BYTES else part_bytes(*v)) for k, v in PYLONS.items()})
     nv = max(len(v[0]) for v in list(shapes.values()) + list(PYLONS.values()))
     if BASE + nv > 900: sys.exit('vertex table over 900')
 
@@ -716,15 +718,35 @@ def build(d, static=False, debug=False):
     if HOOK is not None: size['BODY'] = 22
     size.update({k: sum(isz(it) for it in v) + 2 for k, v in leaves.items()})
     at, p = {}, tail
-    holes = [list(hl) for hl in HOLES]; inhole = {}
-    def take(n):                                      # first fit in a hole -> CODE offset (None: no room)
-        hl = next((hl for hl in holes if hl[1] - hl[0] >= n), None)
-        if hl is None: return None
-        hl[0] += n; return hl[0] - n
+    holes = [list(hl) for hl in HOLES]; inhole = {}; hole_at = {}
+    porder = sorted(parts, key=lambda k: -len(parts[k])) if HOLES else list(parts)   # holes: biggest first
+    if HOLES:                                         # pack plane nodes + unique parts into the holes (DFS, biggest first)
+        seenb, items = set(), []
+        for k in porder:
+            if parts[k] not in seenb: seenb.add(parts[k]); items.append((k, len(parts[k])))
+        items += [(k, size[k]) for k in order if k[0] == 'N']
+        items.sort(key=lambda it: -it[1])
+        free = [hl[1] - hl[0] for hl in holes]; pick = {}
+        def dfs(i):
+            if i == len(items): return True
+            k, n = items[i]; tried = set()
+            for j in range(len(free)):
+                if free[j] >= n and free[j] not in tried:
+                    tried.add(free[j]); free[j] -= n; pick[k] = j
+                    if dfs(i + 1): return True
+                    free[j] += n
+            pick.pop(k, None)
+            return i > 0 and False
+        if not dfs(0):                                # does not all fit: biggest-first, the rest goes to the block
+            pick = {}; free = [hl[1] - hl[0] for hl in holes]
+            for k, n in items:
+                j = next((j for j in range(len(free)) if free[j] >= n), None)
+                if j is not None: free[j] -= n; pick[k] = j
+        for k, n in items:
+            if k in pick: j = pick[k]; hole_at[k] = holes[j][0]; holes[j][0] += n
     for k in order:
-        if k[0] == 'N' and HOLES:                     # plane nodes into holes too: they sit between the original
-            o = take(size[k])                         # branch (rel16 from the hole) and the leaf in the new block
-            if o is not None: at[k] = o; inhole[k] = o; continue
+        if k in hole_at:                              # plane nodes into holes too: they sit between the original
+            at[k] = hole_at[k]; inhole[k] = at[k]; continue   # branch (rel16 from the hole) and the leaf in the new block
         at[k] = p; p += size[k]
     for s in SLOTS:                                   # slot: stub (or, static, a call to its default list)
         at['S' + s] = p; p += (STUB if not static else 6)
@@ -752,10 +774,10 @@ def build(d, static=False, debug=False):
     pad = p % 2; p += pad
     relocs = []
     first = {}                                        # identical parts (a kind drawn with another kind's shape) stored once
-    for k in parts:
+    for k in porder:
         if parts[k] in first: at[k] = at[first[parts[k]]]; continue
         first[parts[k]] = k
-        o = take(len(parts[k]))
+        o = hole_at.get(k)
         if o is not None:                             # into a hole (bytes before the signature, written in place)
             inhole[k] = o; at[k] = o + len(HDR); continue
         at[k] = p + len(HDR); p += len(parts[k])   # target = the 82 after the header
@@ -859,13 +881,13 @@ def build(d, static=False, debug=False):
             blk += fb + b'\x00' * st_len
     relocs += spin_rel
     blk += b'\x00' * pad
-    for k in parts:
+    for k in porder:
         if first[parts[k]] != k: continue
         if k in inhole: c[inhole[k]:inhole[k] + len(parts[k])] = parts[k]
         else: blk += parts[k]
     if inhole:
         for k, o in inhole.items(): assert -32768 <= o - tail <= 0 and o < tail
-        print('parts in holes:', {str(k): hex(o) for k, o in inhole.items()}, 'left', [(hex(a_), b_ - a_) for a_, b_ in holes])
+        print('in holes:', len(inhole), 'items; left', [(hex(a_), b_ - a_) for a_, b_ in holes])
     assert len(blk) == L, (len(blk), L)
     room = nxt - code['va'] - len(c)
     print({str(k): len(v) for k, v in parts.items()}, 'total', len(blk), 'room', room, 'max part verts', nv,
