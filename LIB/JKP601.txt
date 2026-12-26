@@ -35,6 +35,7 @@
 # 2026-12-25 (build v046): new F-15EX Eagle II: F15EX.SH (F-15E shape, F-15C simple camo in EX blue-grey on light grey, grey nose cone) + _F15X.PIC + F15EX.PT (GBU-31, GBU-39 SDB x4 racks, AIM-9X, AIM-120D, no tanks, F-15E flight model).
 # 2026-12-26 (build v047): new F-101A Voodoo (Century Series #1): F101A.SH (from factory BUC.SH, Kuoyi hand edits, grey skin, US star-and-bar on the nose, 3D gear, animated afterburner, drawn F350 tanks + MK-82 against the belly) + _F101A.PIC + F101A.PT (real F-101A envelope, landing feel).
 # 2026-12-26 (build v048): new CVN-70 Carl Vinson (CVN70.NT/SH, island CVN70T.SH via ~CVN70T.OT, sinking wreck CVN70_A.SH; _CVN70/_CVN70T/_CVN70TA/_CVN70_A.PIC) = factory Nimitz + drawn arresting wires (V on the caught wire) + rough-sea motion, hull number 70; CVN-68/CVN-65 island numbers from Kuoyi's number sheet (_CVN68T/_CVN65T.PIC). Needs FA.EXE r15+.
+# 2026-12-26 (next build): A-4 Skyhawk upgrade: A4.SH (A-4M, humped spine) and new A4E.SH (early A-4E, flat spine, Kuoyi edit) with 3D gear (factory-textured wheels), moving surfaces, drawn pylons + stores (X-fin bombs/AGM/AIM-9, tanks, LAU-61 pods with tube faces); _A4.PIC / new _A4E.PIC; A4M.PT / A4E.PT (park 3 deg, landing feel, store stations; A4E.PT -> a4e.SH).
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -575,6 +576,7 @@ _A310.PIC
 _A340.PIC
 _A4.PIC
 _A47.PIC
+_A4E.PIC
 _A8.PIC
 _ADV.PIC
 _AEGIS.PIC
@@ -822,8 +824,10 @@ A310.PT
 A340.PT
 A340.SH
 A37.PT
+A4.SH
 A47.SH
 A4E.PT
+A4E.SH
 A4M.PT
 A50G.PT
 A6.ECM
