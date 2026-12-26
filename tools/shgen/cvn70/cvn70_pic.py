@@ -101,7 +101,7 @@ ISL69 = [('T', 34, 134, 25, 1, 20, 0xAF, 0x95),     # _NIMZT.PIC side
          ('A', 70, 28, 26, 2, 21, 0x50, 0x96)]      # _NIMZT_A.PIC, 3 rows taller tile, white 0x50
 
 
-ISLAND_SRC = os.path.join(HERE, 'ref', 'hull_59_80.png')   # Kuoyi 2026-12-26 v3: 軍艦編號貼圖集 (59..80, white, dark drop shadow)
+ISLAND_SRC = os.path.join(HERE, '..', 'cvn', 'ref', 'hull_59_80.png')   # Kuoyi 2026-12-26 v3: 軍艦編號貼圖集 (59..80, white, dark drop shadow)
 ISLAND_BOX = (1328, 304, 1498, 491)                      # the '70' in it (incl. its drop shadow)
 ISLAND_RAMP = list(range(0x90, 0xA0)) + [0xAF]           # FA grey ramp + white
 
