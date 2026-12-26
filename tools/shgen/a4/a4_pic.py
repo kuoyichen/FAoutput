@@ -3,10 +3,11 @@
 The stock side-view nose gear in _A4.PIC has the fork leg drawn over the left half of the wheel circle (u 227..237,
 v 8..18 counted up from the bottom row, centre u 232 v 13): u 228..230 at v 12..19.  The 3D wheel (a4_gear.py HUB_N)
 spins that circle, so the leg showed up as a white/grey blob turning with the wheel.
-Fix (Kuoyi's rule): mirror the clean right half of the wheel over the covered left half (u' = 2*232 - u), inside r 6.
+Fix (Kuoyi's rule): mirror the clean right half of the wheel over the covered left half (u' = 2*232 - u), inside r 6;
+then the hub (r < 4) lower half, which has a white block (v 10..11, palette 175; Kuoyi 17:58), from its upper half (v' = 2*13 - v).
 usage: python3 a4_pic.py IN.PIC OUT.PIC"""
 import struct, sys
-CU, CV, R = 232, 13, 6
+CU, CV, R, RH = 232, 13, 6, 4
 
 
 def patch(b):
@@ -22,6 +23,11 @@ def patch(b):
             if (u - CU) ** 2 + (v - CV) ** 2 > R * R: continue
             x = b[row + 2 * CU - u]
             if b[row + u] != x: b[row + u] = x; n += 1
+    for v in range(CV - RH, CV):
+        row, src = offs[h - 1 - v], offs[h - 1 - (2 * CV - v)]
+        for u in range(CU - RH, CU + RH + 1):
+            if (u - CU) ** 2 + (v - CV) ** 2 >= RH * RH: continue
+            if b[row + u] != b[src + u]: b[row + u] = b[src + u]; n += 1
     return bytes(b), n
 
 
