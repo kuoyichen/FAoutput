@@ -41,7 +41,8 @@ def frame(clock):
             hit['tgt'] = struct.unpack('<I', uc.mem_read(0x7f8000 - 4, 4))[0]; uc.emu_stop()
     hh = mu.hook_add(UC_HOOK_CODE, hook); mu.emu_start(0x1000 + WF[0] + 2, 0x1000 + WF[0] + 100, count=100000); mu.hook_del(hh)
     return hit.get('tgt')
-H1 = [m.start() for m in re.finditer(re.escape(b'\x82\x00\x01\x00'), c)]
+H1 = [m.start() for m in re.finditer(re.escape(b'\x82\x00\x01\x00'), c)
+      if c[m.start() + 4:m.start() + 6] != struct.pack('<H', 899 * 8)]   # not the deck crew sprites (ship_crew.py, slot 899)
 def hook_pt(): return struct.unpack('<3h', bytes(mu.mem_read(0x1000 + H1[-1] + 6, 6)))
 nz = len(X) > 1321000
 print('EXE has .nz:', nz)
