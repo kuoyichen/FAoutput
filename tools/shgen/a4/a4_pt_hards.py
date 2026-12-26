@@ -5,7 +5,7 @@ Positions = store centre of the default store hanging from the drawn pylon (body
 Wing stations may carry AIM-9 (flag bit 0x80 IR, A-4E lacked it); Snakeye racks (MK82HD = 3 bombs, drawn as one) -> MK82.
 usage: python3 a4_pt_hards.py IN.PT OUT.PT"""
 import re, sys
-POS = {2: (0, -14, -6), 3: (-17, -14, -7), 4: (17, -14, -7), 5: (-26, -14, -9), 6: (26, -14, -9)}   # wing: Kuoyi 23:30 stores 4 fwd
+POS = {2: (0, -14, -6), 3: (-17, -14, -1), 4: (17, -14, -1), 5: (-26, -14, -3), 6: (26, -14, -3)}   # wing: Kuoyi 23:32 stores 10 fwd
 t = open(sys.argv[1], encoding='latin1', newline='').read()
 for hp, (x, u, f) in POS.items():
     pat = re.compile(r'(;-------- hardpoint %d(\r?\n)    word )(\$[0-9a-f]+)\r?\n    word -?\d+\r?\n    word -?\d+\r?\n    word -?\d+\r?\n' % hp)
