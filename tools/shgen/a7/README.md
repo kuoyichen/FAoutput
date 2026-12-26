@@ -17,3 +17,15 @@ Kuoyi hand-edited LOD0 of stock A7.SH (body above the belly 2 lower, shorter fin
   (rudder deflected L/R bufs 1/2, speed brake 4/5, flap-down 6/8, exhaust 17) and LOD1 by it. Culling/BSP planes NOT refit
   (refit by face match made gaps at grazing views; his file renders clean as is).
 - `sweep.py A B out.png [n]` FA-render diff sweep (VV='{"_PLrudder":1,...}' env for control states); `zpaint.py` painter vs z-buffer probe.
+
+## A7_3 (2026-12-26): gear, stores, wing fold, moving surfaces (Kuoyi: "依據我給你的 PT 做派龍 武器掛載 折翼 3D 機輪 可動機翼 沒有後燃器 / 最外側派龍剛好切齊折翼點")
+`sh build3.sh A7_2.SH OUT.SH` (A7_3 md5 37d394c8, 64,000 B; needs keystone, capstone):
+`a7_linefix.py` (crash fix: Kuoyi's lowered windscreen line face 0x1451 is zero-area; FA's flat filler wrote off-screen over
+the F6 table from straight ahead, next frame crashed; skipped, 0 px change) -> `a7_gear.py` (3D gear from the stock pictures,
+slanted diamond main struts, twin nose wheels, spin + catapult kneel; stock wheel pictures are clean, PIC unchanged) ->
+`a7_stores.py` (A-4 store shapes / X fins; Kuoyi's PT stations hp4 AIM-9 rails (+-8,-12,2), hp5 tank (+-13), hp6 Mk-84 (+-22),
+hp7 HARM (+-31); zero-area faces dropped from store shapes (a 45-deg HARM fin collapsed to a line made the filler overwrite
+the tank part); MK-83 drawn as Mk-82 to fit 65,024 B) -> `a7_fold.py` (from the A-6A WIP fold: hinge x 34 = stock panel
+root, roll 100 deg, panel faces split along the aileron hinge) -> `stable_part/fold_static.py` -> `a7_ctl.py` (A-4 method:
+stabs pitch, ailerons on the spread panel parts; stock rudder / flap / brake alternatives kept) -> `a7_lodsel.py` (parked
+aircraft use the main LOD). PT = Kuoyi's A7 (1).PT unchanged. fa_render: 0 crashes in flight / parked / catapult sweeps.
