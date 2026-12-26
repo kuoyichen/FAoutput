@@ -80,6 +80,13 @@ def bar(p, xs, fs, up0, up1, uv=None, col=GREY, caps=True):
     return F, A, B
 
 
+def diamond(p, up0, up1, uv):
+    """slim strut: diamond prism (x, fwd) = (+-1, 0), (0, +-1) on integer points, each side face = the whole strip picture"""
+    D = ((1, 0), (0, 1), (-1, 0), (0, -1))
+    A = [p.v((x, f, up0)) for x, f in D]; B = [p.v((x, f, up1)) for x, f in D]
+    return [strip_face(p, A, B, i, (i + 1) % 4, uv) for i in range(4)], A, B
+
+
 def wheel_part(base, r, x0, x1, hub):
     p = Part(base); hu, hv, hc = hub
     R0 = r / math.cos(math.pi / 8)
@@ -124,29 +131,24 @@ def main_block(side, at, header):
 
 
 def nose_block(at, header):
-    """part frame = stock C4 (0, -10, 26): upper strut, cross bar, fork arms both sides, single wheel r 2 (bottom -11)"""
+    """part frame = stock C4 (0, -10, 26).  Kuoyi 2026-12-26 17:50: ONE slim strut whose faces each carry the whole strut
+    picture once (the old strut + cross bar + two fork arms read as two posts), ending on top of a single wheel r 2"""
     st = TPart(BASE)
-    U, _, _ = bar(st, (-1, 1), (-1, 1), TOPN, -5 - DN, STRUT_N, caps=False)
-    X_, _, _ = bar(st, (-2, 2), (-1, 1), -4 - DN, -5 - DN, None, GREY)
-    FR, _, BR = bar(st, (1, 2), (-1, 1), -5 - DN, -9 - DN, STRUT_N, caps=False)
-    FL, _, BL = bar(st, (-2, -1), (-1, 1), -5 - DN, -9 - DN, STRUT_N, caps=False)
     hub = (0, 0, -9 - DN)
+    U, _, BU = diamond(st, TOPN, hub[2] + 2, STRUT_N)
     T = G.tread(st, hub, 2, -1, 1)
     wp = wheel_part(WBASE, 2, -1, 1, HUB_N)
-    lo = BR + BL + list(range(len(st.V) - 16, len(st.V)))           # fork bottoms + tread ring = the kneeling part
+    lo = BU + list(range(len(st.V) - 16, len(st.V)))                 # strut bottom + tread ring = the kneeling part
     out = bytearray(st.bytes())
     g = lambda F: st.group(flat(F))[0]
-    Ug, Xg, FRg, FLg, Tb = g(U), g(X_), g(FR), g(FL), g(T)[:-1]
+    Ug, Tb = g(U), g(T)[:-1]
     WB = header + wp.bytes() + wp.group(range(len(wp.F)))[0]
-    # N1 (x 1): eye right -> (N2) first, then right fork;  N2 (x -1): eye right -> left fork first, then centre (NC)
-    # NC (up -5): eye above -> wheel first, then strut + cross bar
-    N1 = at + len(out); N2 = N1 + 20; NC = N2 + 20
-    PR = NC + 20; PL = PR + len(FRg); PU = PL + len(FLg); WG = PU + len(Ug) - 1 + len(Xg)
+    # NC (wheel top): eye above -> wheel first, then strut
+    NC = at + len(out)
+    PU = NC + 20; WG = PU + len(Ug) - 1
     C = WG + len(Tb); wstart = C + 16 + 1 + len(header)
-    out += node(N1, (16384, 0, 0), (-1, 0, 0), N2, PR)
-    out += node(N2, (16384, 0, 0), (1, 0, 0), PL, NC)
-    out += node(NC, (0, 16384, 0), (0, 5 + DN, 0), WG, PU)
-    out += FRg + FLg + Ug[:-1] + Xg + Tb + c4(C, (hub[0], hub[2], hub[1]), wstart) + b'\x1e' + WB
+    out += node(NC, (0, 16384, 0), (0, -(hub[2] + 2), 0), WG, PU)
+    out += Ug[:-1] + Tb + c4(C, (hub[0], hub[2], hub[1]), wstart) + b'\x1e' + WB
     assert out[C - at] == 0xC4 and out[wstart - at] == 0x82 and out[WG - at] == 0xFC and out[PU - at] == 0xFC
     kf = {at + 6 + 6 * i + 4: st.V[i][2] for i in lo}
     kf[C + 4] = hub[2]
