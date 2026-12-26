@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""A-4 Skyhawk: shorter gear (Kuoyi 2026-12-26: nose leg 1/3 shorter, mains 1/2 shorter, parked nose-high) + 3D gear with
+"""A-4 Skyhawk: shorter gear (Kuoyi 2026-12-26 17:39: mains 1/3 shorter, nose leg 1/5 shorter, parked nose-high) + 3D gear with
 spinning wheels from the ORIGINAL gear pictures (F-4J / F-15 / F-8 method, tools/shgen/f4j_gear.py) + catapult nose kneel.
 
 Stock A4 gear (C4s + their retract F0s are kept):
   * main R C4 0x3af8 (9, up -8, fwd -7) -> part 0x4329, main L C4 0x3aab (-9, -8, -7) -> part 0x449e: one billboard x 0,
     fwd 2..-4, up 0..-16 = sideways picture (strut u 4..32 v 70..76, wheel centre u 53.5 v 73.5 r 11 px)
   * nose C4 0x23ef (0, -10, 26) -> part 0x4624: billboard fwd 3..-2, up 2..-16 (wheel u 232.7 v 13.3 r 5, strut u 231..235)
-New: main wheel bottom world -16 (was -24), nose wheel bottom -21 (was -26). Doors: main door parts 0x422e/0x43a3 and the
-big nose door 0x4518 shortened by the same ratio; LOD1 gear (buffer 0x5925) moved up the same way.
-Parked pitch: atan((21-16)/34) = 8 deg -> PT PLANE[65] 8, F2 bbox up min -17 (main wheel bottom after the pitch).
+New: main wheel bottom world -19 (was -24: leg 16 -> 11), nose wheel bottom -23 (was -26: 16 -> 13). Doors: main door
+parts 0x422e/0x43a3 and the nose doors 0x4518/0x4592 shortened by about the same ratio; LOD1 gear (buffer 0x5925) moved up the same way.
+Parked pitch: atan((23-19)/34) = 7 deg -> PT PLANE[65] 7, F2 bbox up min -20 (main wheel bottom after the pitch).
+(First try 12-26 17:30: mains 1/2, nose 1/3 -> bottoms -16 / -21, pitch 8: DM=0 DN=0 YMIN=-17.)
 Usage: python3 a4_gear.py IN.SH OUT.SH
 """
 import math, os, struct, sys
@@ -32,7 +33,9 @@ BASE, WBASE = 580, 640
 HUB_M = (53.5, 73.5, 11)          # stock main wheel picture centre (u, v), radius px
 HUB_N = (232.7, 13.3, 5)
 KNEEL = int(os.environ.get('KNEEL', '2'))
-YMIN = int(os.environ.get('YMIN', '-17'))
+DM = int(os.environ.get('DM', '3'))    # main leg longer than the 1/2 version (units)
+DN = int(os.environ.get('DN', '2'))    # nose leg longer than the 1/3 version
+YMIN = int(os.environ.get('YMIN', '-20'))
 TOPN = -1                          # nose strut top (part frame; belly under the C4 at world up -10.7)
 
 
@@ -99,9 +102,9 @@ def main_block(side, at, header):
     sx = 1 if side == 'R' else -1
     X = lambda a, b: tuple(sorted((a * sx, b * sx)))
     st = TPart(BASE)
-    S, _, _ = bar(st, X(0, 1), (-2, 0), 0, -6, STRUT_M, caps=False)
-    A, _, _ = bar(st, X(-1, 0), (-2, 0), -4, -6, None, DARK)
-    hub = (-2 * sx, -1, -5)
+    S, _, _ = bar(st, X(0, 1), (-2, 0), 0, -6 - DM, STRUT_M, caps=False)
+    A, _, _ = bar(st, X(-1, 0), (-2, 0), -4 - DM, -6 - DM, None, DARK)
+    hub = (-2 * sx, -1, -5 - DM)
     T = G.tread(st, hub, 3, -1, 1)
     wp = wheel_part(WBASE, 3, -1, 1, HUB_M)
     out = bytearray(st.bytes())
@@ -122,11 +125,11 @@ def main_block(side, at, header):
 def nose_block(at, header):
     """part frame = stock C4 (0, -10, 26): upper strut, cross bar, fork arms both sides, single wheel r 2 (bottom -11)"""
     st = TPart(BASE)
-    U, _, _ = bar(st, (-1, 1), (-1, 1), TOPN, -5, STRUT_N, caps=False)
-    X_, _, _ = bar(st, (-2, 2), (-1, 1), -4, -5, None, GREY)
-    FR, _, BR = bar(st, (1, 2), (-1, 1), -5, -9, STRUT_N, caps=False)
-    FL, _, BL = bar(st, (-2, -1), (-1, 1), -5, -9, STRUT_N, caps=False)
-    hub = (0, 0, -9)
+    U, _, _ = bar(st, (-1, 1), (-1, 1), TOPN, -5 - DN, STRUT_N, caps=False)
+    X_, _, _ = bar(st, (-2, 2), (-1, 1), -4 - DN, -5 - DN, None, GREY)
+    FR, _, BR = bar(st, (1, 2), (-1, 1), -5 - DN, -9 - DN, STRUT_N, caps=False)
+    FL, _, BL = bar(st, (-2, -1), (-1, 1), -5 - DN, -9 - DN, STRUT_N, caps=False)
+    hub = (0, 0, -9 - DN)
     T = G.tread(st, hub, 2, -1, 1)
     wp = wheel_part(WBASE, 2, -1, 1, HUB_N)
     lo = BR + BL + list(range(len(st.V) - 16, len(st.V)))           # fork bottoms + tread ring = the kneeling part
@@ -141,7 +144,7 @@ def nose_block(at, header):
     C = WG + len(Tb); wstart = C + 16 + 1 + len(header)
     out += node(N1, (16384, 0, 0), (-1, 0, 0), N2, PR)
     out += node(N2, (16384, 0, 0), (1, 0, 0), PL, NC)
-    out += node(NC, (0, 16384, 0), (0, 5, 0), WG, PU)
+    out += node(NC, (0, 16384, 0), (0, 5 + DN, 0), WG, PU)
     out += FRg + FLg + Ug[:-1] + Xg + Tb + c4(C, (hub[0], hub[2], hub[1]), wstart) + b'\x1e' + WB
     assert out[C - at] == 0xC4 and out[wstart - at] == 0x82 and out[WG - at] == 0xFC and out[PU - at] == 0xFC
     kf = {at + 6 + 6 * i + 4: st.V[i][2] for i in lo}
@@ -217,16 +220,21 @@ def edit82(c, o, fn):
         struct.pack_into('<3h', c, p, *fn(*struct.unpack_from('<3h', c, p)))
 
 
+KM = (8 + DM) / 16 + .1                 # door ratios follow the leg (0.6 for leg 8/16)
+KN = (11 + DN) / 16 if DN else 2 / 3
+KN2 = 0.6 + DN * 0.1
+
+
 def short_parts(c):
     # main door parts (local up 1..-6 -> x0.6), big nose door (local up 0..-11 -> x2/3)
     for o in (0x422e, 0x43a3):
-        edit82(c, o, lambda x, u, f: (x, round(u * 0.6) if u < 0 else u, f))
-    edit82(c, 0x4518, lambda x, u, f: (x, round(u * 2 / 3), f))
-    edit82(c, 0x4592, lambda x, u, f: (x, round(u * 0.6), round(f * 0.6)))   # long nose-bay door (hangs to the ground)
+        edit82(c, o, lambda x, u, f: (x, round(u * KM) if u < 0 else u, f))
+    edit82(c, 0x4518, lambda x, u, f: (x, round(u * KN), f))
+    edit82(c, 0x4592, lambda x, u, f: (x, round(u * KN2), round(f * KN2)))   # long nose-bay door (hangs to the ground)
     # LOD1 gear (always drawn there): main wheels (|x| 10, up <= -18) +8, nose wheel (x 0, fwd 24..30, up <= -20) +5
     def lod1(x, u, f):
-        if abs(x) == 10 and u <= -18: return (x, u + 8, f)
-        if x == 0 and 24 <= f <= 30 and u <= -20: return (x, u + 5, f)
+        if abs(x) == 10 and u <= -18: return (x, u + 8 - DM, f)
+        if x == 0 and 24 <= f <= 30 and u <= -20: return (x, u + 5 - DN, f)
         return (x, u, f)
     edit82(c, 0x5925, lod1)
     # F2 bbox up min (rest height): main wheel bottom after the parked pitch
