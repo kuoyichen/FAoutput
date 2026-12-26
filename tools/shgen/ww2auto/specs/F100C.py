@@ -10,22 +10,24 @@ NAME = BASE = 'F100C'
 SIGNED_TB = True
 LENGTH = 47.4
 S0 = 24.0
-FUS = [(0.00, 1.55, 1.42, -1.42, 2.0, 2.0),      # intake lip (front cap = black intake)
-       (3.00, 1.86, 2.15, -1.56, 2.0, 2.0),
-       (5.00, 2.08, 2.51, -1.63, 2.0, 2.0),
-       (7.30, 2.30, 2.95, -1.66, 2.0, 2.0),
-       (8.60, 2.40, 3.00, -1.68, 5.0, 2.0),      # windshield base
-       (15.6, 2.95, 3.30, -1.80, 5.0, 2.1),      # canopy rear (cockpit sill: the canopy sits on it)
-       (16.6, 3.00, 3.95, -1.82, 1.8, 2.1),      # spine rises behind the canopy
-       (20.0, 3.05, 4.30, -1.84, 1.8, 2.1),
-       (25.0, 3.10, 4.06, -1.88, 1.8, 2.1),
-       (30.0, 3.05, 3.84, -1.92, 1.8, 2.1),
-       (36.0, 2.80, 2.95, -1.98, 2.0, 2.0),
-       (38.5, 2.62, 2.50, -2.03, 2.0, 2.0),
-       (41.0, 2.30, 2.10, -2.00, 2.0, 2.0),
-       (43.5, 1.85, 1.70, -1.70, 2.0, 2.0),
-       (45.0, 1.55, 1.48, -1.48, 2.0, 2.0),
-       (45.7, 1.45, 1.42, -1.42, 2.0, 2.0)]      # nozzle (back cap = black exhaust)
+# 2026-12-26 v2 (Kuoyi: spine line ugly at the canopy, raise the rear top, keep the body a round cylinder): profile
+# re-measured on the levelled side view; behind the canopy every section is round (top - bottom = 2 x half width)
+FUS = [(0.00, 1.55, 1.35, -1.42, 2.0, 2.0),      # intake lip (front cap = black intake)
+       (5.00, 2.08, 2.48, -1.51, 2.0, 2.0),
+       (7.50, 2.32, 2.95, -1.62, 5.0, 2.0),      # windshield base
+       (11.0, 2.55, 3.05, -1.75, 5.0, 2.0),
+       (13.9, 2.85, 3.55, -1.82, 4.0, 2.0),      # canopy top ends; the spine rises to meet it
+       (15.6, 2.95, 4.45, -1.86, 2.3, 2.0),      # canopy rear = spine top
+       (17.0, 3.00, 4.43, -1.88, 2.0, 2.0),
+       (20.0, 3.05, 4.34, -1.95, 2.0, 2.0),
+       (25.0, 3.10, 4.17, -2.04, 2.0, 2.0),
+       (30.0, 3.05, 3.99, -2.13, 2.0, 2.0),
+       (36.0, 2.80, 3.30, -2.30, 2.0, 2.0),
+       (38.5, 2.62, 2.95, -2.33, 2.0, 2.0),
+       (41.0, 2.30, 2.40, -2.20, 2.0, 2.0),
+       (43.5, 1.85, 1.75, -1.95, 2.0, 2.0),
+       (45.0, 1.55, 1.40, -1.75, 2.0, 2.0),
+       (45.7, 1.45, 1.30, -1.62, 2.0, 2.0)]      # nozzle (back cap = black exhaust)
 K_FUS = 10
 
 # wing: 45 deg LE (x 4 -> s 17.6, x 18 -> s 33.6), TE kink at |x| 5.3, tip chord ~5 ft, NACA 64A007, no dihedral
@@ -39,8 +41,8 @@ AIL_X = (9.0, 17.0)                          # F-100C: outboard ailerons, no fla
 ORDER_CONORMAL = 0.95
 
 # fin (side view, levelled): dorsal fillet from s 31, LE kink s 38.2 z 5.65, tip 44.8..47.4 z 11.1, TE down to s 45.0
-FINS = [dict(x=0.0, hinge=45.0, rz0=3.3, rz1=9.8,
-             out=[(31.0, 3.6), (38.2, 5.65), (44.8, 11.16), (46.2, 11.2), (47.4, 11.05), (45.0, 2.2), (40.0, 2.2)])]
+FINS = [dict(x=0.0, hinge=45.0,             # v2: rudder runs to the fin top (v1 rz1 cut the top-rear corner off)
+             out=[(31.0, 3.6), (38.2, 5.65), (44.8, 11.16), (46.2, 11.2), (47.4, 11.05), (45.2, 1.2), (40.0, 2.0)])]
 # all-moving low tailplane (slab) on the fuselage side, z -0.8, half span 8.9 ft, pivot s 41.0
 TP = dict(z=-0.8, hinge=41.0, x0=1.0, lens=False, allmove=True,
           out=[(36.4, 0.0), (36.4, 1.0), (37.0, 2.2), (44.15, 8.65), (44.6, 8.9), (46.0, 8.9), (46.2, 8.6), (43.0, 2.0),
@@ -51,8 +53,8 @@ GEAR = dict(main=[dict(pivot=(25.5, 4.6, -0.7), axle=(26.3, 5.6, -3.45), fold='i
             nose=dict(pivot=(11.6, 0.0, -1.6), axle=(12.3, 0.0, -3.78), fold='aft'))
 GZ = -4.5
 PROPS = []
-# MiG-17 canopy (M17 units): windscreen base front fwd 32 up 6 -> s 8.6 z 3.2; rear fwd 13 -> s 15.6; top up 10 -> z 5.05
-CK = dict(donor='M17', kx=1.55, ky=1.12, kz=1.45, s0=8.6, z0=3.15, pilots=[0.0], snap=0.92, pz=0.0, floor_skin=True)
+# MiG-17 canopy (M17 units): windscreen base front fwd 32 up 6 -> s 7.5 z 2.95; rear fwd 13 -> s 15.6; top up 10 -> z 4.88
+CK = dict(donor='M17', kx=1.50, ky=1.26, kz=1.47, s0=7.5, z0=3.0, pilots=[0.0], snap=0.92, pz=0.0, floor_skin=True)
 # stores: mid F250.GAS (275 gal) tanks (hp 3), outboard AIM-9B pair (hp 4) (FA's SIDEM.SH like the F11F)
 AAM = dict(sh='SIDEM.SH', L=29, drop=2.0, pylon=(8, -8))
 STORES = [('R', 3, 2, ST_TANK, (26, -7, -9)), ('L', 3, 1, ST_TANK, (-26, -7, -9)),
@@ -74,21 +76,17 @@ OVL = dict(img='/mnt/project-files/f100c/ref/F100_line.png',
 
 # ------------------------------------------------------------------ paint: F-104A natural metal, red nose, red/white tail
 SILVER, SILV2, BLK, DARK, RED, WHT, OD = 146, 147, 159, 157, 161, 144, 157
-FRAMES = (8.6, 15.6, 20.0, 25.0, 36.0, 41.0)
+FRAMES = (7.5, 15.6, 20.0, 25.0, 36.0, 41.0)
 INTAKE = 0.35                             # black intake inside the lip
 NOSE_RING = (0.0, 0.9)                    # red intake lip ring
-FIN_LE = ((38.2, 5.65), (44.8, 11.16))
-STRIPE = 0.75                             # red / white band width (ft, square to the fin LE)
+BAND = 0.82                               # red / white fin band height (ft)
 
 
 def _fin(s, z):
-    """red / white bands parallel to the fin leading edge on the upper fin, red tip cap"""
+    """v2 (Kuoyi photo): horizontal red / white bands on the upper fin, red tip cap"""
     if z > 10.55: return RED
-    if z < 4.7: return None
-    (s0, z0), (s1, z1) = FIN_LE
-    ds, dz = s1 - s0, z1 - z0; L = (ds * ds + dz * dz) ** 0.5
-    d = ((s - s0) * dz - (z - z0) * ds) / L            # distance aft of the LE line
-    return RED if int(np.floor(d / STRIPE)) % 2 == 0 else WHT
+    if z < 4.8: return None
+    return RED if int((z - 4.8) / BAND) % 2 == 0 else WHT
 
 
 def _side(s, z, left):
@@ -99,7 +97,7 @@ def _side(s, z, left):
         c = _fin(s, z)
         if c is not None: return c
         return seam_col(SILVER, 'L' if on(s, 45.0, 0.05) else None)
-    if 4.0 < s < 8.6 and z > 2.2 + (8.6 - s) * 0.08: return OD                          # anti-glare panel ahead of the windscreen
+    if 3.5 < s < 7.5 and z > 2.0 + (7.5 - s) * 0.08: return OD                          # anti-glare panel ahead of the windscreen
     c = INS.us_star(s - 26.0, z - 1.2, 1.15, '1947')                 # USAF 1947 star-and-bar (as on the F-101A)
     if c is not None: return c
     if 3.0 < s < 4.6 and -1.2 < z < -0.6 and int((s - 3.0) / 0.4) % 2 == 0: return DARK   # M39 gun ports
@@ -114,7 +112,7 @@ def _top(s, x, bottom):
     on_fus = ax < fus_w(s) + 0.15
     if on_fus:
         if NOSE_RING[0] <= s < NOSE_RING[1]: return RED
-        if not bottom and 4.0 < s < 8.6 and ax < 0.6 + (s - 4.0) * 0.13: return OD
+        if not bottom and 3.5 < s < 7.5 and ax < 0.6 + (s - 3.5) * 0.13: return OD
         return seam_col(SILVER, 'F' if any(on(s, p, 0.05) for p in FRAMES) else None)
     if s > 35.5 and ax < 9.2:                                         # all-moving tailplane
         return SILVER
