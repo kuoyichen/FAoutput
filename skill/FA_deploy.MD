@@ -34,7 +34,8 @@ Careful: the tag is matched anywhere in the message, and a squash merge copies t
 messages into the body. Never write the literal tag in a commit message unless you mean to deploy
 (say "deploy tag" instead).
 
-Forgot the tag? Push/merge a tiny follow-up commit whose message has `[deploy]`.
+Forgot the tag, or Kuoyi OKs a deploy later (e.g. homepage antivirus note, PR #1147/#1148, deployed 2026-12-26)?
+Push/merge a tiny follow-up commit whose message has `[deploy]`.
 Check: `gh api repos/kuoyichen/FAoutput/commits/<sha>/status` shows a Vercel status, then curl the live page.
 
 ## Release page view counts (2026-12-25)
