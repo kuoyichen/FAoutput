@@ -45,9 +45,9 @@ HOLE = 0x7FFE                          # marker colour: faces_bytes writes such 
 TEXF = 0x25C                           # textured, u16 UVs (v > 255) (face_bytes adds 0x400 for u16 indices)
 
 
-# Kuoyi 22:57: rear shortened so the pod ends at the lowered-flap hinge (inboard centre fwd -11 -> rear -17; outboard
-# centre -13 -> rear -19, ahead of the aileron hinge -22)
-REAR = -6
+# Kuoyi 22:57: rear shortened (was at the lowered-flap hinge); 23:32 stores 14 fwd -> rear back to -12 so the pod still
+# reaches the pylons (inboard rear -9, outboard -11; flap hinge -17, aileron -22)
+REAR = -12
 
 
 def pod():
@@ -193,8 +193,8 @@ PT = {2: (0, -6), 3: (-17, -11), 4: (17, -11), 5: (-26, -13), 6: (26, -13)}     
 DEF = {2: T, 3: BOMB, 4: BOMB, 5: ARM, 6: ARM}
 NAME = {2: 'C2', 3: 'L3', 4: 'R4', 5: 'L5', 6: 'R6'}
 S.SLOTS = {NAME[st]: (st, 1, DEF[st], (x, ATT_UP, f)) for st, (x, f) in PT.items()}
-# Kuoyi 23:30 + 23:32 (10 units): wing bombs, rocket pods and Mavericks hang further forward (tanks / AIM-9 / centreline unchanged)
-FWD_KINDS, FWD_SHIFT = (BOMB, K83, K84, ROCKET, ARM, LGB), 10
+# Kuoyi 23:30 + 23:32 (14 units in all): wing bombs, rocket pods and Mavericks hang further forward (tanks / AIM-9 / centreline unchanged)
+FWD_KINDS, FWD_SHIFT = (BOMB, K83, K84, ROCKET, ARM, LGB), 14
 for s, (st, rank, d, ps) in S.SLOTS.items():
     for k in S.SHAPES:
         S.KIND_POS[(s, k)] = (ps[0], ps[1], ps[2] + FWD_SHIFT) if st != 2 and k in FWD_KINDS else ps
@@ -222,7 +222,7 @@ HW = WING_UP - ATT_UP + 1           # wing pylon height: 1 unit into the wing
 HC = BELLY_UP - ATT_UP + 1
 # Kuoyi 18:36: pylons shorter fore and aft - they must end ahead of the flap hinge (x 5..21, fwd -17/-18, the
 # lowered flap drops to up -12) and the aileron hinge (fwd -22): inboard rear -15, outboard rear -19
-PYI = ((8, -4), (10, -4))           # inboard: bottom / top (fwd front, back) relative to the store centre (-11)
+PYI = ((13, -4), (15, -4))          # inboard: bottom / top (fwd front, back) relative to the store centre (-11)
 PYO = ((4, -6), (3, -6))            # outboard (centre -13), top front behind the LE (-8 at x 27)
 PYC = ((5, -7), (6, -8))
 
