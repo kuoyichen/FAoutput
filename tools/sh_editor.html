@@ -198,7 +198,7 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
       <div class="row" style="color:var(--muted);font-size:11px">Saving only rewrites bytes in place, so the file layout, jumps and relocations stay exactly as they were. New vertex groups (F-14N nose, EA-18G stores, loadout stores, grown CODE) load and save normally.</div>
     </div>
     <div class="box"><h2>Reference images</h2><div id="refs"></div>
-      <div class="row" style="color:var(--muted);font-size:11px">Width is in vertex units. A new image is scaled to the model and placed beside it, 10 units away (Fit does it again). It shows in the matching Ortho view, or always if ticked. Double-click an image (or press Drag) to drag it on its plane; drag a corner or use the wheel to resize. Memory saves its place to a .ref.txt next to the image, used again on the next import.</div></div>
+      <div class="row" style="color:var(--muted);font-size:11px">Width is in vertex units. A new image is scaled to the model and placed beside it, 10 units away (Fit does it again). It shows in the matching Ortho view, or always if ticked. Press Drag to drag an image on its plane (only then can the mouse move it); drag a corner or use the wheel to resize. Memory saves its place to a .ref.txt next to the image, used again on the next import.</div></div>
     <div class="box"><h2>Model</h2><div id="modelInfo" class="mono"></div></div>
     <div class="box"><details><summary>Mouse and keys</summary><div id="help"><div data-lang="en">
       <b>Left-drag</b> rotate · <b>Right-drag</b> pan · <b>Wheel</b> zoom<br>
@@ -481,7 +481,7 @@ function refUI(){
     <div class="row"><b>${r.label}</b><button data-k="pick">Image…</button><input type="file" accept="image/*,.txt" multiple hidden data-k="file"><label class="ck"><input type="checkbox" data-k="show" checked>Show</label><label class="ck" title="Show in every view, not only the matching Ortho view"><input type="checkbox" data-k="always">Always</label></div>
     <div class="row"><span class="l">Width</span><input type="number" data-k="w" value="250" step="1" min="1"><button data-k="fit" title="Scale the image to the model and put it beside it again">Fit</button><span class="l" style="width:auto">Opacity</span><input type="range" data-k="op" min="0" max="1" step="0.05" value="0.5"></div>
     <div class="row"><span class="l">Offset</span><input type="number" data-k="u" value="0" step="1" title="horizontal"><input type="number" data-k="v" value="0" step="1" title="vertical"><label class="ck"><input type="checkbox" data-k="flip">Mirror</label></div>
-    <div class="row"><button data-k="drag" title="Drag the image on its plane to fit the model (or double-click the image). Drag a corner or use the wheel to resize, Esc or double-click = done">Drag</button><button data-k="mem" title="Save this image's position and size to a text file next to the image; it is applied again whenever you import this image">Memory</button></div></div>`).join("");
+    <div class="row"><button data-k="drag" title="Drag the image on its plane to fit the model. Drag a corner or use the wheel to resize. Press Drag again or Esc = done">Drag</button><button data-k="mem" title="Save this image's position and size to a text file next to the image; it is applied again whenever you import this image">Memory</button></div></div>`).join("");
   for (const el of $("refs").querySelectorAll("[data-k]")){
     const r = REFS.find(x => x.id === el.closest(".ref").dataset.r), k = el.dataset.k;
     if (k === "fit"){ el.onclick = () => fitRef(r); continue; }
@@ -535,7 +535,7 @@ function updateRefVisibility(){
   }
 }
 
-// --- drag mode: double-click an image (or press Drag), then drag it on its plane; wheel resizes around the mouse ---
+// --- drag mode: only after pressing Drag (Kuoyi: double-click grabbed the image while editing points), then drag it on its plane; wheel resizes around the mouse ---
 let refEdit = null, refDrag = null;
 function setRefEdit(r){
   if (refEdit && refEdit.frame){ refEdit.mesh.remove(refEdit.frame); refEdit.frame.geometry.dispose(); refEdit.frame = null; }
@@ -546,7 +546,7 @@ function setRefEdit(r){
     const g = new THREE.BufferGeometry().setFromPoints([[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
     r.frame = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color: 0xffd54a, depthTest: false })); r.frame.renderOrder = 10; r.mesh.add(r.frame);
     const hp = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffd54a, size: 10, sizeAttenuation: false, depthTest: false })); hp.renderOrder = 11; r.frame.add(hp);   // corner handles
-    msg(L(`Dragging the ${r.label} image: drag = move, corners = resize, wheel = resize, Esc or double-click = done`, `拖拉${FAI18N.t(r.label)}參考圖：拖拉 = 移動，拉四角 = 縮放，滾輪 = 縮放，Esc 或雙擊 = 完成`));
+    msg(L(`Dragging the ${r.label} image: drag = move, corners = resize, wheel = resize, press Drag again or Esc = done`, `拖拉${FAI18N.t(r.label)}參考圖：拖拉 = 移動，拉四角 = 縮放，滾輪 = 縮放，再按「拖拉」或 Esc = 完成`));
   } else msg(L("Reference image placed", "參考圖已放好"));
   updateRefVisibility(); requestDraw();
 }
@@ -560,17 +560,7 @@ function refCorner(r, e){
     if (Math.hypot((p.x + 1) / 2 * b.width - mx, (1 - p.y) / 2 * b.height - my) < 12) return c; }
   return null;
 }
-function refUnder(e){
-  ray.setFromCamera(ndc(e), camera); ray.far = Infinity;
-  const ms = REFS.filter(r => r.mesh && r.mesh.visible).map(r => r.mesh), hit = ray.intersectObjects(ms, false)[0];
-  return hit ? REFS.find(r => r.mesh === hit.object) : null;
-}
 // capture-phase listeners on the view, so they run before the orbit controls and the face / vertex tools
-$("view").addEventListener("dblclick", e => {
-  if (e.target !== cv) return;
-  if (refEdit){ setRefEdit(null); return; }
-  const r = refUnder(e); if (r){ e.stopPropagation(); setRefEdit(r); }
-}, true);
 $("view").addEventListener("pointerdown", e => {
   if (!refEdit || e.target !== cv || e.button !== 0) return;
   e.stopPropagation(); e.preventDefault();
@@ -1573,7 +1563,7 @@ FAI18N.register({
   "Distance": "距離", "type + Enter": "輸入後按 Enter", "Fit": "符合",
   "Distance of the current / last move. Type a value and press Enter to move exactly that far.": "目前／上一次移動的距離。輸入數值再按 Enter，就精確移動那個距離。",
   "Scale the image to the model and put it beside it again": "把圖片縮放成模型大小，並重新放到模型旁邊",
-  "Width is in vertex units. A new image is scaled to the model and placed beside it, 10 units away (Fit does it again). It shows in the matching Ortho view, or always if ticked. Double-click an image (or press Drag) to drag it on its plane; drag a corner or use the wheel to resize. Memory saves its place to a .ref.txt next to the image, used again on the next import.": "寬度以頂點單位計。新圖片會自動縮放成模型大小，放在模型旁邊、相距 10 單位（按「符合」可重新對齊）。只在對應的正投影視圖顯示，勾選「Always」則一直顯示。雙擊參考圖（或按「拖拉」）可在它的平面上拖拉，拉四角或滾輪縮放。「記憶」會在圖檔旁邊存一個 .ref.txt 記下位置，下次匯入就直接放好。",
+  "Width is in vertex units. A new image is scaled to the model and placed beside it, 10 units away (Fit does it again). It shows in the matching Ortho view, or always if ticked. Press Drag to drag an image on its plane (only then can the mouse move it); drag a corner or use the wheel to resize. Memory saves its place to a .ref.txt next to the image, used again on the next import.": "寬度以頂點單位計。新圖片會自動縮放成模型大小，放在模型旁邊、相距 10 單位（按「符合」可重新對齊）。只在對應的正投影視圖顯示，勾選「Always」則一直顯示。按「拖拉」才能在參考圖的平面上拖拉它（沒按就不會動到圖），拉四角或滾輪縮放。「記憶」會在圖檔旁邊存一個 .ref.txt 記下位置，下次匯入就直接放好。",
   "SH Editor": "SH 編輯器", "Open folder…": "開啟資料夾…", "Open files…": "開啟檔案…", "Load from repo": "從 repo 載入", "Save": "存檔", "Save as…": "另存新檔…",
   "Pick a folder with .SH / .PIC / PALETTE.PAL; Save then writes straight back into it (Chrome / Edge)": "選一個放 .SH / .PIC / PALETTE.PAL 的資料夾；存檔會直接寫回裡面（Chrome / Edge）",
   "SH files in the opened folder": "開啟的資料夾裡的 SH 檔",
@@ -1612,7 +1602,7 @@ FAI18N.register({
   "Image…": "圖片…", "Show": "顯示", "Always": "一直顯示", "Show in every view, not only the matching Ortho view": "每個視角都顯示，不只對應的正投影視角",
   "Width": "寬度", "Opacity": "透明度", "Offset": "位移", "Mirror": "左右翻", "horizontal": "水平", "vertical": "垂直",
   "Drag": "拖拉", "Memory": "記憶",
-  "Drag the image on its plane to fit the model (or double-click the image). Drag a corner or use the wheel to resize, Esc or double-click = done": "在參考圖的平面上拖拉圖片對齊模型（或雙擊圖片）。拉四角或滾輪 = 縮放，Esc 或雙擊 = 完成",
+  "Drag the image on its plane to fit the model. Drag a corner or use the wheel to resize. Press Drag again or Esc = done": "在參考圖的平面上拖拉圖片對齊模型。拉四角或滾輪 = 縮放，再按「拖拉」或 Esc = 完成",
   "Save this image's position and size to a text file next to the image; it is applied again whenever you import this image": "把這張圖的位置和大小存成圖片旁邊的文字檔；之後匯入這張圖就自動放好",
   "Model": "模型", "Loadout": "外掛", "Default": "預設", "Empty": "全空", "Fired": "已發射", "Show every kind at once": "所有種類一起顯示",
   "The default store of every station (the .PT default written into the SH), all rounds": "每個掛點掛預設外掛（寫進 SH 的 .PT 預設），全部滿載",
