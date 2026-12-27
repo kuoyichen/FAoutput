@@ -64,45 +64,94 @@ S.SHAPES[A9] = A._empty
 from f18g_growler import orient
 
 
-def gbu(name, sk_fw, sk_len, can):
-    """name = base bomb SH; seeker radius 2 from sk_fw (where the bomb nose is 2 wide) for sk_len, dome 2 long;
-    can = (rear fwd, front fwd, tip offset) of the canard roots on the seeker"""
-    def f():
+def tree_bytes(tree, o0, subs=None):
+    """06-node tree (branches end with 1E) of ('node', n, d, A, B) / ('c4', pos, kind) / ('raw', bytes) items, starting
+    at offset o0 after the part's 82; returns (bytes, links) - links = [(C4 offset, kind)] for f18_stores RAW_PARTS"""
+    links = []
+
+    def isz(it):
+        if it[0] == 'node': return 21 + sum(isz(x) for x in it[3]) + 1 + sum(isz(x) for x in it[4]) + 1
+        return 16 if it[0] == 'c4' else 4 if it[0] == 'call' else len(it[1])
+
+    subs = subs or {}
+    tlen = sum(isz(x) for x in tree) + 2                  # tree + part end 00 00, then the subs (each ends with 1E)
+    sub_at, q = {}, o0 + tlen
+    for k, v in subs.items(): sub_at[k] = q; q += len(v) + 1
+
+    def emit(items, o):
+        out = bytearray()
+        for it in items:
+            if it[0] == 'c4':
+                links.append((o, it[2]))
+                out += struct.pack('<BB6h', 0xC4, 0, *it[1], 0, 0, 0) + b'\0\0'; o += 16
+            elif it[0] == 'call':
+                out += b'\x12\x00' + struct.pack('<h', sub_at[it[1]] - (o + 4)); o += 4
+            elif it[0] == 'node':
+                _, nn, dd, Aa, Bb = it
+                la = sum(isz(x) for x in Aa) + 1; lb = sum(isz(x) for x in Bb) + 1
+                out += struct.pack('<BB6h', 0x06, 0, nn[0], dd[0], nn[1], dd[1], nn[2], dd[2])
+                out += struct.pack('<hh', 5, la + 3) + b'\x38' + struct.pack('<h', la + lb)
+                out += emit(Aa, o + 21) + b'\x1e' + emit(Bb, o + 21 + la) + b'\x1e'; o += 21 + la + lb
+            else:
+                out += it[1]; o += len(it[1])
+        return out
+    out = bytes(emit(tree, o0)) + b'\0\0' + b''.join(v + b'\x1e' for v in subs.values())
+    return out, links
+
+
+def gbu(base, name, sk_fw, sk_len, can):
+    """Laser-guided bomb = a Paveway kit part that C4-calls the plain bomb part (kind `base`, SH `name`): seeker radius 2
+    from sk_fw (where the bomb nose is 2 wide) for sk_len, dome 2 long, 4 X canards can = (root rear fwd, root front fwd,
+    tip offset).  Returns (shape fn: bomb + kit vertices with one face, for the unit box and the hanging top;
+    RAW_PARTS builder)."""
+    def kit():
         V, G = A.bomb(name)()
         top, grp = fa_weapons.LAST_TOP, fa_weapons.LAST_GROUPS
-        au = -top
         from collections import Counter
         fl, col = Counter((G[j][0], G[j][1]) for j in grp['body']).most_common(1)[0][0]     # the olive body colour
-        V = list(V); G = list(G); o = len(V)
-        f0, f1 = sk_fw, sk_fw + sk_len
+        au = -top; f0, f1 = sk_fw, sk_fw + sk_len
+        K = []
         for fw in (f0, f1):
-            V += [(2, fw, au), (0, fw, au + 2), (-2, fw, au), (0, fw, au - 2)]
-        V.append((0, f1 + 2, au)); tip = len(V) - 1
-        sk = [[o + k, o + (k + 1) % 4, o + 4 + (k + 1) % 4, o + 4 + k] for k in range(4)]
-        dome = [[o + 4 + k, o + 4 + (k + 1) % 4, tip] for k in range(4)]
+            K += [(2, fw, au), (0, fw, au + 2), (-2, fw, au), (0, fw, au - 2)]
+        K.append((0, f1 + 2, au))
         cen = (0, (f0 + f1) / 2, au)
-        new = orient(V, [(fl, col, q) for q in sk], cen) + orient(V, [(FLAT, GREY, q) for q in dome], cen)
-        nb = len(G)
-        G += new
-        groups = {k: list(v) for k, v in grp.items()}
-        groups['body'] = groups['body'] + list(range(nb, nb + len(new)))       # drawn after the bomb body
+        sk = orient(K, [(fl, col, [k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k]) for k in range(4)], cen) + \
+            orient(K, [(FLAT, GREY, [4 + k, 4 + (k + 1) % 4, 8]) for k in range(4)], cen)
+        cans = {}
         cr, cf, ct = can
         for sx in (1, -1):
             for su in (1, -1):
-                a = len(V)
-                V += [(sx, cr, au + su), (sx, cf, au + su), (sx * (1 + ct), cr, au + su * (1 + ct))]
+                a = len(K)
+                K += [(sx, cr, au + su), (sx, cf, au + su), (sx * (1 + ct), cr, au + su * (1 + ct))]
                 q = [a, a + 1, a + 2]
-                j = len(G); G += [(FLAT, col, q), (FLAT, col, q[::-1])]
-                groups.setdefault((sx > 0, su > 0), []).extend([j, j + 1])
-        fa_weapons.LAST_GROUPS = groups; fa_weapons.LAST_TOP = top
-        return V, G
-    return f
+                cans[sx] = cans.get(sx, []) + [(FLAT, col, q), (FLAT, col, q[::-1])]
+        return V, top, K, sk, cans
+
+    def shape():
+        V, top, K, sk, cans = kit()
+        fa_weapons.LAST_GROUPS = None; fa_weapons.LAST_TOP = top
+        V2 = list(V) + K
+        return V2, [(FLAT, GREY, [len(V), len(V) + 1, len(V) + 2])]
+
+    def build(HDR):
+        V, top, K, sk, cans = kit()
+        KB = S.BASE + len(V) + 2
+        fb = lambda F: b''.join(face_bytes(fl, col, [KB + i for i in q], [K[i] for i in q]) for fl, col, q in F)
+        # a 06 node draws BOTH branches, A then B when n.(eye + d) >= 0, else B then A
+        X = (16384, 0, 0), (0, 0, 0)
+        kitt = [('node', *X, [('raw', fb(cans[-1]))],                                   # eye x >= 0: L, seeker, R
+                 [('node', *X, [('raw', fb(sk))], [('raw', fb(cans[1]))])])]            # eye x < 0: R, seeker, L
+        tree = [('node', (0, 0, 16384), (0, 0, -sk_fw), [('c4', (0, 0, 0), base)], kitt)]   # eye ahead: bomb, then kit
+        head = struct.pack('<BBHH', 0x82, 0, len(K), KB * 8) + b''.join(struct.pack('<hhh', *v) for v in K)
+        tb, links = tree_bytes(tree, len(head))
+        b = head + tb
+        return HDR + b + b'\0' * (len(b) % 2), links
+    return shape, build
 
 
 GB10 = 15
-S.SHAPES[S.LGB] = gbu('MK82.SH', 5, 6, (7, 10, 2))
-S.SHAPES[GB10] = gbu('MK84.SH', 12, 7, (15, 18, 3))
-S.XFIN_KINDS = tuple(S.XFIN_KINDS) + (GB10,)
+S.SHAPES[S.LGB], _lgb = gbu(BOMB, 'MK82.SH', 5, 6, (7, 10, 2))
+S.SHAPES[GB10], _gb10 = gbu(K84, 'MK84.SH', 12, 7, (15, 18, 3))
 
 # ---------------------------------------------------------------- MER layout (Kuoyi 2026-12-27)
 # No rack beam: the 1-unit pylon is the only rectangle; per T group one Mk-82 at each side of the pylon and one under it.
@@ -195,7 +244,7 @@ def rack_part(kind):
 
 S.SHAPES[MER] = hull(MER)
 S.SHAPES[TER] = hull(TER)
-S.RAW_PARTS = {MER: rack_part(MER), TER: rack_part(TER)}
+S.RAW_PARTS = {MER: rack_part(MER), TER: rack_part(TER), S.LGB: _lgb, GB10: _gb10}
 S.MULTI = [(b'MK-8', b'x6', MER), (b'MK-2', b'x6', MER), (b'MK-8', b'x3', TER), (b'MK-2', b'x3', TER),
            (b'GBU-', b' I', GB10), (b'GBU-', b'09', GB10)]
 assert sorted(S.SHAPES) == list(range(1, len(S.SHAPES) + 1))

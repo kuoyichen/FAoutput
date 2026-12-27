@@ -39,6 +39,10 @@ TIP_ST = None             # no wingtip station on the A-6
 FLAP_UP = (0x3939, 0x3a40)       # sub 82 offsets (stock A7 layout, unchanged by gear / stores)
 FLAP_DN = (0x38ab, 0x39b2)
 TIP_CLOSED, TIP_OPEN = (), ()
+ALT_UP = None            # model up of the wingtip chord: the open brake panels are ordered by it (06 node)
+ALT = None               # (CODE offset of the stock F0 test `F0 00 66 83 3D addr32 imm8` of the OPEN sub, open value):
+                         # A6_6 wingtip speed brakes - the panel parts keep both the closed (kind 'tc') and the open
+                         # (kind 'to') brake faces and pick one with the same test (TIP_* lists then unused)
 SUB_KIND = {**{a: 'up' for a in FLAP_UP}, **{a: 'dn' for a in FLAP_DN}, **{a: 'up' for a in TIP_CLOSED}, **{a: 'dn' for a in TIP_OPEN}}
 
 
@@ -299,6 +303,7 @@ def build(d, folded=False, grown=False):
     import numpy as np
     for s in (+1, -1):
         for n_, (f, poly, top) in enumerate(parts[s]):
+            if top[1] in ('tc', 'to'): continue      # speed-brake panels: plan-view T-vertices would bend them (A6_7)
             others = {q for g, pp, t in parts[s] if t == top and g is not f for q, _, _ in pp}
             A = np.array([[q[0], q[1], 1] for q, _, _ in poly], float)
             U = np.array([uv for _, uv, _ in poly], float)
@@ -369,7 +374,7 @@ def build(d, folded=False, grown=False):
     def part_bytes(s, at):
         """at = offset of the part's 82 (after HDR).  Panel-local coords: origin (s*H, fwd 0, UH)."""
         pv = []
-        fb = bytearray()
+        fb = bytearray(); fbk = {'tc': bytearray(), 'to': bytearray()}; lo_hi = {'lo': bytearray(), 'hi': bytearray()}
         for f, poly in parts[s]:
             idx = []
             for q, uv, _ in poly:
@@ -393,8 +398,43 @@ def build(d, folded=False, grown=False):
                     px, pu, pf = struct.unpack_from('<3h', head, 10)
                     struct.pack_into('<3h', head, 10, px - s * H, pu - UH, pf)
             f2['head'] = bytes(head)
-            fb += face_bytes(f2, idx, [t[1] for t in poly], True)
+            fbb = face_bytes(f2, idx, [t[1] for t in poly], True)
+            (fbk[f['kind']] if f['kind'] in fbk else fb).extend(fbb)
+            if f['kind'] == 'to' and ALT_UP is not None:      # open brake: lower / upper panel by the tip chord plane
+                lo_hi['lo' if sum(q[2] for q, uv, _ in poly) / len(poly) < ALT_UP else 'hi'].extend(fbb)
         b = bytearray(struct.pack('<BBHH', 0x82, 0, len(pv), PSLOT * 8)) + b''.join(struct.pack('<3h', *v) for v in pv)
+        if ALT and (fbk['tc'] or fbk['to']):      # brake open / closed faces: the stock test picks one
+            # [switch] A (open): 06 nodes on the tip chord plane (a node draws BOTH branches, A then B when
+            # n.(eye + d) >= 0): N1(A = lower brake, B = N2(A = panel, B = upper brake)) -> eye above: lower, panel,
+            # upper; below: upper, panel, lower; 00 00.   B (closed): panel faces, closed brake faces; 00 00.
+            assert s not in stubs and not TIP_FIXED and ALT_UP is not None and lo_hi['lo'] and lo_hi['hi']
+            f0, val = ALT
+            assert c[f0:f0+5] == b'\xf0\x00\x66\x83\x3d', c[f0:f0+8].hex()
+            lo, hi, tcb = bytes(lo_hi['lo']), bytes(lo_hi['hi']), bytes(fbk['tc'])
+            def node(A, B):
+                la, lb = len(A) + 1, len(B) + 1
+                return struct.pack('<BB6h', 0x06, 0, 0, 0, 16384, -(ALT_UP - UH), 0, 0) + struct.pack('<hh', 5, la + 3) + \
+                    b'\x38' + struct.pack('<h', la + lb) + A + b'\x1e' + B + b'\x1e'
+            # the panel faces are drawn from one copy: a sub M (ends 1E) called from both branches (12)
+            q = at + len(b)
+            A_ = q + 34
+            la = 21 + 4 + 1 + len(hi) + 1      # inner node size
+            call1 = A_ + 21 + len(lo) + 1 + 21
+            opn_len = 21 + len(lo) + 1 + la + 1 + 2
+            B_ = A_ + opn_len; M_ = B_ + 4 + len(tcb) + 2
+            call = lambda pos: b'\x12\x00' + struct.pack('<h', M_ - (pos + 4))
+            opn = node(lo, node(call(call1), hi)) + b'\x00\x00'
+            assert len(opn) == opn_len, (len(opn), opn_len)
+            K = struct.unpack_from('<I', c, f0 + 5)[0]
+            if K >= VA(tail) and thunk_new: K += thunk_new - thunk_old    # FA variable slot after the signature moves too
+            b += b'\xf0\x00\x66\x83\x3d' + struct.pack('<I', K) + bytes([val]) + b'\x75\x0b'
+            b += b'\x68' + struct.pack('<I', VA(A_)) + b'\x68' + struct.pack('<I', VA(thunk_new)) + b'\xc3'
+            b += b'\x68' + struct.pack('<I', VA(B_)) + b'\x68' + struct.pack('<I', VA(thunk_new)) + b'\xc3'
+            relocs.extend([q + 5 - tail, q + 13 - tail, q + 18 - tail, q + 24 - tail, q + 29 - tail])
+            b += opn + call(B_) + tcb + b'\x00\x00'
+            assert at + len(b) == M_
+            b += fb + b'\x1e'
+            return bytes(b)
         b += fb
         # tip store after the panel: tail jump (F0 trampoline; the stub is out of rel16 reach) into the slot stub,
         # whose C4 list ends with 00 00 = the end of this part
