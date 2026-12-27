@@ -19,3 +19,4 @@ python3 "$S/../sh_empty82_check.py" "$3/A6_N.SH"
 md5sum "$3/A6_N.SH"; ls -l "$3/A6_N.SH"
 # A-6A (A6V.PT, shape a8.SH): same shape, stock A-6A texture
 # python3 "$H/a8_skin.py" "$3/A6.SH" PIC/_A8.PIC "$3"
+# A6_10 (Kuoyi 2026-12-27, TRAM turret under the nose): python3 "$H/a6_tram.py" SH/A6.SH A6_10.SH
