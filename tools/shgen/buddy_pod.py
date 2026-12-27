@@ -59,6 +59,7 @@ def sag_g(k):
 
 # ---- pod / hose geometry (vertex units)
 POD_R = 3
+TAIL_IN = 1.4                                    # tail ring inner radius (outer = last POD_ST ring)
 POD_ST = [(19, 0), (17, .45), (13, .8), (8, 1), (-13, 1), (-18, .8)]   # (fwd from centre, radius scale); tail flat
 HOSE = [(-1, -1), (1, -1), (1, 1), (-1, 1)]      # 2x2 hose
 SMALL_R, BIG_R = 2, 4                            # drogue hub / rim
@@ -141,8 +142,16 @@ def pod_part(cfg):
     for a in range(len(rings) - 1):
         col = C_NOSE if a < 2 else C_POD
         for f in band(m, rings[a], rings[a + 1], ax, col): add(f, col)
+    # flat tail: a thin ring round the rim (dark; green with the body while refuelling, so a receiver right behind
+    # sees it, Kuoyi 2026-12-27) and the dark centre the hose comes out of
     last = rings[-1]
-    faces.extend(m.face(last, (0, 0, -1), m.v[last[0] - m.slot], C_DARK))
+    ft = m.v[last[0] - m.slot][2]
+    inner = list(dict.fromkeys(m.vert(x0 + px, u0 + pu, ft) for px, pu in octo(TAIL_IN)))
+    ins = [inner[round(i * len(inner) / 8) % len(inner)] for i in range(8)] if len(inner) < 8 else inner
+    for i in range(8):
+        q = list(dict.fromkeys([last[i], last[(i + 1) % 8], ins[(i + 1) % 8], ins[i]]))
+        if len(q) >= 3: add(m.face(q, (0, 0, -1), m.v[q[0] - m.slot], C_DARK), C_DARK)
+    faces.extend(m.face(inner, (0, 0, -1), m.v[inner[0] - m.slot], C_DARK))
     buf = m.buf()
     assert POD_SLOT + len(m.v) <= PROP_SLOT
     return buf, faces, fl
