@@ -68,7 +68,7 @@ C_POD, C_NOSE, C_DARK, C_HOSE, C_CONE_OUT, C_CONE_IN, C_RIM, C_GREEN = 153, 150,
 F_LITW, F_NONRM = 0x0461, 0x0401
 POD_SLOT, PROP_SLOT, HOSE_SLOT = 700, 750, 760
 SPIN_RATE, SPIN_STOP = 197, 256  # RAT roll units per ms (3 turns/s) while moving (f18g_stores, EA-18G ALQ-99)
-PROP_F = 1                       # prop disc this far ahead of the pod nose tip
+PROP_F = 0                       # prop disc this far ahead of the pod nose tip
 
 
 def octo(r):
