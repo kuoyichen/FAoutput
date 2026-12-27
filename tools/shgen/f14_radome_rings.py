@@ -15,7 +15,11 @@ What it does (F14.SH radome block `82 load(57 verts, slots 500..556); F6 shades;
   * the old F6 records (vertex shading normals) are kept for every vertex still used, dropped for the rest;
   * the two textured panel faces are kept unchanged;
   * written back in place (the new block is smaller; the rest of the old span becomes 1E padding).  File size unchanged.
-Usage: python3 f14_radome_rings.py IN.SH OUT.SH [--rings 104-105,113-115] [--smooth 0]
+Painted radomes (liveries F14B/J/S/W: black anti-glare, red band, textured nose paint): give --pic/--pic-out.  Each new
+triangle is sampled (28 points) against the OLD radome's look: all grey -> grey Gouraud face; all one flat colour (black)
+-> that flat face; otherwise it becomes textured with its own planar map (RADOME_D texels/unit, default 4) packed into PIC texels
+no other face uses (u8 UVs, u16 when below row 255; the old radome's own texels are reused), baked texel by texel from the old paint (grey -> 255 transparent, so the Gouraud underlay shows).
+Usage: python3 f14_radome_rings.py IN.SH OUT.SH [--rings 104-105,113-115] [--smooth 0] [--pic IN.PIC --pic-out OUT.PIC]
 """
 import argparse, math, os, struct, sys
 import numpy as np
@@ -26,22 +30,30 @@ from f14_gear_order import code_of
 from f14_nose_tex import face_len
 
 TIP_FWD = 124
+BLACK = {159, 160}                                   # FA black palette indexes
 
 
-def build(d, rings=((104, 105), (113, 115)), smooth=0.0):
+def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None):
     pe, secs, code, c = code_of(d)
     ops, unk, c4t = walk(bytearray(c), follow_jcc=True)
     keys = sorted(ops)
     # the radome block = the 82 load of 57 verts at slot 500
     p82 = next(p for p in keys if ops[p] == '82' and struct.unpack_from('<HH', c, p + 2) == (57, 500 * 8))
-    i = keys.index(p82); j = i + 1; items = []
-    while ops[keys[j]] in ('F6', 'FC'): items.append(keys[j]); j += 1
-    end = keys[j]; assert ops[end] == '00'
+    # the block body, following the 38 jumps of livery builds (their nose paint was packed into dead runs)
+    items = []; segs = []; q = p82 + 6 + 6 * 57; s0 = q; seen = set()
+    while True:
+        assert q not in seen; seen.add(q)
+        if c[q] == 0xF6: items.append(q); ops[q] = 'F6'; q += 7
+        elif c[q] == 0xFC: items.append(q); ops[q] = 'FC'; q = face_len(c, q)[4]
+        elif c[q] == 0x38: segs.append((s0, q + 3)); q = q + 3 + struct.unpack_from('<h', c, q + 1)[0]; s0 = q
+        elif c[q] == 0x00 and c[q + 1] == 0x00: segs.append((s0, q + 2)); break
+        else: raise SystemExit('radome block: unexpected op %02x at %x' % (c[q], q))
     V = {500 + k: np.array(struct.unpack_from('<3h', c, p82 + 6 + 6 * k), float) for k in range(57)}   # (x, fwd, up)
     f6 = {struct.unpack_from('<H', c, q + 1)[0]: q for q in items if ops[q] == 'F6'}
     faces = [q for q in items if ops[q] == 'FC']
-    flat = [q for q in faces if not face_len(c, q)[0] & 0x04]
-    texd = [q for q in faces if face_len(c, q)[0] & 0x04]
+    col_of = lambda q: struct.unpack_from('<H', c, q + 3)[0]
+    texd = [q for q in faces if face_len(c, q)[0] & 0x04 and col_of(q) == 0]     # decals over the radome (kept)
+    flat = [q for q in faces if q not in texd]                                    # the radome (livery paint incl.)
     # positions of the base-loop vertices outside the 82 load: the body load that holds all of them at fwd 93..101
     need = set(k for q in flat for k in face_len(c, q)[2]) - set(V)
     pos = None
@@ -121,35 +133,191 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0):
         if k not in f6: return None
         q = f6[k]; nx, nu, nf = struct.unpack_from('<3b', c, q + 4); v = np.array([nx, nu, nf], float)
         return v / (np.linalg.norm(v) or 1)
+    # --- paint: what the old radome showed at a point (liveries: black / red / textured nose paint) ---
+    OLD = []
+    for q in flat:
+        fl, n, idx, uvat, e = face_len(c, q)
+        P = np.array([xuf(k) for k in idx])
+        nn = np.array(struct.unpack_from('<3h', c, q + 5), float); nn /= np.linalg.norm(nn)
+        M = None
+        if fl & 0x04:
+            UV = np.array([(c[uvat + 2 * t], c[uvat + 2 * t + 1]) if fl & 0x100 else struct.unpack_from('<2H', c, uvat + 4 * t)
+                           for t in range(n)], float)
+            M, *_ = np.linalg.lstsq(np.c_[P, np.ones(n)], UV, rcond=None)
+        OLD.append(dict(q=q, fl=fl, col=col_of(q), P=P, n=nn, M=M))
+    grey = Counter((o['fl'], o['col']) for o in OLD if not o['fl'] & 0x04 and o['fl'] & 0x02).most_common(1)[0][0]
+    texfl = Counter(o['fl'] for o in OLD if o['fl'] & 0x04)
+    texfl = texfl.most_common(1)[0][0] if texfl else None
+    hit_fl = []
+    TRI = [(o, o['P'][0], o['P'][t], o['P'][t + 1]) for o in OLD for t in range(1, len(o['P']) - 1)]
+    def sample(x):
+        """class at world point x (x, up, fwd) of a new face = what the OLD surface showed where the ray from the radome
+        axis through x meets it: ('G',) grey Gouraud / transparent texel, ('T', t) texel, ('F', col, fl) flat colour"""
+        org = np.array([0.0, -1.5, min(x[2], 112.0) - 6.0]); dv = x - org; dv /= np.linalg.norm(dv)
+        best = None
+        for o, a_, b_, e_ in TRI:                         # Moller-Trumbore
+            e1_, e2_ = b_ - a_, e_ - a_; pv = np.cross(dv, e2_); det = np.dot(e1_, pv)
+            if abs(det) < 1e-9: continue
+            tv = org - a_; u_ = np.dot(tv, pv) / det
+            if u_ < -1e-3 or u_ > 1 + 1e-3: continue
+            qv = np.cross(tv, e1_); v_ = np.dot(dv, qv) / det
+            if v_ < -1e-3 or u_ + v_ > 1 + 1e-3: continue
+            t_ = np.dot(e2_, qv) / det
+            if t_ > 0 and (best is None or t_ < best[0]): best = (t_, o)
+        if best is None: o = min(OLD, key=lambda o: np.linalg.norm(o['P'].mean(0) - x)); hp = x
+        else: o = best[1]; hp = org + dv * best[0]
+        x = hp
+        hit_fl.append(o['fl'] if o['M'] is not None else None)
+        if o['M'] is not None:
+            u_, v_ = np.r_[x, 1] @ o['M']; t = int(tex_src[int(np.clip(np.floor(v_), 0, tex.shape[0] - 1)), int(np.clip(np.floor(u_), 0, tex.shape[1] - 1))])
+            return ('G',) if t == 255 else ('T', t)
+        return ('G',) if o['fl'] & 0x02 else ('F', o['col'], o['fl'])
+    painted = any(o['M'] is not None for o in OLD) or len(set((o['fl'], o['col']) for o in OLD)) > 1
+    if painted: assert tex is not None, 'this radome is painted: give --pic'
+    bary = [(i_ / 6, j_ / 6) for i_ in range(7) for j_ in range(7 - i_)]
+    free = None
+    if painted and tex is not None:
+        tex_src = tex.copy()
+        # free texels: transparent or under the old radome faces (rebuilt here), and used by no other face
+        usedmask = used_fn(skip=set(flat))
+        from PIL import Image as _I, ImageDraw as _D
+        im_ = _I.new('L', (tex.shape[1], tex.shape[0]), 0); dr_ = _D.Draw(im_)
+        for q in flat:
+            fl_, n_, idx_, uvat_, e_ = face_len(c, q)
+            if fl_ & 0x04:
+                dr_.polygon([(c[uvat_ + 2 * t], c[uvat_ + 2 * t + 1]) if fl_ & 0x100 else struct.unpack_from('<2H', c, uvat_ + 4 * t)
+                             for t in range(n_)], fill=1, outline=1)
+        oldm = np.array(im_).astype(bool)
+        free = ((tex == 255) | oldm) & (usedmask == 0)
+    D = float(os.environ.get("RADOME_D", 4))
     body = bytearray()
     used = set(k for t, n in out_tris for k in t)
+    missing = [k for k in used if k not in f6]
+    assert not missing, ('vertices without F6 shade', missing)
     for q in items:
         if ops[q] == 'F6' and struct.unpack_from('<H', c, q + 1)[0] in used: body += c[q:q + 7]
+    stats = dict(flat=0, black=0, textured=0)
     for t, n in out_tris:
         if smooth > 0:
             m = [f6n(k) for k in t]; m = [v for v in m if v is not None]
             if m:
-                s = np.mean(m, 0); s /= np.linalg.norm(s); a = math.acos(max(-1, min(1, float(np.dot(n, s)))))
+                s_ = np.mean(m, 0); s_ /= np.linalg.norm(s_); a = math.acos(max(-1, min(1, float(np.dot(n, s_)))))
                 if a > 1e-6:
-                    w = min(1.0, math.radians(smooth) / a); n = n * (1 - w) + s * w; n /= np.linalg.norm(n)
+                    w = min(1.0, math.radians(smooth) / a); n = n * (1 - w) + s_ * w; n /= np.linalg.norm(n)
         p0 = xuf(t[0]).astype(int)
-        body += b'\xfc' + struct.pack('<HH', 0x673, 152) + struct.pack('<3h', *[int(round(v * 32767)) for v in n])
-        body += struct.pack('<3b', *p0) + bytes([3]) + struct.pack('<3H', *t)
+        A_, B_, E_ = (xuf(k) for k in t)
+        fl, col, uvb = grey[0], grey[1], b''
+        if painted:
+            hit_fl.clear()
+            cls = set(sample(A_ + (B_ - A_) * u_ + (E_ - A_) * v_ + n * 0.0) for u_, v_ in bary)
+            if cls == {('G',)}: stats['flat'] += 1
+            elif len(cls) == 1 and next(iter(cls))[0] == 'F':
+                _, col, fl = next(iter(cls)); stats['black'] += 1
+                if col in BLACK:                          # F14W black-nose rule: unlit true black (lit 159 reads grey on top)
+                    col = 160; fl = (fl & ~0x22) | 0x01
+            else:
+                # own planar map for this triangle, packed into free texels, baked from the old paint
+                from PIL import Image as _I, ImageDraw as _D
+                spot = None
+                for ea, eb in ((A_, B_), (B_, E_), (E_, A_)):      # try the three edges as the u axis
+                    e1 = (eb - ea) / np.linalg.norm(eb - ea); e2 = np.cross(n, e1)
+                    L2 = np.array([[np.dot(X - A_, e1), np.dot(X - A_, e2)] for X in (A_, B_, E_)]) * D
+                    L2 -= L2.min(0); L2 += 1.0
+                    w_, h_ = (np.ceil(L2.max(0)) + 2).astype(int)
+                    im_ = _I.new('L', (int(w_), int(h_)), 0)
+                    _D.Draw(im_).polygon([tuple(x) for x in np.round(L2)], fill=1, outline=1)
+                    need_ = np.array(im_).astype(bool)
+                    nd = need_.copy()                     # + one texel margin
+                    for du in (-1, 0, 1):
+                        for dv in (-1, 0, 1): nd |= np.roll(np.roll(need_, du, 1), dv, 0)
+                    for v0 in range(0, free.shape[0] - h_):
+                        for u0 in range(0, free.shape[1] - w_):
+                            if (free[v0:v0 + h_, u0:u0 + w_] | ~nd).all(): spot = (u0, v0); break
+                        if spot: break
+                    if spot: break
+                assert spot, ("no free PIC room for a painted radome face", int(w_), int(h_), int(free.sum()), stats)
+                u0, v0 = spot; free[v0:v0 + h_, u0:u0 + w_] &= ~nd
+                UV = np.round(L2 + [u0, v0]).astype(int)
+                # bake: every texel of the box, world point by the inverse affine map (texel centre)
+                Mi, *_ = np.linalg.lstsq(np.c_[UV, np.ones(3)], np.array([A_, B_, E_]), rcond=None)
+                for vv in range(v0, v0 + h_):
+                    for uu in range(u0, u0 + w_):
+                        if not nd[vv - v0, uu - u0]: continue
+                        X = np.array([uu + .5, vv + .5, 1.0]) @ Mi
+                        k_ = sample(X)
+                        tex[vv, uu] = 255 if k_[0] == 'G' else (k_[1] if k_[0] == 'T' else k_[1])
+                tf = Counter(f_ for f_ in hit_fl if f_ is not None)     # the paint's own flags (F14W black 0x7DE, band 0x7FE)
+                fl = (tf.most_common(1)[0][0] if tf else (texfl or 0x7fe)) | 0x104; col = grey[1]
+                baked = set(int(tex[vv, uu]) for vv in range(v0, v0 + h_) for uu in range(u0, u0 + w_) if nd[vv - v0, uu - u0])
+                if baked - {255} and baked - {255} <= BLACK: fl &= ~0x20      # black paint only: no lighting (0x7DE rule)
+                if UV.max() <= 255: uvb = bytes(int(v) for v in UV.flatten())
+                else: fl &= ~0x100; uvb = struct.pack('<6H', *[int(v) for v in UV.flatten()])     # u16 UVs below row 255
+                stats['textured'] += 1
+        elif not painted:
+            stats['flat'] += 1
+        body += b'\xfc' + struct.pack('<HH', fl, col) + struct.pack('<3h', *[int(round(v * 32767)) for v in n])
+        if fl & 0x200: body += struct.pack('<3b', *p0)
+        else: body += struct.pack('<3h', *p0)
+        body += bytes([3]) + struct.pack('<3H', *t) + uvb
     for q in texd: body += c[q:face_len(c, q)[4]]
-    body += b'\x00\x00'
-    s0 = items[0]; room = end + 2 - s0
-    assert len(body) <= room, (len(body), room)
+    # write back into the old segments in order, chained with 38 jumps, 1E padding
+    pieces = []; k_ = 0
+    while k_ < len(body):                                # split body back into its records
+        op = body[k_]
+        ln = 7 if op == 0xF6 else face_len(body, k_)[4] - k_
+        pieces.append(bytes(body[k_:k_ + ln])); k_ += ln
     out = bytearray(d); ro = code['ro']
-    out[ro + s0:ro + s0 + room] = bytes(body) + b'\x1e' * (room - len(body))
-    return bytes(out), dict(old_faces=len(flat), new_faces=len(out_tris), loop=len(loop),
-                            rings=[len(r) for r in ringsv], bytes=len(body), room=room)
+    pi = 0
+    for si, (a0, a1) in enumerate(segs):
+        last = si == len(segs) - 1
+        blob = bytearray()
+        while pi < len(pieces) and len(blob) + len(pieces[pi]) + (2 if last else 3) <= a1 - a0:
+            blob += pieces[pi]; pi += 1
+        if last:
+            assert pi == len(pieces), 'radome does not fit in the old block'
+            blob += b'\x00\x00'
+        else:
+            nxt0 = segs[si + 1][0]; rel = nxt0 - (a0 + len(blob) + 3); assert -32768 <= rel <= 32767
+            blob += b'\x38' + struct.pack('<h', rel)
+        out[ro + a0:ro + a1] = bytes(blob) + b'\x1e' * (a1 - a0 - len(blob))
+    room = sum(a1 - a0 for a0, a1 in segs)
+    stats.update(old_faces=len(flat), new_faces=len(out_tris), loop=len(loop), rings=[len(r) for r in ringsv],
+                 bytes=len(body), room=room)
+    return bytes(out), stats
+
+
+def uv_used(sh_path, shape, skip=()):
+    """PIC texels any face of the SH samples (SHCore face list via sh_uv_list.cjs, all LODs, gear up/down) + the
+    afterburner flame frames (faces at the CODE offsets in skip are left out: the old radome, rebuilt here) (sh_ab_flame F14 SLOTS, 41x61 each), with one texel of margin"""
+    import json, subprocess
+    from PIL import Image, ImageDraw
+    polys = json.loads(subprocess.check_output(['node', os.path.join(HERE, 'sh_uv_list.cjs'), sh_path]))
+    im = Image.new('L', (shape[1], shape[0]), 0); dr = ImageDraw.Draw(im)
+    for o, P in polys:
+        if o not in skip: dr.polygon([tuple(x) for x in P], fill=1, outline=1)
+    for u, v in ((184, 0), (178, 354), (178, 415)): dr.rectangle([u - 1, v - 1, u + 42, v + 62], fill=1)
+    m = np.array(im); m2 = m.copy()
+    for du in (-1, 0, 1):
+        for dv in (-1, 0, 1): m2 |= np.roll(np.roll(m, du, 1), dv, 0)
+    return m2
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('src'); ap.add_argument('dst')
     ap.add_argument('--rings', default='104-105,113-115'); ap.add_argument('--smooth', type=float, default=0.0)
+    ap.add_argument('--pic', help='the SH texture (needed for painted radomes: liveries)')
+    ap.add_argument('--pic-out', help='where to write the PIC with the baked radome paint')
     a = ap.parse_args()
     rings = tuple(tuple(map(int, r.split('-'))) for r in a.rings.split(','))
-    out, st = build(open(a.src, 'rb').read(), rings, a.smooth)
+    d = open(a.src, 'rb').read()
+    tex = used = None
+    if a.pic:
+        from f18m import pic_load, pic_save
+        pb, offs, tex = pic_load(a.pic); tex0 = tex.copy()
+        used = lambda skip: uv_used(a.src, tex.shape, skip)
+    out, st = build(d, rings, a.smooth, tex, used)
     open(a.dst, 'wb').write(out); print('wrote', a.dst, len(out), st)
+    if a.pic and st.get('textured'):
+        assert a.pic_out, 'paint baked: give --pic-out'
+        pic_save(pb, offs, tex, a.pic_out); print('wrote', a.pic_out, int((tex != tex0).sum()), 'texels changed')
