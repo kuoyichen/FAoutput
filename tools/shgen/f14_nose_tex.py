@@ -15,7 +15,9 @@ What it does (F14.SH; the radome is the face run of one block: `82 load; F6 shad
   * the rebuilt block is written back in place; what does not fit goes into a continuation block before the signature,
     reached by a standard F0 trampoline (`68 VA 68 THUNK C3` + relocations, followed by 1E), ending with the block's 00;
   * the file is then packed tight (sh_pack_tight.py) and must stay < 65,536 bytes.
-Usage: python3 f14_nose_tex.py IN.SH OUT.SH [--patch U,V] [--fwd-min N]   (fwd-min default 91)
+--unlit N (F14_39, Kuoyi: "改為單色，但不反光"): the same faces keep their single colour but become unlit
+(flags &~0x22 | 0x01, the black-nose lighting rule of F14W v13), colour N; flags/colour bytes only, file size unchanged.
+Usage: python3 f14_nose_tex.py IN.SH OUT.SH [--patch U,V] [--fwd-min N] [--unlit N]   (fwd-min default 91)
 """
 import argparse, math, os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,7 +39,7 @@ def face_len(c, p):
     return fl, n, idx, uvat, q
 
 
-def build(d, patch=(151, 118), fwd_min=91):
+def build(d, patch=(151, 118), fwd_min=91, unlit=None):
     pe, secs, code, c = code_of(d)
     va = code['va']; tail = c.rfind(SIG); assert tail > 0
     ops, unk, c4t = walk(bytearray(c), follow_jcc=True)
@@ -66,6 +68,12 @@ def build(d, patch=(151, 118), fwd_min=91):
     assert 0 <= u0 and u0 + 8 <= 256 and 0 <= v0 and v0 + 8 <= 256, 'u8 UVs: the patch must lie inside u,v 0..255'
     pic_poly = lambda n: [(int(round(u0 + 3.5 + 2.5 * math.cos(2 * math.pi * k / n))),
                            int(round(v0 + 3.5 + 2.5 * math.sin(2 * math.pi * k / n)))) for k in range(n)]
+    if unlit is not None:                              # F14_39 mode: flat colour, no lighting (flags &~0x22 | 0x01)
+        out = bytearray(d); ro = code['ro']
+        for q in conv:
+            fl = faces[q][0]
+            struct.pack_into('<HH', out, ro + q + 1, (fl & ~0x22) | 0x01, unlit)
+        return bytes(out), dict(blocks=len(blocks), faces=len(conv), unlit=unlit)
     stats = dict(blocks=len(blocks), faces=len(conv), f6_dropped=0, cont=0)
     writes = []; cont = bytearray(); sites = []
     for items, end, _ in blocks:
@@ -105,9 +113,11 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('src'); ap.add_argument('dst')
     ap.add_argument('--patch', default='151,118'); ap.add_argument('--fwd-min', type=int, default=91)
+    ap.add_argument('--unlit', type=int, help='instead of a texture: flat palette colour N with lighting off (no size change)')
     a = ap.parse_args()
-    out, st = build(open(a.src, 'rb').read(), tuple(map(int, a.patch.split(','))), a.fwd_min)
-    from sh_pack_tight import pack
-    out = pack(out)
+    out, st = build(open(a.src, 'rb').read(), tuple(map(int, a.patch.split(','))), a.fwd_min, a.unlit)
+    if a.unlit is None:
+        from sh_pack_tight import pack
+        out = pack(out)
     assert len(out) < 65536, len(out)
     open(a.dst, 'wb').write(out); print('wrote', a.dst, len(out), st)
