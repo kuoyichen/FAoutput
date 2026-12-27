@@ -119,6 +119,13 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None,
     for A, B in zip(R, R[1:]): stitch(A, B)
     last = R[-1]
     for t in range(len(last)): tris.append((last[t], last[(t + 1) % len(last)], tip))
+    # left/right symmetric mesh: keep the right half (x > 0) of the stitched triangles and mirror it to the left
+    # (the angle stitch breaks ties one way, so the two sides got different diagonals -> painted edge differed L/R)
+    key_ = {tuple(int(v) for v in pos[k]): k for k in set(k for t in tris for k in t)}
+    mir = {k: key_.get((-int(pos[k][0]),) + tuple(int(v) for v in pos[k][1:])) for k in key_.values()}
+    if all(v is not None for v in mir.values()):
+        cx = lambda t: sum(pos[k][0] for k in t)
+        tris = [t for t in tris if cx(t) >= 0] + [tuple(mir[k] for k in t) for t in tris if cx(t) > 0]
     # outward winding: (x, up, fwd) cross must point away from the axis
     def xuf(k): p = pos[k]; return np.array([p[0], p[2], p[1]])
     out_tris = []
@@ -149,7 +156,7 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None,
     grey = Counter((o['fl'], o['col']) for o in OLD if not o['fl'] & 0x04 and o['fl'] & 0x02).most_common(1)[0][0]
     texfl = Counter(o['fl'] for o in OLD if o['fl'] & 0x04)
     texfl = texfl.most_common(1)[0][0] if texfl else None
-    hit_fl = []
+    hit_fl = []; last_hit = [None]
     TRI = [(o, o['P'][0], o['P'][t], o['P'][t + 1]) for o in OLD for t in range(1, len(o['P']) - 1)]
     def sample(x):
         """class at world point x (x, up, fwd) of a new face = what the OLD surface showed where the ray from the radome
@@ -166,7 +173,7 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None,
             t_ = np.dot(e2_, qv) / det
             if t_ > 0 and (best is None or t_ < best[0]): best = (t_, o)
         if best is None: return ('G',)                    # off the old surface (tip / edges): plain colour
-        o = best[1]; hp = org + dv * best[0]
+        o = best[1]; hp = org + dv * best[0]; last_hit[:] = [hp]
         x = hp
         hit_fl.append(o['fl'] if o['M'] is not None else None)
         if o['M'] is not None:
@@ -200,38 +207,107 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None,
     # T-junction with the fuselage).
     forced = {}; newv = {}; f6new = {}
     if painted and not os.environ.get('NO_SPLIT'):
+        # The paint edge as a smooth, left/right symmetric line: angle from the top round the radome axis (0, -1.5)
+        # where the old black ends, per fwd station (both sides averaged, smoothed).  Old J/S: ~57 deg at the
+        # windscreen (fwd 95) -> ~68 deg near the tip.
+        # The paint edge as one smooth line seen from the side (like the approved F14W side line Lq): up = L(fwd),
+        # black above it.  L = straight least-squares fit of where the old black ends on both sides (old J/S: a
+        # stepped texture edge), so the new edge is straight and the same left and right.
+        pts_ = []
+        for f_ in np.arange(95, 123.5, 0.5):
+            for sd in (-1, 1):
+                def pt(d_):
+                    r_ = sample(np.array([sd * math.sin(math.radians(d_)) * 6.5, -1.5 + math.cos(math.radians(d_)) * 6.5, f_]))[0]
+                    return r_, last_hit[0]
+                prev = None
+                for i in range(0, 181, 2):                # coarse 2 deg, then bisect
+                    k_, _ = pt(i)
+                    if k_ != 'K' and prev == 'K':
+                        lo_, hi_ = i - 2.0, float(i)
+                        while hi_ - lo_ > 0.05:
+                            m_ = (lo_ + hi_) / 2
+                            if pt(m_)[0] == 'K': lo_ = m_
+                            else: hi_ = m_
+                        h_ = pt((lo_ + hi_) / 2)[1]
+                        if h_ is not None: pts_.append((h_[2], h_[1]))      # (fwd, up)
+                        break
+                    prev = k_
+        edge_ok = len(pts_) > 40
+        if edge_ok:
+            pts_ = np.array(pts_)
+            # through the tip (the old black ran out to the very tip), slope by least squares
+            tp_ = pos[tip]; df_ = pts_[:, 0] - tp_[1]; m_ = float(np.dot(df_, pts_[:, 1] - tp_[2]) / np.dot(df_, df_))
+            Lc = np.array([m_, tp_[2] - m_ * tp_[1]])
+            Lfn = lambda f_: float(np.polyval(Lc, f_))
+            fval = lambda P_: Lfn(P_[2]) - P_[1]                          # < 0: black (above the line)
+            stats_edge = dict(edge_line=[round(Lfn(95), 2), round(Lfn(124), 2)],
+                              edge_rms=round(float(np.sqrt(np.mean((np.polyval(Lc, pts_[:, 0]) - pts_[:, 1]) ** 2))), 2))
         def vcls(k):
+            if edge_ok: return 'K' if fval(xuf(k)) < 1e-6 else 'G'
             r = sample(xuf(k)); return r[0] if r[0] in 'KG' else None
         VC = {k: vcls(k) for t, n in out_tris for k in t}
         usedV = set(k for t, n in out_tris for k in t)
         spare = [k for k in sorted(V) if k not in usedV]
-        loopE = set(frozenset((loop[i], loop[(i + 1) % len(loop)])) for i in range(len(loop)))
         cut = {}
+        def mirk(k):                                     # mirror vertex (x -> -x), new cut vertices included
+            p_ = tuple(int(v) for v in pos[k]); q_ = (-p_[0], p_[1], p_[2])
+            if p_[0] == 0: return k
+            m_ = next((k_ for k_ in usedV if tuple(int(v) for v in pos[k_]) == q_), None) or \
+                 next((k_ for k_, pp in newv.items() if pp == q_), None)
+            if m_ is None:
+                assert spare, 'no spare vertex slot for the paint cut'
+                m_ = spare.pop(0); newv[m_] = q_; pos[m_] = np.array(q_, float)
+                cr, nn_ = f6new[k]; f6new[m_] = (cr, nn_ * [-1, 1, 1])
+            return m_
         def cutp(a, b):
             key = frozenset((a, b))
             if key in cut: return cut[key]
-            A_, B_ = xuf(a), xuf(b); N_ = 48
-            same = sum(sample(A_ + (B_ - A_) * ((i + .5) / N_))[0] == VC[a] for i in range(N_)) / N_   # boundary at the
-            if key in loopE: k = a if same >= .5 else b                                                 # share of a's class
+            if pos[a][0] + pos[b][0] < 0:                # left side: the right side's cut, mirrored
+                cut[key] = mirk(cutp(mirk(a), mirk(b))); return cut[key]
+            A_, B_ = xuf(a), xuf(b)
+            if edge_ok:                                  # exact crossing of the edge line (bisection)
+                lo_, hi_ = 0.0, 1.0; sa = fval(A_) < 0
+                for _ in range(40):
+                    m_ = (lo_ + hi_) / 2
+                    if (fval(A_ + (B_ - A_) * m_) < 0) == sa: lo_ = m_
+                    else: hi_ = m_
+                same = (lo_ + hi_) / 2
             else:
-                P_ = A_ + (B_ - A_) * same; pi_ = (int(round(P_[0])), int(round(P_[2])), int(round(P_[1])))   # (x, fwd, up)
-                k = next((k_ for k_ in (a, b) if tuple(int(v) for v in pos[k_]) == pi_), None)
-                if k is None:
-                    k = next((k_ for k_, p_ in newv.items() if p_ == pi_), None)
-                if k is None:
-                    assert spare, 'no spare vertex slot for the paint cut'
-                    k = spare.pop(0); newv[k] = pi_; pos[k] = np.array(pi_, float)
-                    na_, nb_ = f6n(a), f6n(b); nn_ = na_ * (1 - same) + nb_ * same; nn_ /= np.linalg.norm(nn_)
-                    f6new[k] = (c[f6[a] + 3], nn_)
+                N_ = 48; same = sum(sample(A_ + (B_ - A_) * ((i + .5) / N_))[0] == VC[a] for i in range(N_)) / N_
+            # whole-unit vertex nearest the line: candidates = the endpoints, earlier cut points and integer points
+            # round the exact crossing; score = angle error (deg) + 8 x distance off the edge
+            P_ = A_ + (B_ - A_) * same
+            ed = (B_ - A_) / np.linalg.norm(B_ - A_)
+            def score(Q):
+                off = np.linalg.norm((Q - A_) - np.dot(Q - A_, ed) * ed)
+                return (10 * abs(fval(Q)) if edge_ok else 0) + 8 * off + (0 if edge_ok else 3 * np.linalg.norm(Q - P_))
+            cands = [(score(xuf(a)), a, None), (score(xuf(b)), b, None)]
+            for dx in (0, 1):
+                for du in (0, 1):
+                    for dfw in (0, 1):
+                        Q = np.array([math.floor(P_[0]) + dx, math.floor(P_[1]) + du, math.floor(P_[2]) + dfw], float)
+                        cands.append((score(Q), None, (int(Q[0]), int(Q[2]), int(Q[1]))))
+            sc, k, pi_ = min(cands, key=lambda c_: c_[0])
+            if os.environ.get('DUMP_CUT'): print('CUT', pos[a], pos[b], round(same, 2), k, pi_, round(sc, 2))
+            if k is None:
+                k = next((k_ for k_ in usedV if tuple(int(v) for v in pos[k_]) == pi_), None)
+            if k is None:
+                k = next((k_ for k_, p_ in newv.items() if p_ == pi_), None)
+            if k is None:
+                assert spare, 'no spare vertex slot for the paint cut'
+                k = spare.pop(0); newv[k] = pi_; pos[k] = np.array(pi_, float)
+                na_, nb_ = f6n(a), f6n(b); nn_ = na_ * (1 - same) + nb_ * same; nn_ /= np.linalg.norm(nn_)
+                f6new[k] = (c[f6[a] + 3], nn_)
             cut[key] = k; return k
         split = []
         for t, n in out_tris:
             cl = [VC[k] for k in t]
             if None in cl or len(set(cl)) == 1:
-                split.append((t, n, None)); continue
+                split.append((t, n, cl[0] if edge_ok else None)); continue
             A_, B_, E_ = (xuf(k) for k in t)
-            ss = set(sample(A_ + (B_ - A_) * u_ + (E_ - A_) * v_)[0] for u_, v_ in bary)
-            if not ss <= {'K', 'G'}: split.append((t, n, None)); continue          # other colours: textured as before
+            if not edge_ok:
+                ss = set(sample(A_ + (B_ - A_) * u_ + (E_ - A_) * v_)[0] for u_, v_ in bary)
+                if not ss <= {'K', 'G'}: split.append((t, n, None)); continue      # other colours: textured as before
             i = next(i for i in range(3) if cl.count(cl[i]) == 1)
             L, B, C = t[i], t[(i + 1) % 3], t[(i + 2) % 3]
             P1, P2 = cutp(L, B), cutp(C, L)
@@ -241,7 +317,7 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None,
                 if np.linalg.norm(nv) < 1e-6: continue
                 split.append((st, nv / np.linalg.norm(nv), kc))
         out_tris = [(t, n) for t, n, k in split]; forced = {tuple(t): k for t, n, k in split if k}
-        stats_split = dict(cut_verts=len(newv), split_faces=sum(1 for x in split if x[2]))
+        stats_split = dict(cut_verts=len(newv), split_faces=sum(1 for x in split if x[2]), **(stats_edge if edge_ok else {}))
     else: stats_split = {}
     body = bytearray()
     used = set(k for t, n in out_tris for k in t)
