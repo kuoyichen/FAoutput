@@ -17,3 +17,5 @@ python3 "$H/a6_lodsel.py" "$T/c.SH" "$3/A6_N.SH" | tail -1
 python3 "$H/a6_pic.py" "$2" "$3/_A6.PIC"
 python3 "$S/../sh_empty82_check.py" "$3/A6_N.SH"
 md5sum "$3/A6_N.SH"; ls -l "$3/A6_N.SH"
+# A-6A (A6V.PT, shape a8.SH): same shape, stock A-6A texture
+# python3 "$H/a8_skin.py" "$3/A6.SH" PIC/_A8.PIC "$3"
