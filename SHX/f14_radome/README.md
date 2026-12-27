@@ -42,3 +42,16 @@ Kuoyi (F14_42 test): black method OK, but the nose-side black edge was not one s
   the cut vertices into free slots 880+, F6 shades, faces, `38 back`). 4 new vertices, 14 faces, sizes unchanged.
   tools/shgen/sh_face_list.cjs = SHCore face list (offset, flags, colour, UV, vertices) as JSON lines.
 test_sh_flow + empty82 OK. Other 5 F-14s = F14_42.
+
+# F14_44: F14J/S spine shoulders + cockpit side band (2026-12-27)
+
+Kuoyi (F14_43 test): nose black OK. Under the cockpit black there is a grey line with more black below it: remove that
+black (both sides). Spine black good but one piece was still grey.
+- Spine: the 6 triangle faces and the shoulder faces next to them all use the F14J v10 1-D canvas (texel rows 0-1,
+  u 100-127, black from u 118). f14_spine_cut.py now cuts every canvas face that has black, at u = 118 of each face's
+  u ramp (exact old paint), so the black runs on past the triangle corner to the canopy (10 faces -> 26, 10 new verts).
+  Leading records go into the old face slot before the jump; the rest into dead 1E runs.
+- Cockpit side band: black texels of the side faces under the sill (fwd 55-97, |x| >= 6) above up 2.5 -> 255
+  (transparent, face grey shows); 450 texels each in _F14J/_F14S.PIC, not shared with other faces. F14S bolt outline
+  (up <= 1) kept.
+test_sh_flow + empty82 OK, sizes unchanged.
