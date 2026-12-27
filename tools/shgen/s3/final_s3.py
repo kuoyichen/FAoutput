@@ -39,7 +39,7 @@ for p,o in ops.items():
 for p,o in ops.items():
     if o=='C4':
         x0=h(c0,p+2)
-        if abs(x0)>=20: w16(p+2,(1 if x0>0 else -1)*MO.GEAR_X); w16(p+6,h(c0,p+6)+MO.GEAR_DY)
+        if abs(x0)>=20: w16(p+2,(1 if x0>0 else -1)*MO.GEAR_X); w16(p+4,MO.MAIN_UP); w16(p+6,h(c0,p+6)+MO.GEAR_DY)
         else: w16(p+6,56)
         rep['C4']=rep.get('C4',0)+1
 # ---- BSP planes

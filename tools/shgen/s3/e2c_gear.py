@@ -18,6 +18,7 @@ HUB_MAIN, HUB_NOSE = (180, 71.5, 15), (153, 50, 6.5)   # v4: nose octagon inside
 G.TEXCOLS = (STRUT, BRACE)
 G.STRIP = (168, 174, 20, 40)                          # stock E2C strut picture
 MR, MZ, MY = 4, -10, 2          # main wheel radius, centre up, centre fwd
+MB, MW, MZ2 = 10, 13, -12       # v2 main: strut bottom x, wheel centre x, wheel centre up (part coords, C4 at up -12)
 NR, NZ, NY, NX = 3, -9, -1, 3   # nose wheels
 
 def wheel_oct(base, r, hub, x0, x1):
@@ -33,14 +34,15 @@ def wheel_oct(base, r, hub, x0, x1):
 def build(side):
     st = Part(BASE)
     if side in 'LR':
-        sx = 1 if side == 'L' else -1          # L part sits at x -32: wheel inboard (+x)
-        wx = 3 * sx
-        g = prism(st, (0, MY, 0), (0, MY, MZ - 1), 1.42, 4, STRUT, rot=math.pi/4, caps=(False, True))
-        g += prism(st, (0, MY, MZ), (wx - sx, MY, MZ), 1.0, 4, BRACE, caps=(False, False))
-        g += prism(st, (0, MY - 1, -3), (0, MY - 6, 1), 0.8, 4, BRACE, caps=(False, False))   # drag brace
-        wheels = [((wx, MZ, MY), tread(st, (wx, MY, MZ), MR, -1, 1))]
+        # v2 (Kuoyi: "後輪是從機身伸出來的 拿 F18 的來用"): f18_gear main leg - square strut slanting OUT from the fuselage
+        # side (C4 at x +-9, up -12), diamond axle, wheel outboard; wheel centre stays at up -24 (ground unchanged)
+        o = -1 if side == 'L' else 1
+        bx, wx = o * MB, o * MW
+        g = prism(st, (0, MY, 0), (bx, MY, MZ2 - 1), 1.42, 4, STRUT, rot=math.pi/4, caps=(False, True))
+        g += prism(st, (bx, MY, MZ2), (wx - o, MY, MZ2), 1.0, 4, BRACE, caps=(False, False))
+        wheels = [((wx, MZ2, MY), tread(st, (wx, MY, MZ2), MR, -1, 1))]
         wp = wheel_part(WBASE, MR, HUB_MAIN, -1, 1)
-        split = ((-16384 * sx, 0, 0), (-(wx - 2 * sx), 0, 0))
+        split = ((-16384 * o, 0, 0), (-(wx - 2 * o), 0, 0))
         return st, g, wheels, split, wp
     g = prism(st, (0, NY, 1), (0, NY, NZ - 1), 1.42, 4, STRUT, rot=math.pi/4, caps=(False, True))
     g += prism(st, (-NX + 1, NY, NZ), (NX - 1, NY, NZ), 0.8, 4, BRACE, caps=(True, True))

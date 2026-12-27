@@ -1,12 +1,13 @@
 #!/bin/bash
 # S-3 Viking (S3VIK.SH) from the stock E-2C (Kuoyi 2026-12-27).  Scripts use the work dir /tmp/e2c (E2C pipeline).
 # Needs: stock E2C.SH from Lib_factory/FA_2.LIB (falib unpack), node, python3 + capstone keystone-engine.
-# Output /tmp/e2c/fs.SH = S3VIK_n.SH (texture _e2c.PIC, stock).  Previews: tools/fa_render (unicorn).
+# Output /tmp/e2c/fs.SH = S3VIK_n.SH + _S3V.PIC (v2: own texture = _E2C.PIC + borrowed A310/A-10 pictures).
+# v2 (Kuoyi 2026-12-27): his hand edits (kedit.py), A310 engines + A-10 fan (s3_engine.py), F-18 style main legs.  Previews: tools/fa_render (unicorn).
 set -e
 export PYTHONPATH=$(cd "$(dirname "$0")/.." && pwd)
 R=$(cd "$(dirname "$0")/../../.." && pwd); S=$R/tools/shgen/s3; W=${W:-/tmp/s3work}
 mkdir -p $W; ln -sfn $W /tmp/e2c; cd $W
-cp $S/*.py $S/*.cjs . ; cp $R/tools/sh_editor_core.js core.cjs; cp $R/tools/shgen/sh_subdivide.py .
+cp $S/*.py $S/*.cjs $S/*.json . ; cp $R/tools/sh_editor_core.js core.cjs; cp $R/tools/shgen/sh_subdivide.py .
 [ -f stock.SH ] || { python3 $R/tools/falib.py unpack $R/Lib_factory/FA_2.LIB fa2 >/dev/null; cp fa2/E2C.SH stock.SH; }
 cp stock.SH E2C.SH
 python3 sh_scale2.py E2C.SH s1.SH 2                       # x2 coords, then shift 9 -> 8 (10 units / m)
@@ -14,7 +15,7 @@ python3 -c "
 from shlib import *
 d,ro,vs,c,ops=load('s1.SH'); struct.pack_into('<h',c,6,8); d[ro:ro+vs]=c; open('s1.SH','wb').write(d)"
 node vexp.cjs s1.SH s1v.json; node fexp.cjs s1.SH s1f.json
-python3 morph.py s1v.json map.json; node apply.cjs s1.SH map.json m.SH; node fexp.cjs m.SH mf.json
+python3 morph.py s1v.json map.json; python3 kedit.py apply s1v.json map.json; node apply.cjs s1.SH map.json m.SH; node fexp.cjs m.SH mf.json
 python3 bbox.py
 python3 final_s3.py m.SH f.SH                              # header / 6C / gear C4 / BSP planes
 python3 skip.py f.SH g.SH                                  # drop rotodome, its pylon, outer + left fins, prop discs
@@ -24,5 +25,8 @@ python3 e2c_gear.py g3.SH h.SH | tail -1                   # 3D gear (E2C_5 meth
 L=$(python3 $S/s3_fold.py h.SH fold0.SH | tail -1); echo "$L"
 Wc=$(echo "$L" | sed 's/.*fold_static: \([0-9a-f,]*\) .*/\1/'); FL=$(echo "$L" | sed 's/.*FS_LEFT=//')
 Rr=$(echo "$L" | sed 's/.*fold_static: [0-9a-f,]* 0 0 \(-*[0-9]*\).*/\1/')
-FS_LEFT=$FL python3 $R/tools/shgen/stable_part/fold_static.py fold0.SH fs.SH $Wc 0 0 $Rr | tail -1
+node fexp.cjs $R/SH/A310.SH a310f.json; node fexp.cjs $R/SH/A10.SH a10f.json
+python3 s3_engine.py fold0.SH fe.SH a310f.json a10f.json h.SH | tail -1   # v2: A310 (P-8) engines + pylons, A-10 fan
+python3 s3_pic.py $R/PIC/_E2C.PIC $R/PIC/_A10.PIC $R/PIC/_A310.PIC s3v_band.json _S3V.PIC
+FS_LEFT=$FL python3 $R/tools/shgen/stable_part/fold_static.py fe.SH fs.SH $Wc 0 0 $Rr | tail -1
 md5sum fs.SH
