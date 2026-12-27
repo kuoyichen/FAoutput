@@ -18,3 +18,11 @@ gets a proper S-3.
 
 Texture: stock _e2c.PIC (generic grey panels). Shadow in S3.PT: stock e2c_s.SH. PT unchanged (passes pt_envfix / pt_gun_check).
 Previews: overlay.py-style `ovl.py mf.json out.png` (needs the 3-view at /tmp/s3/ref3v.png).
+
+## v2 (S3VIK_2, Kuoyi 2026-12-27)
+- `kedit.py` + `kedit.json`: Kuoyi's hand edits of S3VIK_1 (shorter nose, lower/narrower canopy edges, tail cone -7, stab +4,
+  fin +7, wingtip chord) applied to the morph map; far LODs follow by inverse-distance displacement.
+- `s3_engine.py`: pods replaced by the A310 (P-8A shape, no 737 SH in the repo) nacelle + pylon, A-10 4-frame fan (op 40) in each
+  intake with a lip; main LOD placed by sh_order.place on the pre-fold file, applied after s3_fold (32 KB branch reach).
+- `s3_pic.py`: `_S3V.PIC` = `_E2C.PIC` + 38-row band on top with the borrowed pictures; SH texture name `_s3v.pic`.
+- `e2c_gear.py`: main legs now F-18 style (f18_gear): C4 at the fuselage lower side (x +-9, up -12), strut slanting out, wheel at x +-22.
