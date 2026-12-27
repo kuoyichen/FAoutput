@@ -158,7 +158,7 @@
     explType: ["OBJ", 33], crater: ["OBJ", 34], emptyWt: ["OBJ", 35], objFlags: ["OBJ", 4], cls: ["OBJ", 5],
     turnRate: ["OBJ", 37, "deg"], bankRate: ["OBJ", 38, "deg"], maxClimb: ["OBJ", 39, "deg"], maxDive: ["OBJ", 40, "deg"], maxBank: ["OBJ", 41, "deg"],
     accel: ["OBJ", 42], decel: ["OBJ", 43], cornerSpd: ["OBJ", 44], minSpd: ["OBJ", 45], maxSpd: ["OBJ", 46], minAlt: ["OBJ", 47], maxAlt: ["OBJ", 48],
-    planeFlags: ["PLANE", 0], gMin: ["PLANE", 2], gMax: ["PLANE", 3], vneSL: ["PLANE", 4, "fps"], vne36: ["PLANE", 5, "fps"],
+    npcFlags: ["NPC", 0], planeFlags: ["PLANE", 0], gMin: ["PLANE", 2], gMax: ["PLANE", 3], vneSL: ["PLANE", 4, "fps"], vne36: ["PLANE", 5, "fps"],
     aoaG: ["PLANE", 30], aoaLowSpd: ["PLANE", 31], aoaLowPitch: ["PLANE", 32], turb: ["PLANE", 33],
     rudMinYaw: ["PLANE", 34], rudMaxYaw: ["PLANE", 35], rudYawAcc: ["PLANE", 36], rudYawDacc: ["PLANE", 37], rudSlip: ["PLANE", 38], rudDrag: ["PLANE", 39], rudBank: ["PLANE", 40],
     stallWarn: ["PLANE", 53], stallDelay: ["PLANE", 54], stallSev: ["PLANE", 55], stallPitch: ["PLANE", 56],
