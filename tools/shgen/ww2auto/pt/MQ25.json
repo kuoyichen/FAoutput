@@ -1,18 +1,47 @@
 {
  "_src": "Boeing MQ-25A Stingray (1 x Rolls-Royce AE 3007N turbofan, ~10,000 lbf class): length 51.0 ft (15.5 m), span 75.0 ft (22.9 m), folded 31.0 ft, height 11.1 ft; carrier-based unmanned tanker, ~15,000 lb of fuel offloaded at 500 nm; high subsonic (figures not published: weights / speeds here are estimates from public sources: Boeing MQ-25 page, Wikipedia MQ-25). Unarmed. Buddy pod (left wing) drawn in the SH (buddy_pod.py --always); its fuel = hp 3 F350 (not drawn), right wing pylon drop tank = hp 4.",
- "names": ["MQ-25A", "MQ-25A Stingray"],
+ "names": [
+  "MQ-25A",
+  "MQ-25A Stingray"
+ ],
  "file": "MQ25.PT",
  "shape": "mq25.SH",
  "year": 2025,
- "eye": [8, 60],
+ "eye": [
+  8,
+  60
+ ],
  "groundPitch": 0,
  "emptyWt": 21000,
  "fuel": 16000,
  "maxWt": 46000,
  "stdWt": 38000,
+ "thrK": 2.0,
+ "_thrK": "Kuoyi 2026-12-27 MQ25_1: couldn't get airborne from a land runway -> thrK 2.0 (takeoff_sim: lift 45 s -> 26 s at 37,000 lb)",
  "engines": 1,
  "stall": 200,
- "level": [[0, 620], [10000, 650], [20000, 680], [30000, 700], [40000, 660]],
+ "level": [
+  [
+   0,
+   620
+  ],
+  [
+   10000,
+   650
+  ],
+  [
+   20000,
+   680
+  ],
+  [
+   30000,
+   700
+  ],
+  [
+   40000,
+   660
+  ]
+ ],
  "climb": 3500,
  "ceiling": 40000,
  "dive": 800,
@@ -20,13 +49,61 @@
  "gLim": 5,
  "roll": 60,
  "gDrag": 50,
- "vne": [430, 430],
+ "vne": [
+  430,
+  430
+ ],
  "carrier": true,
  "hardpoints": [
-  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "VIS240.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "8", "x": 0, "up": 0, "fwd": 0, "type": "A6R.SEE", "wt": 0, "qty": 1, "loc": 1},
-  {"flags": "8", "x": 0, "up": 0, "fwd": -50, "type": "F104.ECM", "wt": 0, "qty": 3, "loc": 1},
-  {"flags": "1701", "x": -30, "up": -5, "fwd": -9, "type": "F350.GAS", "wt": 27, "qty": 1, "loc": 0},
-  {"flags": "1785", "x": 30, "up": -5, "fwd": -9, "type": "F350.GAS", "wt": 27, "qty": 1, "loc": 4}
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS240.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "A6R.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": -50,
+   "type": "F104.ECM",
+   "wt": 0,
+   "qty": 3,
+   "loc": 1
+  },
+  {
+   "flags": "1701",
+   "x": -30,
+   "up": -5,
+   "fwd": -9,
+   "type": "F350.GAS",
+   "wt": 27,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "1785",
+   "x": 30,
+   "up": -5,
+   "fwd": -9,
+   "type": "F350.GAS",
+   "wt": 27,
+   "qty": 1,
+   "loc": 4
+  }
  ]
 }
