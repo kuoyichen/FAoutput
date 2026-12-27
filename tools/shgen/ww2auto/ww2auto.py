@@ -88,6 +88,7 @@ FOLD = None                    # Kuoyi 2026-12-17 (F9F): dict(x=hinge |x| ft, ro
                                # on the panel): outer wing panels fold up about a fore-aft hinge when parked (C4 roll)
 NACELLES = []                  # dict(x, z, s0, s1): faces inside these boxes use side projections (L/R by own centre)
 EXTRA = None                   # fn(M): more body geometry (radiators, nacelles, spats ...)
+ROOT_FLOW = False              # Kuoyi 2026-12-27 (MQ-25): flow root for buddy_pod.py (u2_core.ROOT_FLOW)
 GZ = -5.0                      # main wheel bottoms (ft)
 SINK = 1
 LENGTH = 30.0                  # ft (nose to tail)
@@ -2615,6 +2616,7 @@ def build(outdir, name=None):
     layout()
     core.WHEELS.clear(); core.CAMBER.clear(); core.GROUPS.clear(); core.GROUP_PRE.clear(); core.GROUP_ZMIN.clear()
     core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = 0; BAY_STRIPS.clear()
+    core.ROOT_FLOW = bool(ROOT_FLOW)
     core.PRE_EMIT[:] = ([make_smoke_emit()] if SMOKE else []) + ([make_tv_emit()] if TV else [])
     if FORCE_X:                    # twins: root planes |x| = FORCE_X split off each engine side (nacelle BSP blow-up)
         core.FORCE[:] = [((1.0, 0.0, 0.0), FORCE_X * U), ((-1.0, 0.0, 0.0), FORCE_X * U)]

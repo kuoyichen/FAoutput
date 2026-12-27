@@ -11,7 +11,9 @@ import buddy_pod as K
 ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('--st', type=int, default=2); ap.add_argument('--at', default='0,-11,-6'); ap.add_argument('--always', action='store_true')
 a = ap.parse_args()
 at = tuple(int(v) for v in a.at.split(','))
-info = K.build(a.src, '/tmp/_bp_test.SH', a.st, at, always=a.always)
+try: info = K.build(a.src, '/tmp/_bp_test.SH', a.st, at, always=a.always)
+except K.NeedRoom as e:     # MQ-25 (2026-12-27): CODE room grown like buddy_pod's own main
+    info = K.build(a.src, '/tmp/_bp_test.SH', a.st, at, always=a.always, grow=(e.args[0] + 0xFFF) // 0x1000 * 0x1000)
 d = open('/tmp/_bp_test.SH', 'rb').read(); pe, opt, secs = pe_sections(bytearray(d))
 code = next(s for s in secs if s['name'] == 'CODE'); c = d[code['ro']:code['ro'] + code['vs']]
 L, cfg, H = info['L'], info['cfg'], info['H']; TAIL = info['tail']
@@ -33,7 +35,7 @@ def hk(uc, addr, size, ud):
 mu.hook_add(UC_HOOK_CODE, hk, begin=0x48d000, end=0x48f000)
 w = lambda adr, fmt, *v: mu.mem_write(adr, struct.pack(fmt, *v))
 r = lambda adr, fmt: struct.unpack(fmt, mu.mem_read(adr, struct.calcsize(fmt)))[0]
-w(B + L['thunk_dw'], '<I', THUNK)
+if L['thunk_dw'] is not None: w(B + L['thunk_dw'], '<I', THUNK)
 FM = info['F']
 if FM: w(B + L['thunk_root'], '<I', THUNK)
 EYE = [-30]
