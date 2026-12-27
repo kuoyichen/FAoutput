@@ -7,6 +7,8 @@
 //   A-7E TF41-A-2 15,000 lbf, empty 19,127, max 42,000, fuel 8,697, M61, 600 kt SL, ceiling 42,000
 //   stations (all versions): fuselage 500 lb (AIM-9 only), inboard wing 2,500 lb, middle + outboard 3,500 lb.
 //   PT max weight = pair limit (2 x station + 200, Kuoyi's auto-weight rule) / 100.
+// Thrust = real x 1.5 (Kuoyi 2026-12-27 "推力不足 飛不起來": with the landing-feel 1G 0 ft min of 287 fps a loaded
+// take-off run took 4,700-5,400 ft in tools/fa_flight_model.js; x1.5 gives ~3,000-3,400 ft, like the F-18).
 // Landing feel (standing rule, jets): 1G 0 ft min 287 fps (170 kt), PLANE[31] = 371 - 287 (sink from 220 kt).
 // usage: node a7_variants.cjs KUOYI_A7.PT STOCK_A7D.PT STOCK_A7V.PT OUTDIR
 const fs=require('fs'),vm=require('vm');const ctx={};ctx.globalThis=ctx;vm.createContext(ctx);
@@ -16,13 +18,13 @@ const rd=f=>P.parse(fs.readFileSync(f,'latin1'));
 const KT=1.68781;
 const HPW={4:12,5:52,6:72,7:72};
 const V={
-  A7:{stock:null,names:['A-7E','A- 7E Corsair II','A7.PT'],thr:15000,empty:19127,maxWt:42000,fuel:8697,year:1969,
+  A7:{stock:null,names:['A-7E','A- 7E Corsair II','A7.PT'],thr:22500,empty:19127,maxWt:42000,fuel:8697,year:1969,
       spd:alt=>1013/1020,
       types:{3:['M61.JT',1000],4:['AIM9M.JT',2],5:['F350.GAS',2],6:['MK84.JT',2],7:['AGM88.JT',2]}},
-  A7D:{stock:DF,names:['A-7D','A- 7D Corsair II','A7D.PT'],thr:14250,empty:19792,maxWt:42000,fuel:9263,year:1970,
+  A7D:{stock:DF,names:['A-7D','A- 7D Corsair II','A7D.PT'],thr:21400,empty:19792,maxWt:42000,fuel:9263,year:1970,
       spd:alt=>1004/1020,ecm:{2:'AV8.ECM',8:'F18.ECM'},
       types:{3:['M61.JT',1000],4:['AIM9D.JT',2],5:['F350.GAS',2],6:['MK82.JT',2],7:['AGM65D.JT',2]}},
-  A7V:{stock:AF,names:['A-7A','A- 7A Corsair II','A7V.PT'],thr:11350,empty:15105,maxWt:34500,fuel:10200,year:1967,
+  A7V:{stock:AF,names:['A-7A','A- 7A Corsair II','A7V.PT'],thr:17000,empty:15105,maxWt:34500,fuel:10200,year:1967,
       // 997 fps (591 kt) at SL falling to 0.90 of the A-7E line from 13,000 ft (585 mph at 13,000 ft)
       spd:alt=>Math.min(1,alt/13000)*(0.90-0.977)+0.977,ecm:{2:'F4.ECM',8:'F104.ECM'},
       types:{3:['20MM_4.JT',680],4:['AIM9B.JT',2],5:['F350.GAS',2],6:['MK20.JT',2],7:['LAU10.JT',2]}},

@@ -11,7 +11,7 @@ Kuoyi's A7.PT stations (x, up, fwd = FA launch point = default store centre; eac
   hp7  AGM88.JT HARM               (+-31, -4, 3)   outboard pylons (underside 2.2), outer side x 32 at the fold (x 33/34)
 Right store of a pair = rank 2 (FA fires it first), left = rank 1.  Pylon tops stay between the wing LE and the flap
 hinge (LE fwd 18 / 12 / 5, hinge -17 / -18 / -19 at x 13 / 22 / 31); the AIM-9 rail is a 2-wide block on the fuselage
-side.  Rocket pods get a plain front (the A-4 tube picture is not in _A7.PIC).
+side.  Rocket pods get the A-4 tube-mouth front (picture painted into _A7.PIC by a7_pic.py); AGM-65 = Maverick shape.
 Usage: python3 a7_stores.py IN.SH OUT.SH [--static]
 """
 import math, os, sys
@@ -27,18 +27,29 @@ T, A9, ARM, K84, ROCKET = S.TANK, S.AIM9, S.ARM, A.K84, A.ROCKET
 S.KIND_POS.clear()
 
 
+LAU_UV = (220, 480, 251, 519)             # free white block in _A7.PIC (no face UV there); a7_pic.py paints the tubes
+A.LAU_UV = LAU_UV                         # a4_stores.faces_bytes maps HOLE faces onto it
+
+
 def pod():
-    """LAU-10/61/68 rocket pod, plain flat front (no tube picture in _A7.PIC)"""
+    """LAU-10/61/68 rocket pod, flat front with the tube-mouth picture (Kuoyi 2026-12-27 "火箭筒前面有孔洞")"""
     r = 2.5; e = r * .7
     sec = [(0, r), (e, e), (r, 0), (e, -e), (0, -r), (-e, -e), (-r, 0), (-e, e)]
-    V, F, _ = lathe(sec, [(13, 1, -r), (11, 1, -r), (-13, 1, -r)], A.WHITE)
-    return V, F
+    V, F, rings = lathe(sec, [(13, 1, -r), (11, 1, -r), (-13, 1, -r)], A.WHITE)
+    front = set(rings[0])
+    return V, [(fl, A.HOLE if set(q) == front else col, q) for fl, col, q in F]
 
 
 S.SHAPES[ROCKET] = pod
 S.SHAPES[ARM] = A.xfin('HARM.SH')         # default AGM-88 HARM (the A-4 used the Maverick shape for every AGM)
+# Kuoyi 2026-12-27 "Maverick 畫成 Maverick 的外型": AGM-65 gets the (unused, empty) JDAM kind with the Maverick shape
+MAV = S.JDAM
+S.SHAPES[MAV] = A.mav
+S.NAMES.insert(0, (b'AGM-', b'6', MAV))
+S.XFIN_KINDS = tuple(S.XFIN_KINDS) + (MAV,)
 S.SHAPES[A.K83] = A._empty                # file-size budget (65,024 B): MK-83 is drawn with the Mk-82 shape
-S.NAMES[:] = [(n, k, A.BOMB if kind == A.K83 else kind) for n, k, kind in S.NAMES]
+S.SHAPES[A.LGB] = A._empty                # file-size budget for the Maverick: Paveway (GBU-) drawn with the Mk-82 shape too
+S.NAMES[:] = [(n, k, A.BOMB if kind in (A.K83, A.LGB) else kind) for n, k, kind in S.NAMES]
 
 import numpy as np
 import sh_crashfix as CF
@@ -71,6 +82,10 @@ def no_lines(fn):
             fl, col, q = F[k]
             q = [q[j] for j in range(len(q)) if tuple(V[q[j]]) != tuple(V[q[j - 1]])]   # repeated corner
             if len(q) < 3: new[k] = []; continue
+            if col == A.HOLE:                      # pod front picture: keep one face, straight-edge corners dropped
+                P = [np.array(V[i], float) for i in q]
+                q = [q[j] for j in range(len(q)) if np.linalg.norm(np.cross(P[j] - P[j - 1], P[(j + 1) % len(q)] - P[j])) > 1e-9]
+                new[k] = [len(out)]; out.append((fl, col, q)); continue
             P = [np.array(V[i], float) for i in q]
             if len(q) >= 4 and CF.metric(P) < TRI_T:
                 tris = CF.triangulate(P)
@@ -104,6 +119,10 @@ S.SLOTS = {}
 for st, (x, u, f) in PT.items():
     S.SLOTS['R%d' % st] = (st, 2, DEF[st], (x, ATT[st], f))
     S.SLOTS['L%d' % st] = (st, 1, DEF[st], (-x, ATT[st], f))
+# fuselage rails carry AIM-9 only (real A-7 stations 4/5); Maverick not on the inboard pylons (file-size budget)
+_NK = len(S.SHAPES) + 1
+for _s in ('R4', 'L4'): S.SLOT_KINDS[_s] = (0, A9)
+for _s in ('R5', 'L5'): S.SLOT_KINDS[_s] = tuple(k for k in range(_NK) if k != MAV)
 S.FALL_SLOTS = {'R5': 0, 'L5': 1, 'R6': 2, 'L6': 3}
 
 S.PYLONS = {}
