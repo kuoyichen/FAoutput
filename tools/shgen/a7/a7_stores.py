@@ -52,6 +52,7 @@ S.SHAPES[A.LGB] = A._empty                # file-size budget for the Maverick: P
 S.NAMES[:] = [(n, k, A.BOMB if kind in (A.K83, A.LGB) else kind) for n, k, kind in S.NAMES]
 
 import numpy as np
+import struct
 import sh_crashfix as CF
 TRI_T = float(os.environ.get('A7_TRI_T', '0.7'))
 STATS = [0, 0]
@@ -119,6 +120,29 @@ S.SLOTS = {}
 for st, (x, u, f) in PT.items():
     S.SLOTS['R%d' % st] = (st, 2, DEF[st], (x, ATT[st], f))
     S.SLOTS['L%d' % st] = (st, 1, DEF[st], (-x, ATT[st], f))
+# Kuoyi 2026-12-27 15:21: the A-7E carries the A-6's six-pack too: MK82X2.JT (short "MK-82", long "Mk-82 Slick x2",
+# 2 bombs a round) x 6 on the middle wing pylons (station 6), drawn bomb by bomb in two T groups of 3 (no rack beam,
+# like the A-6: one Mk-82 each side of the pylon and one under it), and each round takes a pair off.  Kind PAIR = a
+# part that only C4-calls the Mk-82 part; the station's main slot is the rear lower bomb.
+PAIR = len(S.SHAPES) + 1
+S.SHAPES[PAIR] = S.SHAPES[A.BOMB]
+S.RAW_PARTS = dict(getattr(S, 'RAW_PARTS', {}) or {})
+S.RAW_PARTS[PAIR] = lambda HDR: (HDR + struct.pack('<BB6h', 0xC4, 0, 0, 0, 0, 0, 0, 0) + b'\0\0' + b'\0\0', [(0, A.BOMB)])
+S.MULTI = list(S.MULTI) + [(b'MK-8', b'x2', PAIR)]
+PAIR_ST = (6,)
+SH_L, SH_R, SH_UP = -4, 5, 6                       # shoulder C4 x from the pylon's low-x edge, up from the pylon bottom
+G_F, G_R = 15, -7                                  # front / rear group C4 fwd from the PT point (bomb part fwd -13..7)
+PER = [('fo', 'out', G_F), ('fi', 'in', G_F), ('fl', 'low', G_F), ('ro', 'out', G_R), ('ri', 'in', G_R)]
+for st in PAIR_ST:
+    x, u, f = PT[st]
+    for nm, sx in (('R', 1), ('L', -1)):
+        s = '%s%d' % (nm, st); r0 = S.SLOTS[s][1]
+        X0 = x if sx > 0 else -x - 1
+        S.KIND_POS[(s, PAIR)] = (X0, ATT[st], f + G_R)
+        for i, (key, where, g) in enumerate(PER):
+            dx = {'low': 0, 'out': SH_R if sx > 0 else SH_L, 'in': SH_L if sx > 0 else SH_R}[where]
+            S.SLOTS[s + key] = (st, r0 + 2 * (2 - i // 2), A.BOMB, (X0 + dx, ATT[st] + (0 if where == 'low' else SH_UP), f + g))
+            S.SLOT_KINDS[s + key] = (PAIR,)
 # fuselage rails carry AIM-9 only (real A-7 stations 4/5); Maverick not on the inboard pylons (file-size budget)
 _NK = len(S.SHAPES) + 1
 for _s in ('R4', 'L4'): S.SLOT_KINDS[_s] = (0, A9)
@@ -144,6 +168,7 @@ for st, (x, u, f) in PT.items():
 def pylon_units():
     out = []
     for s, (st, rank, d, ps) in S.SLOTS.items():
+        if len(s) > 2: continue                    # the six-pack's extra bomb slots have no pylon
         out.append(('py' + s, 'py' + s, (ps[0], ps[1], 0), UNDER[st] if st != 4 else -10))
     return out
 
