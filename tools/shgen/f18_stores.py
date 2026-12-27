@@ -208,6 +208,8 @@ MULTI = []                         # [(4-char short-name prefix, last 2 chars of
                                    # second ot_names string, right after the short name's 0 (A-6 MER, a6_stores.py)
 SLOT_KINDS = {}                    # slot -> kinds it draws (others -> EMPTY, no C4 list): e.g. A-6 per-bomb MER slots (BOMB only)
 RAW_PARTS = {}                     # kind -> fn(HDR) returning the finished part bytes (HDR + 82 ...) instead of SHAPES[kind]'s
+                                   # (or (bytes, links): links = [(offset of a C4 after the part's 82, kind)] whose rel16 is
+                                   # pointed at that kind's part once the layout is known; A6_6 MER/TER share the Mk-82 part)
                                    # (V, F), which then only gives the draw-order box (A-6 MER: rack + C4 bombs)
 RAW_CALLS = {}                     # leaf name -> CODE offset of existing model code ending in 1E (a GROUPS hook adds the leaf
                                    # [('call', name)]): e.g. F15E redraws the stock lowered-flap gadget after the wing stores
@@ -721,7 +723,11 @@ def build(d, static=False, debug=False):
         b = struct.pack('<BBHH', 0x82, 0, len(V), BASE*8) + b''.join(struct.pack('<hhh', *v) for v in V)
         b += fa_weapons.xfin_code(V, F, xg, xt, faces_bytes)
         parts[('K', kd)] = HDR + b + b'\0' * (len(b) % 2)
-    for kd, fn in RAW_PARTS.items(): parts[('K', kd)] = fn(HDR)
+    links = {}
+    for kd, fn in RAW_PARTS.items():
+        r = fn(HDR)
+        if isinstance(r, tuple): r, links[('K', kd)] = r
+        parts[('K', kd)] = r
     parts.update({('P', k): (PART_BYTES[k](HDR) if k in PART_BYTES else part_bytes(*v)) for k, v in PYLONS.items()})
     nv = max(len(v[0]) for v in list(shapes.values()) + list(PYLONS.values()))
     if BASE + nv > 900: sys.exit('vertex table over 900')
@@ -952,8 +958,15 @@ def build(d, static=False, debug=False):
             blk += fb + b'\x00' * st_len
     relocs += spin_rel
     blk += b'\x00' * pad
+    for k, lk in links.items():                       # raw parts' C4 calls of other kinds' parts
+        b = bytearray(parts[k]); h = len(HDR)
+        for o, kd in lk:
+            assert b[h + o] == 0xC4, (k, o)
+            rel = at[('K', kd)] - (at[k] + o + 16); assert -32768 <= rel < 32768
+            struct.pack_into('<h', b, h + o + 14, rel)
+        parts[k] = bytes(b)
     for k in porder:
-        if first[parts[k]] != k: continue
+        if first.get(parts[k], k) != k: continue
         if k in inhole: c[inhole[k]:inhole[k] + len(parts[k])] = parts[k]
         else: blk += parts[k]
     if inhole:

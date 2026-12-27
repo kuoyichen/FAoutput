@@ -25,7 +25,7 @@ STAB_PIV = (float(os.environ.get('STAB_PIV', '-79')), -2.0)
 STAB_UP, STAB_DN = float(os.environ.get('STAB_UP', '25')), float(os.environ.get('STAB_DN', '15'))
 RUD_DEG = float(os.environ.get('RUD_DEG', '25'))
 XSLOT = 720                        # hook vertex copies (main 82 = 0-320, gear 580+/640+, stores 580..~670)
-SP_X = (30, 58)                    # spoiler span |x|
+SP_X = (22, 36)                    # spoiler span |x| (A6_6: inboard of the wing-fold hinge |x| 38; was 30..58)
 SP_CHORD = 6                       # spoiler chord ahead of the trailing edge
 SP_DEG = float(os.environ.get('SP_DEG', '45'))
 
@@ -111,6 +111,18 @@ def main():
     m0 = 0x7f
     assert c[m0] == 0x82 and struct.unpack_from('<HH', c, m0 + 2) == (321, 0)
     V = {i: struct.unpack_from('<3h', c, m0 + 6 + 6 * i) for i in range(321)}
+    # a6_fold.py: hinge vertices (82 loading slot 430+ in its block) are used by the clipped wing faces
+    hs = next((i for i in range(len(c) - 6) if c[i] == 0x82 and c[i+1] == 0 and struct.unpack_from('<HH', c, i+2)[1] == 430 * 8 and 0 < struct.unpack_from('<H', c, i+2)[0] < 50), None)
+    if hs is not None:
+        n = struct.unpack_from('<H', c, hs + 2)[0]
+        V.update({430 + k: struct.unpack_from('<3h', c, hs + 6 + 6 * k) for k in range(n)})
+
+    def at_face(o):
+        """a6_fold.py moves a clipped face that grew into its block (`F0 00 68 VA 68 thunk C3` in the old slot)"""
+        if c[o] == 0xF0 and c[o + 2] == 0x68:
+            o = struct.unpack_from('<I', c, o + 3)[0] - code['va']
+        assert c[o] == 0xFC, hex(o)
+        return o
     F = lambda o: parse_face(c, o)
     hooks = []
 
@@ -142,10 +154,10 @@ def main():
     # down-going wing only (stick right: right spoilers up), so at rest it is the stock wing (static-at-rest rule).
     import numpy as np
     for o, sd in ((0x3087, 'R'), (0x3457, 'L')):
-        f = F(o); P = [V[i] for i in f['idx']]
+        o = at_face(o); f = F(o); P = [V[i] for i in f['idx']]
         sx = 1 if sd == 'R' else -1
         te = [min((p for p in P if abs(p[0]) < 30), key=lambda p: p[1]),           # trailing edge root / tip
-              min((p for p in P if abs(p[0]) > 50), key=lambda p: p[1])]
+              min((p for p in P if abs(p[0]) == max(abs(q[0]) for q in P)), key=lambda p: p[1])]
         A_ = np.array([[p[0], p[1], 1.0] for p in P]); up_fit = np.linalg.lstsq(A_, np.array([p[2] for p in P], float), rcond=None)[0]
         UVM = np.linalg.lstsq(A_, np.array(f['uv'], float), rcond=None)[0]
         def on_te(x):
