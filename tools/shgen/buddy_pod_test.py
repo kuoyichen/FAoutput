@@ -32,6 +32,9 @@ mu.hook_add(UC_HOOK_CODE, hk, begin=0x48d000, end=0x48f000)
 w = lambda adr, fmt, *v: mu.mem_write(adr, struct.pack(fmt, *v))
 r = lambda adr, fmt: struct.unpack(fmt, mu.mem_read(adr, struct.calcsize(fmt)))[0]
 w(B + L['thunk_dw'], '<I', THUNK)
+FM = info['F']
+if FM: w(B + L['thunk_root'], '<I', THUNK)
+EYE = [-30]
 TK, PL, TD = 0x600000, 0x601000, 0x602000
 GAS, GNAME, TANKG, TNAME = 0x604000, 0x604100, 0x604200, 0x604300
 w(0x553848 + 5 * 4, '<I', TK); w(0x553848 + 9 * 4, '<I', PL)
@@ -50,7 +53,7 @@ clock = [1000]
 U = cfg.U
 
 
-def frame(th_deg, rel_fwd, rel_up, rel_right, fuel=None, spd=(400, 400)):
+def frame(th_deg, rel_fwd, rel_up, rel_right, fuel=None, spd=(400, 400), skip=0):
     h = th_deg * math.pi / 180
     tx, ty, tz = 50000.0, 20000.0, -30000.0
     px = tx + rel_right * math.cos(h) + rel_fwd * math.sin(h)
@@ -59,13 +62,20 @@ def frame(th_deg, rel_fwd, rel_up, rel_right, fuel=None, spd=(400, 400)):
         w(o + 0x11, '<3i', int(x * 256), int(y * 256), int(z * 256)); w(o + 0x1d, '<H', int(th_deg * DEG) & 0xffff)
         w(o + 0x34, '<i', sp * 256)
     if fuel is not None: w(PL + 0x1fc, '<i', fuel * 256)
-    clock[0] += 64; w(0x552928, '<I', clock[0])
+    clock[0] += 64 + skip; w(0x552928, '<I', clock[0]); w(0x51cdac, '<h', EYE[0])
     sp = 0x7f8000; mu.reg_write(UC_X86_REG_ESP, sp)
-    mu.emu_start(B + L['root'] + 2, THUNK, count=500000)
+    mu.emu_start(B + (T(FM['pre']) if FM else L['root']) + 2, THUNK, count=500000)
     esp = mu.reg_read(UC_X86_REG_ESP); assert esp == sp - 4, hex(esp)
     ret = r(esp, '<I') - B
-    if ret == T(info['o_off']): return 'OFF'
-    assert ret == T(info['o_on']), hex(ret)
+    if FM:
+        flag = r(B + T(info['D']['FLAG']), '<B')
+        if ret == T(FM['jplane']) and not flag: return 'OFF'
+        assert (ret == T(FM['jplane']) and flag) or ret == T(FM['before']), hex(ret)
+        order = 'plane,pod' if flag else 'pod,plane'
+    else:
+        if ret == T(info['o_off']): return 'OFF'
+        assert ret == T(info['o_on']), hex(ret)
+        order = ''
     o = T(info['o_h'])
     Ln = r(B + o + H['nd_d'], '<h')
     vo, off = H['verts'][0]; assert r(B + o + vo, '<h') == -Ln + off
@@ -74,7 +84,7 @@ def frame(th_deg, rel_fwd, rel_up, rel_right, fuel=None, spd=(400, 400)):
         assert r(B + o + fo, '<h') == -(Ln * k >> 3) and r(B + o + uo, '<h') == u0 - (Ln * K.sag_g(k) >> 8), k
     fo = info['podf'][0][0]; green = r(B + T(fo) + 3, '<B') == K.C_GREEN
     c4 = T(info['c4'])
-    return (round(r(B + c4 + 10, '<h') / DEG, 1), round(r(B + c4 + 8, '<h') / DEG, 1), Ln) + (('GREEN',) if green else ()), \
+    return (round(r(B + c4 + 10, '<h') / DEG, 1), round(r(B + c4 + 8, '<h') / DEG, 1), Ln) + (('GREEN',) if green else ()) + ((order,) if order else ()), \
         round(r(PL + 0x1fc, '<i') / 256, 1)
 
 
@@ -96,6 +106,8 @@ print('300 ft 10 yaw-10 ', run(40, 0, *rel(300, 10, -10)))
 print('heading 90       ', run(5, 90, *rel(150, 20)))
 print('speed diff 80    ', run(2, 0, *rel(150, 15), spd=(400, 480)))
 print('fuel near full   ', frame(0, *rel(150, 15), fuel=10850)); print('full', frame(0, *rel(150, 15)))
+EYE[0] = 0; print('eye above pod    ', frame(0, *rel(150, 15))); EYE[0] = -30
+print('not drawn 5 s    ', frame(0, *rel(150, 15), skip=5 * 256), run(5, 0, *rel(150, 15)))
 print('leave            ', run(80, 0, -5000, 0, 0))
 station(TANKG); print('normal tank      ', frame(0, *rel(150, 15)))
 station(0); print('empty station    ', frame(0, *rel(150, 15)))
@@ -117,8 +129,18 @@ def chk(typ):
     return hit
 mu.mem_write(0x605000, b'\x07')
 print('SUB: buddy', chk(GAS), 'tank', chk(TANKG), 'JT', chk(0x605000))
-# far return
-mu.reg_write(UC_X86_REG_ESP, 0x7f8000)
-mu.emu_start(B + T(info['o_ret']) + 2, THUNK, count=100)
-print('far return ->', hex(r(0x7f8000 - 4, '<I') - B), 'want', hex(L['root'] + 14))
-assert r(0x7f8000 - 4, '<I') - B == L['root'] + 14
+# far returns
+def far(at, flag=None):
+    if flag is not None: w(B + T(info['D']['FLAG']), '<B', flag)
+    mu.reg_write(UC_X86_REG_ESP, 0x7f8000)
+    mu.emu_start(B + at + 2, THUNK, count=100)
+    return r(0x7f8000 - 4, '<I') - B
+if FM:
+    for nm, at_, fl, want in (('jplane', T(FM['jplane']), None, L['V1']), ('jcont', T(FM['jcont']), None, L['cont']),
+                              ('post flag0', T(FM['post']), 0, L['cont']), ('post flag1', T(FM['post']), 1, T(FM['pafter']))):
+        got = far(at_, fl); print('far', nm, '->', hex(got), 'want', hex(want)); assert got == want
+    q = open('/tmp/_bp_test.SH', 'rb').read(); cb = code['ro']
+    print('root dword ->', hex(struct.unpack_from('<I', q, cb + L['root'] + 3)[0]), 'pre', hex(0x1000 + T(FM['pre'])),
+          ' back dword ->', hex(struct.unpack_from('<I', q, cb + L['back'] + 3)[0]), 'post', hex(0x1000 + T(FM['post'])))
+else:
+    got = far(T(info['o_ret'])); print('far return ->', hex(got), 'want', hex(L['root'] + 14)); assert got == L['root'] + 14

@@ -17,6 +17,11 @@ aircraft's own SH does it:
     50 lb/s, " Start Refueling" / " Plane Re-Fueled"); all lengths are kept in feet, so the hose behaves the same as on
     the KC-130 whatever the SH scale (1 vertex unit = 2^(shift-8) ft).
 Usage: python3 buddy_pod.py IN.SH OUT.SH --st 2 --at 0,-11,-6 [--preview PREVIEW.SH]
+  * Flow-root SHs (A-6 / A-7 after a7_fold: root = `F0 push FOLD push thunk ret`, the fold block draws the plane and
+    jumps back to root + 18): root -> PRE (main x86) -> plane, or pod then plane (eye above the pod top, word 0x51cdac);
+    the fold block's jump back goes to POST, which draws the pod after the plane when FLAG says so, then root + 18.
+  * The x86 runs only when the main LOD is drawn: if the object was not drawn for > 1 s the hose state is reset to
+    stowed, so it reels out / in at the KC-130 rate instead of popping in at its old length.
   --st = PT hardpoint (station) index of the centreline pod, --at = x, store top (up), centre fwd of that slot.
 """
 import argparse, math, os, re, struct, sys
@@ -195,9 +200,22 @@ def find_sh(c):
     o0, n, _, e = main_lod(c)[0]
     root = e
     while c[root] == 0xF6: root += 7
-    assert c[root:root + 2] == b'\x12\x00' and c[root + 4] == 0x38 and struct.unpack_from('<h', c, root + 5)[0] == 7 \
-        and c[root + 7:root + 14] == b'\x1e' * 7, ('root is not the f18_stores gosub', hex(root), c[root:root + 14].hex())
-    X = root + 4 + struct.unpack_from('<h', c, root + 2)[0]
+    F = {}
+    if c[root:root + 3] == b'\xF0\x00\x68' and c[root + 7] == 0x68 and c[root + 12] == 0xC3:
+        # flow root (a6_fold / a7_fold after the stores): `F0 push V1 push thunk ret` jumps to the fold block, which
+        # draws the plane and ends with an F0 jump back to CONT = root + 18 (where the stores' root hook continued)
+        mode = 'F'
+        cont = root + 18
+        backs = [m.start() for m in re.finditer(rb'\xF0\x00\x68(....)\x68....\xC3', bytes(c[:tail]), re.S)
+                 if struct.unpack_from('<I', c, m.start() + 3)[0] == 0x1000 + cont]
+        assert len(backs) == 1, ('need exactly one F0 jump back to the root continuation', [hex(x) for x in backs])
+        F = dict(V1=struct.unpack_from('<I', c, root + 3)[0] - 0x1000, cont=cont, back=backs[0], thunk_root=root + 8)
+        X = None
+    else:
+        mode = 'G'
+        assert c[root:root + 2] == b'\x12\x00' and c[root + 4] == 0x38 and struct.unpack_from('<h', c, root + 5)[0] == 7 \
+            and c[root + 7:root + 14] == b'\x1e' * 7, ('root is not the f18_stores gosub', hex(root), c[root:root + 14].hex())
+        X = root + 4 + struct.unpack_from('<h', c, root + 2)[0]
     i = c.find(bytes.fromhex('803e0874'))
     assert i > 0 and c.find(bytes.fromhex('803e0874'), i + 1) < 0 and c[i - 4:i - 1] == bytes.fromhex('85f674')
     none_at = i + c[i - 1] if c[i - 1] < 128 else i + c[i - 1] - 256
@@ -205,7 +223,7 @@ def find_sh(c):
     assert c[none_at:none_at + 2] == b'\x31\xc0' and c[tank_at] == 0xB8, (c[none_at:none_at + 4].hex(), c[tank_at:tank_at + 4].hex())
     m = re.search(rb'\x5f\x5e\x5a\x59\x50\x68(....)\xc3', bytes(c[i:i + 0x200]), re.S)
     thunk_dw = i + m.start() + 6
-    return dict(tail=tail, root=root, X=X, tank_test=i, none_at=none_at, tank_at=tank_at, thunk_dw=thunk_dw)
+    return dict(tail=tail, root=root, X=X, tank_test=i, none_at=none_at, tank_at=tank_at, thunk_dw=thunk_dw, mode=mode, **F)
 
 
 class NeedRoom(Exception): pass
@@ -222,22 +240,34 @@ def build(src, dst, st, at, preview=None, grow=0, demo=None):
     shift = struct.unpack_from('<H', c, 6)[0]
     cfg = Cfg(st, at, shift)
     L = find_sh(c); tail = L['tail']
-    print('shift', shift, 'U', cfg.U, {k: hex(v) for k, v in L.items()})
+    print('shift', shift, 'U', cfg.U, {k: (hex(v) if isinstance(v, int) else v) for k, v in L.items()})
 
     blk = bytearray()
     rel = lambda frm, to: struct.pack('<h', to - frm)       # i16 relative to `frm` (end of the field), CODE offsets
     T = lambda o: tail + o                                   # block offset -> CODE offset
-    # ---- OFF: gosub plane, then far return to root+14
-    o_off = len(blk); blk += b'\x12\x00' + rel(T(o_off) + 4, L['X'])
-    o_ret = len(blk); blk += b'\xF0\x00' + b'\xEB\x05\x68' + struct.pack('<I', 0x1000 + L['root'] + 14)
-    o_retx = len(blk); blk += bytes(32)          # x86 filled below
-    # ---- ON: node on the pod top; A = plane then pod (eye below), B = pod then plane
-    o_on = len(blk); blk += bytes(14) + b'\x38\x00\x00'
-    a0 = len(blk); blk += b'\x12\x00\x00\x00' + b'\x12\x00\x00\x00' + b'\x1E'
-    b0 = len(blk); blk += b'\x12\x00\x00\x00' + b'\x12\x00\x00\x00' + b'\x1E'
-    struct.pack_into('<h', blk, o_on + 15, len(blk) - (o_on + 17))
-    blk += b'\x38\x00\x00'; o_onj = len(blk) - 3          # -> OFF's far return
-    blk[o_on:o_on + 14] = node(0x0C, -1, -cfg.top, 0, 0, a0 - o_on, b0 - o_on)   # -(up - top) >= 0: eye below the pod top
+    FMODE = L['mode'] == 'F'
+    o_on = o_off = o_ret = None
+    if not FMODE:
+        # ---- OFF: gosub plane, then far return to root+14
+        o_off = len(blk); blk += b'\x12\x00' + rel(T(o_off) + 4, L['X'])
+        o_ret = len(blk); blk += b'\xF0\x00' + b'\xEB\x05\x68' + struct.pack('<I', 0x1000 + L['root'] + 14)
+        o_retx = len(blk); blk += bytes(32)          # x86 filled below
+        # ---- ON: node on the pod top; A = plane then pod (eye below), B = pod then plane
+        o_on = len(blk); blk += bytes(14) + b'\x38\x00\x00'
+        a0 = len(blk); blk += b'\x12\x00\x00\x00' + b'\x12\x00\x00\x00' + b'\x1E'
+        b0 = len(blk); blk += b'\x12\x00\x00\x00' + b'\x12\x00\x00\x00' + b'\x1E'
+        struct.pack_into('<h', blk, o_on + 15, len(blk) - (o_on + 17))
+        blk += b'\x38\x00\x00'; o_onj = len(blk) - 3          # -> OFF's far return
+        blk[o_on:o_on + 14] = node(0x0C, -1, -cfg.top, 0, 0, a0 - o_on, b0 - o_on)   # -(up - top) >= 0: eye below the pod top
+    else:
+        # flow root: root F0 -> PRE -> main x86 -> JPLANE (far jump to the fold block = plane), or BEFORE (pod, then
+        # JPLANE).  The fold block's jump back to CONT now goes to POST: pod after the plane (FLAG set), then CONT.
+        o_pre = len(blk); blk += b'\xF0\x00\xE9' + bytes(4)
+        o_jplane = len(blk); blk += b'\xF0\x00' + bytes(32)
+        o_before = len(blk); blk += b'\x12\x00\x00\x00' + b'\x38' + struct.pack('<h', o_jplane - (o_before + 7))
+        o_post = len(blk); blk += b'\xF0\x00' + bytes(48)
+        o_pafter = len(blk); blk += b'\x12\x00\x00\x00'
+        o_jcont = len(blk); blk += b'\xF0\x00' + bytes(32)
     # ---- pod group (gosub target): pod verts, node hose/pod on the tail plane
     o_grp = len(blk)
     pbuf, pfaces, pfl = pod_part(cfg)
@@ -249,19 +279,21 @@ def build(src, dst, st, at, preview=None, grow=0, demo=None):
     struct.pack_into('<h', blk, sn + 15, len(blk) - (sn + 17))
     blk += b'\x00\x00'
     blk[sn:sn + 14] = node(0x0C, 0, 0, 1, -cfg.tail, c4 - sn, o_pf - sn)    # eye ahead of the tail: hose first
-    # fill gosubs
-    for base, order in ((a0, ('X', 'G')), (b0, ('G', 'X'))):
-        for k, w in enumerate(order):
-            fo = base + 4 * k
-            tgt = L['X'] if w == 'X' else T(o_grp)
-            struct.pack_into('<h', blk, fo + 2, tgt - (T(fo) + 4))
-    struct.pack_into('<h', blk, o_onj + 1, o_ret - (o_onj + 3))
+    if not FMODE:
+        for base, order in ((a0, ('X', 'G')), (b0, ('G', 'X'))):
+            for k, w in enumerate(order):
+                fo = base + 4 * k
+                tgt = L['X'] if w == 'X' else T(o_grp)
+                struct.pack_into('<h', blk, fo + 2, tgt - (T(fo) + 4))
+        struct.pack_into('<h', blk, o_onj + 1, o_ret - (o_onj + 3))
+    else:
+        for fo in (o_before, o_pafter): struct.pack_into('<h', blk, fo + 2, o_grp - (fo + 4))
     # ---- hose part
     while len(blk) % 2: blk += b'\x1E'
     H = hose_part(cfg); o_h = len(blk); blk += H['b']
     struct.pack_into('<3h', blk, c4 + 2, *cfg.piv)
     struct.pack_into('<h', blk, c4 + 14, o_h + H['p82'] - (c4 + 16))
-    for k in ('X',):
+    if not FMODE:
         assert -32768 <= L['X'] - T(len(blk)) and L['X'] - T(0) < 32768, 'plane chain out of i16 reach of the block'
     # ---- data
     while len(blk) % 4: blk += b'\0'
@@ -276,7 +308,7 @@ def build(src, dst, st, at, preview=None, grow=0, demo=None):
     U = cfg.U
     var('K256', 4, fl(1 / 256)); var('KANG', 4, fl(2 * math.pi / 65536)); var('KFA', 4, fl(65536 / (2 * math.pi)))
     var('PIVF', 4, fl(cfg.piv[2] * U)); var('PF', 4); var('PU', 4, fl(-cfg.piv[1] * U)); var('PX', 4, fl(cfg.piv[0] * U))
-    var('ENTRY', 8); var('MSGTXT', len(MSG), MSG); var('MSGSTART', len(MSG_START), MSG_START)
+    var('FLAG', 4); var('ENTRY', 8); var('MSGTXT', len(MSG), MSG); var('MSGSTART', len(MSG_START), MSG_START)
     VT = H['verts'] + H['pts']
     var('VTAB', 4 * len(VT)); var('MTAB', 10 * len(H['mid'])); var('GTAB', 3 * len(podf))
     while len(blk) % 16: blk += b'\x90'
@@ -294,6 +326,25 @@ def build(src, dst, st, at, preview=None, grow=0, demo=None):
     def main_src(base):
         r = lambda name: D[name] - base
         s = lambda off: off - base
+        if not FMODE:
+            exits = f'''    lea eax, [ebx + {s(o_on)}]
+    jmp done
+off:
+    lea eax, [ebx + {s(o_off)}]'''
+        else:   # eye up (model units, word 0x51cdac) above the pod top: pod first, else pod after the plane
+            exits = f'''    movsx eax, word ptr [0x51cdac]
+    cmp eax, {cfg.top}
+    jg pbefore
+    mov byte ptr [ebx + {r('FLAG')}], 1
+    lea eax, [ebx + {s(o_jplane)}]
+    jmp done
+pbefore:
+    mov byte ptr [ebx + {r('FLAG')}], 0
+    lea eax, [ebx + {s(o_before)}]
+    jmp done
+off:
+    mov byte ptr [ebx + {r('FLAG')}], 0
+    lea eax, [ebx + {s(o_jplane)}]'''
         geo = f"""
     mov eax, dword ptr [ebp + 20]
     sar eax, 8
@@ -405,6 +456,8 @@ haveslot:
     mov dword ptr [ebp + 4], eax
     cmp edx, 256
     jbe dtok
+    mov dword ptr [ebp + 16], {DTP}
+    mov dword ptr [ebp + 20], {DTE}
     xor edx, edx
 dtok:
     mov dword ptr [ebx + {r('DT')}], edx
@@ -670,10 +723,7 @@ inbox:
     mov dword ptr [ebp + 20], eax
 {geo}
 {green}
-    lea eax, [ebx + {s(o_on)}]
-    jmp done
-off:
-    lea eax, [ebx + {s(o_off)}]
+{exits}
 done:
     mov dword ptr [esp + 40], eax
     mov eax, dword ptr [ebx + THUNKREL]
@@ -717,7 +767,8 @@ a2:
 
     ks = Ks(KS_ARCH_X86, KS_MODE_32)
     base = o_main + 3 + 1 + 1 + 5
-    src = main_src(base).replace('THUNKREL', str(L['thunk_dw'] - T(base)))
+    THK = L['thunk_root'] if FMODE else L['thunk_dw']
+    src = main_src(base).replace('THUNKREL', str(THK - T(base)))
     main_code = bytes(ks.asm(src, 0)[0])
     assert main_code[:6] == b'\x83\xec\x08\x9c\x60\xe8'
     blk += main_code
@@ -738,26 +789,51 @@ tank:
     jmp {L['tank_at']}
 """
     blk += at_code(chk, T(o_chk))
-    # ---- far return x86 (root + 14)
-    retx = f"""
+    def farjmp(here, target):
+        """x86 placed at CODE offset `here` that resumes the bytecode at CODE offset `target` (no i16 limit)"""
+        return at_code(f"""
     call b2
 b2:
     pop eax
-    lea ebx, [eax + {L['root'] + 14 - T(o_retx + 5)}]
+    lea ebx, [eax + {target - (here + 5)}]
     push ebx
-    push dword ptr [eax + {L['thunk_dw'] - T(o_retx + 5)}]
+    push dword ptr [eax + {THK - (here + 5)}]
     ret
-"""
-    rb = at_code(retx, 0); assert len(rb) <= 32
-    blk[o_retx:o_retx + len(rb)] = rb
+""", 0)
+    if not FMODE:
+        rb = farjmp(T(o_retx), L['root'] + 14); assert len(rb) <= 32
+        blk[o_retx:o_retx + len(rb)] = rb
+    else:
+        struct.pack_into('<i', blk, o_pre + 3, o_main - (o_pre + 7))
+        for at_, tg in ((o_jplane, L['V1']), (o_jcont, L['cont'])):
+            rb = farjmp(T(at_ + 2), tg); assert len(rb) <= 32
+            blk[at_ + 2:at_ + 2 + len(rb)] = rb
+        here = T(o_post + 2)
+        pb = at_code(f"""
+    call b2
+b2:
+    pop eax
+    cmp byte ptr [eax + {T(D['FLAG']) - (here + 5)}], 0
+    je j1
+    lea ebx, [eax + {T(o_pafter) - (here + 5)}]
+    jmp j2
+j1:
+    lea ebx, [eax + {L['cont'] - (here + 5)}]
+j2:
+    push ebx
+    push dword ptr [eax + {THK - (here + 5)}]
+    ret
+""", 0)
+        assert len(pb) <= 48; blk[o_post + 2:o_post + 2 + len(pb)] = pb
     while len(blk) % 2: blk += b'\x90'
 
     # ---- patches in the original CODE
-    # root: F0 00 | EB 05 | 68 imm32 (web viewers: resume at OFF) | E9 rel32 -> main x86
     rp = L['root']
-    rootb = b'\xF0\x00\xEB\x05\x68' + struct.pack('<I', 0x1000 + T(o_off)) + b'\xE9' + struct.pack('<i', T(o_main) - (rp + 14))
-    assert len(rootb) == 14
-    c[rp:rp + 14] = rootb
+    if not FMODE:
+        # root: F0 00 | EB 05 | 68 imm32 (web viewers: resume at OFF) | E9 rel32 -> main x86
+        rootb = b'\xF0\x00\xEB\x05\x68' + struct.pack('<I', 0x1000 + T(o_off)) + b'\xE9' + struct.pack('<i', T(o_main) - (rp + 14))
+        assert len(rootb) == 14
+        c[rp:rp + 14] = rootb
     tt = L['tank_test']
     c[tt:tt + 5] = b'\xE9' + struct.pack('<i', T(o_chk) - (tt + 5))
     R0 = struct.unpack_from('<h', c, 4)[0]
@@ -770,12 +846,18 @@ b2:
     out = bytearray(insert_blocks(d, pe, secs, code, c, tail, bytes(blk)))
     assert len(out) < 65536, len(out)
     pe3, o3, s3 = pe_sections(out)
+    if FMODE:   # reloc'd dwords: root F0 -> PRE, fold block's back jump -> POST (values set after the insert)
+        cb = next(x for x in s3 if x['name'] == 'CODE')['ro']
+        assert struct.unpack_from('<I', out, cb + rp + 3)[0] == 0x1000 + L['V1']
+        struct.pack_into('<I', out, cb + rp + 3, 0x1000 + T(o_pre))
+        assert struct.unpack_from('<I', out, cb + L['back'] + 3)[0] == 0x1000 + L['cont']
+        struct.pack_into('<I', out, cb + L['back'] + 3, 0x1000 + T(o_post))
     so = sorted(s3, key=lambda x: x['va'])
     for a_, b_ in zip(so, so[1:]): assert a_['va'] + a_['vs'] <= b_['va'], f"{a_['name']} VA overlaps {b_['name']}"
     open(dst, 'wb').write(out)
     info = dict(tail=tail, blk=len(blk), size=len(out), o_main=o_main, o_on=o_on, o_off=o_off, o_grp=o_grp, c4=c4,
-                o_h=o_h, o_chk=o_chk, o_ret=o_ret, R=(R0, max(R0, cfg.bound)), cfg=cfg, L=L, H=H, D=D, podf=podf)
-    if preview:
+                o_h=o_h, o_chk=o_chk, o_ret=o_ret, F=(dict(pre=o_pre, jplane=o_jplane, before=o_before, post=o_post, pafter=o_pafter, jcont=o_jcont) if FMODE else None), R=(R0, max(R0, cfg.bound)), cfg=cfg, L=L, H=H, D=D, podf=podf)
+    if preview and not FMODE:
         # web viewers / renderers: root resumes at ON instead of OFF, hose trailed
         d2 = bytearray(out); cd3 = next(x for x in s3 if x['name'] == 'CODE'); b = cd3['ro']
         struct.pack_into('<I', d2, b + rp + 5, 0x1000 + T(o_on))
