@@ -25,7 +25,7 @@ CF = 48                                   # turret centre fwd (A6_12: 2 units af
 RINGS = [(-8.5, 2.6), (-10.5, 2.6), (-12, 1.8)]   # (up, radius); first = just inside the belly skin
 POLE = -12.6
 SEG = 8
-GREY, DARK = 144, 144                     # A6_11: all white (144)
+GREY, DARK = 149, 144   # A6_14 (Kuoyi 15:14): upper housing grey again, lower ball white
 FL = 0x261                                # flat colour, normal (byte point), back-face culled
 PLANE_N = (0, -1, 0.1)                    # (x, up, fwd) belly tangent, outward
 PLANE_P = (0, -9, CF)
