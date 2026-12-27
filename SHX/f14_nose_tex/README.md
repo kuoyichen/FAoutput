@@ -6,3 +6,7 @@ and the small chin block into textured faces (flags 0x774/0x374 style, u8 UVs) o
 (u151 v118) of _F14.PIC; no PIC change. Their Gouraud flag and the 68 F6 shade records used only by them are dropped;
 the 245 bytes that do not fit in place go before the signature through an F0 trampoline. 65,088 B (tight packed).
 test_sh_flow exact, empty82 OK, fa_render sheet: only the nose changes. F14_38_before_after.png: left old, right new.
+
+# F14_39: radome single colour, unlit (Kuoyi: F14_38 facets too visible -> "改為單色，但不反光")
+`f14_nose_tex.py SH/F14.SH F14_39.SH --unlit 152`: the same 103 faces keep colour 152, flags &~0x22 | 0x01 (lighting off,
+F14W black-nose rule); only flag bytes change, 64,832 B like SH/F14.SH. In fa_render the radome becomes one even grey.
