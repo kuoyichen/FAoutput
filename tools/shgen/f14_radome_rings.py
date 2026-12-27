@@ -17,7 +17,7 @@ What it does (F14.SH radome block `82 load(57 verts, slots 500..556); F6 shades;
   * written back in place (the new block is smaller; the rest of the old span becomes 1E padding).  File size unchanged.
 Painted radomes (liveries F14B/J/S/W: black anti-glare, red band, textured nose paint): give --pic/--pic-out.  Each new
 triangle is sampled (28 points) against the OLD radome's look: all grey -> grey Gouraud face; all one flat colour (black)
--> that flat face; otherwise it becomes textured with its own planar map (RADOME_D texels/unit, default 4) packed into PIC texels
+-> that flat face; otherwise it becomes textured with its own planar map (D texels/unit: 4, else 3.5/3/2.5 when the PIC has no room) packed into PIC texels
 no other face uses (u8 UVs, u16 when below row 255; the old radome's own texels are reused), baked texel by texel from the old paint (grey -> 255 transparent, so the Gouraud underlay shows).
 Usage: python3 f14_radome_rings.py IN.SH OUT.SH [--rings 104-105,113-115] [--smooth 0] [--pic IN.PIC --pic-out OUT.PIC]
 """
@@ -30,10 +30,11 @@ from f14_gear_order import code_of
 from f14_nose_tex import face_len
 
 TIP_FWD = 124
+ISLAND = 0.12                                        # paint under 12% of a face = stray speck, dropped
 BLACK = {159, 160}                                   # FA black palette indexes
 
 
-def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None):
+def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None, drop_decals=False, D=4.0):
     pe, secs, code, c = code_of(d)
     ops, unk, c4t = walk(bytearray(c), follow_jcc=True)
     keys = sorted(ops)
@@ -164,14 +165,16 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None)
             if v_ < -1e-3 or u_ + v_ > 1 + 1e-3: continue
             t_ = np.dot(e2_, qv) / det
             if t_ > 0 and (best is None or t_ < best[0]): best = (t_, o)
-        if best is None: o = min(OLD, key=lambda o: np.linalg.norm(o['P'].mean(0) - x)); hp = x
-        else: o = best[1]; hp = org + dv * best[0]
+        if best is None: return ('G',)                    # off the old surface (tip / edges): plain colour
+        o = best[1]; hp = org + dv * best[0]
         x = hp
         hit_fl.append(o['fl'] if o['M'] is not None else None)
         if o['M'] is not None:
             u_, v_ = np.r_[x, 1] @ o['M']; t = int(tex_src[int(np.clip(np.floor(v_), 0, tex.shape[0] - 1)), int(np.clip(np.floor(u_), 0, tex.shape[1] - 1))])
-            return ('G',) if t == 255 else ('T', t)
-        return ('G',) if o['fl'] & 0x02 else ('F', o['col'], o['fl'])
+            if t == 255: return ('G',)
+            return ('K',) if t in BLACK else ('T', t)
+        if o['fl'] & 0x02: return ('G',)
+        return ('K',) if o['col'] in BLACK else ('F', o['col'], o['fl'])
     painted = any(o['M'] is not None for o in OLD) or len(set((o['fl'], o['col']) for o in OLD)) > 1
     if painted: assert tex is not None, 'this radome is painted: give --pic'
     bary = [(i_ / 6, j_ / 6) for i_ in range(7) for j_ in range(7 - i_)]
@@ -189,14 +192,63 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None)
                              for t in range(n_)], fill=1, outline=1)
         oldm = np.array(im_).astype(bool)
         free = ((tex == 255) | oldm) & (usedmask == 0)
-    D = float(os.environ.get("RADOME_D", 4))
+    # --- black/grey paint split along the paint edge (F14J/S anti-glare panel) ---
+    # A triangle that is part black, part grey is cut along the paint edge into flat black + grey Gouraud faces
+    # instead of a textured face: FA's texture mapper leaves the faces' 1-pixel edges to the Gouraud underlay (grey
+    # F6 colour), which showed as light crack lines all over the black paint.  The cut points are new vertices put
+    # in unused slots of the radome's 82 load; on the base loop the cut moves to the nearest loop vertex (no
+    # T-junction with the fuselage).
+    forced = {}; newv = {}; f6new = {}
+    if painted and not os.environ.get('NO_SPLIT'):
+        def vcls(k):
+            r = sample(xuf(k)); return r[0] if r[0] in 'KG' else None
+        VC = {k: vcls(k) for t, n in out_tris for k in t}
+        usedV = set(k for t, n in out_tris for k in t)
+        spare = [k for k in sorted(V) if k not in usedV]
+        loopE = set(frozenset((loop[i], loop[(i + 1) % len(loop)])) for i in range(len(loop)))
+        cut = {}
+        def cutp(a, b):
+            key = frozenset((a, b))
+            if key in cut: return cut[key]
+            A_, B_ = xuf(a), xuf(b); N_ = 48
+            same = sum(sample(A_ + (B_ - A_) * ((i + .5) / N_))[0] == VC[a] for i in range(N_)) / N_   # boundary at the
+            if key in loopE: k = a if same >= .5 else b                                                 # share of a's class
+            else:
+                P_ = A_ + (B_ - A_) * same; pi_ = (int(round(P_[0])), int(round(P_[2])), int(round(P_[1])))   # (x, fwd, up)
+                k = next((k_ for k_ in (a, b) if tuple(int(v) for v in pos[k_]) == pi_), None)
+                if k is None:
+                    k = next((k_ for k_, p_ in newv.items() if p_ == pi_), None)
+                if k is None:
+                    assert spare, 'no spare vertex slot for the paint cut'
+                    k = spare.pop(0); newv[k] = pi_; pos[k] = np.array(pi_, float)
+                    na_, nb_ = f6n(a), f6n(b); nn_ = na_ * (1 - same) + nb_ * same; nn_ /= np.linalg.norm(nn_)
+                    f6new[k] = (c[f6[a] + 3], nn_)
+            cut[key] = k; return k
+        split = []
+        for t, n in out_tris:
+            cl = [VC[k] for k in t]
+            if None in cl or len(set(cl)) == 1:
+                split.append((t, n, None)); continue
+            A_, B_, E_ = (xuf(k) for k in t)
+            ss = set(sample(A_ + (B_ - A_) * u_ + (E_ - A_) * v_)[0] for u_, v_ in bary)
+            if not ss <= {'K', 'G'}: split.append((t, n, None)); continue          # other colours: textured as before
+            i = next(i for i in range(3) if cl.count(cl[i]) == 1)
+            L, B, C = t[i], t[(i + 1) % 3], t[(i + 2) % 3]
+            P1, P2 = cutp(L, B), cutp(C, L)
+            for st, kc in (((L, P1, P2), VC[L]), ((P1, B, C), VC[B]), ((P1, C, P2), VC[B])):
+                if len(set(st)) < 3: continue
+                a_, b_, e_ = (xuf(k) for k in st); nv = np.cross(b_ - a_, e_ - a_)
+                if np.linalg.norm(nv) < 1e-6: continue
+                split.append((st, nv / np.linalg.norm(nv), kc))
+        out_tris = [(t, n) for t, n, k in split]; forced = {tuple(t): k for t, n, k in split if k}
+        stats_split = dict(cut_verts=len(newv), split_faces=sum(1 for x in split if x[2]))
+    else: stats_split = {}
     body = bytearray()
     used = set(k for t, n in out_tris for k in t)
-    missing = [k for k in used if k not in f6]
+    missing = [k for k in used if k not in f6 and k not in f6new]
     assert not missing, ('vertices without F6 shade', missing)
-    for q in items:
-        if ops[q] == 'F6' and struct.unpack_from('<H', c, q + 1)[0] in used: body += c[q:q + 7]
-    stats = dict(flat=0, black=0, textured=0)
+    grey_v = set()                                       # verts of grey Gouraud faces (keep their F6 colour)
+    stats = dict(flat=0, black=0, textured=0); black_uv = None; black_v = set()
     for t, n in out_tris:
         if smooth > 0:
             m = [f6n(k) for k in t]; m = [v for v in m if v is not None]
@@ -206,15 +258,16 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None)
                     w = min(1.0, math.radians(smooth) / a); n = n * (1 - w) + s_ * w; n /= np.linalg.norm(n)
         p0 = xuf(t[0]).astype(int)
         A_, B_, E_ = (xuf(k) for k in t)
-        fl, col, uvb = grey[0], grey[1], b''
+        fl, col, uvb = grey[0], grey[1], b''; black_face = False
         if painted:
             hit_fl.clear()
-            cls = set(sample(A_ + (B_ - A_) * u_ + (E_ - A_) * v_ + n * 0.0) for u_, v_ in bary)
+            cls = {(forced[tuple(t)],)} if tuple(t) in forced else \
+                set(sample(A_ + (B_ - A_) * u_ + (E_ - A_) * v_ + n * 0.0) for u_, v_ in bary)
             if cls == {('G',)}: stats['flat'] += 1
+            elif cls == {('K',)}:                         # all black paint: one flat black face
+                col = 160; fl = (grey[0] & ~0x22) | 0x01; stats['black'] += 1      # unlit (lit 159 reads grey on top)
             elif len(cls) == 1 and next(iter(cls))[0] == 'F':
                 _, col, fl = next(iter(cls)); stats['black'] += 1
-                if col in BLACK:                          # F14W black-nose rule: unlit true black (lit 159 reads grey on top)
-                    col = 160; fl = (fl & ~0x22) | 0x01
             else:
                 # own planar map for this triangle, packed into free texels, baked from the old paint
                 from PIL import Image as _I, ImageDraw as _D
@@ -222,14 +275,14 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None)
                 for ea, eb in ((A_, B_), (B_, E_), (E_, A_)):      # try the three edges as the u axis
                     e1 = (eb - ea) / np.linalg.norm(eb - ea); e2 = np.cross(n, e1)
                     L2 = np.array([[np.dot(X - A_, e1), np.dot(X - A_, e2)] for X in (A_, B_, E_)]) * D
-                    L2 -= L2.min(0); L2 += 1.0
-                    w_, h_ = (np.ceil(L2.max(0)) + 2).astype(int)
+                    L2 -= L2.min(0); L2 += 2.0
+                    w_, h_ = (np.ceil(L2.max(0)) + 3).astype(int)
                     im_ = _I.new('L', (int(w_), int(h_)), 0)
                     _D.Draw(im_).polygon([tuple(x) for x in np.round(L2)], fill=1, outline=1)
                     need_ = np.array(im_).astype(bool)
-                    nd = need_.copy()                     # + one texel margin
-                    for du in (-1, 0, 1):
-                        for dv in (-1, 0, 1): nd |= np.roll(np.roll(need_, du, 1), dv, 0)
+                    nd = need_.copy()                     # + two texels of margin (FA's mapper reads past the edge)
+                    for du in (-2, -1, 0, 1, 2):
+                        for dv in (-2, -1, 0, 1, 2): nd |= np.roll(np.roll(need_, du, 1), dv, 0)
                     for v0 in range(0, free.shape[0] - h_):
                         for u0 in range(0, free.shape[1] - w_):
                             if (free[v0:v0 + h_, u0:u0 + w_] | ~nd).all(): spot = (u0, v0); break
@@ -244,22 +297,52 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None)
                     for uu in range(u0, u0 + w_):
                         if not nd[vv - v0, uu - u0]: continue
                         X = np.array([uu + .5, vv + .5, 1.0]) @ Mi
+                        # clamp to the triangle (margin texels repeat the edge: no grey cracks along face edges)
+                        T_ = np.array([A_, B_, E_]); Bm = np.linalg.lstsq(np.vstack([T_.T, np.ones(3)]), np.r_[X, 1], rcond=None)[0]
+                        Bm = np.clip(Bm, 0, None); Bm /= Bm.sum(); X = Bm @ T_
                         k_ = sample(X)
-                        tex[vv, uu] = 255 if k_[0] == 'G' else (k_[1] if k_[0] == 'T' else k_[1])
+                        tex[vv, uu] = {'G': 255, 'K': 160}.get(k_[0], k_[1] if len(k_) > 1 else 255)
                 tf = Counter(f_ for f_ in hit_fl if f_ is not None)     # the paint's own flags (F14W black 0x7DE, band 0x7FE)
                 fl = (tf.most_common(1)[0][0] if tf else (texfl or 0x7fe)) | 0x104; col = grey[1]
+                inner = [int(tex[vv, uu]) for vv in range(v0, v0 + h_) for uu in range(u0, u0 + w_) if need_[vv - v0, uu - u0]]
+                if sum(t_ != 255 for t_ in inner) < ISLAND * len(inner):
+                    # only a speck of paint (stray bits of the old nose paint near the tip): plain colour face
+                    fl, col, uvb = grey[0], grey[1], b''; stats['flat'] += 1; stats['specks'] = stats.get('specks', 0) + 1
+                    body += b'\xfc' + struct.pack('<HH', fl, col) + struct.pack('<3h', *[int(round(v * 32767)) for v in n])
+                    body += struct.pack('<3b', *p0) + bytes([3]) + struct.pack('<3H', *t)
+                    continue
                 baked = set(int(tex[vv, uu]) for vv in range(v0, v0 + h_) for uu in range(u0, u0 + w_) if nd[vv - v0, uu - u0])
                 if baked - {255} and baked - {255} <= BLACK: fl &= ~0x20      # black paint only: no lighting (0x7DE rule)
+                black_face = all(t_ in BLACK for t_ in inner)
                 if UV.max() <= 255: uvb = bytes(int(v) for v in UV.flatten())
                 else: fl &= ~0x100; uvb = struct.pack('<6H', *[int(v) for v in UV.flatten()])     # u16 UVs below row 255
                 stats['textured'] += 1
         elif not painted:
             stats['flat'] += 1
+        if fl & 0x02 and not uvb: grey_v.update(t)
+        if painted and (col == 160 or (uvb and black_face)): black_v.update(t)
+        elif painted: grey_v.update(t)              # anything showing grey/colour keeps the grey shade
         body += b'\xfc' + struct.pack('<HH', fl, col) + struct.pack('<3h', *[int(round(v * 32767)) for v in n])
         if fl & 0x200: body += struct.pack('<3b', *p0)
         else: body += struct.pack('<3h', *p0)
         body += bytes([3]) + struct.pack('<3H', *t) + uvb
-    for q in texd: body += c[q:face_len(c, q)[4]]
+    if not drop_decals:
+        for q in texd: body += c[q:face_len(c, q)[4]]
+    # F6 shades first.  A vertex that no grey face uses (inside the black anti-glare paint) gets F6 colour 160:
+    # the textured faces' Gouraud underlay is then black there, so the 1-pixel edge it shows past the texture
+    # mapper is black instead of a grey crack line (F14J/S).
+    f6b = bytearray()
+    for q in items:
+        if ops[q] == 'F6':
+            k = struct.unpack_from('<H', c, q + 1)[0]
+            if k in used:
+                r = bytearray(c[q:q + 7])
+                if painted and k not in grey_v and black_v and k in black_v: r[3] = 160
+                f6b += r
+    for k, (colb, nn_) in f6new.items():
+        f6b += b'\xf6' + struct.pack('<H', k) + bytes([160 if (k in black_v and k not in grey_v) else colb]) + \
+               struct.pack('<3b', *[int(round(v * 127)) for v in nn_])
+    body = f6b + body
     # write back into the old segments in order, chained with 38 jumps, 1E padding
     pieces = []; k_ = 0
     while k_ < len(body):                                # split body back into its records
@@ -267,6 +350,7 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None)
         ln = 7 if op == 0xF6 else face_len(body, k_)[4] - k_
         pieces.append(bytes(body[k_:k_ + ln])); k_ += ln
     out = bytearray(d); ro = code['ro']
+    for k, p_ in newv.items(): out[ro + p82 + 6 + 6 * (k - 500):ro + p82 + 12 + 6 * (k - 500)] = struct.pack('<3h', *p_)
     pi = 0
     for si, (a0, a1) in enumerate(segs):
         last = si == len(segs) - 1
@@ -282,7 +366,7 @@ def build(d, rings=((104, 105), (113, 115)), smooth=0.0, tex=None, used_fn=None)
         out[ro + a0:ro + a1] = bytes(blob) + b'\x1e' * (a1 - a0 - len(blob))
     room = sum(a1 - a0 for a0, a1 in segs)
     stats.update(old_faces=len(flat), new_faces=len(out_tris), loop=len(loop), rings=[len(r) for r in ringsv],
-                 bytes=len(body), room=room)
+                 bytes=len(body), room=room, **stats_split)
     return bytes(out), stats
 
 
@@ -306,6 +390,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('src'); ap.add_argument('dst')
     ap.add_argument('--rings', default='104-105,113-115'); ap.add_argument('--smooth', type=float, default=0.0)
+    ap.add_argument('--drop-decals', action='store_true', help='leave out the grey gun-vent decal on the left radome side (FIR/FBC: it shows grey on a coloured nose)')
     ap.add_argument('--pic', help='the SH texture (needed for painted radomes: liveries)')
     ap.add_argument('--pic-out', help='where to write the PIC with the baked radome paint')
     a = ap.parse_args()
@@ -316,7 +401,14 @@ if __name__ == '__main__':
         from f18m import pic_load, pic_save
         pb, offs, tex = pic_load(a.pic); tex0 = tex.copy()
         used = lambda skip: uv_used(a.src, tex.shape, skip)
-    out, st = build(d, rings, a.smooth, tex, used)
+    for D in ([float(os.environ['RADOME_D'])] if os.environ.get('RADOME_D') else [4.0, 3.5, 3.0, 2.5]):
+        tex_try = tex.copy() if tex is not None else None
+        try:
+            out, st = build(d, rings, a.smooth, tex_try, used, a.drop_decals, D)
+        except AssertionError as e:
+            if 'no free PIC room' not in str(e): raise
+            print('D', D, ': no PIC room, trying smaller'); continue
+        tex = tex_try; st['D'] = D; break
     open(a.dst, 'wb').write(out); print('wrote', a.dst, len(out), st)
     if a.pic and st.get('textured'):
         assert a.pic_out, 'paint baked: give --pic-out'
