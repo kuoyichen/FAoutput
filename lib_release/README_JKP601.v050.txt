@@ -1,4 +1,4 @@
-JKP 601 (build v049)  -  library for Jane's Fighters Anthology  (2026-12-27)
+JKP 601 (build v050)  -  library for Jane's Fighters Anthology  (2026-12-27)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -381,6 +381,20 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v050 (JKP601_A and _D changed):
+    A-6E / A-6A INTRUDER (A6.SH, A8.SH, A6.PT, A6V.PT): small white TRAM
+    turret with a grey band under the nose; wing Mk-82s half a bomb
+    further aft; the outboard pylons now carry MK82X2.JT x6 (each round
+    drops a pair and the drawn six-pack loses two bombs), all four wing
+    pylons take 6 x MK82X2 (7,200 lb); carpet bombing switched on, so
+    the AI drops the whole load in one pass like the B-52D.
+    A-7E CORSAIR II (A7.SH, A7.PT): the same Mk-82 six-pack on the
+    middle wing pylons (MK82X2.JT x6 default), carpet bombing on, maximum
+    weight 50,000 lb.
+    CARPET BOMBING in a PT is the first value of NPC_TYPE (bit $2), not
+    the plane flag $200 (FA.EXE never reads that one). With it the AI
+    fires the JT's 'carpet burst' rounds per pass instead of the normal
+    burst: MK82X2.JT has 30, MK82.JT only 3.
   Build v049 (JKP601_A, _B, _D and _E changed):
     A-6E INTRUDER (A6.PT, A6.SH, _A6.PIC): Kuoyi's hand-tuned A-6E shape
     with 3D gear, moving stabilators and wing-top spoilers (the A-6 has
@@ -508,7 +522,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v049 has 10,679 files. The original
+  With the 4 factory LIBs, JKP601 v050 has 10,679 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
