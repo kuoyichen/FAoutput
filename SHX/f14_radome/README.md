@@ -55,3 +55,15 @@ black (both sides). Spine black good but one piece was still grey.
   (transparent, face grey shows); 450 texels each in _F14J/_F14S.PIC, not shared with other faces. F14S bolt outline
   (up <= 1) kept.
 test_sh_flow + empty82 OK, sizes unchanged.
+
+# F14_45: Kuoyi's hand edit of F14J_44 (2026-12-27), applied to F14J and F14S
+
+Kuoyi moved a few cut vertices to smooth the black edges (F14J_kuoyi44.SH = his file): radome (+-6,102,2) ->
+(+-5,102,3); spine right side (3,30,9)/(3,31,9) -> up 8, (6,47,8) -> (5,47,8). tools/shgen/f14_jedit44.py moves the
+same vertices, sets his F6 normals, and the 17 changed faces take his normals/plane points (by vertex-index tuple).
+F14J_45 = his file (except one second F6 record of vertex 889 now also has his value); F14S_45 = the same edit.
+Checks: test_sh_flow / empty82 OK; spine faces all outward; the 2 radome black triangles (+-6,95,4),(+-5,105,2),
+(+-5,102,3) now face inward (culled) - harmless: the black face above (fixed draw order, drawn after the grey ones)
+covers the sliver, which is what makes his straight edge. Re-triangulating them instead brought back a kink (tried).
+NOTE: F14S_43/_44 had been built from an older radome pass; F14S_45 is rebuilt from the current radome tool (= J).
+_F14J/_F14S.PIC unchanged from _44.
