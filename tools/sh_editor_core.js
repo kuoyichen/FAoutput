@@ -135,6 +135,12 @@ function x86Run(mem, start, maxSteps = 400){
     if (b0 === 0x81 && b1 === 0xC3){ ebx += dv.getInt32(o+2, true); p += 6; continue; }
     if (b0 === 0x83 && b1 === 0xC3){ ebx += (b2 << 24) >> 24; p += 3; continue; }
     if (b0 === 0x68){ stack.push(dv.getInt32(o+1, true)); p += 5; continue; }
+    // fold_static.py gates (stable_part, 2026-12-08: F6F, ZERO21, E-2C, A-6E, A-7...): `F0 00 E8 rel32` -> add esp,4 ;
+    // push eax ; mov eax,[W+8] ; mov [D+8],eax ; ... ; pop eax ; push target ; push thunk ; ret
+    if (b0 === 0x83 && b1 === 0xC4){ for (let k = (b2 << 24 >> 24) >> 2; k > 0; k--) stack.pop(); p += 3; continue; }
+    if (b0 === 0x50){ stack.push(eax); p += 1; continue; }
+    if (b0 === 0x58){ eax = stack.pop() ?? 0; ax = s16(eax); p += 1; continue; }
+    if (b0 === 0xA3){ const o2 = rd32(p+1) - SH_VA; if (o2 >= 0 && o2 + 3 < L) dv.setInt32(o2, eax, true); p += 5; continue; }
     if (b0 === 0xC3){ stack.pop(); return stack.length ? stack.pop() : null; }
     return null;
   }
@@ -301,7 +307,7 @@ function parseModel(u8in) {
   for (let o = start; o < stop - 7; o++) {
     if (c[o] !== 0x12 || c[o + 1] !== 0 || c[o + 4] !== 0x38) continue;
     const t = o + 4 + dv.getInt16(o + 2, true);
-    if (t > lastLod && t < stop - 2 && [0x82, 0xFC, 0x06, 0x0C, 0x0E, 0x10, 0x12].includes(c[t])) hooks.set(o, t);
+    if (t > lastLod && t < stop - 2 && ([0x82, 0xFC, 0x06, 0x0C, 0x0E, 0x10, 0x12].includes(c[t]) || c[t] === 0x6C && c[t + 1] === 0)) hooks.set(o, t);   // 6C: e2c_fold.py root
   }
   // F-4J/F-4E control wrapper (tools/shgen/f4j_ctl.py): the main-LOD call became `6E 00 rel32 38 01 00 1E` (rel32 from the end of
   // the 6E op); the wrapper starts with an `F0 00 E8 <ctl> 68 <cont> 68 <thunk> C3` gadget and ends in `6E 00 rel32` to the root
@@ -311,6 +317,8 @@ function parseModel(u8in) {
     const t = o + 6 + dv.getInt32(o + 2, true);
     if (t > lastLod && t < stop - 18 && c[t] === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0xE8 && c[t + 7] === 0x68 && c[t + 12] === 0x68 && c[t + 17] === 0xC3) { hooks.set(o, t); hookLen.set(o, 9); }
   }
+  const gateTarget = t => { const r = x86Run(c.slice(), t + 2 + SH_VA); if (r == null) return -1; const o = r - SH_VA;
+    if (!(o > 0 && o < stop - 4 && c[o] === 0x12 && c[o + 1] === 0)) return -1; const P = o + 4 + dv.getInt16(o + 2, true); return P >= appendStart && P < stop - 1 ? P : -1; };
   const gadgetCont = t => c[t] === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0xE8 && c[t + 7] === 0x68 && c[t + 12] === 0x68 && c[t + 17] === 0xC3 ? dv.getUint32(t + 8, true) - SH_VA : -1;
   // Code reached from the hooks: our generators append blocks before the signature, and later edits stack
   // (the F-14 stores chain jumps back into the F-14N nose block), so the appended area starts at the lowest
@@ -401,6 +409,9 @@ function parseModel(u8in) {
       // there (each after a 38 jump of the original code) and chains them with 38 jumps
       else if (op === 0x38) { const g2 = t + 3 + dv.getInt16(t + 1, true); if (g2 < start || g2 >= stop - 1) return; if (g2 < appendStart) M.jumpIns.add(g2); t = g2; }
       else if (op === 0x6E && c[t + 1] === 0 && hookLen.size) { const g2 = t + 6 + dv.getInt32(t + 2, true); if (g2 >= appendStart && g2 < stop - 1 && depth < 40) walk(g2, map, inst, lod, depth + 1, seen, meta); t += 6; }
+      // fold_static.py gate in place of a folding-panel C4 (`F0 00 E8 rel32` + the C4's angle fields, 16 bytes): at rest the
+      // x86 goes to `12 -> P ; 00 00` with the panel P rewritten into the parent frame -> walk P here (spread pose), go on after
+      else if (op === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0xE8 && gateTarget(t) >= 0) { const P = gateTarget(t); if (depth < 40) walk(P, map.slice(), inst, lod, depth + 1, seen, meta); t += 16; }
       else if (op === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0xE8 && hookLen.size && gadgetCont(t) >= 0) { const g2 = gadgetCont(t); if (g2 < appendStart || g2 >= stop - 1) return; t = g2; }
       else if (op === 0xC4 && c[t + 1] === 0) {
         const pos = [0, 1, 2].map(k => dv.getInt16(t + 2 + 2 * k, true)), rot = [3, 4, 5].map(k => dv.getInt16(t + 2 + 2 * k, true));
@@ -431,6 +442,12 @@ function parseModel(u8in) {
         // F0 tail jump (`68 <dest> 68 <thunk> C3`, f18_wing_fold.py: a folding panel goes on into its wingtip store stub)
         const g2 = dv.getUint32(t + 3, true) - SH_VA; if (g2 < appendStart || g2 >= stop - 1 || g2 === walkStop) return; t = g2;
       }
+      // fold block reached by walk (e2c_fold.py: `F0 00 68 <cont> 9C 60 <x86 that writes the panel C4 angles> 61 9D 68 <thunk> C3`):
+      // FA goes on at <cont> (hinge 82, draw-order nodes, the panel C4s / fold_static gates)
+      else if (op === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0x68 && c[t + 7] === 0x9C && c[t + 8] === 0x60) { const g2 = dv.getUint32(t + 3, true) - SH_VA; if (g2 < appendStart || g2 >= stop - 1 || g2 === walkStop) return; t = g2; }
+      // any other x86 switch that only picks where FA goes on (a7_fold.ALT: open or closed wingtip brakes by _PLbrake):
+      // run it with the default variables and follow the branch it takes
+      else if (op === 0xF0 && c[t + 1] === 0) { const r = x86Run(c.slice(), t + 2 + SH_VA); const g2 = r == null ? -1 : r - SH_VA; if (g2 < appendStart || g2 >= stop - 1 || g2 === walkStop) return; t = g2; }
       else return;   // 00 00 / 1E return, or an op we do not follow
     }
   };
