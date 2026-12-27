@@ -111,8 +111,9 @@ def widen(f, flags):
 
 
 class Cfg:
-    def __init__(self, st, at, shift, always=False):
+    def __init__(self, st, at, shift, always=False, split=None):
         self.st = st; self.always = always
+        self.split = split          # (nx, nu, d): eye x * nx + eye up * nu > d -> pod before the plane (default up > top)
         self.U = 2.0 ** (shift - 8)
         x, top, fc = at
         self.axis = (x, top - POD_R, fc)
@@ -217,6 +218,8 @@ def find_sh(c):
     o0, n, _, e = main_lod(c)[0]
     root = e
     while c[root] == 0xF6: root += 7
+    while c[root] == 0x38:      # ww2auto / u2_core main LOD: `38 rel` over the F2 trailer copy to the model (MQ-25)
+        root = root + 3 + struct.unpack_from('<h', c, root + 1)[0]
     F = {}
     if c[root:root + 3] == b'\xF0\x00\x68' and c[root + 7] == 0x68 and c[root + 12] == 0xC3:
         # flow root (a6_fold / a7_fold after the stores): `F0 push V1 push thunk ret` jumps to the fold block, which
@@ -234,6 +237,8 @@ def find_sh(c):
             and c[root + 7:root + 14] == b'\x1e' * 7, ('root is not the f18_stores gosub', hex(root), c[root:root + 14].hex())
         X = root + 4 + struct.unpack_from('<h', c, root + 2)[0]
     i = c.find(bytes.fromhex('803e0874'))
+    if i < 0 and mode == 'F':   # no f18_stores SUB (ww2auto ROOT_FLOW build): pod always drawn (--always), no tank test
+        return dict(tail=tail, root=root, X=X, tank_test=None, none_at=None, tank_at=None, thunk_dw=None, mode=mode, **F)
     assert i > 0 and c.find(bytes.fromhex('803e0874'), i + 1) < 0 and c[i - 4:i - 1] == bytes.fromhex('85f674')
     none_at = i + c[i - 1] if c[i - 1] < 128 else i + c[i - 1] - 256
     tank_at = i + 5 + c[i + 4]
@@ -246,7 +251,7 @@ def find_sh(c):
 class NeedRoom(Exception): pass
 
 
-def build(src, dst, st, at, preview=None, grow=0, demo=None, always=False):
+def build(src, dst, st, at, preview=None, grow=0, demo=None, always=False, split=None):
     d = bytearray(open(src, 'rb').read())
     if grow:
         from f18g_growler import grow_vas
@@ -255,8 +260,9 @@ def build(src, dst, st, at, preview=None, grow=0, demo=None, always=False):
     code = next(s for s in secs if s['name'] == 'CODE')
     c = bytearray(d[code['ro']:code['ro'] + code['vs']])
     shift = struct.unpack_from('<H', c, 6)[0]
-    cfg = Cfg(st, at, shift, always)
+    cfg = Cfg(st, at, shift, always, split)
     L = find_sh(c); tail = L['tail']
+    assert L['tank_test'] is not None or always, 'no f18_stores SUB: only --always (pod built into the SH) works'
     print('shift', shift, 'U', cfg.U, {k: (hex(v) if isinstance(v, int) else v) for k, v in L.items()})
 
     blk = bytearray()
@@ -389,8 +395,18 @@ spput:
 off:
     lea eax, [ebx + {s(o_off)}]'''
         else:   # eye up (model units, word 0x51cdac) above the pod top: pod first, else pod after the plane
-            exits = f'''    movsx eax, word ptr [0x51cdac]
-    cmp eax, {cfg.top}
+            if cfg.split:    # MQ-25 wing pod: tilted plane (eye x, eye up); KA-6D bytes unchanged without --split
+                nx, nu, dd = cfg.split
+                test = f'''    movsx eax, word ptr [0x51cdaa]
+    imul eax, eax, {nx}
+    movsx ecx, word ptr [0x51cdac]
+    imul ecx, ecx, {nu}
+    add eax, ecx
+    cmp eax, {dd}'''
+            else:
+                test = f'''    movsx eax, word ptr [0x51cdac]
+    cmp eax, {cfg.top}'''
+            exits = test + f'''
     jg pbefore
     mov byte ptr [ebx + {r('FLAG')}], 1
     lea eax, [ebx + {s(o_jplane)}]
@@ -822,7 +838,7 @@ a2:
     o_chk = len(blk)
     def at_code(src_lines, here):
         return bytes(ks.asm(src_lines, here)[0])
-    chk = f"""
+    chk = "" if L['tank_test'] is None else f"""
     cmp byte ptr [esi], 8
     jne {L['tank_test'] + 5}
     mov eax, dword ptr [esi + 1]
@@ -834,7 +850,7 @@ a2:
 tank:
     jmp {L['tank_at']}
 """
-    blk += at_code(chk, T(o_chk))
+    if L['tank_test'] is not None: blk += at_code(chk, T(o_chk))
     def farjmp(here, target):
         """x86 placed at CODE offset `here` that resumes the bytecode at CODE offset `target` (no i16 limit)"""
         return at_code(f"""
@@ -932,10 +948,13 @@ if __name__ == '__main__':
     ap.add_argument('--at', required=True)
     ap.add_argument('--preview')
     ap.add_argument('--always', action='store_true', help='pod built into the SH: always drawn, no BUDDY.GAS needed')
+    ap.add_argument('--split', help='flow root: nx,nu,d = pod drawn BEFORE the plane when eye x*nx + eye up*nu > d '
+                    '(model units; default 0,1,pod top).  Wing pods: tilt it so the far side of the fuselage hides the pod')
     a = ap.parse_args()
+    sp = tuple(int(v) for v in a.split.split(',')) if a.split else None
     at = tuple(int(v) for v in a.at.split(','))
-    try: i = build(a.src, a.dst, a.st, at, a.preview, always=a.always)
+    try: i = build(a.src, a.dst, a.st, at, a.preview, always=a.always, split=sp)
     except NeedRoom as e:
         g = (e.args[0] + 0xFFF) // 0x1000 * 0x1000; print('grow_vas', hex(g))
-        i = build(a.src, a.dst, a.st, at, a.preview, grow=g, always=a.always)
+        i = build(a.src, a.dst, a.st, at, a.preview, grow=g, always=a.always, split=sp)
     print({k: (hex(v) if isinstance(v, int) else v) for k, v in i.items() if k in ('tail', 'blk', 'size', 'o_main', 'R')})

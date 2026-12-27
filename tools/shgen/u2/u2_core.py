@@ -44,6 +44,10 @@ GLASS_UV = None                                            # (u, v, size) of a g
 
 # ------------------------------------------------------------------ face bytes
 PRE_EMIT = []               # emit(a) callbacks run right after the trailer, before the tree (YF-23 smoke, 2026-12-22)
+ROOT_FLOW = False           # Kuoyi 2026-12-27 (MQ-25 buddy pod): the model is drawn through a 'flow root' like the A-6 / A-7 fold
+                            # builds: root `F0 push PLANE push thunk ret` + 1E pad, root+18 = `00 00`; PLANE = gosub MODEL, then
+                            # an F0 jump back to root+18.  buddy_pod.py (flow-root mode) hooks both far jumps to draw its pod
+                            # before or after the plane.  Default off = old bytes.
 UNLIT = 0x1000              # colour flag: draw the flat face without lighting (YF-23 exhaust troughs, 2026-12-22)
 def fbytes(ids, V, col, nrm, flat):
     P = np.array([V[i] for i in ids], float)
@@ -472,6 +476,13 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         a.label('RET1E'); a.emit(b'\x1e\x1e')
         a.label('AFTER_TRL')
         for fn in PRE_EMIT: fn(a)                               # once per near-LOD draw, before the model (ww2auto SMOKE)
+        if ROOT_FLOW:
+            LP, LC, LM = a.new('RP'), a.new('RC'), a.new('RM')
+            r0 = a.here(); a.emit(b'\xF0\x00'); a.f0_resume(LP, 'RESUME'); a.emit(b'\x1E' * 5)
+            assert a.here() == r0 + 18
+            a.label(LC); a.ret()
+            a.label(LP); a.call(LM); a.emit(b'\xF0\x00'); a.f0_resume(LC, 'RESUME')
+            a.label(LM)
         if FIRST_UP:
             # eye up >= val: these objects first, then the model (seen from above they lie under it); else the
             # model first.  6C runs both branches, only the order depends on the eye.
