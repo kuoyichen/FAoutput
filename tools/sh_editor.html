@@ -36,6 +36,7 @@ label.ck{display:inline-flex;gap:4px;align-items:center;cursor:pointer;white-spa
 #main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 310px;min-height:0}
 #view{position:relative;min-height:0}
 #cv.pick{cursor:crosshair}
+#cv.refmv{cursor:move}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:radial-gradient(#2a333e,#151a20)}
 #box{position:absolute;border:1px dashed var(--accent);background:#ffd54a14;pointer-events:none;display:none}
 #hud{position:absolute;left:10px;bottom:8px;color:var(--muted);font-size:12px;pointer-events:none;text-shadow:0 1px 2px #000}
@@ -197,7 +198,7 @@ button.prim{background:var(--accent);color:#14181d;font-weight:600;border-color:
       <div class="row" style="color:var(--muted);font-size:11px">Saving only rewrites bytes in place, so the file layout, jumps and relocations stay exactly as they were. New vertex groups (F-14N nose, EA-18G stores, loadout stores, grown CODE) load and save normally.</div>
     </div>
     <div class="box"><h2>Reference images</h2><div id="refs"></div>
-      <div class="row" style="color:var(--muted);font-size:11px">Width is in vertex units. A new image is scaled to the model and placed beside it, 10 units away (Fit does it again). It shows in the matching Ortho view, or always if ticked.</div></div>
+      <div class="row" style="color:var(--muted);font-size:11px">Width is in vertex units. A new image is scaled to the model and placed beside it, 10 units away (Fit does it again). It shows in the matching Ortho view, or always if ticked. Double-click an image (or press Drag) to drag it on its plane, wheel to resize. Memory saves its place to a .ref.txt next to the image, used again on the next import.</div></div>
     <div class="box"><h2>Model</h2><div id="modelInfo" class="mono"></div></div>
     <div class="box"><details><summary>Mouse and keys</summary><div id="help"><div data-lang="en">
       <b>Left-drag</b> rotate · <b>Right-drag</b> pan · <b>Wheel</b> zoom<br>
@@ -477,16 +478,20 @@ const REFS = [
   { id: "front", label: "Front", plane: "front" }, { id: "side", label: "Side", plane: "side" }, { id: "top", label: "Top", plane: "top" } ];
 function refUI(){
   $("refs").innerHTML = REFS.map(r => `<div class="ref" data-r="${r.id}">
-    <div class="row"><b>${r.label}</b><label class="btn">Image…<input type="file" accept="image/*" hidden data-k="file"></label><label class="ck"><input type="checkbox" data-k="show" checked>Show</label><label class="ck" title="Show in every view, not only the matching Ortho view"><input type="checkbox" data-k="always">Always</label></div>
+    <div class="row"><b>${r.label}</b><button data-k="pick">Image…</button><input type="file" accept="image/*,.txt" multiple hidden data-k="file"><label class="ck"><input type="checkbox" data-k="show" checked>Show</label><label class="ck" title="Show in every view, not only the matching Ortho view"><input type="checkbox" data-k="always">Always</label></div>
     <div class="row"><span class="l">Width</span><input type="number" data-k="w" value="250" step="1" min="1"><button data-k="fit" title="Scale the image to the model and put it beside it again">Fit</button><span class="l" style="width:auto">Opacity</span><input type="range" data-k="op" min="0" max="1" step="0.05" value="0.5"></div>
-    <div class="row"><span class="l">Offset</span><input type="number" data-k="u" value="0" step="1" title="horizontal"><input type="number" data-k="v" value="0" step="1" title="vertical"><label class="ck"><input type="checkbox" data-k="flip">Mirror</label></div></div>`).join("");
+    <div class="row"><span class="l">Offset</span><input type="number" data-k="u" value="0" step="1" title="horizontal"><input type="number" data-k="v" value="0" step="1" title="vertical"><label class="ck"><input type="checkbox" data-k="flip">Mirror</label></div>
+    <div class="row"><button data-k="drag" title="Drag the image on its plane to fit the model (or double-click the image). Wheel = resize around the mouse, Esc or double-click = done">Drag</button><button data-k="mem" title="Save this image's position and size to a text file next to the image; it is applied again whenever you import this image">Memory</button></div></div>`).join("");
   for (const el of $("refs").querySelectorAll("[data-k]")){
     const r = REFS.find(x => x.id === el.closest(".ref").dataset.r), k = el.dataset.k;
     if (k === "fit"){ el.onclick = () => fitRef(r); continue; }
-    el.addEventListener(k === "file" ? "change" : "input", () => { if (k === "file"){ if (el.files[0]) loadRef(r, el.files[0]); } else updateRef(r); });
+    if (k === "pick"){ el.onclick = () => pickRefFiles(r); continue; }
+    if (k === "drag"){ el.onclick = () => setRefEdit(refEdit === r ? null : r); continue; }
+    if (k === "mem"){ el.onclick = () => saveRefMemory(r); continue; }
+    el.addEventListener(k === "file" ? "change" : "input", () => { if (k === "file"){ if (el.files.length) loadRefFiles(r, [...el.files].map(f => ({ file: f }))); el.value = ""; } else updateRef(r); });
   }
 }
-function setRefVal(r, k, v){ const el = document.querySelector(`.ref[data-r="${r.id}"] [data-k="${k}"]`); if (el) el.value = v; }
+function setRefVal(r, k, v){ const el = document.querySelector(`.ref[data-r="${r.id}"] [data-k="${k}"]`); if (!el) return; if (el.type === "checkbox") el.checked = !!v; else el.value = v; }
 // model box in three space (current LOD), or a 250-unit box at the origin when nothing is loaded
 function modelBox(){ const b = D ? bbox([...D.verts.values()].map(v => v.w)) : new THREE.Box3(); if (b.isEmpty()) b.set(new THREE.Vector3(-125, -40, -125), new THREE.Vector3(125, 40, 125)); return b; }
 // width = the model's size as seen in that view (span for front / top, length for side); offsets back to 0
@@ -495,26 +500,30 @@ function fitRef(r){
   setRefVal(r, "w", Math.max(1, Math.round(r.plane === "side" ? sz.z : sz.x))); setRefVal(r, "u", 0); setRefVal(r, "v", 0); updateRef(r);
 }
 function refVal(r, k){ const el = document.querySelector(`.ref[data-r="${r.id}"] [data-k="${k}"]`); return el.type === "checkbox" ? el.checked : +el.value; }
-function loadRef(r, file){
-  const url = URL.createObjectURL(file);
-  new THREE.TextureLoader().load(url, tex => {
-    tex.colorSpace = THREE.SRGBColorSpace;
-    if (r.mesh){ refGroup.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.map?.dispose(); }
-    r.aspect = tex.image.height / tex.image.width;
-    r.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-    r.mesh.renderOrder = -1; refGroup.add(r.mesh); fitRef(r); msg(L(`${r.label} reference: ${file.name}`, `${FAI18N.t(r.label)}參考圖：${file.name}`));
-  });
-}
 const REF_GAP = 10;   // gap between the model and the image, in vertex units
+// image centre (three space) for width w and offsets u, v: beside the model on the screen's right in its own view,
+// REF_GAP units away, vertically centred, at the model's depth
+function refCenter(r, w, u, v){
+  const b = modelBox(), c = b.getCenter(new THREE.Vector3());
+  if (r.plane === "front") return new THREE.Vector3(b.max.x + REF_GAP + w / 2 + u, c.y + v, c.z);   // screen right = three +X
+  if (r.plane === "side") return new THREE.Vector3(c.x, c.y + v, b.max.z + REF_GAP + w / 2 + u);    // screen right = +Z (nose)
+  return new THREE.Vector3(b.min.x - REF_GAP - w / 2 - u, c.y, c.z + v);                              // screen right = -X, up = +Z
+}
+// inverse: offsets that put the image centre at p (three space) for width w
+function refUV(r, w, p){
+  const b = modelBox(), c = b.getCenter(new THREE.Vector3());
+  if (r.plane === "front") return [p.x - b.max.x - REF_GAP - w / 2, p.y - c.y];
+  if (r.plane === "side") return [p.z - b.max.z - REF_GAP - w / 2, p.y - c.y];
+  return [b.min.x - REF_GAP - w / 2 - p.x, p.z - c.z];
+}
+const r1 = x => Math.round(x * 10) / 10;
+function setRefPlacement(r, w, p){ const [u, v] = refUV(r, w, p); setRefVal(r, "w", r1(w)); setRefVal(r, "u", r1(u)); setRefVal(r, "v", r1(v)); updateRef(r); }
 function updateRef(r){
   if (!r.mesh) return;
-  const w = Math.max(1, refVal(r, "w") || 100), h = w * r.aspect, u = refVal(r, "u"), v = refVal(r, "v"), m = r.mesh;
-  const b = modelBox(), c = b.getCenter(new THREE.Vector3());
+  const w = Math.max(1, refVal(r, "w") || 100), h = w * r.aspect, m = r.mesh;
   m.scale.set(w * (refVal(r, "flip") ? -1 : 1), h, 1); m.material.opacity = refVal(r, "op");
-  // beside the model on the screen's right in its own view, REF_GAP units away, vertically centred, at the model's depth
-  if (r.plane === "front"){ m.rotation.set(0, 0, 0); m.position.set(b.max.x + REF_GAP + w / 2 + u, c.y + v, c.z); }                     // screen right = three +X
-  else if (r.plane === "side"){ m.rotation.set(0, -Math.PI / 2, 0); m.position.set(c.x, c.y + v, b.max.z + REF_GAP + w / 2 + u); }   // screen right = +Z (nose)
-  else { m.rotation.set(-Math.PI / 2, 0, Math.PI); m.position.set(b.min.x - REF_GAP - w / 2 - u, c.y, c.z + v); }                     // screen right = -X, up = +Z
+  if (r.plane === "front") m.rotation.set(0, 0, 0); else if (r.plane === "side") m.rotation.set(0, -Math.PI / 2, 0); else m.rotation.set(-Math.PI / 2, 0, Math.PI);
+  m.position.copy(refCenter(r, w, refVal(r, "u"), refVal(r, "v")));
   requestDraw();
 }
 function updateRefVisibility(){
@@ -522,8 +531,148 @@ function updateRefVisibility(){
   for (const r of REFS){ if (!r.mesh) continue;
     const want = { front: new THREE.Vector3(0, 0, -1), side: new THREE.Vector3(1, 0, 0), top: new THREE.Vector3(0, -1, 0) }[r.plane];
     const aligned = camera === orthoCam && dir.dot(want) > 0.985;
-    r.mesh.visible = refVal(r, "show") && (refVal(r, "always") || aligned);
+    r.mesh.visible = refVal(r, "show") && (refVal(r, "always") || aligned) || r === refEdit;
   }
+}
+
+// --- drag mode: double-click an image (or press Drag), then drag it on its plane; wheel resizes around the mouse ---
+let refEdit = null, refDrag = null;
+function setRefEdit(r){
+  if (refEdit && refEdit.frame){ refEdit.mesh.remove(refEdit.frame); refEdit.frame.geometry.dispose(); refEdit.frame = null; }
+  if (r && !r.mesh){ msg(L(`${r.label}: import an image first`, `${FAI18N.t(r.label)}：請先匯入圖片`), true); r = null; }
+  refEdit = r; refDrag = null; cv.classList.toggle("refmv", !!r);
+  for (const el of document.querySelectorAll('.ref [data-k="drag"]')) el.classList.toggle("on", !!r && el.closest(".ref").dataset.r === r.id);
+  if (r){
+    const g = new THREE.BufferGeometry().setFromPoints([[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
+    r.frame = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color: 0xffd54a, depthTest: false })); r.frame.renderOrder = 10; r.mesh.add(r.frame);
+    msg(L(`Dragging the ${r.label} image: drag = move, wheel = resize, Esc or double-click = done`, `拖拉${FAI18N.t(r.label)}參考圖：拖拉 = 移動，滾輪 = 縮放，Esc 或雙擊 = 完成`));
+  } else msg(L("Reference image placed", "參考圖已放好"));
+  updateRefVisibility(); requestDraw();
+}
+function refPlane(r){ const n = new THREE.Vector3(0, 0, 1).applyQuaternion(r.mesh.quaternion); return new THREE.Plane().setFromNormalAndCoplanarPoint(n, r.mesh.position); }
+function refHitPoint(r, e){ ray.setFromCamera(ndc(e), camera); ray.far = Infinity; return ray.ray.intersectPlane(refPlane(r), new THREE.Vector3()); }
+function refUnder(e){
+  ray.setFromCamera(ndc(e), camera); ray.far = Infinity;
+  const ms = REFS.filter(r => r.mesh && r.mesh.visible).map(r => r.mesh), hit = ray.intersectObjects(ms, false)[0];
+  return hit ? REFS.find(r => r.mesh === hit.object) : null;
+}
+// capture-phase listeners on the view, so they run before the orbit controls and the face / vertex tools
+$("view").addEventListener("dblclick", e => {
+  if (e.target !== cv) return;
+  if (refEdit){ setRefEdit(null); return; }
+  const r = refUnder(e); if (r){ e.stopPropagation(); setRefEdit(r); }
+}, true);
+$("view").addEventListener("pointerdown", e => {
+  if (!refEdit || e.target !== cv || e.button !== 0) return;
+  e.stopPropagation(); e.preventDefault();
+  const p = refHitPoint(refEdit, e); if (!p) return;
+  refDrag = { p0: p, c0: refEdit.mesh.position.clone(), w: Math.max(1, refVal(refEdit, "w")) }; cv.setPointerCapture(e.pointerId);
+}, true);
+$("view").addEventListener("pointermove", e => {
+  if (!refEdit || !refDrag) return; e.stopPropagation();
+  const p = refHitPoint(refEdit, e); if (!p) return;
+  setRefPlacement(refEdit, refDrag.w, refDrag.c0.clone().add(p.sub(refDrag.p0)));
+}, true);
+$("view").addEventListener("pointerup", e => { if (!refEdit || !refDrag) return; e.stopPropagation(); refDrag = null; }, true);
+$("view").addEventListener("wheel", e => {
+  if (!refEdit || e.target !== cv) return; e.stopPropagation(); e.preventDefault();
+  const p = refHitPoint(refEdit, e); if (!p) return;
+  const k = Math.exp(-e.deltaY * (e.shiftKey ? 0.0002 : 0.001)), w0 = Math.max(1, refVal(refEdit, "w")), w = Math.max(1, w0 * k);
+  // keep the image point under the mouse where it is
+  setRefPlacement(refEdit, w, p.clone().add(refEdit.mesh.position.clone().sub(p).multiplyScalar(w / w0)));
+}, { capture: true, passive: false });
+addEventListener("keydown", e => { if (refEdit && e.key === "Escape"){ e.stopImmediatePropagation(); setRefEdit(null); } }, true);
+
+// --- Memory: a text file beside the image keeps its plane, size and position (SH units, absolute, so it fits the model) ---
+const memName = n => n.replace(/\.[^.]*$/, "") + ".ref.txt";
+const REF_DB = "sh-editor-refdirs";
+function refDb(){ return new Promise((ok, no) => { const q = indexedDB.open(REF_DB, 1); q.onupgradeneeded = () => q.result.createObjectStore("dirs"); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
+async function refDirs(){
+  try { const db = await refDb(); return await new Promise(ok => { const t = db.transaction("dirs").objectStore("dirs").getAll(); t.onsuccess = () => ok(t.result || []); t.onerror = () => ok([]); }); } catch(e){ return []; }
+}
+async function addRefDir(dir){
+  try { for (const d of await refDirs()) if (await d.isSameEntry(dir)) return;
+    const db = await refDb(); db.transaction("dirs", "readwrite").objectStore("dirs").put(dir, dir.name + "|" + Date.now()); } catch(e){}
+}
+async function dirPerm(d, write){ const o = { mode: write ? "readwrite" : "read" }; try { if (await d.queryPermission(o) === "granted") return true; return await d.requestPermission(o) === "granted"; } catch(e){ return false; } }
+// the folder (among the ones the editor may use) that holds this image file handle
+async function refFolderOf(h, write){
+  if (!h || !h.isSameEntry) return null;
+  const dirs = [...(dirHandle ? [dirHandle] : []), ...await refDirs()];
+  for (const d of dirs){
+    try { const path = await d.resolve(h); if (!path) continue;
+      if (!await dirPerm(d, write)) continue;
+      let p = d; for (const s of path.slice(0, -1)) p = await p.getDirectoryHandle(s);
+      return p;
+    } catch(e){}
+  }
+  return null;
+}
+function memText(r){
+  const c = fromW(r.mesh.position).map(r1);
+  return [`# FAshion SH Editor reference image memory`, `image=${r.name}`, `plane=${r.plane}`, `width=${r1(refVal(r, "w"))}`,
+    `center=${c.join(",")}`, `mirror=${refVal(r, "flip") ? 1 : 0}`, `opacity=${refVal(r, "op")}`, `sh=${cur?.name || ""}`, ""].join("\r\n");
+}
+function parseMem(txt){
+  const o = {}; for (const ln of txt.split(/\r?\n/)){ const m = ln.match(/^\s*([a-z]+)\s*=\s*(.*?)\s*$/i); if (m) o[m[1].toLowerCase()] = m[2]; }
+  const c = (o.center || "").split(",").map(Number);
+  if (!REFS.some(r => r.plane === o.plane) || !(+o.width > 0) || c.length !== 3 || c.some(isNaN)) return null;
+  return { plane: o.plane, width: +o.width, center: c, mirror: o.mirror === "1", opacity: o.opacity != null && o.opacity !== "" ? +o.opacity : null };
+}
+function applyMem(r, mem){
+  setRefVal(r, "flip", mem.mirror); if (mem.opacity != null && !isNaN(mem.opacity)) setRefVal(r, "op", mem.opacity);
+  setRefPlacement(r, mem.width, toW(mem.center));
+}
+async function saveRefMemory(r){
+  if (!r.mesh){ msg(L(`${r.label}: import an image first`, `${FAI18N.t(r.label)}：請先匯入圖片`), true); return; }
+  const name = memName(r.name), txt = memText(r);
+  let dir = await refFolderOf(r.handle, true);
+  if (!dir && r.handle && window.showDirectoryPicker){
+    msg(L("Choose the folder that holds the image (once per folder)", "請選圖片所在的資料夾（每個資料夾只要一次）"));
+    try { dir = await showDirectoryPicker({ id: "sh-ref", mode: "readwrite", startIn: r.handle }); } catch(e){ msg(L("Memory not saved", "沒有存記憶"), true); return; }
+    if (!await dir.resolve(r.handle)){ msg(L(`That folder does not hold ${r.name}: Memory not saved`, `那個資料夾裡沒有 ${r.name}：沒有存記憶`), true); return; }
+    await addRefDir(dir); dir = await refFolderOf(r.handle, true);
+  }
+  if (dir){
+    try { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(txt); await w.close();
+      msg(L(`Memory saved: ${name} next to ${r.name}`, `已記憶：${r.name} 旁邊的 ${name}`)); return; }
+    catch(e){ msg(L(`Could not write ${name}: ${e.message}`, `無法寫入 ${name}：${e.message}`), true); return; }
+  }
+  // no folder access (Firefox, or the image was picked without a file handle): download it
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  msg(L(`Downloaded ${name}: put it next to ${r.name}`, `已下載 ${name}：請把它放到 ${r.name} 旁邊`));
+}
+// Image… button: the file picker gives file handles, so Memory can find / write the text file beside the image
+async function pickRefFiles(r){
+  if (!window.showOpenFilePicker){ document.querySelector(`.ref[data-r="${r.id}"] [data-k="file"]`).click(); return; }
+  let hs; try { hs = await showOpenFilePicker({ id: "sh-ref", multiple: true, types: [{ description: "Image or memory", accept: { "image/*": [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".jfif"], "text/plain": [".txt"] } }] }); } catch(e){ return; }
+  loadRefFiles(r, await Promise.all(hs.map(async h => ({ file: await h.getFile(), handle: h }))));
+}
+// items = [{file, handle?}]: one image (+ optionally its .ref.txt); r = the slot asked for (a memory file can move it to its own plane)
+async function loadRefFiles(r, items){
+  const img = items.find(x => /^image\//.test(x.file.type) || /\.(png|jpe?g|gif|webp|bmp|jfif)$/i.test(x.file.name)); if (!img) return;
+  let mem = null, txt = items.find(x => x.file.name.toLowerCase() === memName(img.file.name).toLowerCase()) || items.find(x => /\.txt$/i.test(x.file.name));
+  try {
+    if (txt) mem = parseMem(await txt.file.text());
+    else { const dir = await refFolderOf(img.handle, false); if (dir) mem = parseMem(await (await (await dir.getFileHandle(memName(img.file.name))).getFile()).text()); }
+  } catch(e){ mem = null; }
+  if (mem) r = REFS.find(x => x.plane === mem.plane);
+  await loadRef(r, img.file, img.handle);
+  if (mem){ applyMem(r, mem); msg(L(`${r.label} reference: ${img.file.name}, placed from ${memName(img.file.name)}`, `${FAI18N.t(r.label)}參考圖：${img.file.name}，已依 ${memName(img.file.name)} 放好`)); }
+}
+function loadRef(r, file, handle){
+  return new Promise(done => {
+    const url = URL.createObjectURL(file);
+    new THREE.TextureLoader().load(url, tex => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      if (refEdit === r) setRefEdit(null);
+      if (r.mesh){ refGroup.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.map?.dispose(); }
+      r.aspect = tex.image.height / tex.image.width; r.name = file.name; r.handle = handle || null;
+      r.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+      r.mesh.renderOrder = -1; refGroup.add(r.mesh); fitRef(r); updateRefVisibility(); msg(L(`${r.label} reference: ${file.name}`, `${FAI18N.t(r.label)}參考圖：${file.name}`));
+      done();
+    }, undefined, () => { msg(L(`Could not read ${file.name}`, `無法讀取 ${file.name}`), true); done(); });
+  });
 }
 refUI();
 
@@ -937,11 +1086,11 @@ $("dirList").onchange = async () => {
   if (unsaved() && !confirm(L("Discard unsaved edits?", "放棄還沒存檔的修改？"))){ $("dirList").value = cur?.name || ""; return; }
   const h = await dirHandle.getFileHandle(n); await openModel(n, new Uint8Array(await (await h.getFile()).arrayBuffer()), { handle: h, fromDir: true });
 };
-async function openFileList(files){
+async function openFileList(files, handles){
   let sh = null, pic = null, pal = null, img = null;
   for (const f of files){ const n = f.name.toUpperCase();
     if (n.endsWith(".SH")) sh = f; else if (n.endsWith(".PIC")) pic = f; else if (n.endsWith(".PAL") || n.endsWith(".LIB")) pal = f; else if (/^image\//.test(f.type)) img = f; }
-  if (img && !sh){ const r = REFS.find(x => !x.mesh) || REFS[0]; loadRef(r, img); return; }
+  if (img && !sh){ const r = REFS.find(x => !x.mesh) || REFS[0]; loadRefFiles(r, files.filter(f => f === img || /\.txt$/i.test(f.name)).map(f => ({ file: f, handle: handles?.get(f) }))); return; }
   if (!sh){ if (pic && M){ cur.pic = S.parsePIC(new Uint8Array(await pic.arrayBuffer())); setPic(cur.pic); modelInfo(); rebuild(true); } if (pal){ await loadPal(new Uint8Array(await pal.arrayBuffer())); requestDraw(); } return; }
   if (unsaved() && !confirm(L("Discard unsaved edits?", "放棄還沒存檔的修改？"))) return;
   dirHandle = null; $("dirList").style.display = "none";
@@ -1013,7 +1162,15 @@ addEventListener("mousedown", e => { if (!e.target.closest("#repoCombo, #wreckLb
 const view = $("view");
 view.addEventListener("dragover", e => { e.preventDefault(); $("drop").style.display = "grid"; });
 view.addEventListener("dragleave", e => { if (e.target === $("drop")) $("drop").style.display = "none"; });
-view.addEventListener("drop", e => { e.preventDefault(); $("drop").style.display = "none"; openFileList([...e.dataTransfer.files]); });
+view.addEventListener("drop", async e => {
+  e.preventDefault(); $("drop").style.display = "none";
+  const files = [...e.dataTransfer.files];
+  // Chrome / Edge: file handles too, so a dropped reference image can find / write its Memory text file
+  const hp = [...e.dataTransfer.items].filter(it => it.kind === "file").map(it => it.getAsFileSystemHandle ? it.getAsFileSystemHandle().catch(() => null) : null);
+  let handles = null;
+  if (hp.some(Boolean)){ const hs = await Promise.all(hp); if (hs.length === files.length){ handles = new Map(); files.forEach((f, i) => { if (hs[i] && hs[i].kind === "file") handles.set(f, hs[i]); }); } }
+  openFileList(files, handles);
+});
 
 // ---------- crash check (tools/sh_crashfix.js, skill/SH_edit_note.MD "Crash check") ----------
 // FA.EXE's flat polygon filler leaks stack on a polygon that turns concave on screen and then jumps into its
@@ -1396,7 +1553,7 @@ FAI18N.register({
   "Distance": "距離", "type + Enter": "輸入後按 Enter", "Fit": "符合",
   "Distance of the current / last move. Type a value and press Enter to move exactly that far.": "目前／上一次移動的距離。輸入數值再按 Enter，就精確移動那個距離。",
   "Scale the image to the model and put it beside it again": "把圖片縮放成模型大小，並重新放到模型旁邊",
-  "Width is in vertex units. A new image is scaled to the model and placed beside it, 10 units away (Fit does it again). It shows in the matching Ortho view, or always if ticked.": "寬度以頂點單位計。新圖片會自動縮放成模型大小，放在模型旁邊、相距 10 單位（按「符合」可重新對齊）。只在對應的正投影視圖顯示，勾選「Always」則一直顯示。",
+  "Width is in vertex units. A new image is scaled to the model and placed beside it, 10 units away (Fit does it again). It shows in the matching Ortho view, or always if ticked. Double-click an image (or press Drag) to drag it on its plane, wheel to resize. Memory saves its place to a .ref.txt next to the image, used again on the next import.": "寬度以頂點單位計。新圖片會自動縮放成模型大小，放在模型旁邊、相距 10 單位（按「符合」可重新對齊）。只在對應的正投影視圖顯示，勾選「Always」則一直顯示。雙擊參考圖（或按「拖拉」）可在它的平面上拖拉，滾輪縮放。「記憶」會在圖檔旁邊存一個 .ref.txt 記下位置，下次匯入就直接放好。",
   "SH Editor": "SH 編輯器", "Open folder…": "開啟資料夾…", "Open files…": "開啟檔案…", "Load from repo": "從 repo 載入", "Save": "存檔", "Save as…": "另存新檔…",
   "Pick a folder with .SH / .PIC / PALETTE.PAL; Save then writes straight back into it (Chrome / Edge)": "選一個放 .SH / .PIC / PALETTE.PAL 的資料夾；存檔會直接寫回裡面（Chrome / Edge）",
   "SH files in the opened folder": "開啟的資料夾裡的 SH 檔",
@@ -1434,6 +1591,9 @@ FAI18N.register({
   "Reference images": "參考圖", "Width is in vertex units. Images show behind the model in the matching Ortho view (or always, if ticked).": "寬度是頂點單位。參考圖在對應的正投影視角下顯示在模型後面（勾「一直顯示」就每個視角都顯示）。",
   "Image…": "圖片…", "Show": "顯示", "Always": "一直顯示", "Show in every view, not only the matching Ortho view": "每個視角都顯示，不只對應的正投影視角",
   "Width": "寬度", "Opacity": "透明度", "Offset": "位移", "Mirror": "左右翻", "horizontal": "水平", "vertical": "垂直",
+  "Drag": "拖拉", "Memory": "記憶",
+  "Drag the image on its plane to fit the model (or double-click the image). Wheel = resize around the mouse, Esc or double-click = done": "在參考圖的平面上拖拉圖片對齊模型（或雙擊圖片）。滾輪 = 以滑鼠為中心縮放，Esc 或雙擊 = 完成",
+  "Save this image's position and size to a text file next to the image; it is applied again whenever you import this image": "把這張圖的位置和大小存成圖片旁邊的文字檔；之後匯入這張圖就自動放好",
   "Model": "模型", "Loadout": "外掛", "Default": "預設", "Empty": "全空", "Fired": "已發射", "Show every kind at once": "所有種類一起顯示",
   "The default store of every station (the .PT default written into the SH), all rounds": "每個掛點掛預設外掛（寫進 SH 的 .PT 預設），全部滿載",
   "Nothing loaded: stores and pylons hidden": "什麼都不掛：外掛和掛架都不顯示", "Same weapons, all fired: only the pylons stay": "同樣的武器全部發射完：只剩掛架",
