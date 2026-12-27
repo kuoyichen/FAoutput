@@ -25,3 +25,20 @@ Kuoyi: "FIR 雷達罩左側有一塊灰色，F14B 機頭尖端有一點點紅色
   automatically when the PIC has no room (F14W 3.5, F14B 3).
 test_sh_flow 7/7 exact, empty82 OK, sizes unchanged. Known: the F14B red band still shows faint edge lines (multi-colour
 paint, can't be cut the same way); it looked the same in the old radome.
+
+# F14_43: F14J/S black edge + spine triangle (2026-12-27)
+
+Kuoyi (F14_42 test): black method OK, but the nose-side black edge was not one straight line and differed left/right
+(lost the old tuned edge); the black spine triangle behind the cockpit should be unlit too (cracks).
+- Radome (f14_radome_rings.py): the paint edge is now ONE straight side-view line up = L(fwd), least-squares fit of
+  where the old black ends on both sides (old edge is straight: rms 0.29), forced through the tip vertex (old black ran
+  to the tip). Cut points = exact crossings snapped to whole-unit vertices (score 10|L-up| + 8 x off-edge). The
+  stitched mesh is made left/right symmetric (right half mirrored; the angle stitch broke ties one way) and left cuts are
+  the right cuts mirrored.
+- Spine (NEW tools/shgen/f14_spine_cut.py, run after the radome tool): the 6 lit textured spine faces (fwd 10-53) are
+  cut along |x| = 0.145 (fwd - 10) (fit of the texture edge, through the apex vertex) into flat unlit black (0x651 col
+  160) + grey Gouraud (0x673 col 152); cuts on the border of the 6 faces snap to a corner (no gap to the neighbours).
+  New faces live in the dead 1E room after the radome block (each old face slot = `38 -> cont` + 1E; cont = 82 loads of
+  the cut vertices into free slots 880+, F6 shades, faces, `38 back`). 4 new vertices, 14 faces, sizes unchanged.
+  tools/shgen/sh_face_list.cjs = SHCore face list (offset, flags, colour, UV, vertices) as JSON lines.
+test_sh_flow + empty82 OK. Other 5 F-14s = F14_42.
