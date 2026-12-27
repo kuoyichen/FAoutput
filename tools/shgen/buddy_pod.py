@@ -65,7 +65,9 @@ SMALL_R, BIG_R = 2, 4                            # drogue hub / rim
 HUB_D, RIM_D, BAND_D = 2, 10, 11
 C_POD, C_NOSE, C_DARK, C_HOSE, C_CONE_OUT, C_CONE_IN, C_RIM, C_GREEN = 153, 150, 158, 157, 147, 145, 158, 165
 F_LITW, F_NONRM = 0x0461, 0x0401
-POD_SLOT, HOSE_SLOT = 700, 760
+POD_SLOT, PROP_SLOT, HOSE_SLOT = 700, 750, 760
+SPIN_RATE, SPIN_STOP = 197, 256  # RAT roll units per ms (3 turns/s) while moving (f18g_stores, EA-18G ALQ-99)
+PROP_F = 1                       # prop disc this far ahead of the pod nose tip
 
 
 def octo(r):
@@ -108,8 +110,8 @@ def widen(f, flags):
 
 
 class Cfg:
-    def __init__(self, st, at, shift):
-        self.st = st
+    def __init__(self, st, at, shift, always=False):
+        self.st = st; self.always = always
         self.U = 2.0 ** (shift - 8)
         x, top, fc = at
         self.axis = (x, top - POD_R, fc)
@@ -141,15 +143,21 @@ def pod_part(cfg):
         for f in band(m, rings[a], rings[a + 1], ax, col): add(f, col)
     last = rings[-1]
     faces.extend(m.face(last, (0, 0, -1), m.v[last[0] - m.slot], C_DARK))
-    # RAT: 2 blades just behind the nose tip (fwd centre + 17), double-sided triangles
-    fr = f0 + POD_ST[1][0] + 1
-    for s in (1, -1):
-        tri = [m.vert(x0 - 1, u0, fr), m.vert(x0 + 1, u0, fr), m.vert(x0, u0 + s * 5, fr)]
-        faces.extend(m.face(tri, (0, 0, 1), m.v[tri[0] - m.slot], C_DARK))
-        faces.extend(m.face(tri, (0, 0, -1), m.v[tri[0] - m.slot], C_DARK))
     buf = m.buf()
-    assert POD_SLOT + len(m.v) <= HOSE_SLOT
+    assert POD_SLOT + len(m.v) <= PROP_SLOT
     return buf, faces, fl
+
+
+def prop_part():
+    """EA-18G ALQ-99 ram-air turbine (f18g_pods.prop): two 1 x 1 blades at the axis, both sides drawn, turned by the
+    C4 roll (part coords: disc at the origin)."""
+    m = Mesh(PROP_SLOT); faces = bytearray()
+    for s_ in (1, -1):
+        q = [m.vert(0, 0, 0), m.vert(s_, 0, 0), m.vert(s_, s_, 0), m.vert(0, s_, 0)]
+        for n in ((0, 0, 1), (0, 0, -1)): faces += m.face(q, n, m.v[q[0] - m.slot], C_DARK)
+    assert PROP_SLOT + len(m.v) <= HOSE_SLOT
+    part = bytearray(struct.pack('<3h', 8, 8, 8)); p82 = len(part); part += m.buf() + faces + b'\x1E'
+    return part, p82
 
 
 def hose_part(cfg):
@@ -229,7 +237,7 @@ def find_sh(c):
 class NeedRoom(Exception): pass
 
 
-def build(src, dst, st, at, preview=None, grow=0, demo=None):
+def build(src, dst, st, at, preview=None, grow=0, demo=None, always=False):
     d = bytearray(open(src, 'rb').read())
     if grow:
         from f18g_growler import grow_vas
@@ -238,7 +246,7 @@ def build(src, dst, st, at, preview=None, grow=0, demo=None):
     code = next(s for s in secs if s['name'] == 'CODE')
     c = bytearray(d[code['ro']:code['ro'] + code['vs']])
     shift = struct.unpack_from('<H', c, 6)[0]
-    cfg = Cfg(st, at, shift)
+    cfg = Cfg(st, at, shift, always)
     L = find_sh(c); tail = L['tail']
     print('shift', shift, 'U', cfg.U, {k: (hex(v) if isinstance(v, int) else v) for k, v in L.items()})
 
@@ -274,10 +282,22 @@ def build(src, dst, st, at, preview=None, grow=0, demo=None):
     blk += pbuf
     sn = len(blk); blk += bytes(14) + b'\x38\x00\x00'
     c4 = len(blk); blk += b'\xC4\x00' + bytes(14) + b'\x1E'
-    o_pf = len(blk); blk += pfaces + b'\x1E'
-    podf = [(o_pf + o, col) for o, col in pfl]
+    # B = pod body + RAT, split by the prop disc plane: eye ahead -> body then prop, else prop then body
+    o_pf = len(blk); blk += bytes(14) + b'\x38\x00\x00'
+    pa = len(blk); blk += b'\x12\x00\x00\x00' * 2 + b'\x1E'
+    pb = len(blk); blk += b'\x12\x00\x00\x00' * 2 + b'\x1E'
+    struct.pack_into('<h', blk, o_pf + 15, len(blk) - (o_pf + 17))
+    blk += b'\x1E'
     struct.pack_into('<h', blk, sn + 15, len(blk) - (sn + 17))
     blk += b'\x00\x00'
+    o_pfs = len(blk); blk += pfaces + b'\x00\x00'
+    podf = [(o_pfs + o, col) for o, col in pfl]
+    o_pc = len(blk); blk += b'\xC4\x00' + bytes(14) + b'\x00\x00'
+    disc = cfg.axis[2] + POD_ST[0][0] + PROP_F
+    blk[o_pf:o_pf + 14] = node(0x0C, 0, 0, 1, -disc, pa - o_pf, pb - o_pf)
+    for base_, order in ((pa, (o_pfs, o_pc)), (pb, (o_pc, o_pfs))):
+        for k, tg in enumerate(order): struct.pack_into('<h', blk, base_ + 4 * k + 2, tg - (base_ + 4 * k + 4))
+    struct.pack_into('<3h', blk, o_pc + 2, cfg.axis[0], cfg.axis[1], disc)
     blk[sn:sn + 14] = node(0x0C, 0, 0, 1, -cfg.tail, c4 - sn, o_pf - sn)    # eye ahead of the tail: hose first
     if not FMODE:
         for base, order in ((a0, ('X', 'G')), (b0, ('G', 'X'))):
@@ -291,6 +311,9 @@ def build(src, dst, st, at, preview=None, grow=0, demo=None):
     # ---- hose part
     while len(blk) % 2: blk += b'\x1E'
     H = hose_part(cfg); o_h = len(blk); blk += H['b']
+    while len(blk) % 2: blk += b'\x1E'
+    PP, pp82 = prop_part(); o_pp = len(blk); blk += PP
+    struct.pack_into('<h', blk, o_pc + 14, o_pp + pp82 - (o_pc + 16))
     struct.pack_into('<3h', blk, c4 + 2, *cfg.piv)
     struct.pack_into('<h', blk, c4 + 14, o_h + H['p82'] - (c4 + 16))
     if not FMODE:
@@ -326,6 +349,31 @@ def build(src, dst, st, at, preview=None, grow=0, demo=None):
     def main_src(base):
         r = lambda name: D[name] - base
         s = lambda off: off - base
+        stcheck = '' if cfg.always else f'''    mov ecx, dword ptr [esi + 0x114]
+    lea ecx, [esi + ecx + {ST * 0x11}]
+    mov ecx, dword ptr [ecx]
+    test ecx, ecx
+    jz off
+    cmp byte ptr [ecx], 8
+    jne off
+    mov ecx, dword ptr [ecx + 1]
+    test ecx, ecx
+    jz off
+    cmp dword ptr [ecx], {struct.unpack('<I', NAME4)[0]}
+    jne off
+'''
+        spin = f'''    movzx ecx, word ptr [0x580bec]
+    mov esi, dword ptr [ecx*4 + 0x553848]
+    xor eax, eax
+    mov edx, dword ptr [esi + 0x34]
+    add edx, {SPIN_STOP - 1}
+    cmp edx, {2 * SPIN_STOP - 2}
+    jbe spput
+    call dword ptr [0x593758]
+    imul eax, eax, {SPIN_RATE}
+spput:
+    mov word ptr [ebx + {s(o_pc + 12)}], ax
+'''
         if not FMODE:
             exits = f'''    lea eax, [ebx + {s(o_on)}]
     jmp done
@@ -423,19 +471,7 @@ base:
     jz off
     cmp byte ptr [esi], 4
     jne off
-    mov ecx, dword ptr [esi + 0x114]
-    lea ecx, [esi + ecx + {ST * 0x11}]
-    mov ecx, dword ptr [ecx]
-    test ecx, ecx
-    jz off
-    cmp byte ptr [ecx], 8
-    jne off
-    mov ecx, dword ptr [ecx + 1]
-    test ecx, ecx
-    jz off
-    cmp dword ptr [ecx], {struct.unpack('<I', NAME4)[0]}
-    jne off
-
+{stcheck}
     mov ecx, eax
     and ecx, 7
     shl ecx, 6
@@ -723,6 +759,7 @@ inbox:
     mov dword ptr [ebp + 20], eax
 {geo}
 {green}
+{spin}
 {exits}
 done:
     mov dword ptr [esp + 40], eax
@@ -835,7 +872,7 @@ j2:
         assert len(rootb) == 14
         c[rp:rp + 14] = rootb
     tt = L['tank_test']
-    c[tt:tt + 5] = b'\xE9' + struct.pack('<i', T(o_chk) - (tt + 5))
+    if not cfg.always: c[tt:tt + 5] = b'\xE9' + struct.pack('<i', T(o_chk) - (tt + 5))
     R0 = struct.unpack_from('<h', c, 4)[0]
     struct.pack_into('<h', c, 4, max(R0, cfg.bound))
     check_relocs(d, pe, code, c)
@@ -855,7 +892,7 @@ j2:
     so = sorted(s3, key=lambda x: x['va'])
     for a_, b_ in zip(so, so[1:]): assert a_['va'] + a_['vs'] <= b_['va'], f"{a_['name']} VA overlaps {b_['name']}"
     open(dst, 'wb').write(out)
-    info = dict(tail=tail, blk=len(blk), size=len(out), o_main=o_main, o_on=o_on, o_off=o_off, o_grp=o_grp, c4=c4,
+    info = dict(o_pc=o_pc, tail=tail, blk=len(blk), size=len(out), o_main=o_main, o_on=o_on, o_off=o_off, o_grp=o_grp, c4=c4,
                 o_h=o_h, o_chk=o_chk, o_ret=o_ret, F=(dict(pre=o_pre, jplane=o_jplane, before=o_before, post=o_post, pafter=o_pafter, jcont=o_jcont) if FMODE else None), R=(R0, max(R0, cfg.bound)), cfg=cfg, L=L, H=H, D=D, podf=podf)
     if preview and not FMODE:
         # web viewers / renderers: root resumes at ON instead of OFF, hose trailed
@@ -885,10 +922,11 @@ if __name__ == '__main__':
     ap.add_argument('--st', type=int, required=True)
     ap.add_argument('--at', required=True)
     ap.add_argument('--preview')
+    ap.add_argument('--always', action='store_true', help='pod built into the SH: always drawn, no BUDDY.GAS needed')
     a = ap.parse_args()
     at = tuple(int(v) for v in a.at.split(','))
-    try: i = build(a.src, a.dst, a.st, at, a.preview)
+    try: i = build(a.src, a.dst, a.st, at, a.preview, always=a.always)
     except NeedRoom as e:
         g = (e.args[0] + 0xFFF) // 0x1000 * 0x1000; print('grow_vas', hex(g))
-        i = build(a.src, a.dst, a.st, at, a.preview, grow=g)
+        i = build(a.src, a.dst, a.st, at, a.preview, grow=g, always=a.always)
     print({k: (hex(v) if isinstance(v, int) else v) for k, v in i.items() if k in ('tail', 'blk', 'size', 'o_main', 'R')})
