@@ -83,7 +83,7 @@
 
 ;---------------- START OF NPC_TYPE ----------------
 
-    dword $0
+    dword $2
 	ptr ctName
     byte 12
     byte 32
@@ -307,7 +307,7 @@
     word 0
     word 0
 	ptr defaultTypeName4
-    byte 44
+    byte 72
     word 2
     byte 4
 ;-------- hardpoint 5
@@ -320,8 +320,8 @@
     word 0
     word 0
 	ptr defaultTypeName5
-    byte 71
-    word 12
+    byte 72
+    word 6
     byte 4
 ;-------- hardpoint 6
     word $8
@@ -799,7 +799,7 @@
 :defaultTypeName4
 	string "LAU61.JT"
 :defaultTypeName5
-	string "MK82.JT"
+	string "MK82X2.JT"
 :defaultTypeName6
 	string "F104.ECM"
 :defaultTypeName7
