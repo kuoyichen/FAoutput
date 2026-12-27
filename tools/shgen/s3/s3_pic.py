@@ -28,6 +28,7 @@ def main():
     pix = b''.join(rows) + b[po:po + w * h]
     hdr = bytearray(b[:po])
     struct.pack_into('<I', hdr, 6, H); struct.pack_into('<I', hdr, 14, w * H)
+    struct.pack_into('<I', hdr, 30, 10 * H + 10)              # FA sizes a per-row table from this (stock: rows*10+10); a stale value crashed FA (S3VIK_2)
     ro = po + w * H; struct.pack_into('<II', hdr, 0x22, ro, 4 * H)
     tbl = b''.join(struct.pack('<I', po + i * w) for i in range(H))
     open(out, 'wb').write(bytes(hdr) + pix + tbl)
