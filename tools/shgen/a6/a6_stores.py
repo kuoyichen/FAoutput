@@ -192,9 +192,10 @@ def bomb_body():
 
 def fsplit(gs, items):
     """rear group first when the eye is ahead of the gap between the groups (items in sorted(gs) order)"""
-    if len(items) == 1: return items
+    if len(items) == 1: return items if not isinstance(items[0], list) else items[0]
     g = sorted(gs); mid = (g[0] + 7 + g[1] - 13) // 2
-    return [('node', (0, 0, 16384), (0, 0, -mid), [items[0]], [items[1]])]
+    br = lambda it: it if isinstance(it, list) else [it]
+    return [('node', (0, 0, 16384), (0, 0, -mid), br(items[0]), br(items[1]))]
 
 
 def t_tree(gs, low, left, pylon, right, up0=0, x0=0, d=None):
@@ -244,9 +245,20 @@ def rack_part(kind):
 
 S.SHAPES[MER] = hull(MER)
 S.SHAPES[TER] = hull(TER)
-S.RAW_PARTS = {MER: rack_part(MER), TER: rack_part(TER), S.LGB: _lgb, GB10: _gb10}
+# Kuoyi 2026-12-27 15:14: the A-6s carry MK82X2.JT (short name "MK-82", long "Mk-82 Slick x2": 2 bombs per round), so
+# kind PAIR = a part that only C4-calls the Mk-82 part, with its own extra slots whose ranks drop 2 bombs per round.
+PAIR = 16
+S.SHAPES[PAIR] = S.SHAPES[BOMB]
+
+
+def pair_part(HDR):
+    return HDR + struct.pack('<BB6h', 0xC4, 0, 0, 0, 0, 0, 0, 0) + b'\0\0' + b'\0\0', [(0, BOMB)]
+
+
+S.RAW_PARTS = {MER: rack_part(MER), TER: rack_part(TER), S.LGB: _lgb, GB10: _gb10, PAIR: pair_part}
 S.MULTI = [(b'MK-8', b'x6', MER), (b'MK-2', b'x6', MER), (b'MK-8', b'x3', TER), (b'MK-2', b'x3', TER),
-           (b'GBU-', b' I', GB10), (b'GBU-', b'09', GB10)]
+           (b'GBU-', b' I', GB10), (b'GBU-', b'09', GB10),
+           (b'MK-8', b'x2', PAIR)]
 assert sorted(S.SHAPES) == list(range(1, len(S.SHAPES) + 1))
 
 
@@ -282,6 +294,7 @@ for st in (4, 5):
         S.SLOTS[s] = (st, r0, DEF[st], (x * sx, ATT[st], f))
         for k in (MER, TER): S.KIND_POS[(s, k)] = (X0, ATT[st], f - BOMB_AFT)
         S.KIND_POS[(s, BOMB)] = (X0, ATT[st], f + 3 - BOMB_AFT)    # single Mk-82 = the rear lower position (centred on the PT point)
+        S.KIND_POS[(s, PAIR)] = S.KIND_POS[(s, BOMB)]
         pos = {}
         for i, (key, where, g) in enumerate(PER):
             dx = {'low': 0, 'out': SH_R if sx > 0 else SH_L, 'in': SH_L if sx > 0 else SH_R}[where]
@@ -289,6 +302,10 @@ for st in (4, 5):
             ss = s + key
             S.SLOTS[ss] = (st, r0 + 2 * (5 - i), BOMB, (X0 + dx, ATT[st] + du, f + g - BOMB_AFT))
             S.SLOT_KINDS[ss] = (BOMB,)
+            # the same position for MK82X2 x 6 (3 rounds a side): pairs fo+fi, fl+ro, ri+main slot
+            if st == 5:                     # outer pylons only (file room; the inner ones carry LGBs / pods)
+                S.SLOTS[ss + '2'] = (st, r0 + 2 * (2 - i // 2), BOMB, S.SLOTS[ss][3])
+                S.SLOT_KINDS[ss + '2'] = (PAIR,)
             pos[key] = ss
         MEMBERS[s] = pos
 S.FALL_SLOTS = {'C3': 0, 'R4': 1, 'L4': 2}   # tanks: centreline + inboard wing pylons
@@ -323,9 +340,10 @@ def groups(leaves, ubox):
         X0 = S.KIND_POS[(s, MER)][0]
         call = lambda k: [('call', k)]
         gs = GROUPS[MER]
-        mem = [s, 'py' + s] + list(pos.values())
-        low = fsplit(gs, [call(s)[0], call(pos['fl'])[0]])
-        rear_f = lambda a, b: fsplit(gs, [call(a)[0], call(b)[0]])
+        mem = [s, 'py' + s] + list(pos.values()) + [v + '2' for v in pos.values() if v + '2' in S.SLOTS]
+        two = lambda k: [('call', k), ('call', k + '2')] if k + '2' in S.SLOTS else [('call', k)]
+        low = fsplit(gs, [call(s)[0], two(pos['fl'])])
+        rear_f = lambda a, b: fsplit(gs, [two(a), two(b)])
         left = rear_f(pos['ro'], pos['fo']) if sx < 0 else rear_f(pos['ri'], pos['fi'])
         right = rear_f(pos['ri'], pos['fi']) if sx < 0 else rear_f(pos['ro'], pos['fo'])
         tree = t_tree(gs, low, left, leaves['py' + s], right, up0=ATT[st], x0=X0)
