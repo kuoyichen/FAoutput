@@ -1,4 +1,4 @@
-JKP 601 (build v048)  -  library for Jane's Fighters Anthology  (2026-12-26)
+JKP 601 (build v049)  -  library for Jane's Fighters Anthology  (2026-12-27)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,19 +55,19 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 509 files
-JKP601_B.LIB  ground units and ships (NT), objects (OT)               329 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 510 files
+JKP601_B.LIB  ground units and ships (NT), objects (OT)               331 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          725 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   654 files
+JKP601_D.LIB  3D shapes (SH)                                          738 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   663 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,149 files
+                                                             3,174 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 1,217 new files, 102 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 1,658 new files, 145 updated files, 5 removed
 -------------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -381,6 +381,37 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v049 (JKP601_A, _B, _D and _E changed):
+    A-6E INTRUDER (A6.PT, A6.SH, _A6.PIC): Kuoyi's hand-tuned A-6E shape
+    with 3D gear, moving stabilators and wing-top spoilers (the A-6 has
+    no ailerons), wingtip speed brakes, wings that fold when parked, and
+    drawn pylons and stores: a real six-pack Mk-82 rack (MK82.JT x12 is
+    dropped one bomb at a time), Mk-84, GBU-12 and GBU-10 laser guided
+    bombs, Maverick and rocket pods. Real A-6E data (18,600 lb class,
+    42,400 ft, +6/-2 G) with extra take-off thrust for the jet landing
+    feel.
+    A-6A INTRUDER (A6V.PT, A8.SH, _A8.PIC): the same shape in the A-6A
+    colours, rocket pods inboard and a Mk-82 six-pack on each outboard
+    pylon.
+    A-7 CORSAIR II (A7.PT A-7E, A7D.PT A-7D, A7V.PT A-7A, A7.SH,
+    _A7.PIC): Kuoyi's hand-tuned shape with 3D gear, moving surfaces,
+    wing fold, drawn pylons and stores (AIM-9 rails, Mk-82/84, Maverick,
+    HARM, rocket pods with tube holes, tanks); PTs follow each version's
+    engine, ceiling and loadout.
+    A-4 SKYHAWK (A4.SH = A-4M with the hump, new A4E.SH = early A-4E
+    without it, _A4.PIC, _A4E.PIC, A4M.PT, A4E.PT): shorter 3D gear with
+    a slight nose-up sit, moving surfaces, drawn pylons and stores with
+    X fins, tanks and LAU-61 pods with tube holes.
+    F-100C SUPER SABRE (Century Series #2: F100C.PT, F100C.SH + shadow
+    F100C_S and wrecks F100C_A..D, _F100C.PIC, _F100CW.PIC): polished
+    natural metal, red nose ring and tail bands, animated afterburner,
+    tanks, AIM-9B and Mk-84/Mk-82 on drawn pylons. F100D.PT is unchanged.
+    CV-64 CONSTELLATION (CVN64.NT "Kitty Hawk Class CV-64", CVN64.SH,
+    island CVN64T.SH via ~CVN64T.OT, sinking wreck CVN64_A.SH, _CVN64/
+    _CVN64T/_CVN64TD/_CVN64_A.PIC): the factory Kitty Hawk with hull
+    number 64, drawn arresting wires, rough-sea motion and deck crew.
+    Needs FA.EXE r15 or later.
+    CVN-70 CARL VINSON: deck crew added (CVN70.SH, _CVN70.PIC).
   Build v048 (JKP601_B, _D and _E changed):
     CVN-70 CARL VINSON: new CVN70.NT, CVN70.SH, island CVN70T.SH (via
     ~CVN70T.OT), sinking wreck CVN70_A.SH and _CVN70/_CVN70T/_CVN70TA/
@@ -477,7 +508,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v043 has 10,619 files. The original
+  With the 4 factory LIBs, JKP601 v049 has 10,679 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
