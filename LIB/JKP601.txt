@@ -39,6 +39,7 @@
 # 2026-12-27 (next build): A-7 Corsair II upgrade: A7.SH (A7_6: Kuoyi edit + 3D gear, moving surfaces, wing fold, drawn pylons + stores, Maverick shape, rocket-pod tube front) + _A7.PIC (pod front picture); A7.PT (A-7E) / A7D.PT / A7V.PT (A-7A) tuned to history (thrust, weights, envelope, landing feel, station limits, per-variant loadouts), all on a7.SH.
 # 2026-12-27 (after v049, next build): A-6E/A-6A A6.SH/A8.SH = A6_15 (TRAM turret under the nose, wing Mk-82s half a bomb aft, MK82X2.JT six-packs drawn pair by pair on all four wing pylons), A6.PT/A6V.PT (wing stations 7,200 lb, outer default MK82X2 x6, carpet bombing = NPC flag $2); A7.SH = A7_8 (MK82X2 six-pack on station 6), A7.PT (A-7E: MK82X2 x6 default, carpet NPC $2, max weight 50,000 lb).
 # 2026-12-27 (next build): new KA-6D Intruder tanker: KA6D.SH (A-6 with four wing F350 tanks on drawn pylons + built-in centreline buddy refueling pod: EA-18G style spinning RAT, KC-130 hose/drogue that reels out for a receiver behind, pod and tail ring turn green while refuelling) + KA6D.PT (uses _A6.PIC).
+# 2026-12-27 (next build): new MQ-25A Stingray tanker drone: MQ25.SH (ww2auto build: chined body, up-and-over wing fold, V tail, hook, 3D gear; KA-6D buddy refueling pod built into the left wing, pylon + drop tank right wing) + _MQ25.PIC + MQ25.PT (thrust x2 for land take-off) + own shadow MQ25_S.SH / wrecks MQ25_A..D.SH + _MQ25W.PIC.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -3232,3 +3233,12 @@ F100C_D.SH
 F100C_S.SH
 _F100C.PIC
 _F100CW.PIC
+MQ25.PT
+MQ25.SH
+MQ25_A.SH
+MQ25_B.SH
+MQ25_C.SH
+MQ25_D.SH
+MQ25_S.SH
+_MQ25.PIC
+_MQ25W.PIC
