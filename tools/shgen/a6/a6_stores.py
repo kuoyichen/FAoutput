@@ -261,6 +261,7 @@ S.top_of = top
 
 # ---------------------------------------------------------------- stations
 PT = {3: (-1, -15, 10), 4: (25, -5, 4), 5: (36, -5, -6)}
+BOMB_AFT = int(os.environ.get('BOMB_AFT', '10'))   # A6_12 (Kuoyi 14:48): every wing Mk-82 / MER / TER bomb half a bomb aft (pylon stays)
 DEF = {3: T, 4: K84, 5: BOMB}
 UNDER = {3: -10, 4: 2.8, 5: 2.6}
 ATT_W = -4                                   # wing pylon bottom = every wing store's body top
@@ -279,14 +280,14 @@ for st in (4, 5):
         s = '%s%d' % (nm, st)
         X0 = x * sx if sx > 0 else -x - 1                # MER origin x (pylon local 0..1)
         S.SLOTS[s] = (st, r0, DEF[st], (x * sx, ATT[st], f))
-        for k in (MER, TER): S.KIND_POS[(s, k)] = (X0, ATT[st], f)
-        S.KIND_POS[(s, BOMB)] = (X0, ATT[st], f + 3)    # single Mk-82 = the rear lower position (centred on the PT point)
+        for k in (MER, TER): S.KIND_POS[(s, k)] = (X0, ATT[st], f - BOMB_AFT)
+        S.KIND_POS[(s, BOMB)] = (X0, ATT[st], f + 3 - BOMB_AFT)    # single Mk-82 = the rear lower position (centred on the PT point)
         pos = {}
         for i, (key, where, g) in enumerate(PER):
             dx = {'low': 0, 'out': SH_R if sx > 0 else SH_L, 'in': SH_L if sx > 0 else SH_R}[where]
             du = 0 if where == 'low' else SH_UP
             ss = s + key
-            S.SLOTS[ss] = (st, r0 + 2 * (5 - i), BOMB, (X0 + dx, ATT[st] + du, f + g))
+            S.SLOTS[ss] = (st, r0 + 2 * (5 - i), BOMB, (X0 + dx, ATT[st] + du, f + g - BOMB_AFT))
             S.SLOT_KINDS[ss] = (BOMB,)
             pos[key] = ss
         MEMBERS[s] = pos
@@ -334,7 +335,7 @@ def groups(leaves, ubox):
             for it in items:
                 if it[0] == 'node':
                     n, d = it[1], it[2]
-                    if n == (0, 0, 16384): d = (0, 0, d[2] - f)
+                    if n == (0, 0, 16384): d = (0, 0, d[2] - f + BOMB_AFT)
                     out.append(('node', n, d, shift(it[3]), shift(it[4])))
                 else: out.append(it)
             return out
