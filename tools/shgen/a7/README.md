@@ -64,3 +64,12 @@ A7D.PT and A7V.PT (A-7A) from Kuoyi's A7.PT (A7_kuoyi.PT), so all three keep the
 Station limits (all versions): fuselage 500, inboard 2,500, middle/outboard 3,500 lb -> PT byte 12 / 52 / 72 / 72
 (pair = 2 x limit + 200). Landing feel jet rule (1G 0 ft 287 fps, P31 84, P32 15). Ceiling 42,000 ft kept for all.
 Identity/flag/sound/damage fields (OBJ 4,10,12,16,17,20,27,61,62, PLANE 0,30,80) come from the stock A7D/A7V PTs.
+
+## A7_6 + thrust (2026-12-27, Kuoyi: "推力不足 飛不起來 增加推力 火箭筒前面有孔洞" / "Maverick 畫成 Maverick 的外型")
+- PT thrust = real x 1.5 (A-7E 22,500 / A-7D 21,400 / A-7A 17,000): with the landing-feel 1G 0 ft min (287 fps) the
+  loaded take-off run was 4,700-5,400 ft in tools/fa_flight_model.js; now ~3,000-3,400 ft (F-18 ~3,500).
+- A7_6.SH (md5 afcf2f36, 64,000 B, `sh build3.sh A7_2.SH OUT.SH`): AGM-65 gets the empty JDAM kind with the Maverick
+  shape (AGM-88/45 keep HARM); fuselage rails draw AIM-9 only, Maverick not on the inboard pylons; Paveway (GBU-)
+  is drawn with the Mk-82 shape (file budget, like MK-83). Rocket pod front = one HOLE face (straight-edge corners
+  dropped, not fan-triangulated) textured with the A-4 LAU-61 tube picture, painted by `a7_pic.py` into _A7.PIC
+  u 220..251 v 480..519 (free white block). Leak sweep (d7 0x1DFFB, 1280x1024, 300 views x A7D/A7V loads): 0.
