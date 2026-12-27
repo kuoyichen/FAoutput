@@ -83,7 +83,7 @@
 
 ;---------------- START OF NPC_TYPE ----------------
 
-    dword $0
+    dword $2
 	ptr ctName
     byte 20
     byte 32
@@ -243,7 +243,7 @@
     byte 6
     word 10
     word 10
-    dword 42000
+    dword 50000
 :hards
 ;-------- hardpoint 0
     word $8
@@ -334,7 +334,7 @@
     word 0
 	ptr defaultTypeName6
     byte 72
-    word 2
+    word 6
     byte 4
 ;-------- hardpoint 7
     word $1785
@@ -864,7 +864,7 @@
 :defaultTypeName5
 	string "F350.GAS"
 :defaultTypeName6
-	string "MK84.JT"
+	string "MK82X2.JT"
 :defaultTypeName7
 	string "AGM88.JT"
 :defaultTypeName8
