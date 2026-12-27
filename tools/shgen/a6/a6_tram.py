@@ -21,10 +21,11 @@ import numpy as np
 SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 SLOT = 760
 CF = 50                                   # turret centre fwd
-RINGS = [(-8.5, 2.6), (-10.5, 2.6), (-12, 1.8)]   # (up, radius); first = just inside the belly skin
-POLE = -12.6
+# A6_11 (Kuoyi 14:41): grey housing band removed, the ball is white and moved up against the skin
+RINGS = [(-9, 2.6), (-10.5, 1.8)]   # (up, radius); first = on the belly skin
+POLE = -11.1
 SEG = 8
-GREY, DARK = 149, 158
+GREY, DARK = 144, 144                     # A6_11: all white (144)
 FL = 0x261                                # flat colour, normal (byte point), back-face culled
 PLANE_N = (0, -1, 0.1)                    # (x, up, fwd) belly tangent, outward
 PLANE_P = (0, -9, CF)
