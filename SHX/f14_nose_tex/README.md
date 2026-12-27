@@ -10,3 +10,8 @@ test_sh_flow exact, empty82 OK, fa_render sheet: only the nose changes. F14_38_b
 # F14_39: radome single colour, unlit (Kuoyi: F14_38 facets too visible -> "改為單色，但不反光")
 `f14_nose_tex.py SH/F14.SH F14_39.SH --unlit 152`: the same 103 faces keep colour 152, flags &~0x22 | 0x01 (lighting off,
 F14W black-nose rule); only flag bytes change, 64,832 B like SH/F14.SH. In fa_render the radome becomes one even grey.
+
+# F14_40: radome rebuilt the F-18 way (Kuoyi: F14_39 no; "改 F18 的方式，維持原有外型，單色 有受光旗標")
+`tools/shgen/f14_radome_rings.py SH/F14.SH F14_40.SH`: the 94 radome faces become 53 long triangles between the base
+loop (fwd 95, 13 verts, unchanged), two rings of old vertices (fwd 104-105: 12, 113-115: 8) and the tip (0,124,-3);
+colour 152, flags 0x673 (lit, Gouraud), the old F6 vertex normals kept. Chin block unchanged. In place, 64,832 B.
