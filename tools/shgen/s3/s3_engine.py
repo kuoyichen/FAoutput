@@ -5,7 +5,7 @@ The repo has no 737 shape; the P-8A (a 737) uses a310.SH, so its CFM nacelle + p
 Moved to the S-3 pod place (x +-32, up -9.5): x - 13, up + 2, fwd 22/17/2/-9/-10/-24 -> 32/27/11/-1/-3/-13, pylon wing
 points up 1 (wing underside).  The A310 intake picture is replaced by the A-10 fan: op 40 (one face per frame, 4 frames,
 48 jumps to the end) on an 8-gon 2 units inside the intake, plus a 16-triangle intake lip.  Texture: the borrowed
-pictures go into a 40-row band on top of _E2C.PIC (s3_pic.py -> _S3V.PIC; the SH texture name becomes _s3v.pic).
+pictures go into the unused bottom 38 rows of _E2C.PIC (s3_pic.py -> _S3V.PIC; the SH texture name becomes _s3v.pic).
 Order inside one engine: z node at the cowl top (eye above: nacelle then pylon), y node at the cowl rear (eye ahead:
 core then cowl); cowl = fan, lip, sides, rear ring.  Main LOD: the whole engine is one unit placed by sh_order.place
 (painter vs depth from ~80 eyes); LOD1: called from the first old pod face of each side.  Old pod faces: 38 jumps.
@@ -26,7 +26,8 @@ FMAP = {22: 32, 17: 27, 2: 11, -9: -1, -10: -3, -24: -13}
 DX, DU, WING_U = -13, 2, 1
 CX, CU, FAN_F, FRONT = 32, -9.5, 30, 32
 BASE = 720                                                # vertex slots (gear 520..595, fold 600..699)
-H_OLD = 624                                               # _E2C.PIC rows; the band goes above them (v counted from the bottom)
+BAND_V = 0                                                # band = the bottom 38 rows of _E2C.PIC (v 0..37, no S-3 face uses them)
+SKIP_U = (166, 176)                                       # ... except the gear strut picture (u 168..174, v 20..40)
 POD_COLS = (152, 157, 159, 160)
 LIP_COL, FL_FLAT = 159, 0x661
 
@@ -50,10 +51,11 @@ def pack_rects(A310, A10):
         rects.append((k, 'A310', min(u for u, v in uv), min(v for u, v in uv), max(u for u, v in uv), max(v for u, v in uv)))
     place, u = {}, 0
     for k, pic, u0, v0, u1, v1 in rects:
-        place[k] = (pic, u0, v0, u1, v1, u, H_OLD)
+        if u < SKIP_U[1] and u + u1 - u0 >= SKIP_U[0]: u = SKIP_U[1]
+        place[k] = (pic, u0, v0, u1, v1, u, BAND_V)
         u += u1 - u0 + 1
     assert u <= 256, u
-    band = max(v1 - v0 + 1 for k, pic, u0, v0, u1, v1 in rects)
+    band = max(v1 - v0 + 1 for k, pic, u0, v0, u1, v1 in rects); assert band <= 38, band
     return place, band
 
 
