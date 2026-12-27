@@ -382,7 +382,7 @@ const ST_101 = { 3: ["Belly tanks", "機腹副油箱"], 5: ["Centreline bomb", "
 const ST_100 = { 3: ["Inboard pylons", "內側派龍"], 4: ["Sidewinder rails", "響尾蛇滑軌"], 5: ["Outboard pylons", "外側派龍"] };
 const AC = {
   F101A: { name: "F-101A Voodoo", sub: ["McDonnell, 1957 · Century Series #1", "麥克唐納，1957 · 世紀系列 #1"], flaps: false, st: ST_101, kinds: [1, 6], pt: "F101A" },
-  F100C: { name: "F-100C Super Sabre", sub: ["North American, 1954 · Century Series #2", "北美，1954 · 世紀系列 #2"], flaps: false, st: ST_100, kinds: [1, 2, 6, 8], pt: "F100C",
+  F100C: { name: "F-100C Super Sabre", flameBox: { x: 6, up: [-6, 7] }, sub: ["North American, 1954 · Century Series #2", "北美，1954 · 世紀系列 #2"], flaps: false, st: ST_100, kinds: [1, 2, 6, 8], pt: "F100C",
     kind: { 1: ["Fuel tank", "副油箱"], 2: ["AIM-9B Sidewinder", "AIM-9B 響尾蛇"], 8: ["MK-84 bomb", "MK-84 炸彈"] } }
 };
 const cache = {};   // name -> { M (SHCore model), pic, stations, loadout }
@@ -436,6 +436,9 @@ function storeShown(lo, t){ const s = lo.get(t.st); if (!s) return true; if (t.t
 // FA draws them only with the burner lit; the parser cannot see that condition, so they are hidden unless Afterburner is on.
 function isFlame(idx, C){
   const pic = C.pic, pal = gamePal; if (!idx.uv || idx.col || !pic || !pal) return false;
+  // a red-and-white painted part (F-100C fin and stabs) looks fire-coloured too: where the aircraft gives a flame box, only faces inside it count
+  const fb = AC[curName] && AC[curName].flameBox;
+  if (fb && !idx.refs.every(r => { const q = C.M.verts[r[0]].p; return Math.abs(q[0]) <= fb.x && q[2] >= fb.up[0] && q[2] <= fb.up[1]; })) return false;
   const us = idx.uv.map(q => q[0]), vs = idx.uv.map(q => q[1]);
   const u0 = Math.max(0, Math.min(...us) | 0), u1 = Math.min(pic.w - 1, Math.max(...us) | 0), v0 = Math.max(0, Math.min(...vs) | 0), v1 = Math.min(pic.h - 1, Math.max(...vs) | 0);
   let n = 0, hot = 0;
