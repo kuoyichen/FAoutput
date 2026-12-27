@@ -36,6 +36,7 @@
 # 2026-12-26 (build v047): new F-101A Voodoo (Century Series #1): F101A.SH (from factory BUC.SH, Kuoyi hand edits, grey skin, US star-and-bar on the nose, 3D gear, animated afterburner, drawn F350 tanks + MK-82 against the belly) + _F101A.PIC + F101A.PT (real F-101A envelope, landing feel).
 # 2026-12-26 (build v048): new CVN-70 Carl Vinson (CVN70.NT/SH, island CVN70T.SH via ~CVN70T.OT, sinking wreck CVN70_A.SH; _CVN70/_CVN70T/_CVN70TA/_CVN70_A.PIC) = factory Nimitz + drawn arresting wires (V on the caught wire) + rough-sea motion, hull number 70; CVN-68/CVN-65 island numbers from Kuoyi's number sheet (_CVN68T/_CVN65T.PIC). Needs FA.EXE r15+.
 # 2026-12-26 (next build): A-4 Skyhawk upgrade: A4.SH (A-4M, humped spine) and new A4E.SH (early A-4E, flat spine, Kuoyi edit) with 3D gear (factory-textured wheels), moving surfaces, drawn pylons + stores (X-fin bombs/AGM/AIM-9, tanks, LAU-61 pods with tube faces); _A4.PIC / new _A4E.PIC; A4M.PT / A4E.PT (park 3 deg, landing feel, store stations; A4E.PT -> a4e.SH).
+# 2026-12-27 (next build): A-7 Corsair II upgrade: A7.SH (A7_5: Kuoyi edit + 3D gear, moving surfaces, wing fold, drawn pylons + stores); A7.PT (A-7E) / A7D.PT / A7V.PT (A-7A) tuned to history (thrust, weights, envelope, landing feel, station limits, per-variant loadouts), all on a7.SH.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -836,6 +837,7 @@ A6R.SEE
 A6V.PT
 A7.ECM
 A7.PT
+A7.SH
 A7D.PT
 A7R.SEE
 A7V.PT
