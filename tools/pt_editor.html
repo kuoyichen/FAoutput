@@ -1233,7 +1233,7 @@ function renderForms(){
     ${box("Weight", "重量", fNum("maxWt", "Maximum", "最大", "lbs") + fNum("emptyWt", "Empty", "空重", "lbs"))}
     ${box("G Loading", "G 值", fNum("gMin", "Min", "最小") + fNum("gMax", "Max", "最大"))}
     ${box("Flyable in FA?", "FA 中可飛？", fBit("objFlags", 14, "Flyable (player can select it)", "可飛（玩家可選）", true))}
-    ${box("Special Functions", "特殊功能", fBit("planeFlags", 13, "Provide AWACS info", "提供 AWACS 資訊") + fBit("planeFlags", 9, "Do carpet bombing", "地毯式轟炸"))}
+    ${box("Special Functions", "特殊功能", fBit("planeFlags", 13, "Provide AWACS info", "提供 AWACS 資訊") + fBit("npcFlags", 1, "Do carpet bombing (AI drops the JT's carpet burst count per pass)", "地毯式轟炸（AI 每次投放 JT 的地毯式連發數量）"))}
   </div>`;
   $("p-class").innerHTML = `<div class="grid">${box("Object Class Types", "物件類別", CLASSES.map(([v, en, zh]) => `<label class="chk"><input type="radio" name="cls" data-cls="${v}">${L(en, zh)}</label>`).join(""),
     L("Stored as one bit in the object type word (Fighter = $8000, Bomber/other = $4000, … Missile = $80).", "儲存在物件類型字組的一個位元（戰鬥機 = $8000、轟炸機／其他 = $4000 … 飛彈 = $80）。"))}</div>`;

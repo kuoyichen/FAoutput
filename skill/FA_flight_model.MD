@@ -224,6 +224,7 @@ V 限制在 [PLANE[6], Vmax]
 - PT 的 hardpoint 序號 = SH store 的 station 編號（`sh_editor_core.js` 的 `polys(M, {storeShown})` 把每個面標記成 store/pylon/fall）。 [確認]
 - hardpoint flags：bit4 Phoenix、bit5 主動雷達、bit6 半主動、bit7 紅外線、bit8 其他飛彈、bit9 副油箱、bit10 其他外掛、bit12 不可空對空。 [確認，與 PT Editor 一致]
 - loc 2 的掛點 = 機砲。
+- 地毯式轟炸（2026-12-27 確認於 FA.EXE 0x4C4D79）：開關是 **NPC_TYPE 第一個 dword 的 bit1（$2）**，不是 PLANE flags 的 bit9（$200，EXE 從不讀它）。AI 每次開火的發數 = JT 的 burst（JT+0xF1，PROJ 第 35 欄）；NPC 有 $2 時改用 max(burst, carpet)（carpet = JT+0xF2，PROJ 第 36 欄，「地毯式連發回合數」）。B-52/B-52D 是 NPC $2 + MK82X2.JT carpet 30；原廠 MK82.JT carpet 只有 3。 [確認]
 - 每個掛點可選的武器 = PT 該掛點列出的 JT，加上 flag 相容的其他 JT（`tools/jt_index.json`，181 個，由 `tools/make_jt_index.cjs` 產生）。
 - 數量 = min(PT qty, 掛點載重 × 100 / JT 重量)；副油箱用 PT qty（.GAS 檔不在 repo，重量假設 2000 lb）。 [推測]
 - 發射時從該 station 的 store 面重心發射，數量減 1，SH 重新以 storeShown 只畫剩下的 store，所以發射後模型上的飛彈就消失。
