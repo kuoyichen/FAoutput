@@ -16,6 +16,7 @@ heading/pitch written by the fold x86):
 
 Usage: fold_static.py IN.SH OUT.SH c4hex[,c4hex] fold_hdg_units fold_pitch_units [fold_roll_units]
        (hdg and roll signs as on the RIGHT wing i.e. the C4 with +x pos; the left one uses -hdg / -roll).
+       FS_LEFT=h,p,r env: the LEFT wing's folded angles as given (asymmetric folds, S-3 Viking).
        ZERO21 (2026-12-09): roll added for the Zero's wing tips, which fold straight up about a fwd hinge (roll 90 deg).   SP_FORCE=dyn builds a test file whose gate always moves.
 """
 import math, os, struct, sys
@@ -402,6 +403,8 @@ def run(src, dst, wings, fh, fp, log=print, fr=0):
         part = w + 16 + h16(c, w + 14)
         sgn = 1 if pos[0] > 0 else -1
         rest = (fh * sgn, fp, fr * sgn)
+        if sgn < 0 and os.environ.get('FS_LEFT'):      # asymmetric fold (S-3 2026-12-27): left hdg,pitch,roll as given
+            rest = tuple(int(v) for v in os.environ['FS_LEFT'].split(','))
         log(f'  wing C4 {w:#x} pos {pos} part {part:#x} folded rot {rest}')
         nv = translate_part(c, part, pos, CB, log, tseen)
         items.append(dict(w=w, pos=pos, part=part, rest=rest, hdr=bytes(c[part - 6:part]), nv=nv))

@@ -1,0 +1,20 @@
+# S-3 Viking (S3VIK.SH) from the E-2C
+
+Kuoyi 2026-12-27: the game's S3.PT used an E-2 shape without the dome. This builds a real S-3B from the stock
+E-2C with the same pipeline as our E2C (10 units / m, overlay morph on his S-3 3-view), so S3.PT (shape s3vik.SH)
+gets a proper S-3.
+
+`bash build.sh` (work dir /tmp/e2c -> $W) makes `fs.SH` = S3VIK_n.SH, md5 5c892e13 for S3VIK_1.
+
+| step | script | what |
+|---|---|---|
+| scale | sh_scale2.py + shift 8 | stock E2C x2, 10 units / m |
+| morph | morph.py, apply.cjs | fuselage stations (nose 76, tail cone -72), swept wing span +-105 (LE 24..1.5, TE -11..-14.6), tailplane +-40.5 swept, inner E-2 fin -> one swept S-3 fin at x 0 (top 43), nacelles -> TF34 pods r 6.5 at x +-32, z -9.5 with a 3-unit pylon; LOD1/LOD2 gear moved to the fuselage sides |
+| final | final_s3.py | header, F2 bbox, CE tips, 6C eye values, gear C4 (mains x +-21 fwd -8, nose fwd 56), BSP planes refit |
+| skip | skip.py | 38-jumps over rotodome + strut faces, outer fins (all LODs), left inner fin, prop discs |
+| LOD1 fin | lod1fin.py | LOD1 fin faces get their own 5 vertices (slots 240..244) |
+| gear | e2c_gear.py | E2C_5 3D gear + rolling wheels |
+| fold | s3_fold.py + stable_part/fold_static.py | outer panels (hinge +-46) roll UP and over the fuselage: right 160 deg, left 170 deg (right lies above the left where they cross, no intersection); parked rules like E2C; both poses static (FS_LEFT = asymmetric left angles) |
+
+Texture: stock _e2c.PIC (generic grey panels). Shadow in S3.PT: stock e2c_s.SH. PT unchanged (passes pt_envfix / pt_gun_check).
+Previews: overlay.py-style `ovl.py mf.json out.png` (needs the 3-view at /tmp/s3/ref3v.png).
