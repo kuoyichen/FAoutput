@@ -8,10 +8,10 @@ from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE
 from unicorn.x86_const import *
 import buddy_pod as K
 
-ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('--st', type=int, default=2); ap.add_argument('--at', default='0,-11,-6')
+ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('--st', type=int, default=2); ap.add_argument('--at', default='0,-11,-6'); ap.add_argument('--always', action='store_true')
 a = ap.parse_args()
 at = tuple(int(v) for v in a.at.split(','))
-info = K.build(a.src, '/tmp/_bp_test.SH', a.st, at)
+info = K.build(a.src, '/tmp/_bp_test.SH', a.st, at, always=a.always)
 d = open('/tmp/_bp_test.SH', 'rb').read(); pe, opt, secs = pe_sections(bytearray(d))
 code = next(s for s in secs if s['name'] == 'CODE'); c = d[code['ro']:code['ro'] + code['vs']]
 L, cfg, H = info['L'], info['cfg'], info['H']; TAIL = info['tail']
@@ -22,6 +22,8 @@ mu = Uc(UC_ARCH_X86, UC_MODE_32)
 mu.mem_map(B, 0x20000); mu.mem_write(B, bytes(c))
 mu.mem_map(0x400000, 0x300000); mu.mem_map(0x7f0000, 0x10000)
 for f in (0x48d410, 0x48d420, 0x48e950): mu.mem_write(f, b'\xC3')
+TIMEF = 0x48f100; mu.mem_write(TIMEF, b'\xA1' + struct.pack('<I', 0x552928) + b'\xC3')   # time = clock (test)
+mu.mem_write(0x593758, struct.pack('<I', TIMEF))
 THUNK = 0x7f0200; mu.mem_write(THUNK, b'\xC3')
 calls = []
 def hk(uc, addr, size, ud):
@@ -85,7 +87,7 @@ def frame(th_deg, rel_fwd, rel_up, rel_right, fuel=None, spd=(400, 400), skip=0)
     fo = info['podf'][0][0]; green = r(B + T(fo) + 3, '<B') == K.C_GREEN
     c4 = T(info['c4'])
     return (round(r(B + c4 + 10, '<h') / DEG, 1), round(r(B + c4 + 8, '<h') / DEG, 1), Ln) + (('GREEN',) if green else ()) + ((order,) if order else ()), \
-        round(r(PL + 0x1fc, '<i') / 256, 1)
+        round(r(PL + 0x1fc, '<i') / 256, 1), 'roll', r(B + T(info['o_pc']) + 12, '<h')
 
 
 def rel(Lf, P, Y=0):
@@ -128,7 +130,7 @@ def chk(typ):
     mu.hook_del(hh)
     return hit
 mu.mem_write(0x605000, b'\x07')
-print('SUB: buddy', chk(GAS), 'tank', chk(TANKG), 'JT', chk(0x605000))
+if not a.always: print('SUB: buddy', chk(GAS), 'tank', chk(TANKG), 'JT', chk(0x605000))
 # far returns
 def far(at, flag=None):
     if flag is not None: w(B + T(info['D']['FLAG']), '<B', flag)

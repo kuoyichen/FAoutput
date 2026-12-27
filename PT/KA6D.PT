@@ -823,7 +823,7 @@
 :defaultTypeName2
 	string "F104.ECM"
 :defaultTypeName3
-	string "BUDDY.GAS"
+	string "F350.GAS"
 :defaultTypeName4
 	string "F350.GAS"
 :defaultTypeName5
