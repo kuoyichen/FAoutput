@@ -67,3 +67,11 @@ Checks: test_sh_flow / empty82 OK; spine faces all outward; the 2 radome black t
 covers the sliver, which is what makes his straight edge. Re-triangulating them instead brought back a kink (tried).
 NOTE: F14S_43/_44 had been built from an older radome pass; F14S_45 is rebuilt from the current radome tool (= J).
 _F14J/_F14S.PIC unchanged from _44.
+
+# F14_46: black line on the grey radome seen from the other side (2026-12-28)
+
+Kuoyi (F14_45 in game): from one side, some angles show a thin black bar on the grey radome. It is the far-side
+folded black triangle of F14_45 (inward-facing, so FA draws it from the opposite side through the nose).
+tools/shgen/f14_fold_cull.py gives both folded triangles the stored normal + plane point of the black face they
+fold under -> culled from the far side; on the near side they draw black only inside that black face. Geometry,
+vertices and the straight edge unchanged. F14J_46 / F14S_46 = _45 + this; PICs unchanged (_44).
