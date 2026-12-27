@@ -49,3 +49,18 @@ a triangle fan (sh_crashfix.triangulate); body / gear / pylons untouched. A7_5 m
 NOTE fa_render: default detail d7 0xFFFF = Gouraud on; Kuoyi's game has [0x515EF0] = 0x1DFFB (Gouraud off, perspective
 textures on): pass d7=0x1DFFB to test the flat filler path. The first dump (rear view, 15224) crashed in the
 perspective-texture span loop on a terrain polygon (rows 1024..1034 on a 1280x1024 screen), not on an A7 face.
+
+## A-7A / A-7D / A-7E PTs (2026-12-27)
+Kuoyi approved A7_5.SH ("SH OK") -> SH/A7.SH. `a7_variants.cjs A7_kuoyi.PT stockA7D stockA7V OUT` builds PT/A7.PT (A-7E),
+A7D.PT and A7V.PT (A-7A) from Kuoyi's A7.PT (A7_kuoyi.PT), so all three keep the 9 stations a7.SH draws:
+| | A-7A (A7V) | A-7D | A-7E (A7) |
+|---|---|---|---|
+| engine | TF30-P-6 11,350 | TF41-A-1 14,250 | TF41-A-2 15,000 |
+| empty / max / fuel lb | 15,105 / 34,500 / 10,200 | 19,792 / 42,000 / 9,263 | 19,127 / 42,000 / 8,697 |
+| 1G max fps SL (kt) | 997 (591), 0.90 of A-7E above 13,000 ft | 1004 (595) | 1013 (600) |
+| gun | 20MM_4 Colt Mk 12 x2, 680 | M61 1000 | M61 1000 |
+| cheek | AIM-9B | AIM-9J (AIM9D.JT) | AIM-9L (AIM9M.JT) |
+| inboard / middle / outboard | F350 / MK20 Rockeye / LAU-10 Zuni | F350 / MK82 / AGM-65D | F350 / MK84 / AGM-88 |
+Station limits (all versions): fuselage 500, inboard 2,500, middle/outboard 3,500 lb -> PT byte 12 / 52 / 72 / 72
+(pair = 2 x limit + 200). Landing feel jet rule (1G 0 ft 287 fps, P31 84, P32 15). Ceiling 42,000 ft kept for all.
+Identity/flag/sound/damage fields (OBJ 4,10,12,16,17,20,27,61,62, PLANE 0,30,80) come from the stock A7D/A7V PTs.
