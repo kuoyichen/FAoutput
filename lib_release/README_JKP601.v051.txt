@@ -1,4 +1,4 @@
-JKP 601 (build v050)  -  library for Jane's Fighters Anthology  (2026-12-27)
+JKP 601 (build v051)  -  library for Jane's Fighters Anthology  (2026-12-28)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,19 +55,19 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 510 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 512 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)               331 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          738 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   663 files
+JKP601_D.LIB  3D shapes (SH)                                          745 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   665 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,174 files
+                                                             3,185 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 1,658 new files, 145 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 1,669 new files, 145 updated files, 5 removed
 -------------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -381,6 +381,24 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v051 (JKP601_A, _D and _E changed):
+    KA-6D INTRUDER TANKER (KA6D.SH, KA6D.PT, new): the A-6 with four
+    wing drop tanks on drawn pylons and a buddy refueling pod built into
+    the centreline. The pod's ram-air turbine spins, the hose and drogue
+    reel out slowly like the KC-130's when a receiver closes from behind,
+    and the pod and its tail ring turn green while fuel flows.
+    MQ-25A STINGRAY (MQ25.SH, MQ25.PT, _MQ25.PIC, new): the Navy tanker
+    drone, built from the 3-view: chined body, V tail, hook, 3D gear and
+    up-and-over wing fold. The KA-6D buddy pod hangs under the left wing,
+    a pylon and drop tank under the right. Own shadow MQ25_S.SH, wrecks
+    MQ25_A..D.SH and _MQ25W.PIC.
+    F-14 TOMCAT RADOME (F14, F14B, F14J, F14S, F14W, FIR, FBC .SH;
+    _F14B, _F14J, _F14S, _F14W .PIC): the radome is rebuilt like the
+    F/A-18's nose, a few long rings of faces in one smooth lit grey, so it
+    no longer looks faceted or brighter than the rest of the nose. Painted
+    noses keep their paint; on the black-nosed F14J / F14S the black is
+    cut along the paint edge into unlit black faces (no light cracks),
+    with a straight, symmetric edge, and the cockpit side band is gone.
   Build v050 (JKP601_A and _D changed):
     A-6E / A-6A INTRUDER (A6.SH, A8.SH, A6.PT, A6V.PT): small white TRAM
     turret with a grey band under the nose; wing Mk-82s half a bomb
@@ -522,7 +540,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v050 has 10,679 files. The original
+  With the 4 factory LIBs, JKP601 v051 has 10,690 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 

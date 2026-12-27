@@ -108,7 +108,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <span id="langSlot"></span>
 </header>
 <main>
-  <div class="kicker">Release #4 · Nov 16, 2026 · updated Dec 20</div>
+  <div class="kicker">Release #4 · Nov 16, 2026 · updated Dec 28</div>
   <h1 data-lang="en">The new <b>F-14 Tomcat</b>, with its weapons</h1>
   <h1 data-lang="zh">全新的 <b>F-14 雄貓</b>，會畫出自己掛的武器</h1>
   <p class="lead" data-lang="en">A replacement <code>F14.SH</code> for Fighters Anthology, plus six more Tomcats built from it. It has a rebuilt nose, draws the missiles, bombs and fuel tanks the jet really carries, lowers 3D landing gear with spinning wheels, sweeps its wings back to 72° in flight and 76° when parked, drops its flaps with a notch in the wing, moves its all-moving horizontal tails with your stick, and lights an afterburner flame that grows. Try any loadout below, then download the files.</p>
@@ -336,6 +336,30 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <p class="muted" data-lang="en">We tried lowering every weapon station by 2 to 3 units (a test build): the strips almost disappear (13,216 → 2,199 pixels over 60 views from below), but the weapons then hang visibly away from the jet. We chose to keep the real mounting positions, so this release leaves the weapons where the factory put them.</p>
   <p class="muted" data-lang="zh">我們試過把所有武器掛點往下移 2 到 3 單位（測試版）：露出的細邊幾乎消失（下方 60 個角度合計從 13,216 降到 2,199 像素），但武器會明顯離開機身懸空。我們選擇保留真實的掛載位置，所以這一版的武器維持原廠的位置。</p>
 
+  <h2 id="radome" style="margin-top:34px"><span data-lang="en">The radome: from faceted to smooth (Dec 28)</span><span data-lang="zh">雷達罩：從多邊形到平滑（12 月 28 日）</span></h2>
+  <p data-lang="en">Kuoyi noticed that in sunlight the single-colour radome looked different from the textured nose section behind it. Fixing that took nine test versions (F14_38 to F14_46), all flown in the game by Kuoyi:</p>
+  <p data-lang="zh">Kuoyi 發現在陽光下，單色的雷達罩和後面有貼圖的機首看起來明顯不同。為了修好它，前後做了九個測試版（F14_38 到 F14_46），每一版都由 Kuoyi 在遊戲裡試飛：</p>
+  <div class="card chg"><ul data-lang="en">
+    <li><b>Grey texture (F14_38): no.</b> In FA a textured face is lit as one flat shade, so the dense radome mesh showed every facet.</li>
+    <li><b>Unlit grey (F14_39): no.</b> Even colour, but the nose lost its shape.</li>
+    <li><b>An F/A-18 style nose (F14_40): "very satisfied".</b> The 94 radome faces became 53 long triangles in a few rings: a base ring at the windscreen, two rings made from the old points, and the tip. Same outline, one lit grey with smooth (Gouraud) shading, like the F/A-18's nose.</li>
+    <li><b>All seven Tomcats (F14_41).</b> Painted noses keep their paint: each old paint pattern is projected onto the new triangles, which get their own texture (F14B red band, F14W red stripe).</li>
+    <li><b>Light cracks in the black noses (F14_42).</b> FA's texture filler leaves the 1-pixel edge of every face to the smooth-shaded layer underneath, and that layer takes its colour from the vertex, not the face, so black textured faces got light hairlines. The black of the F14J and F14S is now cut along the paint edge into real geometry: flat unlit black faces next to lit grey ones, no texture at all. FIR and FBC lost a stray grey decal, the F14B a red speck at the tip.</li>
+    <li><b>Straight, symmetric black edge (F14_43, F14_44).</b> The edge is one straight line in side view, fitted to the old paint, and the left side is the mirror of the right. The black triangle on the spine behind the cockpit is cut the same way and unlit, and the black band under the cockpit sill is gone.</li>
+    <li><b>Kuoyi's own touch (F14_45, F14_46).</b> Kuoyi moved a few points by hand to make the black line flow; we checked it for gaps, see-through and twisted faces and applied it to both jets. Two tiny triangles folded by that edit faced inwards and showed through the nose from the other side as a thin black bar; they now share the direction of the black face above them, so the game hides them from the far side.</li>
+  </ul><ul data-lang="zh">
+    <li><b>灰色貼圖（F14_38）：不行。</b>FA 的貼圖面整片只用一種亮度，雷達罩的面又很密，每一片都看得出來。</li>
+    <li><b>不受光的灰色（F14_39）：不行。</b>顏色均勻了，但機鼻失去立體感。</li>
+    <li><b>改成 F/A-18 式機鼻（F14_40）：「非常滿意」。</b>雷達罩原本的 94 個面改成 53 個長三角形，排成幾圈：風擋前的底圈、用原本頂點做的兩圈，再加上尖端。外形不變，單一灰色、受光、平滑（Gouraud）著色，和 F/A-18 的機鼻一樣。</li>
+    <li><b>套用到七架雄貓（F14_41）。</b>有塗裝的機鼻保留塗裝：把舊的塗裝投影到新三角形上，給它們自己的貼圖（F14B 的紅色環帶、F14W 的紅色條紋）。</li>
+    <li><b>黑色機鼻的淺色裂紋（F14_42）。</b>FA 的貼圖填色會把每個面 1 像素寬的邊留給底下的平滑著色層，而那一層用的是頂點顏色、不是面的顏色，所以黑色貼圖面會出現淺色細線。現在 F14J、F14S 的黑色直接沿著塗裝邊界切成真正的幾何面：不受光的純黑面和受光的灰色面相鄰，完全不用貼圖。FIR、FBC 去掉一塊多餘的灰色貼花，F14B 去掉尖端的紅點。</li>
+    <li><b>筆直、左右對稱的黑色邊線（F14_43、F14_44）。</b>邊線在側視圖上是一條照舊塗裝擬合的直線，左側是右側的鏡像。座艙後面機背上的黑色三角形也用同樣方法切開、不受光，座艙下緣的黑帶也拿掉了。</li>
+    <li><b>Kuoyi 親手修飾（F14_45、F14_46）。</b>Kuoyi 手動移了幾個頂點讓黑線更流暢；我們檢查過縫隙、穿透和扭面後套用到兩架。這個修改讓兩個小三角形折成朝內，從另一側看會穿過機鼻變成一條細黑條；現在它們改用上方黑色面的方向，遊戲從對面看時就會把它們隱藏。</li>
+  </ul></div>
+  <p class="muted" data-lang="en">FAshion's FA.EXE renderer (FA's own drawing code in an emulator). Top: F14, before and Dec 28. Bottom: F14J Jolly Rogers, before (lit black reads grey, ragged edge) and Dec 28.</p>
+  <p class="muted" data-lang="zh">FAshion 的 FA.EXE 繪圖器（在模擬器裡跑 FA 自己的繪圖程式）。上：F14，修改前與 12 月 28 日版。下：F14J 海盜旗，修改前（受光的黑色看起來是灰的、邊緣參差）與 12 月 28 日版。</p>
+  <div class="card"><a href="img/f14/radome_fix.jpg" target="_blank"><img src="img/f14/radome_fix.jpg" alt="F-14 radome before and after: F14 and F14J, FA renderer" loading="lazy" style="width:100%;border-radius:8px"></a></div>
+
   <h3 style="margin-top:26px" data-lang="en">Under the hood</h3>
   <h3 style="margin-top:26px" data-lang="zh">技術細節</h3>
   <p class="muted" data-lang="en">FA itself never draws stores, spins wheels or sweeps a parked wing. This shape does it on its own: small x86 routines inside the SH read the aircraft every frame (stations, speed, height above the surface, gear and afterburner state, the clock) and pick what to draw. New drawing-order (BSP) plane nodes are chained into the original tree, so stores and gear show correctly from every angle. The CODE section had to grow to hold all of it, right up to FA's limit: an SH file must stay under 64 KB, because FA reads its size as a 16-bit number.</p>
@@ -375,7 +399,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
 // appended (F-14N nose, loadout stores), tags every store face with its station / kind / round, and places the moving parts.
 const { parsePIC, palFromBytes } = SHCore; let gamePal = null;
 FAI18N.register({
-  "FAshion home": "FAshion 首頁", "Release #4 · New F-14 Tomcat": "發布 #4 · 全新 F-14 雄貓", "Release #4 · Nov 16, 2026 · updated Dec 20": "發布 #4 · 2026 年 11 月 16 日 · 12 月 20 日更新",
+  "FAshion home": "FAshion 首頁", "Release #4 · New F-14 Tomcat": "發布 #4 · 全新 F-14 雄貓", "Release #4 · Nov 16, 2026 · updated Dec 28": "發布 #4 · 2026 年 11 月 16 日 · 12 月 28 日更新",
   "Below": "下方", "Side": "側視", "Top": "上視", "Front": "前視", "Auto-rotate": "自動旋轉", "Wireframe": "線框", "Loading…": "載入中…",
   "Configuration": "狀態", "Landing gear down": "起落架放下", "Flaps down": "襟翼放下", "Tailhook down": "尾鉤放下", "Speed brake open": "減速板打開", "Afterburner": "後燃器",
   "Wing sweep": "後掠角", "Horizontal tail": "水平尾翼", "(+ = trailing edge up)": "（正值 = 後緣上揚）", "Clean": "乾淨外形", "Carrier landing": "航艦降落", "Combat": "空戰",
