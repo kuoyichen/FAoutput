@@ -7,7 +7,7 @@ The A-6 wing (semi-span 78) is two big textured quads per surface from the root 
 fold line is at about half span, just outboard of the outer pylons, so the hinge is |x| = H 38 (hp5 pylon x 36..37),
 parallel to the centreline at the wing top surface (UH 4).  The panels fold up about 105 deg (a little past vertical).
 Stock sub-shapes: flap-up subs go into the panels, flap-down subs keep only their inboard piece, the closed wingtip
-speed brake goes into the panels and the open one is removed (closed tips are drawn whatever the brake state).
+speed brake AND the open one go into the panels, chosen there by the stock brake test (A6_7; A6_6 dropped the open one).
 No ailerons on the A-6 (roll = wing-top spoilers in a6_ctl.py, kept inboard of the hinge).
 Usage: python3 a6_fold.py in.SH out.SH [--folded]"""
 import os, sys
@@ -24,7 +24,10 @@ F.FLAP_UP = (0x41ad, 0x42b4)  # stock A6 sub 82 offsets (unchanged by linefix / 
 F.FLAP_DN = (0x4226, 0x432d)
 F.TIP_CLOSED, F.TIP_OPEN = (0x4655,), (0x4502,)
 F.SUB_KIND = {**{a: 'up' for a in F.FLAP_UP}, **{a: 'dn' for a in F.FLAP_DN},
-              **{a: 'up' for a in F.TIP_CLOSED}, **{a: 'dn' for a in F.TIP_OPEN}}
+              **{a: 'tc' for a in F.TIP_CLOSED}, **{a: 'to' for a in F.TIP_OPEN}}
+F.ALT_UP = 2
+F.ALT = (0x3822, 1)           # Kuoyi 2026-12-27 "翼端煞車片怎麼沒了": the panels keep both wingtip speed-brake subs and
+                              # pick one with the stock test (F0 at 0x3822: word [_PLbrake] == 1 -> open)
 F.AIL_H = {}
 _split = F.ail_split
 F.ail_split = lambda poly, s: [poly] if not F.AIL_H else _split(poly, s)

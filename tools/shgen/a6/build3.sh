@@ -3,7 +3,7 @@
 # fix -> 3D gear -> pylons / stores / MER -> wing fold (A6_6) + static spread / folded poses -> stabs + spoilers -> parked
 # aircraft use the main LOD.  _A6.PIC: nose wheel mirrored, LAU tube picture.
 # usage: sh build3.sh A6_2.SH _A6.PIC OUTDIR
-set -e
+set -e; set -o pipefail 2>/dev/null || true
 H=$(cd "$(dirname "$0")" && pwd); S=$(dirname "$H"); T=$(mktemp -d)
 python3 "$H/a6_linefix.py" "$1" "$T/l.SH"
 python3 "$H/a6_gear.py" "$T/l.SH" "$T/g.SH"

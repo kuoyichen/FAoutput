@@ -81,6 +81,12 @@ def f0_kind(c, p, CB):
         assert b[q] == 0x68 and b[q + 5] == 0xC3
         rec = (p + 2 + 5) + add       # pop ebx = address after the call (VA - CB = offset)
         return dict(kind='slide', S=S, C=C, cpos=cpos, back=back, rec=rec, FP=FP)
+    # A6_7 wingtip speed brake switch (a7_fold ALT): cmp word [K], imm8; jne +11; push A; push thunk; ret;
+    #                                               push B; push thunk; ret
+    if b[:3] == b'\x66\x83\x3d' and b[8:10] == b'\x75\x0b' and b[10] == 0x68 and b[20] == 0xC3 and b[21] == 0x68 and b[31] == 0xC3:
+        K = struct.unpack_from('<I', b, 3)[0]
+        A, TK, B = (struct.unpack_from('<I', b, o)[0] for o in (11, 16, 22))
+        return dict(kind='switch', K=K, imm=b[7], A=A - CB, B=B - CB, TK=TK)
     raise SystemExit('unknown x86 in panel at %x: %s' % (p, b[:20].hex()))
 
 
@@ -137,6 +143,8 @@ def translate_part(c, start, pos, CB, log, seen):
             if op == 0xE2: p += 16; continue
             if op == 0xF0:
                 k = f0_kind(c, p, CB)
+                if k['kind'] == 'switch':
+                    stack += [k['A'], k['B']]; log(f'    switch {p:#x} -> {k["A"]:#x} / {k["B"]:#x}'); break
                 if k['kind'] == 'table':
                     tb = k['TB'] - CB; j = table_len(c, CB, tb)
                     stack += [struct.unpack_from('<I', c, tb + 4 * i)[0] - CB for i in range(j)]
@@ -274,6 +282,14 @@ def twin(c, CB, start, Fr, body, tk_name, E, pfx, log):
                 k = f0_kind(c, p, CB)
                 if k['kind'] == 'slide':
                     slide = k; p = k['back']; continue        # baked: the C4 that follows gets the full-fold slide
+                if k['kind'] == 'switch':
+                    E.buf += b'\xf0\x00\x66\x83\x3d'; E.fix.append((len(E.buf), k['K'], 0, 'v')); E.buf += b'\0\0\0\0'
+                    E.buf += bytes([k['imm']]) + b'\x75\x0b'
+                    for a in (k['A'], k['B']):
+                        E.buf += b'\x68'; E.abs32(L(a)); E.buf += b'\x68'; E.abs32(tk_name); E.buf += b'\xc3'
+                        todo.append(a)
+                    log(f'    twin switch for {p:#x}')
+                    break
                 tb = k['TB'] - CB
                 ents = [struct.unpack_from('<I', c, tb + 4 * i)[0] - CB for i in range(table_len(c, CB, tb))]
                 tname = L(p) + 'tb'
@@ -450,8 +466,8 @@ def run(src, dst, wings, fh, fp, log=print, fr=0):
                 v = lab[name] - b0; assert -32768 <= v <= 32767; struct.pack_into('<h', blk, at, v)
             elif kind == 'x':
                 v = name - (sig + b0); assert -32768 <= v <= 32767, (hex(name), v); struct.pack_into('<h', blk, at, v)
-            elif kind == 'v':
-                struct.pack_into('<I', blk, at, name); rels.append(at)
+            elif kind == 'v':          # an FA variable slot after the signature (A6_7 _PLbrake) moves with the block
+                struct.pack_into('<I', blk, at, name + (tk - tk_old if name >= base else 0)); rels.append(at)
             else:
                 va = tk if name == 'TK' else base + lab[name]
                 struct.pack_into('<I', blk, at, va); rels.append(at)
