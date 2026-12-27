@@ -302,10 +302,15 @@ for st in (4, 5):
             ss = s + key
             S.SLOTS[ss] = (st, r0 + 2 * (5 - i), BOMB, (X0 + dx, ATT[st] + du, f + g - BOMB_AFT))
             S.SLOT_KINDS[ss] = (BOMB,)
-            # the same position for MK82X2 x 6 (3 rounds a side): pairs fo+fi, fl+ro, ri+main slot
-            if st == 5:                     # outer pylons only (file room; the inner ones carry LGBs / pods)
+            # the same position for MK82X2 x 6 (3 rounds a side): pairs fo+fi, fl+ro, ri+main slot.  File room: the
+            # outer pylons get both sets; the inner ones (A6_15, Kuoyi 15:20 "四個翼下掛架均需有此能力") only the pair set,
+            # so a MK82.JT x 12 there shows just the main slot's bomb
+            if st == 5:
                 S.SLOTS[ss + '2'] = (st, r0 + 2 * (2 - i // 2), BOMB, S.SLOTS[ss][3])
                 S.SLOT_KINDS[ss + '2'] = (PAIR,)
+            else:
+                S.SLOTS[ss] = (st, r0 + 2 * (2 - i // 2), BOMB, S.SLOTS[ss][3])
+                S.SLOT_KINDS[ss] = (PAIR,)
             pos[key] = ss
         MEMBERS[s] = pos
 S.FALL_SLOTS = {'C3': 0, 'R4': 1, 'L4': 2}   # tanks: centreline + inboard wing pylons
