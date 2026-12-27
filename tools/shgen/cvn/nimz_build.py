@@ -1703,7 +1703,11 @@ def f2_table(allv, hangar=True):
     el_rec = []
     if hangar:
         for e in EL:
-            el_rec.append(16 + 14 * len(R)); Bx(0x10, W(e['xa']), W(e['xb']), DT - 10, DT, W(e['f0']), W(e['f1']))
+            # CVSHOW 2026-12-27: the EXE spawns the island at F2 x 360 (= this box's outer edge): on a rolling deck
+            # (rough sea, wind 30) the spawn sweep missed it and the island stayed in the sea -> reach 10 vu past it
+            xb = e['xb']
+            if e['s'] > 0 and e['f0'] <= G.NIMZT_ORIGIN[1] <= e['f1']: xb = max(xb, G.NIMZT_ORIGIN[0] + 10)
+            el_rec.append(16 + 14 * len(R)); Bx(0x10, W(e['xa']), W(xb), DT - 10, DT, W(e['f0']), W(e['f1']))
     hdr = struct.pack('<I6h', rad * 256, -xs, xs, 0, zt, fa, fb)
     return hdr + b''.join(R), el_rec
 
