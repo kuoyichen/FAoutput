@@ -103,3 +103,13 @@ faces (190/171/162). Cost +~400 B. md5 bbe1bab0, 61,440 B.
 Kuoyi: the loadout screen shows only 6 hardpoints, so `pt/F16C.PT` = his PT with the gun (hp3) moved to hp11 (labels
 renumbered to positions, which fa_render --pt relies on). Store stations in `f16_stores.STN`: C 3, wing pairs 4..7,
 pods 9 / 10. PTs that keep the gun at hp3 (repo F16/F16E/F16F) would draw stores one station off. md5 b3ca8577, 61,440 B.
+
+## F16_17 (no slivers across the nozzle)
+Kuoyi: "both stabs show through the engine nozzle". Light slivers across the nozzle sides = the far-side CLOSED speed
+brake, which F16_7 had moved (with the open one) after the nozzle-face chain, so it was painted over the near nozzle.
+`f16_brake_closed.py` (in build13.sh right after build8) puts the closed gadget back at its stock place inside the chain;
+the open gadget stays after the chain (F16_7 fix kept). md5 2c78e4bc, 61,440 B, PIC unchanged. Files f16/v17.
+
+## F16_18 (rocket pod front holes)
+Kuoyi: rocket pod needs a black hole at the front. rocket_pod(): flat full-size front cap (no nose fairing) with a
+2x2 unlit black square (col 160) drawn over it. md5 ee788a73, 61,440 B. Files f16/v18.
