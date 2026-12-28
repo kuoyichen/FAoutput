@@ -217,15 +217,21 @@ def asm6(src, addr=0):
 S.asm = asm6
 
 # ---------------------------------------------------------------- stations
+WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
 PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -9), 10: (8, -10, 33)}
 TIP_DOWN = int(os.environ.get('TIP_DOWN', '0'))   # wingtip missile lower than the PT point (0 = his point)
 DEF = {4: T, 5: T, 6: ARM, 7: A9, 8: AAM, 10: POD}
 
 
+PY_SCALE = float(os.environ.get('PY_SCALE', '0.5'))   # Kuoyi F16_14: wing pylons half as tall (stores hang higher)
+
+
 def att(st, side=1):
     x, u, f = PT[st]
     if st == 8: u -= TIP_DOWN
-    return (side * x, round(u + S.top_of(DEF[st])), f)
+    top = u + S.top_of(DEF[st])
+    if st in (5, 6, 7): top = WING_UNDER - round((WING_UNDER - top) * PY_SCALE)
+    return (side * x, round(top), f)
 
 
 S.SLOTS = {'C4': (4, 1, T, att(4))}
@@ -243,7 +249,6 @@ for s in 'RL':
     S.SLOT_KINDS[s + '8'] = [A9, AAM, AIM7]
 S.SLOT_KINDS['PR'] = S.SLOT_KINDS['PL'] = [POD]
 
-WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
 BELLY = -10                        # belly / intake bottom under the centreline tank
 INTAKE_CORNER = -8                 # intake lower outer corner (7, -8) above the pod
 
@@ -276,11 +281,12 @@ PW = (0, 1)        # pylon 1 wide: right x centre..+1, left -1..centre
 
 
 def wing_pylon(slot, front, rear):
-    """pylon from the store top (up 0, part origin) into the wing (1 above its lower surface); front edge swept back,
-    never ahead of the wing leading edge, rear end ahead of the flaperon hinge"""
+    """pylon from the store top (up 0, part origin) into the wing (1 above its lower surface), 1 thick.
+    Kuoyi F16_14 (photo of F-16 pylons): side view a trapezoid, long bottom, short top: the front edge slopes up and back
+    (top chord ~60 % of the bottom), never ahead of the wing leading edge; rear end ahead of the flaperon hinge"""
     x, u, f = S.SLOTS[slot][3]
     H = round(WING_UNDER + 1 - u)
-    ft = min(front - 1, round(wing_le(x + PW[1]) - 1 - f)); rt = max(rear, round(flap_hinge(x) + 1 - f))
+    ft = min(front - round(.4 * (front - rear)), round(wing_le(x + PW[1]) - 1 - f)); rt = max(rear + 1, round(flap_hinge(x) + 1 - f))
     xo, xi = (PW[1], PW[0]) if x > 0 else (-PW[0], -PW[1])
     return solid([(xo, H, xi, H, ft, rt), (xo, 0, xi, 0, front, rear)])
 
@@ -314,7 +320,7 @@ S.PYLONS = {
     'pyW7R': wing_pylon('R7', 7, -8), 'pyW7L': wing_pylon('L7', 7, -8),
     'tipR': tip_rail('R8'), 'tipL': tip_rail('L8'),
     'pyPR': mini_pylon('PR'), 'pyPL': mini_pylon('PL'),
-    'pyC': solid([(PW[1], _hc, PW[0], _hc, 8, -8), (PW[1], 0, PW[0], 0, 7, -7)]),
+    'pyC': solid([(PW[1], _hc, PW[0], _hc, 4, -7), (PW[1], 0, PW[0], 0, 8, -8)]),
 }
 
 
