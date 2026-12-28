@@ -183,6 +183,8 @@ function run(u8in, opts = {}) {
           p += L; continue;
         }
         case 0x12: exec(p + 4 + h(p + 2), inst, depth + 1, tag); p += 4; continue;
+        case 0x6E: if (img[p + 1]) { R.unknown.push({ at: p - CB, op }); return; }   // `6E 00 rel32` = call (a7_ctl / f8_ctl / s3_ctl moving-surface hooks)
+          exec(p + 6 + (img[p + 2] | img[p + 3] << 8 | img[p + 4] << 16 | img[p + 5] << 24), inst, depth + 1, tag); p += 6; continue;
         case 0x48: p = p + 4 + h(p + 2); continue;
         case 0x40: { const n = H(p + 2); if (!n || n > 64) { R.unknown.push({ at: p - CB, op }); return; }
           const f = (opts.frame || 0) % n; R.anim.push({ at: p - CB, n, f }); p = p + 4 + 2 * f + h(p + 4 + 2 * f); continue; }
@@ -265,6 +267,7 @@ function reach(u8in) {
       if (op === 0xF6) { p += 7; continue; }
       if (op === 0x06 || op === 0x0C || op === 0x0E || op === 0x10 || op === 0x6C) { const Lr = op === 0x06 ? 18 : op === 0x6C ? 10 : 14; stack.push(p + Lr - 2 + h(p + Lr - 4), p + Lr + h(p + Lr - 2)); p += Lr; continue; }
       if (op === 0x12) { stack.push(p + 4 + h(p + 2)); p += 4; continue; }
+      if (op === 0x6E) { stack.push(p + 6 + (D(p + 2) | 0)); p += 6; continue; }
       if (op === 0x48) { p = p + 4 + h(p + 2); continue; }
       if (op === 0x40) { const n = H(p + 2); if (n > 64) break; for (let j = 0; j < n; j++) stack.push(p + 4 + 2 * j + h(p + 4 + 2 * j)); break; }
       if (op === 0xC4) { stack.push(p + 16 + h(p + 14)); p += 16; continue; }
