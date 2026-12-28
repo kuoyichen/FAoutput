@@ -56,3 +56,9 @@ md5 see build output, 34,816 B, 73 risky faces.
 Base = `src/F16_kuoyi3.SH` (his fin edit of F16_7: fin lower / aft, neutral rudder buf14 hinge (0,-45,11)-(0,-60,33),
 TE (0,-54,11)-(0,-64,33)). `sh build8.sh OUT.SH` -> `f16k_rudder.py` rebuilds the deflected poses (bufs 12/13: TE rotated
 37 deg about the hinge, UVs copied from the neutral faces). md5 26044b47, 34,816 B, 73 risky faces.
+
+## F16_9 (moving surfaces, stage 1)
+`sh build9.sh OUT.SH` = build8.sh + `f16_ctl.py` (f15_ctl / f8_ctl method, needs keystone-engine): all-moving stabilators
+(new; pivot fwd -47, TE up 25 / down 15, roll differential), flaperons (stock neutral parts always drawn, TE about the
+hinge with the roll channel, 20 deg; stock 1-step down poses off) and rudder (neutral part, Kuoyi's hinge, 25 deg; stock
+poses off). At rest identical to F16_8. 39,936 B, 73 risky faces.
