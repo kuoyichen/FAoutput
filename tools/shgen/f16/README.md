@@ -44,3 +44,10 @@ nose door 7 -> 4 tall with its picture top kept. md5 86548d57, 34,816 B, 73 risk
 `sh build6.sh OUT.SH` = build5.sh + `f16k_fin.py`: the 31 fin / fin-root fairing points in buf0 and the 3 rudder parts (bufs 12-14)
 take the stock SH/F16.SH coordinates (38 verts). md5 eb38602f, 34,816 B, 73 risky faces = stock set; fin-area face
 intersections are the stock ones.
+
+## F16_7 (speed brakes)
+Kuoyi: open tail speed brakes show through the stabs / body. `sh build7.sh OUT.SH` = build6.sh + `f16_brake_order.py`:
+both brake gadgets moved from the innermost A child of the nozzle-face node chain (0x370c..0x37eb) to right after the whole
+chain (nozzle faces no longer painted over the panels); open panels narrowed off the stab root (hinge x 11->10, upper tip
+x 7..10 -> 6..9). Brake-related painter errors (60 views): open 20,405 -> 12,924 px, closed 6,124 -> 2,602 px.
+md5 see build output, 34,816 B, 73 risky faces.
