@@ -203,3 +203,15 @@ x86 traces of all 88 F0 blocks equal, draw lists identical; fa_render sheets pix
 Remaining dead bytes are x86 state tables (zeros) and the fall table: kept.
 shreach.py now follows `6E 00 rel32` hook calls and f16/f18 slot tables with many kinds; shcompact walks x86 return
 targets the static walk missed.
+
+## F16D_1 (Kuoyi 2026-12-29: F-16D with the F/A-18's two-seat cockpit, not a stretched canopy)
+`sh build_f16d.sh OUT.SH OUT.PIC` = build29.sh (F16_29) -> `f16d_moves.py` (LOD 0 sill points (+-3,42,7) -> (+-4,42,8) so the
+straight two-seat sill has no slot under it; LOD 1 black canopy aft like f16_var D) -> apply + renorm -> `f16d_cockpit.py`:
+SH/F18.SH's 36 LOD 0 cockpit faces (windscreen, glass + frames, rear glass taper, instrument deck, glare shield, two-seat
+tub, rear deck) with their own flags, each F18 point moved to an F-16D point (table F18PT: windscreen base fwd 62, bow 52,
+canopy top 13 at fwd 30, glass end 20, rear taper onto the spine at fwd 7; fitted to Kuoyi's F-16D side picture,
+8.05 px/unit); the F18 two-pilot picture split into two seat billboards (helmets fwd 44 / 25, one affine per seat, bottom
+on the sill line); mid-glass bow remapped to fwd 36. The 8 _F18.PIC blocks go into new top rows of _F16.PIC (430 -> 548
+rows, old v unchanged = still right for F16.SH). The F-16's own cockpit (25 faces) + 4 spine-top faces inside the longer
+canopy are skipped; one `6E` call at the old pilot billboard draws the block (82 at slot 600; far-side glass, decks,
+billboards, outward glass). SH a32f4a24 (64,000 B), PIC 52c713b9. PT = pt/var/F16D.PT. Files /mnt/project-files/f16/d1.
