@@ -198,7 +198,7 @@ S.FALL_NSTATE = 16                 # tracked aircraft for the falling-tank effec
 NAMES6 = [(b'AIM-', b'5', None, NONE), (b'AIM-', b'9', None, A9), (b'AIM-', b'7', None, AIM7), (b'AIM-', None, None, AAM),
           (b'AGM-', b'8', b'4', HARP), (b'AGM-', None, None, ARM),
           (b'GBU-', b'3', None, JDAM), (b'GBU-', None, None, LGB),
-          (b'MK-8', b'2', None, BOMB), (b'MK-8', b'3', None, MK83), (b'MK-8', b'4', None, MK84), (b'MK-8', None, None, BOMB),
+          (b'MK-8', b'4', None, MK84), (b'MK-8', None, None, MK83),   # Kuoyi F16_20: no Mk-82 shape, Mk-83 instead
           (b'MK-2', None, None, MK83), (b'CBU-', None, None, MK83),
           (b'LAU-', None, None, ROCKET), (b'Mk 4', None, None, ROCKET), (b'EM A', None, None, POD)]
 
@@ -277,10 +277,10 @@ for st in (5, 6, 7, 8):
 S.SLOTS['PR'] = (STN[10], 1, POD, att(10, 1))
 S.SLOTS['PL'] = (STN[11], 1, POD, att(10, -1))
 # kinds each slot can draw (a C4 list per slot and kind costs 18 B); AIM54 is never chosen (no "AIM-5" name entry)
-S.SLOT_KINDS = {'C4': [T, LGB, BOMB, MK83, MK84, JDAM, POD]}
+S.SLOT_KINDS = {'C4': [T, LGB, MK83, MK84, JDAM, POD]}
 for s in 'RL':
-    S.SLOT_KINDS[s + '5'] = [T, AAM, ARM, LGB, BOMB, MK83, MK84, JDAM, ROCKET, HARP]
-    S.SLOT_KINDS[s + '6'] = [AAM, ARM, AIM7, LGB, BOMB, MK83, MK84, JDAM, ROCKET, HARP]
+    S.SLOT_KINDS[s + '5'] = [T, AAM, ARM, LGB, MK83, MK84, JDAM, ROCKET, HARP]
+    S.SLOT_KINDS[s + '6'] = [AAM, ARM, AIM7, LGB, MK83, MK84, JDAM, ROCKET, HARP]
     S.SLOT_KINDS[s + '7'] = [A9, AAM, ARM, AIM7, ROCKET]
     S.SLOT_KINDS[s + '8'] = [A9, AAM, AIM7]
 S.SLOT_KINDS['PR'] = S.SLOT_KINDS['PL'] = [POD]

@@ -120,3 +120,7 @@ dark grey, tanks black (unlit 160). Bombs = the F-14's FA MK82 / MK83 / MK84.SH;
 a4_stores.xfin imported with f18_stores state restored after). AIM-54 not drawn ('AIM-5' name entry -> NONE; the AIM54
 shape must stay in S.SHAPES or the kind numbering shifts and FA crashes). GBU-12 / JDAM stay low-poly (PAVE + GB27 would
 push the file to 66 KB). md5 a91ca3bb, 64,000 B. Files f16/v19.
+
+## F16_20 (no Mk-82 shape)
+Kuoyi: drop Mk-82, use Mk-83: every MK-8x except MK-84 (and MK-2x / CBU) -> MK83 kind; BOMB left out of SLOT_KINDS
+(the shape stays in SHAPES for the kind numbers). md5 4e58c6fb, 64,000 B. Files f16/v20.
