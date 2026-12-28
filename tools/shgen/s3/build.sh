@@ -32,4 +32,7 @@ python3 tailfin.py fe.SH fe2.SH                          # v7: fin vs body by th
 FS_LEFT=$FL python3 $R/tools/shgen/stable_part/fold_static.py fe2.SH fs0.SH $Wc 0 0 $Rr | tail -1
 python3 cap_skip.py fs0.SH fs.SH fold_caps.json          # v6: spread panels without their root caps
 python3 crackfill.py fs.SH fc.SH | tail -1               # v7: fill the open crack triangles (wing root, tail)
-md5sum fs.SH fc.SH
+python3 $S/s3_stores.py fc.SH st.SH | tail -1                # v8: wing pylons + stores (Harpoon / Mk-82 / Mk-46 / tank), bay slots
+python3 $S/s3_bay.py st.SH bay.SH | tail -1                  # v8: opening split weapons bay (_PLbayOpen), bay stores
+python3 s3_pt.py $R/PT/S3.PT S3.PT                        # v8: S3.PT hardpoints (bay x2, wing pair), weapons-bay flag
+md5sum fs.SH fc.SH bay.SH
