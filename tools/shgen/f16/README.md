@@ -132,3 +132,7 @@ Still dead (needs a CODE compaction pass, not done): old gear leg parts ~880 B (
 original stab / flaperon / rudder faces ~630 B (drawn by the f16_ctl hooks), never-drawn flaperon-down / rudder poses
 ~450 B, small bits ~300 B. (The scan also lists the Mk-83 / Mk-84 parts: false alarm, kind lists >= 10 are not followed.)
 md5 634f21f3.
+
+## F16_22 (wingtip missile without launcher)
+Kuoyi: no wingtip launcher, missile straight on the tip, 1 more back: tip rail parts removed, missile at (51, 1, -15)
+(body side on the tip edge x 50); pt/F16C.PT hp7 x 52 -> 51, fwd -14 -> -15. md5 f8b0beb0, 61,952 B. Files f16/v22.
