@@ -337,6 +337,19 @@
     word 4
     byte 4
 ;-------- hardpoint 7
+    word $1e5
+    word 34
+    word -11
+    word 3
+    word 0
+    word 0
+    word 0
+    word 0
+	ptr defaultTypeName7
+    byte 23
+    word 2
+    byte 4
+;-------- hardpoint 8
     word $a5
     word 68
     word 1
@@ -345,23 +358,10 @@
     word 0
     word 0
     word 0
-	ptr defaultTypeName7
+	ptr defaultTypeName8
     byte 12
     word 2
     byte 5
-;-------- hardpoint 8
-    word $8
-    word 0
-    word 0
-    word 0
-    word 0
-    word 0
-    word 0
-    word 0
-	ptr defaultTypeName8
-    byte 0
-    word 30
-    byte 1
 ;-------- hardpoint 9
     word $8
     word 0
@@ -1092,9 +1092,9 @@
 :defaultTypeName6
 	string "MK12.JT"
 :defaultTypeName7
-	string "AIM9X.JT"
+	string "MK12.JT"
 :defaultTypeName8
-	string "AEMP1.JT"
+	string "AIM9X.JT"
 :defaultTypeName9
 	string "EA6R.SEE"
 :defaultTypeName10
