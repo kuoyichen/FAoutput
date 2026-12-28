@@ -39,3 +39,8 @@ doors, LOD1 gear, F2 ymin -21; GEAR_D=6 rebuilds F16_3) and puts his 10 nose poi
 Base = `src/F16_kuoyi2.SH` (his edit of F16_4: spine at fwd 28 11->10, fwd -28 8->7, fin-root ridge pt 230 9->8).
 `sh build5.sh OUT.SH` -> `f16k_door.py`: main doors outer panel bottom -9 -> -5, slanted panel end -> -2 (outer panel 3 tall);
 nose door 7 -> 4 tall with its picture top kept. md5 86548d57, 34,816 B, 73 risky faces = stock set.
+
+## F16_6 (fin back to stock)
+`sh build6.sh OUT.SH` = build5.sh + `f16k_fin.py`: the 31 fin / fin-root fairing points in buf0 and the 3 rudder parts (bufs 12-14)
+take the stock SH/F16.SH coordinates (38 verts). md5 eb38602f, 34,816 B, 73 risky faces = stock set; fin-area face
+intersections are the stock ones.
