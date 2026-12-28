@@ -17,7 +17,8 @@ python3 $H/f16_gear_store_order.py $T/st.SH $T/st2.SH >/dev/null
 python3 $H/f16_gear.py $T/st2.SH $R/PIC/_F16.PIC $T/g.SH $T/g.PIC
 python3 $H/f16_flame.py $T/g.SH $T/g.PIC $T/fl.SH $T/fl.PIC
 python3 $H/f16_lau_pic.py $T/fl.PIC $T/l.PIC >/dev/null
-python3 $H/f16_ctl.py $T/fl.SH $T/c.SH >/dev/null
+python3 $H/f16_ctl.py $T/fl.SH $T/c0.SH >/dev/null
+python3 $H/f16_xl_le.py $T/c0.SH $T/c.SH >/dev/null     # wing leading edge points (Kuoyi: to curve it)
 python3 $H/f16_twoseat.py $T/c.SH $T/l.PIC $1 $2 X
 rm -rf $T
 md5sum $1 $2; ls -l $1
