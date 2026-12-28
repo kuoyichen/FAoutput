@@ -75,3 +75,6 @@ Previews: overlay.py-style `ovl.py mf.json out.png` (needs the 3-view at /tmp/s3
 ## v12 (S3VIK_12, md5 98aaf497, 58,880 B)
 - Kuoyi: bay torpedoes not drawn, only the opening bay.  s3_bay DRAW_STORES = False, s3_stores BAY_STORES = False
   (bay slots R3/L3 dropped; TORP kind kept for the kind numbering).
+
+## v13 (S3VIK_13, md5 b45c6065)
+- Kuoyi: all gear 2 shorter again -> MZ2 -10, NZ -9, GROUND -26.

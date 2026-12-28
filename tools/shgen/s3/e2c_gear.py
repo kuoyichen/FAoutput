@@ -18,8 +18,8 @@ HUB_MAIN, HUB_NOSE = (180, 71.5, 15), (153, 50, 6.5)   # v4: nose octagon inside
 G.TEXCOLS = (STRUT, BRACE)
 G.STRIP = (168, 174, 20, 40)                          # stock E2C strut picture
 MR, MZ, MY = 4, -10, 2          # main wheel radius, centre up, centre fwd
-MB, MW, MZ2 = 7, 10, -12       # v10 Kuoyi "所有起落架縮短兩單位" (v8 -14); v8: mains to the ground with the longer nose leg (v7 -8, v6 1/3 shorter, v2 10, 13, -12) main: strut bottom x, wheel centre x, wheel centre up (part coords, C4 at up -12)
-NR, NZ, NY, NX = 3, -11, -1, 3  # nose wheels (v10 all gear 2 shorter: -11; v8 Kuoyi "前輪伸長三個單位": -13; v7 -10; v6 -5)
+MB, MW, MZ2 = 7, 10, -10       # v13 Kuoyi "所有起落架再短兩單位" (v10 -12, v8 -14); v8: mains to the ground with the longer nose leg (v7 -8, v6 1/3 shorter, v2 10, 13, -12) main: strut bottom x, wheel centre x, wheel centre up (part coords, C4 at up -12)
+NR, NZ, NY, NX = 3, -9, -1, 3   # nose wheels (v13 2 shorter again: -9; v10 -11; v8 Kuoyi "前輪伸長三個單位": -13; v7 -10; v6 -5)
 
 def wheel_oct(base, r, hub, x0, x1):
     """wheel_part but always an octagon (v4: the nose square's corners reached the strut art next to the wheel picture)"""
