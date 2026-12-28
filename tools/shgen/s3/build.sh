@@ -35,5 +35,5 @@ python3 crackfill.py fs.SH fc.SH | tail -1               # v7: fill the open cra
 python3 $S/s3_stores.py fc.SH st.SH | tail -1                # v8: wing pylons + stores (Harpoon / Mk-82 / Mk-46 / tank), bay slots
 python3 $S/s3_bay.py st.SH bay.SH | tail -1                  # v8: opening split weapons bay (_PLbayOpen), bay stores
 python3 $S/s3_ctl.py bay.SH ctl.SH | tail -1                # v9: elevators, rudder, ailerons (hook method, static at neutral)
-python3 $S/s3_pt.py $R/PT/S3.PT S3.PT                        # v8: S3.PT hardpoints (bay x2, wing pair), weapons-bay flag
+cp $S/S3_kuoyi.PT S3.PT                                       # v11: Kuoyi's own S3.PT (hp3 bay MK46 x2, hp4 wing AGM84A pair); s3_pt.py = the v8 one
 md5sum fs.SH fc.SH bay.SH ctl.SH
