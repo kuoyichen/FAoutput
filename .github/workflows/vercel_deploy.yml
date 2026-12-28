@@ -1,0 +1,23 @@
+# Vercel deploys only on request (Kuoyi 2026-12-25/28): vercel.json turns off Vercel's own git deploys
+# (even skipped "Ignored Build Step" builds counted toward the daily deployment limit). A push to main
+# whose commit message has [deploy] (release page / JKP rebuild merges), or a manual run of this
+# workflow, calls the project's Deploy Hook. The hook URL is the repo secret VERCEL_DEPLOY_HOOK
+# (Vercel > Project fashion > Settings > Git > Deploy Hooks, branch main). See skill/FA_deploy.MD.
+name: Vercel deploy (on request)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy]') || contains(github.event.head_commit.message, '[DEPLOY]') || contains(github.event.head_commit.message, '[Deploy]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the Vercel deploy hook
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::error::repo secret VERCEL_DEPLOY_HOOK is not set (see skill/FA_deploy.MD)"; exit 1; fi
+          curl -fsS -X POST "$HOOK"; echo
