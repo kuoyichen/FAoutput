@@ -142,10 +142,13 @@ def jdam():
 
 
 def rocket_pod():
-    """LAU-61 / LAU-10 rocket pod: octagon 4 wide, 24 long, blunt nose fairing, flat dark back"""
+    """LAU-61 / LAU-10 rocket pod: octagon 4 wide, 24 long, flat dark back; Kuoyi F16_18: open front face with a
+    black tube hole (unlit black col 160, flag 0x261 & ~0x22) drawn over the grey front cap"""
     sec = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
-    V, F, _ = lathe(sec, [(12, .5, -2), (10, 1, -2), (-12, 1, -2)], GREY)
+    V, F, _ = lathe(sec, [(12, 1, -2), (-12, 1, -2)], GREY)
     F = list(F); F[-1] = (F[-1][0], DARK, F[-1][2])
+    n = len(V); V = list(V) + [(-1, 12, -3), (1, 12, -3), (1, 12, -1), (-1, 12, -1)]
+    F.append((0x261 & ~0x22, 160, [n, n + 1, n + 2, n + 3]))
     return _plain((V, F), 0)
 
 
