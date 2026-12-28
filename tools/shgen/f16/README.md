@@ -68,3 +68,8 @@ poses off). At rest identical to F16_8. 39,936 B, 73 risky faces.
 -> trampolines to new parts: slim diamond struts with half the stock strut picture per face, black tread + spinning disc
 sub-part with the stock wheel picture; main hub (+-6, 3, -10) r 3, nose hub (0,0,-11) r 2; PIC: wheel discs' clean bottom
 half mirrored over the strut-covered top) + `f16_ctl.py`. 44,032 B, 73 risky faces.
+
+## F16_11 (animated afterburner) = stage 1 complete
+`sh build11.sh OUT.SH OUT.PIC` = build8 + gear + `f16_flame.py` (sh_ab_flame method: 3-frame `40` switch per face, cross of a
+vertical + horizontal plane, nozzle -61 -> -116 (55 long), grows 15 % -> 100 % in 3 s; frames in the old flame picture area
+u210 v307/v368 + turned at u72 v145) + ctl. 45,056 B, 73 risky faces.
