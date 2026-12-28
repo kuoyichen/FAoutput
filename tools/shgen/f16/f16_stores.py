@@ -146,14 +146,15 @@ def jdam():
     return _plain((V, F), 0)
 
 
+LAU_UV = (144, 188, 175, 219)      # free block of the final _F16.PIC (FF, no face uses it): f16_lau_pic.py paints the tubes
+
+
 def rocket_pod():
-    """LAU-61 / LAU-10 rocket pod: octagon 4 wide, 24 long, flat dark back; Kuoyi F16_18: open front face with a
-    black tube hole (unlit black col 160, flag 0x261 & ~0x22) drawn over the grey front cap"""
+    """LAU-61 / LAU-10 rocket pod: octagon 4 wide, 24 long, flat dark back; front cap = the LAU tube-mouth picture
+    (Kuoyi F16_28 "small black holes, as on the A-6": a4_stores HOLE face -> textured cap on LAU_UV)"""
     sec = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
     V, F, _ = lathe(sec, [(12, 1, -2), (-12, 1, -2)], GREY)
-    F = list(F); F[-1] = (F[-1][0], DARK, F[-1][2])
-    n = len(V); V = list(V) + [(-1, 12, -3), (1, 12, -3), (1, 12, -1), (-1, 12, -1)]
-    F.append((0x261 & ~0x22, 160, [n, n + 1, n + 2, n + 3]))
+    F = list(F); F[-1] = (F[-1][0], DARK, F[-1][2]); F[-2] = (F[-2][0], _A4.HOLE, F[-2][2])
     return _plain((V, F), 0)
 
 
@@ -195,6 +196,8 @@ S.SHAPES[BOMB] = S.SHAPES[AIM54] = _A4._empty
 _mav = _A4.xfin('MAVRK.SH')                  # F16_27: AGM-65 Maverick = FA MAVRK.SH with X fins (as on the A-4)
 S.SHAPES[MAV] = _mav
 S.XFIN_KINDS = (HARP, MAV)
+_A4.LAU_UV = LAU_UV
+S.faces_bytes = _A4.faces_bytes          # HOLE faces -> textured LAU cap (restored away by the snapshot above)
 S.RAW_PARTS = {ARM: band_part(RED), AIM7: band_part(BLUE)}
 S.FALL_NSTATE = 16                 # tracked aircraft for the falling-tank effect (128 = 6 KB of state for 3 tanks)
 
