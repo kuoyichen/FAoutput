@@ -195,3 +195,11 @@ channels (pitch + roll); `f16_stores.py` XL=1 puts the wing stations under the n
 trailing-edge points chosen so no face gets thinner than stock (sh_crashfix.metric: 73 -> 63 risky). Painter check 9,302 px
 (F16 8,244). PT: `f16_var_pt.cjs` F16XL (empty 22,000, fuel 11,300, F110-GE-100, hardpoints / gun / eye moved).
 Overlay on the GD 3-view: f16/xl1/F16XL_overlay_1.png. Files f16/xl1 (+ F16XL_1.zip).
+
+## F16_29 (Kuoyi 2026-12-29: clean F16.SH's dead space first; the four variants of PR #1275 are VOID, to be redone on this)
+`sh build29.sh OUT.SH OUT.PIC` = build13.sh (F16_28) + `remove_dead/tools/shcompact.py`: 1,513 B of unreachable bytes in 42
+holes removed (old gear billboards, original control-surface faces, never-drawn poses...), 64,000 -> 62,464 B. verify.py:
+x86 traces of all 88 F0 blocks equal, draw lists identical; fa_render sheets pixel-identical. PIC = F16_28's (ed3bec1a).
+Remaining dead bytes are x86 state tables (zeros) and the fall table: kept.
+shreach.py now follows `6E 00 rel32` hook calls and f16/f18 slot tables with many kinds; shcompact walks x86 return
+targets the static walk missed.
