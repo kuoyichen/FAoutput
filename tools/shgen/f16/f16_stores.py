@@ -29,7 +29,7 @@ for _k, _v in _snap.items(): setattr(S, _k, _v)
 from f18g_growler import lathe, orient, FLAT, GREY, DARK
 
 NONE, T, A9, AAM, ARM, LGB, BOMB, AIM7, AIM54, JDAM = range(10)
-MK83, MK84, ROCKET, HARP, POD = range(10, 15)
+MK83, MK84, ROCKET, HARP, POD, MAV = range(10, 16)
 GREEN, YELLOW, RED, BLUE = 108, 164, 161, 170
 
 
@@ -192,13 +192,15 @@ S.SHAPES.update({T: tank, A9: S._W('SIDEM.SH', 29), AAM: S._W('AMRAM.SH', 37), A
 # dead-space scan F16_20: kinds no name / slot uses (BOMB after F16_20, AIM54) still got a full part (1312 + 1476 B):
 # a tiny hidden part keeps the kind numbers
 S.SHAPES[BOMB] = S.SHAPES[AIM54] = _A4._empty
-S.XFIN_KINDS = (HARP,)
+_mav = _A4.xfin('MAVRK.SH')                  # F16_27: AGM-65 Maverick = FA MAVRK.SH with X fins (as on the A-4)
+S.SHAPES[MAV] = _mav
+S.XFIN_KINDS = (HARP, MAV)
 S.RAW_PARTS = {ARM: band_part(RED), AIM7: band_part(BLUE)}
 S.FALL_NSTATE = 16                 # tracked aircraft for the falling-tank effect (128 = 6 KB of state for 3 tanks)
 
 # ---------------------------------------------------------------- name table: 4 letters + 5th + 6th char, first match
 NAMES6 = [(b'AIM-', b'5', None, NONE), (b'AIM-', b'9', None, A9), (b'AIM-', b'7', None, AIM7), (b'AIM-', None, None, AAM),
-          (b'AGM-', b'8', b'4', HARP), (b'AGM-', None, None, ARM),
+          (b'AGM-', b'8', b'4', HARP), (b'AGM-', b'6', None, MAV), (b'AGM-', None, None, ARM),
           (b'GBU-', b'3', None, JDAM), (b'GBU-', None, None, LGB),
           (b'MK-8', b'4', None, MK84), (b'MK-8', None, None, MK83),   # Kuoyi F16_20: no Mk-82 shape, Mk-83 instead
           (b'MK-2', None, None, MK83), (b'CBU-', None, None, MK83),
@@ -276,15 +278,15 @@ S.SLOTS = {'C4': (STN[4], 1, T, att(4))}
 for st in (5, 6, 7, 8):
     S.SLOTS['R%d' % st] = (STN[st], 2, DEF[st], att(st, 1))
     S.SLOTS['L%d' % st] = (STN[st], 1, DEF[st], att(st, -1))
-S.SLOTS['PR'] = (STN[10], 2, POD, att(10, 1))   # rank 2: drawn with 2 pods, its pylon too (S.PYLON_RANK)
-S.SLOTS['PL'] = (STN[11], 1, POD, att(10, -1))
-S.PYLON_RANK = ('PR',)
+S.SLOTS['PR'] = (STN[10], 1, POD, att(10, 1))   # F16_27: right first (one pod = right side)
+S.SLOTS['PL'] = (STN[11], 2, POD, att(10, -1))   # rank 2: drawn with 2 pods, its pylon too (S.PYLON_RANK)
+S.PYLON_RANK = ('PL',)
 # kinds each slot can draw (a C4 list per slot and kind costs 18 B); AIM54 is never chosen (no "AIM-5" name entry)
 S.SLOT_KINDS = {'C4': [T, LGB, MK83, MK84, JDAM, POD]}
 for s in 'RL':
-    S.SLOT_KINDS[s + '5'] = [T, AAM, ARM, LGB, MK83, MK84, JDAM, ROCKET, HARP]
-    S.SLOT_KINDS[s + '6'] = [AAM, ARM, AIM7, LGB, MK83, MK84, JDAM, ROCKET, HARP]
-    S.SLOT_KINDS[s + '7'] = [A9, AAM, ARM, AIM7, ROCKET, LGB, MK83, MK84, JDAM]   # F16_26: heavy bombs on every
+    S.SLOT_KINDS[s + '5'] = [MAV, T, AAM, ARM, LGB, MK83, MK84, JDAM, ROCKET, HARP]
+    S.SLOT_KINDS[s + '6'] = [MAV, AAM, ARM, AIM7, LGB, MK83, MK84, JDAM, ROCKET, HARP]
+    S.SLOT_KINDS[s + '7'] = [MAV, A9, AAM, ARM, AIM7, ROCKET, LGB, MK83, MK84, JDAM]   # F16_26: heavy bombs on every
     # store station except the wingtips and the intake pods (Kuoyi)
     S.SLOT_KINDS[s + '8'] = [A9, AAM, AIM7]
 S.SLOT_KINDS['PR'] = S.SLOT_KINDS['PL'] = [POD]

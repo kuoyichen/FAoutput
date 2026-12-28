@@ -161,3 +161,8 @@ PL = station 9 rank 1; new f18_stores.PYLON_RANK (opt-in slot list, default empt
 pylon stub passes rank 2 and the shared routine then also needs count >= 2. Heavy bombs (Mk-83/84, GBU, JDAM) on every
 store station except wingtips and pods: outer wing slot kinds + PT hp5/hp6 max weight 44 (2 x 2,085 lb + 200).
 md5 49b7a9c2. Files f16/v26.
+
+## F16_27 (pods right first, Maverick)
+Kuoyi: intake pods right first (one pod = right): PR rank 1, PL rank 2 (PYLON_RANK ('PL',)). AGM-65 Maverick drawn:
+kind MAV 15 = FA MAVRK.SH with X fins (a4_stores.xfin), name 'AGM-' + '6' (AGM-62 Walleye matches too), on all three
+wing stations. md5 f9f2da59, 64,000 B. Files f16/v27.
