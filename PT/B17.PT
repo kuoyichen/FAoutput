@@ -83,7 +83,7 @@
 
 ;---------------- START OF NPC_TYPE ----------------
 
-    dword $0
+    dword $2
 	ptr ctName
     byte 8
     byte 32
@@ -385,8 +385,8 @@
     word 0
     word 0
 	ptr defaultTypeName10
-    byte 34
-    word 6
+    byte 37
+    word 3
     byte 3
 ;-------- hardpoint 11
     word $15e4
@@ -398,8 +398,8 @@
     word 0
     word 0
 	ptr defaultTypeName11
-    byte 34
-    word 6
+    byte 37
+    word 3
     byte 3
 :env
 
@@ -724,7 +724,7 @@
 :defaultTypeName9
 	string "M2_50X2.JT"
 :defaultTypeName10
-	string "MK82.JT"
+	string "MK82X2.JT"
 :defaultTypeName11
-	string "MK82.JT"
+	string "MK82X2.JT"
 	end
