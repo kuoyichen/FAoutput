@@ -51,3 +51,8 @@ both brake gadgets moved from the innermost A child of the nozzle-face node chai
 chain (nozzle faces no longer painted over the panels); open panels narrowed off the stab root (hinge x 11->10, upper tip
 x 7..10 -> 6..9). Brake-related painter errors (60 views): open 20,405 -> 12,924 px, closed 6,124 -> 2,602 px.
 md5 see build output, 34,816 B, 73 risky faces.
+
+## F16_8 (Kuoyi's fin edit + rudder poses)
+Base = `src/F16_kuoyi3.SH` (his fin edit of F16_7: fin lower / aft, neutral rudder buf14 hinge (0,-45,11)-(0,-60,33),
+TE (0,-54,11)-(0,-64,33)). `sh build8.sh OUT.SH` -> `f16k_rudder.py` rebuilds the deflected poses (bufs 12/13: TE rotated
+37 deg about the hinge, UVs copied from the neutral faces). md5 26044b47, 34,816 B, 73 risky faces.
