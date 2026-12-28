@@ -2,7 +2,7 @@
 """Kuoyi's hand edits of S3VIK_1 (S3VIK_edited.SH, 2026-12-27: shorter nose, lower/narrower canopy edges, tail cone -7,
 stab +4, fin +7, wingtip chord) carried into the build.  kedit.json = {"x,y,z": [x,y,z]} old -> new main-LOD positions
 (made once by `kedit.py make S3VIK_1v.json S3VIK_editedv.json kedit.json` from vexp dumps).
-Apply: kedit.py apply s1v.json map.json  -> main-LOD points at an edited position move exactly; LOD1/LOD2 points move by
+Apply: kedit.py apply s1v.json map.json [kedit2.json]  -> main-LOD points at an edited position move exactly; LOD1/LOD2 points move by
 the inverse-distance mean displacement of the 4 nearest main-LOD points (moved or not).  C4 part buffers are untouched."""
 import json, sys, math
 if sys.argv[1] == 'make':
@@ -13,7 +13,8 @@ if sys.argv[1] == 'make':
             k = ','.join(map(str, v['p'])); assert D.get(k, B[v['id']]) == B[v['id']], k; D[k] = B[v['id']]
     json.dump(D, open(sys.argv[4], 'w'), indent=0); print(len(D), 'edited positions'); sys.exit()
 import os
-D = {tuple(map(int, k.split(','))): v for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kedit.json'))).items()}
+KJ = sys.argv[4] if len(sys.argv) > 4 else 'kedit.json'   # v7: kedit2.json = his 2nd edit (S3VIK_6 -> canopy 2 lower)
+D = {tuple(map(int, k.split(','))): v for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), KJ))).items()}
 m = json.load(open(sys.argv[2])); M = json.load(open(sys.argv[3]))
 lod = {v['id']: m['bufs'][v['buf']]['lod'] for v in m['verts']}
 part = {v['id'] for v in m['verts'] if m['bufs'][v['buf']]['id'] in (9, 10, 11)}

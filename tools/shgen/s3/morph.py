@@ -67,7 +67,7 @@ def F(p,buf=None):
 GEAR_DY=-8
 GEAR_X=9                         # v2: F-18 style main legs from the fuselage sides (C4 at the lower side, up MAIN_UP)
 MAIN_UP=-12
-GROUND=-24                         # v6: main wheel bottom (MAIN_UP + e2c_gear MZ2 - MR) = F2 up min (rest height)
+GROUND=-27                         # v7: nose wheel bottom (C4 up -14 + NZ -10 - NR 3) is now the lowest point = F2 up min (mains 3 above)
 def morph_all(m):
     out={}
     for v in m['verts']:

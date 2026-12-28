@@ -75,6 +75,7 @@ for p,o in ops.items():
         if dist<1.0 and (best is None or dist<best[0]): best=(dist,dot,gn,gc,fc)
     if best:
         _,dot,gn,gc,fc=best; N=gn*(1 if dot>0 else -1)
+        if N@nu<0: N=-N; rep['flipfix']=rep.get('flipfix',0)+1   # v7: a morph never turns a plane >90 deg; the matched face had flipped (root 0x1030 drew the nose first from ahead)
         # keep the node's own point: project old P0 offset along the plane -> use morph of P0 but on the new face plane
         A=F3(P0); pt=A-(N@(A-gc))*N; rep['face']=rep.get('face',0)+1
     else:

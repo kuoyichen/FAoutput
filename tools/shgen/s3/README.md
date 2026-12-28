@@ -35,3 +35,14 @@ Previews: overlay.py-style `ovl.py mf.json out.png` (needs the 3-view at /tmp/s3
   `cap_skip.py` drops the panel root caps from the spread static part.
 - `tailfin.py`: fin halves (FA culls by header normal) ordered next to their own tailplane (45 deg planes through the fin root).
 - Check: painter-vs-depth over 32 views (a6 pen.py with header-normal culling): 13.7k wrong px vs 30.2k for S3VIK_5.
+
+## v7 (S3VIK_7, md5 3a0cac10) — Kuoyi 2026-12-28 "前輪起落架增長一倍；尾翼與主翼穿透機身；主翼很多透空；我改了一點機頭"
+- kedit2.json: his S3VIK_edited nose/canopy points (applied after kedit.json).
+- Nose gear twice as long (e2c_gear NZ -10); morph GROUND -27 = nose wheel bottom, so the mains sit 3 units up at rest.
+- final_s3: BSP refit keeps each refit plane's stock sign (the root 0x1030 had flipped: wing/engines painted over the nose from ahead).
+- tailfin.py (S3_FIN=H default): whole fin ordered against the whole body by one plane through the fin root
+  (fwd -28 up 8 .. fwd -65 up 6); fin root point moved onto the spine (0,-40,6), spine bump (0,-51,8) -> up 6.
+  Each tailplane ordered by its own plane (node 0x133e in place; left via a new node in the dead fin sub, 0x2510 copied).
+- crackfill.py (new, last step -> fc.SH): fills open-edge triangles (wing root, aft fuselage, tailplane root) + EXTRA slivers
+  at the inner-wing LE root; fillers drawn after an owning face via the dead old-pod runs 0x1c10 / 0x2763.
+- pen check (tools/shgen/s3/pen): holes 21,051 -> 9,897 px; low-view wrong-order 14,315 -> 9,990; 32-view 8,355 -> 5,794.

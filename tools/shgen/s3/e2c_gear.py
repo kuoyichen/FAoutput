@@ -19,7 +19,7 @@ G.TEXCOLS = (STRUT, BRACE)
 G.STRIP = (168, 174, 20, 40)                          # stock E2C strut picture
 MR, MZ, MY = 4, -10, 2          # main wheel radius, centre up, centre fwd
 MB, MW, MZ2 = 7, 10, -8         # v6 (Kuoyi 2026-12-28 "前後起落架縮短 1/3"; v2 10, 13, -12) main: strut bottom x, wheel centre x, wheel centre up (part coords, C4 at up -12)
-NR, NZ, NY, NX = 3, -5, -1, 3   # nose wheels (v6: NZ -9 -> -5, 1/3 shorter)
+NR, NZ, NY, NX = 3, -10, -1, 3  # nose wheels (v6: NZ -9 -> -5, 1/3 shorter; v7 Kuoyi "前輪起落架增長一倍": -10)
 
 def wheel_oct(base, r, hub, x0, x1):
     """wheel_part but always an octagon (v4: the nose square's corners reached the strut art next to the wheel picture)"""
