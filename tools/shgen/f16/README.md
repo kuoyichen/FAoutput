@@ -124,3 +124,11 @@ push the file to 66 KB). md5 a91ca3bb, 64,000 B. Files f16/v19.
 ## F16_20 (no Mk-82 shape)
 Kuoyi: drop Mk-82, use Mk-83: every MK-8x except MK-84 (and MK-2x / CBU) -> MK83 kind; BOMB left out of SLOT_KINDS
 (the shape stays in SHAPES for the kind numbers). md5 4e58c6fb, 64,000 B. Files f16/v20.
+
+## F16_21 (dead space)
+Dead-space scan (project-files sh-deadscan check.py): the unused BOMB (Mk-82) and AIM54 kinds still built full parts ->
+tiny hidden parts (a4_stores._empty). CODE 60,937 -> 59,685 B, file 64,000 -> 62,464 B, renders identical to F16_20.
+Still dead (needs a CODE compaction pass, not done): old gear leg parts ~880 B (replaced by f16_gear trampolines),
+original stab / flaperon / rudder faces ~630 B (drawn by the f16_ctl hooks), never-drawn flaperon-down / rudder poses
+~450 B, small bits ~300 B. (The scan also lists the Mk-83 / Mk-84 parts: false alarm, kind lists >= 10 are not followed.)
+md5 634f21f3.
