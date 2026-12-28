@@ -5,14 +5,14 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v39** (2026-12-28). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v40** (2026-12-28). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
 v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
 old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
 placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
 escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`); v34 always daytime
-(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1).
+(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1); v40 carriers always start facing north and turn by waypoint (§12.5.1).
 
 ## Version and support status
 
@@ -31,7 +31,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order).
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order) · v40 carriers start at angle 0.
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -817,6 +817,13 @@ Local spot `(lx, lf)` (feet, x right/starboard, f forward) → world for carrier
 | SHIN | (0, 300) | 0 | (−120,−1156) (−120,−1056) (−120,−956) (−120,−856) (−120,−756) (−100,1104) (−100,1004) (−100,904) (−100,804) (−100,704) |
 | RYUJ | (0, 120) | 0 | (60,−756) (60,−676) (60,−596) (60,−516) (60,−436) (−56,604) (−56,544) (−56,484) (−56,424) (−56,364) |
 | SHOH | (−20, 160) | 0 | (60,−836) (60,−756) (60,−676) (60,−596) (60,−516) (−56,564) (−56,504) (−56,444) (−56,384) (−56,324) |
+
+**Carriers always start facing north (v40, Kuoyi 2026-12-28).** Every carrier object is written with `angle 0 0 0`;
+for any other course, the carrier's first waypoint(s) turn it onto that course (the ship steers there itself). Place
+its deck aircraft for heading 0 (`x = cx + lx`, `z = cz + lf`, catapult aircraft `angle` = launch heading, spot
+aircraft `angle -90`). Reason: FA.EXE spawns the CVN islands (`~CVNnnT.OT`) exactly on a deck-box edge; at headings
+other than 0 the rotated spawn point rounds off the deck and the island stays in the sea (CVSHOW3..7). Kuoyi chose
+this rule instead of changing the ship SHs.
 
 Values are the F2 point centres read from the repo SH files (`tools/shgen` F2 reader; F2 units = feet). For a carrier
 not in the table, read its SH the same way; if the SH is unknown, use the Mission Creator to place the aircraft.
