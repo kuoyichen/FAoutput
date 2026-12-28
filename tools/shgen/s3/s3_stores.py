@@ -76,16 +76,18 @@ S.top_of = lambda kind: 0 if kind == TORP else _top(kind)
 WX, WFWD = 42, 3                                       # wing station centre (x, fwd)
 UNDER = 1.8                                            # wing underside up at x 42
 ATT = -2                                               # pylon bottom = store body top
-BAY = {3: (-4, -11, 22), 4: (4, -11, 22)}              # bay stations: body top at the bay roof (s3_bay.py)
-S.SLOTS = {'R5': (5, 2, ARM, (WX, ATT, WFWD)), 'L5': (5, 1, ARM, (-WX, ATT, WFWD)),
-           'R4': (4, 1, TORP, BAY[4]), 'L3': (3, 1, TORP, BAY[3])}
+BAY = {'L': (-4, -11, 22), 'R': (4, -11, 22)}          # bay stores: body top at the bay roof (s3_bay.py)
+# v11 (Kuoyi's S3.PT, S3_kuoyi.PT): hp3 = internal bay MK46 x2 (one station, both bays), hp4 = wing pair AGM84A
+WING_ST, BAY_ST = 4, 3
+S.SLOTS = {'R4': (WING_ST, 2, ARM, (WX, ATT, WFWD)), 'L4': (WING_ST, 1, ARM, (-WX, ATT, WFWD)),
+           'R3': (BAY_ST, 2, TORP, BAY['R']), 'L3': (BAY_ST, 1, TORP, BAY['L'])}
 S.FALL_SLOTS = {}
 S.MERGE_PYLONS = True
 S.PYLONS = {}
 H = math.ceil(UNDER - ATT) + 1                         # 1 unit into the wing
 for side, nm in ((1, 'R'), (-1, 'L')):
-    S.PYLONS['py%s5' % nm] = A.vpylon(side, H, (12, -7), (11, -3))
-S.PYLON_UNITS = lambda: [('py%s5' % nm, 'py%s5' % nm, (sx * WX, ATT, 0), UNDER) for nm, sx in (('R', 1), ('L', -1))]
+    S.PYLONS['py%s4' % nm] = A.vpylon(side, H, (12, -7), (11, -3))
+S.PYLON_UNITS = lambda: [('py%s4' % nm, 'py%s4' % nm, (sx * WX, ATT, 0), UNDER) for nm, sx in (('R', 1), ('L', -1))]
 S.PLACER = lambda c, ROOT, ugeo, ubox: ({}, {})         # placed by hand below (engine branches)
 
 src, dst = sys.argv[1:3]
@@ -116,7 +118,7 @@ for side, nd in (('L', BODY), ('R', N1)):
     sx = -1 if side == 'L' else 1
     NS = tail + len(blk); U = NS + 20
     blk += node(NS, (sx * 16384, 0, 0), (-sx * 37, 0, 0), eng, U)  # sx*(x - sx*37) >= 0: eye outboard -> engine first
-    blk += b'\x12\x00' + struct.pack('<h', at['%s5' % side] - (U + 4)) + b'\x1e'
+    blk += b'\x12\x00' + struct.pack('<h', at['%s4' % side] - (U + 4)) + b'\x1e'
     if len(blk) % 2: blk += b'\x00'
     new[side] = (fA, bA, NS)
 while len(blk) % 4: blk += b'\x00'
@@ -124,6 +126,6 @@ assert len(blk) <= nxt - code['va'] - len(c), 'no room'
 for side, (fA, bA, NS) in new.items(): struct.pack_into('<h', c, fA, NS - bA)
 out = insert_blocks(bytes(d), pe, secs, code, c, tail, bytes(blk))
 open(dst, 'wb').write(out)
-json.dump({k: v for k, v in at.items() if isinstance(k, str) and k in ('R4', 'L3', 'R5', 'L5')},
+json.dump({k: v for k, v in at.items() if isinstance(k, str) and k in ('R3', 'L3', 'R4', 'L4')},
           open(os.path.join(os.path.dirname(os.path.abspath(dst)), 's3_stores.json'), 'w'))
-print(f'{dst}: wing stores at x +-{WX}, bay slots R4/L3 unplaced, {len(out)} B')
+print(f'{dst}: wing stores at x +-{WX}, bay slots R3/L3 unplaced, {len(out)} B')

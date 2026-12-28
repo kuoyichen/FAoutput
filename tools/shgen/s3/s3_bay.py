@@ -31,7 +31,7 @@ DOOR_X, DOOR_U = 7, -18                    # door bottom edge
 BAY_SLOT = 850
 ROOF, BULK, DOOR_IN = 0x9D, 0x9C, 0x9B
 FL_FLAT = 0x461
-STORE = {'R': 'R4', 'L': 'L3'}
+STORE = {'R': 'R3', 'L': 'L3'}   # v11: both bay stores on station 3 (Kuoyi's PT)
 
 
 def face(fl, col, idx, P, uv, want):

@@ -66,3 +66,8 @@ Previews: overlay.py-style `ovl.py mf.json out.png` (needs the 3-view at /tmp/s3
 - Kuoyi: all gear 2 units shorter -> e2c_gear MZ2 -12, NZ -11, morph GROUND -28.
 - Harpoon fins vanished: FA's HARPN.SH fin faces come as same-winding pairs (one-sided) -> s3_stores.harpoon() turns the
   second face of each pair over, so every X fin is two-sided.
+
+## v11 (S3VIK_11, md5 fccbe289, 59,392 B)
+- Kuoyi edited S3.PT (copy S3_kuoyi.PT, now used by build.sh): hp3 = bay MK46 x2 (one station), hp4 = wing AGM84A pair.
+  The SH drew the Harpoons on station 5 -> nothing showed.  Slots now R4/L4 (wing, station 4) and R3/L3 (bay, station 3,
+  rank 2/1); pylon units py?4; s3_bay STORE R3/L3.  The station numbers in the SH must follow the PT's hardpoint order.
