@@ -49,11 +49,14 @@ def diamond(p, P0, P1, uv, r=1):
     return F
 
 
+SHORT = int(os.environ.get('GEAR_SHORT', '1'))   # Kuoyi F16_12: both gears 1 unit shorter
+
+
 def main_block(side, at, header):
     sx = 1 if side == 'R' else -1
     st = TPart(BASE)
-    hub = (6 * sx, 3, -10)
-    S = diamond(st, (0, 3, 0), (5 * sx, 3, -10), STRUT_M)
+    hub = (6 * sx, 3, -10 + SHORT)
+    S = diamond(st, (0, 3, 0), (5 * sx, 3, -10 + SHORT), STRUT_M)
     T = G.tread(st, hub, 3, -1, 1)
     wp = wheel_part(WBASE, 3, -1, 1, HUB_M)
     out = bytearray(st.bytes())
@@ -70,10 +73,11 @@ def main_block(side, at, header):
 
 def nose_block(at, header):
     st = TPart(BASE)
-    hub = (0, 0, -11)
-    S = diamond(st, (0, 0, 0), (0, 0, -9), STRUT_N)
-    Y = bar(st, (0, 2), (-1, 1), -9, -10, None, DARK)                     # cross bar over the tyre to the fork
-    K = bar(st, (1, 2), (-1, 1), -10, -11, None, GREY)                    # fork down to the axle (+x side)
+    k = SHORT
+    hub = (0, 0, -11 + k)
+    S = diamond(st, (0, 0, 0), (0, 0, -9 + k), STRUT_N)
+    Y = bar(st, (0, 2), (-1, 1), -9 + k, -10 + k, None, DARK)             # cross bar over the tyre to the fork
+    K = bar(st, (1, 2), (-1, 1), -10 + k, -11 + k, None, GREY)                   # fork down to the axle (+x side)
     T = G.tread(st, hub, 2, -1, 1)
     wp = wheel_part(WBASE, 2, -1, 1, HUB_N)
     out = bytearray(st.bytes())
@@ -83,7 +87,7 @@ def nose_block(at, header):
     # T0 up -9: eye above -> LOW (wheel / fork) first, then strut; LOW x = 1: eye on +x -> wheel first, then fork
     T0 = at + len(out); LOW = T0 + 20; PS = LOW + 20; PF = PS + len(Sg); WG = PF + len(Fg)
     C = WG + len(Tb); wstart = C + 16 + 1 + len(header)
-    out += node(T0, (0, 16384, 0), (0, 9, 0), LOW, PS)
+    out += node(T0, (0, 16384, 0), (0, 9 - k, 0), LOW, PS)
     out += node(LOW, (16384, 0, 0), (-1, 0, 0), WG, PF)
     out += Sg + Fg + Tb + c4(C, (hub[0], hub[2], hub[1]), wstart) + b'\x1e' + WB
     assert out[C - at] == 0xC4 and out[wstart - at] == 0x82 and out[WG - at] == 0xFC
@@ -148,6 +152,9 @@ def main():
         assert old + len(tr) <= span[side], side
         c[old:old + len(tr)] = tr
         relocs += [o + 1 - tail, o + 6 - tail]
+    # F2 bbox ymin = resting height: wheel bottoms come up with the shorter gear (stock -21)
+    assert c[0xE] == 0xF2; yo = 0x12 + struct.unpack_from('<h', c, 0x10)[0] + 8
+    assert struct.unpack_from('<h', c, yo)[0] == -21; struct.pack_into('<h', c, yo, -21 + SHORT)
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk), extra_relocs=relocs)
     out = shrink_reloc(out)
     assert len(out) < 65536, len(out)

@@ -73,3 +73,8 @@ half mirrored over the strut-covered top) + `f16_ctl.py`. 44,032 B, 73 risky fac
 `sh build11.sh OUT.SH OUT.PIC` = build8 + gear + `f16_flame.py` (sh_ab_flame method: 3-frame `40` switch per face, cross of a
 vertical + horizontal plane, nozzle -61 -> -116 (55 long), grows 15 % -> 100 % in 3 s; frames in the old flame picture area
 u210 v307/v368 + turned at u72 v145) + ctl. 45,056 B, 73 risky faces.
+
+## F16_12 (gear 1 unit shorter)
+Kuoyi: main wheel see-through, both gears 1 unit shorter. `f16_gear.py` GEAR_SHORT=1 (default): main hub/strut end up -10 -> -9,
+nose strut/bar/fork/hub 1 up (hub -11 -> -10, node plane 9 -> 8), F2 ymin -21 -> -20 so the wheels still touch the ground.
+`sh build11.sh OUT.SH OUT.PIC` builds it (md5 cb8463d6, 45,056 B; PIC = F16_11).
