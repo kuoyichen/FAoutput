@@ -62,3 +62,9 @@ TE (0,-54,11)-(0,-64,33)). `sh build8.sh OUT.SH` -> `f16k_rudder.py` rebuilds th
 (new; pivot fwd -47, TE up 25 / down 15, roll differential), flaperons (stock neutral parts always drawn, TE about the
 hinge with the roll channel, 20 deg; stock 1-step down poses off) and rudder (neutral part, Kuoyi's hinge, 25 deg; stock
 poses off). At rest identical to F16_8. 39,936 B, 73 risky faces.
+
+## F16_10 (3D gear)
+`sh build10.sh OUT.SH OUT.PIC` = build8.sh + `f16_gear.py` (f15_gear method: stock C4s / retract F0 kept, old billboard parts
+-> trampolines to new parts: slim diamond struts with half the stock strut picture per face, black tread + spinning disc
+sub-part with the stock wheel picture; main hub (+-6, 3, -10) r 3, nose hub (0,0,-11) r 2; PIC: wheel discs' clean bottom
+half mirrored over the strut-covered top) + `f16_ctl.py`. 44,032 B, 73 risky faces.
