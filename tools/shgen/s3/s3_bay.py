@@ -31,7 +31,8 @@ DOOR_X, DOOR_U = 7, -18                    # door bottom edge
 BAY_SLOT = 850
 ROOF, BULK, DOOR_IN = 0x9D, 0x9C, 0x9B
 FL_FLAT = 0x461
-STORE = {'R': 'R4', 'L': 'L3'}
+STORE = {'R': 'R3', 'L': 'L3'}   # v11: both bay stores on station 3 (Kuoyi's PT)
+DRAW_STORES = False              # v12 Kuoyi: "在彈艙中的魚雷不用畫出來 只要開彈倉就好" (doors + bay only)
 
 
 def face(fl, col, idx, P, uv, want):
@@ -113,8 +114,9 @@ def main():
         b += b2
         b += fc(FL_FLAT, f['col'], ['SK42', 'SO42', 'O1', 'K1'], out)
         b += fc(FL_FLAT, f['col'], ['K0', 'O0', 'SO6', 'SK6'], out)
-        st = leaf[STORE[side]]
-        P.append(('lab', 'OPEN' + side)); P.append(('bc', b)); P.append(('call', st)); goto(f['end'])
+        P.append(('lab', 'OPEN' + side)); P.append(('bc', b))
+        if DRAW_STORES: P.append(('call', leaf[STORE[side]]))
+        goto(f['end'])
         dp = O + D
         dn = ['O0', 'O1', 'D0', 'D1']
         b = load(slot, dp); ids = {k: slot + i for i, k in enumerate(dn)}; pos = dict(zip(dn, dp))
