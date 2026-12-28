@@ -42,8 +42,7 @@ def tank():
     """F-16 370 / 300 gal tank: octagon r 3.5, 44 long, pointed both ends; origin = top"""
     r = 3.5; e = r * .7
     sec = [(0, r), (e, e), (r, 0), (e, -e), (0, -r), (-e, -e), (-r, 0), (-e, e)]
-    V, F, _ = lathe(sec, [(22, 0, -r), (16, .6, -r), (9, .95, -r), (-10, 1, -r), (-17, .6, -r), (-22, 0, -r)], 160)
-    F = [(0x241, c, q) for _, c, q in F]          # Kuoyi F16_19: black tanks (unlit black 160)
+    V, F, _ = lathe(sec, [(22, 0, -r), (16, .6, -r), (9, .95, -r), (-10, 1, -r), (-17, .6, -r), (-22, 0, -r)], 157)        # Kuoyi F16_23: dark grey 157, one step darker than the pods (156)
     return _plain((V, F), 3.5)
 
 
@@ -253,7 +252,7 @@ S.asm = asm6
 
 # ---------------------------------------------------------------- stations
 WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
-PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (51, 1, -15), 10: (8, -10, 33)}
+PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -15), 10: (8, -10, 33)}
 # hp10/11: his PT point (8, -10, 33) 1 out so the short 45 deg pylon fits between the pod and the intake chamfer (Kuoyi: close)
 TIP_DOWN = int(os.environ.get('TIP_DOWN', '0'))   # wingtip missile lower than the PT point (0 = his point)
 DEF = {4: T, 5: T, 6: ARM, 7: A9, 8: AAM, 10: POD}
@@ -368,7 +367,8 @@ def pylon_units():
     for s in ('R5', 'L5', 'R6', 'L6', 'R7', 'L7'):
         x, u, f = S.SLOTS[s][3]
         out.append(('py' + s, 'pyW%s%s' % (s[1], s[0]), (x, u, f), round(WING_UNDER + 1)))
-    # Kuoyi F16_22: no wingtip launcher, the missile sits right on the tip (x 51: body side on the tip edge x 50)
+    # Kuoyi F16_22: no wingtip launcher, the missile sits right on the tip. F16_23: x back to 52 (body x 51..53): at 51 the
+    # stock tip rail ridge (51, up 1, fwd -23..5) ran inside the missile body and showed through it
     for s, part in (('PR', 'pyPR'), ('PL', 'pyPL')):
         x, u, f = S.SLOTS[s][3]
         out.append(('py' + s, part, (x, u, f), INTAKE_CORNER + 1))

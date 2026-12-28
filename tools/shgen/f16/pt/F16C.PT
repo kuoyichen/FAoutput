@@ -338,7 +338,7 @@
     byte 4
 ;-------- hardpoint 7
     word $a5
-    word 51
+    word 52
     word 1
     word -15
     word 0
