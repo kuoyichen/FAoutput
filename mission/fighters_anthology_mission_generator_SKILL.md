@@ -5,14 +5,14 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v40** (2026-12-28). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v41** (2026-12-28). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
 v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
 old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
 placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
 escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`); v34 always daytime
-(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1); v40 carriers always start facing north and turn by waypoint (§12.5.1).
+(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1); v40 carriers always start facing north and turn by waypoint (§12.5.1); v41 ships and big objects are spaced by their real size (§7.5, `FA_object_sizes.txt`).
 
 ## Version and support status
 
@@ -31,7 +31,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order) · v40 carriers start at angle 0.
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order) · v40 carriers start at angle 0 · v41 object size spacing (`FA_object_sizes.txt`).
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -384,6 +384,25 @@ obj
 - A Destroyed map object must be on the attackers' enemy side, or they will protect it instead (§13.5).
 - The `.MT` Success/Failure text must name the map object (e.g. "the Eastern Island runway survives").
 - Before v35 a stand-in was used (destroy all attackers); do not use that when the user asks for a map object.
+
+## 7.5 Object size and spacing (v41, Kuoyi 2026-12-28)
+
+Ships, airfields and other big objects are not points: they have a length and width, and objects placed too close
+overlap (BOBDOV1: four cargo ships 1,500 apart drawn into each other; a CARGO.NT is 2,440 long). Before placing any
+ship, airfield, large building or other big object, look up its footprint in `items/FA_object_sizes.txt`
+(`tools/mission_sizes.py`: SH F2 box per NT/OT, L along its heading, W across, `pos` = origin, bow = pos + f1,
+stern = pos + f0). Then:
+
+- **In line (convoy, column):** centre-to-centre spacing ≥ (f1 of the ship behind) + (−f0 of the ship ahead) + gap,
+  gap ≥ max(1,000, ½ × the longer ship's L). Two CARGO.NT in column: ≥ 1,648 + 792 + 1,220 ≈ 3,700.
+- **Abreast (side by side):** centre-to-centre ≥ ½W + ½W + gap, gap ≥ max(1,000, ½ × the longer ship's L). Moving
+  ships keep their offsets (same heading, speed and displacement per §12.5), so a safe start stays safe.
+- **Airfields / big buildings:** their whole footprint (rotate it by the object's `angle`) must not touch another
+  object's footprint, and never place a new object inside a `.MM` airfield's footprint unless it is meant to be on
+  it (parked aircraft on its spots, its own buildings).
+- Aircraft starting near ships keep the same clearance from the ship's footprint (except deck starts, §12.5.1).
+- If a type is missing from the table, read its SH F2 box the same way; if that is impossible assume a ship is
+  2,500 long and 350 wide.
 
 ---
 
