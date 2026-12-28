@@ -93,8 +93,9 @@ def band_part(col):
     def build(HDR):
         import struct
         from f14_nose import face_bytes
-        V, F = aam(col)()
-        n = len(SQ1); bandF = F[AMR_BAND * n:(AMR_BAND + 1) * n]
+        V, F = S.SHAPES[AAM]()
+        bandF = [(fl, col, q) for fl, c, q in F if c in FA_BAND]
+        assert len(bandF) == 4, len(bandF)
         used = sorted({i for f in bandF for i in f[2]}); m = {v: k for k, v in enumerate(used)}
         RB = S.BASE + len(V) + 4
         b = bytearray(struct.pack('<BBHH', 0x82, 0, len(used), RB * 8) + b''.join(struct.pack('<hhh', *V[i]) for i in used))
@@ -156,7 +157,11 @@ def pod():
     return _plain((V, F), 0)
 
 
-S.SHAPES.update({T: tank, A9: aim9, AAM: aam(YELLOW), ARM: aam(RED), AIM7: aam(BLUE), AIM54: aam(YELLOW), LGB: lgb,
+# Kuoyi F16_15 "missiles not as nice as the stock ones": FA's own SIDEM / AMRAM are back (diamond body with 4 baked face
+# shades, dark seeker, bigger + fins) - they cost only ~200 B more each than the low-poly ones
+FA_BAND = (190, 171, 162)          # AMRAM.SH band ring faces (fwd 1..3), repainted for AIM-7 / AGM-88
+S.SHAPES.update({T: tank, A9: S._W('SIDEM.SH', 29), AAM: S._W('AMRAM.SH', 37), ARM: S._W('AMRAM.SH', 37),
+                 AIM7: S._W('AMRAM.SH', 37), AIM54: S._W('AMRAM.SH', 37), LGB: lgb,
                  BOMB: bomb(22, 2, 2.5, 3), MK83: bomb(28, 2.5, 3, 4), MK84: bomb(36, 3, 4, 5), JDAM: jdam,
                  ROCKET: rocket_pod, HARP: harpoon, POD: pod})
 S.RAW_PARTS = {ARM: band_part(RED), AIM7: band_part(BLUE)}
@@ -218,7 +223,8 @@ S.asm = asm6
 
 # ---------------------------------------------------------------- stations
 WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
-PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -9), 10: (8, -10, 33)}
+PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -9), 10: (9, -10, 33)}
+# hp10/11: his PT point (8, -10, 33) 1 out so the short 45 deg pylon fits between the pod and the intake chamfer (Kuoyi: close)
 TIP_DOWN = int(os.environ.get('TIP_DOWN', '0'))   # wingtip missile lower than the PT point (0 = his point)
 DEF = {4: T, 5: T, 6: ARM, 7: A9, 8: AAM, 10: POD}
 
@@ -250,7 +256,7 @@ for s in 'RL':
 S.SLOT_KINDS['PR'] = S.SLOT_KINDS['PL'] = [POD]
 
 BELLY = -10                        # belly / intake bottom under the centreline tank
-INTAKE_CORNER = -8                 # intake lower outer corner (7, -8) above the pod
+INTAKE_CORNER = -8                 # intake lower outer chamfer (8,-6)-(6,-9) above / inboard of the pod
 
 
 def wing_le(x):                    # wing leading edge (14, 20) -> (50, 1)
@@ -306,11 +312,12 @@ def tip_rail(slot):
 
 
 def mini_pylon(slot):
-    """tiny pod pylon: from the pod top up to the intake corner, 1 wide, fwd -4..4"""
+    """tiny pod pylon, Kuoyi F16_15: 45 deg up and inboard from the pod's upper inner facet to the intake's lower
+    chamfer (world (7,-7)-(6,-8), 1 inside it); slab cross-section (x, up) bottom (-1,0)-(-2,-1), top (-2,1)-(-3,0) in
+    part coordinates (origin = pod top centre); bottom fwd -4..4, top -3..3"""
     x, u, f = S.SLOTS[slot][3]
-    H = round(INTAKE_CORNER + 1 - u)
-    xo, xi = (PW[1], PW[0]) if x > 0 else (-PW[0], -PW[1])
-    return solid([(xo, H, xi, H, 3, -3), (xo, 0, xi, 0, 4, -4)])
+    s = 1 if x > 0 else -1
+    return solid([(-2 * s, 1, -3 * s, 0, 3, -3), (-1 * s, 0, -2 * s, -1, 4, -4)])
 
 
 _hc = BELLY + 1 - S.SLOTS['C4'][3][1]
