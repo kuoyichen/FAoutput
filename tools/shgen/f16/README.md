@@ -166,3 +166,9 @@ md5 49b7a9c2. Files f16/v26.
 Kuoyi: intake pods right first (one pod = right): PR rank 1, PL rank 2 (PYLON_RANK ('PL',)). AGM-65 Maverick drawn:
 kind MAV 15 = FA MAVRK.SH with X fins (a4_stores.xfin), name 'AGM-' + '6' (AGM-62 Walleye matches too), on all three
 wing stations. md5 f9f2da59, 64,000 B. Files f16/v27.
+
+## F16_28 (rocket pod tube holes)
+Kuoyi: the pod front has small black tube holes (as on the A-6/A-4), not one black square. f16_lau_pic.py (build13, after
+f16_flame) paints a4_pic.lau (19 LAU tube mouths) into a free FF block of _F16.PIC (u 144..175, v 188..219, no face
+used it); rocket_pod's front cap is an a4_stores HOLE face -> textured cap (S.faces_bytes = a4 faces_bytes).
+SH md5 ba8296d1, PIC md5 ed3bec1a (new: deliver _F16.PIC too). Files f16/v28.
