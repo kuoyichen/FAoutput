@@ -56,3 +56,8 @@ Previews: overlay.py-style `ovl.py mf.json out.png` (needs the 3-view at /tmp/s3
 - s3_bay.py: B-17 method, split bay fwd 10..36 (belly panels 0x1927 / 0x23b0), static closed / open poses on _PLbayOpen,
   doors hang from x +-6, bay store drawn in the open cavity.  Doors wrap the body call (s3_body.json).
 - s3_pt.py: S3.PT from PT/S3.PT: weapons-bay object flag, hp3/hp4 bay Mk-46, hp5 wing pair AGM-84D x2, stock hp6 removed.
+
+## v9 (S3VIK_9, md5 25b43493, 59,392 B) — moving surfaces
+- s3_ctl.py: a7_ctl hook method (no C4, static at neutral), faces found by geometry: elevators = tailplane plate faces
+  clipped along (0,-57)..(+-39,-66) (pitch only, 25 up / 15 down), rudder = fin faces clipped along (fwd -53 up 6)..(-72, 43)
+  (20 deg), ailerons = spread outer-panel TE strips (20 deg).  Checked: elevators move with AI G in fa_render; neutral = v8.
