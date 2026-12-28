@@ -29,3 +29,8 @@ fin lower/aft, nozzle 2 aft, tip LE aft, ventral fins aft, nose top/chin). `sh b
 `TWIST=1 sh build2.sh OUT.SH` = F16_2 + `twist8.py`: splits only the 10 twisted faces that are not in the stock F16
 (8 from Kuoyi's point moves: nozzle sides, stab tips; 2 main-door edge strips made thin by the shorter gear).
 Result: 73 risky faces = the stock set. md5 83ffc339, 34,816 B.
+
+## F16_4 (gear + nose back to stock)
+Kuoyi 2026-12-28: gear back to the original length, nose back to stock. `f16k_fix.py` now takes GEAR_D (default 0 = stock gear,
+doors, LOD1 gear, F2 ymin -21; GEAR_D=6 rebuilds F16_3) and puts his 10 nose points (fwd 62/70 chin +1, nose top -1) back.
+`TWIST=1 sh build2.sh OUT.SH` -> md5 d8e01e3c, 34,816 B, 73 risky faces = stock set (8 split).

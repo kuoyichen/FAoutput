@@ -2,11 +2,15 @@
 usage: python3 f16k_fix.py VERTS.json FACES.json map.json   (vexp / fexp of Kuoyi's file) -> vertex map for apply.cjs
        python3 f16k_fix.py --uv IN.SH FACES.json OUT.SH FACES_KUOYI.json  (after apply.cjs: gear/door UV crop + F2 ymin)"""
 import json,sys,struct,math
-D=6          # gear shortened by about one main-wheel height (wheel ~5.6 units in the gear picture)
+import os
+D=int(os.environ.get('GEAR_D','0'))   # F16_2/3: 6 = gear one main wheel shorter; Kuoyi 2026-12-28 wanted the original length back -> 0
 CANOPY={(4,42,7):(3,42,7),(-4,42,7):(-3,42,7),(5,52,7):(4,52,7),(-5,52,7):(-4,52,7),       # sill 20% narrower
         (0,43,13):(0,43,12),(0,51,12):(0,51,11),(2,43,11):(2,43,10),(-2,43,11):(-2,43,10),(2,51,11):(2,51,10),(-2,51,11):(-2,51,10)}  # bubble 1 lower
 FIXES={(0,-9,7):(0,-9,9),                        # fin-root fairing ridge start back on the spine (u7 was under the spine faces -> drawn through)
        (51,-11,0):(50,-11,0),(51,-11,2):(50,-11,2),(51,-10,1):(50,-10,1)}   # right wing tip LE back to the rail's inner face (x51 cut into the rail box)
+# Kuoyi 2026-12-28: nose back to stock (his chin +1 at fwd 62/70 and nose top -1 at fwd 70 undone)
+NOSE={(-4,70,-2):(-4,70,-3),(2,70,-3):(2,70,-4),(-2,70,-3):(-2,70,-4),(-5,62,-2):(-5,62,-3),(5,62,-2):(5,62,-3),
+      (4,70,-2):(4,70,-3),(2,62,-3):(2,62,-4),(-2,62,-3):(-2,62,-4),(1,70,4):(1,70,5),(-1,70,4):(-1,70,5)}
 LOD1_CANOPY={(4,41,7):(3,41,7),(-4,41,7):(-3,41,7),(4,49,7):(3,49,7),(-4,49,7):(-3,49,7)}
 def rudder(p,sg):
     # deflected rudder poses (buf 12/13) rebuilt from Kuoyi's new neutral rudder (buf 14): rotate its TE about the hinge 37 deg
@@ -19,7 +23,8 @@ def vmap(vj):
     V=json.load(open(vj))['verts']; res={}
     for q in V:
         b=q['buf']; p=tuple(q['p']); n=None
-        if b==0: n=CANOPY.get(p) or FIXES.get(p)
+        if b==0: n=CANOPY.get(p) or FIXES.get(p) or NOSE.get(p)
+        elif D==0 and b in (1,2,3,4,5,6,7,19): n=None
         elif b in (2,4,7) and p[2]==-13: n=(p[0],p[1],-13+D)                 # gear leg billboards: wheel end up D
         elif b in (1,3) and p[2]==-9: n=(p[0],p[1],-7)                       # main doors 2 shorter
         elif b==5 and p[2]==-7: n=(p[0],p[1],-4)                             # nose door 3 shorter
@@ -39,6 +44,7 @@ def uvfix(inp,fj,out,fj0):
     legs: picture moves up D with the wheel, strut top cropped; nose door: bottom cropped."""
     import numpy as np
     d=bytearray(open(inp,'rb').read()); c0=0x400
+    if D==0: open(out,'wb').write(d); return
     F0={f['o']:f for f in json.load(open(fj0))}
     for f in json.load(open(fj)):
         if not f['uv'] or f['buf'] not in (2,4,5,7) or f['lod']!=0: continue
