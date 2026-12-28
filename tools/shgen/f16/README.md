@@ -92,3 +92,9 @@ made the store block 28 KB); FALL_NSTATE 16 (128 = 6 KB). Store block 15.9 KB, f
 Kuoyi: wing pylons half as tall, side view a trapezoid (long bottom, short top, sloped front) like the real F-16 pylons,
 1 thick. `PY_SCALE=0.5`: hp5/6/7 store tops go up by half their pylon height (hang closer to the wing than the PT point);
 pylon top chord = bottom chord minus 40 % at the front. Centre pylon also tapered. md5 71e56b8e, 60,928 B.
+
+## F16_15 (pod pylon 45 deg, FA missiles)
+Kuoyi: intake pod pylons at 45 deg toward the body, pod closer: pod centre (+-9,-10,33), pylon slab from the pod's upper
+inner facet to the intake chamfer. "Missiles not as nice as stock": FA's SIDEM / AMRAM are back (diamond body with 4
+baked shades + dark seeker + bigger + fins vs our flat white square); AIM-7 / AGM-88 = band_part repainting AMRAM's band
+faces (190/171/162). Cost +~400 B. md5 bbe1bab0, 61,440 B.
