@@ -5,8 +5,8 @@ It replaces the FA ToolKit for building: no hand-edited ITEM.DAT, a full build o
 2 minutes the first time and a few seconds after that, every build is checked, and it also writes FA
 ToolKit project folders so the ToolKit can still open and edit every LIB (section 6).
 
-**Deploy rule (2026-12-25):** merge a JKP rebuild PR with `[deploy]` in the squash commit title so Vercel
-updates; other merges skip Vercel. See `skill/FA_deploy.MD`.
+**Deploy rule (2026-12-28):** after a JKP rebuild is merged, run `bash tools/vercel_deploy_now.sh "JKP rebuild"`
+so Vercel updates once; other merges never deploy. See `skill/FA_deploy.MD`.
 
 **Status (2026-11-26):** JKPFA6 (8 LIBs) built by falib runs in Kuoyi's game with both the original
 FA.EXE and FA_BIG: mission builder and missions OK. The next release is **JKP600** (`LIB/JKP600.txt`,

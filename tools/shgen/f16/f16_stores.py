@@ -21,6 +21,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import f18_stores as S
 import fa_weapons
+import copy as _copy
+_snap = {k: (_copy.copy(v) if isinstance(v, (list, dict, set)) else v) for k, v in vars(S).items() if not k.startswith('__')}
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'a4'))
+import a4_stores as _A4                      # only for xfin (S-3 Harpoon); undo its changes to f18_stores
+for _k, _v in _snap.items(): setattr(S, _k, _v)
 from f18g_growler import lathe, orient, FLAT, GREY, DARK
 
 NONE, T, A9, AAM, ARM, LGB, BOMB, AIM7, AIM54, JDAM = range(10)
@@ -37,7 +42,8 @@ def tank():
     """F-16 370 / 300 gal tank: octagon r 3.5, 44 long, pointed both ends; origin = top"""
     r = 3.5; e = r * .7
     sec = [(0, r), (e, e), (r, 0), (e, -e), (0, -r), (-e, -e), (-r, 0), (-e, e)]
-    V, F, _ = lathe(sec, [(22, 0, -r), (16, .6, -r), (9, .95, -r), (-10, 1, -r), (-17, .6, -r), (-22, 0, -r)], S.WHITE)
+    V, F, _ = lathe(sec, [(22, 0, -r), (16, .6, -r), (9, .95, -r), (-10, 1, -r), (-17, .6, -r), (-22, 0, -r)], 160)
+    F = [(0x241, c, q) for _, c, q in F]          # Kuoyi F16_19: black tanks (unlit black 160)
     return _plain((V, F), 3.5)
 
 
@@ -155,26 +161,47 @@ def rocket_pod():
 def pod():
     """intake-side pod (Sniper / LITENING / LANTIRN / MS-110): octagon 4 wide, 22 long, round nose, flat dark back"""
     sec = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
-    V, F, _ = lathe(sec, [(11, 0, -2), (9, 1, -2), (-11, 1, -2)], GREY)
-    F = list(F); F[-1] = (F[-1][0], DARK, F[-1][2])
+    V, F, _ = lathe(sec, [(11, 0, -2), (9, 1, -2), (-11, 1, -2)], DARK)         # Kuoyi F16_19: dark grey
     return _plain((V, F), 0)
 
 
+_harpn = _A4.xfin('HARPN.SH')
+
+
+def harpoon_s3():
+    """Kuoyi F16_19: the S-3's Harpoon (s3_stores: FA HARPN.SH with X fins, second face of each fin pair turned over)"""
+    V, F = _harpn()
+    seen = set(); F = list(F)
+    for k, js in (fa_weapons.LAST_GROUPS or {}).items():
+        if k == 'body': continue
+        for j in js:
+            fl, col, q = F[j]; key = tuple(q)
+            if key in seen: F[j] = (fl, col, q[::-1])
+            seen.add(key)
+    return V, F
+
+
+# Kuoyi F16_19 "bombs too ugly, use the F-14's": FA / Kuoyi's symmetric MK82 / MK83 / MK84.SH (as on the F-14);
+# AIM-54 ("never carried, don't draw") -> name entry 'AIM-5' = NONE (the AIM54 shape stays in SHAPES: kind numbers)
 # Kuoyi F16_15 "missiles not as nice as the stock ones": FA's own SIDEM / AMRAM are back (diamond body with 4 baked face
 # shades, dark seeker, bigger + fins) - they cost only ~200 B more each than the low-poly ones
 FA_BAND = (190, 171, 162)          # AMRAM.SH band ring faces (fwd 1..3), repainted for AIM-7 / AGM-88
 S.SHAPES.update({T: tank, A9: S._W('SIDEM.SH', 29), AAM: S._W('AMRAM.SH', 37), ARM: S._W('AMRAM.SH', 37),
                  AIM7: S._W('AMRAM.SH', 37), AIM54: S._W('AMRAM.SH', 37), LGB: lgb,
-                 BOMB: bomb(22, 2, 2.5, 3), MK83: bomb(28, 2.5, 3, 4), MK84: bomb(36, 3, 4, 5), JDAM: jdam,
-                 ROCKET: rocket_pod, HARP: harpoon, POD: pod})
+                 BOMB: S._W('MK82.SH', 21), MK83: S._W('MK83.SH', 28), MK84: S._W('MK84.SH', 36), JDAM: jdam,
+                 ROCKET: rocket_pod, HARP: harpoon_s3, POD: pod})
+# dead-space scan F16_20: kinds no name / slot uses (BOMB after F16_20, AIM54) still got a full part (1312 + 1476 B):
+# a tiny hidden part keeps the kind numbers
+S.SHAPES[BOMB] = S.SHAPES[AIM54] = _A4._empty
+S.XFIN_KINDS = (HARP,)
 S.RAW_PARTS = {ARM: band_part(RED), AIM7: band_part(BLUE)}
 S.FALL_NSTATE = 16                 # tracked aircraft for the falling-tank effect (128 = 6 KB of state for 3 tanks)
 
 # ---------------------------------------------------------------- name table: 4 letters + 5th + 6th char, first match
-NAMES6 = [(b'AIM-', b'9', None, A9), (b'AIM-', b'7', None, AIM7), (b'AIM-', None, None, AAM),
+NAMES6 = [(b'AIM-', b'5', None, NONE), (b'AIM-', b'9', None, A9), (b'AIM-', b'7', None, AIM7), (b'AIM-', None, None, AAM),
           (b'AGM-', b'8', b'4', HARP), (b'AGM-', None, None, ARM),
           (b'GBU-', b'3', None, JDAM), (b'GBU-', None, None, LGB),
-          (b'MK-8', b'2', None, BOMB), (b'MK-8', b'3', None, MK83), (b'MK-8', b'4', None, MK84), (b'MK-8', None, None, BOMB),
+          (b'MK-8', b'4', None, MK84), (b'MK-8', None, None, MK83),   # Kuoyi F16_20: no Mk-82 shape, Mk-83 instead
           (b'MK-2', None, None, MK83), (b'CBU-', None, None, MK83),
           (b'LAU-', None, None, ROCKET), (b'Mk 4', None, None, ROCKET), (b'EM A', None, None, POD)]
 
@@ -226,7 +253,7 @@ S.asm = asm6
 
 # ---------------------------------------------------------------- stations
 WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
-PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -9), 10: (9, -10, 33)}
+PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (51, 1, -15), 10: (8, -10, 33)}
 # hp10/11: his PT point (8, -10, 33) 1 out so the short 45 deg pylon fits between the pod and the intake chamfer (Kuoyi: close)
 TIP_DOWN = int(os.environ.get('TIP_DOWN', '0'))   # wingtip missile lower than the PT point (0 = his point)
 DEF = {4: T, 5: T, 6: ARM, 7: A9, 8: AAM, 10: POD}
@@ -253,10 +280,10 @@ for st in (5, 6, 7, 8):
 S.SLOTS['PR'] = (STN[10], 1, POD, att(10, 1))
 S.SLOTS['PL'] = (STN[11], 1, POD, att(10, -1))
 # kinds each slot can draw (a C4 list per slot and kind costs 18 B); AIM54 is never chosen (no "AIM-5" name entry)
-S.SLOT_KINDS = {'C4': [T, LGB, BOMB, MK83, MK84, JDAM, POD]}
+S.SLOT_KINDS = {'C4': [T, LGB, MK83, MK84, JDAM, POD]}
 for s in 'RL':
-    S.SLOT_KINDS[s + '5'] = [T, AAM, ARM, LGB, BOMB, MK83, MK84, JDAM, ROCKET, HARP]
-    S.SLOT_KINDS[s + '6'] = [AAM, ARM, AIM7, LGB, BOMB, MK83, MK84, JDAM, ROCKET, HARP]
+    S.SLOT_KINDS[s + '5'] = [T, AAM, ARM, LGB, MK83, MK84, JDAM, ROCKET, HARP]
+    S.SLOT_KINDS[s + '6'] = [AAM, ARM, AIM7, LGB, MK83, MK84, JDAM, ROCKET, HARP]
     S.SLOT_KINDS[s + '7'] = [A9, AAM, ARM, AIM7, ROCKET]
     S.SLOT_KINDS[s + '8'] = [A9, AAM, AIM7]
 S.SLOT_KINDS['PR'] = S.SLOT_KINDS['PL'] = [POD]
@@ -331,7 +358,6 @@ S.PYLONS = {
     'pyW5R': wing_pylon('R5', 8, -10), 'pyW5L': wing_pylon('L5', 8, -10),
     'pyW6R': wing_pylon('R6', 8, -9), 'pyW6L': wing_pylon('L6', 8, -9),
     'pyW7R': wing_pylon('R7', 7, -8), 'pyW7L': wing_pylon('L7', 7, -8),
-    'tipR': tip_rail('R8'), 'tipL': tip_rail('L8'),
     'pyPR': mini_pylon('PR'), 'pyPL': mini_pylon('PL'),
     'pyC': solid([(PW[1], _hc, PW[0], _hc, 4, -7), (PW[1], 0, PW[0], 0, 8, -8)]),
 }
@@ -342,9 +368,7 @@ def pylon_units():
     for s in ('R5', 'L5', 'R6', 'L6', 'R7', 'L7'):
         x, u, f = S.SLOTS[s][3]
         out.append(('py' + s, 'pyW%s%s' % (s[1], s[0]), (x, u, f), round(WING_UNDER + 1)))
-    for s, part in (('R8', 'tipR'), ('L8', 'tipL')):
-        x, u, f = S.SLOTS[s][3]
-        out.append(('py' + s, part, (x, u, f), 2))
+    # Kuoyi F16_22: no wingtip launcher, the missile sits right on the tip (x 51: body side on the tip edge x 50)
     for s, part in (('PR', 'pyPR'), ('PL', 'pyPL')):
         x, u, f = S.SLOTS[s][3]
         out.append(('py' + s, part, (x, u, f), INTAKE_CORNER + 1))
@@ -359,3 +383,4 @@ S.FALL_SLOTS = {'C4': 0, 'R5': 1, 'L5': 2}
 if __name__ == '__main__':
     S.main()
     assert _seen == {'load', 'cmp'}, _seen
+

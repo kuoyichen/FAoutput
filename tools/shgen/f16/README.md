@@ -113,3 +113,26 @@ the open gadget stays after the chain (F16_7 fix kept). md5 2c78e4bc, 61,440 B, 
 ## F16_18 (rocket pod front holes)
 Kuoyi: rocket pod needs a black hole at the front. rocket_pod(): flat full-size front cap (no nose fairing) with a
 2x2 unlit black square (col 160) drawn over it. md5 ee788a73, 61,440 B. Files f16/v18.
+
+## F16_19 (store looks, Kuoyi)
+Wingtip missile 5 back (PT hp7 fwd -9 -> -14, pt/F16C.PT too), intake pods 1 closer (x 9 -> 8 = his PT point), pods
+dark grey, tanks black (unlit 160). Bombs = the F-14's FA MK82 / MK83 / MK84.SH; Harpoon = the S-3's (HARPN.SH, X fins,
+a4_stores.xfin imported with f18_stores state restored after). AIM-54 not drawn ('AIM-5' name entry -> NONE; the AIM54
+shape must stay in S.SHAPES or the kind numbering shifts and FA crashes). GBU-12 / JDAM stay low-poly (PAVE + GB27 would
+push the file to 66 KB). md5 a91ca3bb, 64,000 B. Files f16/v19.
+
+## F16_20 (no Mk-82 shape)
+Kuoyi: drop Mk-82, use Mk-83: every MK-8x except MK-84 (and MK-2x / CBU) -> MK83 kind; BOMB left out of SLOT_KINDS
+(the shape stays in SHAPES for the kind numbers). md5 4e58c6fb, 64,000 B. Files f16/v20.
+
+## F16_21 (dead space)
+Dead-space scan (project-files sh-deadscan check.py): the unused BOMB (Mk-82) and AIM54 kinds still built full parts ->
+tiny hidden parts (a4_stores._empty). CODE 60,937 -> 59,685 B, file 64,000 -> 62,464 B, renders identical to F16_20.
+Still dead (needs a CODE compaction pass, not done): old gear leg parts ~880 B (replaced by f16_gear trampolines),
+original stab / flaperon / rudder faces ~630 B (drawn by the f16_ctl hooks), never-drawn flaperon-down / rudder poses
+~450 B, small bits ~300 B. (The scan also lists the Mk-83 / Mk-84 parts: false alarm, kind lists >= 10 are not followed.)
+md5 634f21f3.
+
+## F16_22 (wingtip missile without launcher)
+Kuoyi: no wingtip launcher, missile straight on the tip, 1 more back: tip rail parts removed, missile at (51, 1, -15)
+(body side on the tip edge x 50); pt/F16C.PT hp7 x 52 -> 51, fwd -14 -> -15. md5 f8b0beb0, 61,952 B. Files f16/v22.
