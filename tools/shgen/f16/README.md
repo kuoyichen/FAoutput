@@ -24,3 +24,8 @@ fin lower/aft, nozzle 2 aft, tip LE aft, ventral fins aft, nose top/chin). `sh b
 - gear 6 shorter (one main wheel): wheel ends up 6, strut pictures cropped at the top via an affine fit along each face's slope,
   doors shorter, nose drag brace, LOD1 gear, F2 bbox ymin -21 -> -15
 - renorm_all + shrink_reloc. Check tools (pen/allv/inter/tw/cmp) in /mnt/project-files/a6/A6_kuoyi_check (inter.py needs a lod==0 filter).
+
+## F16_3 (twisted faces)
+`TWIST=1 sh build2.sh OUT.SH` = F16_2 + `twist8.py`: splits only the 10 twisted faces that are not in the stock F16
+(8 from Kuoyi's point moves: nozzle sides, stab tips; 2 main-door edge strips made thin by the shorter gear).
+Result: 73 risky faces = the stock set. md5 83ffc339, 34,816 B.
