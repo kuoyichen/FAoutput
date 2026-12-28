@@ -87,3 +87,8 @@ AIM-7 / AGM-88 (one outline, band yellow / blue / red: the AIM-7 / HARM parts C4
 band); AGM-84 Harpoon; other AGM = HARM look; GBU-3x JDAM; other GBU = GBU-12 Paveway; MK-82 / MK-83 / MK-84 (MK-2x,
 CBU = Mk-83 size); LAU / "Mk 4" rocket pod; "EM A" (AEMP1) = intake pod; .GAS = tank. All low-poly (FA's own models
 made the store block 28 KB); FALL_NSTATE 16 (128 = 6 KB). Store block 15.9 KB, file 60,928 B, 73 risky.
+
+## F16_14 (pylons)
+Kuoyi: wing pylons half as tall, side view a trapezoid (long bottom, short top, sloped front) like the real F-16 pylons,
+1 thick. `PY_SCALE=0.5`: hp5/6/7 store tops go up by half their pylon height (hang closer to the wing than the PT point);
+pylon top chord = bottom chord minus 40 % at the front. Centre pylon also tapered. md5 71e56b8e, 60,928 B.
