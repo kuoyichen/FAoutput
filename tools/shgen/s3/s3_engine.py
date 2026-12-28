@@ -5,7 +5,7 @@ The repo has no 737 shape; the P-8A (a 737) uses a310.SH, so its CFM nacelle + p
 Moved to the S-3 pod place (x +-32, up -9.5): x - 13, up + 2, fwd 22/17/2/-9/-10/-24 -> 32/27/11/-1/-3/-13, pylon wing
 points up 1 (wing underside).  The A310 intake picture is replaced by the A-10 fan: op 40 (one face per frame, 4 frames,
 48 jumps to the end) on an 8-gon 2 units inside the intake, plus a 16-triangle intake lip.  Texture: the borrowed
-pictures go into the unused bottom 38 rows of _E2C.PIC (s3_pic.py -> _S3V.PIC; the SH texture name becomes _s3v.pic).
+pictures go into the unused bottom 38 rows of _E2C.PIC (s3_pic.py -> _S3V.PIC; the SH texture name becomes _s3v.PIC (upper-case extension: FA only relocates '.PIC')).
 Order inside one engine: z node at the cowl top (eye above: nacelle then pylon), y node at the cowl rear (eye ahead:
 core then cowl); cowl = fan, lip, sides, rear ring.  Main LOD: the whole engine is one unit placed by sh_order.place
 (painter vs depth from ~80 eyes); LOD1: called from the first old pod face of each side.  Old pod faces: 38 jumps.
@@ -238,9 +238,9 @@ def main():
     out = bytearray(insert_blocks(bytes(d), pe, secs, code, c, tail, blk))
     n = 0
     for i in range(len(out) - 12):
-        if out[i:i+2] == b'\xe2\x00' and out[i+2:i+10].lower() == b'_e2c.pic': out[i+2:i+10] = b'_s3v.pic'; n += 1
+        if out[i:i+2] == b'\xe2\x00' and out[i+2:i+10].lower() == b'_e2c.pic': out[i+2:i+10] = b'_s3v.PIC'; n += 1   # keep FA's upper-case .PIC: '.pic' loads the file but never relocates it (crash)
     open(dst, 'wb').write(out)
-    print(f'{dst}: engines {len(blk)} B, texture names -> _s3v.pic x{n}, file {len(out)}')
+    print(f'{dst}: engines {len(blk)} B, texture names -> _s3v.PIC x{n}, file {len(out)}')
 
 
 if __name__ == '__main__': main()

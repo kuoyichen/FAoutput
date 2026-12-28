@@ -24,5 +24,5 @@ Previews: overlay.py-style `ovl.py mf.json out.png` (needs the 3-view at /tmp/s3
   fin +7, wingtip chord) applied to the morph map; far LODs follow by inverse-distance displacement.
 - `s3_engine.py`: pods replaced by the A310 (P-8A shape, no 737 SH in the repo) nacelle + pylon, A-10 4-frame fan (op 40) in each
   intake with a lip; main LOD placed by sh_order.place on the pre-fold file, applied after s3_fold (32 KB branch reach).
-- `s3_pic.py`: `_S3V.PIC` = `_E2C.PIC` + 38-row band on top with the borrowed pictures; SH texture name `_s3v.pic`.
+- `s3_pic.py`: `_S3V.PIC` = `_E2C.PIC` + 38-row band on top with the borrowed pictures; SH texture name `_s3v.PIC` (upper-case extension: with `.pic` FA loads the file but never preloads/relocates it -> crash at 0x4caf0d, S3VIK_2..4).
 - `e2c_gear.py`: main legs now F-18 style (f18_gear): C4 at the fuselage lower side (x +-9, up -12), strut slanting out, wheel at x +-22.
