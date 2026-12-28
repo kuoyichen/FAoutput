@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""F-16 stores and pylons (Kuoyi 2026-12-28, stage 2: his F16C.PT, tools/shgen/f16/pt/F16C_kuoyi.PT).
+
+Same machinery as f18_stores.py / f15_stores.py: the SH reads the drawn aircraft's stations at run time and draws the
+loaded weapon's shape (pylons only while their station holds a weapon type, tanks gone when dropped).
+His PT (x, up, fwd = weapon centre / FA launch point):
+  hp4  (0, -14, 1)     centreline   F350 tank (also bombs)
+  hp5  (21, -7, 9)  x2 inner wing  F350 tanks / heavy stores
+  hp6  (32, -7, 2)  x2 mid wing    AGM-88
+  hp7  (43, -7, -3) x2 outer wing  AIM-9
+  hp8  (52, 1, -9)  x2 wingtip     AIM-120 (wingtip launcher rail always drawn: it is part of the real wing tip)
+  hp10 (8, -10, 33) / hp11 (-8, -10, 33)  AEMP1 = intake-side pods (Sniper / LITENING / LANTIRN / MS-110: one shape,
+                    small, round nose, flat back, on a tiny pylon under the intake corner)
+Shapes: all low-poly (Kuoyi's F15E_2 style: FA's own models made the store block 28 KB; the file must stay < 64 KB with
+the gear / flame / surfaces): AIM-9, AIM-120 (also AIM-7 / AGM-88: same outline, band yellow / blue / red, Kuoyi's wish),
+Mk-82/83/84 (green, yellow band), GBU-12 Paveway, GBU-31 JDAM, Harpoon, tank, LAU rocket pod, intake pod.
+usage: python3 f16_stores.py IN.SH OUT.SH [--static]
+"""
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+import f18_stores as S
+import fa_weapons
+from f18g_growler import lathe, orient, FLAT, GREY, DARK
+
+NONE, T, A9, AAM, ARM, LGB, BOMB, AIM7, AIM54, JDAM = range(10)
+MK83, MK84, ROCKET, HARP, POD = range(10, 15)
+GREEN, YELLOW, RED, BLUE = 108, 164, 161, 170
+
+
+def _plain(VF, top):
+    fa_weapons.LAST_GROUPS = None; fa_weapons.LAST_TOP = top
+    return VF
+
+
+def tank():
+    """F-16 370 / 300 gal tank: octagon r 3.5, 44 long, pointed both ends; origin = top"""
+    r = 3.5; e = r * .7
+    sec = [(0, r), (e, e), (r, 0), (e, -e), (0, -r), (-e, -e), (-r, 0), (-e, e)]
+    V, F, _ = lathe(sec, [(22, 0, -r), (16, .6, -r), (9, .95, -r), (-10, 1, -r), (-17, .6, -r), (-22, 0, -r)], S.WHITE)
+    return _plain((V, F), 3.5)
+
+
+def body(stations, col, sec, fins=(), band=None, fcol=None):
+    """low-poly store (Kuoyi's F15E_2 style, approved for when the SH is short of room): lathe of `sec` at
+    [(fwd, scale)] stations, origin = store top; band = (station index) whose segment gets the band colour;
+    fins = [(front fwd, rear fwd, span)] two-sided triangles from the section corners (stations must exist there)"""
+    top = max(z for x, z in sec)
+    V, F, rings = lathe(sec, [(f, k, -top) for f, k in stations], col)
+    V, F = list(V), list(F)
+    n = len(sec)
+    if band is not None:
+        # lathe orders faces segment by segment (n per segment) before the end caps
+        for k in range(band * n, band * n + n): F[k] = (F[k][0], band_col[0], F[k][2])
+    fw = [f for f, k in stations]
+    for f0, f1, span in fins:
+        a, b = fw.index(f0), fw.index(f1)
+        for j, (x, z) in enumerate(sec):
+            L = (x * x + z * z) ** .5
+            if L < max(abs(x), abs(z)) * 1.05 and len(sec) > 4 and (x and z): continue   # octagon: fins on 4 corners only
+            V.append((round(x + x / L * span), f1, round(z - top + z / L * span)))
+            tri = [rings[a][j], rings[b][j], len(V) - 1]
+            F.append((fa_weapons.TWO_SIDED, fcol or DARK, tri))          # thin fin: one face, both sides
+    return _plain((V, F), 0)
+
+
+band_col = [YELLOW]
+SQ1 = [(1, 1), (1, -1), (-1, -1), (-1, 1)]          # square section r 1, corners on the diagonals -> X fins
+
+
+def lp(stations, col, sec, fins, band, bcol, fcol=None):
+    def f():
+        band_col[0] = bcol
+        return body(stations, col, sec, fins, band, fcol)
+    return f
+
+
+def dia(rx, ru):
+    return [(0, ru), (rx, 0), (0, -ru), (-rx, 0)]
+
+
+# missiles: square r 1 (X fins clear of the pylon / rail); AIM-120 / AIM-7 / AGM-88 = one outline, band colour differs
+AMR = [(18, 0), (13, 1), (10, 1), (2, 1), (-2, 1), (-15, 1), (-18, 1)]
+AMR_FINS = [(2, -2, 1), (-15, -18, 2)]
+AMR_BAND = 1
+aam = lambda c: lp(AMR, S.WHITE, SQ1, AMR_FINS, AMR_BAND, c, GREY)
+
+
+def band_part(col):
+    """AIM-7 / AGM-88 (Kuoyi: the AIM-120 outline, another band colour): a part that C4-calls the AIM-120 part and then
+    draws its band ring again in `col` on the same faces (drawn after, so it covers the yellow ring). ~200 B instead of a
+    whole missile per kind. Its own vertices sit above the AIM-120 part's slots."""
+    def build(HDR):
+        import struct
+        from f14_nose import face_bytes
+        V, F = aam(col)()
+        n = len(SQ1); bandF = F[AMR_BAND * n:(AMR_BAND + 1) * n]
+        used = sorted({i for f in bandF for i in f[2]}); m = {v: k for k, v in enumerate(used)}
+        RB = S.BASE + len(V) + 4
+        b = bytearray(struct.pack('<BBHH', 0x82, 0, len(used), RB * 8) + b''.join(struct.pack('<hhh', *V[i]) for i in used))
+        link = len(b)
+        b += struct.pack('<BB6h', 0xC4, 0, 0, 0, 0, 0, 0, 0) + b'\0\0'
+        for fl, c, idx in bandF:
+            b += face_bytes(fl, c, [RB + m[i] for i in idx], [V[i] for i in idx])
+        b += b'\0\0'
+        b += b'\0' * (len(b) % 2)
+        return HDR + bytes(b), [(link, AAM)]
+    return build
+aim9 = lp([(15, 0), (11, 1), (9, 1), (7, 1), (5, 1), (-11, 1), (-14, 1)], S.WHITE, SQ1, [(9, 7, 1), (-11, -14, 2)], 3, YELLOW, GREY)
+harpoon = lp([(18, 0), (14, 1), (6, 1), (4, 1), (-6, 1), (-10, 1), (-15, 1), (-18, 1)], S.WHITE, [(2, 2), (2, -2), (-2, -2), (-2, 2)],
+             [(4, -6, 3), (-15, -18, 2)], 2, RED, GREY)
+
+
+def bomb(L, rx, ru, fin):
+    """Mk-80 series bomb: diamond body, ogive nose, yellow nose band, + tail fins; L long, centred"""
+    h = L / 2
+    st = [(round(h), 0), (round(h * .55), .8), (round(h * .4), .9), (round(h * .1), 1), (round(-h * .6), 1), (round(-h), .45)]
+    return lp(st, GREEN, dia(rx, ru), [(round(-h * .6), round(-h), fin)], 1, YELLOW, GREEN)
+
+
+def lgb():
+    """GBU-12 Paveway II: seeker + canards on a Mk-82, pop-out tail wings"""
+    band_col[0] = YELLOW
+    return body([(17, .3), (14, .5), (12, 1), (10, 1), (8, 1), (-10, 1), (-14, .7)], GREEN, dia(2, 2.5),
+                [(12, 10, 2), (-10, -14, 4)], 3, GREEN)
+
+
+def jdam():
+    """GBU-31 JDAM: Mk-84 body (diamond, green, yellow nose band), side strakes, grey tail cone with X fins"""
+    band_col[0] = YELLOW
+    V, F = body([(18, 0), (10, .8), (8, .9), (0, 1), (-12, 1), (-20, .5)], GREEN, dia(3, 4), (), 1)
+    V, F = list(V), list(F)
+    def fin(q):
+        i = len(V); V.extend(q); idx = list(range(i, i + len(q)))
+        F.append((fa_weapons.TWO_SIDED, GREY, idx))
+    for sx in (1, -1):
+        fin([(3 * sx, 2, -4), (3 * sx, -8, -4), (4 * sx, -7, -4), (4 * sx, 1, -4)])          # strakes
+    for sx, su in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        fin([(sx, -15, -4 + su), (sx, -20, -4 + su), (4 * sx, -21, -4 + 4 * su), (4 * sx, -18, -4 + 4 * su)])   # X tail fins
+    return _plain((V, F), 0)
+
+
+def rocket_pod():
+    """LAU-61 / LAU-10 rocket pod: octagon 4 wide, 24 long, blunt nose fairing, flat dark back"""
+    sec = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
+    V, F, _ = lathe(sec, [(12, .5, -2), (10, 1, -2), (-12, 1, -2)], GREY)
+    F = list(F); F[-1] = (F[-1][0], DARK, F[-1][2])
+    return _plain((V, F), 0)
+
+
+def pod():
+    """intake-side pod (Sniper / LITENING / LANTIRN / MS-110): octagon 4 wide, 22 long, round nose, flat dark back"""
+    sec = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
+    V, F, _ = lathe(sec, [(11, 0, -2), (9, 1, -2), (-11, 1, -2)], GREY)
+    F = list(F); F[-1] = (F[-1][0], DARK, F[-1][2])
+    return _plain((V, F), 0)
+
+
+S.SHAPES.update({T: tank, A9: aim9, AAM: aam(YELLOW), ARM: aam(RED), AIM7: aam(BLUE), AIM54: aam(YELLOW), LGB: lgb,
+                 BOMB: bomb(22, 2, 2.5, 3), MK83: bomb(28, 2.5, 3, 4), MK84: bomb(36, 3, 4, 5), JDAM: jdam,
+                 ROCKET: rocket_pod, HARP: harpoon, POD: pod})
+S.RAW_PARTS = {ARM: band_part(RED), AIM7: band_part(BLUE)}
+S.FALL_NSTATE = 16                 # tracked aircraft for the falling-tank effect (128 = 6 KB of state for 3 tanks)
+
+# ---------------------------------------------------------------- name table: 4 letters + 5th + 6th char, first match
+NAMES6 = [(b'AIM-', b'9', None, A9), (b'AIM-', b'7', None, AIM7), (b'AIM-', None, None, AAM),
+          (b'AGM-', b'8', b'4', HARP), (b'AGM-', None, None, ARM),
+          (b'GBU-', b'3', None, JDAM), (b'GBU-', None, None, LGB),
+          (b'MK-8', b'2', None, BOMB), (b'MK-8', b'3', None, MK83), (b'MK-8', b'4', None, MK84), (b'MK-8', None, None, BOMB),
+          (b'MK-2', None, None, MK83), (b'CBU-', None, None, MK83),
+          (b'LAU-', None, None, ROCKET), (b'Mk 4', None, None, ROCKET), (b'EM A', None, None, POD)]
+
+
+def name_table():
+    t = b''
+    for pre, c5, c6, k in NAMES6: t += pre + (c5 or b'\0') + (c6 or b'\0') + bytes([k])
+    return t + b'\0' * 4
+
+
+S.name_table = name_table
+_asm = S.asm
+_OLD_LOAD = 'mov dl, byte ptr [esi + 4]'
+_OLD_CMP = '''        mov al, byte ptr [esi + 4]
+        test al, al
+        je HIT
+        cmp al, dl
+        je HIT
+    NEXT:
+        add esi, 6
+        jmp LOOP
+    HIT:
+        movzx eax, byte ptr [esi + 5]'''
+_NEW_CMP = '''        mov al, byte ptr [esi + 4]
+        test al, al
+        je HIT
+        cmp al, dl
+        jne NEXT
+        mov al, byte ptr [esi + 5]
+        test al, al
+        je HIT
+        cmp al, dh
+        je HIT
+    NEXT:
+        add esi, 7
+        jmp LOOP
+    HIT:
+        movzx eax, byte ptr [esi + 6]'''
+_seen = set()
+
+
+def asm6(src, addr=0):
+    if _OLD_LOAD in src: src = src.replace(_OLD_LOAD, 'mov dx, word ptr [esi + 4]'); _seen.add('load')
+    if _OLD_CMP in src: src = src.replace(_OLD_CMP, _NEW_CMP); _seen.add('cmp')
+    return _asm(src, addr)
+
+
+S.asm = asm6
+
+# ---------------------------------------------------------------- stations
+PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -9), 10: (8, -10, 33)}
+TIP_DOWN = int(os.environ.get('TIP_DOWN', '0'))   # wingtip missile lower than the PT point (0 = his point)
+DEF = {4: T, 5: T, 6: ARM, 7: A9, 8: AAM, 10: POD}
+
+
+def att(st, side=1):
+    x, u, f = PT[st]
+    if st == 8: u -= TIP_DOWN
+    return (side * x, round(u + S.top_of(DEF[st])), f)
+
+
+S.SLOTS = {'C4': (4, 1, T, att(4))}
+for st in (5, 6, 7, 8):
+    S.SLOTS['R%d' % st] = (st, 2, DEF[st], att(st, 1))
+    S.SLOTS['L%d' % st] = (st, 1, DEF[st], att(st, -1))
+S.SLOTS['PR'] = (10, 1, POD, att(10, 1))
+S.SLOTS['PL'] = (11, 1, POD, att(10, -1))
+# kinds each slot can draw (a C4 list per slot and kind costs 18 B); AIM54 is never chosen (no "AIM-5" name entry)
+S.SLOT_KINDS = {'C4': [T, LGB, BOMB, MK83, MK84, JDAM, POD]}
+for s in 'RL':
+    S.SLOT_KINDS[s + '5'] = [T, AAM, ARM, LGB, BOMB, MK83, MK84, JDAM, ROCKET, HARP]
+    S.SLOT_KINDS[s + '6'] = [AAM, ARM, AIM7, LGB, BOMB, MK83, MK84, JDAM, ROCKET, HARP]
+    S.SLOT_KINDS[s + '7'] = [A9, AAM, ARM, AIM7, ROCKET]
+    S.SLOT_KINDS[s + '8'] = [A9, AAM, AIM7]
+S.SLOT_KINDS['PR'] = S.SLOT_KINDS['PL'] = [POD]
+
+WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
+BELLY = -10                        # belly / intake bottom under the centreline tank
+INTAKE_CORNER = -8                 # intake lower outer corner (7, -8) above the pod
+
+
+def wing_le(x):                    # wing leading edge (14, 20) -> (50, 1)
+    return 20 - (abs(x) - 14) * 19 / 36
+
+
+def flap_hinge(x):                 # flaperon hinge (11, -12) -> (40, -15); fixed tip panel behind it farther out
+    return -12 - (min(abs(x), 40) - 11) * 3 / 29
+
+
+def solid(sections, col=GREY):
+    """closed slab from sections [(x out, up out, x in, up in, fwd front, fwd rear)], top to bottom"""
+    V = []
+    for xo, uo, xi, ui, f0, f1 in sections:
+        V += [(xo, f0, uo), (xo, f1, uo), (xi, f0, ui), (xi, f1, ui)]
+    F = []
+    for k in range(len(sections) - 1):
+        a, b = 4 * k, 4 * k + 4
+        seg = [(FLAT, col, [a, a + 1, b + 1, b]), (FLAT, col, [a + 2, a + 3, b + 3, b + 2]),
+               (FLAT, col, [a, a + 2, b + 2, b]), (FLAT, col, [a + 1, a + 3, b + 3, b + 1])]
+        if k == len(sections) - 2: seg.append((FLAT, col, [b, b + 1, b + 3, b + 2]))   # bottom cap (top is in the wing)
+        cen = [sum(V[i][j] for i in range(a, b + 4)) / 8 for j in range(3)]
+        F += orient(V, seg, cen)
+    return V, F
+
+
+PW = (0, 1)        # pylon 1 wide: right x centre..+1, left -1..centre
+
+
+def wing_pylon(slot, front, rear):
+    """pylon from the store top (up 0, part origin) into the wing (1 above its lower surface); front edge swept back,
+    never ahead of the wing leading edge, rear end ahead of the flaperon hinge"""
+    x, u, f = S.SLOTS[slot][3]
+    H = round(WING_UNDER + 1 - u)
+    ft = min(front - 1, round(wing_le(x + PW[1]) - 1 - f)); rt = max(rear, round(flap_hinge(x) + 1 - f))
+    xo, xi = (PW[1], PW[0]) if x > 0 else (-PW[0], -PW[1])
+    return solid([(xo, H, xi, H, ft, rt), (xo, 0, xi, 0, front, rear)])
+
+
+def tip_rail(slot):
+    """wingtip launcher: slab from the wing tip edge (x 50) to the missile centre line, on the missile top, under the
+    tip: x 50..53 (right), up 0..1 (top 1 = wing mid plane), fwd -20..2"""
+    x, u, f = S.SLOTS[slot][3]
+    s = 1 if x > 0 else -1
+    x0, x1 = 50 - abs(x), 1          # part coordinates (origin = missile top)
+    xs = (x0, x1) if s > 0 else (-x1, -x0)
+    top = round(1 - u)
+    V = [(X, F_, U) for X in xs for F_ in (2 - f, -20 - f) for U in (min(0, top - 1), top)]
+    q = [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]
+    cen = [sum(v[k] for v in V) / 8 for k in range(3)]
+    return V, orient(V, [(FLAT, GREY, f_) for f_ in q], cen)
+
+
+def mini_pylon(slot):
+    """tiny pod pylon: from the pod top up to the intake corner, 1 wide, fwd -4..4"""
+    x, u, f = S.SLOTS[slot][3]
+    H = round(INTAKE_CORNER + 1 - u)
+    xo, xi = (PW[1], PW[0]) if x > 0 else (-PW[0], -PW[1])
+    return solid([(xo, H, xi, H, 3, -3), (xo, 0, xi, 0, 4, -4)])
+
+
+_hc = BELLY + 1 - S.SLOTS['C4'][3][1]
+S.PYLONS = {
+    'pyW5R': wing_pylon('R5', 8, -10), 'pyW5L': wing_pylon('L5', 8, -10),
+    'pyW6R': wing_pylon('R6', 8, -9), 'pyW6L': wing_pylon('L6', 8, -9),
+    'pyW7R': wing_pylon('R7', 7, -8), 'pyW7L': wing_pylon('L7', 7, -8),
+    'tipR': tip_rail('R8'), 'tipL': tip_rail('L8'),
+    'pyPR': mini_pylon('PR'), 'pyPL': mini_pylon('PL'),
+    'pyC': solid([(PW[1], _hc, PW[0], _hc, 8, -8), (PW[1], 0, PW[0], 0, 7, -7)]),
+}
+
+
+def pylon_units():
+    out = []
+    for s in ('R5', 'L5', 'R6', 'L6', 'R7', 'L7'):
+        x, u, f = S.SLOTS[s][3]
+        out.append(('py' + s, 'pyW%s%s' % (s[1], s[0]), (x, u, f), round(WING_UNDER + 1)))
+    for s, part in (('R8', 'tipR'), ('L8', 'tipL')):
+        x, u, f = S.SLOTS[s][3]
+        out.append(('py' + s, part, (x, u, f), 2))
+    for s, part in (('PR', 'pyPR'), ('PL', 'pyPL')):
+        x, u, f = S.SLOTS[s][3]
+        out.append(('py' + s, part, (x, u, f), INTAKE_CORNER + 1))
+    x, u, f = S.SLOTS['C4'][3]
+    out.append(('pyC4', 'pyC', (x, u, f), BELLY + 1))
+    return out
+
+
+S.PYLON_UNITS = pylon_units
+S.FALL_SLOTS = {'C4': 0, 'R5': 1, 'L5': 2}
+
+if __name__ == '__main__':
+    S.main()
+    assert _seen == {'load', 'cmp'}, _seen
