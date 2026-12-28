@@ -78,3 +78,12 @@ u210 v307/v368 + turned at u72 v145) + ctl. 45,056 B, 73 risky faces.
 Kuoyi: main wheel see-through, both gears 1 unit shorter. `f16_gear.py` GEAR_SHORT=1 (default): main hub/strut end up -10 -> -9,
 nose strut/bar/fork/hub 1 up (hub -11 -> -10, node plane 9 -> 8), F2 ymin -21 -> -20 so the wheels still touch the ground.
 `sh build11.sh OUT.SH OUT.PIC` builds it (md5 cb8463d6, 45,056 B; PIC = F16_11).
+
+## F16_13 (stage 2: weapons from Kuoyi's F16C.PT)
+`sh build13.sh OUT.SH OUT.PIC` = build8 -> `f16_stores.py` -> gear -> flame -> ctl. PT copy: `pt/F16C_kuoyi.PT` (his, unchanged).
+Stations: hp4 centre (0,-14,1), hp5 (+-21,-7,9), hp6 (+-32,-7,2), hp7 (+-43,-7,-3), hp8 wingtip (+-52,1,-9) with a tip
+launcher rail, hp10/11 intake pods (+-8,-10,33) on a tiny pylon. Kinds by short name (6-letter table): AIM-9; AIM-120 /
+AIM-7 / AGM-88 (one outline, band yellow / blue / red: the AIM-7 / HARM parts C4-call the AIM-120 part and repaint the
+band); AGM-84 Harpoon; other AGM = HARM look; GBU-3x JDAM; other GBU = GBU-12 Paveway; MK-82 / MK-83 / MK-84 (MK-2x,
+CBU = Mk-83 size); LAU / "Mk 4" rocket pod; "EM A" (AEMP1) = intake pod; .GAS = tank. All low-poly (FA's own models
+made the store block 28 KB); FALL_NSTATE 16 (128 = 6 KB). Store block 15.9 KB, file 60,928 B, 73 risky.
