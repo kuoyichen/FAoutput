@@ -13,3 +13,14 @@ Base = stock F16.SH (= factory FA_2; F16E/F16F/MTF2 share the same geometry). Re
 - gear C4s under the drawing's wheels: nose group +7 (0x47fb/0x484b/0x4899), mains +4 (0x427f/0x46a9/0x475e/0x47ab); LOD1 gear nose +6.5, mains +10
 - then `renorm_all.cjs` (F-15 tool) and `f18_gear.shrink_reloc` (stock .reloc 3,584 B holds 110 entries -> 512 B): 37,376 -> 34,304 B.
 Silhouette IoU vs the drawing (LOD0): side 0.76 -> 0.84, top 0.83 -> 0.93. Gear legs still reach ~3 units below the drawing's ground line (not changed).
+
+## F16_2 (2026-12-28): Kuoyi's own F16.SH replaces F16_1
+
+Kuoyi cancelled F16_1 and gave his hand-edited F16.SH (`src/F16_kuoyi.SH`, md5 5eac05a8: 193 points moved: ring at fwd 30 -> 28 + spine 11,
+fin lower/aft, nozzle 2 aft, tip LE aft, ventral fins aft, nose top/chin). `sh build2.sh OUT.SH` = `f16k_fix.py`:
+- check fixes: fin-root fairing point (0,-9,7) -> 9 (was under the spine), right tip LE x51 -> 50 (was inside the rail box),
+  deflected rudder poses (buf 12/13) rebuilt from his neutral rudder (buf 14), AB flame 2 aft with the nozzle
+- canopy sill 20% narrower, bubble 1 lower; LOD1 canopy patch narrower
+- gear 6 shorter (one main wheel): wheel ends up 6, strut pictures cropped at the top via an affine fit along each face's slope,
+  doors shorter, nose drag brace, LOD1 gear, F2 bbox ymin -21 -> -15
+- renorm_all + shrink_reloc. Check tools (pen/allv/inter/tw/cmp) in /mnt/project-files/a6/A6_kuoyi_check (inter.py needs a lod==0 filter).
