@@ -1,4 +1,4 @@
-JKP 601 (build v051)  -  library for Jane's Fighters Anthology  (2026-12-28)
+JKP 601 (build v052)  -  library for Jane's Fighters Anthology  (2026-12-28)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -59,15 +59,15 @@ JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 512 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)               331 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
 JKP601_D.LIB  3D shapes (SH)                                          745 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   665 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   666 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,185 files
+                                                             3,186 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 1,669 new files, 145 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 1,670 new files, 147 updated files, 5 removed
 -------------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -381,6 +381,22 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v052 (JKP601_A, _D and _E changed):
+    S-3B VIKING (S3VIK.SH, new _S3V.PIC, S3.PT): the old S-3 was an E-2
+    without its radar dome. The new one is rebuilt from the E-2C to the
+    real S-3B, with Kuoyi's own vertex edits: TF34 engines on pylons under
+    the wings (A310 nacelles) with a spinning fan, F/A-18 style main gear
+    from the fuselage, a longer nose leg, wings that fold UP when parked,
+    wing pylons with drawn Harpoons, a split weapons bay under the
+    fuselage that opens, and moving elevators, rudder and ailerons.
+    Own texture _S3V.PIC (the E-2C art plus the fan and nacelle pictures).
+    S3.PT (Kuoyi's): two MK46 torpedoes in the bay (not drawn, the bay
+    opens), an AGM-84A Harpoon pair on the wing pylons, weapons-bay flag.
+    B-17G (B17.PT): carpet bombing switched on (NPC_TYPE $2) and the bays
+    carry MK82X2.JT x3 each (still 12 bombs), so the AI drops the whole
+    load in one pass.
+    F/A-18F (F18F2.PT): no AEMP-1 pod; the stations are laid out like
+    F18F.PT so F18F.SH draws the stores on the right pylons.
   Build v051 (JKP601_A, _D and _E changed):
     KA-6D INTRUDER TANKER (KA6D.SH, KA6D.PT, new): the A-6 with four
     wing drop tanks on drawn pylons and a buddy refueling pod built into
@@ -540,7 +556,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v051 has 10,690 files. The original
+  With the 4 factory LIBs, JKP601 v052 has 10,691 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -556,7 +572,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ...) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
