@@ -13,3 +13,68 @@ Base = stock F16.SH (= factory FA_2; F16E/F16F/MTF2 share the same geometry). Re
 - gear C4s under the drawing's wheels: nose group +7 (0x47fb/0x484b/0x4899), mains +4 (0x427f/0x46a9/0x475e/0x47ab); LOD1 gear nose +6.5, mains +10
 - then `renorm_all.cjs` (F-15 tool) and `f18_gear.shrink_reloc` (stock .reloc 3,584 B holds 110 entries -> 512 B): 37,376 -> 34,304 B.
 Silhouette IoU vs the drawing (LOD0): side 0.76 -> 0.84, top 0.83 -> 0.93. Gear legs still reach ~3 units below the drawing's ground line (not changed).
+
+## F16_2 (2026-12-28): Kuoyi's own F16.SH replaces F16_1
+
+Kuoyi cancelled F16_1 and gave his hand-edited F16.SH (`src/F16_kuoyi.SH`, md5 5eac05a8: 193 points moved: ring at fwd 30 -> 28 + spine 11,
+fin lower/aft, nozzle 2 aft, tip LE aft, ventral fins aft, nose top/chin). `sh build2.sh OUT.SH` = `f16k_fix.py`:
+- check fixes: fin-root fairing point (0,-9,7) -> 9 (was under the spine), right tip LE x51 -> 50 (was inside the rail box),
+  deflected rudder poses (buf 12/13) rebuilt from his neutral rudder (buf 14), AB flame 2 aft with the nozzle
+- canopy sill 20% narrower, bubble 1 lower; LOD1 canopy patch narrower
+- gear 6 shorter (one main wheel): wheel ends up 6, strut pictures cropped at the top via an affine fit along each face's slope,
+  doors shorter, nose drag brace, LOD1 gear, F2 bbox ymin -21 -> -15
+- renorm_all + shrink_reloc. Check tools (pen/allv/inter/tw/cmp) in /mnt/project-files/a6/A6_kuoyi_check (inter.py needs a lod==0 filter).
+
+## F16_3 (twisted faces)
+`TWIST=1 sh build2.sh OUT.SH` = F16_2 + `twist8.py`: splits only the 10 twisted faces that are not in the stock F16
+(8 from Kuoyi's point moves: nozzle sides, stab tips; 2 main-door edge strips made thin by the shorter gear).
+Result: 73 risky faces = the stock set. md5 83ffc339, 34,816 B.
+
+## F16_4 (gear + nose back to stock)
+Kuoyi 2026-12-28: gear back to the original length, nose back to stock. `f16k_fix.py` now takes GEAR_D (default 0 = stock gear,
+doors, LOD1 gear, F2 ymin -21; GEAR_D=6 rebuilds F16_3) and puts his 10 nose points (fwd 62/70 chin +1, nose top -1) back.
+`TWIST=1 sh build2.sh OUT.SH` -> md5 d8e01e3c, 34,816 B, 73 risky faces = stock set (8 split).
+
+## F16_5 (Kuoyi's tweak + half-height gear doors)
+Base = `src/F16_kuoyi2.SH` (his edit of F16_4: spine at fwd 28 11->10, fwd -28 8->7, fin-root ridge pt 230 9->8).
+`sh build5.sh OUT.SH` -> `f16k_door.py`: main doors outer panel bottom -9 -> -5, slanted panel end -> -2 (outer panel 3 tall);
+nose door 7 -> 4 tall with its picture top kept. md5 86548d57, 34,816 B, 73 risky faces = stock set.
+
+## F16_6 (fin back to stock)
+`sh build6.sh OUT.SH` = build5.sh + `f16k_fin.py`: the 31 fin / fin-root fairing points in buf0 and the 3 rudder parts (bufs 12-14)
+take the stock SH/F16.SH coordinates (38 verts). md5 eb38602f, 34,816 B, 73 risky faces = stock set; fin-area face
+intersections are the stock ones.
+
+## F16_7 (speed brakes)
+Kuoyi: open tail speed brakes show through the stabs / body. `sh build7.sh OUT.SH` = build6.sh + `f16_brake_order.py`:
+both brake gadgets moved from the innermost A child of the nozzle-face node chain (0x370c..0x37eb) to right after the whole
+chain (nozzle faces no longer painted over the panels); open panels narrowed off the stab root (hinge x 11->10, upper tip
+x 7..10 -> 6..9). Brake-related painter errors (60 views): open 20,405 -> 12,924 px, closed 6,124 -> 2,602 px.
+md5 see build output, 34,816 B, 73 risky faces.
+
+## F16_8 (Kuoyi's fin edit + rudder poses)
+Base = `src/F16_kuoyi3.SH` (his fin edit of F16_7: fin lower / aft, neutral rudder buf14 hinge (0,-45,11)-(0,-60,33),
+TE (0,-54,11)-(0,-64,33)). `sh build8.sh OUT.SH` -> `f16k_rudder.py` rebuilds the deflected poses (bufs 12/13: TE rotated
+37 deg about the hinge, UVs copied from the neutral faces). md5 26044b47, 34,816 B, 73 risky faces.
+
+## F16_9 (moving surfaces, stage 1)
+`sh build9.sh OUT.SH` = build8.sh + `f16_ctl.py` (f15_ctl / f8_ctl method, needs keystone-engine): all-moving stabilators
+(new; pivot fwd -47, TE up 25 / down 15, roll differential), flaperons (stock neutral parts always drawn, TE about the
+hinge with the roll channel, 20 deg; stock 1-step down poses off) and rudder (neutral part, Kuoyi's hinge, 25 deg; stock
+poses off). At rest identical to F16_8. 39,936 B, 73 risky faces.
+
+## F16_10 (3D gear)
+`sh build10.sh OUT.SH OUT.PIC` = build8.sh + `f16_gear.py` (f15_gear method: stock C4s / retract F0 kept, old billboard parts
+-> trampolines to new parts: slim diamond struts with half the stock strut picture per face, black tread + spinning disc
+sub-part with the stock wheel picture; main hub (+-6, 3, -10) r 3, nose hub (0,0,-11) r 2; PIC: wheel discs' clean bottom
+half mirrored over the strut-covered top) + `f16_ctl.py`. 44,032 B, 73 risky faces.
+
+## F16_11 (animated afterburner) = stage 1 complete
+`sh build11.sh OUT.SH OUT.PIC` = build8 + gear + `f16_flame.py` (sh_ab_flame method: 3-frame `40` switch per face, cross of a
+vertical + horizontal plane, nozzle -61 -> -116 (55 long), grows 15 % -> 100 % in 3 s; frames in the old flame picture area
+u210 v307/v368 + turned at u72 v145) + ctl. 45,056 B, 73 risky faces.
+
+## F16_12 (gear 1 unit shorter)
+Kuoyi: main wheel see-through, both gears 1 unit shorter. `f16_gear.py` GEAR_SHORT=1 (default): main hub/strut end up -10 -> -9,
+nose strut/bar/fork/hub 1 up (hub -11 -> -10, node plane 9 -> 8), F2 ymin -21 -> -20 so the wheels still touch the ground.
+`sh build11.sh OUT.SH OUT.PIC` builds it (md5 cb8463d6, 45,056 B; PIC = F16_11).
