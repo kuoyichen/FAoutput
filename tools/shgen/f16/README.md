@@ -172,3 +172,15 @@ Kuoyi: the pod front has small black tube holes (as on the A-6/A-4), not one bla
 f16_flame) paints a4_pic.lau (19 LAU tube mouths) into a free FF block of _F16.PIC (u 144..175, v 188..219, no face
 used it); rocket_pod's front cap is an a4_stores HOLE face -> textured cap (S.faces_bytes = a4 faces_bytes).
 SH md5 ba8296d1, PIC md5 ed3bec1a (new: deliver _F16.PIC too). Files f16/v28.
+
+## F-16 variants 1 (Kuoyi 2026-12-29: two-seat + spine, single + CFT, two-seat + CFT, two-seat + spine + CFT)
+`sh build_var.sh FLAGS OUT.SH OUT.PIC` = build13 pipeline + `f16_var.py` vertex moves right after build8 (no faces added, the
+stock BSP is kept; CFT heights tuned with the painter check: higher tanks crossed the shoulder node planes) + `f16_twoseat.py`
+last (its 4 faces go into dead bytes of the old left gear billboard part, so every file stays 64,000 B).
+- D: canopy 13 units aft (glass ring 43 -> 30, rear tip 28 -> 15, F-16B brochure), F18.SH two-pilot side picture and
+  two-seat tub in new top rows of _F16.PIC (v 430-517, every old v unchanged: ONE _F16.PIC for all F-16s), bulkhead col 159.
+- S: dorsal top raised to the canopy's rear end, level back to the fin fillet (x 0/3/5 edges level = flat strips).
+- C: shoulder points of rings 20 / -21 up and out in pairs (6,5,3), small tapers at rings 28 / -48.
+- LOD 1 gets the canopy / spine moves too.
+Names: F16D = DS (F-16D Blk 52), F16CC = C (F-16C Blk 52+ CFT), F16DC = DC, F16I = DSC (F-16I Sufa). PTs from
+pt/F16C.PT by `node f16_var_pt.cjs pt/F16C.PT pt/var` (weights, fuel, F100-PW-229). Files f16/var1 (+ F16VAR_1.zip).
