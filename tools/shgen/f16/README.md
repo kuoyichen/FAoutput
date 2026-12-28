@@ -144,3 +144,12 @@ inside the missile body -> missile back at x 52 (body 51..53, its side on the ri
 
 ## F16_24 (no centreline pylon)
 Kuoyi: no pylon under the belly. pyC removed; the centre store top (up -10) already sits on the belly. md5 f2a62657.
+
+## F16_25 (main gear vs centre tank)
+Kuoyi: the tank showed over the main gear (both sides). The store placer had put the centreline unit behind one 06 node
+(plane up -10) in front of the R / L / nose gear gadgets, so from the side a little low the centre tank was painted over
+the near wheel. f16_gear_store_order.py (build13, right after f16_stores: its block must be within rel16 reach of the
+gear gadgets) draws eye right: L gear, centre store, R gear; eye left: R, centre, L (two 6C eye-x nodes; the R / L
+gadgets' continuation pushes now end at a 1E, written AFTER insert_blocks, which shifts relocated values past the old
+tail). Painter-vs-depth (store over body) 9.8k -> 1.5k px. GBU-16 (GBU10.JT) / GBU-28 draw as the GBU-12 shape on the
+centre / inner / middle wing stations (not the outer AIM-9 station). md5 9a4eabbe. Files f16/v25.
