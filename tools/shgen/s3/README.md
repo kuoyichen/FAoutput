@@ -46,3 +46,13 @@ Previews: overlay.py-style `ovl.py mf.json out.png` (needs the 3-view at /tmp/s3
 - crackfill.py (new, last step -> fc.SH): fills open-edge triangles (wing root, aft fuselage, tailplane root) + EXTRA slivers
   at the inner-wing LE root; fillers drawn after an owning face via the dead old-pod runs 0x1c10 / 0x2763.
 - pen check (tools/shgen/s3/pen): holes 21,051 -> 9,897 px; low-view wrong-order 14,315 -> 9,990; 32-view 8,355 -> 5,794.
+
+## v8 (S3VIK_8, md5 d2839584, 56,320 B) — Kuoyi 2026-12-28 "前輪伸長三個單位，做外部掛架，要有派龍，要掛炸彈、魚叉飛彈、魚雷，還要有彈艙可開"
+- Nose leg NZ -13 and mains MZ2 -14 (all wheels at up -30 = GROUND).
+- s3_stores.py: f18_stores machinery (A-4 shapes), part slots 770+ (S.BASE AND f18g_growler.BASE: the model uses 0..761).
+  Wing pair x +-42 (pylon 1 thick under the inner wing), kinds Harpoon (HARPN.SH, X fins) / Mk-82 / Mk-46 torpedo
+  (new lathe, short name "Mk-46") / tank; placed beside each engine (node x = +-37 in N1 / N2's engine branch).
+  Bay slots L3 / R4 built but not placed (s3_stores.json -> s3_bay.py).
+- s3_bay.py: B-17 method, split bay fwd 10..36 (belly panels 0x1927 / 0x23b0), static closed / open poses on _PLbayOpen,
+  doors hang from x +-6, bay store drawn in the open cavity.  Doors wrap the body call (s3_body.json).
+- s3_pt.py: S3.PT from PT/S3.PT: weapons-bay object flag, hp3/hp4 bay Mk-46, hp5 wing pair AGM-84D x2, stock hp6 removed.
