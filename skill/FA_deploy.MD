@@ -4,15 +4,19 @@ Kuoyi's rule (2026-12-25): Vercel deploys use up the plan quota quickly. Every u
 (merge to main as usual, auto-merge rule unchanged), but **Vercel (https://fashion-hawke.vercel.app) deploys
 only when Kuoyi asks for a release page or a JKP rebuild**.
 
-## How it works
+## How it works (since 2026-12-28)
 
-- `vercel.json` `ignoreCommand` runs `tools/vercel_ignore.sh`. It deploys only when the commit message
-  (`VERCEL_GIT_COMMIT_MESSAGE`) contains `[deploy]` (case-insensitive). Everything else, including PR
-  preview builds and the bot commits from `fa_pack.yml`, is skipped.
-- GitHub Pages (https://kuoyichen.github.io/FAoutput/...) still updates on every merge, so new pages can be
-  checked there without a Vercel deploy.
-- `sh_index.yml` copies a `[deploy]` tag from the commit that triggered it onto its own "shape lists" commit,
-  so the deployed site gets the refreshed lists too.
+- `vercel.json` sets `git.deploymentEnabled: false`: Vercel no longer creates ANY deployment from git pushes
+  or PR branches. (The earlier ignoreCommand skip still created a canceled deployment per push, and those
+  counted toward the Hobby daily deployment limit -> "Deployment rate limited".)
+- `.github/workflows/vercel_deploy.yml` calls the Vercel Deploy Hook (repo secret `VERCEL_DEPLOY_HOOK`)
+  when a push to main has `[deploy]` in its commit message, or when the workflow is run by hand
+  (Actions tab > "Vercel deploy (on request)" > Run workflow).
+- One-time setup (Kuoyi): Vercel project fashion > Settings > Git > Deploy Hooks > create hook for branch
+  `main`; copy the URL into GitHub repo Settings > Secrets and variables > Actions > `VERCEL_DEPLOY_HOOK`.
+- GitHub Pages (https://kuoyichen.github.io/FAoutput/...) still updates on every merge.
+- `sh_index.yml` copies a `[deploy]` tag onto its own "shape lists" commit, so a second hook call deploys the
+  refreshed lists too.
 - `fa_pack.yml` needs no deploy: the homepage Download button reads `download/latest.json` from
   raw.githubusercontent.com.
 
@@ -36,7 +40,7 @@ messages into the body. Never write the literal tag in a commit message unless y
 
 Forgot the tag, or Kuoyi OKs a deploy later (e.g. homepage antivirus note, PR #1147/#1148, deployed 2026-12-26)?
 Push/merge a tiny follow-up commit whose message has `[deploy]`.
-Check: `gh api repos/kuoyichen/FAoutput/commits/<sha>/status` shows a Vercel status, then curl the live page.
+Check: `gh api repos/kuoyichen/FAoutput/commits/<sha>/check-runs` shows the `deploy` job of the Vercel workflow, then curl the live page.
 
 ## Release page view counts (2026-12-25)
 
