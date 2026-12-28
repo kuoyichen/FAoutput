@@ -28,5 +28,7 @@ Rr=$(echo "$L" | sed 's/.*fold_static: [0-9a-f,]* 0 0 \(-*[0-9]*\).*/\1/')
 node fexp.cjs $R/SH/A310.SH a310f.json; node fexp.cjs $R/SH/A10.SH a10f.json
 python3 s3_engine.py fold0.SH fe.SH a310f.json a10f.json h.SH | tail -1   # v2: A310 (P-8) engines + pylons, A-10 fan
 python3 s3_pic.py $R/PIC/_E2C.PIC $R/PIC/_A10.PIC $R/PIC/_A310.PIC s3v_band.json _S3V.PIC
-FS_LEFT=$FL python3 $R/tools/shgen/stable_part/fold_static.py fe.SH fs.SH $Wc 0 0 $Rr | tail -1
+python3 tailfin.py fe.SH fe2.SH                          # v6: fin halves next to their tailplanes
+FS_LEFT=$FL python3 $R/tools/shgen/stable_part/fold_static.py fe2.SH fs0.SH $Wc 0 0 $Rr | tail -1
+python3 cap_skip.py fs0.SH fs.SH fold_caps.json          # v6: spread panels without their root caps
 md5sum fs.SH

@@ -219,7 +219,7 @@ def lod_selector(c, CB, thunk_old, tail):
     return [r for r in rel]
 
 
-def fold_x86(r_tbl, r_wr, r_wl, hd, pd):
+def fold_x86(r_tbl, r_wr, r_wl, hd, pd, r_nr=0x1000, r_nl=0x1000, nuk=0):
     fagl = (REST_AGL + 3) << 8
     return f"""
         pushfd
@@ -302,6 +302,18 @@ def fold_x86(r_tbl, r_wr, r_wl, hd, pd):
     put:
         mov word ptr [ebx + {r_wr + 12}], cx
         mov word ptr [ebx + {r_wl + 12}], ax
+        mov edx, {nuk}
+        test ecx, ecx
+        jnz nr1
+        xor edx, edx
+    nr1:
+        mov word ptr [ebx + {r_nr + 6}], dx
+        mov edx, {nuk}
+        test eax, eax
+        jnz nl1
+        xor edx, edx
+    nl1:
+        mov word ptr [ebx + {r_nl + 6}], dx
         popad
         popfd
     """
@@ -412,10 +424,15 @@ def build(d, folded=False):
         cap = cap_rec([(vid(q), q) for q in set(rp)], -s, (-s * OVERLAP, 0, 0))
         b = bytearray(struct.pack('<BBHH', 0x82, 0, len(pv), PSLOT * 8)) + b''.join(struct.pack('<3h', *v) for v in pv)
         assert PSLOT + len(pv) <= 700, len(pv)
+        CAPAT[s] = (len(b) + len(body), len(cap))        # v6: cap_skip.py jumps over it in the spread static part
         return bytes(b + body + cap + ins + b'\x00\x00')
+    CAPAT = {}
     PR, PLb = panel_bytes(1), panel_bytes(-1)
-    caps = b''.join(cap_rec([(sl, q) for q, sl in hinge.items() if q[0] == s * H], s,
-                            (s * H, piv[s][1], piv[s][2])) for s in (1, -1))
+    # v6 (Kuoyi 2026-12-28 穿透): the stub caps were drawn with the body, i.e. AFTER the panel whenever the eye was on
+    # the body side of the tilted panel plane (low eyes outboard of the hinge) -> a dark hexagon over the spread wing.
+    # Now each stub cap runs just before its own panel C4 record (fall-through), in both node branches.
+    capR, capL = [cap_rec([(sl, q) for q, sl in hinge.items() if q[0] == s * H], s,
+                          (s * H, piv[s][1], piv[s][2])) for s in (1, -1)]
 
     # ---- block layout
     RR, RL = RSIGN * deg(R_ROLL), -RSIGN * deg(L_ROLL)
@@ -426,10 +443,14 @@ def build(d, folded=False):
     lay['HV'] = o; o += 6 + 6 * len(hinge)
     lay['NR'] = o; o += 19
     lay['NL'] = o; o += 19
-    lay['BODY'] = o; o += 4 + len(caps) + 1
+    lay['BODY'] = o; o += 4 + 1
     lay['RC'] = o; o += 19
     o += o % 2
+    o += (o + len(capR)) % 2                             # pad before the cap: the C4 record after it stays even
+    lay['CR'] = o; o += len(capR)
     lay['WR'] = o; o += 18
+    o += (o + len(capL)) % 2
+    lay['CL'] = o; o += len(capL)
     lay['WL'] = o; o += 18
     lay['TBL'] = o; o += 16 * 8
     lay['PR'] = o + 6; o += 6 + len(PR); o += o % 2
@@ -449,7 +470,10 @@ def build(d, folded=False):
     def pad_to(name):
         assert len(blk) <= at(name), (name, len(blk), at(name)); blk.extend(bytes(at(name) - len(blk)))
     nx = lay['F0'] + 7 + 7                               # label nx: after F0 00, push imm32, pushfd, pushad, call
-    x86 = asm(fold_x86(lay['TBL'] - nx, lay['WR'] - nx, lay['WL'] - nx, RR, RL))
+    # v6 (Kuoyi 2026-12-28 穿透): the order planes lean outboard with height (NU) only while the panels fold / are
+    # folded; spread (angle 0) they are upright (x = H - PLX), else low eyes drew the body (fin) over the spread wing
+    Kn0 = 32000 / math.hypot(1, NU)
+    x86 = asm(fold_x86(lay['TBL'] - nx, lay['WR'] - nx, lay['WL'] - nx, RR, RL, lay['NR'] - nx, lay['NL'] - nx, int(round(NU * Kn0))))
     assert len(x86) == len(probe)
     blk += b'\xf0\x00\x68' + struct.pack('<I', VA(lay['HV'])); relocs.append(lay['F0'] + 3 - tail)
     blk += x86 + b'\x68' + struct.pack('<I', VA(thunk)) + b'\xc3'; relocs.append(lay['F0'] + 7 + len(x86) + 1 - tail)
@@ -463,13 +487,14 @@ def build(d, folded=False):
     pu = piv[1][1]
     Kn = 32000 / math.hypot(1, NU)
     nn = (int(round(Kn)), int(round(NU * Kn)), 0)
-    pad_to('NR'); blk += node(lay['NR'], nn, (-(H - PLX), -pu, 0), lay['NL'], lay['WR']) + b'\x1e'
-    pad_to('NL'); blk += node(lay['NL'], (-nn[0], nn[1], 0), (H - PLX, -piv[-1][1], 0), lay['BODY'], lay['WL']) + b'\x1e'
-    pad_to('BODY'); blk += b'\x12\x00' + struct.pack('<h', lay['RC'] - (lay['BODY'] + 4)) + caps + b'\x1e'
+    pad_to('NR'); blk += node(lay['NR'], nn, (-(H - PLX), -pu, 0), lay['NL'], lay['CR']) + b'\x1e'
+    pad_to('NL'); blk += node(lay['NL'], (-nn[0], nn[1], 0), (H - PLX, -piv[-1][1], 0), lay['BODY'], lay['CL']) + b'\x1e'
+    pad_to('BODY'); blk += b'\x12\x00' + struct.pack('<h', lay['RC'] - (lay['BODY'] + 4)) + b'\x1e'
     RC = lay['RC']; node0 = bytearray(c[ROOT:ROOT + 18])
     struct.pack_into('<hh', node0, 14, rA - (RC + 16), rB - (RC + 18))
     pad_to('RC'); blk += node0 + b'\x1e'
     for nm, s, part in (('WR', 1, 'PR'), ('WL', -1, 'PL')):
+        pad_to('C' + nm[1]); blk += capR if s > 0 else capL
         pad_to(nm)
         p = piv[s]
         roll = (RR if s > 0 else RL) if folded else 0
@@ -495,6 +520,8 @@ def build(d, folded=False):
     if LODSEL:                                             # the selector's thunk push: final thunk VA
         struct.pack_into('<I', c, lod_relocs[-1], VA(thunk))
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk), relocs, extra_abs=lod_relocs)
+    json.dump({'caps': [[lay['PR'] + CAPAT[1][0], CAPAT[1][1]], [lay['PL'] + CAPAT[-1][0], CAPAT[-1][1]]]},
+              open('fold_caps.json', 'w'))
     return out, lay
 
 

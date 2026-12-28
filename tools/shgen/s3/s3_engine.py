@@ -30,6 +30,17 @@ BAND_V = 0                                                # band = the bottom 38
 SKIP_U = (166, 176)                                       # ... except the gear strut picture (u 168..174, v 20..40)
 POD_COLS = (152, 157, 159, 160)
 LIP_COL, FL_FLAT = 159, 0x661
+# v6 (Kuoyi 2026-12-28 "引擎派龍要有一單位的厚度，引擎大小縮減為 2/3"): every nacelle point is scaled 2/3 about the cowl
+# top at the cowl rear (x +-32, up -2, fwd 11), so the nacelle still hangs from the same pylon line; the pylon is a
+# 1-unit thick box (x 32..33) with the A310 side outline, its wing edge (fwd -3..-13, up 1) unchanged.
+K, KC = 2 / 3, (CX, -2, 11)
+PYL_COL, PYL_FL = 155, 0x261
+# v6 (Kuoyi 2026-12-28 穿透): sh_order.place put the engines inside the root's rear branch, which E-2's root node
+# (fwd 42) draws AFTER the nose whenever the eye is ahead -> the far engine painted over the cockpit.  Now each engine
+# sits at the root behind a tilted plane  up - ROOT_U - ROOT_K * (|x| - ROOT_X) >= 0  (eye high, or on the other
+# side): engine first, everything after; else (eye low on its own side) engine last.  S3_ENG_K=0 -> old placer.
+ROOT_K = float(os.environ.get('S3_ENG_K', 0.6))
+ROOT_X, ROOT_U = 20, 1
 
 
 def xf(p, side, pylon=False):
@@ -74,7 +85,15 @@ class Unit:
     def load(s): return struct.pack('<BBHH', 0x82, 0, len(s.V), BASE * 8) + b''.join(struct.pack('<3h', *p) for p in s.V)
 
 
-def fb(U, fl, col, pts, uv=None):
+def S(p):
+    """v6 scale (x, fwd, up) about the cowl top/rear point of its side"""
+    x, f, u = p; cx = KC[0] if x > 0 else -KC[0]
+    return (cx + (x - cx) * K, KC[2] + (f - KC[2]) * K, KC[1] + (u - KC[1]) * K)
+
+
+def fb(U, fl, col, pts, uv=None, scale=True):
+    if scale: pts = [S(p) for p in pts]
+    if len({tuple(int(round(c)) for c in p) for p in pts}) < len(pts): return b''   # corners merged by the rounding
     if uv is not None: fl &= ~0x100
     if fl & 2: fl = (fl & ~2) | 1                           # Gouraud needs F6 data for the slot: single colour
     return face_bytes(fl, col, [U.v(p) for p in pts], [tuple(int(round(c)) for c in p) for p in pts], uv)
@@ -135,8 +154,28 @@ def engine(side, A310, A10, place):
             inward = (side * CX - cen[0], 1, CU - cen[2])          # faces the axis and forward
             lip += fb(U, FL_FLAT, LIP_COL, oriented(list(tri), inward))
     cowl = bytes(blk) + lip + b''.join(fb(U, *src(o)) for o in COWL + RING) + b'\x1e'
-    pyl = b''.join(fb(U, *src(o, True)) for o in PYLON) + b'\x1e'
+    pyl = pylon_box(U, side) + b'\x1e'
     return U, core, cowl, pyl
+
+
+PYL_A = [(11, -2), (-13, 1), (-3, 1), (22, -2)]          # (fwd, up): front part (A310 0x2108 outline, front scaled)
+PYL_B = [(11, -5), (3, -5), (-13, 1), (11, -2)]           # rear/core part (0x20f5, core top scaled to -5)
+PYL_EDGES = [((22, -2), (-3, 1)), ((-13, 1), (3, -5)), ((3, -5), (11, -5))]   # front top, rear, bottom strips
+
+
+def pylon_box(U, side):
+    x0, x1 = side * CX, side * (CX + 1)
+    out = b''
+    for prof in (PYL_A, PYL_B):
+        for x, o in ((x0, -side), (x1, side)):
+            P = [(x, f, u) for f, u in prof]
+            out += fb(U, PYL_FL, PYL_COL, oriented(P, (o, 0, 0)), scale=False)
+    cf = sum(f for f, u in PYL_A + PYL_B) / 8; cu = sum(u for f, u in PYL_A + PYL_B) / 8
+    for (fa, ua), (fb_, ub) in PYL_EDGES:
+        P = [(x0, fa, ua), (x0, fb_, ub), (x1, fb_, ub), (x1, fa, ua)]
+        mf, mu = (fa + fb_) / 2 - cf, (ua + ub) / 2 - cu
+        out += fb(U, PYL_FL, PYL_COL, oriented(P, (0, mf, mu)), scale=False)
+    return out
 
 
 def unit_block(at, U, core, cowl, pyl):
@@ -172,7 +211,7 @@ def main():
     units = {s: engine(s, A310, A10, place) for s in (1, -1)}
     # main LOD placement
     import sh_order
-    ROOT = 0x1030
+    ROOT = 0x1030; BODY12 = []
     if c[ROOT] == 0x12:                                   # after s3_fold: ROOT calls the fold F0, which goes on to the root copy
         t = ROOT + 4 + struct.unpack_from('<h', c, ROOT + 2)[0]
         def rc(v, depth=0):                               # F0 push -> 82 hinge points -> NR/NL nodes (A) -> BODY: 12 00 rel(RC)
@@ -181,7 +220,7 @@ def main():
             if c[v] == 0x06 and c[v + 1] == 0: return rc(v + 16 + struct.unpack_from('<h', c, v + 14)[0], depth + 1)
             if c[v] == 0x12 and c[v + 1] == 0:
                 r = v + 4 + struct.unpack_from('<h', c, v + 2)[0]
-                return r if c[r] == 0x06 and c[r + 1] == 0 else None
+                if c[r] == 0x06 and c[r + 1] == 0: BODY12.append(v); return r
         ROOT = next(r for r in (rc(struct.unpack_from('<I', c, q + 1)[0] - code['va']) for q in range(t, min(len(c) - 5, t + 3000)) if c[q] == 0x68) if r)
         print('root copy', hex(ROOT))
     ugeo, ubox = {}, {}
@@ -191,9 +230,11 @@ def main():
         ugeo[k] = [(False, [P[0], P[1], P[2]])]
         # rough faces for the placer: the 8 cowl sides + pylon, model coords (x, up, fwd)
         fl = []
-        for o in COWL + PYLON + CORE:
-            q = [xf(p, s, o in PYLON) for p in A310[o]['P']]
-            fl.append((o not in PYLON, [(x, u, f) for x, f, u in q]))
+        for o in COWL + CORE:
+            q = [S(xf(p, s)) for p in A310[o]['P']]
+            fl.append((True, [(x, u, f) for x, f, u in q]))
+        for prof in (PYL_A, PYL_B):
+            fl.append((False, [(s * CX, u, f) for f, u in prof]))
         ugeo[k] = fl
         ubox[k] = ([min(p[j] for p in P) for j in range(3)], [max(p[j] for p in P) for j in range(3)])
     for o in [f['o'] for f in old0]: c[o:o+3] = b'\x38' + struct.pack('<h', next(f['end'] for f in old0 if f['o'] == o) - (o + 3))
@@ -207,21 +248,37 @@ def main():
         dp = open(sys.argv[5], 'rb').read(); pp, _, sp = pe_sections(dp); cs = next(s for s in sp if s['name'] == 'CODE')
         cp = bytearray(dp[cs['ro']:cs['ro'] + cs['vs']]); ROOT = 0x1030
         for f in old0: cp[f['o']:f['o']+3] = b'\x38' + struct.pack('<h', f['end'] - (f['o'] + 3))
-    plan, refs, *_ = sh_order.place(bytes(cp), ROOT, ugeo, ubox, ['eR', 'eL'], tgt=(0, -5, 0), log=print)
-    for T, (fa, base) in refs.items():
-        assert fa is not None and cp[fa:fa+2] == c[fa:fa+2], hex(T)
-    # plan nodes first (they reach back to the main tree: keep them within 32 KB), then the two engine units
-    nn = sum(len(L) for L in plan.values())
-    at = {}; o = tail + 20 * nn
-    for s, k in ((1, 'eR'), (-1, 'eL')):
-        at[k] = o; o += len(unit_block(o, *units[s]))
-    blk = bytearray()
-    for T, L in plan.items():
-        fa, base = refs[T]; prev = T
-        for u, n, dd in L:
-            o = tail + len(blk)
-            blk += node(o, n, tuple(int(math.floor(v + 0.5)) for v in dd), prev, at[u]); prev = o
-        struct.pack_into('<h', c, fa, prev - base)
+    if ROOT_K:                                            # v6: root-level tilted planes (see ROOT_K)
+        assert BODY12, 'root mode needs the s3_fold body call'
+        b12 = BODY12[-1]; rc0 = b12 + 4 + struct.unpack_from('<h', c, b12 + 2)[0]
+        at = {}; o = tail + 40
+        for s, k in ((1, 'eR'), (-1, 'eL')):
+            at[k] = o; o += len(unit_block(o, *units[s]))
+        Kq = 16384 / math.hypot(1, ROOT_K)
+        N1, N2 = tail, tail + 20                            # N2 (left engine) wraps N1 (right engine) wraps the body
+        blk = bytearray(node(N1, (int(round(-ROOT_K * Kq)), int(round(Kq)), 0), (-ROOT_X, -ROOT_U, 0), at['eR'], rc0))
+        blk += node(N2, (int(round(ROOT_K * Kq)), int(round(Kq)), 0), (ROOT_X, -ROOT_U, 0), at['eL'], N1)
+        struct.pack_into('<h', c, b12 + 2, N2 - (b12 + 4))
+        json.dump({'body12': b12}, open(os.path.join(os.path.dirname(os.path.abspath(dst)), 's3_body.json'), 'w'))
+        print(f'engines at the root: tilted planes up - {ROOT_U} - {ROOT_K}*(|x| - {ROOT_X}) >= 0 -> engine first')
+    else:
+        plan, refs, *_ = sh_order.place(bytes(cp), ROOT, ugeo, ubox, ['eR', 'eL'], tgt=(0, -5, 0), log=print)
+        blk = None
+    if blk is None:
+        for T, (fa, base) in refs.items():
+            assert fa is not None and cp[fa:fa+2] == c[fa:fa+2], hex(T)
+        # plan nodes first (they reach back to the main tree: keep them within 32 KB), then the two engine units
+        nn = sum(len(L) for L in plan.values())
+        at = {}; o = tail + 20 * nn
+        for s, k in ((1, 'eR'), (-1, 'eL')):
+            at[k] = o; o += len(unit_block(o, *units[s]))
+        blk = bytearray()
+        for T, L in plan.items():
+            fa, base = refs[T]; prev = T
+            for u, n, dd in L:
+                o = tail + len(blk)
+                blk += node(o, n, tuple(int(math.floor(v + 0.5)) for v in dd), prev, at[u]); prev = o
+            struct.pack_into('<h', c, fa, prev - base)
     for s, k in ((1, 'eR'), (-1, 'eL')):
         assert tail + len(blk) == at[k]; blk += unit_block(at[k], *units[s])
     # LOD1: first old face of each side calls the unit, the rest are jumped over
