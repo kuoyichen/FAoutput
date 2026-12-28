@@ -5,14 +5,14 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v38** (2026-12-18). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v39** (2026-12-28). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
 v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
 old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
 placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
 escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`); v34 always daytime
-(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5).
+(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1).
 
 ## Version and support status
 
@@ -31,7 +31,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets.
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order).
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -757,8 +757,8 @@ obj
 	.
 ```
 
-F-14 deck start: near the carrier at 0 ft / speed 0; the four-ship sample is a template for deck offsets and wing
-settings (`wng 3 0 512 0`). No carrier-parent field exists; do not claim one.
+F-14 deck start: at 0 ft / speed 0 on the exact deck positions of §12.5.1 (the old four-ship sample offsets are
+superseded); wing settings `wng 3 0 512 0`. No carrier-parent field exists; do not claim one.
 
 **Every ship must move:** at least one forward waypoint (no stationary ships unless the user asks for an anchored
 vessel). For heading `H` and `D` NM: `x = start_x + D·6076.12·sin H`, `z = start_z + D·6076.12·cos H`. Ship waypoint:
@@ -773,6 +773,55 @@ w_wng 1 0 256 0
 
 `w_speed 50` ≈ 30 kt (default carrier-group speed). **Task group:** same heading, speed and displacement vector for
 corresponding waypoints, keeping initial offsets (never converge on one point).
+
+## 12.5.1 Carrier deck placement (v39, Kuoyi 2026-12-28, confirmed in game with `CVSHOW8`)
+
+FA.EXE places deck aircraft by a fixed rule (Mission Creator "ground" snap; game code 0x424xxx, free spot 0x4BD420,
+place 0x4BD510). Every generated carrier deck start must reproduce it exactly:
+
+1. The **first** aircraft on a carrier goes on the **catapult**: the carrier SH's F2 point 0x11. Its `angle` =
+   carrier heading + the launch heading (F2 point 0x17, table below). This aircraft launches first, so put the
+   aircraft that must launch first (tanker, lead) first in object order on that carrier.
+2. Every **next** aircraft goes to the next free **parking spot** F2 0x19, 0x1A, 0x1B ... in that order, with
+   `angle` = carrier heading − 90 (nose to port).
+3. At most cat + 10 spots per carrier. Extra aircraft are not parked: start them airborne (FA itself puts them at
+   1,000 ft).
+4. Never use F2 0x12 (an arresting-wire box) or 0x23 (the catapult's **bow end**) as a parking spot: an aircraft at
+   the bow end is wrong. Skip a spot that repeats an earlier spot's position (two aircraft would overlap).
+
+Local spot `(lx, lf)` (feet, x right/starboard, f forward) → world for carrier at `(cx, cz)` heading `H`:
+`x = cx + lx·cos H + lf·sin H`, `z = cz − lx·sin H + lf·cos H`, `pos x 0 z`, `speed 0`, rounded to integers.
+
+| Carrier SH (NT shape) | Catapult 0x11 (lx, lf) | Launch hdg | Spots 0x19, 0x1A, ... in order (lx, lf) |
+|---|---|---|---|
+| CVN68, CVN65 | (−44, 460) | −2 | (320,600) (320,480) (312,48) (−333,−659) (178,−774) (264,−1272) (118,−447) (139,−658) (280,−1444) (−336,−800) |
+| CVN64, KITT, CDEG | (−118, 700) | +4 | (182,558) (182,358) (178,158) (176,−38) [0x1D = 0x19, skip] (178,752) (310,−912) (300,−724) (−264,−984) (−298,−762) |
+| NIMZ, CVN70 | (−59, 783) | −3 | (351,173) (339,379) (331,609) (335,819) [0x1D ≈ 0x19, skip] (382,−692) (−434,−686) (228,954) (−434,−462) |
+| CLEM | (24, 1228) | −3 | (400,−214) (342,−524) (−238,−1194) (−370,−1006) (−370,−520) (−370,−212) (382,1924) (468,1718) (470,868) (−218,94) |
+| KUZN | (−185, −539) | +5 | (240,104) (240,224) (240,344) (240,464) (240,584) (240,−876) (240,−976) (240,−1076) (240,−1176) (240,−1276) |
+| ESSEX | (−98, 244) | 0 | (104,−1136) (104,−996) (104,−856) (104,−716) (104,−576) (104,664) (104,804) (104,944) (104,1084) (104,1224) |
+| WASP, ESSE, INVN | (−146, 244) | 0 | (156,−1140) (314,−934) (156,−770) (154,−632) (154,−488) (168,684) (168,826) (168,926) (168,1012) (170,1118) |
+| SHOK | (−38, 244) | 0 | (96,−1136) (96,−996) (96,−856) (96,−716) (96,−576) (60,564) (60,684) (60,804) (60,924) (60,1044) |
+| KAGA | (−88, −1000) | 0 | (124,404) (124,524) (124,644) (124,764) (124,884) (124,−776) (124,−876) (124,−976) (124,−1076) (124,−1176) |
+| INVINC | (−96, −600) | 0 | (104,−996) (104,−896) (104,−796) (104,−696) (104,−596) (104,524) (104,584) (104,644) (104,704) (104,764) |
+| ELIZ | (−104, −1000) | 0 | (280,288) (280,176) (280,64) (280,−48) (280,−600) (280,−728) (280,−856) (280,−984) (280,−1112) (280,−1240) |
+| KIEV, HERM | (−98, −1018) | −5 | (104,−1178) (96,−1088) (152,−948) (150,−836) (152,−704) (50,−348) (96,−1016) (58,−450) (58,−538) (106,−624) |
+| YORK, ENTE | (−40, 240) | 0 | (100,−1096) (100,−976) (100,−856) (100,−736) (100,−616) (96,1084) (96,964) (96,844) (96,724) (96,604) |
+| SARA | (−40, 640) | 0 | (120,−1146) (120,−1026) (120,−906) (120,−786) (120,−666) (90,1124) (90,1004) (90,884) (90,764) (90,644) |
+| RANG | (−30, 230) | 0 | (−60,−1036) (−60,−936) (−60,−836) (−60,−736) (−60,−636) (−56,1004) (−56,904) (−56,804) (−56,704) (−56,604) |
+| INDE | (−20, 140) | 0 | (−60,−816) (−60,−736) (−60,−656) (−60,−576) (−60,−496) (−56,744) (−56,664) (−56,584) (−56,504) (−56,424) |
+| AKAG | (−32, 300) | 0 | (120,−1096) (120,−976) (120,−856) (120,−736) (120,−616) (100,1044) (100,924) (100,804) (100,684) (100,564) |
+| SORY | (−32, 240) | 0 | (92,−956) (92,−856) (92,−756) (92,−656) (92,−556) (56,904) (56,804) (56,704) (56,604) (56,504) |
+| HIRY | (−24, 240) | 0 | (−92,−956) (−92,−856) (−92,−756) (−92,−656) (−92,−556) (56,904) (56,804) (56,704) (56,604) (56,504) |
+| TAIH | (−30, 320) | 0 | (−80,−1146) (−80,−1046) (−80,−946) (−80,−846) (−80,−746) (−80,1154) (−80,1054) (−80,954) (−80,854) (−80,754) |
+| SHIN | (0, 300) | 0 | (−120,−1156) (−120,−1056) (−120,−956) (−120,−856) (−120,−756) (−100,1104) (−100,1004) (−100,904) (−100,804) (−100,704) |
+| RYUJ | (0, 120) | 0 | (60,−756) (60,−676) (60,−596) (60,−516) (60,−436) (−56,604) (−56,544) (−56,484) (−56,424) (−56,364) |
+| SHOH | (−20, 160) | 0 | (60,−836) (60,−756) (60,−676) (60,−596) (60,−516) (−56,564) (−56,504) (−56,444) (−56,384) (−56,324) |
+
+Values are the F2 point centres read from the repo SH files (`tools/shgen` F2 reader; F2 units = feet). For a carrier
+not in the table, read its SH the same way; if the SH is unknown, use the Mission Creator to place the aircraft.
+Example (CVN68 at (1500000, 450000), heading 0): 1st aircraft `pos 1499956 0 450460`, `angle -2`; 2nd
+`pos 1500320 0 450600`, `angle -90`.
 
 ## 12.6 Split carriers: hull `*.NT` + Tower `*.OT` (v21, JKP profile)
 
