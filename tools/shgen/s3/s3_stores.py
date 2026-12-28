@@ -79,8 +79,9 @@ ATT = -2                                               # pylon bottom = store bo
 BAY = {'L': (-4, -11, 22), 'R': (4, -11, 22)}          # bay stores: body top at the bay roof (s3_bay.py)
 # v11 (Kuoyi's S3.PT, S3_kuoyi.PT): hp3 = internal bay MK46 x2 (one station, both bays), hp4 = wing pair AGM84A
 WING_ST, BAY_ST = 4, 3
-S.SLOTS = {'R4': (WING_ST, 2, ARM, (WX, ATT, WFWD)), 'L4': (WING_ST, 1, ARM, (-WX, ATT, WFWD)),
-           'R3': (BAY_ST, 2, TORP, BAY['R']), 'L3': (BAY_ST, 1, TORP, BAY['L'])}
+S.SLOTS = {'R4': (WING_ST, 2, ARM, (WX, ATT, WFWD)), 'L4': (WING_ST, 1, ARM, (-WX, ATT, WFWD))}
+BAY_STORES = False                                     # v12 Kuoyi: bay torpedoes not drawn (bay doors only)
+if BAY_STORES: S.SLOTS.update({'R3': (BAY_ST, 2, TORP, BAY['R']), 'L3': (BAY_ST, 1, TORP, BAY['L'])})
 S.FALL_SLOTS = {}
 S.MERGE_PYLONS = True
 S.PYLONS = {}

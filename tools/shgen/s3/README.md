@@ -71,3 +71,7 @@ Previews: overlay.py-style `ovl.py mf.json out.png` (needs the 3-view at /tmp/s3
 - Kuoyi edited S3.PT (copy S3_kuoyi.PT, now used by build.sh): hp3 = bay MK46 x2 (one station), hp4 = wing AGM84A pair.
   The SH drew the Harpoons on station 5 -> nothing showed.  Slots now R4/L4 (wing, station 4) and R3/L3 (bay, station 3,
   rank 2/1); pylon units py?4; s3_bay STORE R3/L3.  The station numbers in the SH must follow the PT's hardpoint order.
+
+## v12 (S3VIK_12, md5 98aaf497, 58,880 B)
+- Kuoyi: bay torpedoes not drawn, only the opening bay.  s3_bay DRAW_STORES = False, s3_stores BAY_STORES = False
+  (bay slots R3/L3 dropped; TORP kind kept for the kind numbering).
