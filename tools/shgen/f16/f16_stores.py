@@ -253,7 +253,7 @@ S.asm = asm6
 
 # ---------------------------------------------------------------- stations
 WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
-PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -14), 10: (8, -10, 33)}
+PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (51, 1, -15), 10: (8, -10, 33)}
 # hp10/11: his PT point (8, -10, 33) 1 out so the short 45 deg pylon fits between the pod and the intake chamfer (Kuoyi: close)
 TIP_DOWN = int(os.environ.get('TIP_DOWN', '0'))   # wingtip missile lower than the PT point (0 = his point)
 DEF = {4: T, 5: T, 6: ARM, 7: A9, 8: AAM, 10: POD}
@@ -358,7 +358,6 @@ S.PYLONS = {
     'pyW5R': wing_pylon('R5', 8, -10), 'pyW5L': wing_pylon('L5', 8, -10),
     'pyW6R': wing_pylon('R6', 8, -9), 'pyW6L': wing_pylon('L6', 8, -9),
     'pyW7R': wing_pylon('R7', 7, -8), 'pyW7L': wing_pylon('L7', 7, -8),
-    'tipR': tip_rail('R8'), 'tipL': tip_rail('L8'),
     'pyPR': mini_pylon('PR'), 'pyPL': mini_pylon('PL'),
     'pyC': solid([(PW[1], _hc, PW[0], _hc, 4, -7), (PW[1], 0, PW[0], 0, 8, -8)]),
 }
@@ -369,9 +368,7 @@ def pylon_units():
     for s in ('R5', 'L5', 'R6', 'L6', 'R7', 'L7'):
         x, u, f = S.SLOTS[s][3]
         out.append(('py' + s, 'pyW%s%s' % (s[1], s[0]), (x, u, f), round(WING_UNDER + 1)))
-    for s, part in (('R8', 'tipR'), ('L8', 'tipL')):
-        x, u, f = S.SLOTS[s][3]
-        out.append(('py' + s, part, (x, u, f), 2))
+    # Kuoyi F16_22: no wingtip launcher, the missile sits right on the tip (x 51: body side on the tip edge x 50)
     for s, part in (('PR', 'pyPR'), ('PL', 'pyPL')):
         x, u, f = S.SLOTS[s][3]
         out.append(('py' + s, part, (x, u, f), INTAKE_CORNER + 1))
