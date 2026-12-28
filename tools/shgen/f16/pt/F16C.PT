@@ -90,7 +90,7 @@
     byte 20
     word 32767
     word 0
-    byte 12
+    byte 11
 	ptr hards
 
 ;---------------- END OF NPC_TYPE ----------------
@@ -320,7 +320,7 @@
     word 0
     word 0
 	ptr defaultTypeName5
-    byte 18
+    byte 44
     word 2
     byte 4
 ;-------- hardpoint 6
@@ -333,7 +333,7 @@
     word 0
     word 0
 	ptr defaultTypeName6
-    byte 6
+    byte 44
     word 2
     byte 4
 ;-------- hardpoint 7
@@ -363,7 +363,7 @@
     word 1
     byte 1
 ;-------- hardpoint 9
-    word $401
+    word $405
     word 8
     word -10
     word 33
@@ -372,23 +372,10 @@
     word 0
     word 0
 	ptr defaultTypeName9
-    byte 1
-    word 1
+    byte 4
+    word 2
     byte 1
 ;-------- hardpoint 10
-    word $401
-    word -8
-    word -10
-    word 33
-    word 0
-    word 0
-    word 0
-    word 0
-	ptr defaultTypeName10
-    byte 1
-    word 1
-    byte 1
-;-------- hardpoint 11
     word $8
     word -11
     word 3
@@ -397,7 +384,7 @@
     word 0
     word 0
     word 0
-	ptr defaultTypeName11
+	ptr defaultTypeName10
     byte 7
     word 515
     byte 2
@@ -1098,7 +1085,5 @@
 :defaultTypeName9
 	string "AEMP1.JT"
 :defaultTypeName10
-	string "AEMP1.JT"
-:defaultTypeName11
 	string "GSH30.JT"
 	end

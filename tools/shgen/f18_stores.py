@@ -184,6 +184,8 @@ def f18_pylon_units():
 STATIC_UNITS = set()               # unit names drawn by a plain call (part 82 in model coordinates, no C4)
 PYLON_UNITS = f18_pylon_units      # an aircraft module (f14_stores.py) replaces SLOTS, PYLONS and this
 HIDE_EMPTY_PYLONS = True           # pylon drawn only if its station holds a weapon type (fired: type kept)
+PYLON_RANK = ()                    # slots (F-16 pods) whose rank-2 pylon is drawn only while the station count >= 2
+                                   # (symmetric station loaded with one store: one pylon); rank-1 pylons as before
 KIND_POS = {}                      # (slot, kind) -> attach point when that kind is loaded there (else the slot's)
 FALL_SLOTS = {'C4': 0, 'R6': 1, 'L6': 2, 'R7': 3, 'L7': 4}   # slot -> fall index k: a jettisoned tank there falls away
 FALL_MS = 2000                     # for this long (wall clock, timeGetTime)
@@ -358,6 +360,25 @@ def sub_bytes(sub_at, thunk_at, debug=False):
         pop ecx
         push eax
     ''' % TANK
+    if PYLON_RANK: src = src.replace('''        cmp dword ptr [esi], 0
+        je NONE
+        mov eax, 1
+        jmp OUT
+    COUNT:''', '''        cmp dword ptr [esi], 0
+        je NONE
+        mov eax, edi
+        shr eax, 8
+        movzx eax, al
+        cmp eax, 2
+        jb PONE
+        movzx edx, word ptr [esi + 4]
+        and edx, 0x7fff
+        cmp edx, eax
+        jb NONE
+    PONE:
+        mov eax, 1
+        jmp OUT
+    COUNT:''')
     if debug:   # each exit draws a different shape, to see in game where the check stops
         src = debug_src(src)
     head = asm(src)
@@ -924,7 +945,8 @@ def build(d, static=False, debug=False):
         o = at['S' + s]; assert len(blk) == o - tail
         if static: blk += b'\x12\x00' + struct.pack('<h', at[('L', s, 1)] - (o+4)) + b'\x00\x00'
         else:
-            blk += b'\xf0\x00' + b'\x68' + struct.pack('<I', st | 1 << 8 | 1 << 16 | 1 << 24)
+            prk = SLOTS[s[2:]][1] if s[2:] in PYLON_RANK else 1
+            blk += b'\xf0\x00' + b'\x68' + struct.pack('<I', st | prk << 8 | 1 << 16 | 1 << 24)
             blk += b'\xe8' + struct.pack('<i', at['SUB'] - (o + 12))
             blk += struct.pack('<hh', at['EMPTY'] - (o + 12), at[('L', s, 1)] - (o + 12))
         q = at[('L', s, 1)]
