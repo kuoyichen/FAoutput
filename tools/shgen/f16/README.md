@@ -87,3 +87,19 @@ AIM-7 / AGM-88 (one outline, band yellow / blue / red: the AIM-7 / HARM parts C4
 band); AGM-84 Harpoon; other AGM = HARM look; GBU-3x JDAM; other GBU = GBU-12 Paveway; MK-82 / MK-83 / MK-84 (MK-2x,
 CBU = Mk-83 size); LAU / "Mk 4" rocket pod; "EM A" (AEMP1) = intake pod; .GAS = tank. All low-poly (FA's own models
 made the store block 28 KB); FALL_NSTATE 16 (128 = 6 KB). Store block 15.9 KB, file 60,928 B, 73 risky.
+
+## F16_14 (pylons)
+Kuoyi: wing pylons half as tall, side view a trapezoid (long bottom, short top, sloped front) like the real F-16 pylons,
+1 thick. `PY_SCALE=0.5`: hp5/6/7 store tops go up by half their pylon height (hang closer to the wing than the PT point);
+pylon top chord = bottom chord minus 40 % at the front. Centre pylon also tapered. md5 71e56b8e, 60,928 B.
+
+## F16_15 (pod pylon 45 deg, FA missiles)
+Kuoyi: intake pod pylons at 45 deg toward the body, pod closer: pod centre (+-9,-10,33), pylon slab from the pod's upper
+inner facet to the intake chamfer. "Missiles not as nice as stock": FA's SIDEM / AMRAM are back (diamond body with 4
+baked shades + dark seeker + bigger + fins vs our flat white square); AIM-7 / AGM-88 = band_part repainting AMRAM's band
+faces (190/171/162). Cost +~400 B. md5 bbe1bab0, 61,440 B.
+
+## F16_16 (gun moved to the last hardpoint)
+Kuoyi: the loadout screen shows only 6 hardpoints, so `pt/F16C.PT` = his PT with the gun (hp3) moved to hp11 (labels
+renumbered to positions, which fa_render --pt relies on). Store stations in `f16_stores.STN`: C 3, wing pairs 4..7,
+pods 9 / 10. PTs that keep the gun at hp3 (repo F16/F16E/F16F) would draw stores one station off. md5 b3ca8577, 61,440 B.

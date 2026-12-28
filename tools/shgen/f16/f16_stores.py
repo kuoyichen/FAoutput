@@ -93,8 +93,9 @@ def band_part(col):
     def build(HDR):
         import struct
         from f14_nose import face_bytes
-        V, F = aam(col)()
-        n = len(SQ1); bandF = F[AMR_BAND * n:(AMR_BAND + 1) * n]
+        V, F = S.SHAPES[AAM]()
+        bandF = [(fl, col, q) for fl, c, q in F if c in FA_BAND]
+        assert len(bandF) == 4, len(bandF)
         used = sorted({i for f in bandF for i in f[2]}); m = {v: k for k, v in enumerate(used)}
         RB = S.BASE + len(V) + 4
         b = bytearray(struct.pack('<BBHH', 0x82, 0, len(used), RB * 8) + b''.join(struct.pack('<hhh', *V[i]) for i in used))
@@ -156,7 +157,11 @@ def pod():
     return _plain((V, F), 0)
 
 
-S.SHAPES.update({T: tank, A9: aim9, AAM: aam(YELLOW), ARM: aam(RED), AIM7: aam(BLUE), AIM54: aam(YELLOW), LGB: lgb,
+# Kuoyi F16_15 "missiles not as nice as the stock ones": FA's own SIDEM / AMRAM are back (diamond body with 4 baked face
+# shades, dark seeker, bigger + fins) - they cost only ~200 B more each than the low-poly ones
+FA_BAND = (190, 171, 162)          # AMRAM.SH band ring faces (fwd 1..3), repainted for AIM-7 / AGM-88
+S.SHAPES.update({T: tank, A9: S._W('SIDEM.SH', 29), AAM: S._W('AMRAM.SH', 37), ARM: S._W('AMRAM.SH', 37),
+                 AIM7: S._W('AMRAM.SH', 37), AIM54: S._W('AMRAM.SH', 37), LGB: lgb,
                  BOMB: bomb(22, 2, 2.5, 3), MK83: bomb(28, 2.5, 3, 4), MK84: bomb(36, 3, 4, 5), JDAM: jdam,
                  ROCKET: rocket_pod, HARP: harpoon, POD: pod})
 S.RAW_PARTS = {ARM: band_part(RED), AIM7: band_part(BLUE)}
@@ -217,23 +222,33 @@ def asm6(src, addr=0):
 S.asm = asm6
 
 # ---------------------------------------------------------------- stations
-PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -9), 10: (8, -10, 33)}
+WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
+PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -9), 10: (9, -10, 33)}
+# hp10/11: his PT point (8, -10, 33) 1 out so the short 45 deg pylon fits between the pod and the intake chamfer (Kuoyi: close)
 TIP_DOWN = int(os.environ.get('TIP_DOWN', '0'))   # wingtip missile lower than the PT point (0 = his point)
 DEF = {4: T, 5: T, 6: ARM, 7: A9, 8: AAM, 10: POD}
+
+
+PY_SCALE = float(os.environ.get('PY_SCALE', '0.5'))   # Kuoyi F16_14: wing pylons half as tall (stores hang higher)
 
 
 def att(st, side=1):
     x, u, f = PT[st]
     if st == 8: u -= TIP_DOWN
-    return (side * x, round(u + S.top_of(DEF[st])), f)
+    top = u + S.top_of(DEF[st])
+    if st in (5, 6, 7): top = WING_UNDER - round((WING_UNDER - top) * PY_SCALE)
+    return (side * x, round(top), f)
 
 
-S.SLOTS = {'C4': (4, 1, T, att(4))}
+# Kuoyi F16_16: the loadout screen shows only 6 hardpoints, so his PT moves the gun (hp3) to the end: FA station index =
+# PT hardpoint index - 1 for the stores (pt/F16C.PT: hp3 C, 4..7 wing pairs, 8 EA6R.SEE, 9 / 10 pods, 11 gun)
+STN = {4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 10: 9, 11: 10}
+S.SLOTS = {'C4': (STN[4], 1, T, att(4))}
 for st in (5, 6, 7, 8):
-    S.SLOTS['R%d' % st] = (st, 2, DEF[st], att(st, 1))
-    S.SLOTS['L%d' % st] = (st, 1, DEF[st], att(st, -1))
-S.SLOTS['PR'] = (10, 1, POD, att(10, 1))
-S.SLOTS['PL'] = (11, 1, POD, att(10, -1))
+    S.SLOTS['R%d' % st] = (STN[st], 2, DEF[st], att(st, 1))
+    S.SLOTS['L%d' % st] = (STN[st], 1, DEF[st], att(st, -1))
+S.SLOTS['PR'] = (STN[10], 1, POD, att(10, 1))
+S.SLOTS['PL'] = (STN[11], 1, POD, att(10, -1))
 # kinds each slot can draw (a C4 list per slot and kind costs 18 B); AIM54 is never chosen (no "AIM-5" name entry)
 S.SLOT_KINDS = {'C4': [T, LGB, BOMB, MK83, MK84, JDAM, POD]}
 for s in 'RL':
@@ -243,9 +258,8 @@ for s in 'RL':
     S.SLOT_KINDS[s + '8'] = [A9, AAM, AIM7]
 S.SLOT_KINDS['PR'] = S.SLOT_KINDS['PL'] = [POD]
 
-WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
 BELLY = -10                        # belly / intake bottom under the centreline tank
-INTAKE_CORNER = -8                 # intake lower outer corner (7, -8) above the pod
+INTAKE_CORNER = -8                 # intake lower outer chamfer (8,-6)-(6,-9) above / inboard of the pod
 
 
 def wing_le(x):                    # wing leading edge (14, 20) -> (50, 1)
@@ -276,11 +290,12 @@ PW = (0, 1)        # pylon 1 wide: right x centre..+1, left -1..centre
 
 
 def wing_pylon(slot, front, rear):
-    """pylon from the store top (up 0, part origin) into the wing (1 above its lower surface); front edge swept back,
-    never ahead of the wing leading edge, rear end ahead of the flaperon hinge"""
+    """pylon from the store top (up 0, part origin) into the wing (1 above its lower surface), 1 thick.
+    Kuoyi F16_14 (photo of F-16 pylons): side view a trapezoid, long bottom, short top: the front edge slopes up and back
+    (top chord ~60 % of the bottom), never ahead of the wing leading edge; rear end ahead of the flaperon hinge"""
     x, u, f = S.SLOTS[slot][3]
     H = round(WING_UNDER + 1 - u)
-    ft = min(front - 1, round(wing_le(x + PW[1]) - 1 - f)); rt = max(rear, round(flap_hinge(x) + 1 - f))
+    ft = min(front - round(.4 * (front - rear)), round(wing_le(x + PW[1]) - 1 - f)); rt = max(rear + 1, round(flap_hinge(x) + 1 - f))
     xo, xi = (PW[1], PW[0]) if x > 0 else (-PW[0], -PW[1])
     return solid([(xo, H, xi, H, ft, rt), (xo, 0, xi, 0, front, rear)])
 
@@ -300,11 +315,12 @@ def tip_rail(slot):
 
 
 def mini_pylon(slot):
-    """tiny pod pylon: from the pod top up to the intake corner, 1 wide, fwd -4..4"""
+    """tiny pod pylon, Kuoyi F16_15: 45 deg up and inboard from the pod's upper inner facet to the intake's lower
+    chamfer (world (7,-7)-(6,-8), 1 inside it); slab cross-section (x, up) bottom (-1,0)-(-2,-1), top (-2,1)-(-3,0) in
+    part coordinates (origin = pod top centre); bottom fwd -4..4, top -3..3"""
     x, u, f = S.SLOTS[slot][3]
-    H = round(INTAKE_CORNER + 1 - u)
-    xo, xi = (PW[1], PW[0]) if x > 0 else (-PW[0], -PW[1])
-    return solid([(xo, H, xi, H, 3, -3), (xo, 0, xi, 0, 4, -4)])
+    s = 1 if x > 0 else -1
+    return solid([(-2 * s, 1, -3 * s, 0, 3, -3), (-1 * s, 0, -2 * s, -1, 4, -4)])
 
 
 _hc = BELLY + 1 - S.SLOTS['C4'][3][1]
@@ -314,7 +330,7 @@ S.PYLONS = {
     'pyW7R': wing_pylon('R7', 7, -8), 'pyW7L': wing_pylon('L7', 7, -8),
     'tipR': tip_rail('R8'), 'tipL': tip_rail('L8'),
     'pyPR': mini_pylon('PR'), 'pyPL': mini_pylon('PL'),
-    'pyC': solid([(PW[1], _hc, PW[0], _hc, 8, -8), (PW[1], 0, PW[0], 0, 7, -7)]),
+    'pyC': solid([(PW[1], _hc, PW[0], _hc, 4, -7), (PW[1], 0, PW[0], 0, 8, -8)]),
 }
 
 
