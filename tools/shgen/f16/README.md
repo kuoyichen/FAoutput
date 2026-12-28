@@ -153,3 +153,11 @@ gear gadgets) draws eye right: L gear, centre store, R gear; eye left: R, centre
 gadgets' continuation pushes now end at a 1E, written AFTER insert_blocks, which shifts relocated values past the old
 tail). Painter-vs-depth (store over body) 9.8k -> 1.5k px. GBU-16 (GBU10.JT) / GBU-28 draw as the GBU-12 shape on the
 centre / inner / middle wing stations (not the outer AIM-9 station). md5 9a4eabbe. Files f16/v25.
+
+## F16_26 (one symmetric pod hardpoint, heavy bombs everywhere)
+Kuoyi: intake pods = ONE symmetric hardpoint (qty 1 -> one pod, 2 -> both, none -> no pod and no pylon):
+pt/F16C.PT hp9 AEMP1 flags $405 qty 2 (old hp10 removed, gun now hp10, hardpoint count 11). SH: PR = station 9 rank 2,
+PL = station 9 rank 1; new f18_stores.PYLON_RANK (opt-in slot list, default empty = other aircraft unchanged): the PR
+pylon stub passes rank 2 and the shared routine then also needs count >= 2. Heavy bombs (Mk-83/84, GBU, JDAM) on every
+store station except wingtips and pods: outer wing slot kinds + PT hp5/hp6 max weight 44 (2 x 2,085 lb + 200).
+md5 49b7a9c2. Files f16/v26.

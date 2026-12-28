@@ -271,19 +271,21 @@ def att(st, side=1):
 
 # Kuoyi F16_16: the loadout screen shows only 6 hardpoints, so his PT moves the gun (hp3) to the end: FA station index =
 # PT hardpoint index - 1 for the stores (pt/F16C.PT: hp3 C, 4..7 wing pairs, 8 EA6R.SEE, 9 / 10 pods, 11 gun)
-STN = {4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 10: 9, 11: 10}
+STN = {4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 10: 9, 11: 9}   # F16_26: pods = ONE symmetric hardpoint (hp9, qty 2), gun hp10
 S.SLOTS = {'C4': (STN[4], 1, T, att(4))}
 for st in (5, 6, 7, 8):
     S.SLOTS['R%d' % st] = (STN[st], 2, DEF[st], att(st, 1))
     S.SLOTS['L%d' % st] = (STN[st], 1, DEF[st], att(st, -1))
-S.SLOTS['PR'] = (STN[10], 1, POD, att(10, 1))
+S.SLOTS['PR'] = (STN[10], 2, POD, att(10, 1))   # rank 2: drawn with 2 pods, its pylon too (S.PYLON_RANK)
 S.SLOTS['PL'] = (STN[11], 1, POD, att(10, -1))
+S.PYLON_RANK = ('PR',)
 # kinds each slot can draw (a C4 list per slot and kind costs 18 B); AIM54 is never chosen (no "AIM-5" name entry)
 S.SLOT_KINDS = {'C4': [T, LGB, MK83, MK84, JDAM, POD]}
 for s in 'RL':
     S.SLOT_KINDS[s + '5'] = [T, AAM, ARM, LGB, MK83, MK84, JDAM, ROCKET, HARP]
     S.SLOT_KINDS[s + '6'] = [AAM, ARM, AIM7, LGB, MK83, MK84, JDAM, ROCKET, HARP]
-    S.SLOT_KINDS[s + '7'] = [A9, AAM, ARM, AIM7, ROCKET]
+    S.SLOT_KINDS[s + '7'] = [A9, AAM, ARM, AIM7, ROCKET, LGB, MK83, MK84, JDAM]   # F16_26: heavy bombs on every
+    # store station except the wingtips and the intake pods (Kuoyi)
     S.SLOT_KINDS[s + '8'] = [A9, AAM, AIM7]
 S.SLOT_KINDS['PR'] = S.SLOT_KINDS['PL'] = [POD]
 
