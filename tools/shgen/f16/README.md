@@ -136,3 +136,8 @@ md5 634f21f3.
 ## F16_22 (wingtip missile without launcher)
 Kuoyi: no wingtip launcher, missile straight on the tip, 1 more back: tip rail parts removed, missile at (51, 1, -15)
 (body side on the tip edge x 50); pt/F16C.PT hp7 x 52 -> 51, fwd -14 -> -15. md5 f8b0beb0, 61,952 B. Files f16/v22.
+
+## F16_23 (tip rail through the missile, grey tanks)
+Kuoyi: the stock wingtip rail (ridge x 51, up 1, fwd -23..5) showed through the tip missile; F16_22's x 51 put the ridge
+inside the missile body -> missile back at x 52 (body 51..53, its side on the ridge); PT hp7 x 52. Tanks dark grey 157
+(pods 156). md5 339072d2. Files f16/v23.
