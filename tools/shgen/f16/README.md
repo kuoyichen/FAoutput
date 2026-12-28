@@ -34,3 +34,8 @@ Result: 73 risky faces = the stock set. md5 83ffc339, 34,816 B.
 Kuoyi 2026-12-28: gear back to the original length, nose back to stock. `f16k_fix.py` now takes GEAR_D (default 0 = stock gear,
 doors, LOD1 gear, F2 ymin -21; GEAR_D=6 rebuilds F16_3) and puts his 10 nose points (fwd 62/70 chin +1, nose top -1) back.
 `TWIST=1 sh build2.sh OUT.SH` -> md5 d8e01e3c, 34,816 B, 73 risky faces = stock set (8 split).
+
+## F16_5 (Kuoyi's tweak + half-height gear doors)
+Base = `src/F16_kuoyi2.SH` (his edit of F16_4: spine at fwd 28 11->10, fwd -28 8->7, fin-root ridge pt 230 9->8).
+`sh build5.sh OUT.SH` -> `f16k_door.py`: main doors outer panel bottom -9 -> -5, slanted panel end -> -2 (outer panel 3 tall);
+nose door 7 -> 4 tall with its picture top kept. md5 86548d57, 34,816 B, 73 risky faces = stock set.
