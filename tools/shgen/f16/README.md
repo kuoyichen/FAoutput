@@ -113,3 +113,10 @@ the open gadget stays after the chain (F16_7 fix kept). md5 2c78e4bc, 61,440 B, 
 ## F16_18 (rocket pod front holes)
 Kuoyi: rocket pod needs a black hole at the front. rocket_pod(): flat full-size front cap (no nose fairing) with a
 2x2 unlit black square (col 160) drawn over it. md5 ee788a73, 61,440 B. Files f16/v18.
+
+## F16_19 (store looks, Kuoyi)
+Wingtip missile 5 back (PT hp7 fwd -9 -> -14, pt/F16C.PT too), intake pods 1 closer (x 9 -> 8 = his PT point), pods
+dark grey, tanks black (unlit 160). Bombs = the F-14's FA MK82 / MK83 / MK84.SH; Harpoon = the S-3's (HARPN.SH, X fins,
+a4_stores.xfin imported with f18_stores state restored after). AIM-54 not drawn ('AIM-5' name entry -> NONE; the AIM54
+shape must stay in S.SHAPES or the kind numbering shifts and FA crashes). GBU-12 / JDAM stay low-poly (PAVE + GB27 would
+push the file to 66 KB). md5 a91ca3bb, 64,000 B. Files f16/v19.
