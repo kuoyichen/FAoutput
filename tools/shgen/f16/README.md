@@ -109,3 +109,7 @@ Kuoyi: "both stabs show through the engine nozzle". Light slivers across the noz
 brake, which F16_7 had moved (with the open one) after the nozzle-face chain, so it was painted over the near nozzle.
 `f16_brake_closed.py` (in build13.sh right after build8) puts the closed gadget back at its stock place inside the chain;
 the open gadget stays after the chain (F16_7 fix kept). md5 2c78e4bc, 61,440 B, PIC unchanged. Files f16/v17.
+
+## F16_18 (rocket pod front holes)
+Kuoyi: rocket pod needs a black hole at the front. rocket_pod(): flat full-size front cap (no nose fairing) with a
+2x2 unlit black square (col 160) drawn over it. md5 ee788a73, 61,440 B. Files f16/v18.
