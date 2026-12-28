@@ -190,6 +190,9 @@ S.SHAPES.update({T: tank, A9: S._W('SIDEM.SH', 29), AAM: S._W('AMRAM.SH', 37), A
                  AIM7: S._W('AMRAM.SH', 37), AIM54: S._W('AMRAM.SH', 37), LGB: lgb,
                  BOMB: S._W('MK82.SH', 21), MK83: S._W('MK83.SH', 28), MK84: S._W('MK84.SH', 36), JDAM: jdam,
                  ROCKET: rocket_pod, HARP: harpoon_s3, POD: pod})
+# dead-space scan F16_20: kinds no name / slot uses (BOMB after F16_20, AIM54) still got a full part (1312 + 1476 B):
+# a tiny hidden part keeps the kind numbers
+S.SHAPES[BOMB] = S.SHAPES[AIM54] = _A4._empty
 S.XFIN_KINDS = (HARP,)
 S.RAW_PARTS = {ARM: band_part(RED), AIM7: band_part(BLUE)}
 S.FALL_NSTATE = 16                 # tracked aircraft for the falling-tank effect (128 = 6 KB of state for 3 tanks)
