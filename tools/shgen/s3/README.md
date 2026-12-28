@@ -61,3 +61,8 @@ Previews: overlay.py-style `ovl.py mf.json out.png` (needs the 3-view at /tmp/s3
 - s3_ctl.py: a7_ctl hook method (no C4, static at neutral), faces found by geometry: elevators = tailplane plate faces
   clipped along (0,-57)..(+-39,-66) (pitch only, 25 up / 15 down), rudder = fin faces clipped along (fwd -53 up 6)..(-72, 43)
   (20 deg), ailerons = spread outer-panel TE strips (20 deg).  Checked: elevators move with AI G in fa_render; neutral = v8.
+
+## v10 (S3VIK_10, md5 0fe07761, 59,392 B)
+- Kuoyi: all gear 2 units shorter -> e2c_gear MZ2 -12, NZ -11, morph GROUND -28.
+- Harpoon fins vanished: FA's HARPN.SH fin faces come as same-winding pairs (one-sided) -> s3_stores.harpoon() turns the
+  second face of each pair over, so every X fin is two-sided.

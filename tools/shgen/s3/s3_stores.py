@@ -49,7 +49,22 @@ S.BASE = G.BASE = 770                                           # part vertex sl
                                                        # overwrite body slots that later faces still read)
 TORP = len(S.SHAPES) + 1
 S.SHAPES[TORP] = torpedo
-S.SHAPES[ARM] = A.xfin('HARPN.SH')
+_harpn = A.xfin('HARPN.SH')
+
+
+def harpoon():
+    """v10 (Kuoyi: Harpoon fins vanish = one-sided): FA's HARPN.SH fin faces come as pairs with the SAME winding,
+    so every X fin showed from one side only.  Turn the second face of each pair over (groups keep their indices)."""
+    V, F = _harpn()
+    seen = set(); F = list(F)
+    for k, js in (fa_weapons.LAST_GROUPS or {}).items():
+        if k == 'body': continue
+        for j in js:
+            fl, col, q = F[j]; key = tuple(q)
+            if key in seen: F[j] = (fl, col, q[::-1])
+            seen.add(key)
+    return V, F
+S.SHAPES[ARM] = harpoon
 for k in (A9, ROCKET, A.K83, A.K84, A.LGB): S.SHAPES[k] = A._empty
 S.NAMES[:] = [(b'Mk-4', None, TORP), (b'MK-4', None, TORP)] + \
              [(n, k, BOMB if kd in (A.K83, A.K84, A.LGB) else kd) for n, k, kd in S.NAMES]

@@ -67,7 +67,7 @@ def F(p,buf=None):
 GEAR_DY=-8
 GEAR_X=9                         # v2: F-18 style main legs from the fuselage sides (C4 at the lower side, up MAIN_UP)
 MAIN_UP=-12
-GROUND=-30                         # v8 (Kuoyi "前輪伸長三個單位"): nose wheel bottom -14-13-3 = main wheel bottom -12-14-4 = F2 up min
+GROUND=-28                         # v10: all gear 2 shorter (v8 -30); v8 (Kuoyi "前輪伸長三個單位"): nose wheel bottom -14-13-3 = main wheel bottom -12-14-4 = F2 up min
 def morph_all(m):
     out={}
     for v in m['verts']:
