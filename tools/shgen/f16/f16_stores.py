@@ -358,7 +358,6 @@ S.PYLONS = {
     'pyW6R': wing_pylon('R6', 8, -9), 'pyW6L': wing_pylon('L6', 8, -9),
     'pyW7R': wing_pylon('R7', 7, -8), 'pyW7L': wing_pylon('L7', 7, -8),
     'pyPR': mini_pylon('PR'), 'pyPL': mini_pylon('PL'),
-    'pyC': solid([(PW[1], _hc, PW[0], _hc, 4, -7), (PW[1], 0, PW[0], 0, 8, -8)]),
 }
 
 
@@ -372,8 +371,7 @@ def pylon_units():
     for s, part in (('PR', 'pyPR'), ('PL', 'pyPL')):
         x, u, f = S.SLOTS[s][3]
         out.append(('py' + s, part, (x, u, f), INTAKE_CORNER + 1))
-    x, u, f = S.SLOTS['C4'][3]
-    out.append(('pyC4', 'pyC', (x, u, f), BELLY + 1))
+    # Kuoyi F16_24: no centreline pylon (the store top is on the belly already)
     return out
 
 

@@ -141,3 +141,6 @@ Kuoyi: no wingtip launcher, missile straight on the tip, 1 more back: tip rail p
 Kuoyi: the stock wingtip rail (ridge x 51, up 1, fwd -23..5) showed through the tip missile; F16_22's x 51 put the ridge
 inside the missile body -> missile back at x 52 (body 51..53, its side on the ridge); PT hp7 x 52. Tanks dark grey 157
 (pods 156). md5 339072d2. Files f16/v23.
+
+## F16_24 (no centreline pylon)
+Kuoyi: no pylon under the belly. pyC removed; the centre store top (up -10) already sits on the belly. md5 f2a62657.
