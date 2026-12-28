@@ -184,3 +184,14 @@ last (its 4 faces go into dead bytes of the old left gear billboard part, so eve
 - LOD 1 gets the canopy / spine moves too.
 Names: F16D = DS (F-16D Blk 52), F16CC = C (F-16C Blk 52+ CFT), F16DC = DC, F16I = DSC (F-16I Sufa). PTs from
 pt/F16C.PT by `node f16_var_pt.cjs pt/F16C.PT pt/var` (weights, fuel, F100-PW-229). Files f16/var1 (+ F16VAR_1.zip).
+
+## F-16XL 1 (Kuoyi 2026-12-29)
+`sh build_xl.sh OUT.SH OUT.PIC` = build13 pipeline with `XL=1` + `f16_xl.py` after build8 (vertex moves only, stock BSP kept,
+no new faces): fuselage plug 14 units (everything ahead of fwd 10 moves forward, nose gear C4s / F2 box too; length 161 =
+54.2 ft), stock wing outline re-used as the cranked arrow (LEX tip = strake apex, 70 deg leading edge to the crank (33,-16),
+outer edge to the tip (48,-29), trailing edge fwd -41), tip rails / caps and LOD 1 stabilators skipped, flaperons moved onto
+the new trailing edge as elevons. `f16_ctl.py` XL=1 skips the stabilator faces and drives the elevons with the stabilator
+channels (pitch + roll); `f16_stores.py` XL=1 puts the wing stations under the new wing (pods 14 forward). Strake / root
+trailing-edge points chosen so no face gets thinner than stock (sh_crashfix.metric: 73 -> 63 risky). Painter check 9,302 px
+(F16 8,244). PT: `f16_var_pt.cjs` F16XL (empty 22,000, fuel 11,300, F110-GE-100, hardpoints / gun / eye moved).
+Overlay on the GD 3-view: f16/xl1/F16XL_overlay_1.png. Files f16/xl1 (+ F16XL_1.zip).

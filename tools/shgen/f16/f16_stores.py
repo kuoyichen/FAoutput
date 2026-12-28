@@ -259,6 +259,9 @@ S.asm = asm6
 WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
 PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -15), 10: (8, -10, 33)}
 # hp10/11: his PT point (8, -10, 33) 1 out so the short 45 deg pylon fits between the pod and the intake chamfer (Kuoyi: close)
+XL = os.environ.get('XL') == '1'   # F-16XL (f16_xl.py): stations under the cranked-arrow wing, pods 14 forward (plug)
+if XL:
+    PT = {4: (0, -14, 1), 5: (17, -7, 0), 6: (26, -7, -12), 7: (35, -5, -24), 8: (50, 1, -32), 10: (8, -10, 47)}
 TIP_DOWN = int(os.environ.get('TIP_DOWN', '0'))   # wingtip missile lower than the PT point (0 = his point)
 DEF = {4: T, 5: T, 6: ARM, 7: A9, 8: AAM, 10: POD}
 
@@ -299,10 +302,14 @@ INTAKE_CORNER = -8                 # intake lower outer chamfer (8,-6)-(6,-9) ab
 
 
 def wing_le(x):                    # wing leading edge (14, 20) -> (50, 1)
+    if XL:                         # 70 deg (13, 42) -> crank (33, -16), outer (33, -16) -> (48, -29)
+        x = abs(x)
+        return 42 - (x - 13) * 58 / 20 if x <= 33 else -16 - (x - 33) * 13 / 15
     return 20 - (abs(x) - 14) * 19 / 36
 
 
 def flap_hinge(x):                 # flaperon hinge (11, -12) -> (40, -15); fixed tip panel behind it farther out
+    if XL: return -34 - (min(abs(x), 36) - 11) / 25
     return -12 - (min(abs(x), 40) - 11) * 3 / 29
 
 

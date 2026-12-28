@@ -12,6 +12,12 @@ const V = {
   F16CC: { n1: 'F-16C+', n2: 'F-16C Falcon Blk 52+ CFT',     empty: 19450, fuel: 9846, real: 46000, eng: [17800, 29160] },
   F16DC: { n1: 'F-16D+', n2: 'F-16D Falcon Blk 52+ CFT',     empty: 20500, fuel: 8785, real: 46000, eng: [17800, 29160] },
   F16I:  { n1: 'F-16I',  n2: 'F-16I Sufa',                   empty: 21600, fuel: 8785, real: 48000, eng: [17800, 29160] },
+  // F-16XL (f16_xl.py / build_xl.sh): Wikipedia F-16XL: empty 22,000 lb, max takeoff 48,000 lb, internal fuel +82 %
+  // over the F-16A (~12,700 lb ... use 11,300 usable), F110-GE-100 (XL-2 / F-16E proposal, 17,100 / 28,900 lbf).
+  // Hardpoints moved under the cranked-arrow wing (= f16_stores.PT with XL=1), pods / gun / eye 14 forward (plug).
+  F16XL: { n1: 'F-16XL', n2: 'F-16XL Cranked Arrow',         empty: 22000, fuel: 11300, real: 48000, eng: [17100, 28900],
+           hp: { 4: [17, -7, 0], 5: [26, -7, -12], 6: [35, -5, -24], 7: [50, 1, -32], 9: [8, -10, 47], 10: [-11, 3, 45] },
+           eyeFwd: 14 },
 };
 const base = P.parse(fs.readFileSync(src, 'latin1'));
 const hpSum = P.getF(base, 'maxWt') - P.getF(base, 'emptyWt') - P.getF(base, 'fuel');
@@ -21,6 +27,8 @@ for (const [name, v] of Object.entries(V)) {
   P.setStr(pt, 'shape', 0, name.toLowerCase() + '.SH');
   P.setF(pt, 'emptyWt', v.empty); P.setF(pt, 'fuel', v.fuel);
   P.setF(pt, 'maxWt', Math.max(v.real, Math.ceil((v.empty + v.fuel + hpSum) / 100) * 100));
+  for (const [k, q] of Object.entries(v.hp || {})) [pt.hp[k].x, pt.hp[k].up, pt.hp[k].fwd] = q;
+  if (v.eyeFwd) P.set(pt, 'OBJ', 62, +pt.fields.OBJ[62].raw + v.eyeFwd);
   P.setF(pt, 'thrMil', v.eng[0]); P.setF(pt, 'thrAB', v.eng[1]);
   fs.writeFileSync(path.join(out, name + '.PT'), P.serialize(pt), 'latin1');
   console.log(name, v.n2, 'empty', v.empty, 'fuel', v.fuel, 'maxWt', P.getF(pt, 'maxWt'));
