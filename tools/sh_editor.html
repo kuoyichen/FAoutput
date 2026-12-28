@@ -480,7 +480,7 @@ function refUI(){
   $("refs").innerHTML = REFS.map(r => `<div class="ref" data-r="${r.id}">
     <div class="row"><b>${r.label}</b><button data-k="pick">Image…</button><input type="file" accept="image/*,.txt" multiple hidden data-k="file"><label class="ck"><input type="checkbox" data-k="show" checked>Show</label><label class="ck" title="Show in every view, not only the matching Ortho view"><input type="checkbox" data-k="always">Always</label></div>
     <div class="row"><span class="l">Width</span><input type="number" data-k="w" value="250" step="1" min="1"><button data-k="fit" title="Scale the image to the model and put it beside it again">Fit</button><span class="l" style="width:auto">Opacity</span><input type="range" data-k="op" min="0" max="1" step="0.05" value="0.5"></div>
-    <div class="row"><span class="l">Offset</span><input type="number" data-k="u" value="0" step="1" title="horizontal"><input type="number" data-k="v" value="0" step="1" title="vertical"><label class="ck"><input type="checkbox" data-k="flip">Mirror</label></div>
+    <div class="row"><span class="l">Offset</span><input type="number" data-k="u" value="0" step="1" title="horizontal"><input type="number" data-k="v" value="0" step="1" title="vertical"><label class="ck"><input type="checkbox" data-k="flip">Mirror</label><button data-k="rot" title="Turn the image 90° clockwise (Memory remembers it)">⟳ 90°</button></div>
     <div class="row"><button data-k="drag" title="Drag the image on its plane to fit the model. Drag a corner or use the wheel to resize. Press Drag again or Esc = done">Drag</button><button data-k="mem" title="Save this image's position and size to a text file next to the image; it is applied again whenever you import this image">Memory</button></div></div>`).join("");
   for (const el of $("refs").querySelectorAll("[data-k]")){
     const r = REFS.find(x => x.id === el.closest(".ref").dataset.r), k = el.dataset.k;
@@ -488,6 +488,7 @@ function refUI(){
     if (k === "pick"){ el.onclick = () => pickRefFiles(r); continue; }
     if (k === "drag"){ el.onclick = () => setRefEdit(refEdit === r ? null : r); continue; }
     if (k === "mem"){ el.onclick = () => saveRefMemory(r); continue; }
+    if (k === "rot"){ el.onclick = () => rotateRef(r); continue; }
     el.addEventListener(k === "file" ? "change" : "input", () => { if (k === "file"){ if (el.files.length) loadRefFiles(r, [...el.files].map(f => ({ file: f }))); el.value = ""; } else updateRef(r); });
   }
 }
@@ -497,32 +498,40 @@ function modelBox(){ const b = D ? bbox([...D.verts.values()].map(v => v.w)) : n
 // width = the model's size as seen in that view (span for front / top, length for side); offsets back to 0
 function fitRef(r){
   const sz = modelBox().getSize(new THREE.Vector3());
-  setRefVal(r, "w", Math.max(1, Math.round(r.plane === "side" ? sz.z : sz.x))); setRefVal(r, "u", 0); setRefVal(r, "v", 0); updateRef(r);
+  setRefVal(r, "w", Math.max(1, Math.round((r.plane === "side" ? sz.z : sz.x) / (r.rot & 1 ? r.aspect || 1 : 1)))); setRefVal(r, "u", 0); setRefVal(r, "v", 0); updateRef(r);
 }
 function refVal(r, k){ const el = document.querySelector(`.ref[data-r="${r.id}"] [data-k="${k}"]`); return el.type === "checkbox" ? el.checked : +el.value; }
 const REF_GAP = 10;   // gap between the model and the image, in vertex units
 // image centre (three space) for width w and offsets u, v: beside the model on the screen's right in its own view,
 // REF_GAP units away, vertically centred, at the model's depth
 function refCenter(r, w, u, v){
-  const b = modelBox(), c = b.getCenter(new THREE.Vector3());
+  w = r.rot & 1 ? w * (r.aspect || 1) : w; const b = modelBox(), c = b.getCenter(new THREE.Vector3());
   if (r.plane === "front") return new THREE.Vector3(b.max.x + REF_GAP + w / 2 + u, c.y + v, c.z);   // screen right = three +X
   if (r.plane === "side") return new THREE.Vector3(c.x, c.y + v, b.max.z + REF_GAP + w / 2 + u);    // screen right = +Z (nose)
   return new THREE.Vector3(b.min.x - REF_GAP - w / 2 - u, c.y, c.z + v);                              // screen right = -X, up = +Z
 }
 // inverse: offsets that put the image centre at p (three space) for width w
 function refUV(r, w, p){
-  const b = modelBox(), c = b.getCenter(new THREE.Vector3());
+  w = r.rot & 1 ? w * (r.aspect || 1) : w; const b = modelBox(), c = b.getCenter(new THREE.Vector3());
   if (r.plane === "front") return [p.x - b.max.x - REF_GAP - w / 2, p.y - c.y];
   if (r.plane === "side") return [p.z - b.max.z - REF_GAP - w / 2, p.y - c.y];
   return [b.min.x - REF_GAP - w / 2 - p.x, p.z - c.z];
 }
 const r1 = x => Math.round(x * 10) / 10;
+// turn 90° clockwise about the image centre (size kept)
+function rotateRef(r){
+  if (!r.mesh){ msg(L(`${r.label}: import an image first`, `${FAI18N.t(r.label)}：請先匯入圖片`), true); return; }
+  const c = r.mesh.position.clone(); r.rot = ((r.rot || 0) + 1) % 4; setRefPlacement(r, Math.max(1, refVal(r, "w")), c);
+  msg(L(`${r.label} image turned to ${r.rot * 90}°`, `${FAI18N.t(r.label)}參考圖旋轉到 ${r.rot * 90}°`));
+}
 function setRefPlacement(r, w, p){ const [u, v] = refUV(r, w, p); setRefVal(r, "w", r1(w)); setRefVal(r, "u", r1(u)); setRefVal(r, "v", r1(v)); updateRef(r); }
 function updateRef(r){
   if (!r.mesh) return;
   const w = Math.max(1, refVal(r, "w") || 100), h = w * r.aspect, m = r.mesh;
-  m.scale.set(w * (refVal(r, "flip") ? -1 : 1), h, 1); m.material.opacity = refVal(r, "op");
+  // Mirror = flip left/right on the screen: along the image's own y when it is turned 90 / 270
+  const fl = refVal(r, "flip") ? -1 : 1, odd = r.rot & 1; m.scale.set(w * (odd ? 1 : fl), h * (odd ? fl : 1), 1); m.material.opacity = refVal(r, "op");
   if (r.plane === "front") m.rotation.set(0, 0, 0); else if (r.plane === "side") m.rotation.set(0, -Math.PI / 2, 0); else m.rotation.set(-Math.PI / 2, 0, Math.PI);
+  m.rotateZ(-(r.rot || 0) * Math.PI / 2);   // quarter turns, clockwise as seen
   m.position.copy(refCenter(r, w, refVal(r, "u"), refVal(r, "v")));
   requestDraw();
 }
@@ -621,16 +630,16 @@ async function refFolderOf(h, write){
 function memText(r){
   const c = fromW(r.mesh.position).map(r1);
   return [`# FAshion SH Editor reference image memory`, `image=${r.name}`, `plane=${r.plane}`, `width=${r1(refVal(r, "w"))}`,
-    `center=${c.join(",")}`, `mirror=${refVal(r, "flip") ? 1 : 0}`, `opacity=${refVal(r, "op")}`, `sh=${cur?.name || ""}`, ""].join("\r\n");
+    `center=${c.join(",")}`, `mirror=${refVal(r, "flip") ? 1 : 0}`, `rotate=${(r.rot || 0) * 90}`, `opacity=${refVal(r, "op")}`, `sh=${cur?.name || ""}`, ""].join("\r\n");
 }
 function parseMem(txt){
   const o = {}; for (const ln of txt.split(/\r?\n/)){ const m = ln.match(/^\s*([a-z]+)\s*=\s*(.*?)\s*$/i); if (m) o[m[1].toLowerCase()] = m[2]; }
   const c = (o.center || "").split(",").map(Number);
   if (!REFS.some(r => r.plane === o.plane) || !(+o.width > 0) || c.length !== 3 || c.some(isNaN)) return null;
-  return { plane: o.plane, width: +o.width, center: c, mirror: o.mirror === "1", opacity: o.opacity != null && o.opacity !== "" ? +o.opacity : null };
+  return { plane: o.plane, width: +o.width, center: c, mirror: o.mirror === "1", rot: ((Math.round((+o.rotate || 0) / 90) % 4) + 4) % 4, opacity: o.opacity != null && o.opacity !== "" ? +o.opacity : null };
 }
 function applyMem(r, mem){
-  setRefVal(r, "flip", mem.mirror); if (mem.opacity != null && !isNaN(mem.opacity)) setRefVal(r, "op", mem.opacity);
+  r.rot = mem.rot || 0; setRefVal(r, "flip", mem.mirror); if (mem.opacity != null && !isNaN(mem.opacity)) setRefVal(r, "op", mem.opacity);
   setRefPlacement(r, mem.width, toW(mem.center));
 }
 async function saveRefMemory(r){
@@ -677,7 +686,7 @@ function loadRef(r, file, handle){
       tex.colorSpace = THREE.SRGBColorSpace;
       if (refEdit === r) setRefEdit(null);
       if (r.mesh){ refGroup.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.map?.dispose(); }
-      r.aspect = tex.image.height / tex.image.width; r.name = file.name; r.handle = handle || null;
+      r.aspect = tex.image.height / tex.image.width; r.rot = 0; r.name = file.name; r.handle = handle || null;
       r.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
       r.mesh.renderOrder = -1; refGroup.add(r.mesh); fitRef(r); updateRefVisibility(); msg(L(`${r.label} reference: ${file.name}`, `${FAI18N.t(r.label)}參考圖：${file.name}`));
       done();
@@ -1601,7 +1610,7 @@ FAI18N.register({
   "Reference images": "參考圖", "Width is in vertex units. Images show behind the model in the matching Ortho view (or always, if ticked).": "寬度是頂點單位。參考圖在對應的正投影視角下顯示在模型後面（勾「一直顯示」就每個視角都顯示）。",
   "Image…": "圖片…", "Show": "顯示", "Always": "一直顯示", "Show in every view, not only the matching Ortho view": "每個視角都顯示，不只對應的正投影視角",
   "Width": "寬度", "Opacity": "透明度", "Offset": "位移", "Mirror": "左右翻", "horizontal": "水平", "vertical": "垂直",
-  "Drag": "拖拉", "Memory": "記憶",
+  "Drag": "拖拉", "Memory": "記憶", "Turn the image 90° clockwise (Memory remembers it)": "圖片順時針轉 90°（「記憶」會記住）",
   "Drag the image on its plane to fit the model. Drag a corner or use the wheel to resize. Press Drag again or Esc = done": "在參考圖的平面上拖拉圖片對齊模型。拉四角或滾輪 = 縮放，再按「拖拉」或 Esc = 完成",
   "Save this image's position and size to a text file next to the image; it is applied again whenever you import this image": "把這張圖的位置和大小存成圖片旁邊的文字檔；之後匯入這張圖就自動放好",
   "Model": "模型", "Loadout": "外掛", "Default": "預設", "Empty": "全空", "Fired": "已發射", "Show every kind at once": "所有種類一起顯示",
