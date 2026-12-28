@@ -26,3 +26,12 @@ Previews: overlay.py-style `ovl.py mf.json out.png` (needs the 3-view at /tmp/s3
   intake with a lip; main LOD placed by sh_order.place on the pre-fold file, applied after s3_fold (32 KB branch reach).
 - `s3_pic.py`: `_S3V.PIC` = `_E2C.PIC` + 38-row band on top with the borrowed pictures; SH texture name `_s3v.PIC` (upper-case extension: with `.pic` FA loads the file but never preloads/relocates it -> crash at 0x4caf0d, S3VIK_2..4).
 - `e2c_gear.py`: main legs now F-18 style (f18_gear): C4 at the fuselage lower side (x +-9, up -12), strut slanting out, wheel at x +-22.
+
+## v6 (Kuoyi 2026-12-28: gear 1/3 shorter, pylon 1 unit thick, engines 2/3, fix see-through faces)
+- `e2c_gear.py`: main legs MB/MW/MZ2 7/10/-8, nose NZ -5; `morph.GROUND` -24 -> F2 up min (rest height) in `final_s3.py`.
+- `s3_engine.py`: nacelle scaled 2/3 about the cowl top/rear (S()), pylon = 1-unit box (x 32..33) with the A310 outline;
+  engines now sit at the root behind tilted planes (S3_ENG_K 0.6; the old sh_order placement drew the far engine over the cockpit).
+- `s3_fold.py`: stub caps drawn just before their panel; order planes upright while spread (x86 writes the lean only when folding);
+  `cap_skip.py` drops the panel root caps from the spread static part.
+- `tailfin.py`: fin halves (FA culls by header normal) ordered next to their own tailplane (45 deg planes through the fin root).
+- Check: painter-vs-depth over 32 views (a6 pen.py with header-normal culling): 13.7k wrong px vs 30.2k for S3VIK_5.

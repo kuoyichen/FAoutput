@@ -15,6 +15,7 @@ c[4:0x0E]=cS[4:0x0E]; w16(4,h(cS,4)*1.03); w16(6,8)   # v3: keep shift 8 (stock 
 f2=0x0E+4+h(c,0x10); f2s=0x0E+4+h(cS,0x10)
 c[f2:f2+16]=cS[f2s:f2s+16]
 BB=json.load(open('/tmp/e2c/bbox.json'))   # [xmin,xmax,upmin,upmax,fwdmin,fwdmax]
+BB[2]=MO.GROUND                            # v6: shorter gear -> lower rest height
 w32(f2,max(abs(BB[0]),abs(BB[1]))*256)
 for i,v in enumerate(BB): w16(f2+4+2*i,v)
 # CE wing tip points (x,up,fwd) int32*256
