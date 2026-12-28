@@ -98,3 +98,8 @@ Kuoyi: intake pod pylons at 45 deg toward the body, pod closer: pod centre (+-9,
 inner facet to the intake chamfer. "Missiles not as nice as stock": FA's SIDEM / AMRAM are back (diamond body with 4
 baked shades + dark seeker + bigger + fins vs our flat white square); AIM-7 / AGM-88 = band_part repainting AMRAM's band
 faces (190/171/162). Cost +~400 B. md5 bbe1bab0, 61,440 B.
+
+## F16_16 (gun moved to the last hardpoint)
+Kuoyi: the loadout screen shows only 6 hardpoints, so `pt/F16C.PT` = his PT with the gun (hp3) moved to hp11 (labels
+renumbered to positions, which fa_render --pt relies on). Store stations in `f16_stores.STN`: C 3, wing pairs 4..7,
+pods 9 / 10. PTs that keep the gun at hp3 (repo F16/F16E/F16F) would draw stores one station off. md5 b3ca8577, 61,440 B.

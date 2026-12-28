@@ -240,12 +240,15 @@ def att(st, side=1):
     return (side * x, round(top), f)
 
 
-S.SLOTS = {'C4': (4, 1, T, att(4))}
+# Kuoyi F16_16: the loadout screen shows only 6 hardpoints, so his PT moves the gun (hp3) to the end: FA station index =
+# PT hardpoint index - 1 for the stores (pt/F16C.PT: hp3 C, 4..7 wing pairs, 8 EA6R.SEE, 9 / 10 pods, 11 gun)
+STN = {4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 10: 9, 11: 10}
+S.SLOTS = {'C4': (STN[4], 1, T, att(4))}
 for st in (5, 6, 7, 8):
-    S.SLOTS['R%d' % st] = (st, 2, DEF[st], att(st, 1))
-    S.SLOTS['L%d' % st] = (st, 1, DEF[st], att(st, -1))
-S.SLOTS['PR'] = (10, 1, POD, att(10, 1))
-S.SLOTS['PL'] = (11, 1, POD, att(10, -1))
+    S.SLOTS['R%d' % st] = (STN[st], 2, DEF[st], att(st, 1))
+    S.SLOTS['L%d' % st] = (STN[st], 1, DEF[st], att(st, -1))
+S.SLOTS['PR'] = (STN[10], 1, POD, att(10, 1))
+S.SLOTS['PL'] = (STN[11], 1, POD, att(10, -1))
 # kinds each slot can draw (a C4 list per slot and kind costs 18 B); AIM54 is never chosen (no "AIM-5" name entry)
 S.SLOT_KINDS = {'C4': [T, LGB, BOMB, MK83, MK84, JDAM, POD]}
 for s in 'RL':
