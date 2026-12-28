@@ -41,6 +41,7 @@
 # 2026-12-27 (next build): new KA-6D Intruder tanker: KA6D.SH (A-6 with four wing F350 tanks on drawn pylons + built-in centreline buddy refueling pod: EA-18G style spinning RAT, KC-130 hose/drogue that reels out for a receiver behind, pod and tail ring turn green while refuelling) + KA6D.PT (uses _A6.PIC).
 # 2026-12-27 (next build): new MQ-25A Stingray tanker drone: MQ25.SH (ww2auto build: chined body, up-and-over wing fold, V tail, hook, 3D gear; KA-6D buddy refueling pod built into the left wing, pylon + drop tank right wing) + _MQ25.PIC + MQ25.PT (thrust x2 for land take-off) + own shadow MQ25_S.SH / wrecks MQ25_A..D.SH + _MQ25W.PIC.
 # 2026-12-28 (next build): F-14 radome rebuilt F-18 style (few rings, one smooth grey, lit) on all 7 F-14s (F14 F14B F14J F14S F14W FIR FBC): livery paint baked on new faces (_F14B/_F14W.PIC), FIR/FBC grey decal dropped; F14J/F14S black nose + spine cut along the paint edge into unlit black / grey faces (no cracks), straight symmetric edge (Kuoyi vertex edit), cockpit side band removed (_F14J/_F14S.PIC).
+# 2026-12-28 (next build): S-3B Viking rebuilt from the E-2C (Kuoyi edits): S3VIK.SH (S3VIK_13: A310 engines on pylons, A-10 fan, F-18 style main gear, up-folding wings, wing pylons + Harpoon, opening split bay, moving elevators/rudder/ailerons) + new _S3V.PIC + S3.PT (Kuoyi's: bay MK46 x2, wing AGM84A pair, weapons-bay flag).
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -761,6 +762,7 @@ _RUNWAY.PIC
 _S17.PIC
 _S2TRK.PIC
 _S37.PIC
+_S3V.PIC
 _S3VIK.PIC
 _S71.PIC
 _SA5.PIC
