@@ -34,13 +34,14 @@ SIDE = (1554.5, 4.99, 444.0, 4.975)    # left side view: col = c0 - fwd * kf, ro
 WHITE = int(os.environ.get('TB_WHITE', '146'))
 WHITE_U = int(os.environ.get('TB_WHITE_U', '145'))
 RED = int(os.environ.get('TB_RED', '161'))
-NAVY = int(os.environ.get('TB_NAVY', '170'))
+NAVY = int(os.environ.get('TB_NAVY', '143'))     # F16TB_3: F15CJ dark navy (Kuoyi); _1/_2 had 170 royal blue
 SEAM = {WHITE: int(os.environ.get('TB_SEAM_W', '151')), WHITE_U: int(os.environ.get('TB_SEAM_WU', '150')),
-        RED: int(os.environ.get('TB_SEAM_R', '178')), NAVY: int(os.environ.get('TB_SEAM_B', '142'))}
+        RED: int(os.environ.get('TB_SEAM_R', '178')), NAVY: int(os.environ.get('TB_SEAM_B', '141'))}
 UNLIT_FRAC = float(os.environ.get('TB_UNLIT_FRAC', '0.04'))
 TEXCLR = 0x20
 LINE_OLD = set(range(145, 160)) | {160}   # stock panel-line texels
 NOSE_KEEP_F = -50                        # nozzle / tail cone faces aft of this stay stock (bare metal)
+SEAM_MIN = int(os.environ.get('TB_SEAM_MIN', '14'))   # F16TB_3: seam blobs smaller than this (texels) are not carried
 PICFRAC = 0.45                           # a textured face whose old texels are > this non-0xFF = a picture face (keep)
 
 
@@ -71,13 +72,15 @@ def classmap():
 
 
 CM = None
+VIEW_Y = float(os.environ.get('TB_VIEW_Y', '0.6'))   # |normal up| above this -> top / bottom view, else side (_1/_2: 0.35)
+NOSE_RED_F = 70                                     # flat nose-cone faces with centroid ahead of this: red all round
 
 
 def paint(P, n):
     """palette index for world points P (N x 3: x, up, fwd) on a face with normal n"""
     P = np.atleast_2d(P); h, w = CM.shape
-    if n[1] > 0.35: c0, kx, r0, kf = TOP; col = c0 + P[:, 0] * kx; row = r0 - P[:, 2] * kf
-    elif n[1] < -0.35: c0, kx, r0, kf = BOT; col = c0 + P[:, 0] * kx; row = r0 - P[:, 2] * kf
+    if n[1] > VIEW_Y: c0, kx, r0, kf = TOP; col = c0 + P[:, 0] * kx; row = r0 - P[:, 2] * kf
+    elif n[1] < -VIEW_Y: c0, kx, r0, kf = BOT; col = c0 + P[:, 0] * kx; row = r0 - P[:, 2] * kf
     else: c0, kf, r0, ku = SIDE; col = c0 - P[:, 2] * kf; row = r0 - P[:, 1] * ku
     return CM[np.clip(np.round(row).astype(int), 0, h - 1), np.clip(np.round(col).astype(int), 0, w - 1)]
 
@@ -149,13 +152,16 @@ def main(src, pic, dst, dpic, preview=None):
         if None in P or len(P) < 3: continue
         if not f['fl'] & 4:
             col = f['col'] & 0xFF
-            if col in (149, 153, 154, 156) and not is_gear(f) and not is_nozzle(P):
-                n = normal(P); T = np.array(P, float)
+            door = is_gear(f) and col in (147, 156)              # gear doors (closed: in the belly navy)
+            if col in (149, 153, 154, 156) and not is_gear(f) and not is_nozzle(P) or door:
+                n = normal(P); T = np.array(P, float); M = T.mean(0)
                 # sample the face: vertices, centroid, and points between them
                 S = [T.mean(0)] + [T[0] + a * (T[i] - T[0]) + b * (T[i + 1] - T[0])
                                    for i in range(1, len(T) - 1) for a in np.linspace(0, 1, 7) for b in np.linspace(0, 1, 7)
                                    if a + b <= 1]
                 cl = paint(np.array(S), n); new = np.bincount(cl).argmax()
+                if M[2] > NOSE_RED_F: new = RED
+                if 4 <= abs(M[0]) <= 8 and M[1] < -7 and -36 < M[2] < -20 and not door: new = NAVY   # ventral fins
                 if new != WHITE: unlit(d, ro + f['off'], f['fl'])
                 d[ro + f['off'] + 3] = new; nflat += 1
             continue
@@ -225,6 +231,14 @@ def main(src, pic, dst, dpic, preview=None):
         ty, tx = spot; occ[ty:ty + bh, tx:tx + bw] |= sub; rows_used = max(rows_used, ty + bh)
         placed.append((g, ty - oy, tx - ox))
     Hn = max(H, rows_used); assert Hn <= 1024
+    # stock seam texels: long panel-line networks only; small compact blobs (old stencils, rescue arrows, tiny
+    # markings drawn in grey) are dropped (Kuoyi F16TB_2: odd marks on the nose)
+    lm = np.isin(old, list(LINE_OLD)); lab8, nl = ndimage.label(lm, structure=np.ones((3, 3)))
+    sl = ndimage.find_objects(lab8)
+    small = np.zeros(nl + 1, bool)
+    for k, s_ in enumerate(sl, 1):
+        if s_ is not None and max(s_[0].stop - s_[0].start, s_[1].stop - s_[1].start) < SEAM_MIN: small[k] = True
+    seam_ok = lm & ~small[lab8]
     # paint
     nseam = nunlit = 0
     for g, dv, du in placed:
@@ -249,7 +263,7 @@ def main(src, pic, dst, dpic, preview=None):
             if np.mean(cl != WHITE) > UNLIT_FRAC:
                 unlit(d, ro + f['off'], f['fl']); cl = np.where(cl == WHITE, WHITE_U, cl); nunlit += 1
             o = old[sel[:, 0], sel[:, 1]]
-            line = np.isin(o, list(LINE_OLD)) & m[sel[:, 0], sel[:, 1]]
+            line = seam_ok[sel[:, 0], sel[:, 1]] & m[sel[:, 0], sel[:, 1]]
             cl = np.where(line, np.vectorize(SEAM.get)(cl), cl); nseam += int(line.sum())
             new[sel[:, 0] + dv, sel[:, 1] + du] = cl
         for i in g:

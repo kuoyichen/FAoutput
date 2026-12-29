@@ -12,6 +12,15 @@ b = open(sys.argv[1], 'rb').read()
 for a, c in ((b'string "F-16CJ"', b'string "F-16C TB"'), (b'string "F-16CJ Falcon Blk 50D"', b'string "F-16C Thunderbirds Blk 52"'),
              (b'string "F16C.PT"', b'string "F16TB.PT"'), (b'string "f16.SH"', b'string "f16tb.SH"')):
     assert b.count(a) == 1, a; b = b.replace(a, c)
+# F16TB_3 (Kuoyi "雷鳥只需掛...翼尖飛彈，其他都拿掉"): only the wingtip AIM-120 pair (hp7) + gun; hp3 tank, hp4 AGM-65,
+# hp5 AIM-120, hp6 AIM-9, hp9 pods emptied (kept as empty slots so the SH station numbers stay the same)
+import re
+txt = b.decode('latin-1')
+for hp in (3, 4, 5, 6, 9):
+    pat = re.compile(r'(;-------- hardpoint %d\r?\n(?:.*\r?\n){8})\tptr defaultTypeName%d(\r?\n)    byte \d+(\r?\n)    word \d+' % (hp, hp))
+    txt, n = pat.subn(lambda m: m.group(1) + '\tdword 0' + m.group(2) + '    byte 0' + m.group(3) + '    word 0', txt)
+    assert n == 1, hp
+b = txt.encode('latin-1')
 open(sys.argv[2], 'wb').write(b)
 PY
 md5sum $1 $2 $3; ls -l $1 $2 $3
