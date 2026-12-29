@@ -360,3 +360,15 @@ F16CC = 單座+CFT (Greece / Poland / UAE) ... 要實際增加點面", "CFT 有�
   F16I d76c3800; _F16.PIC unchanged 1c2dfd23. Crash test (fa_render, 170 random cams 40..1500 ft) = same as stock.
 - PTs `f16_cft_pt.cjs`: F16CC = PT/F16C.PT, F16I = PT/F16D.PT, each + CFT (empty +900, fuel +3,000, maxWt +3,900);
   F16D keeps PT/F16D.PT. Copies in pt/var. Files /mnt/project-files/f16/sc1 (F16SC_1.zip). Not in SH/ PT/ until approved.
+
+### Spine / CFT v2: F16D_8, F16I_3, F16CC_3 (Kuoyi 2026-12-29)
+Kuoyi hand-tuned F16D_7 (src/F16D_kuoyi_sc1.SH): spine top +1 (fwd 20 ring (2,12)/(0,13), fwd -21 ring (2,12)/(0,12)),
+spine base at fwd -21 on the raised body points (5,-21,8) / (-4,-21,8), cockpit rear deck top +1. Now the default
+(`SPV=2`; `SPV=1` rebuilds F16D_7 / F16I_2) and used for F16I too. New in v2 (all default with SPV=2):
+- `SPTEX`: spine top faces carry the stock spine strip (_F16.PIC u 186-202, v 24 at fwd -21 .. 127 at fwd 20: panel
+  lines + AR door) at the stock scale (8 texels / 3 units of arc from the centre line, clamped at the strip edge).
+- `CFTTEX`: CFT faces carry the stock shoulder skin (u along fwd, v by the arc fraction inner base -> outer base); the
+  20..-21 part reuses the -21..-48 island (the stock one is at v > 255 = u16 UVs).
+- `BODYREF`: new points that are main-buffer body points (CFT end rings, spine base) index the body slot (no copy, no
+  F6) - frees ~290 B so F16I fits (81 B CODE slack). One spine side quad is now split (twist > 1).
+Geometry of F16D_8 = Kuoyi's file. Painter px: F16D 3,075 (his 3,073), F16I 3,215, F16CC 3,227 (F16_35 3,410).
