@@ -1035,7 +1035,7 @@
 :engineOffSound
 	string "&powerdn.5k"
 :hudName
-	string "f22n.HUD"
+	string "f16c.HUD"
 :ctName
 	string "f.BI"
 :defaultTypeName0

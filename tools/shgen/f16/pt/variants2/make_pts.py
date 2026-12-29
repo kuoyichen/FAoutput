@@ -25,6 +25,8 @@ PLAN = {
           {**B, 4:('AGM84A.JT',-10), 5:('AGM65G.JT',-10), 6:('AIM9X.JT',None), 7:('MK12.JT',None)}),
  'F16DG': (SC+'F16D.PT', 'f16dg.SH', 'F-16D', 'F-16D Block 50 Hellenic AF',
           {**B, 4:('GBU29.JT',-10), 5:('AGM88.JT',-10), 6:('AIM9X.JT',None), 7:('MK12.JT',None)}),
+ 'F16DPL': (SC+'F16I.PT', 'f16i.SH', 'F-16D', 'F-16D Blk 52+ Polish AF',
+          {**B, 4:('GBU29.JT',-10), 5:('AGM65G.JT',-10), 6:('AIM9X.JT',None), 7:('MK12.JT',None)}),
  'F16B': (SC+'F16D.PT', 'f16d.SH', 'F-16B', 'F-16B Falcon Blk 20 ROCAF',
           {**B, 4:('AGM84A.JT',-10), 5:('AGM65G.JT',-10), 6:('AIM9M.JT',None), 7:('AIM120.JT',None)}),
 }
@@ -55,4 +57,5 @@ for name, (tpl, shape, n0, n1, plan) in PLAN.items():
     t = t[:m.start()] + new + t[m.end():]
     t, c = re.subn(r'(:shape\s*\n\s*string ")[^"]*(")', r'\g<1>%s\2' % shape, t); assert c == 1, name
     t = loadout(t, plan)
+    t, c = re.subn(r'string "[^"]*\.HUD"', 'string "f16c.HUD"', t, flags=re.I); assert c == 1, name   # F-16 cockpit (Kuoyi OK 2026-12-30)
     open('%s/%s.PT' % (O, name), 'wb').write(t.encode('latin1')); print(name, 'ok')
