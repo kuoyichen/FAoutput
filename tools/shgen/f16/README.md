@@ -289,3 +289,13 @@ Kuoyi 2026-12-29: "翼端飛彈往後退三單位 / GBU-31 32 的炸彈尾翼你
     faces get a reversed copy) and drops zero-area line faces.
   - GBU-31/32 (JDAM) X tail fins green (were grey).
 - SH md5 df8066a0, 65,024 B, verify OK, PIC unchanged (2d617853). build_xl6/7 still reproduce e5c08ce1 / 1db3d7f1.
+
+## F16XL_9 (build_xl9.sh), F16_33 / F16D_5 (build33.sh)
+
+Kuoyi 2026-12-29 09:34: "改成這種掛載 / 翼端高G白線應該從翼端後緣拉出 / 把改過的武器顏色 翼面修正提供給 C D / 把C 型的座艙反光也應用到 XL".
+- pt/var/F16XL.PT = his own PT (f16_var_pt.cjs reproduces it byte for byte): centreline GBU29.JT (GBU-31), inner GBU10.JT x2,
+  mid MK82.JT x12, outer AIM-9M x2, tip AIM-120, maxWt 52,800. The SH already drew all of these.
+- f16xl_vapor.py: SH header CE wingtip points (FA's high-G white lines) (-+51, 1, -23) -> (-+48, 1, -41) = XL tip trailing edge.
+- XL now ships the shared F-16C/D _F16.PIC (1c2dfd23, C canopy glare); fa_render sheet of XL with it vs. the old
+  2d617853 + glare: 0 px different (the rows that differ are not used by the XL). XL SH md5 d18965bc.
+- build33.sh: F16_31 / F16D_3 with BOMBFIX=1 -> F16.SH bd3a76da (62,464 B), F16D.SH a1c57e27 (64,000 B), PIC 1c2dfd23.
