@@ -257,3 +257,6 @@ Checks: verify.py OK (x86 0 mismatches, draw lists identical), fa_render --diff 
 edits intact), PT sheet no crash, empty82 OK. md5 e5c08ce1 (PIC unchanged 2d617853). Files f16/xl6.
 ## F16_30 (canopy glare on the one-seat F-16)
 Kuoyi: add the F16D_3 glare to the F-16C. `sh build30.sh OUT.SH OUT.PIC` = build29 SH (unchanged 09508017) + `f16_glare.py` (F14 stripe along the side/top glass edge of the F-16 canopy picture, line (1,137)-(57,137)-(64,134)-(89,118), FF texels only). build_f16d.sh now starts from build30, so ONE _F16.PIC (0b8fc301, 548 rows) serves F16.SH, F16D.SH (and the XL). Files f16/v30.
+
+## F16_31 (glare on the top glass)
+Kuoyi: stripe higher, following the canopy curve, the two stripes close together on top: f16_glare LINE (2,141)-(57,141.5)-(64,140.5)-(88,119) (top glass near the centre edge + rear triangles). SH unchanged; shared _F16.PIC 1c2dfd23 (with the F16D glare). Files f16/v31.
