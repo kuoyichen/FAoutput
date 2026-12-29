@@ -392,6 +392,32 @@ Painter px: F16D 3,625 (F16D_6 3,422; rest = speed brakes vs the spine tail), F1
   his file; also saves the bytes F16I needs). Shoulder strips beside the narrow spine are drawn just before their side's
   CFT. F16D_10 / F16I_5 / F16CC_5 (files f16/sc5). Painter px D 3,599, I 4,046.
 
+## Thin store faces split (2026-12-29, Kuoyi: F16CC external-view crash)
+
+Dumps FA.EXE.17244 / 18004: both crashed inside FA's flat filler (0x4C6ECC, misaligned stack -> ret into data) while
+drawing the MK-83 shape's fuze quad (0.45 unit wide; CBU-97 uses the MK-83 shape). Kuoyi chose "split every thin
+store face": f16_stores wraps every store kind (`STSPLIT_T`, default 0.6): untextured faces with 4+ corners and a corner
+closer than T to its neighbours' line become triangles (sh_crashfix fan); a corner exactly on the line is dropped
+instead. X-fin face groups follow. build_spine_cft.sh exports `FALL_C4ONLY=1` (variants carry a centre tank only:
+only that tank's falling effect, -512 B) so F16I fits (CODE 37 B left). Emulator crash test = stock (2 near-plane).
+## F16TB (Thunderbirds livery, 2026-12-29)
+`sh build_tb.sh F16TB.SH _F16TB.PIC F16TB.PT` = repo SH/F16.SH (F16_35) + `f16tb.py`: same-length edit, own `_F16TB.PIC`.
+Every skin textured face gets its own copy of its old picture chart (moved to free texels; new UV = old UV + offset), painted
+from the world position of each texel off Kuoyi's 3-view `ref/F16TB_3view.png` (face up -> top view, down -> bottom,
+else left side; fitted by silhouette IoU), stock panel lines kept as darker seams. Faces carrying red / navy are unlit
+(white 145 there, lit white 146). Flat skin faces take the majority colour. Wing star / fin badge decals skipped (38).
+Left flaperon neutral faces (vertices not resolvable statically) get the mirror of the right ones.
+Not yet: stabilator trailing-edge bands (stab faces are flat = one colour each).
+## F16T_1 (Kuoyi 2026-12-29: ROCAF "Apollo" 太陽神 livery, F16T.SH from F16.SH)
+`sh build_f16t.sh OUT.SH OUT.PIC OUT.PT` = `f16t.py` on SH/F16.SH (F16_35) + PIC/_F16.PIC, reference = his painted texture
+sheet src/f16t_ref.png (3-view src/f16t_ref_3view.png). Same-length SH edit: E2 -> _f16t.PIC; both fin sides (fin quad, tip
+cap, rudder at rest; L 0x3946/0x396d/0xe8f8, R 0xe8ac/0x3a7c/0x3aa3) get their own canvas (5 texels/unit, 205x140 each) in
+new PIC rows 548-827, so 6677 reads right on both sides. Canvas = stock fin texel under each world point (panel lines,
+see-through over the grey underlay), then the reference fin sampled by a root/tip bilinear map (sun disc, white ring, rays,
+emblem, 6677 inside NUM_BOX only); plain grey stays see-through. Fin badge faces (E0 squadron art) skipped with `38`
+(emblem painted). White double dot row on the fin-root fairing sides. Body / wings / national insignia unchanged.
+PT F16T.PT = PT/F16C.PT renamed (F-16V / "F-16V Viper ROCAF Apollo", f16t.SH). SH bb2fdbfb, PIC 08bb92c7, PT c2da0787.
+Files /mnt/project-files/f16/t1.
 ## F16N (F-16N US Navy aggressor livery, 2026-12-29)
 `sh build_f16n.sh F16N.SH _F16N.PIC F16N.PT [preview_dir]` = `f16n.py` on the repo SH/F16.SH (F16_35) + PIC/_F16.PIC with
 Kuoyi's texture sheet `ref/F16N_ref.png`. Same-length edit: every textured skin face gets a planar chart of its view
