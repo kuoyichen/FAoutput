@@ -391,3 +391,11 @@ Painter px: F16D 3,625 (F16D_6 3,422; rest = speed brakes vs the spine tail), F1
   -48 (body points under its base moved in to +-3), tail end x +-1; spine and CFT quads split only above twist 1.3 (as in
   his file; also saves the bytes F16I needs). Shoulder strips beside the narrow spine are drawn just before their side's
   CFT. F16D_10 / F16I_5 / F16CC_5 (files f16/sc5). Painter px D 3,599, I 4,046.
+
+## F16N (F-16N US Navy aggressor livery, 2026-12-29)
+`sh build_f16n.sh F16N.SH _F16N.PIC F16N.PT [preview_dir]` = `f16n.py` on the repo SH/F16.SH (F16_35) + PIC/_F16.PIC with
+Kuoyi's texture sheet `ref/F16N_ref.png`. Same-length edit: every textured skin face gets a planar chart of its view
+(fuselage side L/R, top, bottom, wing top/bottom, fin L/R) painted from the sheet panel (3 camo tones + fin text, clean
+1-texel seams by Hough), charts packed into free texels (u8 faces in rows/cols < 256), flat skin faces take the majority
+tone, level faces unlit (XLE 2B rule), stars of the sheet painted out (FA's E0 insignia stays). Left flaperon hook faces
+read slots loaded on another path -> corners mirrored from the right ones. PT = PT/F16C.PT renamed.
