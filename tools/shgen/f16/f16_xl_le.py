@@ -103,7 +103,7 @@ def main():
     room = nxt - code['va'] - len(c); assert len(blk) <= room, (len(blk), room)
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk))
     out = shrink_reloc(out)
-    assert len(out) < 65536
+    assert len(out) < int(os.environ.get('SH_MAX', '65536')), len(out)   # F16XL_6: shcompact runs at the end
     open(dst, 'wb').write(out)
     print(f'{dst}: leading edge {LE_N} points per side, block {len(blk)} B, file {len(out)} B')
 
