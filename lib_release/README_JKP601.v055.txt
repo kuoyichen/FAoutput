@@ -1,4 +1,4 @@
-JKP 601 (build v054)  -  library for Jane's Fighters Anthology  (2026-12-29)
+JKP 601 (build v055)  -  library for Jane's Fighters Anthology  (2026-12-30)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -381,6 +381,32 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v055 (JKP601_A, _D and _E changed):
+    THE F-16 FAMILY, every F-16 on the new shape (story and film on
+    https://fashion-hawke.vercel.app/tools/f16.html ):
+    All F-16 PTs tuned to the real aircraft: engine thrust (F100-PW-200,
+    -220, -229, F110-GE-100, -129), empty weight, internal fuel, ceiling
+    (55,000 / 53,000 / 50,000 ft), the jet landing feel (touch down at
+    170 kt, the flight path sinks from 220 kt) and the F-16 cockpit
+    (f16c.HUD).
+    Factory names stay: F16, F16C, F16E, F16F (now F-16C Blk 50/40/30 on
+    the new F16.SH). F31E, F31F and F31V are the factory X-31 again (JKP
+    had put F-16s there); those F-16s got their own names:
+      F16AN  F-16A Netz (Israeli desert camo, F16AN.SH, _F16AN.PIC)
+      F16B   F-16B Blk 20 ROCAF (two-seat F16D.SH)
+      F16D52 F-16D Blk 52 (was F16D.PT)
+      F16DBK F-16D Brakeet Blk 40 (spine, Israeli camo, F16DBK.SH)
+      F16DGR F-16D Blk 50 Hellenic AF (spine, F16DSP.SH)
+      F16DPL F-16D Blk 52+ Polish AF (spine + CFT, F16DPL.SH)
+      F16I   F-16I Sufa (spine + CFT, desert camo; was F16IS/F16U)
+      F16C52 F-16C Blk 52+ (conformal tanks, F16CFT.SH; was F31F)
+      F16V70 F-16V Blk 70 ROCAF (conformal tanks, F16CFT.SH)
+      F16V20 F-16V ROCAF Apollo livery (was F16T)
+      F16TB / F16N / F16TI  Thunderbirds, F-16N aggressor, tiger stripes
+      F16CCV YF-16 CCV with moving canards (was F16X)
+      F2A    Mitsubishi F-2A, blue digital camo (F2A.SH, _F2A.PIC; was F31V)
+    MK-83 fuze crash fix in F16.SH, F16D.SH, F16XL.SH, F16XLE.SH, and the
+    thin store face fix in 50 other jets (F-14, F-15, F/A-18, F-4 ...).
   Build v054 (JKP601_A, _D and _E changed):
     F-16C (F16.SH) and F-16D (F16D.SH): Kuoyi's bigger squadron badge
     on the fin; the F-16D now lowers its flaps too.
@@ -583,7 +609,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v054 has 10,700 files. The original
+  With the 4 factory LIBs, JKP601 v055 has 10,725 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -599,7 +625,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053, .v054) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053, .v054, .v055) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.

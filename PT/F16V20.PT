@@ -1047,9 +1047,9 @@
 :ot_names
 	string "F-16V"
 	string "F-16V Viper ROCAF Apollo"
-	string "F16T.PT"
+	string "F16V20.PT"
 :shape
-	string "f16t.SH"
+	string "f16v20.SH"
 :shadowShape
 	string "f16_s.SH"
 :loopSound
