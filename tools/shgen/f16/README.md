@@ -305,3 +305,5 @@ Kuoyi 2026-12-29 09:34: "改成這種掛載 / 翼端高G白線應該從翼端後
 - PT/F16C.PT + pt/F16C.PT and PT/F16D.PT + pt/var/F16D.PT = his final PTs (byte for byte); PT/F16XL.PT = pt/var/F16XL.PT.
 - SH/F16.SH = F16_33 (bd3a76da), SH/F16D.SH = F16D_5 (a1c57e27), SH/F16XL.SH = F16XL_9 (d18965bc), PIC/_F16.PIC = shared 1c2dfd23.
 - Note: f16_var_pt.cjs no longer reproduces F16D.PT (his loadout); copy his file instead of regenerating it.
+## F16_34 (flaps + bigger fin badge; on F16_33)
+Kuoyi 2026-12-29: flaps never lowered since F16_9 (stock down poses switched off) -> f8_ctl.x86 optional `flap` (obj byte +0x170 bit 0, as f14_flap): both aileron channels -256*FLAP_DEG/AIL_DEG (default 20 deg TE down), roll added on top; f16_ctl passes it (not XL). So build13/29/30/f16d now include flaps. Fin squadron badge (E0 slots 0/1, verts 303-306 / 319-322) had shrunk to 9x8 with his fin edits -> f16_badge.py: swept parallelogram up 15..28, fwd -33..-44 bottom / -45..-56 top, whole 128x128 picture on it. `sh build34.sh OUT.SH` (deliver the shared _F16.PIC 1c2dfd23 of build_f16d). F16.SH 553a602f (flaps up: fa_render sheet 0 px vs F16_33). fa_render --obj flaps=1 added. Files f16/v34.
