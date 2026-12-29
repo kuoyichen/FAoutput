@@ -9,4 +9,4 @@ AIM-120D (MK12.JT) air-to-air, and a different ground-attack role on each aircra
 | F16I (laser deep strike) | GBU-24 Paveway III (PAVEWA3.JT) | AGM-65G Maverick | AIM-9X | AIM-120D | F350 tank | EM Attack |
 | F16CC (anti-ship + cluster) | AGM-84D Harpoon | CBU-97 SFW (CBU89.JT) | AIM-9X | AIM-120D | F350 tank | EM Attack |
 
-maxWt raised by the hardpoint weight increase. All pass `tools/pt_envfix.py check`.
+Hardpoints 3, 4 and 5 (the ones that can carry bombs) sit 3 units lower in the PT than where the SH draws them (up -17 / -10 / -10), so released stores clear the fuselage (Kuoyi 2026-12-29). maxWt raised by the hardpoint weight increase. All pass `tools/pt_envfix.py check`.
