@@ -307,3 +307,18 @@ Kuoyi 2026-12-29 09:34: "改成這種掛載 / 翼端高G白線應該從翼端後
 - Note: f16_var_pt.cjs no longer reproduces F16D.PT (his loadout); copy his file instead of regenerating it.
 ## F16_34 (flaps + bigger fin badge; on F16_33)
 Kuoyi 2026-12-29: flaps never lowered since F16_9 (stock down poses switched off) -> f8_ctl.x86 optional `flap` (obj byte +0x170 bit 0, as f14_flap): both aileron channels -256*FLAP_DEG/AIL_DEG (default 20 deg TE down), roll added on top; f16_ctl passes it (not XL). So build13/29/30/f16d now include flaps. Fin squadron badge (E0 slots 0/1, verts 303-306 / 319-322) had shrunk to 9x8 with his fin edits -> f16_badge.py: swept parallelogram up 15..28, fwd -33..-44 bottom / -45..-56 top, whole 128x128 picture on it. `sh build34.sh OUT.SH` (deliver the shared _F16.PIC 1c2dfd23 of build_f16d). F16.SH 553a602f (flaps up: fa_render sheet 0 px vs F16_33). fa_render --obj flaps=1 added. Files f16/v34.
+
+## F16XLE (build_xle.sh, f16xle.py)
+
+Kuoyi 2026-12-29: "製作 F16XL 新塗裝，機頭偏白（跟ATF.sh一樣） 機身改成黑色 邊緣黃色細條 稱為 F16XLE" (black F-16XL photo reference).
+Same-length edit of the F16XL_9 SH (file is full):
+- sh_static_faces.py: static scan of every reachable face (all node branches, 6E calls, C4 parts at rest, F0 push targets).
+- Flat airframe faces: nose (centroid fwd >= 70) -> 147 (ATF.SH nose grey), rest -> 160 with flags &~0x22|1 (unlit black,
+  F14W rule: lit black shows grey on sun-facing faces). Gear (F0 group below up -3), colour-0 faces (canopy, pilot,
+  intake, flame) and stores untouched.
+- Every textured skin face is re-pointed to ONE canvas in a free see-through spot of the PIC (u40 v184, 70 rows):
+  v = sv + 2 x (distance of the vertex to the nearest edge line), row 0 yellow 164, rows below black 160; nose faces
+  -> a white column. Edge lines: chine -> strake -> cranked LE -> tip -> trailing edge, spine (mirrored). Lighting bit
+  0x20 cleared on black textured faces. The 4 big decal faces (wing stars, fin badge) are skipped with `38`.
+- E2 names -> _f16xle.PIC; PT = F16XL.PT renamed (F-16XLE, f16xle.SH, F16XLE.PT).
+F16XLE_1: SH 32ee101d, PIC 2401b11b.
