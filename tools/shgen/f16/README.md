@@ -400,3 +400,11 @@ store face": f16_stores wraps every store kind (`STSPLIT_T`, default 0.6): untex
 closer than T to its neighbours' line become triangles (sh_crashfix fan); a corner exactly on the line is dropped
 instead. X-fin face groups follow. build_spine_cft.sh exports `FALL_C4ONLY=1` (variants carry a centre tank only:
 only that tank's falling effect, -512 B) so F16I fits (CODE 37 B left). Emulator crash test = stock (2 near-plane).
+## F16TB (Thunderbirds livery, 2026-12-29)
+`sh build_tb.sh F16TB.SH _F16TB.PIC F16TB.PT` = repo SH/F16.SH (F16_35) + `f16tb.py`: same-length edit, own `_F16TB.PIC`.
+Every skin textured face gets its own copy of its old picture chart (moved to free texels; new UV = old UV + offset), painted
+from the world position of each texel off Kuoyi's 3-view `ref/F16TB_3view.png` (face up -> top view, down -> bottom,
+else left side; fitted by silhouette IoU), stock panel lines kept as darker seams. Faces carrying red / navy are unlit
+(white 145 there, lit white 146). Flat skin faces take the majority colour. Wing star / fin badge decals skipped (38).
+Left flaperon neutral faces (vertices not resolvable statically) get the mirror of the right ones.
+Not yet: stabilator trailing-edge bands (stab faces are flat = one colour each).
