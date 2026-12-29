@@ -29,6 +29,14 @@ SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 XSLOT = int(os.environ.get('XSLOT', '700'))
 COL = int(os.environ.get('COL', '153'))                                         # body grey (the F6 colour of the upper body points)
 FL = int(os.environ.get('FL', '0x663'), 0)                                        # u16 idx | short pt | cull | lit | Gouraud | mono (body 0x263 + 0x400)
+SPV = int(os.environ.get('SPV', '2'))            # spine shape: 1 = F16D_7 / F16I_2, 2 = Kuoyi's tune (F16D_8)
+SPTEX = int(os.environ.get('SPTEX', '1' if SPV >= 2 else '0'))   # stock spine texture on the new spine top
+CFTTEX = int(os.environ.get('CFTTEX', '1' if SPV >= 2 else '0'))  # stock shoulder skin (panel lines) on the CFTs
+# CFT skin islands of _F16.PIC (u along fwd, v inner base -> outer base): (fwd a, fwd b, u at a, u at b, v inner, v outer);
+# 20..-21 reuses the -21..-48 island (the stock 20..-21 one is at v > 255 = u16 UVs, too many bytes)
+CFT_TEX = [(28, 20, 109, 81, 58, 45), (20, -21, 71, 0, 183, 171), (-21, -48, 71, 0, 183, 171)]
+TEXFL = 0x7ee
+BODYREF = int(os.environ.get('BODYREF', '1' if SPV >= 2 else '0'))   # reuse main-buffer slots for points on the body                                    # textured Gouraud (u16 index, u8 UV) like the stock skin faces
 CAPCOL = int(os.environ.get('CAPCOL', '158'))     # spine bulkhead seen through the rear glass
 
 # ---- CFT parameters (right side; the left one uses the left mesh's own boundary points)
@@ -85,12 +93,12 @@ class Surface:
 
 class Mesh:
     def __init__(s):
-        s.pts = []; s.faces = []                      # faces: (piece, [point idx], colour, outward reference point)
+        s.pts = []; s.faces = []                      # faces: (piece, [point idx], colour, outward reference point, uv map)
     def p(s, q):
         q = tuple(int(v) for v in q)
         if q not in s.pts: s.pts.append(q)
         return s.pts.index(q)
-    def face(s, piece, Q, col, inside):
+    def face(s, piece, Q, col, inside, uv=None):
         idx = []
         for q in Q:
             k = s.p(q)
@@ -106,9 +114,9 @@ class Mesh:
                 d02 = np.linalg.norm(P[2] - P[0]); d13 = np.linalg.norm(P[3] - P[1])
                 if d02 <= d13: tris = [[0, 1, 2], [0, 2, 3]]
                 else: tris = [[0, 1, 3], [1, 2, 3]]
-                for t in tris: s.face(piece, [s.pts[idx[k]] for k in t], col, inside)
+                for t in tris: s.face(piece, [s.pts[idx[k]] for k in t], col, inside, uv)
                 return
-        s.faces.append((piece, idx, col, tuple(inside)))
+        s.faces.append((piece, idx, col, tuple(inside), uv))
 
 
 def newell_xfu(P):
@@ -158,28 +166,58 @@ def build(J, flags, sym_map):
                     rings.append([sym_map(q, st in (28, -48)) for q in R])
             # outward reference: a point inside the tank (low, mid)
             inside = (side * 7.5, -8, 3)
+            # arc fraction of each ring point from the inner base (s 0) to the outer base (s 1), in (x, up)
+            sfr = []
+            for R in rings:
+                a = [0.0]
+                for k in range(1, len(R)): a.append(a[-1] + math.hypot(R[k][0] - R[k - 1][0], R[k][2] - R[k - 1][2]))
+                sfr.append([v / a[-1] if a[-1] else 0 for v in a])
             for i in range(len(rings) - 1):
+                f0, f1 = CFT_ST[i], CFT_ST[i + 1]
+                isl = next(t for t in CFT_TEX if t[0] >= f0 and f1 >= t[1]) if CFTTEX else None
                 for j in range(len(CFT_S) - 1):
                     Q = [rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]]
-                    M.face(piece, Q, COL, inside)
+                    uv = None
+                    if isl:
+                        (fa, fb, ua, ub, vi, vo) = isl
+                        S = [sfr[i][j], sfr[i][j + 1], sfr[i + 1][j + 1], sfr[i + 1][j]]
+                        uv = {tuple(int(v) for v in q): (round(ua + (q[1] - fa) * (ub - ua) / (fb - fa)), round(vi + sk * (vo - vi)))
+                              for q, sk in zip(Q, S)}
+                    M.face(piece, Q, COL, inside, uv)
             M.ring_dump = getattr(M, 'ring_dump', {}); M.ring_dump[piece] = rings
     if 'S' in flags:
-        R20 = [(3, 20, 9), (3, 20, 10), (2, 20, 11), (0, 20, 12)]
-        bR = floor_surf(5, -21); bL = floor_surf(-5, -21)
-        R21 = {1: [(5, -21, bR), (4, -21, 10), (2, -21, 11), (0, -21, 11)],
-               -1: [(-5, -21, bL), (-4, -21, 10), (-2, -21, 11), (0, -21, 11)]}
+        if SPV == 1:
+            R20 = [(3, 20, 9), (3, 20, 10), (2, 20, 11), (0, 20, 12)]
+            bR = floor_surf(5, -21); bL = floor_surf(-5, -21)
+            R21 = {1: [(5, -21, bR), (4, -21, 10), (2, -21, 11), (0, -21, 11)],
+                   -1: [(-5, -21, bL), (-4, -21, 10), (-2, -21, 11), (0, -21, 11)]}
+        else:   # Kuoyi's hand tune of F16D_7 (2026-12-29): top +1, base at fwd -21 on the raised body points (5/-4, -21, 8)
+            R20 = [(3, 20, 9), (3, 20, 10), (2, 20, 12), (0, 20, 13)]
+            R21 = {1: [(5, -21, 8), (4, -21, 10), (2, -21, 12), (0, -21, 12)],
+                   -1: [(-4, -21, 8), (-4, -21, 10), (-2, -21, 12), (0, -21, 12)]}
+        h21 = R21[1][2][2]
         mir = lambda q: (-q[0], q[1], q[2])
         inside = (0, -5, 7)
+        uv = {}
+        if SPTEX:   # the stock spine strip (_F16.PIC u 186-202, v 24 at fwd -21 .. v 127 at fwd 20: panel lines, AR door)
+            for side in (1, -1):
+                for R in ([(side * q[0], q[1], q[2]) for q in R20], R21[side]):
+                    a = [0.0]
+                    for k in range(len(R) - 1, 0, -1):
+                        a.insert(0, a[0] + math.hypot(R[k][0] - R[k - 1][0], R[k][2] - R[k - 1][2]))
+                    for q, ak in zip(R, a):
+                        uv[tuple(int(v) for v in q)] = (194 + side * min(8, round(8 * ak / 3)),   # stock scale (8 texels / 3 units)
+                                                      round(24 + (q[1] + 21) * 103 / 41))
         for side in (1, -1):
             A = R20 if side > 0 else [mir(q) for q in R20]
             B = R21[side]
             for j in range(3):
-                M.face('S', [A[j], A[j + 1], B[j + 1], B[j]], COL, inside)
+                M.face('S', [A[j], A[j + 1], B[j + 1], B[j]], COL, inside, uv or None)
             # rear taper into the fin root
             F1, F0 = (side, -27, 11), (side, -27, 8)
             M.face('S', [B[1], B[2], F1], COL, inside)
             M.face('S', [B[0], B[1], F1, F0], COL, inside)
-        M.face('S', [(2, -21, 11), (-2, -21, 11), (-1, -27, 11), (1, -27, 11)], COL, inside)
+        M.face('S', [(2, -21, h21), (-2, -21, h21), (-1, -27, 11), (1, -27, 11)], COL, inside)
         M.face('S', [(1, -27, 11), (-1, -27, 11), (0, -29, 12)], 149, (0, -35, 8))
         # bulkhead cap at fwd 20 (behind the rear seat, seen through the glass)
         cap = R20 + [mir(q) for q in R20[::-1]][1:]
@@ -188,7 +226,7 @@ def build(J, flags, sym_map):
 
 
 def face_record(M, k):
-    piece, idx, col, inside = M.faces[k]
+    piece, idx, col, inside, uv = M.faces[k]
     P = [M.pts[i] for i in idx]
     cen = np.mean(np.array(P, float), axis=0)
     out = cen - np.array(inside, float)
@@ -196,9 +234,11 @@ def face_record(M, k):
     if np.dot(n, out) > 0: idx = idx[::-1]; P = P[::-1]          # FA: Newell in (x, fwd, up) points INWARD
     ref = (out[0], out[2], out[1])                                # (x, up, fwd)
     nrm, pt = plane_of(P, ref, True)
-    b = bytearray(struct.pack('<BHH', 0xFC, FL if col == COL else (FL & ~0x2), col))
+    fl = TEXFL if uv else (FL if col == COL else (FL & ~0x2))
+    b = bytearray(struct.pack('<BHH', 0xFC, fl, col))
     b += struct.pack('<3h', *[round(v) for v in nrm]) + struct.pack('<3b', *[round(v) for v in pt])
-    b += bytes([len(idx)]) + b''.join(struct.pack('<H', XSLOT + i) for i in idx)
+    b += bytes([len(idx)]) + b''.join(struct.pack('<H', SLOT[i]) for i in idx)
+    if uv: b += b''.join(bytes(uv[M.pts[i]]) for i in idx)
     return bytes(b), np.array(nrm) / 32767.0
 
 
@@ -217,7 +257,17 @@ def main(src, dst, flags):
         best = min((v for v in allv if v[0] < 0 and v[1] == q[1]), key=lambda v: abs(v[0] - m[0]) + abs(v[2] - m[2]))
         return best
     M = build(J, flags, sym_map)
-    assert XSLOT + len(M.pts) <= 900
+    # points that ARE main-buffer body points (CFT end rings, spine base) use the body's slot (loaded, shaded) -> no copy
+    global SLOT
+    body = {}
+    if BODYREF:
+        for f in J:
+            if f['lod'] == 0 and f['buf'] == 0 and f['P']:
+                for p, v in zip(f['P'], f['vids']): body.setdefault(tuple(p), v)
+    own = [i for i, p in enumerate(M.pts) if p not in body]
+    SLOT = [body[p] if p in body else XSLOT + own.index(i) for i, p in enumerate(M.pts)]
+    print('points: %d new, %d on body points' % (len(own), len(M.pts) - len(own)))
+    assert XSLOT + len(own) <= 900
 
     # ---- faces of the old body now inside the new shapes
     skip = []
@@ -281,6 +331,24 @@ def main(src, dst, flags):
                     c[o:f['end']] = b; ns += 1
             o = f['end']
         print('cockpit: %d rear-taper faces skipped / cut' % ns)
+        if SPV >= 2:      # Kuoyi's tune: rear deck top (+-2, 20, 11) / (0, 20, 12) up 1 with the spine; renormal its faces
+            mv = {(2, 20, 11): (2, 20, 12), (-2, 20, 11): (-2, 20, 12), (0, 20, 12): (0, 20, 13)}
+            T2 = [mv.get(tuple(q), tuple(q)) for q in T]
+            moved = {600 + i for i, (p0, p1) in enumerate(zip(T, T2)) if p0 != p1}
+            for i in moved: struct.pack_into('<3h', c, ck + 6 + 6 * (i - 600), *T2[i - 600])
+            o = ck + 6 + 6 * n; nr = 0
+            while c[o] != 0x1E:
+                if c[o] == 0xF6: o += 7; continue
+                if c[o] == 0x38: o += 3 + struct.unpack_from('<h', c, o + 1)[0]; continue
+                f = parse_face(c, o)
+                if moved & set(f['idx']) and f['pl']:
+                    q, short = f['pl']; old = struct.unpack_from('<3h', c, q)
+                    P = [T2[i - 600] for i in f['idx']]
+                    nrm, pt = plane_of(P, old, short)
+                    struct.pack_into('<3h', c, q, *[round(v) for v in nrm])
+                    struct.pack_into('<3b' if short else '<3h', c, q + 6, *[round(v) for v in pt]); nr += 1
+                o = f['end']
+            print('cockpit deck: %d points raised, %d faces renormalled' % (len(moved), nr))
 
     global C0
     C0 = bytes(c)
@@ -310,13 +378,14 @@ def main(src, dst, flags):
 
     # F6 per point: averaged normals of its faces
     acc = [np.zeros(3) for _ in M.pts]
-    for (piece, idx, col, inside), (b, n) in zip(M.faces, recs):
+    for (piece, idx, col, inside, _), (b, n) in zip(M.faces, recs):
         for i in idx: acc[i] += n
-    blk = bytearray(struct.pack('<BBHH', 0x82, 0, len(M.pts), XSLOT * 8))
-    for p in M.pts: blk += struct.pack('<3h', *p)
+    blk = bytearray(struct.pack('<BBHH', 0x82, 0, len(own), XSLOT * 8))
+    for i in own: blk += struct.pack('<3h', *M.pts[i])
     for i, a in enumerate(acc):
+        if i not in own: continue
         a = a / (np.linalg.norm(a) or 1) * 127
-        blk += struct.pack('<BHB3b', 0xF6, XSLOT + i, COL, *[int(round(v)) for v in a])
+        blk += struct.pack('<BHB3b', 0xF6, SLOT[i], COL, *[int(round(v)) for v in a])
     pieces = {pc: b''.join(r[0] for f, r in zip(M.faces, recs) if f[0] == pc) for pc in ('L', 'S', 'R')}
     entry = len(blk); blk += b'\x00' * 4                       # 38 rel16 to the root node (patched below)
     def sub(b):                                                   # a subroutine = bytes + 1E, returns its offset
