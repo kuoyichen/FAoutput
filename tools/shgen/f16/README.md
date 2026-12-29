@@ -425,3 +425,17 @@ Kuoyi's texture sheet `ref/F16N_ref.png`. Same-length edit: every textured skin 
 1-texel seams by Hough), charts packed into free texels (u8 faces in rows/cols < 256), flat skin faces take the majority
 tone, level faces unlit (XLE 2B rule), stars of the sheet painted out (FA's E0 insignia stays). Left flaperon hook faces
 read slots loaded on another path -> corners mirrored from the right ones. PT = PT/F16C.PT renamed.
+## F16IS: Israeli F-16I Sufa desert camo (2026-12-29)
+`sh build_is.sh F16I.SH _F16.PIC F16I.PT F16IS.SH _F16IS.PIC F16IS.PT [preview]` (f16is.py), on F16I_6 (stores crash fix, sc7) + F16I_7.PT.
+Reference: src/is_tex/F16IS_ref.png (his 3-view; F16IS_ref_sheet.png = his texture sheet, not used).
+- Same-length SH edit (F16I has ~30 B free): E2 -> `_f16is.PIC`; textured skin texels repainted from world position
+  (side view for side-facing texels, top view for up-facing, grey below; canonical |x| so left/right shared texels agree);
+  stock seam texels -> camo 2-3 ramp steps darker. Colours sand 86 / green 103 / brown 93 / grey 150 (IS_COLS).
+- Faces sharing texels with another colour class (wing / flaperon / belly bottoms) move: u16 faces to new rows (548 -> 756),
+  u8 faces into free see-through texels below row 256 (else a 2x2 grey patch). Both fin sides get their own copy at 2x
+  texel density (IS_FINK) painted from a cleaned fin (clean_fin: snapped colours, "516" redrawn with a stroke font, badge
+  redrawn); the right side samples the digits mirrored so "516" reads correctly.
+- f16_ctl hook faces (left flaperon) mix the part buffer with slot-600 copies: fill_hook_points takes the missing points
+  from the nearest covering `82` table, otherwise they keep top-camo texels on the underside.
+- Untextured skin faces: majority colour, Gouraud 0x02 cleared. Stabilators are untextured (one colour each).
+- Fin unit-badge decal (col 0 big UV) skipped with 38 so the scorpion shows; wing insignia (FA E0) kept.
