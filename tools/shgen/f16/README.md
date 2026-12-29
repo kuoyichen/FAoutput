@@ -263,3 +263,18 @@ Kuoyi: stripe higher, following the canopy curve, the two stripes close together
 
 ## F16_32 / F16D_4 (intake pods 1 up, 1 in)
 Kuoyi: intake pods and their pylons 1 unit up and 1 unit inboard: f16_stores PT[10] (8,-10,33) -> (7,-9,33); pt/F16C.PT hp9 and pt/var PTs the same. F16.SH 852dfc3f (build30), F16D.SH d9fd9969 (build_f16d), _F16.PIC unchanged 1c2dfd23. Files f16/v32.
+
+## F16XL_7 (Kuoyi 2026-12-29: root gap, tip missile, six-pack one bomb at a time)
+`sh build_xl7.sh OUT.SH OUT.PIC` (build_xl6 now runs `XL_RACK=mer XL_TIPX=50` and still gives F16XL_6 e5c08ce1).
+- Root "gap": F16XL_5 raised only the upper copy of (19,34,1); the lower root fan triangle (14,-34,0)-(19,34,1)-(18,34,0)
+  stood at 45 deg, faced sideways and was drawn as a black line from the side; the root front was open between the two
+  copies. `f16xl_lept.py ... 19,34,1 19,34,0 lower` flattens it, `f16xl_rootfix.py` adds 3 faces per side (root wedge +
+  2 triangles to the strake LE point) in a block `6E`-called from each lower-surface site. The darker band seen from
+  BELOW at grazing angles is the wing underside (FA shades faces seen edge-on dark; the stock F-16 does it too).
+- Tip missile x 50 -> 49 (f16_stores XL_TIPX, PT hp7).
+- `f16xl_stores.py` default mode: MK82.JT x 12 on the mid wing pair (PT hp5, max weight 66) drawn as A6_5: 6 extra slots
+  a side (ranks R 12..2 / L 11..1: front outer, front inner, front lower, rear outer, rear inner, rear lower), the main
+  slot draws the tall rack pylon for a Mk-82 (new generic `f18_stores.SLOT_PART`), hand-made order per side (S.GROUPS).
+  MER / TER kinds dropped (MK82AIR now shows 1 bomb); MK-82 = Mk-82 shape everywhere a Mk-83 can hang; FALL_NSTATE 8.
+Checks: verify OK, PT sheet + counts 12 / 9 / 4 / 1 no crash, empty82 OK. 65,024 B (CODE 62,383 of 62,464), md5 1db3d7f1.
+Files f16/xl7.
