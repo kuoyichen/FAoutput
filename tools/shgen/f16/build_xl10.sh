@@ -3,6 +3,8 @@
 # XL_FLAP=1 (F16_34 flaps: flaps down = outer ailerons TE down 20 deg, f16_ctl + f16xl_split) + his fin badge
 # (f16_badge_ref.py from src/F16_kuoyi4.SH). PIC = the shared _F16.PIC.   usage: sh build_xl10.sh OUT.SH OUT.PIC
 set -e
+# F16XL_11: no store-face split from f16_stores (no room); only the MK-83 fuze quad is fixed at the end (fuze_fix.py drop)
+export STSPLIT_T=0
 H=$(cd "$(dirname "$0")" && pwd); T=$(mktemp -d); RD=$H/../../../remove_dead/tools
 XL_FLAP=0 XL_TIPX=50 sh $H/build_xl.sh $T/x2.SH $T/x2.PIC >/dev/null   # the build Kuoyi edited (F16XL_2)
 XL_FLAP=1 SH_MAX=99999 STORES=f16xl_stores.py sh $H/build_xl.sh $T/x6.SH $T/x6.PIC >/dev/null
@@ -15,7 +17,8 @@ python3 $H/f16xl_rootfix.py $T/k6.SH $T/k7.SH
 XL_FLAP=1 python3 $H/f16xl_compact.py $T/k7.SH $T/k8.SH | tail -2
 python3 $RD/verify.py $T/k7.SH $T/k8.SH | tail -1
 python3 $H/f16xl_vapor.py $T/k8.SH $T/k9.SH
-python3 $H/f16_badge_ref.py $H/src/F16_kuoyi4.SH $T/k9.SH $1
+python3 $H/f16_badge_ref.py $H/src/F16_kuoyi4.SH $T/k9.SH $T/k10.SH
+(cd $H/.. && python3 fuze_fix.py $T/k10.SH $1 drop) | tail -1
 sh $H/build_f16d.sh $T/d.SH $2 >/dev/null   # PIC = the shared _F16.PIC of F16.SH / F16D.SH (C canopy glare; XL uses no texel that differs)
 test $(stat -c %s $1) -le 65024 || { echo 'over 65,024 B'; exit 1; }
 rm -rf $T

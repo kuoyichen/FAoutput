@@ -443,3 +443,10 @@ Reference: src/is_tex/F16IS_ref.png (his 3-view; F16IS_ref_sheet.png = his textu
 ## F16T_2 (on F16_36: MK-83 fuze / thin store faces split, PR #1313)
 `F16_SRC=/mnt/project-files/f16/sc7/F16_36.SH F16_PIC=/mnt/project-files/f16/sc7/_F16.PIC sh build_f16t.sh ...` (repo SH/F16.SH is
 still F16_35). Same livery; rudder faces now 0xeb47 / 0xeb93. SH 80488d60, PIC 6bb94018, PT c2da0787. Files f16/t2.
+
+## MK-83 fuze quad fix in other SHs (fuze_fix.py, 2026-12-29)
+The MK-83 store's 4-corner fuze face (0.45 units thin, F16CC crash dumps) also sits in F16XL, F16XLE and F8.
+`tools/shgen/fuze_fix.py IN OUT drop|split`: drop = face becomes the triangle of its first 3 corners (same length, for full
+files); split = two triangles in a block before the CODE signature (grows section VAs when needed).
+build_xl10.sh (and so build_xle.sh) now sets STSPLIT_T=0 and runs `fuze_fix.py drop` last: F16XL_11 4a1f7af3, F16XLE_3 435d6b16.
+F8 has no build script: F8_21 f4148734 = `fuze_fix.py SH/F8.SH (F8_20) OUT split`. Renders with MK-83 loaded: 0 px diff.
