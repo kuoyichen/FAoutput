@@ -931,8 +931,9 @@ start  --(~60 s, 15,500 ft)-->  Bomb run (IP)  --(~20,000 ft)-->  TARGET  --(~21
   §13.3 `$ffff` corridor with the next target, §13.5) and egress home. No return passes.
 - **Big target, one pass → aim at its centre** (Kuoyi 2026-12-29: the blast then also wrecks what is around it):
   run the IP → Attack line straight through the target's centre (an airfield's runway centre, `FA_object_sizes.txt`
-  for the footprint) and name the central object as the target (for an airfield the runway `STRIP*.OT` itself, not a
-  tower or bunker at the edge). Aimed at an edge object the carpet only hits the taxiways
+  for the footprint) and name a building at the centre as the target (for an airfield the control tower `CTWR*.OT` or a
+  hangar in the middle, not a bunker at the edge). **Never target the runway `STRIP*.OT` itself:** B-17s with the
+  runway as target never released (`B17CPT2`); with the tower (`B17CPT1`, `B17CPT3`) they did. Aimed at an edge object the carpet only hits the taxiways
   or falls short.
 - **Attack aircraft (fighter-bombers, A-4/A-6/A-7, F-15E...) may make more passes:** after the first Attack point,
   turn out, fly a new IP ~20,000 ft before the target on another axis and another Attack point beyond it; repeat.
@@ -1298,7 +1299,7 @@ loadouts match the role.
 verified codes; spacing far and control loose unless requested or a bombing/dive exception applies; `near` never
 random; high-altitude corridor `near + tight` from entry/turn-in through hostile egress, continuous between pending
 attacks, `far + loose` only after final attack and exit, re-entry switches back; bomb runs per §13.2 (start ~1 min before the IP,
-attack point beyond the target, one pass for heavy bombers through the centre of a big target); dive points `far + loose` except a pre-dive staging point; profile classified by attack
+attack point beyond the target, one pass for heavy bombers through the centre of a big target, target a central building, never the runway); dive points `far + loose` except a pre-dive staging point; profile classified by attack
 method; START/END `0 0 0 0`; no unmapped codes.
 
 **Dive geometry (if requested):** staging + terminal point at the same altitude, terminal close to but not on the
