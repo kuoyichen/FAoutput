@@ -260,3 +260,6 @@ Kuoyi: add the F16D_3 glare to the F-16C. `sh build30.sh OUT.SH OUT.PIC` = build
 
 ## F16_31 (glare on the top glass)
 Kuoyi: stripe higher, following the canopy curve, the two stripes close together on top: f16_glare LINE (2,141)-(57,141.5)-(64,140.5)-(88,119) (top glass near the centre edge + rear triangles). SH unchanged; shared _F16.PIC 1c2dfd23 (with the F16D glare). Files f16/v31.
+
+## F16_32 / F16D_4 (intake pods 1 up, 1 in)
+Kuoyi: intake pods and their pylons 1 unit up and 1 unit inboard: f16_stores PT[10] (8,-10,33) -> (7,-9,33); pt/F16C.PT hp9 and pt/var PTs the same. F16.SH 852dfc3f (build30), F16D.SH d9fd9969 (build_f16d), _F16.PIC unchanged 1c2dfd23. Files f16/v32.

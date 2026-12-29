@@ -364,8 +364,8 @@
     byte 1
 ;-------- hardpoint 9
     word $405
-    word 8
-    word -10
+    word 7
+    word -9
     word 33
     word 0
     word 0
