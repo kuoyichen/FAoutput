@@ -11,7 +11,10 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from f16_twoseat import read_pic, write_pic
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-LINE = [(1, 137), (57, 137), (64, 134), (89, 118)]
+LINE = [(2, 141), (57, 141.5), (64, 140.5), (88, 119)]
+# F16_31 (Kuoyi "新白條要再高一點 沿著座艙罩彎曲，兩條可已在頂部很接近"): on the top glass near the centre edge (top face
+# 0x3502 v 137 side .. 142-144 centre; rear triangle 0x351d close to its centre edge (63,144)-(91,116)); left and right
+# share the picture, so the two stripes run close together along the top.  F16_30 was (1,137) (57,137) (64,134) (89,118).
 
 
 def main(src, dst, p14=os.path.join(REPO, 'PIC', '_F14.PIC')):
