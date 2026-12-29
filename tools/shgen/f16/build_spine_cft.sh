@@ -5,6 +5,7 @@
 # f16_spine_cft.py (new points / faces, hidden old faces skipped, draw order) and remove_dead shcompact (+ verify).
 # usage: sh build_spine_cft.sh OUTDIR      -> OUTDIR/F16D.SH F16CC.SH F16I.SH _F16.PIC
 set -e
+export FALL_C4ONLY=${FALL_C4ONLY:-1}   # variants: centre tank only -> only its falling effect (f16_stores)
 H=$(cd "$(dirname "$0")" && pwd); F15=$H/../f15; RD=$H/../../../remove_dead/tools; T=$(mktemp -d); O=$1
 mkdir -p $O
 if [ -n "$BASE35" ]; then cp $BASE35/F16.SH $T/c.SH; cp $BASE35/F16D.SH $T/d.SH; cp $BASE35/_F16.PIC $O/_F16.PIC; else sh $H/build35.sh $T/c.SH $T/d.SH $O/_F16.PIC >/dev/null; fi
