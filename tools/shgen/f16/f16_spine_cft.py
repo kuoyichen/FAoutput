@@ -29,7 +29,7 @@ SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 XSLOT = int(os.environ.get('XSLOT', '700'))
 COL = int(os.environ.get('COL', '153'))                                         # body grey (the F6 colour of the upper body points)
 FL = int(os.environ.get('FL', '0x663'), 0)                                        # u16 idx | short pt | cull | lit | Gouraud | mono (body 0x263 + 0x400)
-SPV = int(os.environ.get('SPV', '3'))            # spine: 1 = F16D_7 / F16I_2, 2 = Kuoyi's tune (F16D_8), 3 = + to the tail (F16D_9)
+SPV = int(os.environ.get('SPV', '4'))            # spine: 1 = F16D_7 / F16I_2, 2 = Kuoyi's tune (F16D_8), 3 = + to the tail (F16D_9)
 SPTEX = int(os.environ.get('SPTEX', '1' if SPV == 2 else '0'))   # stock spine texture on the new spine top
 CFTTEX = int(os.environ.get('CFTTEX', '1' if SPV == 2 else '0'))  # stock shoulder skin (panel lines) on the CFTs
 # CFT skin islands of _F16.PIC (u along fwd, v inner base -> outer base): (fwd a, fwd b, u at a, u at b, v inner, v outer);
@@ -118,7 +118,9 @@ class Mesh:
         if len(idx) == 4:
             n = np.cross(P[2] - P[0], P[3] - P[1]); n /= np.linalg.norm(n)
             dev = abs(np.dot(P[1] - P[0], n)) + abs(np.dot(P[3] - P[0], n))
-            if dev > float(os.environ.get("TWIST", "1.0")):
+            tw = float(os.environ.get("TWIST", "1.0"))
+            if SPV >= 4: tw = float(os.environ.get("TWIST_S", "1.3"))   # as in Kuoyi's tuned spine (and the CFTs: bytes for F16I)
+            if dev > tw:
                 d02 = np.linalg.norm(P[2] - P[0]); d13 = np.linalg.norm(P[3] - P[1])
                 if d02 <= d13: tris = [[0, 1, 2], [0, 2, 3]]
                 else: tris = [[0, 1, 3], [1, 2, 3]]
@@ -206,6 +208,8 @@ def build(J, flags, sym_map):
             R20 = [(3, 20, 9), (3, 20, 10), (2, 20, 12), (0, 20, 13)]
             R21 = {1: [(5, -21, 8), (4, -21, 10), (2, -21, 12), (0, -21, 12)],
                    -1: [(-4, -21, 8), (-4, -21, 10), (-2, -21, 12), (0, -21, 12)]}
+            if SPV >= 4:    # Kuoyi's 2nd tune (F16D_10): narrower spine, walls x +-3, body points under its base moved in
+                R21 = {k: [(3 * k, -21, 8), (3 * k, -21, 10), (2 * k, -21, 12), (0, -21, 12)] for k in (1, -1)}
         h21 = R21[1][2][2]
         mir = lambda q: (-q[0], q[1], q[2])
         inside = (0, -5, 7)
@@ -225,6 +229,11 @@ def build(J, flags, sym_map):
                    [(3, -56, 5), (3, -56, 8), (2, -56, 10), (0, -56, 11)]]
             # left: mirrored, but the base at -34 / -48 sits on the (asymmetric) left body points x -4
             RR = {1: RRr, -1: [[(-4 if (k == 0 and q[0] == 5) else -q[0], q[1], q[2]) for k, q in enumerate(R)] for R in RRr]}
+            if SPV >= 4:
+                RRr = [[(3, -34, 7), (3, -34, 10), (2, -34, 12), (0, -34, 12)],
+                       [(3, -48, 6), (3, -48, 9), (2, -48, 11), (0, -48, 11)],
+                       [(1, -56, 5), (1, -56, 8), (1, -56, 10), (0, -56, 11)]]
+                RR = {1: RRr, -1: [[(-q[0], q[1], q[2]) for q in R] for R in RRr]}
             M.ring_dump = getattr(M, 'ring_dump', {}); M.ring_dump['S'] = [R20, R21[1]] + RR[1]
             for side in (1, -1):
                 rings = [R20 if side > 0 else [mir(q) for q in R20], R21[side]] + RR[side]
@@ -404,6 +413,10 @@ def main(src, dst, flags):
     if SPV >= 3 and 'S' in flags:     # rear fuselage top under / beside the long spine's tail end: drawn first too
         strips += [f['o'] for f in J0 if all(-61 <= p[1] <= -48 and abs(p[0]) <= 6 and p[2] >= 3 for p in P_(f))
                    and not all(p[1] == -61 for p in P_(f)) and f['o'] not in strips]
+    if SPV >= 4 and 'S' in flags:   # narrow spine: the shoulder strips beside it (x 3..7, partly under the CFTs) drawn first
+        shoulder = [f['o'] for f in J0 if all(-48 <= p[1] <= 20 and abs(p[0]) <= 8 and p[2] >= 4 for p in P_(f))
+                    and any(abs(p[0]) == 3 for p in P_(f)) and any(abs(p[0]) >= 5 for p in P_(f))]
+        strips += [o for o in shoulder if o not in strips]
     box = [f for f in J0 if all(abs(p[0]) <= 1 and -44 <= p[1] <= -27 and 7 <= p[2] <= 12 for p in P_(f))]
     fil = [f for f in J0 if (0, -9, 8) in P_(f)]                  # stock fin fillet (still there without the spine)
     lw = [f['o'] for f in box if all(p[0] == -1 for p in P_(f))]
@@ -447,7 +460,14 @@ def main(src, dst, flags):
         sp = {h: b''.join(r[0] for k, (f, r) in enumerate(zip(M.faces, recs)) if f[0] == 'S' and half(k) == h) for h in ('SL', 'SC', 'SR')}
         fin = [f['o'] for f in J0 if all(abs(p[0]) <= 1 and p[2] >= 11 and -66 <= p[1] <= -27 for p in P_(f)) and f['o'] not in strips]
         print('fin faces drawn from the block:', [hex(o) for o in fin])
-        order = [pieces['L'], sp['SL'], old(lw), sp['SC'] + old(mid) + old(fin), old(rw), sp['SR'], pieces['R']]
+        if SPV >= 4:    # strips by side, each drawn just before its own side's CFT (a strip lies partly under it)
+            def cxo(o): f = next(f for f in J0 if f['o'] == o); return np.mean([p[0] for p in P_(f)])
+            stL = [o for o in shoulder if cxo(o) < 0]; stR = [o for o in shoulder if cxo(o) > 0]
+            strips = [o for o in strips if o not in stL + stR]
+            strip_b = old(strips)
+            order = [old(stL) + pieces['L'], sp['SL'], old(lw), sp['SC'] + old(mid) + old(fin), old(rw), sp['SR'], old(stR) + pieces['R']]
+        else:
+            order = [pieces['L'], sp['SL'], old(lw), sp['SC'] + old(mid) + old(fin), old(rw), sp['SR'], pieces['R']]
     else:
         order = [pieces['L'], old(lw), strip_b + pieces['S'] + old(mid), old(rw), pieces['R']]
     order = [o for o in order if o]
