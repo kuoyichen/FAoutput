@@ -238,6 +238,9 @@ def main(src, pic, dst, dpic, preview=None):
     occ = np.zeros((1024, W), bool)
     for f, uv, m in keep_uv: occ[:H] |= ndimage.binary_dilation(m, iterations=1)
     occ[188:220, 144:176] = True
+    # animated afterburner frames of f16_flame.py (drawn by its own block at the CODE end, not found by the face scan):
+    # u210 v307 / v368 (41 x 61) and the third frame turned 90 deg at u72 v145 (61 x 41) - F16TI_1 painted over it
+    occ[307:429, 209:252] = True; occ[144:187, 71:134] = True
     occ[H:] = True                           # rows past the old picture only if we have to (opened below)
     # charts: faces sharing an edge (two vertices with equal world point AND equal UV)
     par = list(range(len(skin)))
