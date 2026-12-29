@@ -105,6 +105,10 @@ def pack(img16, img18):
 # the F-16D); only transparent (FF) texels are painted, so the frames / bow stay.
 GLARE = os.environ.get('GLARE', '1') == '1'
 GLARE_U = (6, 70)
+# stripe centre v at u 0 (fwd 52) and u 75.6 (fwd 30).  F16D_2: mid shoulder (365 / 372 = up 9 / 11.5); F16D_3 (Kuoyi
+# "反光往上移一單位，目的是從側面能看出座艙罩的輪廓"): 1 unit up = on the shoulder / top-face edge (up 10 / 12.5), the
+# canopy's side outline
+GLARE_V = tuple(float(x) for x in os.environ.get('GLARE_V', '369,377.5').split(','))
 
 
 def glare(img, place, p14=os.path.join(REPO, 'PIC', '_F14.PIC')):
@@ -113,7 +117,7 @@ def glare(img, place, p14=os.path.join(REPO, 'PIC', '_F14.PIC')):
     a, b = GLARE_U; n = 0
     for u in range(a, b + 1):
         su = round(31 + (u - a) * (115 - 31) / (b - a))
-        vc = round(365 + 7 * u / 108)
+        vc = round(GLARE_V[0] + (GLARE_V[1] - GLARE_V[0]) * u / 75.6)
         for k, sv in ((-1, 95), (0, 96), (1, 97)):
             t = f14[sv, su]
             if t == 255 or img[vc + k + dv, u + du] != 255: continue

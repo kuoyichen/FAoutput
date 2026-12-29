@@ -220,3 +220,6 @@ billboards, outward glass). SH a32f4a24 (64,000 B), PIC 52c713b9. PT = pt/var/F1
 Kuoyi: "到 F14.SH 拿座艙罩的反光（細細的白條）貼上". `f16d_cockpit.glare()` (GLARE=1 default) resamples _F14.PIC's thin canopy
 stripe (v 95-97, u 31-115) along the middle of the F18 canopy shoulder texture (u 6-70 = fwd 50..32), only into FF texels.
 SH unchanged (a32f4a24), PIC 16534916. Files /mnt/project-files/f16/d2.
+
+## F16D_3 (glare 1 unit up)
+Kuoyi: stripe 1 unit higher so the side view shows the canopy outline: GLARE_V 369,377.5 (centre on the shoulder / top-face edge, up 10 at fwd 52, 12.5 at fwd 30; F16D_2 was 365,372). SH unchanged, PIC 5043d5e8. Files f16/d3.
