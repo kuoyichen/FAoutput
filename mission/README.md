@@ -15,7 +15,7 @@ Made by hawke (kuoyichen). Web page: https://fashion-hawke.vercel.app/tools/miss
 |---|---|
 | `fighters_anthology_mission_generator_SKILL.md` | The generator rules; the version (now v41) and what is supported are at the top of the file. 產生規則；版本（目前 v41）和支援狀態寫在檔案開頭。 |
 | `items/FA_items(default).txt` | Asset list for a factory FA install. 原版 FA 的物件清單。 |
-| `items/FA_items(default+JKP601.v052).txt` | Asset list for FA with the newest JKP library (now JKP601.v052; rows tagged `(JKP601.v052 Lib)`, refreshed with every JKP build). 安裝最新 JKP 函式庫後的物件清單（目前 JKP601.v052，每次打包 JKP 都會更新）。 |
+| `items/FA_items(default+JKP601.v053).txt` | Asset list for FA with the newest JKP library (now JKP601.v053; rows tagged `(JKP601.v053 Lib)`, refreshed with every JKP build). 安裝最新 JKP 函式庫後的物件清單（目前 JKP601.v053，每次打包 JKP 都會更新）。 |
 | `items/FA_hardpoints.txt` | Every aircraft's real loadable stations (from its PT) and what each store needs, so custom loadouts are not dropped by FA. 每架飛機 PT 裡真正可掛的掛點，以及每種外掛需要的掛點類型，避免掛錯變成空掛。 |
 | `items/FA_object_sizes.txt` | Length and width of every ship, airfield and big building (from its SH), so objects are spaced by their real size and never overlap. 每艘船、每座機場和大型建物的長寬（從 SH 量出），讓物件依真實大小保持間距、不會疊在一起。 |
 | `maps/<MAP>.HT.txt` | Terrain heights of each map (highest ground per 5.4 nm block, factory and JKP terrain), so aircraft and waypoints are not put inside a mountain. 每張地圖的地形高度（每 5.4 浬區塊的最高地面，原版和 JKP 地形各一份），避免飛機或航點放在山裡。 |
