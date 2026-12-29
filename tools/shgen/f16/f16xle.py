@@ -62,7 +62,7 @@ TEXCLR = int(os.environ.get('XLE_TEXCLR', '0x20'), 16)
 UNLIT = os.environ.get('XLE_UNLIT', '0') == '1'     # F16XLE_2 (Kuoyi "黑色部分開光影"): lit by default; 1 = F14W unlit black (XLE_1)
 
 
-FLATCOS = float(os.environ.get('XLE_FLATCOS', '2'))  # XLE_2B: black faces whose normal is within acos(FLATCOS) of up/down
+FLATCOS = float(os.environ.get('XLE_FLATCOS', '0.9'))  # XLE_2B (Kuoyi "2B 好", default): black faces whose normal is within acos(FLATCOS) of up/down
                                                      # (wing tops / bottoms) stay unlit black, the rest lit; 2 = off
 
 
