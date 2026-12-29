@@ -244,6 +244,10 @@ def two_sided_fins(fn):
 if BOMBFIX: S.SHAPES[MK83], S.SHAPES[MK84] = two_sided_fins(S.SHAPES[MK83]), two_sided_fins(S.SHAPES[MK84])
 _mav = _A4.xfin('MAVRK.SH')                  # F16_27: AGM-65 Maverick = FA MAVRK.SH with X fins (as on the A-4)
 S.SHAPES[MAV] = _mav
+# F16CCV (Kuoyi 2026-12-29 "取消進氣口下方兩個夾艙的SH空間"): NOPOD=1 = no intake pods / pod pylons; the POD kind stays in
+# SHAPES as an empty part (kind numbers must not shift) and the "EM A" name maps to NONE
+NOPOD = os.environ.get('NOPOD') == '1'
+if NOPOD: S.SHAPES[POD] = _A4._empty
 
 
 # Kuoyi 2026-12-29 (F16CC external-view crash, dumps 17244 / 18004: FA's flat filler 0x4C6ECC on the thin MK-83 fuze quad):
@@ -293,7 +297,7 @@ NAMES6 = [(b'AIM-', b'5', None, NONE), (b'AIM-', b'9', None, A9), (b'AIM-', b'7'
           (b'GBU-', b'3', None, JDAM), (b'GBU-', None, None, LGB),
           (b'MK-8', b'4', None, MK84), (b'MK-8', None, None, MK83),   # Kuoyi F16_20: no Mk-82 shape, Mk-83 instead
           (b'MK-2', None, None, MK83), (b'CBU-', None, None, MK83),
-          (b'LAU-', None, None, ROCKET), (b'Mk 4', None, None, ROCKET), (b'EM A', None, None, POD)]
+          (b'LAU-', None, None, ROCKET), (b'Mk 4', None, None, ROCKET), (b'EM A', None, None, NONE if NOPOD else POD)]
 
 
 def name_table():
@@ -374,6 +378,8 @@ for st in (5, 6, 7, 8):
 S.SLOTS['PR'] = (STN[10], 1, POD, att(10, 1))   # F16_27: right first (one pod = right side)
 S.SLOTS['PL'] = (STN[11], 2, POD, att(10, -1))   # rank 2: drawn with 2 pods, its pylon too (S.PYLON_RANK)
 S.PYLON_RANK = ('PL',)
+if NOPOD:
+    del S.SLOTS['PR'], S.SLOTS['PL']; S.PYLON_RANK = ()
 # kinds each slot can draw (a C4 list per slot and kind costs 18 B); AIM54 is never chosen (no "AIM-5" name entry)
 S.SLOT_KINDS = {'C4': [T, LGB, MK83, MK84, JDAM, POD]}
 for s in 'RL':
@@ -383,6 +389,8 @@ for s in 'RL':
     # store station except the wingtips and the intake pods (Kuoyi)
     S.SLOT_KINDS[s + '8'] = [A9, AAM, AIM7]
 S.SLOT_KINDS['PR'] = S.SLOT_KINDS['PL'] = [POD]
+if NOPOD:
+    del S.SLOT_KINDS['PR'], S.SLOT_KINDS['PL']; S.SLOT_KINDS['C4'].remove(POD)
 
 BELLY = -10                        # belly / intake bottom under the centreline tank
 INTAKE_CORNER = -8                 # intake lower outer chamfer (8,-6)-(6,-9) above / inboard of the pod
@@ -458,8 +466,8 @@ S.PYLONS = {
     'pyW5R': wing_pylon('R5', 8, -10), 'pyW5L': wing_pylon('L5', 8, -10),
     'pyW6R': wing_pylon('R6', 8, -9), 'pyW6L': wing_pylon('L6', 8, -9),
     'pyW7R': wing_pylon('R7', 7, -8), 'pyW7L': wing_pylon('L7', 7, -8),
-    'pyPR': mini_pylon('PR'), 'pyPL': mini_pylon('PL'),
 }
+if not NOPOD: S.PYLONS.update({'pyPR': mini_pylon('PR'), 'pyPL': mini_pylon('PL')})
 
 
 def pylon_units():
@@ -469,7 +477,7 @@ def pylon_units():
         out.append(('py' + s, 'pyW%s%s' % (s[1], s[0]), (x, u, f), round(WING_UNDER + 1)))
     # Kuoyi F16_22: no wingtip launcher, the missile sits right on the tip. F16_23: x back to 52 (body x 51..53): at 51 the
     # stock tip rail ridge (51, up 1, fwd -23..5) ran inside the missile body and showed through it
-    for s, part in (('PR', 'pyPR'), ('PL', 'pyPL')):
+    for s, part in (() if NOPOD else (('PR', 'pyPR'), ('PL', 'pyPL'))):
         x, u, f = S.SLOTS[s][3]
         out.append(('py' + s, part, (x, u, f), INTAKE_CORNER + 1))
     # Kuoyi F16_24: no centreline pylon (the store top is on the belly already)
