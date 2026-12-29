@@ -61,7 +61,7 @@ class Part:
 
 def build(part, reg, img, mask, vside, vtop, top_mode, scale):
     u0, v0, nc, nr, fa, fb = reg
-    out = np.zeros((nr, nc), float)
+    out = np.zeros((nr, nc), float); outb = np.full((nr, nc), np.nan)
     sy0, sy1, sx0, sx1 = vside; ty0, ty1, tx0, tx1 = vtop
     def uniform_filter(a, k):            # box mean (integral image)
         r = k // 2; P = np.pad(a, r + 1, mode='edge'); S = P.cumsum(0).cumsum(1)
@@ -126,11 +126,13 @@ def build(part, reg, img, mask, vside, vtop, top_mode, scale):
             base = msd + (base - msd) * CON              # the drawing's baked shading, softened (FA lights the faces too)
             lp = patch[pm & (patch < blurp(y, x, hy, hx) - LINED)]
             out[r, c] = min(base, lp.mean() * (kside if side else ktop)) if len(lp) >= LINEN else base
+            outb[r, c] = base
     # fill holes from the neighbours along the row
-    for r in range(nr):
-        row = out[r]; ok = ~np.isnan(row)
-        if ok.any(): out[r] = np.interp(np.arange(nc), np.nonzero(ok)[0], row[ok])
-    return out * scale
+    for A in (out, outb):
+        for r in range(nr):
+            row = A[r]; ok = ~np.isnan(row)
+            if ok.any(): A[r] = np.interp(np.arange(nc), np.nonzero(ok)[0], row[ok])
+    return out * scale, outb * scale
 
 
 def quant(g):
@@ -138,6 +140,65 @@ def quant(g):
     if p.max() < 64: p = p * 255 / 63
     lum = np.array([p[i].mean() for i in GREYS])
     return np.array(GREYS, np.uint8)[np.abs(g[..., None] - lum[None, None, :]).argmin(axis=2)]
+
+
+CLEAN = int(os.environ.get('CLEAN', '1'))        # redraw: smooth base + straight 1-texel seam lines (Kuoyi 2026-12-29)
+SS = int(os.environ.get('SS', '4'))              # line detection resolution (x the strip)
+LINECOL = int(os.environ.get('LINECOL', '156'))
+
+
+def merge(segs, hlen, vlen):
+    """level / upright pieces of one seam -> one line: pieces on neighbouring rows (columns) that overlap merge into the
+    row (column) holding most of their length; gaps of <= 2 texels close; short leftovers (rivet rows) dropped"""
+    def merge_axis(items, minlen, tol=1):   # items: (pos, a, b)
+        items = sorted(items, key=lambda t: (t[1], t[0]))
+        groups = []
+        for pos, a, b in items:
+            for g in groups:
+                if abs(g['pos'] - pos) <= tol and a <= g['b'] + 2 and b >= g['a'] - 2:
+                    g['w'][pos] = g['w'].get(pos, 0) + (b - a + 1); g['a'] = min(g['a'], a); g['b'] = max(g['b'], b)
+                    g['pos'] = max(g['w'], key=g['w'].get); break
+            else:
+                groups.append({'pos': pos, 'a': a, 'b': b, 'w': {pos: b - a + 1}})
+        return [(g['pos'], g['a'], g['b']) for g in groups if g['b'] - g['a'] + 1 >= minlen]
+    H = [(y1, min(x1, x2), max(x1, x2)) for x1, y1, x2, y2 in segs if y1 == y2]
+    V = [(x1, min(y1, y2), max(y1, y2)) for x1, y1, x2, y2 in segs if x1 == x2 and y1 != y2]
+    D = [s for s in segs if s[0] != s[2] and s[1] != s[3] and np.hypot(s[2] - s[0], s[3] - s[1]) >= hlen]
+    for _ in range(2): H = merge_axis(H, 1); V = merge_axis(V, 1, 2)
+    H = [h for h in H if h[2] - h[1] + 1 >= hlen]; V = [v for v in V if v[2] - v[1] + 1 >= vlen]
+    return [(a, y, b, y) for y, a, b in H] + [(x, a, x, b) for x, a, b in V] + D
+
+
+def clean(part, reg, img, mask, vside, vtop, mode, sc):
+    """Kuoyi: the sampled seams were made of dots 1-2 texels off a line -> broken.  Find the main straight segments of the
+    drawing's seams (Hough on a SS x finer sampling of the line pixels), snap nearly level / upright ones to exact rows /
+    columns, and draw them as clean 1-texel lines (like the stock skin seams) over a smooth base."""
+    import cv2
+    u0, v0, nc, nr, fa, fb = reg
+    hi, hb = build(part, (u0, v0, nc * SS, nr * SS, fa, fb), img, mask, vside, vtop, mode, sc)
+    dark = hb - hi
+    m = (dark > float(os.environ.get('LDARK', '12'))).astype(np.uint8) * 255
+    _, lb = build(part, reg, img, mask, vside, vtop, mode, sc)
+    # base: per row, a wide running mean along fwd (keeps the drawing's soft shading, no blotches)
+    w = int(os.environ.get('BASEW', '21')); k = np.ones(w) / w
+    base = np.array([np.convolve(np.pad(r, w // 2, mode='edge'), k, mode='valid') for r in lb])
+    q = quant(base)
+    segs = cv2.HoughLinesP(m, 1, np.pi / 180, int(os.environ.get('HTH', '10')), minLineLength=SS * float(os.environ.get('HMIN', '2.5')),
+                           maxLineGap=SS * 1.5)
+    out = []
+    if segs is not None:
+        for x1, y1, x2, y2 in np.asarray(segs).reshape(-1, 4):
+            a = np.degrees(np.arctan2(y2 - y1, x2 - x1)) % 180
+            X1, Y1, X2, Y2 = x1 / SS, y1 / SS, x2 / SS, y2 / SS
+            if min(a, 180 - a) < 12:   Y1 = Y2 = (Y1 + Y2) / 2          # level -> one row
+            elif abs(a - 90) < 12:     X1 = X2 = (X1 + X2) / 2          # upright -> one column
+            out.append((int(round(X1)), int(round(Y1)), int(round(X2)), int(round(Y2))))
+    out = merge(out, int(os.environ.get('HLEN', '4')), int(os.environ.get('VLEN', '2')))
+    lines = np.zeros((nr, nc), np.uint8)
+    for x1, y1, x2, y2 in out: cv2.line(lines, (x1, y1), (x2, y2), 1, 1, lineType=cv2.LINE_8)
+    q[lines > 0] = LINECOL
+    print('  %d seam segments' % len(out))
+    return q
 
 
 def main(src, dst, rings, spng, cpng, prev=None):
@@ -149,9 +210,12 @@ def main(src, dst, rings, spng, cpng, prev=None):
         g, m, V = views(png)
         side, top = V[0], V[2]                                     # 1st band = left side view (nose left), 3rd = top
         med = np.median(g[m])
-        strip = build(Part(Rj[key]), reg, g, m, side, top, mode, float(os.environ.get('BRIGHT', '149')) / med)
-        q = quant(strip)
+        sc = float(os.environ.get('BRIGHT', '149')) / med
         u0, v0, nc, nr = reg[:4]
+        if CLEAN:
+            q = clean(Part(Rj[key]), reg, g, m, side, top, mode, sc)
+        else:
+            q = quant(build(Part(Rj[key]), reg, g, m, side, top, mode, sc)[0])
         img[v0:v0 + nr, u0:u0 + nc] = q
         res[key] = q
     open(dst, 'wb').write(write_pic(pic, img))
