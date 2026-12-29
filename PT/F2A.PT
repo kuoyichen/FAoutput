@@ -373,7 +373,7 @@
     word 0
 	ptr defaultTypeName9
     byte 2
-    word 2
+    word 0
     byte 1
 ;-------- hardpoint 10
     word $8

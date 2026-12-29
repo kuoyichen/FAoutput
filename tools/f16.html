@@ -99,9 +99,9 @@ svg .t-acc{fill:#ffd54a;font-weight:700} svg .t-cy{fill:#6fd3ff} svg .t-bad{fill
   <p class="lead" data-lang="en">Every F-16 in Fighters Anthology, rebuilt. 21 PTs now fly on 13 new shapes: one-seat and two-seat, the dorsal spine, conformal tanks, Israeli, Taiwanese, Greek and Polish jets, the YF-16 CCV, the F-16XL and the Mitsubishi F-2A. Each PT is tuned to the real aircraft (engine, weight, fuel, ceiling, the landing feel), flies with the F-16 cockpit, and has a real name instead of a slot borrowed from the X-31.</p>
   <p class="lead" data-lang="zh">Fighters Anthology 裡的每一架 F-16 都重做了。21 個 PT 現在用 13 個新外形：單座、雙座、背脊、保形油箱，以色列、台灣、希臘、波蘭的 F-16，YF-16 CCV、F-16XL 和三菱 F-2A。每個 PT 都依實機調整（引擎、重量、油量、升限、降落感），用 F-16 的駕駛艙，也有自己正式的名字，不再借用 X-31 的位置。</p>
   <div class="dl">
-    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v055.zip" download>⬇ JKP601.v055.zip</a>
+    <a class="btn" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v057.zip" download>⬇ JKP601.v057.zip</a>
     <a class="btn ghost" href="jkp601.html"><span data-lang="en">JKP 601 page</span><span data-lang="zh">JKP 601 頁面</span></a>
-    <span class="muted" style="font-size:13px"><span data-lang="en">Everything on this page is in JKP601 v055 (JKP601_A, _D and _E changed)</span><span data-lang="zh">本頁所有內容都在 JKP601 v055 裡（變動 JKP601_A、_D、_E）</span></span>
+    <span class="muted" style="font-size:13px"><span data-lang="en">Everything on this page is in JKP601 v057 (F-16 family in v055, intake pods in v057)</span><span data-lang="zh">本頁所有內容都在 JKP601 v057 裡（F-16 家族在 v055，進氣口莢艙在 v057）</span></span>
   </div>
   <video controls preload="metadata" poster="img/f16/poster.jpg" src="img/f16/f16.mp4"></video>
   <p class="muted" data-lang="en">The film: old shapes beside the new ones, then the whole family on a turntable with each PT's default loadout. Every frame is drawn by FA.EXE's own renderer.</p>
@@ -163,6 +163,27 @@ svg .t-acc{fill:#ffd54a;font-weight:700} svg .t-cy{fill:#6fd3ff} svg .t-bad{fill
     <li><b>修正。</b><code>F16.SH</code>、<code>F16D.SH</code>、<code>F16XL.SH</code>、<code>F16XLE.SH</code> 修好外部視角會讓 FA 當機的 MK-83 引信面；另外 50 架噴射機的細掛載面也拆開了。</li>
   </ol>
 
+  <h2 id="pods" data-lang="en">Intake pods as on the real aircraft (v057)</h2><h2 data-lang="zh">進氣口莢艙依實機（v057）</h2>
+  <p data-lang="en">The two stations on the sides of the intake carry sensor pods: the LANTIRN navigation and targeting pods of the Block 40, the HARM targeting system (HTS) of the Block 50 "CJ", and later Sniper or LITENING. In FA they are one symmetric hardpoint (PT hardpoint 9): one pod is drawn on the right, two on both sides. Build v057 sets each F-16 to what the real aircraft usually carries:</p>
+  <p data-lang="zh">進氣口兩側的掛點用來掛感測莢艙：Block 40 的 LANTIRN 導航和瞄準莢艙、Block 50「CJ」的 HARM 瞄準系統（HTS），以及後來的 Sniper 或 LITENING。在 FA 裡它們是一個對稱掛點（PT 第 9 掛點）：掛一個時畫在右側，兩個時左右各一。build v057 把每架 F-16 調成實機通常的掛法：</p>
+  <div class="flow" data-lang="en">
+    <div><b>None</b> · <code>F16</code> F-16A, <code>F16AN</code> Netz, <code>F16F</code> Blk 30, <code>F16TB</code> Thunderbirds, <code>F16N</code> Navy aggressor, <code>F16CCV</code> (canards sit there), <code>F2A</code> anti-ship, <code>F16XL</code>, <code>F16XLE</code></div>
+    <div><b>One, right side</b> · <code>F16B</code> Sharpshooter, <code>F16DBK</code>, <code>F16DGR</code>, <code>F16I</code> LITENING, <code>F16DPL</code>, <code>F16C52</code>, <code>F16V70</code>, <code>F16V20</code> Sniper</div>
+    <div><b>Two</b> · <code>F16E</code> Blk 40 LANTIRN (now on the JKP F-16 hardpoint layout like F16C), <code>F16C</code>, <code>F16D52</code>, <code>F16TI</code> HTS + Sniper with HARMs</div>
+  </div>
+  <div class="flow" data-lang="zh">
+    <div><b>不掛</b> · <code>F16</code> F-16A、<code>F16AN</code> Netz、<code>F16F</code> Blk 30、<code>F16TB</code> 雷鳥、<code>F16N</code> 海軍假想敵、<code>F16CCV</code>（那裡是前翼）、<code>F2A</code> 反艦、<code>F16XL</code>、<code>F16XLE</code></div>
+    <div><b>一個（右側）</b> · <code>F16B</code> Sharpshooter、<code>F16DBK</code>、<code>F16DGR</code>、<code>F16I</code> LITENING、<code>F16DPL</code>、<code>F16C52</code>、<code>F16V70</code>、<code>F16V20</code> Sniper</div>
+    <div><b>兩個</b> · <code>F16E</code> Blk 40 LANTIRN（改用和 F16C 相同的 JKP F-16 掛點配置）、<code>F16C</code>、<code>F16D52</code>、<code>F16TI</code> 掛 HARM 時的 HTS + Sniper</div>
+  </div>
+  <p class="muted" data-lang="en">All pods use one generic shape (AEMP1). In the game's loadout screen you can still add or remove them.</p>
+  <p class="muted" data-lang="zh">所有莢艙共用一個通用外形（AEMP1）。在遊戲的武裝畫面仍可自行加掛或拿掉。</p>
+
+  <h2 id="view3d" data-lang="en">The family in 3D</h2><h2 data-lang="zh">3D 展示</h2>
+  <p class="muted" data-lang="en">Drag to turn any shape, or click a picture in the family below to open it on its own. The last three are the old factory shapes.</p>
+  <p class="muted" data-lang="zh">拖曳即可旋轉，或點下方家族成員的圖片單獨開啟。最後三個是原廠舊外形。</p>
+  <iframe class="gal big" src="sh_gallery.html?only=F16,F16D,F16AN,F16DBK,F16DSP,F16DPL,F16I,F16CFT,F16V20,F16TB,F16N,F16TI,F16CCV,F2A,F16XL,F16XLE,F16E,F16F,FSX&amp;embed=1" title="The F-16 family in 3D" loading="lazy"></iframe>
+
   <h2 data-lang="en">Old and new</h2><h2 data-lang="zh">新舊對照</h2>
   <div class="two">
 <figure><img src="img/f16/cmp_F16.jpg" alt="Factory F16.SH (1996) and the new F16.SH" loading="lazy"><figcaption data-lang="en">Left old, right new: Factory F16.SH (1996) and the new F16.SH.</figcaption><figcaption data-lang="zh">左舊右新：原廠 F16.SH（1996）與新的 F16.SH。</figcaption></figure>
@@ -173,54 +194,54 @@ svg .t-acc{fill:#ffd54a;font-weight:700} svg .t-cy{fill:#6fd3ff} svg .t-bad{fill
   </div>
 
   <h2 data-lang="en">The family</h2><h2 data-lang="zh">家族成員</h2>
-  <p class="muted" data-lang="en">Each picture shows the PT's default loadout, drawn by FA's renderer.</p>
-  <p class="muted" data-lang="zh">每張圖都掛著該 PT 的預設武裝，由 FA 的繪圖程式畫出。</p>
+  <p class="muted" data-lang="en">Each picture shows the PT's default loadout, drawn by FA's renderer. Click a picture to see the shape in 3D.</p>
+  <p class="muted" data-lang="zh">每張圖都掛著該 PT 的預設武裝，由 FA 的繪圖程式畫出。點圖片可看 3D 外形。</p>
   <div class="gal16">
-<figure><img src="img/f16/F16.jpg" alt="F-16A Blk 15" loading="lazy"><b><code>F16</code> <span data-lang="en">F-16A Blk 15</span><span data-lang="zh">F-16A Blk 15</span></b><span data-lang="en">Factory name. The first production F-16 on the new shape, with the F100-PW-200.</span><span data-lang="zh">原廠名稱。最早的量產型 F-16，換上新外形，F100-PW-200 引擎。</span></figure>
-<figure><img src="img/f16/F16C.jpg" alt="F-16CJ Blk 50" loading="lazy"><b><code>F16C</code> <span data-lang="en">F-16CJ Blk 50</span><span data-lang="zh">F-16CJ Blk 50</span></b><span data-lang="en">Factory name. The Wild Weasel Viper with HARMs, F110-GE-129.</span><span data-lang="zh">原廠名稱。帶 HARM 的野鼬鼠任務型，F110-GE-129。</span></figure>
-<figure><img src="img/f16/F16D52.jpg" alt="F-16D Blk 52" loading="lazy"><b><code>F16D52</code> <span data-lang="en">F-16D Blk 52</span><span data-lang="zh">F-16D Blk 52</span></b><span data-lang="en">Two-seat Blk 52 (was F16D.PT), F100-PW-229.</span><span data-lang="zh">雙座 Blk 52（原 F16D.PT），F100-PW-229。</span></figure>
-<figure><img src="img/f16/F16B.jpg" alt="F-16B Blk 20 ROCAF" loading="lazy"><b><code>F16B</code> <span data-lang="en">F-16B Blk 20 ROCAF</span><span data-lang="zh">台灣 F-16B Blk 20</span></b><span data-lang="en">Taiwan's two-seater as delivered in 1997, F100-PW-220.</span><span data-lang="zh">台灣 1997 年交機時的雙座型，F100-PW-220。</span></figure>
-<figure><img src="img/f16/F16AN.jpg" alt="F-16A Netz" loading="lazy"><b><code>F16AN</code> <span data-lang="en">F-16A Netz</span><span data-lang="zh">以色列 F-16A Netz</span></b><span data-lang="en">Israeli desert camo on the new one-seater (was F16G on the factory F16E.SH).</span><span data-lang="zh">新單座機身上的以色列沙漠迷彩（原為 F16G，用原廠 F16E.SH）。</span></figure>
-<figure><img src="img/f16/F16DBK.jpg" alt="F-16D Blk 40, Israel" loading="lazy"><b><code>F16DBK</code> <span data-lang="en">F-16D Blk 40, Israel</span><span data-lang="zh">以色列 F-16D Blk 40</span></b><span data-lang="en">Israeli camo on the two-seater with the big dorsal spine (was F31E on F16E.SH).</span><span data-lang="zh">大背脊雙座機的以色列迷彩（原為 F31E，用 F16E.SH）。</span></figure>
-<figure><img src="img/f16/F16DGR.jpg" alt="F-16D Blk 50 Hellenic AF" loading="lazy"><b><code>F16DGR</code> <span data-lang="en">F-16D Blk 50 Hellenic AF</span><span data-lang="zh">希臘空軍 F-16D Blk 50</span></b><span data-lang="en">Two-seater with the dorsal spine, plain grey.</span><span data-lang="zh">有背脊的雙座機，素灰色。</span></figure>
-<figure><img src="img/f16/F16DPL.jpg" alt="F-16D Blk 52+ Polish AF" loading="lazy"><b><code>F16DPL</code> <span data-lang="en">F-16D Blk 52+ Polish AF</span><span data-lang="zh">波蘭空軍 F-16D Blk 52+</span></b><span data-lang="en">Spine and conformal tanks, plain grey, from the real Polish jets.</span><span data-lang="zh">背脊加保形油箱，素灰色，依波蘭實機。</span></figure>
-<figure><img src="img/f16/F16I.jpg" alt="F-16I Sufa" loading="lazy"><b><code>F16I</code> <span data-lang="en">F-16I Sufa</span><span data-lang="zh">F-16I Sufa</span></b><span data-lang="en">Spine, conformal tanks and the Israeli desert camo (was F16IS and F16U).</span><span data-lang="zh">背脊、保形油箱和以色列沙漠迷彩（原 F16IS 與 F16U）。</span></figure>
-<figure><img src="img/f16/F16C52.jpg" alt="F-16C Blk 52+" loading="lazy"><b><code>F16C52</code> <span data-lang="en">F-16C Blk 52+</span><span data-lang="zh">F-16C Blk 52+</span></b><span data-lang="en">One-seater with conformal tanks (was F31F on the factory F16F.SH).</span><span data-lang="zh">有保形油箱的單座機（原為 F31F，用原廠 F16F.SH）。</span></figure>
-<figure><img src="img/f16/F16V70.jpg" alt="F-16V Blk 70 ROCAF" loading="lazy"><b><code>F16V70</code> <span data-lang="en">F-16V Blk 70 ROCAF</span><span data-lang="zh">台灣 F-16V Blk 70</span></b><span data-lang="en">Taiwan's new-build Viper with conformal tanks, F110-GE-129.</span><span data-lang="zh">台灣新購的 Viper，保形油箱，F110-GE-129。</span></figure>
-<figure><img src="img/f16/F16V20.jpg" alt="F-16V ROCAF Apollo" loading="lazy"><b><code>F16V20</code> <span data-lang="en">F-16V ROCAF Apollo</span><span data-lang="zh">台灣 F-16V 太陽神</span></b><span data-lang="en">The upgraded Taiwan Blk 20 in the Apollo livery, Harpoons and Mavericks (was F16T).</span><span data-lang="zh">升級後的台灣 Blk 20，太陽神塗裝，魚叉加小牛（原 F16T）。</span></figure>
-<figure><img src="img/f16/F16TB.jpg" alt="Thunderbirds" loading="lazy"><b><code>F16TB</code> <span data-lang="en">Thunderbirds</span><span data-lang="zh">雷鳥</span></b><span data-lang="en">USAF demonstration team colours, tip missiles and gun only.</span><span data-lang="zh">美國空軍雷鳥特技隊塗裝，只帶翼尖飛彈和機砲。</span></figure>
-<figure><img src="img/f16/F16N.jpg" alt="F-16N aggressor" loading="lazy"><b><code>F16N</code> <span data-lang="en">F-16N aggressor</span><span data-lang="zh">F-16N 假想敵</span></b><span data-lang="en">US Navy adversary camo.</span><span data-lang="zh">美國海軍假想敵迷彩。</span></figure>
-<figure><img src="img/f16/F16TI.jpg" alt="Tiger Meet" loading="lazy"><b><code>F16TI</code> <span data-lang="en">Tiger Meet</span><span data-lang="zh">老虎會</span></b><span data-lang="en">Tiger stripes, rocket pods and HARMs.</span><span data-lang="zh">虎紋塗裝，火箭莢艙和 HARM。</span></figure>
-<figure><img src="img/f16/F16CCV.jpg" alt="YF-16 CCV" loading="lazy"><b><code>F16CCV</code> <span data-lang="en">YF-16 CCV</span><span data-lang="zh">YF-16 CCV</span></b><span data-lang="en">No intake pods; two canards under the intake that move with the rudder; more agile PT (was F16X).</span><span data-lang="zh">拿掉進氣口下方夾艙，換成會跟方向舵一起動的兩片前翼，機動性更強（原 F16X）。</span></figure>
-<figure><img src="img/f16/F2A.jpg" alt="Mitsubishi F-2A" loading="lazy"><b><code>F2A</code> <span data-lang="en">Mitsubishi F-2A</span><span data-lang="zh">三菱 F-2A</span></b><span data-lang="en">Blue digital camo, white radome, four Harpoons (was MTF2 / F31V).</span><span data-lang="zh">藍色數位迷彩、白色雷達罩、四枚魚叉（原 MTF2 / F31V）。</span></figure>
-<figure><img src="img/f16/F16XL.jpg" alt="F-16XL" loading="lazy"><b><code>F16XL</code> <span data-lang="en">F-16XL</span><span data-lang="zh">F-16XL</span></b><span data-lang="en">Cranked-arrow wing, flaps and squadron badge.</span><span data-lang="zh">曲柄箭形翼，有襟翼和中隊徽。</span></figure>
-<figure><img src="img/f16/F16XLE.jpg" alt="F-16XL black" loading="lazy"><b><code>F16XLE</code> <span data-lang="en">F-16XL black</span><span data-lang="zh">黑色 F-16XL</span></b><span data-lang="en">Black with an off-white nose and a yellow edge line.</span><span data-lang="zh">黑色機身、米白機鼻和黃色邊線。</span></figure>
+<figure data-sh="F16"><img src="img/f16/F16.jpg" alt="F-16A Blk 15" loading="lazy"><b><code>F16</code> <span data-lang="en">F-16A Blk 15</span><span data-lang="zh">F-16A Blk 15</span></b><span data-lang="en">Factory name. The first production F-16 on the new shape, with the F100-PW-200.</span><span data-lang="zh">原廠名稱。最早的量產型 F-16，換上新外形，F100-PW-200 引擎。</span></figure>
+<figure data-sh="F16"><img src="img/f16/F16C.jpg" alt="F-16CJ Blk 50" loading="lazy"><b><code>F16C</code> <span data-lang="en">F-16CJ Blk 50</span><span data-lang="zh">F-16CJ Blk 50</span></b><span data-lang="en">Factory name. The Wild Weasel Viper with HARMs, F110-GE-129.</span><span data-lang="zh">原廠名稱。帶 HARM 的野鼬鼠任務型，F110-GE-129。</span></figure>
+<figure data-sh="F16D"><img src="img/f16/F16D52.jpg" alt="F-16D Blk 52" loading="lazy"><b><code>F16D52</code> <span data-lang="en">F-16D Blk 52</span><span data-lang="zh">F-16D Blk 52</span></b><span data-lang="en">Two-seat Blk 52 (was F16D.PT), F100-PW-229.</span><span data-lang="zh">雙座 Blk 52（原 F16D.PT），F100-PW-229。</span></figure>
+<figure data-sh="F16D"><img src="img/f16/F16B.jpg" alt="F-16B Blk 20 ROCAF" loading="lazy"><b><code>F16B</code> <span data-lang="en">F-16B Blk 20 ROCAF</span><span data-lang="zh">台灣 F-16B Blk 20</span></b><span data-lang="en">Taiwan's two-seater as delivered in 1997, F100-PW-220.</span><span data-lang="zh">台灣 1997 年交機時的雙座型，F100-PW-220。</span></figure>
+<figure data-sh="F16AN"><img src="img/f16/F16AN.jpg" alt="F-16A Netz" loading="lazy"><b><code>F16AN</code> <span data-lang="en">F-16A Netz</span><span data-lang="zh">以色列 F-16A Netz</span></b><span data-lang="en">Israeli desert camo on the new one-seater (was F16G on the factory F16E.SH).</span><span data-lang="zh">新單座機身上的以色列沙漠迷彩（原為 F16G，用原廠 F16E.SH）。</span></figure>
+<figure data-sh="F16DBK"><img src="img/f16/F16DBK.jpg" alt="F-16D Blk 40, Israel" loading="lazy"><b><code>F16DBK</code> <span data-lang="en">F-16D Blk 40, Israel</span><span data-lang="zh">以色列 F-16D Blk 40</span></b><span data-lang="en">Israeli camo on the two-seater with the big dorsal spine (was F31E on F16E.SH).</span><span data-lang="zh">大背脊雙座機的以色列迷彩（原為 F31E，用 F16E.SH）。</span></figure>
+<figure data-sh="F16DSP"><img src="img/f16/F16DGR.jpg" alt="F-16D Blk 50 Hellenic AF" loading="lazy"><b><code>F16DGR</code> <span data-lang="en">F-16D Blk 50 Hellenic AF</span><span data-lang="zh">希臘空軍 F-16D Blk 50</span></b><span data-lang="en">Two-seater with the dorsal spine, plain grey.</span><span data-lang="zh">有背脊的雙座機，素灰色。</span></figure>
+<figure data-sh="F16DPL"><img src="img/f16/F16DPL.jpg" alt="F-16D Blk 52+ Polish AF" loading="lazy"><b><code>F16DPL</code> <span data-lang="en">F-16D Blk 52+ Polish AF</span><span data-lang="zh">波蘭空軍 F-16D Blk 52+</span></b><span data-lang="en">Spine and conformal tanks, plain grey, from the real Polish jets.</span><span data-lang="zh">背脊加保形油箱，素灰色，依波蘭實機。</span></figure>
+<figure data-sh="F16I"><img src="img/f16/F16I.jpg" alt="F-16I Sufa" loading="lazy"><b><code>F16I</code> <span data-lang="en">F-16I Sufa</span><span data-lang="zh">F-16I Sufa</span></b><span data-lang="en">Spine, conformal tanks and the Israeli desert camo (was F16IS and F16U).</span><span data-lang="zh">背脊、保形油箱和以色列沙漠迷彩（原 F16IS 與 F16U）。</span></figure>
+<figure data-sh="F16CFT"><img src="img/f16/F16C52.jpg" alt="F-16C Blk 52+" loading="lazy"><b><code>F16C52</code> <span data-lang="en">F-16C Blk 52+</span><span data-lang="zh">F-16C Blk 52+</span></b><span data-lang="en">One-seater with conformal tanks (was F31F on the factory F16F.SH).</span><span data-lang="zh">有保形油箱的單座機（原為 F31F，用原廠 F16F.SH）。</span></figure>
+<figure data-sh="F16CFT"><img src="img/f16/F16V70.jpg" alt="F-16V Blk 70 ROCAF" loading="lazy"><b><code>F16V70</code> <span data-lang="en">F-16V Blk 70 ROCAF</span><span data-lang="zh">台灣 F-16V Blk 70</span></b><span data-lang="en">Taiwan's new-build Viper with conformal tanks, F110-GE-129.</span><span data-lang="zh">台灣新購的 Viper，保形油箱，F110-GE-129。</span></figure>
+<figure data-sh="F16V20"><img src="img/f16/F16V20.jpg" alt="F-16V ROCAF Apollo" loading="lazy"><b><code>F16V20</code> <span data-lang="en">F-16V ROCAF Apollo</span><span data-lang="zh">台灣 F-16V 太陽神</span></b><span data-lang="en">The upgraded Taiwan Blk 20 in the Apollo livery, Harpoons and Mavericks (was F16T).</span><span data-lang="zh">升級後的台灣 Blk 20，太陽神塗裝，魚叉加小牛（原 F16T）。</span></figure>
+<figure data-sh="F16TB"><img src="img/f16/F16TB.jpg" alt="Thunderbirds" loading="lazy"><b><code>F16TB</code> <span data-lang="en">Thunderbirds</span><span data-lang="zh">雷鳥</span></b><span data-lang="en">USAF demonstration team colours, tip missiles and gun only.</span><span data-lang="zh">美國空軍雷鳥特技隊塗裝，只帶翼尖飛彈和機砲。</span></figure>
+<figure data-sh="F16N"><img src="img/f16/F16N.jpg" alt="F-16N aggressor" loading="lazy"><b><code>F16N</code> <span data-lang="en">F-16N aggressor</span><span data-lang="zh">F-16N 假想敵</span></b><span data-lang="en">US Navy adversary camo.</span><span data-lang="zh">美國海軍假想敵迷彩。</span></figure>
+<figure data-sh="F16TI"><img src="img/f16/F16TI.jpg" alt="Tiger Meet" loading="lazy"><b><code>F16TI</code> <span data-lang="en">Tiger Meet</span><span data-lang="zh">老虎會</span></b><span data-lang="en">Tiger stripes, rocket pods and HARMs.</span><span data-lang="zh">虎紋塗裝，火箭莢艙和 HARM。</span></figure>
+<figure data-sh="F16CCV"><img src="img/f16/F16CCV.jpg" alt="YF-16 CCV" loading="lazy"><b><code>F16CCV</code> <span data-lang="en">YF-16 CCV</span><span data-lang="zh">YF-16 CCV</span></b><span data-lang="en">No intake pods; two canards under the intake that move with the rudder; more agile PT (was F16X).</span><span data-lang="zh">拿掉進氣口下方夾艙，換成會跟方向舵一起動的兩片前翼，機動性更強（原 F16X）。</span></figure>
+<figure data-sh="F2A"><img src="img/f16/F2A.jpg" alt="Mitsubishi F-2A" loading="lazy"><b><code>F2A</code> <span data-lang="en">Mitsubishi F-2A</span><span data-lang="zh">三菱 F-2A</span></b><span data-lang="en">Blue digital camo, white radome, four Harpoons (was MTF2 / F31V).</span><span data-lang="zh">藍色數位迷彩、白色雷達罩、四枚魚叉（原 MTF2 / F31V）。</span></figure>
+<figure data-sh="F16XL"><img src="img/f16/F16XL.jpg" alt="F-16XL" loading="lazy"><b><code>F16XL</code> <span data-lang="en">F-16XL</span><span data-lang="zh">F-16XL</span></b><span data-lang="en">Cranked-arrow wing, flaps and squadron badge.</span><span data-lang="zh">曲柄箭形翼，有襟翼和中隊徽。</span></figure>
+<figure data-sh="F16XLE"><img src="img/f16/F16XLE.jpg" alt="F-16XL black" loading="lazy"><b><code>F16XLE</code> <span data-lang="en">F-16XL black</span><span data-lang="zh">黑色 F-16XL</span></b><span data-lang="en">Black with an off-white nose and a yellow edge line.</span><span data-lang="zh">黑色機身、米白機鼻和黃色邊線。</span></figure>
   </div>
 
-  <h2 data-lang="en">Every F-16 PT in JKP601 v055</h2><h2 data-lang="zh">JKP601 v055 的所有 F-16 PT</h2>
+  <h2 data-lang="en">Every F-16 PT in JKP601 v057</h2><h2 data-lang="zh">JKP601 v057 的所有 F-16 PT</h2>
   <div class="scroll"><table>
-    <tr><th>PT</th><th>SH</th><th><span data-lang="en">Engine</span><span data-lang="zh">引擎</span></th><th><span data-lang="en">Ceiling ft</span><span data-lang="zh">升限（呎）</span></th><th><span data-lang="en">Was</span><span data-lang="zh">原本</span></th></tr>
-<tr><td><code>F16.PT</code></td><td><code>F16.SH</code></td><td>PW-200</td><td class="n">55,000</td><td>factory</td></tr>
-<tr><td><code>F16C.PT</code></td><td><code>F16.SH</code></td><td>GE-129</td><td class="n">53,000</td><td>factory</td></tr>
-<tr><td><code>F16E.PT</code></td><td><code>F16.SH</code></td><td>GE-100</td><td class="n">53,000</td><td>factory</td></tr>
-<tr><td><code>F16F.PT</code></td><td><code>F16.SH</code></td><td>GE-100</td><td class="n">53,000</td><td>factory</td></tr>
-<tr><td><code>F16D52.PT</code></td><td><code>F16D.SH</code></td><td>PW-229</td><td class="n">53,000</td><td>F16D</td></tr>
-<tr><td><code>F16B.PT</code></td><td><code>F16D.SH</code></td><td>PW-220</td><td class="n">55,000</td><td>new</td></tr>
-<tr><td><code>F16AN.PT</code></td><td><code>F16AN.SH</code></td><td>PW-200</td><td class="n">55,000</td><td>F16G</td></tr>
-<tr><td><code>F16DBK.PT</code></td><td><code>F16DBK.SH</code></td><td>GE-100</td><td class="n">53,000</td><td>F31E</td></tr>
-<tr><td><code>F16DGR.PT</code></td><td><code>F16DSP.SH</code></td><td>GE-129</td><td class="n">53,000</td><td>F16DG (spine F16D)</td></tr>
-<tr><td><code>F16DPL.PT</code></td><td><code>F16DPL.SH</code></td><td>PW-229</td><td class="n">50,000</td><td>new</td></tr>
-<tr><td><code>F16I.PT</code></td><td><code>F16I.SH</code></td><td>PW-229</td><td class="n">50,000</td><td>F16IS, F16U</td></tr>
-<tr><td><code>F16C52.PT</code></td><td><code>F16CFT.SH</code></td><td>PW-229</td><td class="n">50,000</td><td>F31F</td></tr>
-<tr><td><code>F16V70.PT</code></td><td><code>F16CFT.SH</code></td><td>GE-129</td><td class="n">50,000</td><td>F16CC</td></tr>
-<tr><td><code>F16V20.PT</code></td><td><code>F16V20.SH</code></td><td>PW-220</td><td class="n">55,000</td><td>F16T</td></tr>
-<tr><td><code>F16TB.PT</code></td><td><code>F16TB.SH</code></td><td>PW-229</td><td class="n">53,000</td><td>factory</td></tr>
-<tr><td><code>F16N.PT</code></td><td><code>F16N.SH</code></td><td>GE-100</td><td class="n">53,000</td><td>factory</td></tr>
-<tr><td><code>F16TI.PT</code></td><td><code>F16TI.SH</code></td><td>GE-129</td><td class="n">53,000</td><td>factory</td></tr>
-<tr><td><code>F16CCV.PT</code></td><td><code>F16CCV.SH</code></td><td>boosted</td><td class="n">55,000</td><td>F16X</td></tr>
-<tr><td><code>F2A.PT</code></td><td><code>F2A.SH</code></td><td>GE-129</td><td class="n">53,000</td><td>F31V</td></tr>
-<tr><td><code>F16XL.PT</code></td><td><code>F16XL.SH</code></td><td>GE-100</td><td class="n">50,000</td><td>factory</td></tr>
-<tr><td><code>F16XLE.PT</code></td><td><code>F16XLE.SH</code></td><td>GE-100</td><td class="n">50,000</td><td>factory</td></tr>
+    <tr><th>PT</th><th>SH</th><th><span data-lang="en">Engine</span><span data-lang="zh">引擎</span></th><th><span data-lang="en">Ceiling ft</span><span data-lang="zh">升限（呎）</span></th><th><span data-lang="en">Intake pods</span><span data-lang="zh">進氣口莢艙</span></th><th><span data-lang="en">Was</span><span data-lang="zh">原本</span></th></tr>
+<tr><td><code>F16.PT</code></td><td><code>F16.SH</code></td><td>PW-200</td><td class="n">55,000</td><td class="n">0</td><td>factory</td></tr>
+<tr><td><code>F16C.PT</code></td><td><code>F16.SH</code></td><td>GE-129</td><td class="n">53,000</td><td class="n">2</td><td>factory</td></tr>
+<tr><td><code>F16E.PT</code></td><td><code>F16.SH</code></td><td>GE-100</td><td class="n">53,000</td><td class="n">2</td><td>factory</td></tr>
+<tr><td><code>F16F.PT</code></td><td><code>F16.SH</code></td><td>GE-100</td><td class="n">53,000</td><td class="n">0</td><td>factory</td></tr>
+<tr><td><code>F16D52.PT</code></td><td><code>F16D.SH</code></td><td>PW-229</td><td class="n">53,000</td><td class="n">2</td><td>F16D</td></tr>
+<tr><td><code>F16B.PT</code></td><td><code>F16D.SH</code></td><td>PW-220</td><td class="n">55,000</td><td class="n">1</td><td>new</td></tr>
+<tr><td><code>F16AN.PT</code></td><td><code>F16AN.SH</code></td><td>PW-200</td><td class="n">55,000</td><td class="n">0</td><td>F16G</td></tr>
+<tr><td><code>F16DBK.PT</code></td><td><code>F16DBK.SH</code></td><td>GE-100</td><td class="n">53,000</td><td class="n">1</td><td>F31E</td></tr>
+<tr><td><code>F16DGR.PT</code></td><td><code>F16DSP.SH</code></td><td>GE-129</td><td class="n">53,000</td><td class="n">1</td><td>F16DG (spine F16D)</td></tr>
+<tr><td><code>F16DPL.PT</code></td><td><code>F16DPL.SH</code></td><td>PW-229</td><td class="n">50,000</td><td class="n">1</td><td>new</td></tr>
+<tr><td><code>F16I.PT</code></td><td><code>F16I.SH</code></td><td>PW-229</td><td class="n">50,000</td><td class="n">1</td><td>F16IS, F16U</td></tr>
+<tr><td><code>F16C52.PT</code></td><td><code>F16CFT.SH</code></td><td>PW-229</td><td class="n">50,000</td><td class="n">1</td><td>F31F</td></tr>
+<tr><td><code>F16V70.PT</code></td><td><code>F16CFT.SH</code></td><td>GE-129</td><td class="n">50,000</td><td class="n">1</td><td>F16CC</td></tr>
+<tr><td><code>F16V20.PT</code></td><td><code>F16V20.SH</code></td><td>PW-220</td><td class="n">55,000</td><td class="n">1</td><td>F16T</td></tr>
+<tr><td><code>F16TB.PT</code></td><td><code>F16TB.SH</code></td><td>PW-229</td><td class="n">53,000</td><td class="n">0</td><td>factory</td></tr>
+<tr><td><code>F16N.PT</code></td><td><code>F16N.SH</code></td><td>GE-100</td><td class="n">53,000</td><td class="n">0</td><td>factory</td></tr>
+<tr><td><code>F16TI.PT</code></td><td><code>F16TI.SH</code></td><td>GE-129</td><td class="n">53,000</td><td class="n">2</td><td>factory</td></tr>
+<tr><td><code>F16CCV.PT</code></td><td><code>F16CCV.SH</code></td><td>boosted</td><td class="n">55,000</td><td class="n">0</td><td>F16X</td></tr>
+<tr><td><code>F2A.PT</code></td><td><code>F2A.SH</code></td><td>GE-129</td><td class="n">53,000</td><td class="n">0</td><td>F31V</td></tr>
+<tr><td><code>F16XL.PT</code></td><td><code>F16XL.SH</code></td><td>GE-100</td><td class="n">50,000</td><td class="n">0</td><td>factory</td></tr>
+<tr><td><code>F16XLE.PT</code></td><td><code>F16XLE.SH</code></td><td>GE-100</td><td class="n">50,000</td><td class="n">0</td><td>factory</td></tr>
   </table></div>
   <div class="scroll" style="margin-top:12px"><table>
     <tr><th><span data-lang="en">Engine</span><span data-lang="zh">引擎</span></th><th><span data-lang="en">Military lb</span><span data-lang="zh">軍用推力（磅）</span></th><th><span data-lang="en">Afterburner lb</span><span data-lang="zh">後燃器推力（磅）</span></th></tr>
@@ -235,20 +256,37 @@ svg .t-acc{fill:#ffd54a;font-weight:700} svg .t-cy{fill:#6fd3ff} svg .t-bad{fill
 
   <h2 id="install" data-lang="en">How to install</h2><h2 data-lang="zh">安裝方式</h2>
   <ol class="steps" data-lang="en">
-    <li>Unzip <code>JKP601.v055.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder, replacing the old ones (see the <a href="jkp601.html">JKP 601 page</a>).</li>
+    <li>Unzip <code>JKP601.v057.zip</code> and copy the nine <code>JKP601_*.LIB</code> into the FA folder, replacing the old ones (see the <a href="jkp601.html">JKP 601 page</a>).</li>
     <li>The single files (SH, PIC, PT) are in the repo folders <a href="https://github.com/kuoyichen/FAoutput/tree/main/SH">SH</a>, <a href="https://github.com/kuoyichen/FAoutput/tree/main/PIC">PIC</a> and <a href="https://github.com/kuoyichen/FAoutput/tree/main/PT">PT</a>; the build tools are in <code>tools/shgen/f16</code>.</li>
   </ol>
   <ol class="steps" data-lang="zh">
-    <li>解壓 <code>JKP601.v055.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 資料夾，取代舊的（見 <a href="jkp601.html">JKP 601 頁面</a>）。</li>
+    <li>解壓 <code>JKP601.v057.zip</code>，把 9 個 <code>JKP601_*.LIB</code> 複製到 FA 資料夾，取代舊的（見 <a href="jkp601.html">JKP 601 頁面</a>）。</li>
     <li>單檔（SH、PIC、PT）在 repo 的 <a href="https://github.com/kuoyichen/FAoutput/tree/main/SH">SH</a>、<a href="https://github.com/kuoyichen/FAoutput/tree/main/PIC">PIC</a>、<a href="https://github.com/kuoyichen/FAoutput/tree/main/PT">PT</a> 資料夾；產生工具在 <code>tools/shgen/f16</code>。</li>
   </ol>
 </main>
 <footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
 <footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<div id="v3d" role="dialog" aria-modal="true"><div class="box"><div class="hd"><span id="v3dT"></span><button type="button" id="v3dX" aria-label="Close">✕</button></div><iframe id="v3dF" title="3D view"></iframe></div></div>
+<script>
+"use strict";
+(() => {
+  const box = document.getElementById("v3d"), fr = document.getElementById("v3dF"), ttl = document.getElementById("v3dT");
+  const close = () => { box.classList.remove("on"); fr.src = "about:blank"; };
+  document.getElementById("v3dX").onclick = close;
+  box.addEventListener("click", e => { if (e.target === box) close(); });
+  addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  for (const fg of document.querySelectorAll(".gal16 figure")) {
+    const sh = fg.dataset.sh; if (!sh) continue;
+    fg.style.cursor = "pointer";
+    fg.addEventListener("click", () => { ttl.textContent = fg.querySelector("code").textContent + " (" + sh + ".SH)"; fr.src = "sh_gallery.html?only=" + sh + "&embed=1"; box.classList.add("on"); });
+  }
+})();
+</script>
 <script>
 "use strict";
 FAI18N.register({ "FAshion home": "FAshion 首頁" });
 document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
 </script>
+<script src="fa_views.js" defer></script>
 </body>
 </html>
