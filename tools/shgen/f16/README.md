@@ -337,3 +337,26 @@ Kuoyi: "F16 flap OK 套用到 D 與 XL，中隊徽大小參考我給你的 F16.S
 
 ## Repo upload F16_35 / F16D_6
 Kuoyi 2026-12-29 11:16 "滿意 上傳repo 做新的 JKP": SH/F16.SH = F16_35 (4cda8f7a, his badge + flaps), SH/F16D.SH = F16D_6 (452d7596, flaps + badge). PIC/_F16.PIC and PT/F16C.PT, PT/F16D.PT unchanged.
+
+## Spine / CFT variants with real geometry: F16D_7, F16I_2, F16CC_2 (2026-12-29)
+Kuoyi: "F16D = 雙座+機背艙 (Brakeet / Singapore D+), F16I = 雙座+機背艙+CFT (Sufa, Block 52+/60/70 two-seat),
+F16CC = 單座+CFT (Greece / Poland / UAE) ... 要實際增加點面", "CFT 有微妙的曲線" (var1 vertex lifts were invisible -> void).
+`sh build_spine_cft.sh OUTDIR` (BASE35=dir with build35 outputs skips the 80 s rebuild) = build35 (F16_35 / F16D_6) ->
+`f16_spine_cft_lod1.py` (LOD 1 ridge / shoulder lift) -> `f16_spine_cft.py FLAGS` -> remove_dead shcompact + verify.
+- `f16_spine_cft.py`: new 82 table at slot 700 (the cockpit block uses 600+ and can run between), one `F6` per point,
+  Gouraud faces colour 153 (= the look of the body's 156 underlay under its mostly transparent texture).
+  S spine = canopy rear ring at fwd 20 (top 12) -> x +-5 / top 11 at fwd -21 -> fin LE root (+-1,-27,11) / (0,-29,12),
+  bulkhead cap (col 158) at fwd 20; cockpit rear-glass taper (tip (0,7,9)) skipped, deck cut at fwd 20.
+  C CFTs = loft per side, rings fwd 28 / 20 / 6 / -8 / -21 / -34 / -48, envelope 0 .55 .95 1 .85 .45 0, 5 points across
+  (inner base x 5 line, crest up ~9.4, outer wall to the strake edge x 11 / wing root (10,-21,1)); end rings = body vertices.
+  Old faces inside the shapes are skipped (top strips + stock fin fillet for S; shoulder / strake strips x 5..11 between
+  fwd 28 and -48 for C). Quads twisting more than TWIST=1.0 are split.
+- Draw order (pen check, 60 views): one `6E` call replaces the cockpit call (two-seat) / pilot billboard (one-seat); its
+  block: node fwd 20 (eye in front: shapes then cockpit, else cockpit first), shapes chained on x = 0 nodes:
+  L-CFT, fin-box L wall, [strips x 0..5 + spine + stock fillet + fin-box top], R wall, R-CFT (reversed for eye x < 0).
+  Those old strips / fin-box faces are moved into the block (their own BSP place painted them over the new shapes).
+  Painter error px: F16D_6 3,422 -> F16D 3,120 / F16I 3,252; F16_35 3,410 -> F16CC 3,195.
+- Sizes after shcompact: F16D 63,488, F16CC 64,000, F16I 65,024 (CODE 143 B left). md5 F16D 84780c67, F16CC 9d78610a,
+  F16I d76c3800; _F16.PIC unchanged 1c2dfd23. Crash test (fa_render, 170 random cams 40..1500 ft) = same as stock.
+- PTs `f16_cft_pt.cjs`: F16CC = PT/F16C.PT, F16I = PT/F16D.PT, each + CFT (empty +900, fuel +3,000, maxWt +3,900);
+  F16D keeps PT/F16D.PT. Copies in pt/var. Files /mnt/project-files/f16/sc1 (F16SC_1.zip). Not in SH/ PT/ until approved.
