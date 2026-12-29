@@ -467,3 +467,23 @@ yellow / black to grey). Wing E0 insignia kept, fin badge decal skipped. PT = PT
   at -8 it cut inside that corner (thin open sliver at the wing root).
 - Background-hole count over 16 views (yellow bg): F16CC 2,231 -> 1,240 (stock F16 1,270). F16CC_7 30aff5a6,
   F16I_7 b65f33ac (65,024 B), F16D unchanged, _F16.PIC fc2e860f (CFT rows re-unrolled). CFTSEAM=0 = F16CC_6 / F16I_6.
+## F16CCV_1 (YF-16 CCV, Kuoyi 2026-12-29)
+"做F-16 CCV，從 F16.SH 改 取消進氣口下方兩個夾艙的SH空間，在進氣口下方加兩片小翼，要能隨動飛機操作 ... PT機動性要增強".
+`sh build_ccv.sh F16CCV.SH _F16CCV.PIC F16CCV.PT [preview]` = build34 (F16_36 chain, airframe 0 px vs F16_36) with `NOPOD=1`
+(f16_stores: no intake pods / pod pylons, POD kind = empty part, "EM A" -> NONE; -1 KB) -> `f16_canard.py` -> `f16ccv.py`.
+- `f16_canard.py`: two all-moving canards on the intake's lower outer chamfer, 30 deg out from vertical (root (7, fwd 38..29,
+  up -7), tip (11, fwd 31..27, up -14)), flat white 146 plates (two faces). f16_ctl method (no C4): one hook per canard =
+  own f8_ctl CTL (rudder channel: player pedals / AI) rewriting the 82 copies + face planes, at rest = model coordinates.
+  Turn +-25 deg about the spanwise 40 % chord axis, TE opposite to the rudder. Draw order: placed in the BSP like
+  f18_stores.place_units (follow the canard centre to a leaf); the leaf's parent node is rewritten in place as `6E` call
+  of its copy + `38`, the copy sends that branch to a new 06 node (best of axis planes / canard plane) with `6E` trampolines.
+  Block 1,409 B. Emulator crash test 150 random cams with random stick / pedals: 0.
+- `f16ccv.py` = f16tb method on ref/F16CCV_3view.png (fit IoU top .82 / bottom .83 / side .81): orange 181, navy 143,
+  black 159 (unlit), white 146 lit / 145 unlit (also every face facing down more than 0.7: white belly). FA E0 insignia
+  kept (stars of the 3-view painted out), only the fin squadron badge skipped; small lettering dropped, "USAF" (left wing)
+  and "CCV" (fin) kept; fin mapped row by row onto the 3-view fin, "CCV" mirrored for the right side; wing LE flaps / tips
+  use the plan views.
+- `f16ccv_pt.cjs` from PT/F16C.PT: hp9 pods emptied, side accel 7 -> 28, vert 73 -> 110, yaw +-8, roll 330 deg/s
+  (543 / 905), G onset 13, AI bank 110, 2..9 G blocks low-speed side x0.88, thrust +8 %; 1 G block unchanged.
+- SH c33ef846 (63,488 B), PIC 7d51b626, PT 192f2781. Files /mnt/project-files/f16/ccv1 (F16CCV_1.zip), device
+  C:\Temp\FAoutput\F16CCV_1.
