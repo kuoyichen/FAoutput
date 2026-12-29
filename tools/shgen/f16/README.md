@@ -383,3 +383,7 @@ row = arc: spine base -> top centre, CFT inner -> outer base) 178 x 15 each in _
 F16D / F16XL uses them; u8 UVs). Side view or top view chosen per row by the surface normal, fitted column by column to the
 silhouette, panel lines kept, baked shading softened (CON 0.45). Textured faces 0x76c (no Gouraud -> no F6 records).
 Painter px: F16D 3,625 (F16D_6 3,422; rest = speed brakes vs the spine tail), F16I 3,803, F16CC 3,227.
+- 2026-12-29 19:51 Kuoyi: sampled seams were dots 1-2 texels off a line -> `CLEAN=1` (default): seams found by Hough
+  (OpenCV, `pip install opencv-python-headless`) on a 4x finer sampling, nearly level / upright pieces snapped and merged
+  into single rows / columns, drawn as 1-texel lines colour 156 over a smooth base (row-wise running mean). SHs unchanged;
+  _F16.PIC bd82b626 (files f16/sc4).
