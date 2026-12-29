@@ -322,3 +322,5 @@ Same-length edit of the F16XL_9 SH (file is full):
   0x20 cleared on black textured faces. The 4 big decal faces (wing stars, fin badge) are skipped with `38`.
 - E2 names -> _f16xle.PIC; PT = F16XL.PT renamed (F-16XLE, f16xle.SH, F16XLE.PT).
 F16XLE_1: SH 32ee101d, PIC 2401b11b.
+## F16_35 / F16D_6 (build35.sh)
+Kuoyi 10:44: F16 flaps OK -> D; badge size = his hand-edited F16.SH (4cda8f7a): f16_badge.py now writes his badge (up 15..21, fwd -45..-35 / -49..-39, plane point up 18), build34.sh reproduces his file byte for byte. F16D_6 = F16D_5 + flaps + badge (452d7596; flaps up 0 px vs F16D_5). FIX: since #1294 PIC/_F16.PIC is the shared 548-row PIC; build13/10/11/var/xl now read src/_F16_base.PIC (old 479f67de), else build_f16d repacks the cockpit rows (broken D cockpit, PIC dc6ac9f8). XL is done in the F-16XL thread. Files f16/v35.

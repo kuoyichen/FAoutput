@@ -9,10 +9,13 @@ import os, struct, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from sh_subdivide import pe_sections, parse_face
 
-SHEAR, U0, U1, B, T = 0.9, -44, -33, 15, 28
+# F16_35: Kuoyi's own hand edit of F16_34 (his F16.SH 4cda8f7a, 2026-12-29 10:44 "中隊徽大小參考我給你的 F16.SH"):
+# bottom up 15 fwd -45..-35, top up 21 fwd -49..-39, face plane point up 18; UVs as F16_34
 FL, FR = 0x39ce, 0x3b1a
-NEW = {'L': [(-44, B), (-33, B), (-33 - SHEAR * (T - B), T), (-44 - SHEAR * (T - B), T)],   # aft-bot, front-bot, front-top, aft-top
-       'R': [(-33, B), (-44, B), (-44 - SHEAR * (T - B), T), (-33 - SHEAR * (T - B), T)]}   # front-bot, aft-bot, aft-top, front-top
+NEW = {'L': [(-45, 15), (-35, 15), (-39, 21), (-49, 21)],     # aft-bot, front-bot, front-top, aft-top
+       'R': [(-35, 15), (-45, 15), (-49, 21), (-39, 21)]}     # front-bot, aft-bot, aft-top, front-top
+UV = {'L': [(125, 2), (2, 2), (5, 125), (127, 125)], 'R': [(125, 2), (2, 2), (0, 125), (122, 125)]}
+PLANE_UP = 18
 
 
 def main(src, dst):
@@ -25,19 +28,13 @@ def main(src, dst):
         assert c[fo - 4:fo - 2] == b'\xe0\x00'
         f = parse_face(c, fo); assert f['fl'] == 0x76c and len(f['idx']) == 4, f
         for i, (fw, up) in zip(f['idx'], NEW[sd]):
-            fw = round(fw); p = ro + 0x86 + 6 * i
+            p = ro + 0x86 + 6 * i
             assert struct.unpack_from('<h', d, p)[0] == x
             struct.pack_into('<3h', d, p, x, fw, up)
         uvat = f['end'] - 8
-        for k, (fw, up) in enumerate(NEW[sd]):
-            w = round(fw) + SHEAR * (up - B)                       # swept chord coordinate
-            t = (w - U0) / (U1 - U0)                                # 0 aft .. 1 front
-            u = 2 + 123 * ((1 - t) if sd == 'L' else t)
-            v = 2 + 123 * (up - B) / (T - B)
-            u = min(max(u, 0), 127)
-            assert 0 <= u < 256 and 0 <= v < 256, (sd, k, fw, up, u, v)
-            d[ro + uvat + 2 * k] = round(u); d[ro + uvat + 2 * k + 1] = round(v)
-        print(sd, [(round(fw), up) for fw, up in NEW[sd]], list(d[ro + uvat:ro + uvat + 8]))
+        for k, (u, v) in enumerate(UV[sd]): d[ro + uvat + 2 * k] = u; d[ro + uvat + 2 * k + 1] = v
+        assert c[fo + 12] in (15, 18); d[ro + fo + 12] = PLANE_UP          # plane point (x, up, fwd) bytes at +11
+        print(sd, NEW[sd], UV[sd])
     open(dst, 'wb').write(d)
 
 
