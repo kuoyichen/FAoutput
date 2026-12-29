@@ -570,6 +570,11 @@ written as given; omitted for a combat unit → `25`. A selected v22 Assignment 
 `wing 0 3`). AI members of the **player's** wing get `npcFlags 2` (the player does not). Do not add it to unrelated AI
 formations.
 
+**Exception: bombing wings get NO `npcFlags 2` (v42, Kuoyi test 2026-12-29).** With `npcFlags 2` the AI B-17s of the
+player's wing never released their bombs (`B17CPT4` = working `B17CPT3` + only `npcFlags 2` → no drop). In any wing
+whose AI members must bomb (level or dive), leave `npcFlags` out for every member. Hardpoint lines that equal the PT
+default are harmless (`B17CPT5` dropped).
+
 ## 11.2 `w_wng` (visible waypoints)
 
 Field order `w_wng <control> <formation> <spacing> <stacking>`, fully mapped by six differential files:
@@ -1055,7 +1060,7 @@ same-group units keep offsets and common speed.
   say so in the `.MT` objective and both debriefs.
 - **Escort package** around the protected group (all routes terrain-checked, §6.1):
   - the player's flight flies the bombers' route a few thousand feet higher with MIGCAP points
-    (`w_react $8000 $0 $0`, `w_searchDist 25`, `w_goal 1`), AI wingmen `npcFlags 2`;
+    (`w_react $8000 $0 $0`, `w_searchDist 25`, `w_goal 1`), AI wingmen `npcFlags 2` (not in bombing wings, §11.1);
   - a close-escort AI flight with object-level Protect of the protected aircraft (`preferredTargetId2
     $4000<alias16>`), no route; swap its bombs for tanks/empty stations that fit its PT (§8);
   - optionally a sweep flight on a MIGCAP route ahead toward the enemy;
