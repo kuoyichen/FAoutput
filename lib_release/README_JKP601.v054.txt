@@ -1,4 +1,4 @@
-JKP 601 (build v053)  -  library for Jane's Fighters Anthology  (2026-12-29)
+JKP 601 (build v054)  -  library for Jane's Fighters Anthology  (2026-12-29)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -55,19 +55,19 @@ F-15SE, F-35A/B/C, Zero) behaves like this:
 
 WHAT IS IN EACH LIB
 -------------------
-JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 514 files
+JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 515 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)               331 files
 JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          748 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   667 files
+JKP601_D.LIB  3D shapes (SH)                                          749 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   668 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
 JKP601_S.LIB  music                                                    24 files
-                                                             3,192 files
+                                                             3,195 files
 
 
-NEW IN JKP 601 (compared with JKP 600): 1,676 new files, 148 updated files, 5 removed
+NEW IN JKP 601 (compared with JKP 600): 1,679 new files, 148 updated files, 5 removed
 -------------------------------------------------------------------------------------
 New aircraft
   F-22A Raptor (production shape F22.SH), F-35A / F-35B (STOVL) /
@@ -381,6 +381,13 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v054 (JKP601_A, _D and _E changed):
+    F-16C (F16.SH) and F-16D (F16D.SH): Kuoyi's bigger squadron badge
+    on the fin; the F-16D now lowers its flaps too.
+    F-16XL (F16XL.SH): flaps and the same fin badge.
+    F-16XL BLACK LIVERY (F16XLE.SH, _F16XLE.PIC, F16XLE.PT, new): the
+    F-16XL in black with an off-white nose and a yellow edge line, the
+    black faces lit so the shape still reads.
   Build v053 (JKP601_A, _D and _E changed):
     F-16 FIGHTING FALCON FAMILY, all on one new texture _F16.PIC:
     F-16C (F16.SH, F16C.PT): Kuoyi's hand-tuned F-16 shape (stock fin)
@@ -576,7 +583,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v053 has 10,697 files. The original
+  With the 4 factory LIBs, JKP601 v054 has 10,700 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -592,7 +599,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053, .v054) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.

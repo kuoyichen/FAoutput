@@ -41,6 +41,7 @@
 # 2026-12-27 (next build): new KA-6D Intruder tanker: KA6D.SH (A-6 with four wing F350 tanks on drawn pylons + built-in centreline buddy refueling pod: EA-18G style spinning RAT, KC-130 hose/drogue that reels out for a receiver behind, pod and tail ring turn green while refuelling) + KA6D.PT (uses _A6.PIC).
 # 2026-12-27 (next build): new MQ-25A Stingray tanker drone: MQ25.SH (ww2auto build: chined body, up-and-over wing fold, V tail, hook, 3D gear; KA-6D buddy refueling pod built into the left wing, pylon + drop tank right wing) + _MQ25.PIC + MQ25.PT (thrust x2 for land take-off) + own shadow MQ25_S.SH / wrecks MQ25_A..D.SH + _MQ25W.PIC.
 # 2026-12-28 (next build): F-14 radome rebuilt F-18 style (few rings, one smooth grey, lit) on all 7 F-14s (F14 F14B F14J F14S F14W FIR FBC): livery paint baked on new faces (_F14B/_F14W.PIC), FIR/FBC grey decal dropped; F14J/F14S black nose + spine cut along the paint edge into unlit black / grey faces (no cracks), straight symmetric edge (Kuoyi vertex edit), cockpit side band removed (_F14J/_F14S.PIC).
+# 2026-12-29 (build v054): F16.SH = F16_35 + F16D.SH = F16D_6 (flaps on D, fin badge), F16XL.SH = F16XL_10 (flaps, fin badge), new F-16XL black livery F16XLE.SH/_F16XLE.PIC/F16XLE.PT.
 # 2026-12-29 (build v053): F-16C F16.SH (F16_33: Kuoyi shape, moving surfaces, 3D gear, animated AB, drawn pylons+stores, canopy glare) + new F-16D F16D.SH (F/A-18 two-seat cockpit) + new F-16XL F16XL.SH (cranked-arrow wing, Mk-82 racks) on shared new _F16.PIC; F16C.PT (Kuoyi), new F16D.PT, F16XL.PT; S3.PT landing feel.
 # 2026-12-28 (build v052, + B17.PT carpet bombing, F18F2.PT stations): S-3B Viking rebuilt from the E-2C (Kuoyi edits): S3VIK.SH (S3VIK_13: A310 engines on pylons, A-10 fan, F-18 style main gear, up-folding wings, wing pylons + Harpoon, opening split bay, moving elevators/rudder/ailerons) + new _S3V.PIC + S3.PT (Kuoyi's: bay MK46 x2, wing AGM84A pair, weapons-bay flag; landing feel slow class: 1G min 83 kt kept, PLANE[31] 42 = sink from 108 kt).
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
@@ -3252,3 +3253,6 @@ F16XL.SH
 _F16.PIC
 F16D.PT
 F16XL.PT
+F16XLE.SH
+_F16XLE.PIC
+F16XLE.PT
