@@ -391,3 +391,14 @@ Painter px: F16D 3,625 (F16D_6 3,422; rest = speed brakes vs the spine tail), F1
   -48 (body points under its base moved in to +-3), tail end x +-1; spine and CFT quads split only above twist 1.3 (as in
   his file; also saves the bytes F16I needs). Shoulder strips beside the narrow spine are drawn just before their side's
   CFT. F16D_10 / F16I_5 / F16CC_5 (files f16/sc5). Painter px D 3,599, I 4,046.
+
+## F16T_1 (Kuoyi 2026-12-29: ROCAF "Apollo" 太陽神 livery, F16T.SH from F16.SH)
+`sh build_f16t.sh OUT.SH OUT.PIC OUT.PT` = `f16t.py` on SH/F16.SH (F16_35) + PIC/_F16.PIC, reference = his painted texture
+sheet src/f16t_ref.png (3-view src/f16t_ref_3view.png). Same-length SH edit: E2 -> _f16t.PIC; both fin sides (fin quad, tip
+cap, rudder at rest; L 0x3946/0x396d/0xe8f8, R 0xe8ac/0x3a7c/0x3aa3) get their own canvas (5 texels/unit, 205x140 each) in
+new PIC rows 548-827, so 6677 reads right on both sides. Canvas = stock fin texel under each world point (panel lines,
+see-through over the grey underlay), then the reference fin sampled by a root/tip bilinear map (sun disc, white ring, rays,
+emblem, 6677 inside NUM_BOX only); plain grey stays see-through. Fin badge faces (E0 squadron art) skipped with `38`
+(emblem painted). White double dot row on the fin-root fairing sides. Body / wings / national insignia unchanged.
+PT F16T.PT = PT/F16C.PT renamed (F-16V / "F-16V Viper ROCAF Apollo", f16t.SH). SH bb2fdbfb, PIC 08bb92c7, PT c2da0787.
+Files /mnt/project-files/f16/t1.
