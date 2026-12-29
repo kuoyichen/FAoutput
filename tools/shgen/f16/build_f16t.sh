@@ -1,9 +1,10 @@
 #!/bin/sh
 # F16T (Kuoyi 2026-12-29): F-16 ROCAF "Apollo" (太陽神) tail livery on SH/F16.SH (F16_35) + own _F16T.PIC; PT from PT/F16C.PT.
+# F16T_2: F16_SRC=F16_36.SH (MK-83 fuze split, PR #1313) until SH/F16.SH is updated.
 # usage: sh build_f16t.sh OUT.SH OUT.PIC OUT.PT [canvas_preview.png]
 set -e
 H=$(cd "$(dirname "$0")" && pwd); R=$H/../../..
-python3 $H/f16t.py $R/SH/F16.SH $R/PIC/_F16.PIC $H/src/f16t_ref.png $1 $2 $4
+python3 $H/f16t.py ${F16_SRC:-$R/SH/F16.SH} ${F16_PIC:-$R/PIC/_F16.PIC} $H/src/f16t_ref.png $1 $2 $4
 python3 - $R/PT/F16C.PT $3 <<'PY'
 import sys
 b = open(sys.argv[1], 'rb').read()
