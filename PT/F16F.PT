@@ -56,7 +56,7 @@
     dword ^0
     dword ^0
     dword ^300
-    dword ^60000
+    dword ^53000
 	symbol _PLANEProc	; utilProc
 
 ;---------------- sound info ----------------
@@ -129,7 +129,7 @@
     word 90
     word 90
     word 20
-    word 70
+    word 84
     word 15
     word 115
     word -4
@@ -171,8 +171,8 @@
     word 10
     byte 1
     word 0
-    dword 17687
-    dword 28984
+    dword 16600
+    dword 28200
     word 40
     word 60
     word 0
@@ -180,7 +180,7 @@
     word 0
     word 2
     word 18
-    dword 6846
+    dword 7000
     word 256
     word 90
     word 256
@@ -466,11 +466,11 @@
     word 537
     dword 21000
     word 820
-    dword 42000
+    dword 40300
     word 1105
-    dword 42000
+    dword 40300
     word 1297
-    dword 37500
+    dword 37100
     word 1380
     dword 28000
     word 1230
@@ -514,13 +514,13 @@
     word 437
     dword 35250
     word 608
-    dword 47125
+    dword 43900
     word 820
-    dword 55000
+    dword 49500
     word 1262
-    dword 54250
+    dword 48900
     word 1585
-    dword 48500
+    dword 44900
     word 1740
     dword 35000
     word 1410
@@ -560,15 +560,15 @@
     word 175
     dword 27000
     word 263
-    dword 39000
+    dword 38100
     word 471
-    dword 54000
+    dword 48800
     word 820
-    dword 65000
+    dword 56500
     word 1337
-    dword 65500
+    dword 56900
     word 1850
-    dword 54750
+    dword 49300
     word 2084
     dword 36000
     word 1697
@@ -599,22 +599,22 @@
     word 11
     word 5
     word 8
-    word 120
+    word 287
     dword 0
-    word 165
+    word 307
     dword 13000
-    word 237
+    word 327
     dword 26000
     word 363
-    dword 39000
+    dword 38100
     word 551
-    dword 52000
+    dword 47300
     word 800
-    dword 60000
+    dword 53000
     word 1312
-    dword 60000
+    dword 53000
     word 1712
-    dword 52000
+    dword 47300
     word 1933
     dword 36000
     word 1556
@@ -652,13 +652,13 @@
     word 437
     dword 35250
     word 608
-    dword 47125
+    dword 43900
     word 820
-    dword 55000
+    dword 49500
     word 1262
-    dword 54250
+    dword 48900
     word 1585
-    dword 48500
+    dword 44900
     word 1740
     dword 35000
     word 1410
@@ -696,13 +696,13 @@
     word 391
     dword 18500
     word 587
-    dword 39000
+    dword 38100
     word 820
-    dword 50000
+    dword 45900
     word 1245
-    dword 49000
+    dword 45200
     word 1468
-    dword 43500
+    dword 41300
     word 1552
     dword 32000
     word 1306
@@ -742,11 +742,11 @@
     word 537
     dword 21000
     word 820
-    dword 42000
+    dword 40300
     word 1105
-    dword 42000
+    dword 40300
     word 1297
-    dword 37500
+    dword 37100
     word 1380
     dword 28000
     word 1230
