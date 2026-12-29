@@ -101,7 +101,7 @@ def band_part(col):
         from f14_nose import face_bytes
         V, F = S.SHAPES[AAM]()
         bandF = [(fl, col, q) for fl, c, q in F if c in FA_BAND]
-        assert len(bandF) == 4, len(bandF)
+        assert len(bandF) >= 4, len(bandF)
         used = sorted({i for f in bandF for i in f[2]}); m = {v: k for k, v in enumerate(used)}
         RB = S.BASE + len(V) + 4
         b = bytearray(struct.pack('<BBHH', 0x82, 0, len(used), RB * 8) + b''.join(struct.pack('<hhh', *V[i]) for i in used))
@@ -244,6 +244,43 @@ def two_sided_fins(fn):
 if BOMBFIX: S.SHAPES[MK83], S.SHAPES[MK84] = two_sided_fins(S.SHAPES[MK83]), two_sided_fins(S.SHAPES[MK84])
 _mav = _A4.xfin('MAVRK.SH')                  # F16_27: AGM-65 Maverick = FA MAVRK.SH with X fins (as on the A-4)
 S.SHAPES[MAV] = _mav
+
+
+# Kuoyi 2026-12-29 (F16CC external-view crash, dumps 17244 / 18004: FA's flat filler 0x4C6ECC on the thin MK-83 fuze quad):
+# "拆所有外掛的細長面" - every untextured store face with 4+ corners and a corner closer than STSPLIT_T to its neighbours'
+# line is drawn as triangles (sh_crashfix fan).  Face groups (X fins) follow their faces.
+STSPLIT_T = float(os.environ.get('STSPLIT_T', '0.6'))
+
+
+def _split_thin(fn):
+    def f(*a, **k):
+        r = fn(*a, **k)
+        if STSPLIT_T <= 0: return r
+        V, F = r[0], r[1]
+        import numpy as _np, sh_crashfix as _C
+        out, m = [], {}
+        for j, (fl, col, q) in enumerate(F):
+            q = list(q)
+            while len(q) > 3 and not fl & 4:          # a corner ON its neighbours' line: drop it (same outline, 2 B less)
+                P = _np.array([V[i] for i in q], float); n = len(q)
+                d = [_np.linalg.norm(_np.cross(P[i] - P[i-1], P[(i+1) % n] - P[i-1])) for i in range(n)]
+                i = min(range(n), key=d.__getitem__)
+                if d[i] > 1e-6: break
+                del q[i]
+            P = _np.array([V[i] for i in q], float)
+            if len(q) >= 4 and not fl & 4 and _C.metric(P) < STSPLIT_T:
+                m[j] = [len(out) + t for t in range(len(q) - 2)]
+                out += [(fl, col, [q[a_], q[b_], q[c_]]) for a_, b_, c_ in _C.triangulate(P)]
+            else:
+                m[j] = [len(out)]; out.append((fl, col, q))
+        if fa_weapons.LAST_GROUPS:
+            fa_weapons.LAST_GROUPS = {g: [n for j in js for n in m[j]] for g, js in fa_weapons.LAST_GROUPS.items()}
+        return (V, out) + tuple(r[2:])
+    return f
+
+
+if STSPLIT_T > 0:
+    for _k in list(S.SHAPES): S.SHAPES[_k] = _split_thin(S.SHAPES[_k])
 S.XFIN_KINDS = (HARP, MAV)
 _A4.LAU_UV = LAU_UV
 S.faces_bytes = _A4.faces_bytes          # HOLE faces -> textured LAU cap (restored away by the snapshot above)
@@ -441,6 +478,9 @@ def pylon_units():
 
 S.PYLON_UNITS = pylon_units
 S.FALL_SLOTS = {'C4': 0, 'R5': 1, 'L5': 2}
+# spine / CFT variants (Kuoyi 2026-12-29: centreline tank only, no wing tanks): FALL_C4ONLY=1 keeps only the centre
+# tank's falling effect (state 16 x 1 x 16 B instead of x 3: -512 B, room for the thin-face split on the full F16I)
+if os.environ.get('FALL_C4ONLY') == '1': S.FALL_SLOTS = {'C4': 0}
 
 if __name__ == '__main__':
     S.main()
