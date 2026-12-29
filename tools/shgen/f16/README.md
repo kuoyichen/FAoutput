@@ -494,3 +494,7 @@ the op-40 flame switch is not followed by the static face scan, so _1 had a char
 sampling: radome (fwd > 70) navy, windscreen (56) .. radome white, navy only on the spine strip (fwd -20..24, up >= 8,
 |x| <= 4.5), black only on the wing plan view ("USAF"), orange off the spine top (|x| < 6) and belly (|x| < 9); every E0
 decal face skipped (wing insignia + fin badge, his ask). SH a4ac18fc, PIC 41f25169, PT unchanged 192f2781. Files f16/ccv2.
+### F16CCV_3 (Kuoyi 2026-12-29 23:35: PT becomes F16X.PT)
+"以後要改叫做 F16X.PT 蓋掉原JKP內的，名字也改的跟原來 F16X.PT 裡頭一樣的名字": f16ccv_pt.cjs writes the CCV PT with the AFTI
+F16X.PT names ("F-16A" / "F-16A Falcon AFTI" / "F16X.PT"), shape f16ccv.SH; everything else = F16CCV_2's PT. F16X.PT
+8d4607a9. SH / PIC = F16CCV_2. When packed, JKP F16X.PT = this one (fsx.SH / _FSX.PIC then unused by any PT).
