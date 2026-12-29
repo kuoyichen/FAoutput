@@ -450,3 +450,11 @@ The MK-83 store's 4-corner fuze face (0.45 units thin, F16CC crash dumps) also s
 files); split = two triangles in a block before the CODE signature (grows section VAs when needed).
 build_xl10.sh (and so build_xle.sh) now sets STSPLIT_T=0 and runs `fuze_fix.py drop` last: F16XL_11 4a1f7af3, F16XLE_3 435d6b16.
 F8 has no build script: F8_21 f4148734 = `fuze_fix.py SH/F8.SH (F8_20) OUT split`. Renders with MK-83 loaded: 0 px diff.
+
+## F16TI (F-16 tiger-stripe livery, 2026-12-29)
+`TI_SH=F16_36.SH TI_PIC=_F16.PIC sh build_ti.sh F16TI.SH _F16TI.PIC F16TI.PT [pic.png]` = `f16ti.py` (f16tb.py method:
+each skin chart copied to free texels, stock 1-px panel lines kept as seams, texels painted from world position) with
+Kuoyi's 3-view `ref/F16TI_3view.png` (silhouette-fit top/bottom/side) and his sheet `ref/F16TI_texture.png` for the fins
+(left "65", right "31 TIGERS" badge, mirrored in its box so it reads right). Colours by hue onto the fire ramp 179-189,
+stripes 159/158, greys 147-156; seams 2 ramp steps darker; all livery faces UNLIT (lit fire ramp washes out to pale
+yellow / black to grey). Wing E0 insignia kept, fin badge decal skipped. PT = PT/F16C.PT renamed ("F-16 Tiger").
