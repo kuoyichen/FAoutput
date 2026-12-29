@@ -243,7 +243,7 @@
     byte 6
     word 10
     word 10
-    dword 48800
+    dword 48700
 :hards
 ;-------- hardpoint 0
     word $8
@@ -333,7 +333,7 @@
     word 0
     word 0
 	ptr defaultTypeName6
-    byte 7
+    byte 6
     word 2
     byte 4
 ;-------- hardpoint 7
@@ -1046,10 +1046,10 @@
 
 :ot_names
 	string "F-16I"
-	string "F-16I Sufa Blk 52"
-	string "F16U.PT"
+	string "F-16I Sufa"
+	string "F16I.PT"
 :shape
-	string "f16is.SH"
+	string "f16i.SH"
 :shadowShape
 	string "f16_s.SH"
 :loopSound
@@ -1073,13 +1073,13 @@
 :defaultTypeName3
 	string "F350.GAS"
 :defaultTypeName4
-	string "GBU29.JT"
+	string "MK84.JT"
 :defaultTypeName5
 	string "PAVEWAY.JT"
 :defaultTypeName6
-	string "PYTHON4.JT"
+	string "AIM9X.JT"
 :defaultTypeName7
-	string "AIM120.JT"
+	string "MK12.JT"
 :defaultTypeName8
 	string "EA6R.SEE"
 :defaultTypeName9

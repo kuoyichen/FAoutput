@@ -40,7 +40,7 @@
     word 255
     byte 30
     byte 0
-    dword 15600
+    dword 20000
     word 199
 
 ;---------------- movement info ----------------
@@ -56,7 +56,7 @@
     dword ^0
     dword ^0
     dword ^300
-    dword ^55000
+    dword ^50000
 	symbol _PLANEProc	; utilProc
 
 ;---------------- sound info ----------------
@@ -171,8 +171,8 @@
     word 10
     byte 1
     word 0
-    dword 14670
-    dword 23830
+    dword 17800
+    dword 29160
     word 40
     word 60
     word 0
@@ -180,7 +180,7 @@
     word 0
     word 4
     word 21
-    dword 6970
+    dword 9846
     word 256
     word 90
     word 256
@@ -243,7 +243,7 @@
     byte 6
     word 10
     word 10
-    dword 48400
+    dword 51300
 :hards
 ;-------- hardpoint 0
     word $8
@@ -307,7 +307,7 @@
     word 0
     word 0
 	ptr defaultTypeName4
-    byte 42
+    byte 44
     word 2
     byte 4
 ;-------- hardpoint 5
@@ -320,7 +320,7 @@
     word 0
     word 0
 	ptr defaultTypeName5
-    byte 42
+    byte 29
     word 2
     byte 4
 ;-------- hardpoint 6
@@ -333,7 +333,7 @@
     word 0
     word 0
 	ptr defaultTypeName6
-    byte 8
+    byte 9
     word 2
     byte 4
 ;-------- hardpoint 7
@@ -492,11 +492,11 @@
     word 537
     dword 21000
     word 820
-    dword 40800
+    dword 39500
     word 1105
-    dword 40800
+    dword 39500
     word 1297
-    dword 37200
+    dword 36900
     word 1380
     dword 28000
     word 1230
@@ -540,13 +540,13 @@
     word 437
     dword 35250
     word 608
-    dword 44800
+    dword 42500
     word 820
-    dword 51000
+    dword 47100
     word 1262
-    dword 50400
+    dword 46600
     word 1585
-    dword 45900
+    dword 43300
     word 1740
     dword 35000
     word 1410
@@ -586,15 +586,15 @@
     word 175
     dword 27000
     word 263
-    dword 38400
+    dword 37800
     word 471
-    dword 50300
+    dword 46500
     word 820
-    dword 59000
+    dword 52900
     word 1337
-    dword 59400
+    dword 53200
     word 1850
-    dword 50800
+    dword 46900
     word 2084
     dword 36000
     word 1697
@@ -632,15 +632,15 @@
     word 327
     dword 26000
     word 363
-    dword 38400
+    dword 37800
     word 551
-    dword 48700
+    dword 45300
     word 800
-    dword 55000
+    dword 50000
     word 1312
-    dword 55000
+    dword 50000
     word 1712
-    dword 48700
+    dword 45300
     word 1933
     dword 36000
     word 1556
@@ -678,13 +678,13 @@
     word 437
     dword 35250
     word 608
-    dword 44800
+    dword 42500
     word 820
-    dword 51000
+    dword 47100
     word 1262
-    dword 50400
+    dword 46600
     word 1585
-    dword 45900
+    dword 43300
     word 1740
     dword 35000
     word 1410
@@ -722,13 +722,13 @@
     word 391
     dword 18500
     word 587
-    dword 38400
+    dword 37800
     word 820
-    dword 47100
+    dword 44200
     word 1245
-    dword 46300
+    dword 43600
     word 1468
-    dword 41900
+    dword 40400
     word 1552
     dword 32000
     word 1306
@@ -768,11 +768,11 @@
     word 537
     dword 21000
     word 820
-    dword 40800
+    dword 39500
     word 1105
-    dword 40800
+    dword 39500
     word 1297
-    dword 37200
+    dword 36900
     word 1380
     dword 28000
     word 1230
@@ -1045,11 +1045,11 @@
 ;---------------- END OF PLANE_TYPE ----------------
 
 :ot_names
-	string "F-16A"
-	string "F-16A Netz Blk 10"
-	string "F16G.PT"
+	string "F-16C"
+	string "F-16C Falcon Blk 52+"
+	string "F16C52.PT"
 :shape
-	string "f16g.SH"
+	string "f16cft.SH"
 :shadowShape
 	string "f16_s.SH"
 :loopSound
@@ -1073,13 +1073,13 @@
 :defaultTypeName3
 	string "F350.GAS"
 :defaultTypeName4
-	string "MK84.JT"
+	string "GBU29.JT"
 :defaultTypeName5
-	string "MK84.JT"
+	string "SA16.JT"
 :defaultTypeName6
-	string "PL8.JT"
+	string "AIM120.JT"
 :defaultTypeName7
-	string "PL8.JT"
+	string "AIM120.JT"
 :defaultTypeName8
 	string "EA6R.SEE"
 :defaultTypeName9
