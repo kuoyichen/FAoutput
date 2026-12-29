@@ -392,6 +392,22 @@ Painter px: F16D 3,625 (F16D_6 3,422; rest = speed brakes vs the spine tail), F1
   his file; also saves the bytes F16I needs). Shoulder strips beside the narrow spine are drawn just before their side's
   CFT. F16D_10 / F16I_5 / F16CC_5 (files f16/sc5). Painter px D 3,599, I 4,046.
 
+## Thin store faces split (2026-12-29, Kuoyi: F16CC external-view crash)
+
+Dumps FA.EXE.17244 / 18004: both crashed inside FA's flat filler (0x4C6ECC, misaligned stack -> ret into data) while
+drawing the MK-83 shape's fuze quad (0.45 unit wide; CBU-97 uses the MK-83 shape). Kuoyi chose "split every thin
+store face": f16_stores wraps every store kind (`STSPLIT_T`, default 0.6): untextured faces with 4+ corners and a corner
+closer than T to its neighbours' line become triangles (sh_crashfix fan); a corner exactly on the line is dropped
+instead. X-fin face groups follow. build_spine_cft.sh exports `FALL_C4ONLY=1` (variants carry a centre tank only:
+only that tank's falling effect, -512 B) so F16I fits (CODE 37 B left). Emulator crash test = stock (2 near-plane).
+## F16TB (Thunderbirds livery, 2026-12-29)
+`sh build_tb.sh F16TB.SH _F16TB.PIC F16TB.PT` = repo SH/F16.SH (F16_35) + `f16tb.py`: same-length edit, own `_F16TB.PIC`.
+Every skin textured face gets its own copy of its old picture chart (moved to free texels; new UV = old UV + offset), painted
+from the world position of each texel off Kuoyi's 3-view `ref/F16TB_3view.png` (face up -> top view, down -> bottom,
+else left side; fitted by silhouette IoU), stock panel lines kept as darker seams. Faces carrying red / navy are unlit
+(white 145 there, lit white 146). Flat skin faces take the majority colour. Wing star / fin badge decals skipped (38).
+Left flaperon neutral faces (vertices not resolvable statically) get the mirror of the right ones.
+Not yet: stabilator trailing-edge bands (stab faces are flat = one colour each).
 ## F16T_1 (Kuoyi 2026-12-29: ROCAF "Apollo" 太陽神 livery, F16T.SH from F16.SH)
 `sh build_f16t.sh OUT.SH OUT.PIC OUT.PT` = `f16t.py` on SH/F16.SH (F16_35) + PIC/_F16.PIC, reference = his painted texture
 sheet src/f16t_ref.png (3-view src/f16t_ref_3view.png). Same-length SH edit: E2 -> _f16t.PIC; both fin sides (fin quad, tip
