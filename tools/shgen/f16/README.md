@@ -240,3 +240,6 @@ Checks: fa_render sheets (gear up/down, PT loadout, AB) no crash, empty82 OK, te
 Kuoyi: (19,34,1) had the upper and lower leading-edge copies on top of each other -> no thickness at the root, a step at
 the body. `python3 f16xl_lept.py F16XL_4.SH OUT.SH 19,34,1 19,34,2 upper` moves the upper-surface copy (both sides) to up 2
 and recomputes the fan normals. Checks as F16XL_4 (no crash, empty82, sh_flow exact, risky 30). md5 00bc732d. Files f16/xl5.
+
+## F16_30 (canopy glare on the one-seat F-16)
+Kuoyi: add the F16D_3 glare to the F-16C. `sh build30.sh OUT.SH OUT.PIC` = build29 SH (unchanged 09508017) + `f16_glare.py` (F14 stripe along the side/top glass edge of the F-16 canopy picture, line (1,137)-(57,137)-(64,134)-(89,118), FF texels only). build_f16d.sh now starts from build30, so ONE _F16.PIC (0b8fc301, 548 rows) serves F16.SH, F16D.SH (and the XL). Files f16/v30.
