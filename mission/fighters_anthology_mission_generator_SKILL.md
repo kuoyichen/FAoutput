@@ -5,14 +5,14 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v41** (2026-12-28). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v42** (2026-12-29). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
 v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
 old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
 placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
 escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`); v34 always daytime
-(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1); v40 carriers always start facing north and turn by waypoint (§12.5.1); v41 ships and big objects are spaced by their real size (§7.5, `FA_object_sizes.txt`).
+(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1); v40 carriers always start facing north and turn by waypoint (§12.5.1); v41 ships and big objects are spaced by their real size (§7.5, `FA_object_sizes.txt`); v42 bomb runs start ~1 min before the IP and put the attack point beyond the target, heavy bombers make one pass (§13.2).
 
 ## Version and support status
 
@@ -31,7 +31,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order) · v40 carriers start at angle 0 · v41 object size spacing (`FA_object_sizes.txt`).
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order) · v40 carriers start at angle 0 · v41 object size spacing (`FA_object_sizes.txt`) · v42 bomb run geometry (start before IP, attack point beyond target, one pass for heavy bombers).
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -911,11 +911,35 @@ hold bombing altitude or stay out of ground-fire envelopes.
 - Keep the high altitude; never lower a point to make a dive. (A `far + loose` point inside the corridor lets the
   bomber dive into the defences.) A user's explicitly different attack profile wins.
 
-## 13.2 Attack point lead
+## 13.2 Bomb run geometry (v42, Kuoyi 2026-12-29, his corrected `B17CPT1.M`)
 
-The attack waypoint is placed **before** the target on the inbound track, never on top of or behind it. Lead grows
-with bombing altitude. Without a user/tested value, plan with `t ≈ sqrt(2·alt_ft / 32.174)`, `lead_ft ≈ speed_fps · t`
-(plus a modest margin). This is a planning heuristic, not a game field.
+The old rule "attack point before the target" made the bombers start already past their attack point, and they
+circled on the spot. Use Kuoyi's corrected layout instead (all points on one straight inbound line, numbers from his
+B-17 file at 20,000 ft / 260 fps):
+
+```text
+start  --(~60 s, 15,500 ft)-->  Bomb run (IP)  --(~20,000 ft)-->  TARGET  --(~21,000 ft)-->  Attack point  -->  Off target / egress
+                                 w_goal 1, $ffff, target            (passed on the leg)       w_goal 4, $ffff, target
+```
+
+- **Start far enough out:** the flight starts at least **~60 s of flight before the Bomb run (IP) point**, never
+  inside or past it. The IP is about 20,000 ft (~75 s) before the target, so the formation is lined up and stable.
+- **The Attack point (`w_goal 4`) lies BEYOND the target** on the same straight line, about as far past the target as
+  the IP is before it. The target is overflown during the IP → Attack leg and the bombs come off on the way; the
+  aircraft never has to turn back to reach its attack point.
+- **Heavy / level bombers (B-17, B-24, B-29, He 111, B-52...): one pass**, then an Off-target turn (still in the
+  §13.3 `$ffff` corridor with the next target, §13.5) and egress home. No return passes.
+- **Big target, one pass → aim at its centre** (Kuoyi 2026-12-29: the blast then also wrecks what is around it):
+  run the IP → Attack line straight through the target's centre (an airfield's runway centre, `FA_object_sizes.txt`
+  for the footprint) and name the central object as the target (for an airfield the runway `STRIP*.OT` itself, not a
+  tower or bunker at the edge). Aimed at an edge object the carpet only hits the taxiways
+  or falls short.
+- **Attack aircraft (fighter-bombers, A-4/A-6/A-7, F-15E...) may make more passes:** after the first Attack point,
+  turn out, fly a new IP ~20,000 ft before the target on another axis and another Attack point beyond it; repeat.
+- Every point from start to Off target keeps `near + tight` (§13.1) and the target alias (§13.5).
+- Bomber object-level react in his file: `react $3fff $0 $c000` (attack every ground class, evade fighters and
+  bombers), `searchDist 10`, `preferredTargetId2 <target>`. Use it for level bombers.
+- "Release within N seconds of the start" is met by the IP → target leg, not by moving the start closer.
 
 ## 13.3 Attack-reaction corridor (v19)
 
@@ -1273,8 +1297,8 @@ loadouts match the role.
 **Formation:** every visible point has a deliberate `w_wng` in `<control> <formation> <spacing> <stacking>` with
 verified codes; spacing far and control loose unless requested or a bombing/dive exception applies; `near` never
 random; high-altitude corridor `near + tight` from entry/turn-in through hostile egress, continuous between pending
-attacks, `far + loose` only after final attack and exit, re-entry switches back; attack points before targets with
-lead growing with altitude; dive points `far + loose` except a pre-dive staging point; profile classified by attack
+attacks, `far + loose` only after final attack and exit, re-entry switches back; bomb runs per §13.2 (start ~1 min before the IP,
+attack point beyond the target, one pass for heavy bombers through the centre of a big target); dive points `far + loose` except a pre-dive staging point; profile classified by attack
 method; START/END `0 0 0 0`; no unmapped codes.
 
 **Dive geometry (if requested):** staging + terminal point at the same altitude, terminal close to but not on the
