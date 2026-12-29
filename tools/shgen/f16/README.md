@@ -439,3 +439,7 @@ Reference: src/is_tex/F16IS_ref.png (his 3-view; F16IS_ref_sheet.png = his textu
   from the nearest covering `82` table, otherwise they keep top-camo texels on the underside.
 - Untextured skin faces: majority colour, Gouraud 0x02 cleared. Stabilators are untextured (one colour each).
 - Fin unit-badge decal (col 0 big UV) skipped with 38 so the scorpion shows; wing insignia (FA E0) kept.
+
+## F16T_2 (on F16_36: MK-83 fuze / thin store faces split, PR #1313)
+`F16_SRC=/mnt/project-files/f16/sc7/F16_36.SH F16_PIC=/mnt/project-files/f16/sc7/_F16.PIC sh build_f16t.sh ...` (repo SH/F16.SH is
+still F16_35). Same livery; rudder faces now 0xeb47 / 0xeb93. SH 80488d60, PIC 6bb94018, PT c2da0787. Files f16/t2.
