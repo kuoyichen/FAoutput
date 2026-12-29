@@ -322,3 +322,12 @@ Same-length edit of the F16XL_9 SH (file is full):
   0x20 cleared on black textured faces. The 4 big decal faces (wing stars, fin badge) are skipped with `38`.
 - E2 names -> _f16xle.PIC; PT = F16XL.PT renamed (F-16XLE, f16xle.SH, F16XLE.PT).
 F16XLE_1: SH 32ee101d, PIC 2401b11b.
+
+## F16XL_10 / F16XLE_2 (2026-12-29)
+Kuoyi: "F16 flap OK 套用到 D 與 XL，中隊徽大小參考我給你的 F16.SH 套用到 D XL" and on XLE_1 "黑色部分開光影".
+- `build_xl10.sh OUT.SH OUT.PIC` = build_xl9 chain with `XL_FLAP=1`: flaps down = both outer ailerons 20° TE down
+  (f8_ctl `flap_fixed`, held there without roll on top: the file is full, 30 B instead of 59; inner flaps keep pitch + roll),
+  then `f16_badge_ref.py src/F16_kuoyi4.SH` copies his badge (verts 303-306 / 319-322 + both faces). SH 337a2144, 65,024 B.
+- `build_xle.sh` now starts from build_xl10 and lights the black (`XLE_UNLIT=0` default). Lit black turns light grey on
+  sun-facing faces (FA's light ramp, fa_render shows it): `XLE_FLATCOS=0.9` = F16XLE_2B, faces within ~25° of level
+  (wing tops / bottoms) stay unlit black, the rest lit. `XL_BUILD=build_xl9.sh XLE_UNLIT=1` reproduces F16XLE_1's SH.

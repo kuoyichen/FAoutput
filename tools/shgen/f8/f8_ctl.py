@@ -147,6 +147,14 @@ def flap_x86(L):
     """optional L['flap'] (F16_34): while the drawn aircraft's flaps are down (obj byte +0x170 bit 0, as f14_flap.py) both
     aileron channels get -L['flap'] (TE down) added before the roll; edx is reloaded (the AI path clobbers it)"""
     if not L.get('flap'): return ''
+    if L.get('flap_fixed'):   # F16XL_10 (file full): both channels = -flap, no roll on top (30 B instead of 59)
+        v = (-L['flap']) & 0xffff
+        return f"""
+        movzx ecx, word ptr [0x580bec]
+        mov edx, dword ptr [ecx*4 + 0x553848]
+        test byte ptr [edx + 0x170], 1
+        jz c_apply
+        mov dword ptr [ebp + 4], {v | v << 16}"""
     return f"""
         movzx ecx, word ptr [0x580bec]
         mov edx, dword ptr [ecx*4 + 0x553848]

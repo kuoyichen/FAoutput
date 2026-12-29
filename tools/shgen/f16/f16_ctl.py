@@ -170,7 +170,7 @@ def main():
         next:
             pop ebx
             sub ebx, {Lpos}
-            {f8_ctl.x86(dict(dv=DV, ct=CT, te=TE, ne=NE, pose=POSE, flap=0 if XL else round(256 * FLAP_DEG / AIL_DEG)))}
+            {f8_ctl.x86(dict(dv=DV, ct=CT, te=TE, ne=NE, pose=POSE, flap=0 if XL and os.environ.get('XL_FLAP', '0') != '1' else round(256 * FLAP_DEG / AIL_DEG), flap_fixed=XL))}
             popad
             popfd
             ret

@@ -59,12 +59,23 @@ def raster(uv, P):
 
 
 TEXCLR = int(os.environ.get('XLE_TEXCLR', '0x20'), 16)
-UNLIT = os.environ.get('XLE_UNLIT', '1') == '1'     # F14W rule: lit black (flag 0x20) shows grey on sun-facing faces
+UNLIT = os.environ.get('XLE_UNLIT', '0') == '1'     # F16XLE_2 (Kuoyi "黑色部分開光影"): lit by default; 1 = F14W unlit black (XLE_1)
 
 
-def unlit(d, a, black):
+FLATCOS = float(os.environ.get('XLE_FLATCOS', '2'))  # XLE_2B: black faces whose normal is within acos(FLATCOS) of up/down
+                                                     # (wing tops / bottoms) stay unlit black, the rest lit; 2 = off
+
+
+def flatish(P):
+    P = np.array([p for p in P if p is not None], float)
+    if len(P) < 3: return False
+    n = np.cross(P[1] - P[0], P[2] - P[0]); m = np.linalg.norm(n)
+    return m > 1e-9 and abs(n[1]) / m >= FLATCOS
+
+
+def unlit(d, a, black, P=()):
     """black faces: clear lighting 0x20 and Gouraud 0x02, set flat 0x01 (approved F14W / F18M rule)"""
-    if UNLIT and black:
+    if black and (UNLIT or flatish(P)):
         fl = struct.unpack_from('<H', d, a + 1)[0]
         # textured: only lighting off (0x7FE -> 0x7DE); flat+texture (0x01) shows grey in game (F14J v12)
         struct.pack_into('<H', d, a + 1, fl & ~TEXCLR if fl & 4 else fl & ~0x22 | 0x01)
@@ -86,7 +97,7 @@ def main(src, pic, dst, dpic):
         cf = sum(p[2] for p in P) / len(P); new = WHITE if cf >= NOSE_F else BLACK
         if not tex:
             if skin:
-                d[ro + f['off'] + 3] = new; nflat[new == WHITE] += 1; unlit(d, ro + f['off'], new == BLACK)
+                d[ro + f['off'] + 3] = new; nflat[new == WHITE] += 1; unlit(d, ro + f['off'], new == BLACK, f['P'])
             continue
         k = len(f['idx']); o = f['uvo']; u8 = f['fl'] & 0x100
         uv = [struct.unpack_from('<BB', c, o + 2 * i) if u8 else struct.unpack_from('<HH', c, o + 4 * i) for i in range(k)]
@@ -97,7 +108,7 @@ def main(src, pic, dst, dpic):
         for v, u, w, s in raster(uv, P):
             if 0 <= v < H and 0 <= u < W: used[v, u] = True
         if skin:                                                    # every skin texture face -> the canvas
-            nflat[new == WHITE] += 1; unlit(d, ro + f['off'], new == BLACK)
+            nflat[new == WHITE] += 1; unlit(d, ro + f['off'], new == BLACK, f['P'])
             faces.append((f, line_dist(np.array(P, float)) if new == BLACK else None))
     # canvas in a free (see-through, unused) spot: 2 texels wide, row 0 yellow, rows below black (row = distance to the
     # nearest edge line x STRIP_K, so a thin yellow band runs along each line); a white column beside it for the nose
