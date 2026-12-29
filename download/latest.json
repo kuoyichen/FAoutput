@@ -1,10 +1,10 @@
 {
- "version": 55,
- "tag": "v055",
- "file": "FA_JKP.v055.zip",
- "url": "https://github.com/kuoyichen/FAoutput/releases/download/fa-pack-v055/FA_JKP.v055.zip",
- "built": "2026-12-29T22:10:29Z",
- "size": 66191855,
+ "version": 56,
+ "tag": "v056",
+ "file": "FA_JKP.v056.zip",
+ "url": "https://github.com/kuoyichen/FAoutput/releases/download/fa-pack-v056/FA_JKP.v056.zip",
+ "built": "2026-12-29T22:18:23Z",
+ "size": 66192659,
  "jkp": "JKP601",
  "jkp_files": [
   "JKP601_A.LIB",
