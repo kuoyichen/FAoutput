@@ -3,7 +3,7 @@
 const fs = require('fs'); const TD = require('path').join(__dirname, '../../');
 function loadUMD(file, req) { const m = { exports: {} }; new Function("module", "exports", "require", "self", fs.readFileSync(TD + file, "utf8"))(m, m.exports, req || (x => { throw new Error(x); }), undefined); return m.exports; }
 const X86 = loadUMD("sh_x86.js"), F = loadUMD("sh_flow.js", () => X86);
-const [A, B, J] = process.argv.slice(2);
+const [A, B, J] = process.argv.slice(2); const DROP = process.argv.includes('--drop');
 const ua = new Uint8Array(fs.readFileSync(A)), ub = new Uint8Array(fs.readFileSync(B));
 const scan = JSON.parse(fs.readFileSync(J)); const thin = new Set(Object.values(scan)[0].thin.map(t => t.o));
 const NAMES = ["AIM-9M","AIM-120C","AIM-7M","AIM-54C","MK-82","MK-83","MK-84","GBU-10","GBU-12","GBU-16","GBU-24","GBU-31","AGM-88","AGM-65","AGM-84","LAU-10","CBU-87","CBU-97","TANK","R-73","R-27R","R-77","Kh-31P","B-8M","FAB-500","AIM-4","AGM-45"];
@@ -40,6 +40,11 @@ for (const s of states) {
     // pieces = the consecutive faces from the block whose corners are all corners of f; their Newell vectors must add up
     const want = newell(f.pts), corners = new Set(f.pts.map(p => key([p]))); const got = [0, 0, 0]; let k = 0;
     const dist = () => Math.hypot(got[0] - want[0], got[1] - want[1], got[2] - want[2]);
+    if (DROP) {   // sliver drop: exactly one face, same colour/flags, fewer corners, all from the original
+      const g = fb[j];
+      if (!g || g.col !== f.col || g.fl !== f.fl || g.pts.length >= f.pts.length || !g.pts.every(p => corners.has(key([p])))) { ok = false; console.log('drop face', f.o.toString(16)); }
+      j++; continue;
+    }
     const zero = Math.hypot(...want) < 1e-6;
     while (j < fb.length && (dist() > 1e-6 || (zero && !k))) {
       const g = fb[j];

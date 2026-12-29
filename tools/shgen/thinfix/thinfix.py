@@ -95,6 +95,46 @@ def build(d, items, regions=(), patches=()):
     out = insert_blocks(d, pe, secs, code, c, tail, bytes(blob)) if blob else bytes(d[:code['ro']] + c + d[code['ro'] + code['vs']:])
     return out, len(blob), inreg, log
 
+
+def plan_drop(f, P, T):
+    """full files, last resort: drop the thinnest corner until the face is a triangle or no longer thin (sliver < T lost)"""
+    q = list(range(f['n'])); P = np.array(P, float)
+    while len(q) > 3:
+        Q = P[q]; n = len(q); dist = []
+        for i in range(n):
+            a_, b_, c_ = Q[i-1], Q[i], Q[(i+1) % n]; L = np.linalg.norm(c_ - a_)
+            dist.append(np.linalg.norm(np.cross(b_ - a_, c_ - a_)) / L if L else 0)
+        i = min(range(n), key=dist.__getitem__)
+        if dist[i] >= T: break
+        del q[i]
+    return q
+
+
+def part_end(c, p):
+    """plain faces / F6 from p to the part's 00 00; None if anything else is in the way"""
+    while p < len(c) - 1:
+        if c[p] == 0 and c[p + 1] == 0: return p
+        if c[p] == 0xF6: p += 7; continue
+        f = parse_face(c, p)
+        if not f: return None
+        p = f['end']
+    return None
+
+
+def build_drop(d, items):
+    """items: [(face, corners)]: rewrite each face shorter in place and move the rest of its part up (the freed bytes
+    end up after the part's 00 00 terminator, never executed). Only for parts that are plain faces up to 00 00."""
+    d = bytearray(d); pe, opt, secs = pe_sections(d); code = next(s for s in secs if s['name'] == 'CODE')
+    c = bytearray(d[code['ro']:code['ro'] + code['vs']])
+    for f, q in sorted(items, key=lambda t: -t[0]['o']):
+        p = f['o']; g = parse_face(c, p); assert g['end'] == f['end']
+        end = part_end(c, g['end']); assert end is not None, f'part at {p:#x} is not plain faces'
+        new = face_bytes(g, q); body = bytes(c[g['end']:end + 2])
+        L = end + 2 - p; blob = new + body
+        c[p:end + 2] = blob + bytes(L - len(blob))
+    d[code['ro']:code['ro'] + code['vs']] = c
+    return bytes(d)
+
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     T = float(sys.argv[sys.argv.index('--T') + 1]) if '--T' in sys.argv else 0.6
@@ -131,6 +171,10 @@ def main():
     for lv, (regs, pats) in enumerate(levels):
         out, nb, inreg, log = build(d, items, regs, pats)
         if len(out) <= MAX_FILE: break
+    if len(out) > MAX_FILE and '--drop' in sys.argv:     # last resort (asked for full files): sliver drop, part moves up
+        dl = [(f, plan_drop(f, r['pts'], T)) for (f, _), r in zip(items, [r for r in thin if not r['wr']])]
+        out = build_drop(d, dl); lv = 'drop'; nb = inreg = 0; regs, pats = [], []
+        log = [f'drop{f["n"]}->{len(q)}' for f, q in dl]
     print(f'{os.path.basename(src)}: {len(items)} faces, level {lv}, block {nb} B + {inreg} B in dead regions {[(hex(a), b - a) for a, b in regs]}'
           f'{" patches " + str([(hex(o), b.hex()) for o, b in pats]) if pats else ""}, {len(d)} -> {len(out)} B',
           '' if len(out) <= MAX_FILE else 'TOO BIG', dict((x, log.count(x)) for x in set(log)))

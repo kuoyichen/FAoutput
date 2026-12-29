@@ -1,4 +1,6 @@
-# Thin store faces: split without re-layout (2026-12-29)
+# 細面錯誤修正 (thin store faces): split without re-layout (2026-12-29)
+
+Kuoyi 2026-12-30: this error is called 細面錯誤; every edited model gets 扭面錯誤修正 + 細面錯誤修正 automatically before delivery.
 
 Kuoyi (after the F16CC MK-83 fuze crash, dumps 17244/18004 in FA's flat filler 0x4C6ECC): fix every other untextured
 store face narrower than 0.6 units on the F-14, F-15, F-18, F-4, F22/ATF, F35A/B/C, S3VIK, F5EV, SU27F/SU35B, A4, A6 SHs;
@@ -29,3 +31,6 @@ sh tools/shgen/thinfix/batch.sh OUTDIR F15 F18E ...   # scan + fix + verify + re
   except the thin ones, which must be replaced by consecutive pieces with the same colour/flags, corners from the
   original, and Newell vectors adding up to the original's (exact decomposition, also for non-planar faces).
 - Result 2026-12-29: 43 SHs, all 0 differ, rescan 0 thin store faces, fa_render diff 0-3 px, empty-82 check OK.
+- 2026-12-30 batch 2: A8, F100C, F101A, SHUTTLE (split, level 0); ZERO21/32/52 (full 65,024 B, no 1E runs or fall table):
+  `--drop` = last resort: the thin corners are cut off (face -> triangle, the lost sliver is < 0.6 units wide; the MK-83 fuze
+  quad and one MK-83 pentagon), rest of the part moves up to its 00 00, freed bytes after it. `verify.cjs --drop` checks it.
