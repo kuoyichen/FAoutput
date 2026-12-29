@@ -13,8 +13,10 @@ if 'S' in flags:
 if 'C' in flags:
     mv((6, 16, 5), (8, 16, 8))
 M0 = {}
-if 'S' in flags and int(os.environ.get('SPV', '2')) >= 2:      # LOD 0 body points under the spine base (Kuoyi's tune)
+if 'S' in flags and int(os.environ.get('SPV', '4')) >= 2:      # LOD 0 body points under the spine base (Kuoyi's tune)
     M0 = {(-4, -21, 7): [-4, -21, 8], (5, -21, 7): [5, -21, 8]}
+    if int(os.environ.get('SPV', '4')) >= 4:    # Kuoyi's 2nd tune: spine base x +-3 at fwd -21 / -48
+        M0 = {(-4, -21, 7): [-3, -21, 8], (5, -21, 7): [3, -21, 8], (-4, -48, 6): [-3, -48, 6], (5, -48, 6): [3, -48, 6]}
 out = {}; hit = set()
 for v in J['verts']:
     if B[v['buf']]['lod'] == 0 and v['buf'] == 0 and tuple(v['p']) in M0:

@@ -387,3 +387,7 @@ Painter px: F16D 3,625 (F16D_6 3,422; rest = speed brakes vs the spine tail), F1
   (OpenCV, `pip install opencv-python-headless`) on a 4x finer sampling, nearly level / upright pieces snapped and merged
   into single rows / columns, drawn as 1-texel lines colour 156 over a smooth base (row-wise running mean). SHs unchanged;
   _F16.PIC bd82b626 (files f16/sc4).
+- 2026-12-29 20:07 Kuoyi's 2nd spine tune (src/F16D_kuoyi_sc2.SH) = `SPV=4` (default): spine walls x +-3 from fwd -21 to
+  -48 (body points under its base moved in to +-3), tail end x +-1; spine and CFT quads split only above twist 1.3 (as in
+  his file; also saves the bytes F16I needs). Shoulder strips beside the narrow spine are drawn just before their side's
+  CFT. F16D_10 / F16I_5 / F16CC_5 (files f16/sc5). Painter px D 3,599, I 4,046.
