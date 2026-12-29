@@ -334,3 +334,6 @@ Kuoyi: "F16 flap OK 套用到 D 與 XL，中隊徽大小參考我給你的 F16.S
   sun-facing faces (FA's light ramp, fa_render shows it): `XLE_FLATCOS=0.9` = F16XLE_2B, faces within ~25° of level
   (wing tops / bottoms) stay unlit black, the rest lit. `XL_BUILD=build_xl9.sh XLE_UNLIT=1` reproduces F16XLE_1's SH.
 - 2026-12-29 Kuoyi "2B 好 上傳repo XL 也OK": XLE_FLATCOS default 0.9 (build_xle.sh = F16XLE_2B, SH 7771254d). Repo: SH/F16XL.SH = F16XL_10 (337a2144), SH/F16XLE.SH, PIC/_F16XLE.PIC (3262d526), PT/F16XLE.PT (+ pt/var copy).
+
+## Repo upload F16_35 / F16D_6
+Kuoyi 2026-12-29 11:16 "滿意 上傳repo 做新的 JKP": SH/F16.SH = F16_35 (4cda8f7a, his badge + flaps), SH/F16D.SH = F16D_6 (452d7596, flaps + badge). PIC/_F16.PIC and PT/F16C.PT, PT/F16D.PT unchanged.
