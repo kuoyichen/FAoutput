@@ -13,7 +13,7 @@ node $F15/renorm_all.cjs $T/a.SH $T/v.SH >/dev/null
 python3 $H/f16_brake_closed.py $T/v.SH $T/f8b.SH >/dev/null
 python3 $H/f16_stores.py $T/f8b.SH $T/st.SH >/dev/null
 python3 $H/f16_gear_store_order.py $T/st.SH $T/st2.SH >/dev/null
-python3 $H/f16_gear.py $T/st2.SH $R/PIC/_F16.PIC $T/g.SH $T/g.PIC
+python3 $H/f16_gear.py $T/st2.SH $H/src/_F16_base.PIC $T/g.SH $T/g.PIC
 python3 $H/f16_flame.py $T/g.SH $T/g.PIC $T/fl.SH $T/fl.PIC
 python3 $H/f16_lau_pic.py $T/fl.PIC $T/l.PIC >/dev/null
 python3 $H/f16_ctl.py $T/fl.SH $T/c.SH >/dev/null
