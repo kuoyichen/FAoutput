@@ -1,4 +1,4 @@
-// F16CCV.PT (Kuoyi 2026-12-29 "PT機動性要增強"): YF-16 CCV from his final PT/F16C.PT, same loadout / landing feel, with
+// F16X.PT = CCV PT (Kuoyi 2026-12-29 "PT機動性要增強"): YF-16 CCV from his final PT/F16C.PT, same loadout / landing feel, with
 //   - intake pods hardpoint (hp9) emptied (the CCV canards sit there; slot kept so the SH station numbers stay),
 //   - CCV direct force control: side velocity accel 7 -> 28 (flat turns), vertical 73 -> 110 (direct lift),
 //     rudder yaw +-4 -> +-8 deg/s (acc 4 -> 8, decel 9 -> 12),
@@ -13,7 +13,8 @@ function L(f) { const m = { exports: {} }; new Function("module", "exports", "re
 const P = L(path.join(__dirname, '../../pt_core.js'));
 const [, , src, out] = process.argv;
 const pt = P.parse(fs.readFileSync(src, 'latin1'));
-P.setStr(pt, 'ot_names', 0, 'F-16 CCV'); P.setStr(pt, 'ot_names', 1, 'YF-16 CCV 72-01567'); P.setStr(pt, 'ot_names', 2, 'F16CCV.PT');
+// Kuoyi 2026-12-29 23:35: the CCV PT replaces the JKP's F16X.PT (factory AFTI on fsx.SH) and keeps its names
+P.setStr(pt, 'ot_names', 0, 'F-16A'); P.setStr(pt, 'ot_names', 1, 'F-16A Falcon AFTI'); P.setStr(pt, 'ot_names', 2, 'F16X.PT');
 P.setStr(pt, 'shape', 0, 'f16ccv.SH');
 const S = (k, v) => { console.log('PLANE[' + k + ']', P.get(pt, 'PLANE', k), '->', v); P.set(pt, 'PLANE', k, v); };
 S(12, 28); S(13, 28); S(16, 110); S(17, 110);
