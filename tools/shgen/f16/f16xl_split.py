@@ -371,6 +371,12 @@ def main():
     print(f'{dst}: {len(out)} B, entries {NE} -> {NE2}, hooks {len(blob)} B at tail, table+CTL {CTLo2 + len(ctl2)} of {oldEnd - B}')
 
 
+# F16XL_10 (Kuoyi 2026-12-29 "F16 flap OK 套用到 D 與 XL"): XL_FLAP=1 (same env as f16_ctl) = flaps down lowers both
+# outer ailerons (aileron channels) by FLAP_DEG like F16_34's flaperons, but held there (no roll on top: the file is full,
+# f8_ctl flap_fixed = 30 B); the inner flaps keep pitch + roll.
+XL_FLAP = round(256 * float(os.environ.get('FLAP_DEG', '20')) / float(os.environ.get('AIL_DEG', '20'))) if os.environ.get('XL_FLAP', '0') == '1' else 0
+
+
 def ctl_src(CTLo, NE):
     return f"""
             pushfd
@@ -379,7 +385,7 @@ def ctl_src(CTLo, NE):
         next:
             pop ebx
             sub ebx, {CTLo + 7}
-            {f8_ctl.x86(dict(dv=0, ct=16, te=272, ne=NE, pose=12))}
+            {f8_ctl.x86(dict(dv=0, ct=16, te=272, ne=NE, pose=12, flap=XL_FLAP, flap_fixed=True))}
             popad
             popfd
             ret

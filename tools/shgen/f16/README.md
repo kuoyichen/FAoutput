@@ -324,3 +324,12 @@ Same-length edit of the F16XL_9 SH (file is full):
 F16XLE_1: SH 32ee101d, PIC 2401b11b.
 ## F16_35 / F16D_6 (build35.sh)
 Kuoyi 10:44: F16 flaps OK -> D; badge size = his hand-edited F16.SH (4cda8f7a): f16_badge.py now writes his badge (up 15..21, fwd -45..-35 / -49..-39, plane point up 18), build34.sh reproduces his file byte for byte. F16D_6 = F16D_5 + flaps + badge (452d7596; flaps up 0 px vs F16D_5). FIX: since #1294 PIC/_F16.PIC is the shared 548-row PIC; build13/10/11/var/xl now read src/_F16_base.PIC (old 479f67de), else build_f16d repacks the cockpit rows (broken D cockpit, PIC dc6ac9f8). XL is done in the F-16XL thread. Files f16/v35.
+
+## F16XL_10 / F16XLE_2 (2026-12-29)
+Kuoyi: "F16 flap OK 套用到 D 與 XL，中隊徽大小參考我給你的 F16.SH 套用到 D XL" and on XLE_1 "黑色部分開光影".
+- `build_xl10.sh OUT.SH OUT.PIC` = build_xl9 chain with `XL_FLAP=1`: flaps down = both outer ailerons 20° TE down
+  (f8_ctl `flap_fixed`, held there without roll on top: the file is full, 30 B instead of 59; inner flaps keep pitch + roll),
+  then `f16_badge_ref.py src/F16_kuoyi4.SH` copies his badge (verts 303-306 / 319-322 + both faces). SH 337a2144, 65,024 B.
+- `build_xle.sh` now starts from build_xl10 and lights the black (`XLE_UNLIT=0` default). Lit black turns light grey on
+  sun-facing faces (FA's light ramp, fa_render shows it): `XLE_FLATCOS=0.9` = F16XLE_2B, faces within ~25° of level
+  (wing tops / bottoms) stay unlit black, the rest lit. `XL_BUILD=build_xl9.sh XLE_UNLIT=1` reproduces F16XLE_1's SH.
