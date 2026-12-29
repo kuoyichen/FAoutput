@@ -20,7 +20,9 @@ const V = {
            eyeFwd: 14,
            // F16XL_7 (Kuoyi 2026-12-29): mid wing pair = A-6 style six-pack Mk-82 dropped one at a time: MK82.JT x 12
            // (531 x 12 + 200 lb -> max weight 66; F16XL_6 had MK82AIR racks, weight 71 on hp4 / hp5); tip missile x 49, fwd -35 (F16XL_8: 3 back)
-           wt: { 5: 66 }, load: { 5: 'MK82.JT' }, qty: { 5: 12 } },
+           // F16XL_9 (Kuoyi's own F16XL.PT 2026-12-29 "改成這種掛載"): centreline GBU-31 (GBU29.JT), inner GBU-10, mid MK82 x12,
+           // outer AIM-9M, tip AIM-120; weights 22 / 22 / 66 / 6, pods 2
+           maxWt: 52800, wt: { 3: 22, 4: 22, 5: 66, 6: 6, 9: 2 }, load: { 3: 'GBU29.JT', 4: 'GBU10.JT', 5: 'MK82.JT' }, qty: { 5: 12 } },
 };
 const base = P.parse(fs.readFileSync(src, 'latin1'));
 const hpSum = P.getF(base, 'maxWt') - P.getF(base, 'emptyWt') - P.getF(base, 'fuel');
@@ -33,7 +35,7 @@ for (const [name, v] of Object.entries(V)) {
   for (const [k, w] of Object.entries(v.wt || {})) { extra += (w - pt.hp[k].wt) * 100; pt.hp[k].wt = w; }
   for (const [k, t] of Object.entries(v.load || {})) pt.hp[k].type = t;
   for (const [k, q] of Object.entries(v.qty || {})) pt.hp[k].qty = q;
-  P.setF(pt, 'maxWt', Math.max(v.real, Math.ceil((v.empty + v.fuel + hpSum + extra) / 100) * 100));
+  P.setF(pt, 'maxWt', v.maxWt || Math.max(v.real, Math.ceil((v.empty + v.fuel + hpSum + extra) / 100) * 100));
   for (const [k, q] of Object.entries(v.hp || {})) [pt.hp[k].x, pt.hp[k].up, pt.hp[k].fwd] = q;
   if (v.eyeFwd) P.set(pt, 'OBJ', 62, +pt.fields.OBJ[62].raw + v.eyeFwd);
   P.setF(pt, 'thrMil', v.eng[0]); P.setF(pt, 'thrAB', v.eng[1]);
