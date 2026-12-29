@@ -400,3 +400,10 @@ store face": f16_stores wraps every store kind (`STSPLIT_T`, default 0.6): untex
 closer than T to its neighbours' line become triangles (sh_crashfix fan); a corner exactly on the line is dropped
 instead. X-fin face groups follow. build_spine_cft.sh exports `FALL_C4ONLY=1` (variants carry a centre tank only:
 only that tank's falling effect, -512 B) so F16I fits (CODE 37 B left). Emulator crash test = stock (2 near-plane).
+
+## MK-83 fuze quad fix in other SHs (fuze_fix.py, 2026-12-29)
+The MK-83 store's 4-corner fuze face (0.45 units thin, F16CC crash dumps) also sits in F16XL, F16XLE and F8.
+`tools/shgen/fuze_fix.py IN OUT drop|split`: drop = face becomes the triangle of its first 3 corners (same length, for full
+files); split = two triangles in a block before the CODE signature (grows section VAs when needed).
+build_xl10.sh (and so build_xle.sh) now sets STSPLIT_T=0 and runs `fuze_fix.py drop` last: F16XL_11 4a1f7af3, F16XLE_3 435d6b16.
+F8 has no build script: F8_21 f4148734 = `fuze_fix.py SH/F8.SH (F8_20) OUT split`. Renders with MK-83 loaded: 0 px diff.
