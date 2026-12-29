@@ -223,3 +223,15 @@ SH unchanged (a32f4a24), PIC 16534916. Files /mnt/project-files/f16/d2.
 
 ## F16D_3 (glare 1 unit up)
 Kuoyi: stripe 1 unit higher so the side view shows the canopy outline: GLARE_V 369,377.5 (centre on the shoulder / top-face edge, up 10 at fwd 52, 12.5 at fwd 30; F16D_2 was 365,372). SH unchanged, PIC 5043d5e8. Files f16/d3.
+
+## F16XL_4 (Kuoyi 2026-12-29: split the elevon, actuator fairing between flap and aileron)
+`python3 f16xl_split.py F16XL_3.SH OUT.SH` (F16XL_3 = `f16xl_k1_fix.py src/F16XL_kuoyi1.SH OUT.SH 41,-13,1`, Kuoyi's own
+file, so nothing is rebuilt). Each one-piece elevon is cut at x 24/25: inner = flap (stabR/L channel = pitch + roll/2),
+outer = aileron (ailR/L, roll), same hinge (11,-34)-(36,-35), 20 deg. Between them a fixed actuator fairing 1 unit wide,
+standing 1 above the upper surface and 1 below the lower one, from fwd -33 to an edge at fwd -46 (5 behind the trailing
+edge), flat grey 150. One hook per side (first old elevon site `6E`, the other 3 `38` skipped): 82 table at slot 600 +
+two 06 nodes on the rest elevon surface planes (above: lower half, elevons, upper half; below: the reverse). The f16_ctl
+block is rewritten in place (table 54 -> 78 entries, CTL x86 re-assembled, rudder hooks copied after it); elevon hooks at
+the CODE tail. Thin flat faces split into triangles (sh_crashfix.metric risky count unchanged, 30). 65,024 B.
+Checks: fa_render sheets (gear up/down, PT loadout, AB) no crash, empty82 OK, test_sh_flow exact, painter 10,982 px
+(F16XL_3 9,542; the extra is the fairing against the wing seen exactly edge-on, el 0). Files f16/xl4.
