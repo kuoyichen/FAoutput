@@ -419,7 +419,7 @@ emblem, 6677 inside NUM_BOX only); plain grey stays see-through. Fin badge faces
 PT F16T.PT = PT/F16C.PT renamed (F-16V / "F-16V Viper ROCAF Apollo", f16t.SH). SH bb2fdbfb, PIC 08bb92c7, PT c2da0787.
 Files /mnt/project-files/f16/t1.
 ## F16IS: Israeli F-16I Sufa desert camo (2026-12-29)
-`sh build_is.sh F16I.SH _F16.PIC F16I.PT F16IS.SH _F16IS.PIC F16IS.PT [preview]` (f16is.py), on F16I_5 + F16I_7.PT.
+`sh build_is.sh F16I.SH _F16.PIC F16I.PT F16IS.SH _F16IS.PIC F16IS.PT [preview]` (f16is.py), on F16I_6 (stores crash fix, sc7) + F16I_7.PT.
 Reference: src/is_tex/F16IS_ref.png (his 3-view; F16IS_ref_sheet.png = his texture sheet, not used).
 - Same-length SH edit (F16I has ~30 B free): E2 -> `_f16is.PIC`; textured skin texels repainted from world position
   (side view for side-facing texels, top view for up-facing, grey below; canonical |x| so left/right shared texels agree);
