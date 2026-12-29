@@ -4,7 +4,8 @@
 # usage: sh build_tb.sh OUT.SH OUT.PIC OUT.PT
 set -e
 H=$(cd "$(dirname "$0")" && pwd); R=$H/../../..
-python3 $H/f16tb.py $R/SH/F16.SH $R/PIC/_F16.PIC $1 $2
+# F16TB_2: base = F16_36 (stores split, MK-83 fuze crash fix): TB_SH=.../F16_36.SH TB_PIC=.../_F16.PIC of f16/sc7
+python3 $H/f16tb.py ${TB_SH:-$R/SH/F16.SH} ${TB_PIC:-$R/PIC/_F16.PIC} $1 $2
 python3 - $R/PT/F16C.PT $3 <<'PY'
 import sys
 b = open(sys.argv[1], 'rb').read()
