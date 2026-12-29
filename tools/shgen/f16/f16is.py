@@ -51,6 +51,7 @@ SEAM = {fa: s for _, _, fa, s in CLS}
 GREY = IDX['grey']
 FIN_ROOT = (11.5, 9.0)                      # fin root height: ours (spine) / the drawing's
 DIGITS = (-45.5, -35.0, 10.0, 16.5)          # fwd0, fwd1, up0, up1 of "516" on the fin (mirrored on the right side)
+TEXNAME = os.environ.get('IS_TEX', '_f16is.PIC')  # E2 texture name (F16G / F16BK reuse this tool)
 FIN_K = int(os.environ.get('IS_FINK', '2'))     # fin texel density factor
 FIN = lambda m: m[1] > 9 and m[2] < -36 and abs(m[0]) < 4
 
@@ -344,7 +345,7 @@ def main(src, pic, refpng, dst, dpic, prev=None):
     ntex = 0
     for a in range(len(d) - 16):
         if d[a] == 0xE2 and d[a + 1] == 0 and d[a + 2:a + 10].lower() == b'_f16.pic':
-            d[a + 2:a + 16] = b'_f16is.PIC\0\0\0\0'; ntex += 1
+            d[a + 2:a + 16] = TEXNAME.encode().ljust(14, b'\0'); ntex += 1
     open(dst, 'wb').write(d); open(dpic, 'wb').write(write_pic(open(pic, 'rb').read(), out))
     print('hook faces with rest points %d' % nhook)
     print('skin faces %d (moved %d in %d groups + fins (placed %d), rows %d -> %d) | flat faces %d | texels %d seams %d | decals skipped %s | E2 %d'
