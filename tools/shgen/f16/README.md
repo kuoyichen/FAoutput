@@ -235,3 +235,8 @@ block is rewritten in place (table 54 -> 78 entries, CTL x86 re-assembled, rudde
 the CODE tail. Thin flat faces split into triangles (sh_crashfix.metric risky count unchanged, 30). 65,024 B.
 Checks: fa_render sheets (gear up/down, PT loadout, AB) no crash, empty82 OK, test_sh_flow exact, painter 10,982 px
 (F16XL_3 9,542; the extra is the fairing against the wing seen exactly edge-on, el 0). Files f16/xl4.
+
+## F16XL_5 (wing root thickness)
+Kuoyi: (19,34,1) had the upper and lower leading-edge copies on top of each other -> no thickness at the root, a step at
+the body. `python3 f16xl_lept.py F16XL_4.SH OUT.SH 19,34,1 19,34,2 upper` moves the upper-surface copy (both sides) to up 2
+and recomputes the fan normals. Checks as F16XL_4 (no crash, empty82, sh_flow exact, risky 30). md5 00bc732d. Files f16/xl5.
