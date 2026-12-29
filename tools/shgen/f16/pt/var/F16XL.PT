@@ -243,7 +243,7 @@
     byte 6
     word 10
     word 10
-    dword 50600
+    dword 55100
 :hards
 ;-------- hardpoint 0
     word $8
@@ -307,7 +307,7 @@
     word 0
     word 0
 	ptr defaultTypeName4
-    byte 53
+    byte 71
     word 2
     byte 4
 ;-------- hardpoint 5
@@ -320,7 +320,7 @@
     word 0
     word 0
 	ptr defaultTypeName5
-    byte 44
+    byte 71
     word 2
     byte 4
 ;-------- hardpoint 6
@@ -1075,7 +1075,7 @@
 :defaultTypeName4
 	string "F350.GAS"
 :defaultTypeName5
-	string "AGM88.JT"
+	string "MK82AIR.JT"
 :defaultTypeName6
 	string "AIM9M.JT"
 :defaultTypeName7

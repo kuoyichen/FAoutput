@@ -12,7 +12,7 @@ node $F15/apply.cjs $T/f8.SH $T/m.json $T/a.SH >/dev/null
 node $F15/renorm_all.cjs $T/a.SH $T/r.SH >/dev/null
 python3 $H/f16_xl.py --patch $T/r.SH $T/v.SH $T/v.json $T/m.json >/dev/null
 python3 $H/f16_brake_closed.py $T/v.SH $T/f8b.SH >/dev/null
-python3 $H/f16_stores.py $T/f8b.SH $T/st.SH >/dev/null
+python3 $H/${STORES:-f16_stores.py} $T/f8b.SH $T/st.SH >/dev/null
 python3 $H/f16_gear_store_order.py $T/st.SH $T/st2.SH >/dev/null
 python3 $H/f16_gear.py $T/st2.SH $R/PIC/_F16.PIC $T/g.SH $T/g.PIC
 python3 $H/f16_flame.py $T/g.SH $T/g.PIC $T/fl.SH $T/fl.PIC

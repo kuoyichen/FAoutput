@@ -33,6 +33,8 @@ def main(src, dst):
     assert len(nodes) == 1, [hex(p) for p in nodes]
     N = nodes[0]; leaf = N + 18 + h(c, N + 16)             # centre store leaf (B)
     E = tail; blk = bytearray()
+    if min(Lstart, Rstart, leaf, nose, N) - (E + 16) < -32768:   # F16XL_6: stores block past rel16 reach -> 6E calls
+        return far(d, pe, secs, code, c, tail, N, Lstart, Rstart, leaf, nose, dst)
     # E: 6C eye x >= 0 -> A then B.  A = L gadget, B = node2;  node2: A = centre leaf, B = R gadget
     n2 = E + 10 + 3
     blk += b'\x6c\x00\x06\x00\x00\x00' + struct.pack('<h', Lstart - (E + 8)) + struct.pack('<h', n2 - (E + 10))
@@ -50,6 +52,25 @@ def main(src, dst):
     _, _, s2 = pe_sections(out); cs = next(s for s in s2 if s['name'] == 'CODE')
     for k in (C4R, C4L): struct.pack_into('<I', out, cs['ro'] + k + 19, cs['va'] + END)
     open(dst, 'wb').write(out); print('centre store drawn between the main gears (+%d B) ->' % len(blk), dst, len(out))
+
+
+def far(d, pe, secs, code, c, E, N, Lstart, Rstart, leaf, nose, dst):
+    """same order, but every jump from the old code into the block (and back) is a `6E 00 rel32` call: the old node at N
+    becomes `6E` call of the block + `38` to the nose gadget; inside the block the two 6C nodes branch to 3 trampolines
+    (`6E` call of the L gadget / centre leaf / R gadget, then 1E); the gadgets continue at a 1E (END)"""
+    n2 = E + 11; TL = n2 + 11; TC = TL + 7; TR = TC + 7; END = TR + 7
+    blk = bytearray()
+    blk += b'\x6c\x00\x06\x00\x00\x00' + struct.pack('<hh', TL - (E + 8), n2 - (E + 10)) + b'\x1e'
+    blk += b'\x6c\x00\x06\x00\x00\x00' + struct.pack('<hh', TC - (n2 + 8), TR - (n2 + 10)) + b'\x1e'
+    for o, t in ((TL, Lstart), (TC, leaf), (TR, Rstart)):
+        blk += b'\x6e\x00' + struct.pack('<i', t - (o + 6)) + b'\x1e'
+    blk += b'\x1e\x00'
+    assert len(blk) == END - E + 2
+    c[N:N + 18] = b'\x6e\x00' + struct.pack('<i', E - (N + 6)) + b'\x38' + struct.pack('<h', nose - (N + 9)) + b'\x00' * 9
+    out = bytearray(insert_blocks(bytes(d), pe, secs, code, c, E, bytes(blk)))
+    _, _, s2 = pe_sections(out); cs = next(s for s in s2 if s['name'] == 'CODE')
+    for k in (C4R, C4L): struct.pack_into('<I', out, cs['ro'] + k + 19, cs['va'] + END)
+    open(dst, 'wb').write(out); print('centre store drawn between the main gears, far form (+%d B) ->' % len(blk), dst, len(out))
 
 
 if __name__ == '__main__':

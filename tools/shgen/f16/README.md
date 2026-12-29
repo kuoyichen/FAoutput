@@ -240,3 +240,18 @@ Checks: fa_render sheets (gear up/down, PT loadout, AB) no crash, empty82 OK, te
 Kuoyi: (19,34,1) had the upper and lower leading-edge copies on top of each other -> no thickness at the root, a step at
 the body. `python3 f16xl_lept.py F16XL_4.SH OUT.SH 19,34,1 19,34,2 upper` moves the upper-surface copy (both sides) to up 2
 and recomputes the fan normals. Checks as F16XL_4 (no crash, empty82, sh_flow exact, risky 30). md5 00bc732d. Files f16/xl5.
+
+## F16XL_6 (Kuoyi 2026-12-29: A-6 style six-pack Mk-82)
+`sh build_xl6.sh OUT.SH OUT.PIC`: `build_xl.sh` with `STORES=f16xl_stores.py` (f16_stores XL + MER / TER kinds 16 / 17:
+FA rack JTs MK82AIR "x6" / MK82HD "x3" / Rockeye SAN11 / R440 matched by `f18_stores.MULTI` on the long name, two T groups
+of three Mk-82 (one each side of the 1-unit pylon, one under it, no rack beam, like A6_4), C4 calls of the Mk-82 part
+(FA MK82.SH, the BOMB kind is a real part again but no name draws a single Mk-82: still Mk-83 per F16_20), rack 8 under
+the wing with its own pylon copy; inner + mid wing stations), then `f16xl_replay.py` re-applies Kuoyi's edits of F16XL_2
+(src/F16XL_kuoyi1.SH: 102 byte runs, found again by their 24-byte context, 56 of them shifted by the bigger stores block),
+then k1_fix / split / lept as F16XL_3..5 and `f16xl_compact.py` (shcompact + the f8_ctl entry table, which shcompact does
+not know: entries are int16 from the CTL base, without the fix the elevon CTL wrote the wrong bytes - plain shcompact of
+F16XL_5 shows the same 240 x86 mismatches). `SH_MAX` lets the intermediate files pass 64 KB; the result is 65,024 B
+(CODE 62,153 of 62,464). `f16_gear_store_order.py` got a far form (`6E` calls) when the stores block is out of rel16 reach.
+PT (f16_var_pt.cjs): hp4 / hp5 max weight 71, hp5 default MK82AIR x2, max weight 55,100.
+Checks: verify.py OK (x86 0 mismatches, draw lists identical), fa_render --diff vs F16XL_5 without stores 0 px (his
+edits intact), PT sheet no crash, empty82 OK. md5 e5c08ce1 (PIC unchanged 2d617853). Files f16/xl6.

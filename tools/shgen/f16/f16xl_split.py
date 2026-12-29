@@ -366,7 +366,7 @@ def main():
     out = write_file(d, pe, secs, code, c2, new_ents)
     out = shrink_reloc(out)
     print("CODE", hex(len(c2)), "blob", len(blob), "NE2", NE2)
-    assert len(out) <= 65024, len(out)
+    assert len(out) <= int(os.environ.get('SH_MAX', '65024')), len(out)   # F16XL_6: shcompact at the end
     open(dst, 'wb').write(out)
     print(f'{dst}: {len(out)} B, entries {NE} -> {NE2}, hooks {len(blob)} B at tail, table+CTL {CTLo2 + len(ctl2)} of {oldEnd - B}')
 
