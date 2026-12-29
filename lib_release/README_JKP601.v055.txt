@@ -389,13 +389,13 @@ Other
     (55,000 / 53,000 / 50,000 ft), the jet landing feel (touch down at
     170 kt, the flight path sinks from 220 kt) and the F-16 cockpit
     (f16c.HUD).
-    Factory names stay: F16, F16C, F16E, F16F (now F-16C Blk 50/40/30 on
-    the new F16.SH). F31E, F31F and F31V are the factory X-31 again (JKP
+    Factory names stay: F16 (F-16A Blk 15), F16C (F-16CJ Blk 50), F16E
+    (F-16C Blk 40), F16F (F-16C Blk 30), all on the new F16.SH. F31E, F31F and F31V are the factory X-31 again (JKP
     had put F-16s there); those F-16s got their own names:
       F16AN  F-16A Netz (Israeli desert camo, F16AN.SH, _F16AN.PIC)
       F16B   F-16B Blk 20 ROCAF (two-seat F16D.SH)
       F16D52 F-16D Blk 52 (was F16D.PT)
-      F16DBK F-16D Brakeet Blk 40 (spine, Israeli camo, F16DBK.SH)
+      F16DBK F-16D Blk 40 Israeli camo (spine, Israeli camo, F16DBK.SH)
       F16DGR F-16D Blk 50 Hellenic AF (spine, F16DSP.SH)
       F16DPL F-16D Blk 52+ Polish AF (spine + CFT, F16DPL.SH)
       F16I   F-16I Sufa (spine + CFT, desert camo; was F16IS/F16U)
