@@ -29,14 +29,22 @@ SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 XSLOT = int(os.environ.get('XSLOT', '700'))
 COL = int(os.environ.get('COL', '153'))                                         # body grey (the F6 colour of the upper body points)
 FL = int(os.environ.get('FL', '0x663'), 0)                                        # u16 idx | short pt | cull | lit | Gouraud | mono (body 0x263 + 0x400)
-SPV = int(os.environ.get('SPV', '2'))            # spine shape: 1 = F16D_7 / F16I_2, 2 = Kuoyi's tune (F16D_8)
-SPTEX = int(os.environ.get('SPTEX', '1' if SPV >= 2 else '0'))   # stock spine texture on the new spine top
-CFTTEX = int(os.environ.get('CFTTEX', '1' if SPV >= 2 else '0'))  # stock shoulder skin (panel lines) on the CFTs
+SPV = int(os.environ.get('SPV', '3'))            # spine: 1 = F16D_7 / F16I_2, 2 = Kuoyi's tune (F16D_8), 3 = + to the tail (F16D_9)
+SPTEX = int(os.environ.get('SPTEX', '1' if SPV == 2 else '0'))   # stock spine texture on the new spine top
+CFTTEX = int(os.environ.get('CFTTEX', '1' if SPV == 2 else '0'))  # stock shoulder skin (panel lines) on the CFTs
 # CFT skin islands of _F16.PIC (u along fwd, v inner base -> outer base): (fwd a, fwd b, u at a, u at b, v inner, v outer);
 # 20..-21 reuses the -21..-48 island (the stock 20..-21 one is at v > 255 = u16 UVs, too many bytes)
 CFT_TEX = [(28, 20, 109, 81, 58, 45), (20, -21, 71, 0, 183, 171), (-21, -48, 71, 0, 183, 171)]
-TEXFL = 0x7ee
+SCTEX = int(os.environ.get('SCTEX', '1' if SPV >= 3 else '0'))   # Kuoyi's spine / CFT pictures (f16_sc_pic.py)
+# unrolled picture strips in the free _F16.PIC rows 226-255 (u8 UVs): (u0, v0, columns, rows, fwd at column 0, fwd at last)
+SP_REG = (0, 226, 178, 15, 20, -56)
+CFT_REG = (0, 241, 178, 15, 28, -48)
+def strip_uv(R, f, a):
+    u0, v0, nc, nr, fa, fb = R
+    return (round(u0 + (fa - f) / (fa - fb) * (nc - 1)), round(v0 + a * (nr - 1)))
+TEXFL = 0x76c if SCTEX else 0x7ee              # textured; with Kuoyi's painted pictures no Gouraud underlay (no F6)
 BODYREF = int(os.environ.get('BODYREF', '1' if SPV >= 2 else '0'))   # reuse main-buffer slots for points on the body                                    # textured Gouraud (u16 index, u8 UV) like the stock skin faces
+ENDCOL = int(os.environ.get('ENDCOL', '154'))     # flat end of the long spine at fwd -56
 CAPCOL = int(os.environ.get('CAPCOL', '158'))     # spine bulkhead seen through the rear glass
 
 # ---- CFT parameters (right side; the left one uses the left mesh's own boundary points)
@@ -178,7 +186,10 @@ def build(J, flags, sym_map):
                 for j in range(len(CFT_S) - 1):
                     Q = [rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]]
                     uv = None
-                    if isl:
+                    if SCTEX:     # Kuoyi's CFT picture, unrolled: column = fwd, row = arc inner base -> outer base
+                        S = [sfr[i][j], sfr[i][j + 1], sfr[i + 1][j + 1], sfr[i + 1][j]]
+                        uv = {tuple(int(v) for v in q): strip_uv(CFT_REG, q[1], sk) for q, sk in zip(Q, S)}
+                    elif isl:
                         (fa, fb, ua, ub, vi, vo) = isl
                         S = [sfr[i][j], sfr[i][j + 1], sfr[i + 1][j + 1], sfr[i + 1][j]]
                         uv = {tuple(int(v) for v in q): (round(ua + (q[1] - fa) * (ub - ua) / (fb - fa)), round(vi + sk * (vo - vi)))
@@ -208,6 +219,30 @@ def build(J, flags, sym_map):
                     for q, ak in zip(R, a):
                         uv[tuple(int(v) for v in q)] = (194 + side * min(8, round(8 * ak / 3)),   # stock scale (8 texels / 3 units)
                                                       round(24 + (q[1] + 21) * 103 / 41))
+        if SPV >= 3:     # Kuoyi 2026-12-29 (Polish F-16D photo): the spine runs to the tail and covers the whole fin root
+            RRr = [[(5, -34, 7), (4, -34, 10), (2, -34, 12), (0, -34, 12)],
+                   [(5, -48, 6), (4, -48, 9), (2, -48, 11), (0, -48, 11)],
+                   [(3, -56, 5), (3, -56, 8), (2, -56, 10), (0, -56, 11)]]
+            # left: mirrored, but the base at -34 / -48 sits on the (asymmetric) left body points x -4
+            RR = {1: RRr, -1: [[(-4 if (k == 0 and q[0] == 5) else -q[0], q[1], q[2]) for k, q in enumerate(R)] for R in RRr]}
+            M.ring_dump = getattr(M, 'ring_dump', {}); M.ring_dump['S'] = [R20, R21[1]] + RR[1]
+            for side in (1, -1):
+                rings = [R20 if side > 0 else [mir(q) for q in R20], R21[side]] + RR[side]
+                if SCTEX:    # Kuoyi's spine picture, unrolled: column = fwd, row = arc base -> top centre line
+                    uv = {}
+                    for R in rings:
+                        a = [0.0]
+                        for k in range(1, len(R)): a.append(a[-1] + math.hypot(R[k][0] - R[k - 1][0], R[k][2] - R[k - 1][2]))
+                        for q, ak in zip(R, a): uv[tuple(q)] = strip_uv(SP_REG, q[1], ak / a[-1])
+                for i in range(len(rings) - 1):
+                    A, B = rings[i], rings[i + 1]
+                    for j in range(3):
+                        M.face('S', [A[j], A[j + 1], B[j + 1], B[j]], COL, (0, (A[0][1] + B[0][1]) / 2, 7), (uv or None) if (i == 0 or SCTEX) else None)
+            end = RR[1][-1] + [mir(q) for q in RR[1][-1][::-1]][1:]
+            M.face('S', end, ENDCOL, (0, 0, 8))
+            cap = R20 + [mir(q) for q in R20[::-1]][1:]
+            M.face('S', cap, CAPCOL, (0, 10, 10))
+            return M
         for side in (1, -1):
             A = R20 if side > 0 else [mir(q) for q in R20]
             B = R21[side]
@@ -277,6 +312,9 @@ def main(src, dst, flags):
         if 'S' in flags:
             if all(abs(p[0]) <= 3 and -21 <= p[1] <= 20 and p[2] >= 8 for p in P): skip.append(f['o'])
             if (0, -9, 8) in P: skip.append(f['o'])                 # the stock fin fillet (now inside the spine)
+            if SPV >= 3:
+                if all(abs(p[0]) <= 1 and -55 <= p[1] <= -27 and 7 <= p[2] <= 12 for p in P): skip.append(f['o'])   # fin root box
+                if all(-4 <= p[0] <= 5 and -48 <= p[1] <= -21 and p[2] >= 6 for p in P): skip.append(f['o'])        # top under it
         if 'C' in flags:
             for s in (1, -1):
                 if all(s * p[0] >= 4 and s * p[0] <= 11 and -48 <= p[1] <= 28 and p[2] >= 2 for p in P) and \
@@ -363,6 +401,9 @@ def main(src, dst, flags):
     def P_(f): return [tuple(p) for p in f['P']]
     strips = [f['o'] for f in J0 if all(abs(p[0]) <= 5 and -48 <= p[1] <= 20 and p[2] >= 6 for p in P_(f))
               and any(abs(p[0]) >= 2 for p in P_(f)) and not all(abs(p[0]) <= 1 for p in P_(f))]
+    if SPV >= 3 and 'S' in flags:     # rear fuselage top under / beside the long spine's tail end: drawn first too
+        strips += [f['o'] for f in J0 if all(-61 <= p[1] <= -48 and abs(p[0]) <= 6 and p[2] >= 3 for p in P_(f))
+                   and not all(p[1] == -61 for p in P_(f)) and f['o'] not in strips]
     box = [f for f in J0 if all(abs(p[0]) <= 1 and -44 <= p[1] <= -27 and 7 <= p[2] <= 12 for p in P_(f))]
     fil = [f for f in J0 if (0, -9, 8) in P_(f)]                  # stock fin fillet (still there without the spine)
     lw = [f['o'] for f in box if all(p[0] == -1 for p in P_(f))]
@@ -382,8 +423,9 @@ def main(src, dst, flags):
         for i in idx: acc[i] += n
     blk = bytearray(struct.pack('<BBHH', 0x82, 0, len(own), XSLOT * 8))
     for i in own: blk += struct.pack('<3h', *M.pts[i])
+    gpts = {i for (piece, idx, col, inside, uv) in M.faces if not uv and col == COL for i in idx}
     for i, a in enumerate(acc):
-        if i not in own: continue
+        if i not in own or i not in gpts: continue
         a = a / (np.linalg.norm(a) or 1) * 127
         blk += struct.pack('<BHB3b', 0xF6, SLOT[i], COL, *[int(round(v)) for v in a])
     pieces = {pc: b''.join(r[0] for f, r in zip(M.faces, recs) if f[0] == pc) for pc in ('L', 'S', 'R')}
@@ -396,15 +438,32 @@ def main(src, dst, flags):
         return at
     XN = ((16384, 0, 0), (0, 0, 0))
     strip_b = old(strips)                                         # under the spine / between the CFTs
-    order = [pieces['L'], old(lw), strip_b + pieces['S'] + old(mid), old(rw), pieces['R']]
+    if SPV >= 3 and 'S' in flags:
+        # long spine: the fin stands on it -> spine halves on each side of the fin in the x chain, fin (+ end caps) in
+        # the middle; the body strips under everything are drawn first
+        def half(k):
+            cx = np.mean([M.pts[i][0] for i in M.faces[k][1]])
+            return 'SL' if cx < -0.25 else ('SR' if cx > 0.25 else 'SC')
+        sp = {h: b''.join(r[0] for k, (f, r) in enumerate(zip(M.faces, recs)) if f[0] == 'S' and half(k) == h) for h in ('SL', 'SC', 'SR')}
+        fin = [f['o'] for f in J0 if all(abs(p[0]) <= 1 and p[2] >= 11 and -66 <= p[1] <= -27 for p in P_(f)) and f['o'] not in strips]
+        print('fin faces drawn from the block:', [hex(o) for o in fin])
+        order = [pieces['L'], sp['SL'], old(lw), sp['SC'] + old(mid) + old(fin), old(rw), sp['SR'], pieces['R']]
+    else:
+        order = [pieces['L'], old(lw), strip_b + pieces['S'] + old(mid), old(rw), pieces['R']]
     order = [o for o in order if o]
     subs = [sub(o) for o in order]
     def chain(k):                                                 # x >= 0: subs[k] first, then the rest; else reversed
         if k == len(subs) - 1: return subs[k]
         return node(*XN, subs[k], chain(k + 1))
     xroot = chain(0)
-    PIECES = len(blk); blk.extend(b'\x12\x00\x00\x00' + b'\x1e')
-    struct.pack_into('<h', blk, PIECES + 2, xroot - (PIECES + 4))
+    if SPV >= 3 and 'S' in flags and strip_b:
+        st = sub(strip_b)
+        PIECES = len(blk); blk.extend(b'\x12\x00\x00\x00' + b'\x12\x00\x00\x00' + b'\x1e')
+        struct.pack_into('<h', blk, PIECES + 2, st - (PIECES + 4))
+        struct.pack_into('<h', blk, PIECES + 6, xroot - (PIECES + 8))
+    else:
+        PIECES = len(blk); blk.extend(b'\x12\x00\x00\x00' + b'\x1e')
+        struct.pack_into('<h', blk, PIECES + 2, xroot - (PIECES + 4))
     if hook_kind == 'cockpit':
         old_t = hook + 6 + struct.unpack_from('<i', c, hook + 2)[0]
         CK = len(blk); blk.extend(b'\x6e\x00\0\0\0\0\x1e')
@@ -425,6 +484,8 @@ def main(src, dst, flags):
     print(f'{dst}: {flags}: {len(M.pts)} points, {len(M.faces)} faces (L {sum(f[0]=="L" for f in M.faces)} S {sum(f[0]=="S" for f in M.faces)} R {sum(f[0]=="R" for f in M.faces)}), block {len(blk)} B, file {len(out)} B')
     if hasattr(M, 'ring_dump'):
         for k, v in M.ring_dump.items(): print(k, v)
+        if os.environ.get('RINGS_OUT'):
+            json.dump({k: [[list(map(float, q)) for q in R] for R in v] for k, v in M.ring_dump.items()}, open(os.environ['RINGS_OUT'], 'w'))
 
 
 if __name__ == '__main__':

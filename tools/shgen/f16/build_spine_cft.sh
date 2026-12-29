@@ -9,6 +9,7 @@ H=$(cd "$(dirname "$0")" && pwd); F15=$H/../f15; RD=$H/../../../remove_dead/tool
 mkdir -p $O
 if [ -n "$BASE35" ]; then cp $BASE35/F16.SH $T/c.SH; cp $BASE35/F16D.SH $T/d.SH; cp $BASE35/_F16.PIC $O/_F16.PIC; else sh $H/build35.sh $T/c.SH $T/d.SH $O/_F16.PIC >/dev/null; fi
 one() {   # base flags out
+  export RINGS_OUT
   node $F15/vexp.cjs $1 $T/v.json
   python3 $H/f16_spine_cft_lod1.py $T/v.json $T/m.json $2 >/dev/null
   node $F15/apply.cjs $1 $T/m.json $T/a.SH >/dev/null
@@ -19,6 +20,10 @@ one() {   # base flags out
 }
 one $T/d.SH S $O/F16D.SH
 one $T/c.SH C $O/F16CC.SH
-one $T/d.SH SC $O/F16I.SH
+RINGS_OUT=$T/rings.json one $T/d.SH SC $O/F16I.SH
+# Kuoyi's spine / CFT pictures -> rows 226-255 of the shared _F16.PIC (SPV 3 default; SCTEX=0 skips)
+if [ "${SCTEX:-1}" != 0 ] && [ "${SPV:-3}" -ge 3 ]; then
+  python3 $H/f16_sc_pic.py $O/_F16.PIC $O/_F16.PIC $T/rings.json $H/src/sc_tex/F16_spine_tex.png $H/src/sc_tex/F16_cft_tex.png
+fi
 rm -rf $T
 md5sum $O/*.SH $O/_F16.PIC; ls -l $O

@@ -372,3 +372,14 @@ spine base at fwd -21 on the raised body points (5,-21,8) / (-4,-21,8), cockpit 
 - `BODYREF`: new points that are main-buffer body points (CFT end rings, spine base) index the body slot (no copy, no
   F6) - frees ~290 B so F16I fits (81 B CODE slack). One spine side quad is now split (twist > 1).
 Geometry of F16D_8 = Kuoyi's file. Painter px: F16D 3,075 (his 3,073), F16I 3,215, F16CC 3,227 (F16_35 3,410).
+
+### Long spine + Kuoyi's pictures: F16D_9, F16I_4, F16CC_4 (Kuoyi 2026-12-29 18:24)
+Polish F-16D photo: the spine runs to the tail and covers the whole fin root -> `SPV=3` (default): rings at fwd 20, -21
+(his tune), -34, -48 (base on the body points 5 / -4), -56 (end face colour 154); fin root box faces and the top strips
+under it skipped; rear-fuselage top faces (fwd -48..-61) drawn first from the block; the fin is drawn between the spine
+halves (x chain L-CFT, spine L, fin + caps, spine R, R-CFT) so the spine walls hide the fin base.
+Textures: his "F16 Spine Texture.png" / "F16 CFT Texture.png" (src/sc_tex) -> f16_sc_pic.py: unrolled strips (column = fwd,
+row = arc: spine base -> top centre, CFT inner -> outer base) 178 x 15 each in _F16.PIC rows 226-255 (no face of F16 /
+F16D / F16XL uses them; u8 UVs). Side view or top view chosen per row by the surface normal, fitted column by column to the
+silhouette, panel lines kept, baked shading softened (CON 0.45). Textured faces 0x76c (no Gouraud -> no F6 records).
+Painter px: F16D 3,625 (F16D_6 3,422; rest = speed brakes vs the spine tail), F16I 3,803, F16CC 3,227.
