@@ -392,6 +392,14 @@ Painter px: F16D 3,625 (F16D_6 3,422; rest = speed brakes vs the spine tail), F1
   his file; also saves the bytes F16I needs). Shoulder strips beside the narrow spine are drawn just before their side's
   CFT. F16D_10 / F16I_5 / F16CC_5 (files f16/sc5). Painter px D 3,599, I 4,046.
 
+## Thin store faces split (2026-12-29, Kuoyi: F16CC external-view crash)
+
+Dumps FA.EXE.17244 / 18004: both crashed inside FA's flat filler (0x4C6ECC, misaligned stack -> ret into data) while
+drawing the MK-83 shape's fuze quad (0.45 unit wide; CBU-97 uses the MK-83 shape). Kuoyi chose "split every thin
+store face": f16_stores wraps every store kind (`STSPLIT_T`, default 0.6): untextured faces with 4+ corners and a corner
+closer than T to its neighbours' line become triangles (sh_crashfix fan); a corner exactly on the line is dropped
+instead. X-fin face groups follow. build_spine_cft.sh exports `FALL_C4ONLY=1` (variants carry a centre tank only:
+only that tank's falling effect, -512 B) so F16I fits (CODE 37 B left). Emulator crash test = stock (2 near-plane).
 ## F16TB (Thunderbirds livery, 2026-12-29)
 `sh build_tb.sh F16TB.SH _F16TB.PIC F16TB.PT` = repo SH/F16.SH (F16_35) + `f16tb.py`: same-length edit, own `_F16TB.PIC`.
 Every skin textured face gets its own copy of its old picture chart (moved to free texels; new UV = old UV + offset), painted
