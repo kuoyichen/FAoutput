@@ -278,3 +278,6 @@ Kuoyi 2026-12-29: back to _31: intake pods at (8,-10,33) again (f16_stores PT[10
   MER / TER kinds dropped (MK82AIR now shows 1 bomb); MK-82 = Mk-82 shape everywhere a Mk-83 can hang; FALL_NSTATE 8.
 Checks: verify OK, PT sheet + counts 12 / 9 / 4 / 1 no crash, empty82 OK. 65,024 B (CODE 62,383 of 62,464), md5 1db3d7f1.
 Files f16/xl7.
+
+## F16_33 (flaps + bigger fin badge; F16_32 = reverted pod move)
+Kuoyi 2026-12-29: flaps never lowered since F16_9 (stock down poses switched off) -> f8_ctl.x86 optional `flap` (obj byte +0x170 bit 0, as f14_flap): both aileron channels -256*FLAP_DEG/AIL_DEG (default 20 deg TE down), roll added on top; f16_ctl passes it (not XL). So build13/29/30/f16d now include flaps. Fin squadron badge (E0 slots 0/1, verts 303-306 / 319-322) had shrunk to 9x8 with his fin edits -> f16_badge.py: swept parallelogram up 15..28, fwd -33..-44 bottom / -45..-56 top, whole 128x128 picture on it. `sh build33.sh OUT.SH OUT.PIC` (deliver the shared _F16.PIC 1c2dfd23 of build_f16d). F16.SH 564d377c. fa_render --obj flaps=1 added. Files f16/v33.

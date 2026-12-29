@@ -143,6 +143,25 @@ def entries(c, V, face, fidx, normal_point, vaddr, wing_faces, r107):
     return out
 
 
+def flap_x86(L):
+    """optional L['flap'] (F16_33): while the drawn aircraft's flaps are down (obj byte +0x170 bit 0, as f14_flap.py) both
+    aileron channels get -L['flap'] (TE down) added before the roll; edx is reloaded (the AI path clobbers it)"""
+    if not L.get('flap'): return ''
+    return f"""
+        movzx ecx, word ptr [0x580bec]
+        mov edx, dword ptr [ecx*4 + 0x553848]
+        test byte ptr [edx + 0x170], 1
+        jz c_apply
+        movsx eax, word ptr [ebp + 4]
+        sub eax, {L['flap']}
+        call c_clamp
+        mov word ptr [ebp + 4], ax
+        movsx eax, word ptr [ebp + 6]
+        sub eax, {L['flap']}
+        call c_clamp
+        mov word ptr [ebp + 6], ax"""
+
+
 def x86(L):
     """L: dict dv, ct, te, ne, pose (block-relative offsets); optional stab_roll=False: stabs pitch only (A-4). Inline code, ebx = block start."""
     return f"""
@@ -227,6 +246,7 @@ def x86(L):
         mov word ptr [ebp + 4], di
         neg edi
         mov word ptr [ebp + 6], di
+        {flap_x86(L)}
     c_apply:
         lea esi, [ebx + {L['te']}]
         mov ecx, {L['ne']}
