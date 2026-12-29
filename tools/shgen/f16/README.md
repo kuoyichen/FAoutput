@@ -215,3 +215,8 @@ on the sill line); mid-glass bow remapped to fwd 36. The 8 _F18.PIC blocks go in
 rows, old v unchanged = still right for F16.SH). The F-16's own cockpit (25 faces) + 4 spine-top faces inside the longer
 canopy are skipped; one `6E` call at the old pilot billboard draws the block (82 at slot 600; far-side glass, decks,
 billboards, outward glass). SH a32f4a24 (64,000 B), PIC 52c713b9. PT = pt/var/F16D.PT. Files /mnt/project-files/f16/d1.
+
+## F16D_2 (canopy glare from F14.SH)
+Kuoyi: "到 F14.SH 拿座艙罩的反光（細細的白條）貼上". `f16d_cockpit.glare()` (GLARE=1 default) resamples _F14.PIC's thin canopy
+stripe (v 95-97, u 31-115) along the middle of the F18 canopy shoulder texture (u 6-70 = fwd 50..32), only into FF texels.
+SH unchanged (a32f4a24), PIC 16534916. Files /mnt/project-files/f16/d2.

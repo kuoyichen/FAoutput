@@ -99,6 +99,28 @@ def pack(img16, img18):
     return np.vstack([img16, new]), place
 
 
+# canopy glare (Kuoyi 2026-12-29 F16D_2: "到 F14.SH 拿座艙罩的反光（細細的白條）貼上"): _F14.PIC's thin white stripe on the
+# F-14 canopy side glass (rows v 95-97, u 31-115: greys 144-146 + white 175 specks) resampled along the middle of the
+# F18 canopy shoulder faces (0x2ba1 / 0x2c65: v 361 -> 369 at u 0, 368 -> 376 at u 108) over u GLARE_U (fwd 50 .. 32 on
+# the F-16D); only transparent (FF) texels are painted, so the frames / bow stay.
+GLARE = os.environ.get('GLARE', '1') == '1'
+GLARE_U = (6, 70)
+
+
+def glare(img, place, p14=os.path.join(REPO, 'PIC', '_F14.PIC')):
+    f14 = read_pic(open(p14, 'rb').read())
+    du, dv = place[(0, 108, 340, 379)]
+    a, b = GLARE_U; n = 0
+    for u in range(a, b + 1):
+        su = round(31 + (u - a) * (115 - 31) / (b - a))
+        vc = round(365 + 7 * u / 108)
+        for k, sv in ((-1, 95), (0, 96), (1, 97)):
+            t = f14[sv, su]
+            if t == 255 or img[vc + k + dv, u + du] != 255: continue
+            img[vc + k + dv, u + du] = t; n += 1
+    print('canopy glare: %d texels from _F14.PIC' % n)
+
+
 def block_of(uvs):
     for b in BLOCKS:
         if all(b[0] <= u <= b[1] and b[2] <= v <= b[3] for u, v in uvs): return b
@@ -121,6 +143,7 @@ def main(src, psrc, dst, pdst, f18=os.path.join(REPO, 'SH', 'F18.SH'), p18=os.pa
     # ---- picture
     img16 = read_pic(open(psrc, 'rb').read()); img18 = read_pic(open(p18, 'rb').read())
     img, place = pack(img16, img18)
+    if GLARE: glare(img, place)
 
     # ---- F18 faces
     J18 = {f['o']: f for f in fexp(f18)}
