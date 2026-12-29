@@ -262,7 +262,8 @@ PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1
 # hp10/11: his PT point (8, -10, 33) 1 out so the short 45 deg pylon fits between the pod and the intake chamfer (Kuoyi: close)
 XL = os.environ.get('XL') == '1'   # F-16XL (f16_xl.py): stations under the cranked-arrow wing, pods 14 forward (plug)
 if XL:
-    PT = {4: (0, -14, 1), 5: (17, -7, 0), 6: (26, -7, -12), 7: (35, -5, -24), 8: (50, 1, -32), 10: (8, -10, 47)}
+    PT = {4: (0, -14, 1), 5: (17, -7, 0), 6: (26, -7, -12), 7: (35, -5, -24), 8: (int(os.environ.get('XL_TIPX', '49')), 1, -32),
+          10: (8, -10, 47)}         # F16XL_7 (Kuoyi): wingtip missile 1 inboard, x 50 -> 49 (XL_TIPX=50 = F16XL_1..6)
 TIP_DOWN = int(os.environ.get('TIP_DOWN', '0'))   # wingtip missile lower than the PT point (0 = his point)
 DEF = {4: T, 5: T, 6: ARM, 7: A9, 8: AAM, 10: POD}
 

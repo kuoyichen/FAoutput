@@ -208,6 +208,8 @@ HOLES = ()                         # [(start, end)] CODE offsets of dead bytes b
 MULTI = []                         # [(4-char short-name prefix, last 2 chars of the LONG name, kind)]: racks that FA counts as
                                    # one weapon (MK82AIR "Mk-82 Slick x6"): checked before NAMES; the long name is the
                                    # second ot_names string, right after the short name's 0 (A-6 MER, a6_stores.py)
+SLOT_PART = {}                     # (slot, kind) -> the kind whose PART that slot draws for it (F16XL_7: the mid wing main slot draws
+                                   # the tall rack pylon for a Mk-82 load, its 6 bombs are extra slots)
 SLOT_KINDS = {}                    # slot -> kinds it draws (others -> EMPTY, no C4 list): e.g. A-6 per-bomb MER slots (BOMB only)
 RAW_PARTS = {}                     # kind -> fn(HDR) returning the finished part bytes (HDR + 82 ...) instead of SHAPES[kind]'s
                                    # (or (bytes, links): links = [(offset of a C4 after the part's 82, kind)] whose rel16 is
@@ -940,7 +942,7 @@ def build(d, static=False, debug=False):
         for kd in range(1, NK):
             if ('L', s, kd) not in at: continue
             q = at[('L', s, kd)]
-            blk += struct.pack('<BB6h', 0xC4, 0, *KIND_POS.get((s, kd), ps), 0, 0, 0) + struct.pack('<h', at[('K', kd)] - (q+16)) + b'\x00\x00'
+            blk += struct.pack('<BB6h', 0xC4, 0, *KIND_POS.get((s, kd), ps), 0, 0, 0) + struct.pack('<h', at[('K', SLOT_PART.get((s, kd), kd))] - (q+16)) + b'\x00\x00'
     for s, (st, part, ps) in pstub.items():
         o = at['S' + s]; assert len(blk) == o - tail
         if static: blk += b'\x12\x00' + struct.pack('<h', at[('L', s, 1)] - (o+4)) + b'\x00\x00'

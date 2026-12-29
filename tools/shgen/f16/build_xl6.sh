@@ -5,8 +5,8 @@
 # shcompact (dead bytes out: FA's 65,024-byte SH limit).   usage: sh build_xl6.sh OUT.SH OUT.PIC
 set -e
 H=$(cd "$(dirname "$0")" && pwd); T=$(mktemp -d); RD=$H/../../../remove_dead/tools
-sh $H/build_xl.sh $T/x2.SH $T/x2.PIC >/dev/null
-SH_MAX=99999 STORES=f16xl_stores.py sh $H/build_xl.sh $T/x6.SH $2 >/dev/null
+XL_TIPX=50 sh $H/build_xl.sh $T/x2.SH $T/x2.PIC >/dev/null   # the build Kuoyi edited (F16XL_2)
+XL_RACK=mer XL_TIPX=50 SH_MAX=99999 STORES=f16xl_stores.py sh $H/build_xl.sh $T/x6.SH $2 >/dev/null
 python3 $H/f16xl_replay.py $T/x2.SH $H/src/F16XL_kuoyi1.SH $T/x6.SH $T/k.SH
 python3 $H/f16xl_k1_fix.py $T/k.SH $T/k3.SH 41,-13,1
 SH_MAX=99999 python3 $H/f16xl_split.py $T/k3.SH $T/k4.SH | tail -2

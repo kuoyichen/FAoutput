@@ -16,11 +16,11 @@ const V = {
   // over the F-16A (~12,700 lb ... use 11,300 usable), F110-GE-100 (XL-2 / F-16E proposal, 17,100 / 28,900 lbf).
   // Hardpoints moved under the cranked-arrow wing (= f16_stores.PT with XL=1), pods / gun / eye 14 forward (plug).
   F16XL: { n1: 'F-16XL', n2: 'F-16XL Cranked Arrow',         empty: 22000, fuel: 11300, real: 48000, eng: [17100, 28900],
-           hp: { 4: [17, -7, 0], 5: [26, -7, -12], 6: [35, -5, -24], 7: [50, 1, -32], 9: [8, -10, 47], 10: [-11, 3, 45] },
+           hp: { 4: [17, -7, 0], 5: [26, -7, -12], 6: [35, -5, -24], 7: [49, 1, -32], 9: [8, -10, 47], 10: [-11, 3, 45] },
            eyeFwd: 14,
-           // F16XL_6 (Kuoyi 2026-12-29, A-6 style six-pack Mk-82): inner / mid wing pairs take MK82AIR (x6) racks:
-           // hardpoint max weight 3,412 x 2 + 200 lb -> 71; mid pair loaded with them by default (was AGM-88)
-           wt: { 4: 71, 5: 71 }, load: { 5: 'MK82AIR.JT' } },
+           // F16XL_7 (Kuoyi 2026-12-29): mid wing pair = A-6 style six-pack Mk-82 dropped one at a time: MK82.JT x 12
+           // (531 x 12 + 200 lb -> max weight 66; F16XL_6 had MK82AIR racks, weight 71 on hp4 / hp5); tip missile x 49
+           wt: { 5: 66 }, load: { 5: 'MK82.JT' }, qty: { 5: 12 } },
 };
 const base = P.parse(fs.readFileSync(src, 'latin1'));
 const hpSum = P.getF(base, 'maxWt') - P.getF(base, 'emptyWt') - P.getF(base, 'fuel');
@@ -32,6 +32,7 @@ for (const [name, v] of Object.entries(V)) {
   let extra = 0;
   for (const [k, w] of Object.entries(v.wt || {})) { extra += (w - pt.hp[k].wt) * 100; pt.hp[k].wt = w; }
   for (const [k, t] of Object.entries(v.load || {})) pt.hp[k].type = t;
+  for (const [k, q] of Object.entries(v.qty || {})) pt.hp[k].qty = q;
   P.setF(pt, 'maxWt', Math.max(v.real, Math.ceil((v.empty + v.fuel + hpSum + extra) / 100) * 100));
   for (const [k, q] of Object.entries(v.hp || {})) [pt.hp[k].x, pt.hp[k].up, pt.hp[k].fwd] = q;
   if (v.eyeFwd) P.set(pt, 'OBJ', 62, +pt.fields.OBJ[62].raw + v.eyeFwd);
