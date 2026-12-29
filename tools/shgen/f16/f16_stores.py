@@ -257,8 +257,7 @@ S.asm = asm6
 
 # ---------------------------------------------------------------- stations
 WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
-PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -15), 10: (7, -9, 33)}
-# F16_32 (Kuoyi 2026-12-29 "進氣道下夾艙與派龍都往上一單位 往內一單位"): pods + their pylons (8,-10) -> (7,-9)
+PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -15), 10: (8, -10, 33)}
 # hp10/11: his PT point (8, -10, 33) 1 out so the short 45 deg pylon fits between the pod and the intake chamfer (Kuoyi: close)
 XL = os.environ.get('XL') == '1'   # F-16XL (f16_xl.py): stations under the cranked-arrow wing, pods 14 forward (plug)
 if XL:
