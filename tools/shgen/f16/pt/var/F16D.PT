@@ -307,7 +307,7 @@
     word 0
     word 0
 	ptr defaultTypeName4
-    byte 53
+    byte 26
     word 2
     byte 4
 ;-------- hardpoint 5
@@ -320,7 +320,7 @@
     word 0
     word 0
 	ptr defaultTypeName5
-    byte 44
+    byte 18
     word 2
     byte 4
 ;-------- hardpoint 6
@@ -333,7 +333,7 @@
     word 0
     word 0
 	ptr defaultTypeName6
-    byte 44
+    byte 6
     word 2
     byte 4
 ;-------- hardpoint 7
@@ -372,7 +372,7 @@
     word 0
     word 0
 	ptr defaultTypeName9
-    byte 4
+    byte 2
     word 2
     byte 1
 ;-------- hardpoint 10
@@ -1073,7 +1073,7 @@
 :defaultTypeName3
 	string "F350.GAS"
 :defaultTypeName4
-	string "F350.GAS"
+	string "AGM84A.JT"
 :defaultTypeName5
 	string "AGM88.JT"
 :defaultTypeName6

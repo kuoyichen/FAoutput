@@ -24,7 +24,7 @@ SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 STAB_PIV = (float(os.environ.get('STAB_PIV', '-47')), 0.0)
 STAB_UP, STAB_DN = float(os.environ.get('STAB_UP', '25')), float(os.environ.get('STAB_DN', '15'))
 AIL_DEG = float(os.environ.get('AIL_DEG', '20'))
-FLAP_DEG = float(os.environ.get('FLAP_DEG', '20'))   # F16_33 (Kuoyi 2026-12-29 "要修改放襟翼"): flaps down = both flaperons TE down
+FLAP_DEG = float(os.environ.get('FLAP_DEG', '20'))   # F16_34 (Kuoyi 2026-12-29 "要修改放襟翼"): flaps down = both flaperons TE down
 RUD_DEG = float(os.environ.get('RUD_DEG', '25'))
 XSLOT = 600                       # hook vertex copies (all LOD0 buffers use slots 0-599)
 STAB = {'R': [0x7b6e, 0x7b83, 0x7b98, 0x7bb0, 0x7bc5, 0x7bda], 'L': [0x7bf2, 0x7c07, 0x7c1c, 0x7c34, 0x7c49, 0x7c5e]}

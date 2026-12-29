@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""F16_33 (Kuoyi 2026-12-29 "機尾中隊徽調整後太小，調大 拉到垂尾的中間"): the fin squadron badge (E0 insignia slots 0 / 1,
+"""F16_34 (Kuoyi 2026-12-29 "機尾中隊徽調整後太小，調大 拉到垂尾的中間"): the fin squadron badge (E0 insignia slots 0 / 1,
 faces at CODE 0x39ce L / 0x3b1a R, own vertices 303-306 L (x 0) / 319-322 R (x 1)) had shrunk to 9 x 8 units with his
 fin edits. New badge = parallelogram on the fixed fin, swept like the leading edge (shear 0.9 fwd per up):
 bottom up 15 fwd -33..-44, top up 28 fwd -45..-56 (fin: root LE (-29,12), hinge (-45,11) -> top (-54,35) / (-60,33)),

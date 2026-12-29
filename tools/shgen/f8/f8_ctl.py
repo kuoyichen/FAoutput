@@ -144,7 +144,7 @@ def entries(c, V, face, fidx, normal_point, vaddr, wing_faces, r107):
 
 
 def flap_x86(L):
-    """optional L['flap'] (F16_33): while the drawn aircraft's flaps are down (obj byte +0x170 bit 0, as f14_flap.py) both
+    """optional L['flap'] (F16_34): while the drawn aircraft's flaps are down (obj byte +0x170 bit 0, as f14_flap.py) both
     aileron channels get -L['flap'] (TE down) added before the roll; edx is reloaded (the AI path clobbers it)"""
     if not L.get('flap'): return ''
     return f"""

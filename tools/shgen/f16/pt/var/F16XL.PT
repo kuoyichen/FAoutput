@@ -294,7 +294,7 @@
     word 0
     word 0
 	ptr defaultTypeName3
-    byte 27
+    byte 22
     word 1
     byte 0
 ;-------- hardpoint 4
@@ -307,7 +307,7 @@
     word 0
     word 0
 	ptr defaultTypeName4
-    byte 53
+    byte 22
     word 2
     byte 4
 ;-------- hardpoint 5
@@ -333,14 +333,14 @@
     word 0
     word 0
 	ptr defaultTypeName6
-    byte 44
+    byte 6
     word 2
     byte 4
 ;-------- hardpoint 7
     word $a5
     word 49
     word 1
-    word -32
+    word -35
     word 0
     word 0
     word 0
@@ -372,7 +372,7 @@
     word 0
     word 0
 	ptr defaultTypeName9
-    byte 4
+    byte 2
     word 2
     byte 1
 ;-------- hardpoint 10
@@ -1071,9 +1071,9 @@
 :defaultTypeName2
 	string "F14.ECM"
 :defaultTypeName3
-	string "F350.GAS"
+	string "GBU29.JT"
 :defaultTypeName4
-	string "F350.GAS"
+	string "GBU10.JT"
 :defaultTypeName5
 	string "MK82.JT"
 :defaultTypeName6
