@@ -261,8 +261,8 @@ Kuoyi: add the F16D_3 glare to the F-16C. `sh build30.sh OUT.SH OUT.PIC` = build
 ## F16_31 (glare on the top glass)
 Kuoyi: stripe higher, following the canopy curve, the two stripes close together on top: f16_glare LINE (2,141)-(57,141.5)-(64,140.5)-(88,119) (top glass near the centre edge + rear triangles). SH unchanged; shared _F16.PIC 1c2dfd23 (with the F16D glare). Files f16/v31.
 
-## F16_32 / F16D_4 (intake pods 1 up, 1 in)
-Kuoyi: intake pods and their pylons 1 unit up and 1 unit inboard: f16_stores PT[10] (8,-10,33) -> (7,-9,33); pt/F16C.PT hp9 and pt/var PTs the same. F16.SH 852dfc3f (build30), F16D.SH d9fd9969 (build_f16d), _F16.PIC unchanged 1c2dfd23. Files f16/v32.
+## F16_32 / F16D_4 REVERTED
+Kuoyi 2026-12-29: back to _31: intake pods at (8,-10,33) again (f16_stores PT[10], pt/F16C.PT and pt/var hp9). NOTE: F16XL_7 (1db3d7f1) was built with the moved pods; a rebuild now gives the pods of F16XL_6.
 
 ## F16XL_7 (Kuoyi 2026-12-29: root gap, tip missile, six-pack one bomb at a time)
 `sh build_xl7.sh OUT.SH OUT.PIC` (build_xl6 now runs `XL_RACK=mer XL_TIPX=50` and still gives F16XL_6 e5c08ce1).
