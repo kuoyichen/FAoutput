@@ -89,6 +89,8 @@ class Walk:
             elif op in (0x0C, 0x0E, 0x10): s.op(p, 14, '%02X' % op); s.stack += [p + 12 + h(p + 10), p + 14 + h(p + 12)]; p += 14
             elif op == 0x6C: s.op(p, 10, '6C'); s.stack += [p + 8 + h(p + 6), p + 10 + h(p + 8)]; p += 10
             elif op == 0x12: s.op(p, 4, '12'); s.stack.append(p + 4 + h(p + 2)); p += 4
+            elif op == 0x6E and c[p + 1] == 0:     # `6E 00 rel32` call (a7/f8/f15/f16/s3_ctl moving-surface hooks)
+                s.op(p, 6, '6E'); s.stack.append(p + 6 + struct.unpack_from('<i', c, p + 2)[0]); p += 6
             elif op == 0x48: s.op(p, 4, '48'); s.stack.append(p + 4 + h(p + 2)); return
             elif op == 0xC4:
                 s.op(p, 16, 'C4'); t = p + 16 + h(p + 14); s.stack.append(t)
@@ -127,11 +129,12 @@ class Walk:
              '0E': [(10, 12), (12, 14)], '10': [(10, 12), (12, 14)], '6C': [(6, 8), (8, 10)], 'C4': [(14, 16)],
              'C8': [(6, 8)], 'A6': [(2, 6)], 'F2': [(2, 4)]}.get(name, [])
         for f, b in F: s.edges.append((p + f, 2, p + b, p + b + h(p + f), 'bc:' + name))
+        if name == '6E': s.edges.append((p + 2, 4, p + 6, p + 6 + struct.unpack_from('<i', s.c, p + 2)[0], 'bc:6E'))
         if name == '40':
             for k in range(struct.unpack_from('<H', s.c, p + 2)[0]):
                 f = p + 4 + 2 * k; s.edges.append((f, 2, f, f + h(f), 'bc:40'))
 
-    OPS_OK = {0x00, 0x06, 0x0C, 0x0E, 0x10, 0x12, 0x1E, 0x38, 0x40, 0x48, 0x6C, 0x82, 0xC4, 0xC8, 0xA6, 0xF0, 0xF6, 0xFC, 0xBC, 0x96, 0xD0, 0xE0, 0x78, 0x7A, 0xE2}
+    OPS_OK = {0x6E, 0x00, 0x06, 0x0C, 0x0E, 0x10, 0x12, 0x1E, 0x38, 0x40, 0x48, 0x6C, 0x82, 0xC4, 0xC8, 0xA6, 0xF0, 0xF6, 0xFC, 0xBC, 0x96, 0xD0, 0xE0, 0x78, 0x7A, 0xE2}
 
     def plaus(s, t):
         c = s.c
@@ -148,7 +151,14 @@ class Walk:
         stub = c[p + 2] == 0x68 and c[p + 7] == 0xE8
         if stub:
             tb = p + 12; n1 = s.h(tb + 2)
-            if 4 <= n1 <= 64 and n1 % 2 == 0:
+            if not (4 <= n1 <= 64):          # f16 / f18 slot tables with many kinds: entries are i16 offsets from the
+                k, mn = 0, 1 << 15           # table start; the table ends where the nearest target begins
+                while 2 * k < mn and k < 128:
+                    v = s.h(tb + 2 * k)
+                    if v > 0: mn = min(mn, v)
+                    k += 1
+                if 2 * k == mn and mn <= 256: n1 = mn
+            if 4 <= n1 <= 256 and n1 % 2 == 0:
                 s.m(tb, tb + n1, 2)
                 imm = struct.unpack_from('<I', c, p + 3)[0]
                 nwalk = 2 if (n1 == 8 and not imm >> 16) else n1 // 2     # fall stub: [EMPTY, list, base up, base fwd]

@@ -166,3 +166,161 @@ md5 49b7a9c2. Files f16/v26.
 Kuoyi: intake pods right first (one pod = right): PR rank 1, PL rank 2 (PYLON_RANK ('PL',)). AGM-65 Maverick drawn:
 kind MAV 15 = FA MAVRK.SH with X fins (a4_stores.xfin), name 'AGM-' + '6' (AGM-62 Walleye matches too), on all three
 wing stations. md5 f9f2da59, 64,000 B. Files f16/v27.
+
+## F16_28 (rocket pod tube holes)
+Kuoyi: the pod front has small black tube holes (as on the A-6/A-4), not one black square. f16_lau_pic.py (build13, after
+f16_flame) paints a4_pic.lau (19 LAU tube mouths) into a free FF block of _F16.PIC (u 144..175, v 188..219, no face
+used it); rocket_pod's front cap is an a4_stores HOLE face -> textured cap (S.faces_bytes = a4 faces_bytes).
+SH md5 ba8296d1, PIC md5 ed3bec1a (new: deliver _F16.PIC too). Files f16/v28.
+
+## F-16 variants 1 (Kuoyi 2026-12-29: two-seat + spine, single + CFT, two-seat + CFT, two-seat + spine + CFT)
+`sh build_var.sh FLAGS OUT.SH OUT.PIC` = build13 pipeline + `f16_var.py` vertex moves right after build8 (no faces added, the
+stock BSP is kept; CFT heights tuned with the painter check: higher tanks crossed the shoulder node planes) + `f16_twoseat.py`
+last (its 4 faces go into dead bytes of the old left gear billboard part, so every file stays 64,000 B).
+- D: canopy 13 units aft (glass ring 43 -> 30, rear tip 28 -> 15, F-16B brochure), F18.SH two-pilot side picture and
+  two-seat tub in new top rows of _F16.PIC (v 430-517, every old v unchanged: ONE _F16.PIC for all F-16s), bulkhead col 159.
+- S: dorsal top raised to the canopy's rear end, level back to the fin fillet (x 0/3/5 edges level = flat strips).
+- C: shoulder points of rings 20 / -21 up and out in pairs (6,5,3), small tapers at rings 28 / -48.
+- LOD 1 gets the canopy / spine moves too.
+Names: F16D = DS (F-16D Blk 52), F16CC = C (F-16C Blk 52+ CFT), F16DC = DC, F16I = DSC (F-16I Sufa). PTs from
+pt/F16C.PT by `node f16_var_pt.cjs pt/F16C.PT pt/var` (weights, fuel, F100-PW-229). Files f16/var1 (+ F16VAR_1.zip).
+
+## F-16XL 1 (Kuoyi 2026-12-29)
+`sh build_xl.sh OUT.SH OUT.PIC` = build13 pipeline with `XL=1` + `f16_xl.py` after build8 (vertex moves only, stock BSP kept,
+no new faces): fuselage plug 14 units (everything ahead of fwd 10 moves forward, nose gear C4s / F2 box too; length 161 =
+54.2 ft), stock wing outline re-used as the cranked arrow (LEX tip = strake apex, 70 deg leading edge to the crank (33,-16),
+outer edge to the tip (48,-29), trailing edge fwd -41), tip rails / caps and LOD 1 stabilators skipped, flaperons moved onto
+the new trailing edge as elevons. `f16_ctl.py` XL=1 skips the stabilator faces and drives the elevons with the stabilator
+channels (pitch + roll); `f16_stores.py` XL=1 puts the wing stations under the new wing (pods 14 forward). Strake / root
+trailing-edge points chosen so no face gets thinner than stock (sh_crashfix.metric: 73 -> 63 risky). Painter check 9,302 px
+(F16 8,244). PT: `f16_var_pt.cjs` F16XL (empty 22,000, fuel 11,300, F110-GE-100, hardpoints / gun / eye moved).
+Overlay on the GD 3-view: f16/xl1/F16XL_overlay_1.png. Files f16/xl1 (+ F16XL_1.zip).
+
+## F16_29 (Kuoyi 2026-12-29: clean F16.SH's dead space first; the four variants of PR #1275 are VOID, to be redone on this)
+`sh build29.sh OUT.SH OUT.PIC` = build13.sh (F16_28) + `remove_dead/tools/shcompact.py`: 1,513 B of unreachable bytes in 42
+holes removed (old gear billboards, original control-surface faces, never-drawn poses...), 64,000 -> 62,464 B. verify.py:
+x86 traces of all 88 F0 blocks equal, draw lists identical; fa_render sheets pixel-identical. PIC = F16_28's (ed3bec1a).
+Remaining dead bytes are x86 state tables (zeros) and the fall table: kept.
+shreach.py now follows `6E 00 rel32` hook calls and f16/f18 slot tables with many kinds; shcompact walks x86 return
+targets the static walk missed.
+
+## F16D_1 (Kuoyi 2026-12-29: F-16D with the F/A-18's two-seat cockpit, not a stretched canopy)
+`sh build_f16d.sh OUT.SH OUT.PIC` = build29.sh (F16_29) -> `f16d_moves.py` (LOD 0 sill points (+-3,42,7) -> (+-4,42,8) so the
+straight two-seat sill has no slot under it; LOD 1 black canopy aft like f16_var D) -> apply + renorm -> `f16d_cockpit.py`:
+SH/F18.SH's 36 LOD 0 cockpit faces (windscreen, glass + frames, rear glass taper, instrument deck, glare shield, two-seat
+tub, rear deck) with their own flags, each F18 point moved to an F-16D point (table F18PT: windscreen base fwd 62, bow 52,
+canopy top 13 at fwd 30, glass end 20, rear taper onto the spine at fwd 7; fitted to Kuoyi's F-16D side picture,
+8.05 px/unit); the F18 two-pilot picture split into two seat billboards (helmets fwd 44 / 25, one affine per seat, bottom
+on the sill line); mid-glass bow remapped to fwd 36. The 8 _F18.PIC blocks go into new top rows of _F16.PIC (430 -> 548
+rows, old v unchanged = still right for F16.SH). The F-16's own cockpit (25 faces) + 4 spine-top faces inside the longer
+canopy are skipped; one `6E` call at the old pilot billboard draws the block (82 at slot 600; far-side glass, decks,
+billboards, outward glass). SH a32f4a24 (64,000 B), PIC 52c713b9. PT = pt/var/F16D.PT. Files /mnt/project-files/f16/d1.
+
+## F16D_2 (canopy glare from F14.SH)
+Kuoyi: "到 F14.SH 拿座艙罩的反光（細細的白條）貼上". `f16d_cockpit.glare()` (GLARE=1 default) resamples _F14.PIC's thin canopy
+stripe (v 95-97, u 31-115) along the middle of the F18 canopy shoulder texture (u 6-70 = fwd 50..32), only into FF texels.
+SH unchanged (a32f4a24), PIC 16534916. Files /mnt/project-files/f16/d2.
+
+## F16D_3 (glare 1 unit up)
+Kuoyi: stripe 1 unit higher so the side view shows the canopy outline: GLARE_V 369,377.5 (centre on the shoulder / top-face edge, up 10 at fwd 52, 12.5 at fwd 30; F16D_2 was 365,372). SH unchanged, PIC 5043d5e8. Files f16/d3.
+
+## F16XL_4 (Kuoyi 2026-12-29: split the elevon, actuator fairing between flap and aileron)
+`python3 f16xl_split.py F16XL_3.SH OUT.SH` (F16XL_3 = `f16xl_k1_fix.py src/F16XL_kuoyi1.SH OUT.SH 41,-13,1`, Kuoyi's own
+file, so nothing is rebuilt). Each one-piece elevon is cut at x 24/25: inner = flap (stabR/L channel = pitch + roll/2),
+outer = aileron (ailR/L, roll), same hinge (11,-34)-(36,-35), 20 deg. Between them a fixed actuator fairing 1 unit wide,
+standing 1 above the upper surface and 1 below the lower one, from fwd -33 to an edge at fwd -46 (5 behind the trailing
+edge), flat grey 150. One hook per side (first old elevon site `6E`, the other 3 `38` skipped): 82 table at slot 600 +
+two 06 nodes on the rest elevon surface planes (above: lower half, elevons, upper half; below: the reverse). The f16_ctl
+block is rewritten in place (table 54 -> 78 entries, CTL x86 re-assembled, rudder hooks copied after it); elevon hooks at
+the CODE tail. Thin flat faces split into triangles (sh_crashfix.metric risky count unchanged, 30). 65,024 B.
+Checks: fa_render sheets (gear up/down, PT loadout, AB) no crash, empty82 OK, test_sh_flow exact, painter 10,982 px
+(F16XL_3 9,542; the extra is the fairing against the wing seen exactly edge-on, el 0). Files f16/xl4.
+
+## F16XL_5 (wing root thickness)
+Kuoyi: (19,34,1) had the upper and lower leading-edge copies on top of each other -> no thickness at the root, a step at
+the body. `python3 f16xl_lept.py F16XL_4.SH OUT.SH 19,34,1 19,34,2 upper` moves the upper-surface copy (both sides) to up 2
+and recomputes the fan normals. Checks as F16XL_4 (no crash, empty82, sh_flow exact, risky 30). md5 00bc732d. Files f16/xl5.
+
+## F16XL_6 (Kuoyi 2026-12-29: A-6 style six-pack Mk-82)
+`sh build_xl6.sh OUT.SH OUT.PIC`: `build_xl.sh` with `STORES=f16xl_stores.py` (f16_stores XL + MER / TER kinds 16 / 17:
+FA rack JTs MK82AIR "x6" / MK82HD "x3" / Rockeye SAN11 / R440 matched by `f18_stores.MULTI` on the long name, two T groups
+of three Mk-82 (one each side of the 1-unit pylon, one under it, no rack beam, like A6_4), C4 calls of the Mk-82 part
+(FA MK82.SH, the BOMB kind is a real part again but no name draws a single Mk-82: still Mk-83 per F16_20), rack 8 under
+the wing with its own pylon copy; inner + mid wing stations), then `f16xl_replay.py` re-applies Kuoyi's edits of F16XL_2
+(src/F16XL_kuoyi1.SH: 102 byte runs, found again by their 24-byte context, 56 of them shifted by the bigger stores block),
+then k1_fix / split / lept as F16XL_3..5 and `f16xl_compact.py` (shcompact + the f8_ctl entry table, which shcompact does
+not know: entries are int16 from the CTL base, without the fix the elevon CTL wrote the wrong bytes - plain shcompact of
+F16XL_5 shows the same 240 x86 mismatches). `SH_MAX` lets the intermediate files pass 64 KB; the result is 65,024 B
+(CODE 62,153 of 62,464). `f16_gear_store_order.py` got a far form (`6E` calls) when the stores block is out of rel16 reach.
+PT (f16_var_pt.cjs): hp4 / hp5 max weight 71, hp5 default MK82AIR x2, max weight 55,100.
+Checks: verify.py OK (x86 0 mismatches, draw lists identical), fa_render --diff vs F16XL_5 without stores 0 px (his
+edits intact), PT sheet no crash, empty82 OK. md5 e5c08ce1 (PIC unchanged 2d617853). Files f16/xl6.
+## F16_30 (canopy glare on the one-seat F-16)
+Kuoyi: add the F16D_3 glare to the F-16C. `sh build30.sh OUT.SH OUT.PIC` = build29 SH (unchanged 09508017) + `f16_glare.py` (F14 stripe along the side/top glass edge of the F-16 canopy picture, line (1,137)-(57,137)-(64,134)-(89,118), FF texels only). build_f16d.sh now starts from build30, so ONE _F16.PIC (0b8fc301, 548 rows) serves F16.SH, F16D.SH (and the XL). Files f16/v30.
+
+## F16_31 (glare on the top glass)
+Kuoyi: stripe higher, following the canopy curve, the two stripes close together on top: f16_glare LINE (2,141)-(57,141.5)-(64,140.5)-(88,119) (top glass near the centre edge + rear triangles). SH unchanged; shared _F16.PIC 1c2dfd23 (with the F16D glare). Files f16/v31.
+
+## F16_32 / F16D_4 REVERTED
+Kuoyi 2026-12-29: back to _31: intake pods at (8,-10,33) again (f16_stores PT[10], pt/F16C.PT and pt/var hp9). NOTE: F16XL_7 (1db3d7f1) was built with the moved pods; a rebuild now gives the pods of F16XL_6.
+
+## F16XL_7 (Kuoyi 2026-12-29: root gap, tip missile, six-pack one bomb at a time)
+`sh build_xl7.sh OUT.SH OUT.PIC` (build_xl6 now runs `XL_RACK=mer XL_TIPX=50` and still gives F16XL_6 e5c08ce1).
+- Root "gap": F16XL_5 raised only the upper copy of (19,34,1); the lower root fan triangle (14,-34,0)-(19,34,1)-(18,34,0)
+  stood at 45 deg, faced sideways and was drawn as a black line from the side; the root front was open between the two
+  copies. `f16xl_lept.py ... 19,34,1 19,34,0 lower` flattens it, `f16xl_rootfix.py` adds 3 faces per side (root wedge +
+  2 triangles to the strake LE point) in a block `6E`-called from each lower-surface site. The darker band seen from
+  BELOW at grazing angles is the wing underside (FA shades faces seen edge-on dark; the stock F-16 does it too).
+- Tip missile x 50 -> 49 (f16_stores XL_TIPX, PT hp7).
+- `f16xl_stores.py` default mode: MK82.JT x 12 on the mid wing pair (PT hp5, max weight 66) drawn as A6_5: 6 extra slots
+  a side (ranks R 12..2 / L 11..1: front outer, front inner, front lower, rear outer, rear inner, rear lower), the main
+  slot draws the tall rack pylon for a Mk-82 (new generic `f18_stores.SLOT_PART`), hand-made order per side (S.GROUPS).
+  MER / TER kinds dropped (MK82AIR now shows 1 bomb); MK-82 = Mk-82 shape everywhere a Mk-83 can hang; FALL_NSTATE 8.
+Checks: verify OK, PT sheet + counts 12 / 9 / 4 / 1 no crash, empty82 OK. 65,024 B (CODE 62,383 of 62,464), md5 1db3d7f1.
+Files f16/xl7.
+
+## F16XL_8 (build_xl8.sh)
+
+Kuoyi 2026-12-29: "翼端飛彈往後退三單位 / GBU-31 32 的炸彈尾翼你畫灰色 改回綠色 / 注意所有炸彈外掛的單面顯示與穿透".
+- Tip missile 3 back: fwd -32 -> -35 (f16xl_stores sets `XL_TIPF=-35`; PT hp7 [49, 1, -35] via f16_var_pt.cjs).
+- `BOMBFIX=1` (f16xl_stores default, f16_stores default 0 so F-16C/D builds are unchanged until Kuoyi OKs the XL):
+  - Mk-82/83/84 fins: fa_weapons.load turned both faces of each FA fin pair the same way, so the horizontal fins showed
+    from one side only. `f16_stores.two_sided_fins` turns the smaller faces of a same-winding fin cluster over (lone fin
+    faces get a reversed copy) and drops zero-area line faces.
+  - GBU-31/32 (JDAM) X tail fins green (were grey).
+- SH md5 df8066a0, 65,024 B, verify OK, PIC unchanged (2d617853). build_xl6/7 still reproduce e5c08ce1 / 1db3d7f1.
+
+## F16XL_9 (build_xl9.sh), F16_33 / F16D_5 (build33.sh)
+
+Kuoyi 2026-12-29 09:34: "改成這種掛載 / 翼端高G白線應該從翼端後緣拉出 / 把改過的武器顏色 翼面修正提供給 C D / 把C 型的座艙反光也應用到 XL".
+- pt/var/F16XL.PT = his own PT (f16_var_pt.cjs reproduces it byte for byte): centreline GBU29.JT (GBU-31), inner GBU10.JT x2,
+  mid MK82.JT x12, outer AIM-9M x2, tip AIM-120, maxWt 52,800. The SH already drew all of these.
+- f16xl_vapor.py: SH header CE wingtip points (FA's high-G white lines) (-+51, 1, -23) -> (-+48, 1, -41) = XL tip trailing edge.
+- XL now ships the shared F-16C/D _F16.PIC (1c2dfd23, C canopy glare); fa_render sheet of XL with it vs. the old
+  2d617853 + glare: 0 px different (the rows that differ are not used by the XL). XL SH md5 d18965bc.
+- build33.sh: F16_31 / F16D_3 with BOMBFIX=1 -> F16.SH bd3a76da (62,464 B), F16D.SH a1c57e27 (64,000 B), PIC 1c2dfd23.
+
+## Repo upload (Kuoyi 2026-12-29 10:01 "C D 的 PT 用這個定稿，C D XL上傳 repo")
+
+- PT/F16C.PT + pt/F16C.PT and PT/F16D.PT + pt/var/F16D.PT = his final PTs (byte for byte); PT/F16XL.PT = pt/var/F16XL.PT.
+- SH/F16.SH = F16_33 (bd3a76da), SH/F16D.SH = F16D_5 (a1c57e27), SH/F16XL.SH = F16XL_9 (d18965bc), PIC/_F16.PIC = shared 1c2dfd23.
+- Note: f16_var_pt.cjs no longer reproduces F16D.PT (his loadout); copy his file instead of regenerating it.
+## F16_34 (flaps + bigger fin badge; on F16_33)
+Kuoyi 2026-12-29: flaps never lowered since F16_9 (stock down poses switched off) -> f8_ctl.x86 optional `flap` (obj byte +0x170 bit 0, as f14_flap): both aileron channels -256*FLAP_DEG/AIL_DEG (default 20 deg TE down), roll added on top; f16_ctl passes it (not XL). So build13/29/30/f16d now include flaps. Fin squadron badge (E0 slots 0/1, verts 303-306 / 319-322) had shrunk to 9x8 with his fin edits -> f16_badge.py: swept parallelogram up 15..28, fwd -33..-44 bottom / -45..-56 top, whole 128x128 picture on it. `sh build34.sh OUT.SH` (deliver the shared _F16.PIC 1c2dfd23 of build_f16d). F16.SH 553a602f (flaps up: fa_render sheet 0 px vs F16_33). fa_render --obj flaps=1 added. Files f16/v34.
+
+## F16XLE (build_xle.sh, f16xle.py)
+
+Kuoyi 2026-12-29: "製作 F16XL 新塗裝，機頭偏白（跟ATF.sh一樣） 機身改成黑色 邊緣黃色細條 稱為 F16XLE" (black F-16XL photo reference).
+Same-length edit of the F16XL_9 SH (file is full):
+- sh_static_faces.py: static scan of every reachable face (all node branches, 6E calls, C4 parts at rest, F0 push targets).
+- Flat airframe faces: nose (centroid fwd >= 70) -> 147 (ATF.SH nose grey), rest -> 160 with flags &~0x22|1 (unlit black,
+  F14W rule: lit black shows grey on sun-facing faces). Gear (F0 group below up -3), colour-0 faces (canopy, pilot,
+  intake, flame) and stores untouched.
+- Every textured skin face is re-pointed to ONE canvas in a free see-through spot of the PIC (u40 v184, 70 rows):
+  v = sv + 2 x (distance of the vertex to the nearest edge line), row 0 yellow 164, rows below black 160; nose faces
+  -> a white column. Edge lines: chine -> strake -> cranked LE -> tip -> trailing edge, spine (mirrored). Lighting bit
+  0x20 cleared on black textured faces. The 4 big decal faces (wing stars, fin badge) are skipped with `38`.
+- E2 names -> _f16xle.PIC; PT = F16XL.PT renamed (F-16XLE, f16xle.SH, F16XLE.PT).
+F16XLE_1: SH 32ee101d, PIC 2401b11b.
+## F16_35 / F16D_6 (build35.sh)
+Kuoyi 10:44: F16 flaps OK -> D; badge size = his hand-edited F16.SH (4cda8f7a): f16_badge.py now writes his badge (up 15..21, fwd -45..-35 / -49..-39, plane point up 18), build34.sh reproduces his file byte for byte. F16D_6 = F16D_5 + flaps + badge (452d7596; flaps up 0 px vs F16D_5). FIX: since #1294 PIC/_F16.PIC is the shared 548-row PIC; build13/10/11/var/xl now read src/_F16_base.PIC (old 479f67de), else build_f16d repacks the cockpit rows (broken D cockpit, PIC dc6ac9f8). XL is done in the F-16XL thread. Files f16/v35.

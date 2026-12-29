@@ -36,6 +36,11 @@ def plan(path, trials=40):
     g.run(roots)
     S.RELOC_ROOTS = True
     bad = [i for i in range(g.sig) if g.live[i] and not full.live[i]]
+    if bad:     # x86 returns into code the static walk did not reach (f16_stores shape starts): walk them as roots too
+        full, rel, stray, _, _ = S.analyse(path, extra=roots); full.protect()
+        for a, b in forced:
+            for i in range(a, b): full.live[i] = 0
+        bad = [i for i in range(g.sig) if g.live[i] and not full.live[i]]
     assert not bad, ('genuine walk outside full liveness', [hex(x) for x in bad[:5]])
     holes = []
     for a, b in full.spans():

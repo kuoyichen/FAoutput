@@ -24,11 +24,18 @@ SIG = bytes([1, 2, 3, 2, 1, 2, 3, 2, 1])
 STAB_PIV = (float(os.environ.get('STAB_PIV', '-47')), 0.0)
 STAB_UP, STAB_DN = float(os.environ.get('STAB_UP', '25')), float(os.environ.get('STAB_DN', '15'))
 AIL_DEG = float(os.environ.get('AIL_DEG', '20'))
+FLAP_DEG = float(os.environ.get('FLAP_DEG', '20'))   # F16_34 (Kuoyi 2026-12-29 "要修改放襟翼"): flaps down = both flaperons TE down
 RUD_DEG = float(os.environ.get('RUD_DEG', '25'))
 XSLOT = 600                       # hook vertex copies (all LOD0 buffers use slots 0-599)
 STAB = {'R': [0x7b6e, 0x7b83, 0x7b98, 0x7bb0, 0x7bc5, 0x7bda], 'L': [0x7bf2, 0x7c07, 0x7c1c, 0x7c34, 0x7c49, 0x7c5e]}
 FLAP = {'R': ([0x4f45, 0x4f6c, 0x4f93, 0x4fb4], {524, 525}, (11, -12, 1), (40, -15, 1)),
         'L': ([0x50d3, 0x50fa, 0x5121, 0x5142], {541, 542}, (-11, -12, 1), (-40, -15, 1))}
+XL = os.environ.get('XL') == '1'   # F-16XL (f16_xl.py): no stabilators (faces skipped), flaperons = elevons on the new
+if XL:                              # trailing edge, driven by the stabilator channels (pitch + roll)
+    import f16_xl
+    for sd, s in (('R', 1), ('L', -1)):
+        o, te, _, _ = FLAP[sd]
+        FLAP[sd] = (o, te, (s * 11, f16_xl.HINGE_IN, 1), (s * f16_xl.Q[0], f16_xl.Q[1], 1))
 RUD = ([0x5323, 0x534a], {565, 566}, (0, -45, 11), (0, -60, 33))
 ALWAYS = (0x40a6, 0x445f, 0x3a10)          # 12 calls of the neutral flaperon R / L and rudder parts
 NEVER = (0x423b, 0x45f4, 0x3ac0, 0x3bd9)   # flaperon down poses, rudder deflected poses
@@ -73,13 +80,17 @@ def main():
             h.faces.append((f, [loc.get(i, i) for i in f['idx']], f['uv'], ch, fn))
             hooks.append(h)
 
-    rigid_hook(STAB['R'], None, CH['stabR'], stab_fn)
-    rigid_hook(STAB['L'], None, CH['stabL'], stab_fn)
+    if XL:
+        for o in STAB['R'] + STAB['L']:
+            f = F(o); c[o:o + 3] = b'\x38' + struct.pack('<h', f['end'] - (o + 3))
+    else:
+        rigid_hook(STAB['R'], None, CH['stabR'], stab_fn)
+        rigid_hook(STAB['L'], None, CH['stabL'], stab_fn)
     for sd, (offs, te, A, B) in FLAP.items():
         t0 = V[min(te)]
         sg = 1 if rodrigues(t0, A, B, 0.2)[2] > t0[2] else -1          # + = TE up
         fn = (lambda A, B, sg: lambda P, dd: rodrigues(P, A, B, sg * math.radians(AIL_DEG) * dd / 256))(A, B, sg)
-        rigid_hook(offs, te, CH['ail' + sd], fn)
+        rigid_hook(offs, te, CH[('stab' if XL else 'ail') + sd], fn)
     offs, te, A, B = RUD
     t0 = V[min(te)]
     sg = 1 if rodrigues(t0, A, B, 0.2)[0] > t0[0] else -1              # + = TE to the right
@@ -159,7 +170,7 @@ def main():
         next:
             pop ebx
             sub ebx, {Lpos}
-            {f8_ctl.x86(dict(dv=DV, ct=CT, te=TE, ne=NE, pose=POSE))}
+            {f8_ctl.x86(dict(dv=DV, ct=CT, te=TE, ne=NE, pose=POSE, flap=0 if XL else round(256 * FLAP_DEG / AIL_DEG)))}
             popad
             popfd
             ret

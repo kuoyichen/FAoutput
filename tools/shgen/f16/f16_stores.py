@@ -31,6 +31,7 @@ from f18g_growler import lathe, orient, FLAT, GREY, DARK
 NONE, T, A9, AAM, ARM, LGB, BOMB, AIM7, AIM54, JDAM = range(10)
 MK83, MK84, ROCKET, HARP, POD, MAV = range(10, 16)
 GREEN, YELLOW, RED, BLUE = 108, 164, 161, 170
+BOMBFIX = os.environ.get('BOMBFIX', '0') == '1'   # F16XL_8: bomb fins both sides + green JDAM tail fins (C/D after Kuoyi OKs XL)
 
 
 def _plain(VF, top):
@@ -136,24 +137,25 @@ def jdam():
     band_col[0] = YELLOW
     V, F = body([(18, 0), (10, .8), (8, .9), (0, 1), (-12, 1), (-20, .5)], GREEN, dia(3, 4), (), 1)
     V, F = list(V), list(F)
-    def fin(q):
+    def fin(q, col=GREY):
         i = len(V); V.extend(q); idx = list(range(i, i + len(q)))
-        F.append((fa_weapons.TWO_SIDED, GREY, idx))
+        F.append((fa_weapons.TWO_SIDED, col, idx))
     for sx in (1, -1):
         fin([(3 * sx, 2, -4), (3 * sx, -8, -4), (4 * sx, -7, -4), (4 * sx, 1, -4)])          # strakes
     for sx, su in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
-        fin([(sx, -15, -4 + su), (sx, -20, -4 + su), (4 * sx, -21, -4 + 4 * su), (4 * sx, -18, -4 + 4 * su)])   # X tail fins
+        fin([(sx, -15, -4 + su), (sx, -20, -4 + su), (4 * sx, -21, -4 + 4 * su), (4 * sx, -18, -4 + 4 * su)], GREEN if BOMBFIX else GREY)   # X tail fins (Kuoyi F16XL_8: green)
     return _plain((V, F), 0)
 
 
+LAU_UV = (144, 188, 175, 219)      # free block of the final _F16.PIC (FF, no face uses it): f16_lau_pic.py paints the tubes
+
+
 def rocket_pod():
-    """LAU-61 / LAU-10 rocket pod: octagon 4 wide, 24 long, flat dark back; Kuoyi F16_18: open front face with a
-    black tube hole (unlit black col 160, flag 0x261 & ~0x22) drawn over the grey front cap"""
+    """LAU-61 / LAU-10 rocket pod: octagon 4 wide, 24 long, flat dark back; front cap = the LAU tube-mouth picture
+    (Kuoyi F16_28 "small black holes, as on the A-6": a4_stores HOLE face -> textured cap on LAU_UV)"""
     sec = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
     V, F, _ = lathe(sec, [(12, 1, -2), (-12, 1, -2)], GREY)
-    F = list(F); F[-1] = (F[-1][0], DARK, F[-1][2])
-    n = len(V); V = list(V) + [(-1, 12, -3), (1, 12, -3), (1, 12, -1), (-1, 12, -1)]
-    F.append((0x261 & ~0x22, 160, [n, n + 1, n + 2, n + 3]))
+    F = list(F); F[-1] = (F[-1][0], DARK, F[-1][2]); F[-2] = (F[-2][0], _A4.HOLE, F[-2][2])
     return _plain((V, F), 0)
 
 
@@ -192,9 +194,59 @@ S.SHAPES.update({T: tank, A9: S._W('SIDEM.SH', 29), AAM: S._W('AMRAM.SH', 37), A
 # dead-space scan F16_20: kinds no name / slot uses (BOMB after F16_20, AIM54) still got a full part (1312 + 1476 B):
 # a tiny hidden part keeps the kind numbers
 S.SHAPES[BOMB] = S.SHAPES[AIM54] = _A4._empty
+
+
+def two_sided_fins(fn):
+    """Kuoyi F16XL_8 "注意所有炸彈外掛的單面顯示與穿透": FA's bomb fins are thin pairs of one-sided faces, and
+    fa_weapons.load turns both faces of a pair the same way (orient by the centre: a fin through the axis has no outside),
+    so each fin showed from one side only and you saw through it from the other.  Per fin plane (all x or all up equal)
+    and cluster of touching faces: if every face winds the same way, all but the biggest are turned over (the other side
+    of a fin = the faces that are not its full outline); a lone face gets a turned-over copy.  Zero-area faces (points on a
+    line: the A-7 filler crash) are dropped."""
+    def area(V, q, ax):
+        a, b = [(0, 1), (0, 2), (1, 2)][[2, 1, 0][ax]]
+        return sum(V[q[k]][a] * V[q[(k + 1) % len(q)]][b] - V[q[(k + 1) % len(q)]][a] * V[q[k]][b] for k in range(len(q))) / 2
+    def f():
+        V, Fs = fn()
+        top, grp = fa_weapons.LAST_TOP, fa_weapons.LAST_GROUPS
+        out = []; planes = {}
+        for fl, col, q in Fs:
+            ax = next((a for a in (0, 2) if len({V[i][a] for i in q}) == 1), None)
+            if ax is not None and abs(area(V, q, ax)) < 1e-9: continue          # a line
+            if ax is None:
+                cr = [0, 0, 0]
+                for k in range(len(q)):
+                    p0, p1 = V[q[k]], V[q[(k + 1) % len(q)]]
+                    cr[0] += p0[1] * p1[2] - p0[2] * p1[1]; cr[1] += p0[2] * p1[0] - p0[0] * p1[2]; cr[2] += p0[0] * p1[1] - p0[1] * p1[0]
+                if sum(c * c for c in cr) < 1e-9: continue
+                out.append((fl, col, q)); continue
+            planes.setdefault((ax, V[q[0]][ax]), []).append([fl, col, list(q)])
+        for (ax, val), fs in planes.items():
+            cl = []                                                               # clusters of faces sharing a vertex
+            for fc in fs:
+                hit = [c for c in cl if any(set(fc[2]) & set(g[2]) for g in c)]
+                new = [fc] + [g for c in hit for g in c]
+                cl = [c for c in cl if c not in hit] + [new]
+            for c in cl:
+                sg = [area(V, g[2], ax) > 0 for g in c]
+                if len(c) == 1:
+                    out += [tuple(c[0]), (c[0][0], c[0][1], c[0][2][::-1])]; continue
+                if all(sg) or not any(sg):
+                    big = max(range(len(c)), key=lambda j: abs(area(V, c[j][2], ax)))
+                    for j in range(len(c)):
+                        if j != big: c[j][2] = c[j][2][::-1]
+                out += [tuple(g) for g in c]
+        fa_weapons.LAST_TOP, fa_weapons.LAST_GROUPS = top, grp
+        return V, out
+    return f
+
+
+if BOMBFIX: S.SHAPES[MK83], S.SHAPES[MK84] = two_sided_fins(S.SHAPES[MK83]), two_sided_fins(S.SHAPES[MK84])
 _mav = _A4.xfin('MAVRK.SH')                  # F16_27: AGM-65 Maverick = FA MAVRK.SH with X fins (as on the A-4)
 S.SHAPES[MAV] = _mav
 S.XFIN_KINDS = (HARP, MAV)
+_A4.LAU_UV = LAU_UV
+S.faces_bytes = _A4.faces_bytes          # HOLE faces -> textured LAU cap (restored away by the snapshot above)
 S.RAW_PARTS = {ARM: band_part(RED), AIM7: band_part(BLUE)}
 S.FALL_NSTATE = 16                 # tracked aircraft for the falling-tank effect (128 = 6 KB of state for 3 tanks)
 
@@ -256,6 +308,10 @@ S.asm = asm6
 WING_UNDER = 0                     # wing lower surface (up 0, upper 2) from x 15 to the tip x 50
 PT = {4: (0, -14, 1), 5: (21, -7, 9), 6: (32, -7, 2), 7: (43, -7, -3), 8: (52, 1, -15), 10: (8, -10, 33)}
 # hp10/11: his PT point (8, -10, 33) 1 out so the short 45 deg pylon fits between the pod and the intake chamfer (Kuoyi: close)
+XL = os.environ.get('XL') == '1'   # F-16XL (f16_xl.py): stations under the cranked-arrow wing, pods 14 forward (plug)
+if XL:
+    PT = {4: (0, -14, 1), 5: (17, -7, 0), 6: (26, -7, -12), 7: (35, -5, -24), 8: (int(os.environ.get('XL_TIPX', '49')), 1, int(os.environ.get('XL_TIPF', '-32'))),
+          10: (8, -10, 47)}         # F16XL_7: tip missile x 50 -> 49, F16XL_8: 3 back, fwd -32 -> -35 (Kuoyi)
 TIP_DOWN = int(os.environ.get('TIP_DOWN', '0'))   # wingtip missile lower than the PT point (0 = his point)
 DEF = {4: T, 5: T, 6: ARM, 7: A9, 8: AAM, 10: POD}
 
@@ -296,10 +352,14 @@ INTAKE_CORNER = -8                 # intake lower outer chamfer (8,-6)-(6,-9) ab
 
 
 def wing_le(x):                    # wing leading edge (14, 20) -> (50, 1)
+    if XL:                         # 70 deg (13, 42) -> crank (33, -16), outer (33, -16) -> (48, -29)
+        x = abs(x)
+        return 42 - (x - 13) * 58 / 20 if x <= 33 else -16 - (x - 33) * 13 / 15
     return 20 - (abs(x) - 14) * 19 / 36
 
 
 def flap_hinge(x):                 # flaperon hinge (11, -12) -> (40, -15); fixed tip panel behind it farther out
+    if XL: return -34 - (min(abs(x), 36) - 11) / 25
     return -12 - (min(abs(x), 40) - 11) * 3 / 29
 
 
