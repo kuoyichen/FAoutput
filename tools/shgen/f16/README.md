@@ -408,3 +408,13 @@ else left side; fitted by silhouette IoU), stock panel lines kept as darker seam
 (white 145 there, lit white 146). Flat skin faces take the majority colour. Wing star / fin badge decals skipped (38).
 Left flaperon neutral faces (vertices not resolvable statically) get the mirror of the right ones.
 Not yet: stabilator trailing-edge bands (stab faces are flat = one colour each).
+## F16T_1 (Kuoyi 2026-12-29: ROCAF "Apollo" 太陽神 livery, F16T.SH from F16.SH)
+`sh build_f16t.sh OUT.SH OUT.PIC OUT.PT` = `f16t.py` on SH/F16.SH (F16_35) + PIC/_F16.PIC, reference = his painted texture
+sheet src/f16t_ref.png (3-view src/f16t_ref_3view.png). Same-length SH edit: E2 -> _f16t.PIC; both fin sides (fin quad, tip
+cap, rudder at rest; L 0x3946/0x396d/0xe8f8, R 0xe8ac/0x3a7c/0x3aa3) get their own canvas (5 texels/unit, 205x140 each) in
+new PIC rows 548-827, so 6677 reads right on both sides. Canvas = stock fin texel under each world point (panel lines,
+see-through over the grey underlay), then the reference fin sampled by a root/tip bilinear map (sun disc, white ring, rays,
+emblem, 6677 inside NUM_BOX only); plain grey stays see-through. Fin badge faces (E0 squadron art) skipped with `38`
+(emblem painted). White double dot row on the fin-root fairing sides. Body / wings / national insignia unchanged.
+PT F16T.PT = PT/F16C.PT renamed (F-16V / "F-16V Viper ROCAF Apollo", f16t.SH). SH bb2fdbfb, PIC 08bb92c7, PT c2da0787.
+Files /mnt/project-files/f16/t1.
