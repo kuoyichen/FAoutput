@@ -299,3 +299,9 @@ Kuoyi 2026-12-29 09:34: "改成這種掛載 / 翼端高G白線應該從翼端後
 - XL now ships the shared F-16C/D _F16.PIC (1c2dfd23, C canopy glare); fa_render sheet of XL with it vs. the old
   2d617853 + glare: 0 px different (the rows that differ are not used by the XL). XL SH md5 d18965bc.
 - build33.sh: F16_31 / F16D_3 with BOMBFIX=1 -> F16.SH bd3a76da (62,464 B), F16D.SH a1c57e27 (64,000 B), PIC 1c2dfd23.
+
+## Repo upload (Kuoyi 2026-12-29 10:01 "C D 的 PT 用這個定稿，C D XL上傳 repo")
+
+- PT/F16C.PT + pt/F16C.PT and PT/F16D.PT + pt/var/F16D.PT = his final PTs (byte for byte); PT/F16XL.PT = pt/var/F16XL.PT.
+- SH/F16.SH = F16_33 (bd3a76da), SH/F16D.SH = F16D_5 (a1c57e27), SH/F16XL.SH = F16XL_9 (d18965bc), PIC/_F16.PIC = shared 1c2dfd23.
+- Note: f16_var_pt.cjs no longer reproduces F16D.PT (his loadout); copy his file instead of regenerating it.
