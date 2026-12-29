@@ -570,6 +570,28 @@ written as given; omitted for a combat unit → `25`. A selected v22 Assignment 
 `wing 0 3`). AI members of the **player's** wing get `npcFlags 2` (the player does not). Do not add it to unrelated AI
 formations.
 
+**`npcFlags 2` = "this AI is a wingman of a player-led wing" (v42, Kuoyi tests + factory scan + FA.EXE, 2026-12-29).**
+
+- FA's Mission Creator writes it exactly like this (save code 0x4964EB): for every wing **member ≥ 1** whose **wing
+  leader** has the player/controller bit (leader object +0x10 bit 0x80), it writes `npcFlags 2`; never on a leader.
+  The loader keeps it in object +0xDE bit 0x2 (the same flags dword as the jammer bits; it always ORs in 0x80).
+- Factory missions (517 `.M`, 402 lines, value always 2): all 306 AI members of the player's wing carry it, and in
+  every one of them **the player is member 0 (the leader)**. The other 96 are members ≥ 1 of other friendly wings,
+  never their leaders. No factory mission puts the player anywhere but at the head of his wing.
+- **In game:** player = No. 5 of an AI-led B-17 wing, AI wingmen with `npcFlags 2` → they never released
+  (`B17CPT4`); the same mission without it → they carpet-bombed (`B17CPT3`, `B17CPT6`). Default-equal hardpoint lines
+  are harmless (`B17CPT5`).
+- **Rule:** write `npcFlags 2` only on members ≥ 1 of a wing **led by the player** (as the editor does). When the
+  player flies as a wingman (an AI leads the player's wing), write it on **no** member. Exact meaning below.
+- **What bit 0x2 does in flight (FA.EXE static reading, 2026-12-29):** it is the wingman "hold / wait for orders"
+  flag. Readers 0x4171AE, 0x417500 and 0x49F243: an AI in the idle/route state (0x1F) that has an enemy as its
+  target attacks it only when the bit is CLEAR; with the bit set it stays put. 0x473755 (AI think) and the radio menu
+  0x48DB02 also read it. Radio commands from the leader change it at run time: wing command 0x0B sets it (state
+  idle, target cleared), 0x0C clears it, 0x0D = cover/defend (state 0x21); the player's key handler sends 0x0B
+  (0x415A48) and 0x0C (0x4158D0). The multiplayer state masks copy it. So a flagged wingman follows the player and
+  fights only when the player orders it; with an AI leader nobody ever releases it, and the AI B-17s never bomb.
+  Only the value 2 exists: no other npcFlags bit is written by FA or used in any factory mission.
+
 ## 11.2 `w_wng` (visible waypoints)
 
 Field order `w_wng <control> <formation> <spacing> <stacking>`, fully mapped by six differential files:
@@ -931,9 +953,9 @@ start  --(~60 s, 15,500 ft)-->  Bomb run (IP)  --(~20,000 ft)-->  TARGET  --(~21
   §13.3 `$ffff` corridor with the next target, §13.5) and egress home. No return passes.
 - **Big target, one pass → aim at its centre** (Kuoyi 2026-12-29: the blast then also wrecks what is around it):
   run the IP → Attack line straight through the target's centre (an airfield's runway centre, `FA_object_sizes.txt`
-  for the footprint) and name a building at the centre as the target (for an airfield the control tower `CTWR*.OT` or a
-  hangar in the middle, not a bunker at the edge). **Never target the runway `STRIP*.OT` itself:** B-17s with the
-  runway as target never released (`B17CPT2`); with the tower (`B17CPT1`, `B17CPT3`) they did. Aimed at an edge object the carpet only hits the taxiways
+  for the footprint) and name the object at the centre as the target: for an airfield the runway `STRIP*.OT` itself works
+  (B-17 carpet run on the runway centre, `B17CPT6`, Kuoyi confirmed); a tower or hangar in the middle also works
+  (`B17CPT3`). Not a bunker or gun at the edge. Aimed at an edge object the carpet only hits the taxiways
   or falls short.
 - **Attack aircraft (fighter-bombers, A-4/A-6/A-7, F-15E...) may make more passes:** after the first Attack point,
   turn out, fly a new IP ~20,000 ft before the target on another axis and another Attack point beyond it; repeat.
@@ -1055,7 +1077,7 @@ same-group units keep offsets and common speed.
   say so in the `.MT` objective and both debriefs.
 - **Escort package** around the protected group (all routes terrain-checked, §6.1):
   - the player's flight flies the bombers' route a few thousand feet higher with MIGCAP points
-    (`w_react $8000 $0 $0`, `w_searchDist 25`, `w_goal 1`), AI wingmen `npcFlags 2`;
+    (`w_react $8000 $0 $0`, `w_searchDist 25`, `w_goal 1`), AI wingmen `npcFlags 2` (only when the player leads the wing, §11.1);
   - a close-escort AI flight with object-level Protect of the protected aircraft (`preferredTargetId2
     $4000<alias16>`), no route; swap its bombs for tanks/empty stations that fit its PT (§8);
   - optionally a sweep flight on a MIGCAP route ahead toward the enemy;
@@ -1299,7 +1321,7 @@ loadouts match the role.
 verified codes; spacing far and control loose unless requested or a bombing/dive exception applies; `near` never
 random; high-altitude corridor `near + tight` from entry/turn-in through hostile egress, continuous between pending
 attacks, `far + loose` only after final attack and exit, re-entry switches back; bomb runs per §13.2 (start ~1 min before the IP,
-attack point beyond the target, one pass for heavy bombers through the centre of a big target, target a central building, never the runway); dive points `far + loose` except a pre-dive staging point; profile classified by attack
+attack point beyond the target, one pass for heavy bombers through the centre of a big target, e.g. the runway itself); dive points `far + loose` except a pre-dive staging point; profile classified by attack
 method; START/END `0 0 0 0`; no unmapped codes.
 
 **Dive geometry (if requested):** staging + terminal point at the same altitude, terminal close to but not on the

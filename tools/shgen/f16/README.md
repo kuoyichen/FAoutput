@@ -450,6 +450,23 @@ The MK-83 store's 4-corner fuze face (0.45 units thin, F16CC crash dumps) also s
 files); split = two triangles in a block before the CODE signature (grows section VAs when needed).
 build_xl10.sh (and so build_xle.sh) now sets STSPLIT_T=0 and runs `fuze_fix.py drop` last: F16XL_11 4a1f7af3, F16XLE_3 435d6b16.
 F8 has no build script: F8_21 f4148734 = `fuze_fix.py SH/F8.SH (F8_20) OUT split`. Renders with MK-83 loaded: 0 px diff.
+
+## F16TI (F-16 tiger-stripe livery, 2026-12-29)
+`TI_SH=F16_36.SH TI_PIC=_F16.PIC sh build_ti.sh F16TI.SH _F16TI.PIC F16TI.PT [pic.png]` = `f16ti.py` (f16tb.py method:
+each skin chart copied to free texels, stock 1-px panel lines kept as seams, texels painted from world position) with
+Kuoyi's 3-view `ref/F16TI_3view.png` (silhouette-fit top/bottom/side) and his sheet `ref/F16TI_texture.png` for the fins
+(left "65", right "31 TIGERS" badge, mirrored in its box so it reads right). Colours by hue onto the fire ramp 179-189,
+stripes 159/158, greys 147-156; seams 2 ramp steps darker; all livery faces UNLIT (lit fire ramp washes out to pale
+yellow / black to grey). Wing E0 insignia kept, fin badge decal skipped. PT = PT/F16C.PT renamed ("F-16 Tiger").
+
+## CFT seam cracks (CFTSEAM, Kuoyi 2026-12-29 "CFT 與尾翼根部有非常細的裂痕，左右都有")
+- Inner base: the body strip edge (5,20,8)-(5,-21,7) (left (-4,-48,6)-(-4,-21,7)) ran up to 0.66 above the CFT inner points
+  (an open slit seen from the side). CFTSEAM=1 (default) puts the inner points at fwd 6 / ring 4 / -34 one unit inboard,
+  over the strip (drawn just before its side's CFT, so the CFT covers it; no thin faces added).
+- Outer base: ring 4 moved from fwd -8 to -12 (CFT_S8) so the outer base passes through the strake corner (+-11,-12,2);
+  at -8 it cut inside that corner (thin open sliver at the wing root).
+- Background-hole count over 16 views (yellow bg): F16CC 2,231 -> 1,240 (stock F16 1,270). F16CC_7 30aff5a6,
+  F16I_7 b65f33ac (65,024 B), F16D unchanged, _F16.PIC fc2e860f (CFT rows re-unrolled). CFTSEAM=0 = F16CC_6 / F16I_6.
 ## F16CCV_1 (YF-16 CCV, Kuoyi 2026-12-29)
 "做F-16 CCV，從 F16.SH 改 取消進氣口下方兩個夾艙的SH空間，在進氣口下方加兩片小翼，要能隨動飛機操作 ... PT機動性要增強".
 `sh build_ccv.sh F16CCV.SH _F16CCV.PIC F16CCV.PT [preview]` = build34 (F16_36 chain, airframe 0 px vs F16_36) with `NOPOD=1`

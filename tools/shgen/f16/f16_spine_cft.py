@@ -48,12 +48,16 @@ ENDCOL = int(os.environ.get('ENDCOL', '154'))     # flat end of the long spine a
 CAPCOL = int(os.environ.get('CAPCOL', '158'))     # spine bulkhead seen through the rear glass
 
 # ---- CFT parameters (right side; the left one uses the left mesh's own boundary points)
+CFTSEAM = int(os.environ.get('CFTSEAM', '1'))
 CFT_ST = [28, 20, 6, -8, -21, -34, -48]                      # ring stations (fwd)
+CFT_S8 = int(os.environ.get('CFT_S8', '-12' if CFTSEAM else '-8'))   # CFTSEAM: ring 4 at -12 = the body's strake corner (11,-12,2)
+# (at -8 the CFT outer base cut inside that corner: a thin open sliver at the wing root)
+CFT_ST[3] = CFT_S8
 CFT_E = [0.0, 0.55, 0.95, 1.0, 0.85, 0.45, 0.0]              # height envelope per ring
 CFT_S = [0.0, 0.25, 0.5, 0.78, 1.0]                           # points across: inner base .. outer base
 CFT_UP = [None, float(os.environ.get('CFT_U1', '9.2')), float(os.environ.get('CFT_U2', '9.4')),
           float(os.environ.get('CFT_U3', '7.6')), None]       # full-size heights of the 3 upper points
-CFT_OUT = {28: (10, 2), 20: (11, 2), 6: (11, 2), -8: (11, 2), -21: (10, 1), -34: (9, None), -48: (7, 2)}   # outer base
+CFT_OUT = {28: (10, 2), 20: (11, 2), 6: (11, 2), CFT_S8: (11, 2), -21: (10, 1), -34: (9, None), -48: (7, 2)}   # outer base
 
 
 def fexp(sh):
@@ -160,6 +164,10 @@ def build(J, flags, sym_map):
                         x = xi + s * (xo - xi)
                         if s == 0:      # inner base: on / below the surface, never outside the removed strip
                             xs = 5 if side > 0 else (4 if st <= -21 else (5 if st >= 20 else 4))
+                            if CFTSEAM:  # Kuoyi 2026-12-29 thin crack: the body strip edge (5,20,8)-(5,-21,7) / (-4,-48,6)-(-4,-21,7)
+                                # runs above these inner points (gap up to 0.66) -> put them 1 unit inboard, over the strip
+                                # (the strip is drawn just before its side's CFT, so the CFT covers it; no thin faces added)
+                                xs = (4 if st in (6, CFT_S8, -34) else 5) if side > 0 else (3 if st == -34 else xs)
                             R.append((xs, st, None)); continue
                         if s == 1:
                             R.append((xo, st, uo)); continue
