@@ -14,6 +14,8 @@ usage: [XL_RACK=mer] python3 f16xl_stores.py IN.SH OUT.SH [--static]   (mer = F1
 """
 import os, struct, sys
 os.environ['XL'] = '1'
+os.environ.setdefault('BOMBFIX', '1')          # F16XL_8
+os.environ.setdefault('XL_TIPF', '-35')        # F16XL_8: tip missile 3 back
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import f16_stores as F
@@ -24,7 +26,7 @@ from f18g_growler import FLAT, GREY
 
 MODE = os.environ.get('XL_RACK', 'single')   # 'mer' = F16XL_6 (rack JTs, all 6 at once), 'single' = F16XL_7
 MK82 = F.BOMB
-S.SHAPES[MK82] = S._W('MK82.SH', 21)          # FA / Kuoyi's symmetric MK82.SH (as on the F-14)
+S.SHAPES[MK82] = (F.two_sided_fins if F.BOMBFIX else (lambda f: f))(S._W('MK82.SH', 21))   # FA / Kuoyi's symmetric MK82.SH (as on the F-14), fins both sides
 
 SH_L, SH_R, SH_UP = -4, 5, 6                   # shoulder bomb C4 x (axes 4.5 from the pylon centre x 0..1), up
 RACK_DROP = int(os.environ.get('RACK_DROP', '8'))   # rack origin (= lower bomb top) this far under the wing underside

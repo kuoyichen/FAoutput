@@ -278,3 +278,14 @@ Kuoyi 2026-12-29: back to _31: intake pods at (8,-10,33) again (f16_stores PT[10
   MER / TER kinds dropped (MK82AIR now shows 1 bomb); MK-82 = Mk-82 shape everywhere a Mk-83 can hang; FALL_NSTATE 8.
 Checks: verify OK, PT sheet + counts 12 / 9 / 4 / 1 no crash, empty82 OK. 65,024 B (CODE 62,383 of 62,464), md5 1db3d7f1.
 Files f16/xl7.
+
+## F16XL_8 (build_xl8.sh)
+
+Kuoyi 2026-12-29: "翼端飛彈往後退三單位 / GBU-31 32 的炸彈尾翼你畫灰色 改回綠色 / 注意所有炸彈外掛的單面顯示與穿透".
+- Tip missile 3 back: fwd -32 -> -35 (f16xl_stores sets `XL_TIPF=-35`; PT hp7 [49, 1, -35] via f16_var_pt.cjs).
+- `BOMBFIX=1` (f16xl_stores default, f16_stores default 0 so F-16C/D builds are unchanged until Kuoyi OKs the XL):
+  - Mk-82/83/84 fins: fa_weapons.load turned both faces of each FA fin pair the same way, so the horizontal fins showed
+    from one side only. `f16_stores.two_sided_fins` turns the smaller faces of a same-winding fin cluster over (lone fin
+    faces get a reversed copy) and drops zero-area line faces.
+  - GBU-31/32 (JDAM) X tail fins green (were grey).
+- SH md5 df8066a0, 65,024 B, verify OK, PIC unchanged (2d617853). build_xl6/7 still reproduce e5c08ce1 / 1db3d7f1.
