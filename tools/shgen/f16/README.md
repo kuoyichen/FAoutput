@@ -487,3 +487,10 @@ yellow / black to grey). Wing E0 insignia kept, fin badge decal skipped. PT = PT
   (543 / 905), G onset 13, AI bank 110, 2..9 G blocks low-speed side x0.88, thrust +8 %; 1 G block unchanged.
 - SH c33ef846 (63,488 B), PIC 7d51b626, PT 192f2781. Files /mnt/project-files/f16/ccv1 (F16CCV_1.zip), device
   C:\Temp\FAoutput\F16CCV_1.
+### F16CCV_2 (Kuoyi 2026-12-29 23:18)
+"後燃氣焰有些沒去掉的色，機頭雷達罩整個改藍色，座艙前到機頭那一小塊藍色不要，都是白色，尾翼下方藍色也不要 ... 去掉主翼國徽與機尾中隊徽".
+f16ccv.py: AB flame frames reserved before packing (occ[144:187, 71:134] turned 3rd frame, occ[306:430, 208:254] frames 1/2:
+the op-40 flame switch is not followed by the static face scan, so _1 had a chart painted over frame 3); `rules()` after
+sampling: radome (fwd > 70) navy, windscreen (56) .. radome white, navy only on the spine strip (fwd -20..24, up >= 8,
+|x| <= 4.5), black only on the wing plan view ("USAF"), orange off the spine top (|x| < 6) and belly (|x| < 9); every E0
+decal face skipped (wing insignia + fin badge, his ask). SH a4ac18fc, PIC 41f25169, PT unchanged 192f2781. Files f16/ccv2.

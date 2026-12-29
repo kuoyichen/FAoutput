@@ -117,8 +117,28 @@ def paint(P, n):
             row = row.astype(float); col = col.astype(float)
             row[fin] = rr; col[fin] = lc + s * (tc - lc)
         if n[0] > 0.3:                                   # right side: lettering mirrored back to read left -> right
-            return CM_R[np.clip(np.round(row).astype(int), 0, h - 1), np.clip(np.round(col).astype(int), 0, w - 1)]
-    return CM[np.clip(np.round(row).astype(int), 0, h - 1), np.clip(np.round(col).astype(int), 0, w - 1)]
+            return rules(P, n, CM_R[np.clip(np.round(row).astype(int), 0, h - 1), np.clip(np.round(col).astype(int), 0, w - 1)])
+    return rules(P, n, CM[np.clip(np.round(row).astype(int), 0, h - 1), np.clip(np.round(col).astype(int), 0, w - 1)])
+
+
+# F16CCV_2 (Kuoyi 2026-12-29 23:18): radome all navy; cockpit front -> radome white (no navy / black); no navy under the fin
+# (messy) -> navy only on the spine strip behind the canopy; stray black specks elsewhere white
+RADOME_F = float(os.environ.get('CCV_RADOME_F', '70'))
+WSCREEN_F = 56                                     # windscreen / canopy front (canopy faces keep their stock picture)
+SPINE = dict(f0=-20, f1=24, up=8, x=4.5)
+
+
+def rules(P, n, cl):
+    cl = np.array(cl, np.uint8, copy=True); x, up, fw = P[:, 0], P[:, 1], P[:, 2]
+    spine = (fw > SPINE['f0']) & (fw < SPINE['f1']) & (up >= SPINE['up']) & (np.abs(x) <= SPINE['x'])
+    cl[(cl == NAVY) & ~spine] = WHITE
+    plan = abs(n[1]) > VIEW_Y
+    cl[(cl == BLACK) & ((fw <= WSCREEN_F) | (fw > RADOME_F)) & ~(plan & (np.abs(x) >= 13))] = WHITE   # wing "USAF" stays
+    if n[1] > VIEW_Y: cl[(cl == RED) & (np.abs(x) < 6)] = WHITE      # orange speck line on the rear spine top (messy)
+    if n[1] < -VIEW_Y: cl[(cl == RED) & (np.abs(x) < 9)] = WHITE     # belly: orange specks next to the wing roots
+    cl[(fw > WSCREEN_F) & (fw <= RADOME_F) & np.isin(cl, (NAVY, BLACK))] = WHITE
+    cl[fw > RADOME_F] = NAVY
+    return cl
 
 
 def mirror_letters(cm):
@@ -210,7 +230,7 @@ def main(src, pic, dst, dpic, preview=None):
                 d[ro + f['off'] + 3] = new; nflat += 1
             continue
         uv = get_uv(c, f)
-        if is_decal(f, uv) and abs(np.mean([p[0] for p in P])) < 3 and np.mean([p[1] for p in P]) > 9:   # fin badge only
+        if is_decal(f, uv):          # F16CCV_2 (Kuoyi "去掉主翼國徽與機尾中隊徽"): wing insignia + fin badge off
             struct.pack_into('<Bh', d, ro + f['off'], 0x38, f['end'] - (f['off'] + 3)); ndec += 1; continue
         m = poly(uv, old.shape)
         picf = (old[m] != 0xFF).mean() if m.any() else 0
@@ -222,6 +242,9 @@ def main(src, pic, dst, dpic, preview=None):
         if not is_decal(f, uv):      # E0 insignia faces draw FA's insignia art, not texels of this picture
             occ[:H] |= ndimage.binary_dilation(m, iterations=1)
     occ[188:220, 144:176] = True
+    occ[144:187, 71:134] = True              # F16CCV_2 (Kuoyi: stray colours in the AB flame): the 3rd flame frame (u72 v145,
+    occ[306:430, 208:254] = True             # turned) and frames 1/2 (u210 v307 / v368) are drawn by the op-40 switch the
+                                             # static face scan does not follow -> never pack charts over them
     occ[H:] = True                           # rows past the old picture only if we have to (opened below)
     # charts: faces sharing an edge (two vertices with equal world point AND equal UV)
     par = list(range(len(skin)))
