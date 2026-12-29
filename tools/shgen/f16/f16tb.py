@@ -176,6 +176,12 @@ def main(src, pic, dst, dpic, preview=None):
     occ = np.zeros((1024, W), bool)
     for f, uv, m in keep_uv: occ[:H] |= ndimage.binary_dilation(m, iterations=1)
     occ[188:220, 144:176] = True
+    # afterburner frames (f16_flame.SLOTS): the static scan follows only the first frame of the `40 00 03` switch,
+    # so frames 2-3 look unused (F16TB_3 had frame 3 at u72 v145 painted over -> broken flame, Kuoyi on F16TI)
+    from f16_flame import SLOTS
+    for u0, v0, rot in SLOTS:
+        w_, h_ = (61, 41) if rot else (41, 61)
+        occ[max(0, v0 - 1):v0 + h_ + 1, max(0, u0 - 1):u0 + w_ + 1] = True
     occ[H:] = True                           # rows past the old picture only if we have to (opened below)
     # charts: faces sharing an edge (two vertices with equal world point AND equal UV)
     par = list(range(len(skin)))
