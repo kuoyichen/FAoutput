@@ -582,9 +582,15 @@ formations.
   (`B17CPT4`); the same mission without it → they carpet-bombed (`B17CPT3`, `B17CPT6`). Default-equal hardpoint lines
   are harmless (`B17CPT5`).
 - **Rule:** write `npcFlags 2` only on members ≥ 1 of a wing **led by the player** (as the editor does). When the
-  player flies as a wingman (an AI leads the player's wing), write it on **no** member. Which code reads bit 0x2 in
-  flight was not found by static reading (only the multiplayer state masks copy it): its exact in-flight effect is
-  undecoded.
+  player flies as a wingman (an AI leads the player's wing), write it on **no** member. Exact meaning below.
+- **What bit 0x2 does in flight (FA.EXE static reading, 2026-12-29):** it is the wingman "hold / wait for orders"
+  flag. Readers 0x4171AE, 0x417500 and 0x49F243: an AI in the idle/route state (0x1F) that has an enemy as its
+  target attacks it only when the bit is CLEAR; with the bit set it stays put. 0x473755 (AI think) and the radio menu
+  0x48DB02 also read it. Radio commands from the leader change it at run time: wing command 0x0B sets it (state
+  idle, target cleared), 0x0C clears it, 0x0D = cover/defend (state 0x21); the player's key handler sends 0x0B
+  (0x415A48) and 0x0C (0x4158D0). The multiplayer state masks copy it. So a flagged wingman follows the player and
+  fights only when the player orders it; with an AI leader nobody ever releases it, and the AI B-17s never bomb.
+  Only the value 2 exists: no other npcFlags bit is written by FA or used in any factory mission.
 
 ## 11.2 `w_wng` (visible waypoints)
 
