@@ -426,7 +426,7 @@ class FARender:
 
     # ---- draw ----
     def draw(s, objects, cam_pos=(0, 0, -200), cam_ang=(0, 0, 0), zoom=0x2EB0,
-             w6=None, d7=None, w8=None, d9=None, sky=False, max_ins=200_000_000):
+             w6=None, d7=None, w8=None, d9=None, sky=False, max_ins=200_000_000, scene=None):
         """Draw a frame the way FA's 3D view does.
         objects: list of dicts {code: CODE VA, pos: (x, y, z) ft, ang: (hdg, pitch, roll) FA units, idx, flags, cls}
         world axes as FA: x east, y up, z north; angles 65536 = 360 deg.
@@ -449,7 +449,7 @@ class FARender:
         s.mu.mem_write(s.OBJ_THUNK, bytes(th))
         sc = SCENE
         # world bytecode: the scene builder 0x4A9660 starts it with `1A 00 dd T_HorizonProc` (sky + horizon band)
-        wb = (struct.pack('<HI', 0x1A, 0x4AACF0) if sky else b'') + struct.pack('<H', 0)
+        wb = (struct.pack('<HI', 0x1A, 0x4AACF0) if sky else b'') + (scene or b'') + struct.pack('<H', 0)
         s.mu.mem_write(sc, wb + bytes(30))
         # the view record FA copies to 0x573308 (0x4A7E50); T_HorizonProc and friends read it there
         V = 0x573308
