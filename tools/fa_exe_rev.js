@@ -4,9 +4,12 @@
 // Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
 // To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r17",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
+  LATEST: "r18",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
+    { id: "r18", date: "2026-12-30 11:37", zip: "FA_EXE_r18_FL1.zip", md5: "ca794c0d", pr: 1356,
+      en: "Crash fix for thin or twisted faces: the flat polygon filler no longer loses 16 bytes of stack on a crossed scanline (the F-16I on the ground, the old Su-27 / Zero external-view crashes); that one scanline is skipped instead",
+      zh: "細面／扭面當機修正：填色程式遇到交叉的掃描線時不再讓堆疊多出 16 bytes（地面上的 F-16I、以前 Su-27 和零戰外觀視角的當機），改成只跳過那一條掃描線" },
     { id: "r17", date: "2026-12-23 01:50", zip: "FA_EXE_r17_FC3.zip", md5: "d07029a0", pr: 1002,
       en: "Flying carrier: planes parked on the deck no longer show through the hull when the carrier is seen from below",
       zh: "空中航艦：從艦底下方看時，甲板上停放的飛機不再穿透艦身顯示" },
