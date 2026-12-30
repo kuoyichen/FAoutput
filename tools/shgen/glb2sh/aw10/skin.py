@@ -110,7 +110,8 @@ def uv_of(view, p):
     u = min(max(u, u0), u0 + w - 1); v = min(max(v, V0), V0 + BH - 1)
     return int(round(u)), int(round(v))
 
-def main(src_sh, src_pic, out_sh, out_pic):
+def main(src_sh, src_pic, out_sh, out_pic, override=None):
+    override = override or {}
     hg, pe, secs, hco, hc = hokut()
     d = open(src_sh, 'rb').read(); _, _, co, c = code_of(d)
     ops, end = disasm(c, hc[R1:R1 + 64])
@@ -122,6 +123,8 @@ def main(src_sh, src_pic, out_sh, out_pic):
         if o['kind'] != 'face' or inpart: continue
         r = o['raw']; fl, col, cp, k, ids = face_parts(r)
         if fl & 4 or col not in (0x44, 0x91): continue
+        if o['at'] in override:
+            nr = bytearray(r); struct.pack_into('<H', nr, 3, override[o['at']]); o['raw'] = nr; continue
         P = V[list(ids)]; nv = -sum(np.cross(P[i], P[(i + 1) % k]) for i in range(k))
         ax, af, az = np.abs(nv)
         if ax >= az: view = 'side'

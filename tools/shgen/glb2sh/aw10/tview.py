@@ -9,10 +9,19 @@ def load_pic(f):
     pal=open('/home/user/FAoutput/PIC/PALETTE.PAL','rb').read()[:768]
     if max(pal)<64: pal=bytes(x*4 for x in pal)
     return T,np.array(list(pal)).reshape(256,3)
+ROTOR=True
 def render(sh,pic,views,out,size=700,scale=60):
     hg,pe,secs,hco,hc=hokut(); d=open(sh,'rb').read(); _,_,co,c=code_of(d); ops,end=disasm(c,hc[R1:R1+64])
     buf=ops[0]['raw']; n=struct.unpack_from('<H',buf,2)[0]; V=np.array([struct.unpack_from('<3h',buf,6+6*k) for k in range(n)],float)
     T,pal=load_pic(pic); F=[]
+    V=list(map(tuple,V)); 
+    for o in ops:
+        if o['kind']=='parthdr': break
+        if o['kind']=='pbuf':
+            r=o['raw']; m,sl=struct.unpack_from('<HH',r,2); sl//=8
+            V+= [(0,0,0)]*max(0,sl+m-len(V))
+            for k in range(m): V[sl+k]=struct.unpack_from('<3h',r,6+6*k)
+    V=np.array(V,float); n=len(V); seen=set()
     for o in ops:
         if o['kind']=='parthdr': break
         if o['kind']!='face': continue
@@ -22,7 +31,9 @@ def render(sh,pic,views,out,size=700,scale=60):
         if fl&4: o2=cp+1+(2*k if fl&0x400 else k); uv=[struct.unpack_from('<HH',r,o2+4*j) for j in range(k)]
         if fl&4 and max(i for i in ids)>=n: continue
         if max(ids)>=n: continue
-        if uv and (uv[0][1]<86 and uv[0][0]<256 and col==0 and fl&8 and uv[0][1]<140): continue   # rotor discs
+        if uv and col==0 and fl&8 and max(w for _,w in uv)<=134:
+            if ROTOR is False: continue
+            if min(u for u,_ in uv)>=50 and max(w for _,w in uv)>86 or min(u for u,_ in uv)>=86 and max(w for _,w in uv)<=84: continue   # first blur frame only
         F.append((ids,col,uv))
     ims=[]
     for yaw,pitch,dist in views:
