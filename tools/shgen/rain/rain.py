@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(REPO, 'tools'))
 from rotor_stop import build_pe, idata_one, asm, SIG
 
-N = int(os.environ.get('RAIN_N', 296))      # streaks (3 vertices each, <= 300 for the 900-vertex table)
+N = int(os.environ.get("RAIN_N", 240))      # streaks (3 vertices each, <= 300 for the 900-vertex table)
 SHIFT = int(os.environ.get('RAIN_SHIFT', 0))     # SH shift: model unit = 1/256 ft << SHIFT
 FLAGS = int(os.environ.get('RAIN_FLAGS', '0x0001'), 16)   # 0x01 = flat colour, no normal: unlit, never culled
 COLOUR = int(os.environ.get('RAIN_COL', '0x80'), 16)
@@ -65,7 +65,7 @@ def compile_rain():
 
 
 def st_size():
-    return 4 * (11 + 3 * N)
+    return 4 * (13 + 3 * N)
 
 
 def patch_sky(d, kind):
@@ -101,7 +101,7 @@ def patch_sky(d, kind):
         rb = bytearray(struct.pack('<HHH', 0x82, V, 0)); L['VB_rel'] = len(rb); rb += bytes(6 * V)
         for i in range(N):
             idx = [3 * i + 1, 3 * i, 3 * i + 2]
-            fl = FLAGS | (0x400 if max(idx) > 255 else 0)
+            fl = FLAGS | 0x400                  # u16 indices on every face: 12-byte faces, rain.c sets the colour at +3
             for ix in ([idx, idx[::-1]] if os.environ.get('RAIN_BOTH') else [idx]):
                 rb += struct.pack('<BHH', 0xFC, fl, COLOUR) + bytes([3])
                 rb += b''.join(struct.pack('<H', k) for k in ix) if fl & 0x400 else bytes(ix)
