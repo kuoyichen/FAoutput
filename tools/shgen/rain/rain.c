@@ -24,7 +24,7 @@
 #endif
 #define U (256 >> CAMSHIFT)   /* units per ft */
 #ifndef Z0FT
-#define Z0FT 8
+#define Z0FT 12
 #endif
 #define Z0 (Z0FT * U)   /* near depth */
 #define ZF (80 * U)     /* far depth (fog hides farther drops; i16 limit is 128 ft at shift 0) */
@@ -32,7 +32,7 @@
 #define FALL 30         /* ft/s */
 #endif
 #ifndef EXPO
-#define EXPO 9          /* streak exposure, 1/256 s */
+#define EXPO 4          /* streak exposure, 1/256 s */
 #endif
 #ifndef LMAX
 #define LMAX (30 * U)
@@ -40,11 +40,17 @@
 #ifndef LMIN
 #define LMIN (3 * U / 2)
 #endif
+#ifndef FOGCOL
+#define FOGCOL 0x35     /* fog (white sky): mid grey streaks */
+#endif
+#ifndef CLOUDCOL
+#define CLOUDCOL 0x80   /* under the overcast: light blue-white */
+#endif
 #ifndef HWK
 #define HWK 700         /* head half width = depth / HWK (about 1.3 px at 640x480, zoom 0) */
 #endif
 
-typedef struct { int phase, init, px, py, pz, clk, rej, vx, vy, vz, seed; int p[N][3]; } St;
+typedef struct { int phase, init, px, py, pz, clk, rej, vx, vy, vz, seed, vmax, col; int p[N][3]; } St;
 typedef void (__attribute__((stdcall)) *InsFn)(int, int, int, int, int, int, int, int, int, int);
 
 static inline int fsin(unsigned h) {
@@ -93,6 +99,21 @@ int rain(short *vb, St *s, int base) {
     volatile short *hdr = (volatile short *)base;   /* CODE+4 radius, CODE+8/A/C box: FA picks the vertex scale from the box */
     if ((G8(0x583940) & 0x50) != 0x10) { hdr[2] = 200; hdr[4] = hdr[5] = hdr[6] = 200; return 0; }   /* stock stars */
     hdr[2] = 32000; hdr[4] = hdr[5] = hdr[6] = 30000;    /* rain: vertices up to 110 ft at 1/256 ft, no extra scale */
+    {   /* only the main (full-screen) view gets rain: the small OTHER VIEW / target panels have their own camera,
+         * which would scramble the drops and the camera speed (2026-12-30 RAIN_1: odd external views) */
+        int hv = G32(0x518308) >> 16;
+        if (hv > s->vmax) s->vmax = hv;
+        if (hv * 4 < s->vmax * 3) return 1;
+    }
+    {   /* streak colour: fog layer (flag 0x80) has a white sky -> grey; under clouds -> light */
+        int c = (G8(0x583940) & 0x80) ? FOGCOL : CLOUDCOL;
+        if (c != s->col) {
+            unsigned char *f = (unsigned char *)(vb + 9 * N);   /* faces after the vertices: 12 bytes each, colour at +3 */
+            int i;
+            for (i = 0; i < N; i++) f[i * 12 + 3] = (unsigned char)c;
+            s->col = c;
+        }
+    }
 #ifndef NOINSERT
     if (s->phase == 0) {
         s->phase = 1;
