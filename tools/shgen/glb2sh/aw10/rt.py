@@ -1,10 +1,11 @@
 import struct,sys; sys.path.insert(0,'/tmp/aw'); sys.path.insert(0,'/home/user/aw/tools/shgen/glb2sh')
 from reasm import *
+GROW=0x6000
 from f18g_growler import grow_vas
 import f14_glb as F
 def hokut():
     h=open('/home/user/aw/SH/HOKUT.SH','rb').read()
-    hg=bytearray(grow_vas(bytearray(h),0x3000)); pe,secs,hco,hc=code_of(hg); return hg,pe,secs,hco,hc
+    hg=bytearray(grow_vas(bytearray(h),GROW)); pe,secs,hco,hc=code_of(hg); return hg,pe,secs,hco,hc
 def rebuild_with(ops, src_c, dst, old_delta):
     hg,pe,secs,hco,hc=hokut()
     blob,relocs,labs,pos,delta=emit(ops,old_delta,None)
