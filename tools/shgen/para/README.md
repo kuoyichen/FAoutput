@@ -25,3 +25,16 @@ six cabin windows, cargo door outline on the left.
 - Flag 0x40: goal speed in phase 2 = finalSpd (PROJ 46) -> the soldier slows from the plane's speed with the decel rate.
 - Removal (PROJ 49) in quarter seconds (0x4C1215): 400 = 100 s, enough for an 8,000 ft jump.
 - No free-fall arc (0x10, the bomb arc) and no damage bits: lands with the small gun puff (explosions 15 / 17).
+
+## PARA_3: landing turns the paratrooper into FA's running man (SH x86 only, no EXE patch)
+`python3 para_eject.py SH/EJECT.SH /tmp/P.SH && python3 para_land.py /tmp/P.SH SH/PARA.SH`.
+The first F0 of the SH (runs every draw) calls a 288-byte sub inserted before the signature:
+- drawn object = `[0x553848 + word[0x580BEC]*4]`; skip if age `word[0x5528C8] - word[obj+0xE8]` >= 1000 qs (already done).
+- ground/deck height = `0x4ABAB0(0, 0, &obj.pos, 0, 0, 3)` (uncached downward sweep, stdcall).
+- AGL (origin, feet 11 ft lower) <= 30 ft: `0x47CEB0([0x4EB608], "runner.NT", side obj+9, &spawn, &goal, life 15..24)`
+  = the stock spawner behind 0x47D0F0 (crew running from a destroyed vehicle, 0x474620). Goal = +-100 ft random.
+  0x47CEB0 pushes/pops the current-object copy itself (0x4629E0 / 0x462A20), so it is safe outside the sim loop.
+- then `word[obj+0xE8] = clock - 2000`: next frame `_PROJProc` sees age > removal (0x4C1215) and takes the quiet
+  expiry path 0x4C15D0 (damage 0 -> no area blast) instead of the ground-hit explosion.
+- Guard: runs only when 0x4ABAB0 / 0x47CEB0 start with FA.EXE's bytes (web viewers skip it). Checked on repo FA.EXE
+  and Rev r18 (same bytes). Limits: only paratroopers being drawn (on screen, in range) turn into runners.
