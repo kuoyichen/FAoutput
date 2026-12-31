@@ -38,3 +38,10 @@ The first F0 of the SH (runs every draw) calls a 288-byte sub inserted before th
   expiry path 0x4C15D0 (damage 0 -> no area blast) instead of the ground-hit explosion.
 - Guard: runs only when 0x4ABAB0 / 0x47CEB0 start with FA.EXE's bytes (web viewers skip it). Checked on repo FA.EXE
   and Rev r18 (same bytes). Limits: only paratroopers being drawn (on screen, in range) turn into runners.
+
+## PARA_4 (current): no runner, landing blast removed
+Kuoyi 2026-12-31: with PARA_3 the cockpit view broke as soon as a paratrooper landed (0x47CEB0 is a sim-side spawner:
+it also writes the current/player object, e.g. [obj(0x4F6FBC)]+0x74, and must not run inside the draw loop).
+`python3 para_eject.py SH/EJECT.SH /tmp/P.SH && python3 para_land.py --quiet /tmp/P.SH SH/PARA.SH` keeps only the
+quiet expiry: at AGL <= 30 ft the drawn paratrooper's launch time is aged so _PROJProc removes it without exploding.
+Paratroopers that are not drawn still land with the small puff (nobody sees it).

@@ -14,13 +14,17 @@ signature and only uses fixed FA.EXE addresses:
      word[obj+0xE8] = clock - 2000  -> _PROJProc removes it quietly next frame (age > removal 400; damage 0,
               so 0x4C15D0 does no blast) instead of the landing explosion.
 The sub first checks the first bytes of 0x4ABAB0 / 0x47CEB0, so web viewers (no FA.EXE behind the SH) skip it.
-usage: para_land.py SH/PARA.SH OUT.SH
+--quiet (PARA_4, Kuoyi 2026-12-31: spawning the runner broke the cockpit view on landing): no runner, only the
+quiet expiry, so the paratrooper just vanishes at the ground instead of exploding.
+usage: para_land.py [--quiet] SH/PARA.SH OUT.SH
 """
 import os, struct, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from sh_subdivide import pe_sections, insert_blocks
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 
+QUIET = "--quiet" in sys.argv
+if QUIET: sys.argv.remove("--quiet")
 src, dst = sys.argv[1:3]
 d = bytearray(open(src, 'rb').read())
 pe, opt, secs = pe_sections(d)
@@ -32,34 +36,7 @@ VA = lambda off: code['va'] + off
 HOOK = 0x103E - code['va']
 assert c[HOOK:HOOK+10] == bytes.fromhex('66833df648000022eb0f'), c[HOOK:HOOK+10].hex()
 
-ASM = """
-    pushad
-    cmp dword ptr [0x4ABAB0], 0x6630EC83
-    jne done
-    cmp dword ptr [0x47CEB0], 0x0824448B
-    jne done
-    movzx eax, word ptr [0x580BEC]
-    mov esi, dword ptr [0x553848 + eax*4]
-    test esi, esi
-    je done
-    mov ax, word ptr [0x5528C8]
-    sub ax, word ptr [esi + 0xE8]
-    cmp ax, 1000
-    jae done
-    push 3
-    push 0
-    push 0
-    lea eax, [esi + 0x11]
-    push eax
-    push 0
-    push 0
-    mov ebx, 0x4ABAB0
-    call ebx
-    mov ebx, eax
-    mov ecx, dword ptr [esi + 0x15]
-    sub ecx, eax
-    cmp ecx, 0x1E00
-    jg done
+SPAWN = """
     sub esp, 24
     mov eax, dword ptr [esi + 0x11]
     mov dword ptr [esp], eax
@@ -100,7 +77,36 @@ ASM = """
     mov eax, 0x47CEB0
     call eax
     add esp, 24
+"""
+ASM = """
+    pushad
+    cmp dword ptr [0x4ABAB0], 0x6630EC83
+    jne done
+    cmp dword ptr [0x47CEB0], 0x0824448B
+    jne done
     movzx eax, word ptr [0x580BEC]
+    mov esi, dword ptr [0x553848 + eax*4]
+    test esi, esi
+    je done
+    mov ax, word ptr [0x5528C8]
+    sub ax, word ptr [esi + 0xE8]
+    cmp ax, 1000
+    jae done
+    push 3
+    push 0
+    push 0
+    lea eax, [esi + 0x11]
+    push eax
+    push 0
+    push 0
+    mov ebx, 0x4ABAB0
+    call ebx
+    mov ebx, eax
+    mov ecx, dword ptr [esi + 0x15]
+    sub ecx, eax
+    cmp ecx, 0x1E00
+    jg done
+{SPAWN}    movzx eax, word ptr [0x580BEC]
     mov esi, dword ptr [0x553848 + eax*4]
     mov ax, word ptr [0x5528C8]
     sub ax, 2000
@@ -109,6 +115,7 @@ done:
     popad
     ret
 """
+ASM = ASM.replace("{SPAWN}", "" if QUIET else SPAWN)
 ks = Ks(KS_ARCH_X86, KS_MODE_32)
 sub, _ = ks.asm(ASM, 0)
 sub = bytes(sub)
