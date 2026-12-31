@@ -1,0 +1,27 @@
+# C-47 Skytrain paratrooper transport (C47) + paratrooper "weapon" (PARA)
+
+Kuoyi 2026-12-31: "建立C-47 使用DC-3 SH，新建C47.PT 建立 C47.SH _C47.PIC 只改塗裝，讓他的武器是跳傘的飛行員（士兵）28位".
+
+| file | made by |
+|---|---|
+| `SH/C47.SH` | repo `SH/DC3.SH` byte for byte, only the texture name `_DC3.PIC` -> `_C47.PIC` |
+| `PIC/_C47.PIC` | `python3 tools/shgen/ww2auto/ww2auto.py tools/shgen/ww2auto/specs/C47.py OUT` (DC3 spec geometry, C-47 paint; same planar layout as `_DC3.PIC`, KS 2.87, 1011 rows) |
+| `SH/C47_S.SH` | `ww2auto/shadow_sh.py SH/C47.SH SH/C47_S.SH` |
+| `SH/C47_A..D.SH`, `PIC/_C47W.PIC` | `WOUT=/tmp/ww2wreck bash ww2auto/wreck_all.sh C47` |
+| `PT/C47.PT` | `node c47_pt.cjs PT/C47.PT` (DC3.PT + names / shape / shadow, C-47A weights, MIL thrust x1.3, hardpoint 1 = 28 x PARA.JT) |
+| `SH/PARA.SH` | `python3 para_build.py OUTDIR` (soldier under an olive 8-gore canopy, 41 verts, MK82.SH container) |
+| `JT/PARA.JT` | `node para_jt.cjs JT/PARA.JT` (from MK82.JT) |
+
+Livery (Kuoyi's C-47 3-view + texture sheet): olive drab 94 upper/sides, neutral grey 154 under, 5 D-Day invasion
+stripes on both wings (13.5-24 ft out) and round the rear fuselage (s 40-49.5 ft), 1943 star-and-bar with dark blue
+surround (fuselage sides on the stripes; wings upper left / lower right as in the 3-view), light grey "J8" and fin "B",
+six cabin windows, cargo door outline on the left.
+
+## How the paratroopers fall (FA.EXE _PROJProc 0x4C11B0, no EXE patch)
+- Phase (0x4C1170): age = clock 0x5528C8 - launch time (quarter seconds). age < ignition -> 0, age >= fuelTime -> 2
+  (burnt out), else 1 (powered). PARA: ignition 0, fuelTime 0 -> phase 2 at once.
+- PROJ flag 0x4 "gravity drop when unpowered" (phases 0 and 2): fall speed +32 ft/s per s, CAPPED at 0x5000 = 80 ft/s
+  (0x4C14E4..0x4C1511). Flag 0x8 starts the fall at 32 ft/s. This 80 ft/s cap is the slowest sink a JT can get.
+- Flag 0x40: goal speed in phase 2 = finalSpd (PROJ 46) -> the soldier slows from the plane's speed with the decel rate.
+- Removal (PROJ 49) in quarter seconds (0x4C1215): 400 = 100 s, enough for an 8,000 ft jump.
+- No free-fall arc (0x10, the bomb arc) and no damage bits: lands with the small gun puff (explosions 15 / 17).
