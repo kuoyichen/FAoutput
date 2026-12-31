@@ -46,6 +46,7 @@
 # 2026-12-28 (build v052, + B17.PT carpet bombing, F18F2.PT stations): S-3B Viking rebuilt from the E-2C (Kuoyi edits): S3VIK.SH (S3VIK_13: A310 engines on pylons, A-10 fan, F-18 style main gear, up-folding wings, wing pylons + Harpoon, opening split bay, moving elevators/rudder/ailerons) + new _S3V.PIC + S3.PT (Kuoyi's: bay MK46 x2, wing AGM84A pair, weapons-bay flag; landing feel slow class: 1G min 83 kt kept, PLANE[31] 42 = sink from 108 kt).
 # 2026-12-31 (build v059): + Airwolf helicopter (AIRWOLF.PT/SH, _AIRWOLF.PIC): built from HOKUT (Ka-52) with Kuoyi's hand edits, his own FA-style black/white skin, spinning F/A-18 wheel hubs, two animated afterburner flames (Kuoyi's PT: twice a normal helicopter, F-16 speed with afterburner).
 # 2026-12-31 (build v060): Airwolf AIRWOLF.SH = AW-24 (wheels touch the ground: main wheels 1 ft lower, collision floor at the wheel bottoms, lands on carrier decks) + Kuoyi's new AIRWOLF.PT.
+# 2026-12-31 (next build): nuclear weapons from Kuoyi's _NUKE6.LIB fixed to history (test LIB _NUKE7, PR #1370): B43, B6120 (B-61 Mod-10), MK53, SRAM (AGM-69A, was 2S6.JT which is the R-37), ASMP, BSTEEL (Blue Steel) + new ALCM (AGM-86B) .JT and $*.PIC loadout icons with the radiation trefoil. After this build the test _NUKE7.LIB is no longer needed.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -3286,3 +3287,17 @@ F2A.PT
 AIRWOLF.PT    Airwolf
 AIRWOLF.SH
 _AIRWOLF.PIC
+ALCM.JT       AGM-86B ALCM
+ASMP.JT       ASMP
+B43.JT        B-43 1mt
+B6120.JT      B-61 Mod-10
+BSTEEL.JT     Blue Steel
+MK53.JT       Mk-53 9mt
+SRAM.JT       AGM-69A SRAM
+$ALCM.PIC
+$ASMP.PIC
+$B43.PIC
+$B6120.PIC
+$BSTEEL.PIC
+$MK53.PIC
+$SRAM.PIC
