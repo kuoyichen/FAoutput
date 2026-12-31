@@ -41,6 +41,11 @@ COMPACT = os.environ.get('SP_COMPACT') == '1'
 # 128-byte state table that precedes it).  Its stale .reloc entries are dropped.
 AT = tuple(int(x, 16) for x in os.environ['SP_AT'].split('-')) if os.environ.get('SP_AT') else None
 SNAP = 1.2
+FPOS = {}
+FACES = []                                    # (offset, i16 face record) moved into the block
+MOVED = [0]
+SLID = [0]                                    # plane points slid along their plane into the int8 box
+SLIDE_ERR = float(os.environ.get("SP_SLIDE_ERR", 1.0))
 h16 = lambda c, a: struct.unpack_from('<h', c, a)[0]
 H16 = lambda c, a: struct.unpack_from('<H', c, a)[0]
 
@@ -201,7 +206,30 @@ def convert_part(c, start, F, body, snap, done, CB):
                         pp = struct.unpack_from('<bbb', c, q)
                         P = F.pt(pp); r = [int(round(a)) for a in P]
                         if any(abs(a) > 127 for a in r):
-                            raise Fail('plane point %s out of int8 range at %x' % (r, p))
+                            # 2026-12-31 (B24/LANCA ailerons at x = +-145): the plane point only has to lie on the
+                            # face plane, so slide it along the plane into the int8 box: clamp the two axes with the
+                            # smaller normal components, solve the axis with the largest one from n.P = n.P'
+                            nv = F.vec(n) if tr else n
+                            k = max(range(3), key=lambda i: abs(nv[i]))
+                            d0 = sum(nv[i] * P[i] for i in range(3))
+                            q2 = [max(-127, min(127, P[i])) for i in range(3)]
+                            q2[k] = (d0 - sum(nv[i] * q2[i] for i in range(3) if i != k)) / nv[k]
+                            r = [int(round(a)) for a in q2]
+                            err = abs(sum(nv[i] * r[i] for i in range(3)) - d0) / math.sqrt(sum(a * a for a in nv))
+                            r = [max(-128, min(127, a)) for a in r]
+                            err = abs(sum(nv[i] * r[i] for i in range(3)) - d0) / math.sqrt(sum(a * a for a in nv))
+                            if err > SLIDE_ERR:
+                                # no point of the plane fits int8 (aileron tip cap at x = 163): move the face into
+                                # the new block as an i16-plane-point record, `12 call it` + `38 skip` in place
+                                ln = facelen(c, p)
+                                if ln < 7: raise Fail('plane point %s out of int8 range at %x' % (r, p))
+                                rec = bytearray(c[p:q]) + struct.pack('<hhh', *(int(round(a)) for a in P)) + c[q + 3:p + ln]
+                                struct.pack_into('<H', rec, 1, fl & ~0x200)
+                                FACES.append((p, bytes(rec) + b'\x1e'))
+                                c[p:p + ln] = b'\x12\x00\0\0\x38' + struct.pack('<h', ln - 7) + b'\x1e' * (ln - 7)
+                                MOVED[0] += 1
+                                p += ln; continue
+                            SLID[0] += 1
                         struct.pack_into('<bbb', c, q, *r)
                     else:
                         pp = struct.unpack_from('<hhh', c, q)
@@ -216,8 +244,18 @@ def convert_part(c, start, F, body, snap, done, CB):
                 p += 7; continue
             if op in (0x06, 0x0C, 0x0E, 0x10, 0x6C):
                 L = {0x06: 18, 0x6C: 10}.get(op, 14)
-                if tr: raise Fail('plane node in a rotated-rest part at %x' % p)
-                if op == 0x06:
+                if tr and op != 0x06: raise Fail('plane node in a rotated-rest part at %x' % p)
+                if op == 0x06 and tr:
+                    # 2026-12-31 (HALI ailerons): general plane node = 3 x (n_k i16, p_k i16), k = x, up, fwd:
+                    # rotate n like a face normal (same length), point -> parent frame
+                    nn = [h16(c, p + 2 + 4 * k) for k in range(3)]
+                    pp = [h16(c, p + 4 + 4 * k) for k in range(3)]
+                    v = F.vec(nn); L0 = math.sqrt(sum(a * a for a in nn)); Lv = math.sqrt(sum(a * a for a in v)) or 1
+                    P2 = F.pt([-a for a in pp])          # the node stores -point: side = sum n_k (eye_k + p_k)
+                    for k in range(3):
+                        struct.pack_into('<h', c, p + 2 + 4 * k, max(-32767, min(32767, int(round(v[k] * L0 / Lv)))))
+                        struct.pack_into('<h', c, p + 4 + 4 * k, -int(round(P2[k])))
+                elif op == 0x06:
                     for k in range(3):
                         struct.pack_into('<h', c, p + 4 + 4 * k, h16(c, p + 4 + 4 * k) - F.pos[k])
                 elif op == 0x6C:
@@ -343,7 +381,8 @@ def run(src, dst, tjson, only=None, log=print):
             assert c[p] == 0xC4 and c[p + 1] == 0
             part = p + 16 + h16(c, p + 14)
             rest = tuple(t['rest'])
-            others = [q for q in prefs.get(part, []) if q != p]
+            NOTC4 = {int(x, 16) for x in os.environ.get('SP_NOT_C4', '').split(',') if x}   # byte runs that only look like a C4 (JU88 0x5afb)
+            others = [q for q in prefs.get(part, []) if q != p and q not in NOTC4]
             for q in others:      # other C4 records drawing the same part (other paths / LODs): same frame -> same wrapper
                 if c[q + 2:q + 14] != c[p + 2:p + 8] + struct.pack('<3h', *rest):
                     raise Fail('part shared with C4 %x in another frame' % q)
@@ -362,7 +401,9 @@ def run(src, dst, tjson, only=None, log=print):
                 tks[struct.unpack_from('<I', c, e)[0]] = 1
             if mode == 'overwrite' and any(CB + p + k in rl for k in range(-3, 8)): raise Fail('reloc in C4 record')
             c2 = bytearray(c)
-            snaps = convert_part(c2, part, F, body, t['parent'] == -1, done, CB)
+            nfaces = len(FACES)
+            try: snaps = convert_part(c2, part, F, body, t['parent'] == -1, done, CB)
+            except Fail: del FACES[nfaces:]; raise
             c[:] = c2
             # wrapper inner C4: t = -R^-1 pos, rot = -rest
             inv = F.inv_vec(pos)
@@ -443,6 +484,8 @@ def run(src, dst, tjson, only=None, log=print):
                 gpos = len(blk); it['g'] = gpos
                 g, r = own_gate(base + gpos, tk, CB + p, base + w, base + dpos, base + spos, fields)
                 rel += [gpos + k for k in r]; blk += g
+        for i, (fp, rec) in enumerate(FACES):           # moved i16 faces (called from the part in place)
+            FPOS[i] = len(blk); blk += rec
         if len(blk) % 2: blk += b'\0'
         return bytes(blk), rel, gva
     blk, rel, gva = layout(0)
@@ -462,6 +505,11 @@ def run(src, dst, tjson, only=None, log=print):
             struct.pack_into('<h', c, q + 14, r16)
         if it['mode'] == 'overwrite':
             c[p:p + 7] = b'\xF0\x00\xE8' + struct.pack('<i', (tail + it['g']) - (p + 7))
+    for i, (fp, rec) in enumerate(FACES):
+        r16 = (tail + FPOS[i]) - (fp + 4)
+        if not -32768 <= r16 <= 32767: raise SystemExit('moved face %x too far from the block' % fp)
+        struct.pack_into('<h', c, fp + 2, r16)
+    if FACES: log(f'  {len(FACES)} faces moved to the block (i16 plane point), {SLID[0]} plane points slid')
     if AT:
         if B0 + L > AT[1]: raise SystemExit(f'block {L} B does not fit the dead span {AT[1] - AT[0]} B')
         c[B0:B0 + L] = blk
