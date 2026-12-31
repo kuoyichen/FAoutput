@@ -98,7 +98,7 @@
 
 ;---------------- START OF PLANE_TYPE ----------------
 
-    dword $35
+    dword $75
 	ptr env
     word -4
     word 9
@@ -171,15 +171,15 @@
     word 10
     byte 2
     word 0
-    dword 26280
+    dword 46280
     dword 77300
     word 60
     word 120
     word 0
     word -120
     word 100
-    word 1
-    word 0
+    word 2
+    word 5
     dword 5310
     word 256
     word 90
