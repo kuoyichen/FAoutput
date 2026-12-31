@@ -17,8 +17,11 @@ for a in BLACK: ov[a] = 0x44; ov[mirror(a)] = 0x44
 for f in F:
     if f['at'] in ov: print(hex(f['at']), hex(f['fl']), hex(f['col']), '->', hex(ov[f['at']]), f['c'].round(1))
 
+for f in F:   # flat nose underside behind the tip: white (Kuoyi: odd black block)
+    if f['col'] in (0x44, 0x91) and f['n'][2] < -0.85 and 12 < f['c'][1] <= 38 and abs(f['c'][0]) <= 5: ov[f['at']] = 0x91
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'AW14'
 # ---- texture with overrides
-ops, c, end, blocks = skin.main('/tmp/aw/AW12.SH', '/tmp/aw/base14.PIC', '/tmp/aw/AW14.SH', '/tmp/aw/AW14.PIC', ov)
+ops, c, end, blocks = skin.main('/tmp/aw/AW12.SH', '/tmp/aw/base14.PIC', '/tmp/aw/%s.SH' % OUT, '/tmp/aw/%s.PIC' % OUT, ov)
 
 # ---- rotor discs: split each disc quad into an NxN grid so the hub sits on the mast and the art warps less
 buf = ops[0]['raw']; n = struct.unpack_from('<H', buf, 2)[0]
@@ -64,4 +67,4 @@ for o in ops:
 ops = out
 print('rotor faces split', split, 'new verts', len(newv), 'slots', SLOT0, SLOT0 + len(newv) - 1)
 import rt
-print(rt.rebuild_with(ops, c, '/tmp/aw/AW14.SH', end - skin.R1))
+print(rt.rebuild_with(ops, c, '/tmp/aw/%s.SH' % OUT, end - skin.R1))

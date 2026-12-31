@@ -20,6 +20,8 @@ def img_xy(view, x, f, u):
     if view == 'bot': return 645.5 - x * S, 32 + (43 - f) * S
     return 921 + (43 - f) * S, 515 - (u + 6) * S
 
+OUTLINE = 3
+GREY_TO_BLACK = ('top', 'side')
 def load_img():
     im = np.array(Image.open(IMG).convert('RGB')).astype(int)
     H, W, _ = im.shape
@@ -43,6 +45,10 @@ def load_img():
         ys, xs, mx = ys[ok], xs[ok], mx[ok]; g = good[ys, mx]
         im[ys[g], xs[g]] = im[ys[g], mx[g]]; bgm[ys[g], xs[g]] = bgm[ys[g], mx[g]]; mask[ys[g], xs[g]] = False
     good = ~mask & ~bgm
+    # drop the drawing's dark outline along the silhouette so the fill outside it takes the skin colour inside
+    lum = 0.3 * im[..., 0] + 0.59 * im[..., 1] + 0.11 * im[..., 2]
+    near_bg = ndimage.distance_transform_edt(~bgm) <= OUTLINE
+    good &= ~(near_bg & (lum < 75))
     idx = ndimage.distance_transform_edt(~good, return_distances=False, return_indices=True)
     filled = im[idx[0], idx[1]]
     return filled
@@ -72,7 +78,7 @@ def paint_block(im, view):
             k = np.bincount(c.ravel(), minlength=3); base = int(np.argmax(k))
             if base == 2: col = WSEAM if (k[0] + k[1]) >= 1 and k[2] < c.size else WHITE
             elif base == 0: col = BSEAM if k[1] + k[2] >= 1 and k[0] < c.size else BLACK
-            else: col = GREY
+            else: col = BLACK if view in GREY_TO_BLACK else GREY
             out[v, u] = col
     return out
 
