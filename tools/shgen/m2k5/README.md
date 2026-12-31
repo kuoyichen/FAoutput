@@ -27,3 +27,13 @@ each ring = the ring-70 section (8 points) scaled on whole units, 40 triangles, 
 slots 420-444 (tip 436, ring 70 copy 437-444 = body slots 229/231/255/237/265/234/233/230). The unit hangs under a
 fwd>=70 plane wrapped around the LOD-0 BSP root (0xb43): placing it deeper (f16_canard.place) let a body face paint over
 the nose bottom from below. `test_sh_flow.cjs`: editor draws what FA draws.
+
+## M2K5_4 moving surfaces + 3D gear (2026-12-31, on Kuoyi's MR5 base)
+`build_k.sh OUT.SH OUT.PIC` = src/MR5_kuoyi.SH -> `k_strakes.py` -> `m2k_ctl.py` -> `m2k_gear.py` -> sh_crashfix.
+- `m2k_ctl.py` (f16_ctl.py with MR5 config): elevon neutral faces R 0x3e88/0x3eb1, L 0x3fe6/0x400f (TE slots 327/328,
+  338/339) pitch + roll 20 deg about the hinge fwd -27; rudder faces 0x3c71/0x3c49 (TE 308/309) 25 deg about
+  (0,-38,9)-(0,-47,29). Neutral poses always drawn, deflected stock poses never. Rest = stock pixels (diff 0).
+- `m2k_gear.py` (f16_gear.py with MR5 config): stock billboard legs R 0x3863 / L 0x3942 / N 0x3a21 -> F0 trampolines.
+  Main: diamond strut (0,-3,0)->(+-1,-3,-10), hub (+-2,-3,-10) r 3 with the clean 2nd stock wheel disc (u 182, v 104);
+  nose: raked strut (0,0,0)->(0,-2,-7), trailing arm, hub (0,-4,-9) r 2 (disc u 223.5 v 110.5, top half mirrored).
+  Wheel bottoms = stock (-16, F2 ymin -17 unchanged). Texture renamed _m2k5.PIC (stock _MR5.PIC untouched).
