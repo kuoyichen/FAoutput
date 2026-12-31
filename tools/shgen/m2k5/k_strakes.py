@@ -16,7 +16,9 @@ from rootwrap import wrap, plane
 
 COL = int(os.environ.get('STRAKE_COL', '146')); FL = 0x261
 SLOT = int(os.environ.get('STRAKE_SLOT', '460'))
-STRAKE = [(8, 35, 3), (8, 26, 3), (12, 27, 3), (12, 29, 3)]      # (x, fwd, up) root LE, root TE, tip TE, tip LE
+STRAKE = [(8, 35, 3), (8, 26, 3), (12, 27, 3), (12, 29, 3)]      # (x, fwd, up) root LE, root TE, tip TE, tip LE (M2K5_3)
+if os.environ.get('STRAKE_K8', '1') == '1':                        # Kuoyi M2K5_8 (src/M2K5_kuoyi8.SH): tip x 10, tip LE 32
+    STRAKE = [(8, 35, 3), (8, 26, 3), (10, 27, 3), (10, 32, 3)]
 
 
 def main():
