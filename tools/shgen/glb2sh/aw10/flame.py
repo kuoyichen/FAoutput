@@ -6,11 +6,11 @@ from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 from reasm import VARS
 sys.path.insert(0, '/home/user/FAoutput/tools/shgen')
 import ab_flame_tex
-N0, T, UP0, X0, W = -33, -63, 13, 6, 3          # nozzle fwd, tail fwd, centre up, |x|, half width
+N0, T, UP0, X0, W = -12, -48, -2, 9, 2          # AW-22: Kuoyi's rear-view marks = lower body sides (x +-9, up -2); front end buried in the body
 SLOT = 800
 FR = [(210, 470), (210, 532), (210, 594)]       # 41x61 frames in _AIRWOLF.PIC (u0, v0); row 0 = tail
 uid = [0x400000]
-def nid(): uid[0] += 1; return uid[0]
+def nid(): uid[0] += 16; return uid[0]
 def op(kind, raw, rels=(), abs_=(), at=None, extra=None): return dict(at=at or nid(), kind=kind, raw=bytearray(raw), rels=list(rels), abs=list(abs_), extra=extra)
 def node(nx, a, b):
     return op('node', struct.pack('<BB6h', 6, 0, nx, 0, 0, 0, 0, 0) + b'\0\0\0\0', rels=[(14, a, 16), (16, b, 18)])
@@ -92,8 +92,13 @@ def apply(ops, old_delta):
         fl = flame_ops(s); off = op('ret', b'\0\0')
         return [ab_check(fl[0]['at'], off['at'], old_delta), off] + fl
     FL, FRs = seq_for(-1), seq_for(1)
-    n2 = node(32767, root, FRs[0]['at']); n1 = node(32767, FL[0]['at'], n2['at'])
-    new = [n1, jmp(ret_end['at']), n2, jmp(ret_end['at']), ret_end] + FL + FRs
+    # far flame before near flame (x = 0); both before the body when the eye is above the flame plane (up -2),
+    # after it when below (the flames hang under the body sides and boom)
+    def nd(n, d, a, b):
+        return op('node', struct.pack('<BB6h', 6, 0, n[0], d[0], n[1], d[1], n[2], d[2]) + b'\0\0\0\0', rels=[(14, a, 16), (16, b, 18)])
+    nx = nd((32767, 0, 0), (0, 0, 0), FL[0]['at'], FRs[0]['at'])
+    n1 = nd((0, 32767, 0), (0, -UP0, 0), nx['at'], root)
+    new = [n1, jmp(ret_end['at']), nx, jmp(ret_end['at']), ret_end] + FL + FRs
     entry['rels'] = [(1, n1['at'], 3)]
     return ops[:i_ret1e + 1] + new + ops[i_ret1e + 1:]
 
