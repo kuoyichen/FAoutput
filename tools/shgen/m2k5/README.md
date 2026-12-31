@@ -19,3 +19,11 @@ References (his): `ref/M2000-5_TW_3view.png` (colour top / bottom / side, used f
   yellow 188 / red 178; radome (fwd > 70.5) 154, nozzle (fwd < -46) 156. Seams: Hough on the 3-view's thin dark lines,
   snapped, 1 texel, 2 grey steps darker. u8-UV skin charts in fore/aft pieces (rows < 256, 1.65 tex/unit), u16 charts
   2.8-3.0 tex/unit. Kept stock art (cockpit, canopy, pilot, wheels, flame) re-packed; its tan -> grey.
+
+## M2K5_2 nose (2026-12-31, Kuoyi "機鼻多兩環，我要手調")
+`nose2.py` (build step 5): the 8 cone faces tip -> ring 70 become tip (0,88,-1) -> ring fwd 82 -> ring fwd 76 -> ring 70,
+each ring = the ring-70 section (8 points) scaled on whole units, 40 triangles, untextured smooth Gouraud radome
+(F6 colour 154, `NOSE_MODE=tex` keeps the old cone UVs but they sample the chart edges). New points in their own 82 block,
+slots 420-444 (tip 436, ring 70 copy 437-444 = body slots 229/231/255/237/265/234/233/230). The unit hangs under a
+fwd>=70 plane wrapped around the LOD-0 BSP root (0xb43): placing it deeper (f16_canard.place) let a body face paint over
+the nose bottom from below. `test_sh_flow.cjs`: editor draws what FA draws.
