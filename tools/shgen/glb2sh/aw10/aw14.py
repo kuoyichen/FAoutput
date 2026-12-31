@@ -77,5 +77,9 @@ import os, flame
 if not os.environ.get('NOFLAME'):
     ops = flame.apply(ops, end - skin.R1)
     flame.flame_pic('/tmp/aw/%s.PIC' % OUT)
+if os.environ.get("DBGFR"):
+    import dbg_fr; dbg_fr.apply(ops, end - skin.R1); sys.exit()
+import rotor
+if not os.environ.get("NOROTOR"): ops = rotor.apply(ops, end - skin.R1)
 import rt
 print(rt.rebuild_with(ops, c, '/tmp/aw/%s.SH' % OUT, end - skin.R1))
