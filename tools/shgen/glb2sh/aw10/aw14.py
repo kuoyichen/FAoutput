@@ -68,5 +68,8 @@ for o in ops:
     out.append(o)
 ops = out
 print('rotor faces split', split, 'new verts', len(newv), 'slots', SLOT0, SLOT0 + len(newv) - 1)
+import gear
+ops = gear.apply(ops, end - skin.R1)
+gear.hub_pic('/tmp/aw/%s.PIC' % OUT, '/home/user/FAoutput/PIC/_F18.PIC')
 import rt
 print(rt.rebuild_with(ops, c, '/tmp/aw/%s.SH' % OUT, end - skin.R1))
