@@ -17,7 +17,8 @@ for a in BLACK: ov[a] = 0x44; ov[mirror(a)] = 0x44
 for f in F:
     if f['at'] in ov: print(hex(f['at']), hex(f['fl']), hex(f['col']), '->', hex(ov[f['at']]), f['c'].round(1))
 
-for f in F:   # flat nose underside behind the tip: white (Kuoyi: odd black block)
+NOSE_WHITE = False   # AW-15 tried it; Kuoyi: revert the nose
+for f in F if NOSE_WHITE else []:   # flat nose underside behind the tip: white (Kuoyi: odd black block)
     if f['col'] in (0x44, 0x91) and f['n'][2] < -0.85 and 12 < f['c'][1] <= 38 and abs(f['c'][0]) <= 5: ov[f['at']] = 0x91
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'AW14'
 # ---- texture with overrides
