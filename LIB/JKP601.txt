@@ -48,6 +48,7 @@
 # 2026-12-31 (build v060): Airwolf AIRWOLF.SH = AW-24 (wheels touch the ground: main wheels 1 ft lower, collision floor at the wheel bottoms, lands on carrier decks) + Kuoyi's new AIRWOLF.PT.
 # 2026-12-31 (next build): nuclear weapons from Kuoyi's _NUKE6.LIB fixed to history (test LIB _NUKE7, PR #1370): B43, B6120 (B-61 Mod-10), MK53, SRAM (AGM-69A, was 2S6.JT which is the R-37), ASMP, BSTEEL (Blue Steel) + new ALCM (AGM-86B) .JT and $*.PIC loadout icons with the radiation trefoil. After this build the test _NUKE7.LIB is no longer needed.
 # 2026-12-31 (build v061): Airwolf AIRWOLF.SH = AW-26 (main and tail rotors stop with the engine off and spin faster with the throttle; white blades with red tips) + the nuclear weapons set (B43, B6120, MK53, SRAM, ASMP, BSTEEL, ALCM .JT + $*.PIC).
+# 2026-12-31 (next build): tankers keep hose / boom stowed on the runway or carrier deck (AGL < 60 ft): KC130.SH, KC135.SH, KC10.SH, KA6D.SH, MQ25.SH.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
