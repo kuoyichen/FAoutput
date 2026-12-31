@@ -37,3 +37,15 @@ the nose bottom from below. `test_sh_flow.cjs`: editor draws what FA draws.
   Main: diamond strut (0,-3,0)->(+-1,-3,-10), hub (+-2,-3,-10) r 3 with the clean 2nd stock wheel disc (u 182, v 104);
   nose: raked strut (0,0,0)->(0,-2,-7), trailing arm, hub (0,-4,-9) r 2 (disc u 223.5 v 110.5, top half mirrored).
   Wheel bottoms = stock (-16, F2 ymin -17 unchanged). Texture renamed _m2k5.PIC (stock _MR5.PIC untouched).
+
+## M2K5_5 afterburner + stores (2026-12-31)
+`build_k.sh OUT.SH OUT.PIC OUT.PT` adds:
+- `m2k_flame.py` (f16_flame.py config): stock AB part 0x4040 (called 0x2108) -> 3-frame animated cross, 29 -> 34 long,
+  grows in 3 s; frames painted at PIC (u144 v236), (u95 v226), (u0 v0 turned). LOD1 flame stock.
+- `m2k_stores.py` (f18_stores machinery): hp4 centre tank (0,-10,0), hp5 front fuselage MICA pair (7,-6,24), hp6 rear
+  fuselage pair (7,-6,-16), hp7 inner wing (26,-10,-8) tank / MICA / Super 530D / Magic, hp8 outer wing Magic (33,-6,-15).
+  FA MICA.SH / M55.SH / M53.SH (thin faces split), low-poly tank, trapezoid wing pylons, belly rails. JT short names
+  "Mica", "R.55", "S.53". The root is wrapped (rootwrap 6E): ROOT = the copied root node (6C) inside the wrap, and the
+  placer looks through the 6E trampolines into the original BSP (sh_bsp now follows 6E calls).
+- `m2k_pt.py`: M2K5.PT stations above (defaults F350.GAS, MICA.JT, ADENIN.JT = Mica IR, F500.GAS, R550.JT).
+  Note: fa_render --pt skips ADENIN.JT (its gun-name filter matches "ADEN"); use --stn to show it.
