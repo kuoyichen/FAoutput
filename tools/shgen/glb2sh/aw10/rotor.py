@@ -150,35 +150,35 @@ def gate_ops(c4_at, pb_at, fld_off, K, sign, od):
     tr = op('f0', traw, abs_=fix(traw, ((PH_F, fn['at'], 'code'),)))
     return tr, fn
 
-def face(n, p, ids):
-    return op('face', struct.pack('<BHH3h3b', 0xFC, BLADE_FL, BLADE_COL, *n, *p) + bytes([len(ids)]) + struct.pack('<%dH' % len(ids), *ids))
+def face(n, p, ids, col=None):
+    return op('face', struct.pack('<BHH3h3b', 0xFC, BLADE_FL, BLADE_COL if col is None else col, *n, *p) + bytes([len(ids)]) + struct.pack('<%dH' % len(ids), *ids))
 
-def blade_part(slot, axis, R, r0, ch):
-    """two blades along +-axis in the rotor plane, two-sided. axis 'f' (main: plane x/fwd, normal up) or
-    'u' (tail: plane fwd/up, normal x). pbuf order (x, fwd, up); face normal/point order (x, up, fwd)."""
+WHITE, RED = 146, 161                  # untextured white (F-16 canard) / red (f16_stores)
+
+def blade_part(slot, axis, R, r0, ch, band):
+    """two blades along +-axis in the rotor plane, two-sided, white with a red tip band. axis 'f' (main: plane
+    x/fwd, normal up) or 'u' (tail: plane fwd/up, normal x). pbuf order (x, fwd, up); face normal/point (x, up, fwd)."""
     V = []
+    rb = R - band
     for s in (1, -1):
-        for r, w0 in ((r0, -ch / 2), (r0, ch / 2), (R, ch / 2), (R, -ch / 2)):
+        for r, w0 in ((r0, -ch / 2), (r0, ch / 2), (rb, ch / 2), (rb, -ch / 2), (R, ch / 2), (R, -ch / 2)):
             w = -s * w0
             V.append((round(w), round(s * r), 0) if axis == 'f' else (0, round(w), round(s * r)))
     buf = struct.pack('<HHH', 0x82, len(V), slot * 8) + b''.join(struct.pack('<3h', *p) for p in V)
     fs = []
     nrm = (0, 32767, 0) if axis == 'f' else (32767, 0, 0)
     neg = tuple(-x for x in nrm)
-    flip = os.environ.get('BFLIP') == '1'
-    for b in (0, 4):
-        q = [slot + b + i for i in range(4)]
-        P = [V[b + i] for i in range(4)]
-        c = tuple(round(sum(p[k] for p in P) / 4) for k in range(3))
-        pt = (c[0], c[2], c[1])
-        a, bq = (q, q[::-1]) if not flip else (q[::-1], q)
-        fs.append(face(nrm, pt, a)); fs.append(face(neg, pt, bq))
-        if os.environ.get('B4') == '1': fs.append(face(neg, pt, a))
+    for b in (0, 6):
+        for q, col in (([b, b + 1, b + 2, b + 3], WHITE), ([b + 3, b + 2, b + 4, b + 5], RED)):
+            P = [V[i] for i in q]
+            c = tuple(round(sum(p[k] for p in P) / 4) for k in range(3))
+            pt = (c[0], c[2], c[1]); ids = [slot + i for i in q]
+            fs.append(face(nrm, pt, ids, col)); fs.append(face(neg, pt, ids[::-1], col))
     return [op('parthdr', PART_HDR), op('pbuf', buf)] + fs + [op('ret', b'\x00\x00')]
 
 ROTORS = [
-    dict(name='main', nrm='up', pos=(0, 22, 0), fld=8, K=1, sign=1, slot=820, axis='f', R=57, r0=2, ch=4),
-    dict(name='tail', nrm='x', pos=(-8, 10, -82), fld=10, K=5, sign=1, slot=830, axis='u', R=12, r0=1, ch=2),
+    dict(name='main', nrm='up', pos=(0, 22, 0), fld=8, K=1, sign=1, slot=820, axis='f', R=57, r0=2, ch=4, band=5, inline=False),
+    dict(name='tail', nrm='x', pos=(-8, 10, -82), fld=10, K=5, sign=1, slot=840, axis='u', R=12, r0=1, ch=2, band=2, inline=True),
 ]
 
 def apply(ops, od):
@@ -200,7 +200,7 @@ def apply(ops, od):
         g1, g2 = g
         assert g2['pb'] == g1['end'], 'groups not consecutive'
         pb = ops[idx(g1['pb'])]
-        hp = blade_part(R['slot'], R['axis'], R['R'], R['r0'], R['ch'])
+        hp = blade_part(R['slot'], R['axis'], R['R'], R['r0'], R['ch'], R['band'])
         x, u, f = R['pos']
         c4 = op('c4', struct.pack('<BB6h', 0xC4, 0, x, u, f, 0, 0, 0) + b'\x00\x00', rels=[(14, hp[1]['at'], 16)])
         old = pb['at']; pb['at'] = nid()
@@ -208,8 +208,8 @@ def apply(ops, od):
         funcs.append(fn)
         jmp = op('jmp', b'\x38\0\0', rels=[(1, g2['end'], 3)])
         k = idx(pb['at'])
-        ops[k:k] = [gt, c4, jmp] + (hp if os.environ.get('INLINE', '1') == '1' else [])
-        parts += [] if os.environ.get('INLINE', '1') == '1' else hp
+        ops[k:k] = [gt, c4, jmp] + (hp if R['inline'] else [])
+        parts += [] if R['inline'] else hp
         print('rotor', R['name'], 'gate', hex(old), 'end', hex(g2['end']), 'normal', g1['n'], g2['n'])
     ph = idx(ph_at)
     return ops[:ph] + parts + funcs + ops[ph:]
