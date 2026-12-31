@@ -9,7 +9,7 @@ Kuoyi 2026-12-31: "建立C-47 使用DC-3 SH，新建C47.PT 建立 C47.SH _C47.PI
 | `SH/C47_S.SH` | `ww2auto/shadow_sh.py SH/C47.SH SH/C47_S.SH` |
 | `SH/C47_A..D.SH`, `PIC/_C47W.PIC` | `WOUT=/tmp/ww2wreck bash ww2auto/wreck_all.sh C47` |
 | `PT/C47.PT` | `node c47_pt.cjs PT/C47.PT` (DC3.PT + names / shape / shadow, C-47A weights, MIL thrust x1.3, hardpoint 1 = 28 x PARA.JT) |
-| `SH/PARA.SH` | `python3 para_build.py OUTDIR` (soldier under an olive 8-gore canopy, 41 verts, MK82.SH container) |
+| `SH/PARA.SH` | `python3 para_eject.py SH/EJECT.SH SH/PARA.SH`: FA factory ejected pilot (EJECT.SH, textures _EJECTC.PIC) locked to the open-chute pose (10 `_PLstate`/`_PLdead` branches fixed, 20 bytes). Kuoyi wanted the stock FA parachutist, not a new model. |
 | `JT/PARA.JT` | `node para_jt.cjs JT/PARA.JT` (from MK82.JT) |
 
 Livery (Kuoyi's C-47 3-view + texture sheet): olive drab 94 upper/sides, neutral grey 154 under, 5 D-Day invasion
