@@ -45,6 +45,7 @@ HUB_D, RIM_D, BAND_D = 1, 6, 7                  # 錐套各環在管尖後的距
 
 PROBE_UP, PROBE_FWD = 0.0, 85.0                 # 接觸點 = 玩家機頭：fwd 由玩家 SH 的 F2 碰撞盒前緣（typedef+0xF → CODE）讀，讀不到才用 85 ft
 APP_BACK, APP_SIDE, APP_DOWN, APP_UP = 3000, 1000, 1200, 200   # 放出軟管的接近區（ft，相對加油機中心）
+GROUND_AGL_FT = 60             # tanker AGL ([obj+0x15] - surface [obj+0x2F]) below this = on the runway / deck: no hose or boom (Kuoyi 2026-12-31)
 NEAR_L = 660                 # 探管離樞紐比這近：該側錐套追蹤探管
 L_MIN, L_MAX = 24, 600       # 接上：長度（ft）
 P_MIN, P_MAX = -5, 50        # 接上：俯角（度）
@@ -233,7 +234,7 @@ def make_block():
 def build(src, dst, preview=None, show=None):
     d = bytearray(open(src, 'rb').read())
     from f18g_growler import grow_vas
-    d = bytearray(grow_vas(d, 0x3000))      # 莢艙綠色切換的程式變大：0x2000 不夠（VA 會蓋到 .idata）
+    d = bytearray(grow_vas(d, 0x4000))      # 0x4000: + ground check (2026-12-31); 莢艙綠色切換的程式變大：0x2000 不夠（VA 會蓋到 .idata）
     pe, opt, secs = pe_sections(d)
     code = next(s for s in secs if s['name'] == 'CODE')
     c = bytearray(d[code['ro']:code['ro'] + code['vs']])
@@ -377,6 +378,10 @@ def build(src, dst, preview=None, show=None):
         dtok:
             mov dword ptr [ebx + {r('DT')}], edx
 
+            mov eax, dword ptr [esi + 0x15]
+            sub eax, dword ptr [esi + 0x2f]
+            cmp eax, {GROUND_AGL_FT * 256}
+            jl animate
             movzx eax, word ptr [0x520a1c]
             test eax, eax
             jz animate

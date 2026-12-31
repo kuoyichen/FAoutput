@@ -35,6 +35,7 @@ NAME4 = b'Budd'
 
 # ---- KC-130 behaviour, in feet (kc130_refuel.py KC130-6, approved 2026-11-23)
 APP_BACK, APP_SIDE, APP_DOWN, APP_UP = 3000, 1000, 1200, 200
+GROUND_AGL_FT = 60             # tanker AGL ([obj+0x15] - surface [obj+0x2F]) below this = on the runway / deck: no hose or boom (Kuoyi 2026-12-31)
 NEAR_L = 660
 L_MIN, L_MAX = 24, 600
 P_MIN, P_MAX = -5, 50
@@ -523,6 +524,10 @@ haveslot:
 dtok:
     mov dword ptr [ebx + {r('DT')}], edx
 
+    mov eax, dword ptr [esi + 0x15]
+    sub eax, dword ptr [esi + 0x2f]
+    cmp eax, {GROUND_AGL_FT * 256}
+    jl animate
     movzx eax, word ptr [0x520a1c]
     test eax, eax
     jz animate
