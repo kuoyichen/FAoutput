@@ -1,4 +1,4 @@
-JKP 601 (build v061)  -  library for Jane's Fighters Anthology  (2026-12-31)
+JKP 601 (build v062)  -  library for Jane's Fighters Anthology  (2027-01-01)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -381,6 +381,21 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v062 (JKP601_A, _C, _D and _E changed):
+    New C-47A Skytrain (C47.PT, C47.SH with shadow C47_S and wrecks
+    C47_A..D, _C47.PIC/_C47W.PIC, D-Day stripes) carrying 28 paratroopers
+    (PARA.JT, PARA.SH = the factory ejected pilot under an open chute).
+    Airwolf AW-27: white vapour lines from the guns; hawke's AIRWOLF.PT
+    with the high-speed turn.
+    Tankers keep the hose / boom stowed on the runway or carrier deck:
+    KC130.SH, KC135.SH, KC10.SH, KA6D.SH, MQ25.SH.
+    No more gaps at the hinges: moving parts are drawn fixed on the body
+    when they are at rest and only move as separate parts while they
+    deflect: F-14 family stabilators (F14, F14B, F14J, F14S, F14W, FIR,
+    FBC), F/A-18 family folding wings spread and folded (F18, F18C, F18E,
+    F18F, F18G, F18M, F18T, F18U), WWII B24, B29, C47, DC3, FW200, HALI,
+    HE177, JU88, LANCA ailerons (and B29/LANCA elevators, B29/FW200
+    rudders), F22/ATF thrust-vector paddles, F35B swivel nozzle.
   Build v061 (JKP601_C, _D and _E changed):
     Airwolf: the main and tail rotors stop when the engine is off and spin
     faster as you open the throttle (real two-blade rotors at low speed,
@@ -641,7 +656,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v061 has 10,742 files. The original
+  With the 4 factory LIBs, JKP601 v062 has 10,753 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -657,7 +672,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053, .v054, .v055, .v057, .v058, .v059, .v060, .v061) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053, .v054, .v055, .v057, .v058, .v059, .v060, .v061, .v062) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
