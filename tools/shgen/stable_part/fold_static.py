@@ -485,6 +485,7 @@ def run(src, dst, wings, fh, fp, log=print, fr=0):
             E.here(pf + 'TS'); b0 = len(E.buf); E.buf += b'\x12\x00'; E.rel16(pf + 'tw%x' % it['part'], b0 + 4); E.buf += b'\0\0'
             Fr = SP.Frame(it['pos'], it['rest'])
             it['snap'] = twin(bytearray(orig_conv_free(it)), CB, it['part'], Fr, body, 'TK', E, pf + 'tw', lambda s: None)
+            if os.environ.get('FS_SIZES'): print('   twin end', i, len(E.buf))
             if len(E.buf) % 2: E.buf += b'\0'
         # gates
         for i, it in enumerate(items):
