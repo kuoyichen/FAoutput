@@ -66,3 +66,7 @@ Known: fin serial is soft (u8 fin faces, D 1.95 texels per unit).
 - Paint: nose unit faces now get skin charts (`nose_faces`, fexp misses the 6E unit); radome grey = the 3 rings from the
   tip (fwd > 74), the 4th ring (74 -> 67) = body skin. Fin samples the 3-view fin inside 7 % of its chord at LE / TE and
   below 96 % of its height (no dark 3-view background on the edges).
+
+## M2K5_8
+
+Kuoyi's point edits of M2K5_7 (`src/M2K5_kuoyi8.SH`): nose tip fwd 93 -> 91, strake tips x 12 -> 10 and tip LE fwd 29 -> 32 (`k_strakes.py`, `STRAKE_K8=1`). Radome grey only for the first 2 rings from the tip (`M2K_RADOME=80`), rings 3-4 body skin. SH cb1bae44, PIC 089b5997, PT c20812cc.
