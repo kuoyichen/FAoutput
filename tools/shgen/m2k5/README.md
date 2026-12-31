@@ -49,3 +49,13 @@ the nose bottom from below. `test_sh_flow.cjs`: editor draws what FA draws.
   placer looks through the 6E trampolines into the original BSP (sh_bsp now follows 6E calls).
 - `m2k_pt.py`: M2K5.PT stations above (defaults F350.GAS, MICA.JT, ADENIN.JT = Mica IR, F500.GAS, R550.JT).
   Note: fa_render --pt skips ADENIN.JT (its gun-name filter matches "ADEN"); use --stn to show it.
+
+## M2K5_6 ROCAF skin (2026-12-31) = complete Mirage 2000-5 Taiwan
+`build_k.sh` now paints right after the strakes: `m2k_paint_k.py` = m2k_paint.py with every model point first mapped
+onto the 3-view's own geometry (Kuoyi's model keeps the Mirage 5 planform): x * 40.3/39; fwd per spanwise station
+(ahead of the local LE / chord fraction LE..TE / behind the TE); side view above up 7 by fin chord and height fractions
+(model fin LE (up 7, fwd -7) -> tip (33, -45), TE -51; 3-view (10, -11.5) -> (33.5, -46), TE -55). Radome fwd > 67 grey
+154. fexp does not follow the rootwrap 6E calls, so `fix_wrapped` repaints those units (nose rings -> radome patch +
+F6 colour 154, strakes -> colour class). The repaint moves the stock u8 art, so m2k_gear.follow_art shifts its wheel /
+strut picture constants by the move of the stock gear faces, and m2k_flame finds free texels for its frames.
+Known: fin serial is soft (u8 fin faces, D 1.95 texels per unit).

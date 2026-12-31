@@ -40,6 +40,24 @@ STRUT_M = (139, 151, 161, 118)  # u0, u1, v top, v bottom
 STRUT_N = (205, 213, 157, 118)
 
 
+# where the gear pictures are now: the re-texture (m2k_paint_k.py) moves the stock u8 art as whole rectangles, so the
+# constants above (stock _MR5.PIC) are shifted by the move of the stock gear face that shows them
+ART = {'HUB_M': (0x3912, (166, 89)), 'STRUT_M': (0x38f2, (130, 92)), 'HUB_N': (0x3a64, (202, 101)), 'STRUT_N': (0x3a64, (202, 101))}
+
+
+def follow_art(c):
+    import f15_ctl
+    g = globals()
+    for name, (fo, (u0, v0)) in ART.items():
+        uv = f15_ctl.parse_face(c, fo)['uv']
+        du, dv = min(u for u, v in uv) - u0, min(v for u, v in uv) - v0
+        val = list(g[name])
+        if name.startswith('HUB'): val[0] += du; val[1] += dv
+        else: val[0] += du; val[1] += du; val[2] += dv; val[3] += dv
+        g[name] = tuple(val)
+        if du or dv: print(f'  {name} moved by ({du}, {dv}) -> {g[name]}')
+
+
 def diamond(p, P0, P1, uv, r=1):
     """slim 4-sided strut P0 (top) -> P1; each face gets half the strut picture, continuous round the prism"""
     u0, u1, vt, vb = uv; um = (u0 + u1) // 2
@@ -123,6 +141,7 @@ def main():
         code = next(s for s in secs if s['name'] == 'CODE'); nxt = min(s['va'] for s in secs if s['va'] > code['va'])
     c = bytearray(d[code['ro']:code['ro'] + code['vs']])
     for s, o in OLD.items(): assert c[o] == 0x82 and c[o + 1] == 0, s
+    follow_art(c)
     hdr = bytes(c[OLD['L'] - 6:OLD['L']])
     assert c[GADGET:GADGET + 5] == b'\xf0\x00\x66\x83\x3d' and c[GADGET + 17] == 0x68
     thunk = struct.unpack_from('<I', c, GADGET + 18)[0]
