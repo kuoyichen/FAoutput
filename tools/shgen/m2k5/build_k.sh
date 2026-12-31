@@ -12,7 +12,9 @@ python3 $H/m2k_paint_k.py $T/s1.SH $T/fs.json $R/PIC/_MR5.PIC $T/p1.SH $T/p1.PIC
 python3 $H/m2k_ctl.py $T/p1.SH $T/c1.SH | tail -1
 python3 $H/m2k_gear.py $T/c1.SH $T/p1.PIC $T/g1.SH $T/g1.PIC
 python3 $H/m2k_flame.py $T/g1.SH $T/g1.PIC $T/f1.SH $2
+[ -z "$KEEP" ] || cp $T/f1.SH $KEEP
 python3 $H/m2k_stores.py $T/f1.SH $T/w1.SH | tail -1
+rm -f $1
 python3 $H/../sh_crashfix.py $T/w1.SH $1 | tail -1
 [ -f $1 ] || cp $T/w1.SH $1
 [ -z "$3" ] || python3 $H/m2k_pt.py $H/pt/M2K5_3.PT $3
