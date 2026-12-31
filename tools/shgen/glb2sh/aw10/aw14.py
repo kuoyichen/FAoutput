@@ -20,6 +20,7 @@ for f in F:
 NOSE_WHITE = False   # AW-15 tried it; Kuoyi: revert the nose
 for f in F if NOSE_WHITE else []:   # flat nose underside behind the tip: white (Kuoyi: odd black block)
     if f['col'] in (0x44, 0x91) and f['n'][2] < -0.85 and 12 < f['c'][1] <= 38 and abs(f['c'][0]) <= 5: ov[f['at']] = 0x91
+DROP_FLOOR = 0x6729
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'AW14'
 # ---- texture with overrides
 ops, c, end, blocks = skin.main('/tmp/aw/AW12.SH', '/tmp/aw/base14.PIC', '/tmp/aw/%s.SH' % OUT, '/tmp/aw/%s.PIC' % OUT, ov)
@@ -56,7 +57,7 @@ for o in ops:
                     out.append(dict(at=o['at'] if first else nid(), kind='face', raw=raw, rels=[], abs=[], extra=None)); first = False
             split += 1; continue
     out.append(o)
-ops = out
+ops = [o for o in out if o['at'] != DROP_FLOOR]   # AW-17: down-facing cockpit floor painted over the nose underside in FA (no z-buffer)
 # one 82 load of the new grid points right before each rotor frame switch (takes over its label)
 blob82 = struct.pack('<HHH', 0x82, len(newv), SLOT0 * 8) + b''.join(struct.pack('<3h', *p) for p in newv)
 out = []
