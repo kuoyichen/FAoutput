@@ -59,3 +59,10 @@ onto the 3-view's own geometry (Kuoyi's model keeps the Mirage 5 planform): x * 
 F6 colour 154, strakes -> colour class). The repaint moves the stock u8 art, so m2k_gear.follow_art shifts its wheel /
 strut picture constants by the move of the stock gear faces, and m2k_flame finds free texels for its frames.
 Known: fin serial is soft (u8 fin faces, D 1.95 texels per unit).
+
+## M2K5_7 (2026-12-31, Kuoyi: fin black edges, his shorter nose)
+- `src/M2K5_kuoyi7.SH` = his edit of M2K5_6: nose tip 97 -> 93, rings 90/82/75 -> 86/80/74. `m2k_nose7.py` (first build
+  step) copies those points onto src/MR5_kuoyi.SH and redoes the nose unit's face planes and F6 normals.
+- Paint: nose unit faces now get skin charts (`nose_faces`, fexp misses the 6E unit); radome grey = the 3 rings from the
+  tip (fwd > 74), the 4th ring (74 -> 67) = body skin. Fin samples the 3-view fin inside 7 % of its chord at LE / TE and
+  below 96 % of its height (no dark 3-view background on the edges).

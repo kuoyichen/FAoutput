@@ -1,11 +1,12 @@
 #!/bin/sh
 # Mirage 2000-5 Taiwan on Kuoyi's hand-tuned MR5 (src/MR5_kuoyi.SH, never re-morphed):
-#   strakes (M2K5_3) -> ROCAF skin (m2k_paint_k, 3-view mapped onto this planform) -> moving elevons/rudder (m2k_ctl) -> 3D gear + spinning wheels (m2k_gear, texture _m2k5.PIC)
+#   his shorter nose from src/M2K5_kuoyi7.SH + normals (m2k_nose7) -> strakes (M2K5_3) -> ROCAF skin (m2k_paint_k, 3-view mapped onto this planform) -> moving elevons/rudder (m2k_ctl) -> 3D gear + spinning wheels (m2k_gear, texture _m2k5.PIC)
 #   -> animated afterburner (m2k_flame) -> stores + pylons (m2k_stores; OUT.PT from m2k_pt.py)
 # usage: build_k.sh OUT.SH OUT.PIC [OUT.PT]    (needs node, python3 + opencv-python-headless capstone keystone-engine unicorn numpy pillow)
 set -e
 H=$(cd "$(dirname "$0")" && pwd); R=$H/../../..; T=$(mktemp -d)
-python3 $H/k_strakes.py $H/src/MR5_kuoyi.SH $T/s1.SH | tail -1
+python3 $H/m2k_nose7.py $H/src/MR5_kuoyi.SH $H/src/M2K5_kuoyi7.SH $T/n7.SH
+python3 $H/k_strakes.py $T/n7.SH $T/s1.SH | tail -1
 node $H/../f15/fexp.cjs $T/s1.SH $T/fs.json
 python3 $H/m2k_paint_k.py $T/s1.SH $T/fs.json $R/PIC/_MR5.PIC $T/p1.SH $T/p1.PIC | tail -1
 python3 $H/m2k_ctl.py $T/p1.SH $T/c1.SH | tail -1
