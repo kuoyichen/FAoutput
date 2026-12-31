@@ -1,4 +1,4 @@
-import sys, struct, numpy as np
+import os, sys, struct, numpy as np
 sys.path.insert(0, '/tmp/aw')
 from flist import faces
 import skin
@@ -71,5 +71,11 @@ print('rotor faces split', split, 'new verts', len(newv), 'slots', SLOT0, SLOT0 
 import gear
 ops = gear.apply(ops, end - skin.R1)
 gear.hub_pic('/tmp/aw/%s.PIC' % OUT, '/home/user/FAoutput/PIC/_F18.PIC')
+import occl
+if not os.environ.get('NOOCCL'): ops = occl.apply(ops, end - skin.R1)
+import os, flame
+if not os.environ.get('NOFLAME'):
+    ops = flame.apply(ops, end - skin.R1)
+    flame.flame_pic('/tmp/aw/%s.PIC' % OUT)
 import rt
 print(rt.rebuild_with(ops, c, '/tmp/aw/%s.SH' % OUT, end - skin.R1))

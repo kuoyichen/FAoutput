@@ -1,6 +1,6 @@
 import struct,sys; sys.path.insert(0,'/tmp/aw'); sys.path.insert(0,'/home/user/aw/tools/shgen/glb2sh')
 from reasm import *
-GROW=0x6000
+GROW=0x7000
 from f18g_growler import grow_vas
 import f14_glb as F
 def hokut():
