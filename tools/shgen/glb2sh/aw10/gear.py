@@ -100,7 +100,7 @@ def apply(ops, old_delta):
     tgt = {o['rels'][0][1]: struct.unpack_from('<3h', o['raw'], 2) for o in c4s}
     out = list(ops); inserts = []
     for pi in parts:
-        pb = ops[pi + 1]; pos = tgt[pb['at']]; L = pos[1] - 4 + 14; assert L >= 0
+        pb = ops[pi + 1]; pos = tgt[pb['at']]; L = 0   # Kuoyi: keep the original tyre position, no longer struts
         r = pb['raw']; n = struct.unpack_from('<H', r, 2)[0]
         for k in range(n):
             x, f, u = struct.unpack_from('<3h', r, 6 + 6 * k)
