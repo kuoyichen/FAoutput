@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuclear weapons for FA</title>
+<meta name="description" content="FAshion release #52: seven nuclear weapons for Fighters Anthology, from hawke's old ToolKit library, fixed to history: B43, B61 Mod 10, Mk 53, AGM-69A SRAM, ASMP, Blue Steel and a new AGM-86B ALCM.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:820px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.scroll{overflow-x:auto}
+table.num{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+table.num th,table.num td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.num th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+table.num td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+table.num td img{display:block;width:210px;max-width:40vw;image-rendering:pixelated;border-radius:4px}
+.ws{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.w h3{display:flex;align-items:center;gap:10px}
+.w h3 small{margin-left:auto;color:var(--muted);font-weight:400;font-size:12px}
+.w img{width:100%;image-rendering:pixelated;border-radius:6px;margin:4px 0 8px}
+.w p{margin:6px 0;font-size:14px;color:#c4ccd5}
+.w p.fa{color:var(--text);border-left:3px solid var(--accent);padding-left:10px}
+.dlrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.dlrow:first-of-type{border-top:0}
+.dlrow .f{font-family:ui-monospace,Consolas,monospace;font-weight:700}
+.dlrow .d{font-size:12px;color:var(--muted)}
+.dlrow a.b{margin-left:auto;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:8px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.warnbox{border:1px solid #ffb34766;background:#ffb3470f;border-radius:12px;padding:12px 14px;margin-top:14px;max-width:860px}
+.warnbox b{color:var(--warn)}
+ol.steps{padding-left:22px}
+ol.steps li{margin:6px 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.chg ul{margin:8px 0 0;padding-left:20px}
+.chg li{margin:6px 0}
+.chg li b{color:var(--accent);font-weight:600}
+footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:900px){ .ws,.two{grid-template-columns:1fr} }
+@media (max-width:520px){ header .crumb{display:none} }
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">Release #52 · Nuclear weapons</span><span data-lang="zh">發布 #52 · 核子武器</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #52 · Dec 31, 2026</span><span data-lang="zh">發布 #52 · 2026 年 12 月 31 日</span></div>
+  <h1 data-lang="en"><b>Nuclear weapons</b>: seven Cold War stores</h1>
+  <h1 data-lang="zh"><b>核子武器</b>：七種冷戰外掛</h1>
+  <p class="lead" data-lang="en">Years ago hawke built a small nuclear weapons library for FA with the ToolKit (<code>_NUKE6.LIB</code>, project FANUKES): three free-fall bombs and three stand-off missiles. We went through it weapon by weapon, fixed it to the real history, added the AGM-86B cruise missile and drew a radiation trefoil on every loadout icon. All seven are now part of JKP 601 build v061.</p>
+  <p class="lead" data-lang="zh">多年前 hawke 用 ToolKit 為 FA 做了一個小小的核子武器資料庫（<code>_NUKE6.LIB</code>，專案 FANUKES）：三種自由落體核彈和三種防區外飛彈。我們逐一檢查每件武器，照真實歷史修正，再加上 AGM-86B 巡弋飛彈，並在每個掛載圖示左上角畫上輻射標誌。七件武器現在都收進 JKP 601 build v061。</p>
+
+  <h2 id="table"><span data-lang="en">The seven weapons</span><span data-lang="zh">七件武器</span></h2>
+  <div class="scroll card">
+  <table class="num">
+    <thead><tr><th data-lang="en">Loadout icon</th><th data-lang="zh">掛載圖示</th><th data-lang="en">Weapon</th><th data-lang="zh">武器</th><th>JT</th><th data-lang="en">In service</th><th data-lang="zh">服役</th><th data-lang="en">Yield</th><th data-lang="zh">當量</th><th data-lang="en">Weight</th><th data-lang="zh">重量</th><th data-lang="en">Carriers</th><th data-lang="zh">載具</th></tr></thead>
+    <tbody>
+      <tr><td><img src="img/nukes/B43.png" alt="B43"></td><td><span data-lang="en">B43 bomb</span><span data-lang="zh">B43 核彈</span></td><td><code>B43.JT</code></td><td class="n">1961</td><td class="n">1 Mt</td><td class="n">2,100 lb</td><td>B-52, F-105, F-4, A-4, A-6</td></tr>
+      <tr><td><img src="img/nukes/B6120.png" alt="B61"></td><td><span data-lang="en">B61 Mod 10 bomb</span><span data-lang="zh">B61 Mod 10 核彈</span></td><td><code>B6120.JT</code></td><td class="n">1990</td><td class="n">80 kt</td><td class="n">719 lb</td><td>F-15E, F-16, Tornado</td></tr>
+      <tr><td><img src="img/nukes/MK53.png" alt="Mk 53"></td><td><span data-lang="en">Mk 53 / B53 bomb</span><span data-lang="zh">Mk 53 / B53 核彈</span></td><td><code>MK53.JT</code></td><td class="n">1962</td><td class="n">9 Mt</td><td class="n">8,800 lb</td><td>B-52, B-58</td></tr>
+      <tr><td><img src="img/nukes/SRAM.png" alt="SRAM"></td><td><span data-lang="en">AGM-69A SRAM missile</span><span data-lang="zh">AGM-69A SRAM 飛彈</span></td><td><code>SRAM.JT</code></td><td class="n">1972</td><td class="n">200 kt</td><td class="n">2,230 lb</td><td>B-52, FB-111, B-1B</td></tr>
+      <tr><td><img src="img/nukes/ASMP.png" alt="ASMP"></td><td><span data-lang="en">ASMP missile (France)</span><span data-lang="zh">ASMP 飛彈（法國）</span></td><td><code>ASMP.JT</code></td><td class="n">1986</td><td class="n">300 kt</td><td class="n">1,896 lb</td><td>Mirage IV P, Mirage 2000N, Super Étendard</td></tr>
+      <tr><td><img src="img/nukes/BSTEEL.png" alt="Blue Steel"></td><td><span data-lang="en">Blue Steel missile (UK)</span><span data-lang="zh">藍鋼飛彈（英國）</span></td><td><code>BSTEEL.JT</code></td><td class="n">1963</td><td class="n">1.1 Mt</td><td class="n">17,000 lb</td><td>Vulcan, Victor</td></tr>
+      <tr><td><img src="img/nukes/ALCM.png" alt="ALCM"></td><td><span data-lang="en">AGM-86B ALCM cruise missile</span><span data-lang="zh">AGM-86B ALCM 巡弋飛彈</span></td><td><code>ALCM.JT</code></td><td class="n">1982</td><td class="n">150 kt</td><td class="n">3,150 lb</td><td>B-52H</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note" data-lang="en">Yields are the highest setting of each weapon. In FA the blast radius is one number that tops out at 32,767 ft, so the Mk 53 gets the full radius and the others are scaled by the cube root of their yield (blast radius grows with yield<sup>1/3</sup>).</p>
+  <p class="note" data-lang="zh">當量取各武器的最大設定。FA 的爆炸半徑只有一個數字，最大 32,767 呎，所以 Mk 53 用滿這個半徑，其他武器依當量的立方根等比例縮小（爆炸半徑大約跟當量的 1/3 次方成正比）。</p>
+
+  <h2 id="history"><span data-lang="en">History and what we fixed</span><span data-lang="zh">歷史與修正</span></h2>
+  <div class="ws">
+    <div class="card w"><h3>B43 <small>B43.JT</small></h3><img src="img/nukes/B43.png" alt="">
+      <p data-lang="en">The B43 was the US workhorse thermonuclear bomb of the 1960s and 70s, in service from 1961 to 1991 with yields from 70 kt up to 1 Mt. Small enough for fighters, it could be dropped from low level with a parachute to let the aircraft escape.</p>
+      <p data-lang="zh">B43 是美國 1960、70 年代最主要的熱核炸彈，1961 到 1991 年服役，當量從 70 kt 到 1 Mt。體積小到戰鬥機也能掛，可以低空投擲並用降落傘減速，讓飛機有時間脫離。</p>
+      <p class="fa" data-lang="en">Fixed: year 1956 → 1961; blast radius scaled to 1 Mt.</p>
+      <p class="fa" data-lang="zh">修正：年份 1956 → 1961；爆炸半徑依 1 Mt 換算。</p></div>
+    <div class="card w"><h3>B61 Mod 10 <small>B6120.JT</small></h3><img src="img/nukes/B6120.png" alt="">
+      <p data-lang="en">The B61 family has been the main US tactical nuclear bomb since 1968. The Mod 10 was made in 1990 from W85 warheads taken off the retired Pershing II missiles, with a dial-a-yield of 0.3 to 80 kt; NATO fighters carried it.</p>
+      <p data-lang="zh">B61 系列從 1968 年起就是美國主要的戰術核彈。Mod 10 是 1990 年用退役潘興二型飛彈拆下的 W85 彈頭改成，當量可在 0.3 到 80 kt 之間調整，由北約戰鬥機攜帶。</p>
+      <p class="fa" data-lang="en">Fixed: year 1956 → 1990; blast radius scaled to 80 kt.</p>
+      <p class="fa" data-lang="zh">修正：年份 1956 → 1990；爆炸半徑依 80 kt 換算。</p></div>
+    <div class="card w"><h3>Mk 53 / B53 <small>MK53.JT</small></h3><img src="img/nukes/MK53.png" alt="">
+      <p data-lang="en">At 9 megatons the Mk 53 was one of the most powerful US weapons of the Cold War, a heavy bomb for the B-52 and B-58 from 1962. It stayed in the stockpile until 1997, and the last one was taken apart in 2011.</p>
+      <p data-lang="zh">9 百萬噸的 Mk 53 是冷戰時期美國威力最大的武器之一，1962 年起由 B-52 和 B-58 攜帶。它一直留在庫存到 1997 年，最後一枚在 2011 年拆解。</p>
+      <p class="fa" data-lang="en">Fixed: year 1956 → 1962; it now has the full FA blast radius alone (before, the B43 had the same).</p>
+      <p class="fa" data-lang="zh">修正：年份 1956 → 1962；現在只有它用滿 FA 的最大爆炸半徑（之前 B43 也一樣大）。</p></div>
+    <div class="card w"><h3>AGM-69A SRAM <small>SRAM.JT</small></h3><img src="img/nukes/SRAM.png" alt="">
+      <p data-lang="en">The Short-Range Attack Missile let a bomber knock out air defences ahead of it. Inertial guidance, Mach 3 and a 200 kt warhead; it served from 1972 to 1993 on the B-52, FB-111 and B-1B.</p>
+      <p data-lang="zh">短程攻擊飛彈讓轟炸機可以先摧毀前方的防空陣地。慣性導引、3 馬赫、200 kt 彈頭，1972 到 1993 年配備在 B-52、FB-111 和 B-1B 上。</p>
+      <p class="fa" data-lang="en">Fixed: the old file was named 2S6.JT, which is our R-37 missile, so it overwrote the R-37 on the MiG-31M, Su-35 and Su-57; renamed SRAM.JT. It was an anti-ship missile with radar homing: now air-to-ground and inertial, year 1972, Mach 3.</p>
+      <p class="fa" data-lang="zh">修正：舊檔名是 2S6.JT，跟我們的 R-37 飛彈同名，會蓋掉 MiG-31M、Su-35、Su-57 上的 R-37，所以改名 SRAM.JT。原本設成雷達導引的反艦飛彈，現在改為慣性導引的空對地飛彈，年份 1972、3 馬赫。</p></div>
+    <div class="card w"><h3>ASMP <small>ASMP.JT</small></h3><img src="img/nukes/ASMP.png" alt="">
+      <p data-lang="en">France's Air-Sol Moyenne Portée, a ramjet missile with a 300 kt warhead, entered service in 1986 on the Mirage IV P, then the Mirage 2000N and the carrier-based Super Étendard. The ASMP-A replaced it from 2009.</p>
+      <p data-lang="zh">法國的中程空對地飛彈 ASMP，使用衝壓發動機和 300 kt 彈頭，1986 年配備在幻象 IV P，之後是幻象 2000N 和艦載的超級軍旗。2009 年起由 ASMP-A 取代。</p>
+      <p class="fa" data-lang="en">Fixed: anti-ship radar missile → air-to-ground inertial; year 1990 → 1986.</p>
+      <p class="fa" data-lang="zh">修正：雷達反艦飛彈 → 慣性導引空對地；年份 1990 → 1986。</p></div>
+    <div class="card w"><h3>Blue Steel <small>BSTEEL.JT</small></h3><img src="img/nukes/BSTEEL.png" alt="">
+      <p data-lang="en">Britain's stand-off bomb for the V-force: a rocket-powered missile carrying the 1.1 Mt Red Snow warhead about 150 km from the Vulcan or Victor, in service from 1963 to 1970.</p>
+      <p data-lang="zh">英國 V 型轟炸機部隊的防區外核武：火箭推進的飛彈，從火神式或勝利者式轟炸機發射，帶著 1.1 Mt 的紅雪彈頭飛行約 150 公里，1963 到 1970 年服役。</p>
+      <p class="fa" data-lang="en">Fixed: weight 15,000 → 17,000 lb; range 220 → about 100 miles.</p>
+      <p class="fa" data-lang="zh">修正：重量 15,000 → 17,000 磅；射程 220 → 約 100 英里。</p></div>
+    <div class="card w"><h3>AGM-86B ALCM <small>ALCM.JT</small></h3><img src="img/nukes/ALCM.png" alt="">
+      <p data-lang="en">The Air-Launched Cruise Missile, new in this set: a small jet that flies low over the terrain for up to 1,500 miles with a W80 warhead, carried by the B-52H since 1982.</p>
+      <p data-lang="zh">空射巡弋飛彈，這次新加入：一枚小型噴射飛彈，帶著 W80 彈頭貼地飛行最遠 1,500 英里，1982 年起由 B-52H 攜帶。</p>
+      <p class="fa" data-lang="en">New: built from our AGM-86C CALCM (<code>SSN9.JT</code>): 3,150 lb, Mach 0.73, inertial; range kept at 600 miles because FA's motor timer cannot go further.</p>
+      <p class="fa" data-lang="zh">新增：以我們的 AGM-86C CALCM（<code>SSN9.JT</code>）為底：3,150 磅、0.73 馬赫、慣性導引；射程維持 600 英里，因為 FA 的發動機計時器無法再更長。</p></div>
+    <div class="card w"><h3><span data-lang="en">Already in FA and JKP</span><span data-lang="zh">FA 與 JKP 原本就有的</span></h3>
+      <p data-lang="en">Three nuclear weapons were already there: the <b>AIR-2A Genie</b> (<code>AIR2A.JT</code>), the unguided nuclear air-to-air rocket of the F-89, F-101 and F-106; the <b>Kh-20M</b> (<code>~MOOSE.JT</code>), a huge Soviet cruise missile for the Tu-95; and a second B61 Mod 10 (<code>~BLDR.JT</code>) used by a joke aircraft, left as it is.</p>
+      <p data-lang="zh">原本就有三件核武：<b>AIR-2A 精靈</b>（<code>AIR2A.JT</code>），F-89、F-101、F-106 使用的無導引核子空對空火箭；<b>Kh-20M</b>（<code>~MOOSE.JT</code>），Tu-95 攜帶的巨大蘇聯巡弋飛彈；以及另一個 B61 Mod 10（<code>~BLDR.JT</code>），由一架搞笑飛機使用，維持原樣。</p></div>
+  </div>
+
+  <h2 id="dl"><span data-lang="en">Download</span><span data-lang="zh">下載</span></h2>
+  <div class="card" style="max-width:860px">
+    <div class="dlrow"><div><div class="f">JKP601.v061.zip</div><div class="d" data-lang="en">The whole JKP 601 library: the seven weapons are in JKP601_C (JT) and JKP601_E (icons)</div><div class="d" data-lang="zh">完整的 JKP 601 資料庫：七件武器在 JKP601_C（JT）和 JKP601_E（圖示）</div></div><a class="b" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v061.zip" download>ZIP</a></div>
+    <p class="note">JKP601 build v061 · CRC32 871B9E9D</p>
+    <p class="note" data-lang="en">Single files: <a href="https://github.com/kuoyichen/FAoutput/tree/main/JT">JT/</a> (B43, B6120, MK53, SRAM, ASMP, BSTEEL, ALCM) and <a href="https://github.com/kuoyichen/FAoutput/tree/main/PIC">PIC/</a> ($B43.PIC ... $ALCM.PIC) on GitHub.</p>
+    <p class="note" data-lang="zh">個別檔案：GitHub 上的 <a href="https://github.com/kuoyichen/FAoutput/tree/main/JT">JT/</a>（B43、B6120、MK53、SRAM、ASMP、BSTEEL、ALCM）和 <a href="https://github.com/kuoyichen/FAoutput/tree/main/PIC">PIC/</a>（$B43.PIC … $ALCM.PIC）。</p>
+  </div>
+
+  <h2 id="install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></h2>
+  <ol class="steps" data-lang="en">
+    <li>Install JKP 601 build v061 (see the <a href="jkp601.html">JKP 601 page</a>).</li>
+    <li>Delete the old <code>_NUKE6.LIB</code> and the test <code>_NUKE7.LIB</code> from your FA folder if you have them. The old 2S6.JT inside _NUKE6 replaces the R-37 missile.</li>
+    <li>No aircraft carries them by default: put them on a station in the loadout screen, or in a mission you build.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>安裝 JKP 601 build v061（見 <a href="jkp601.html">JKP 601 頁面</a>）。</li>
+    <li>如果 FA 資料夾裡有舊的 <code>_NUKE6.LIB</code> 或測試用的 <code>_NUKE7.LIB</code>，請刪除。_NUKE6 裡舊的 2S6.JT 會取代 R-37 飛彈。</li>
+    <li>預設沒有飛機掛載它們：請在掛載畫面放到掛架上，或在自己做的任務裡指定。</li>
+  </ol>
+  <p class="muted" style="font-size:13px" data-lang="en">Sources: Wikipedia (<a href="https://en.wikipedia.org/wiki/B43_nuclear_bomb">B43</a>, <a href="https://en.wikipedia.org/wiki/B61_nuclear_bomb">B61</a>, <a href="https://en.wikipedia.org/wiki/B53_nuclear_bomb">B53</a>, <a href="https://en.wikipedia.org/wiki/AGM-69_SRAM">AGM-69 SRAM</a>, <a href="https://en.wikipedia.org/wiki/ASMP">ASMP</a>, <a href="https://en.wikipedia.org/wiki/Blue_Steel_(missile)">Blue Steel</a>, <a href="https://en.wikipedia.org/wiki/AGM-86_ALCM">AGM-86 ALCM</a>).</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">資料來源：維基百科（<a href="https://en.wikipedia.org/wiki/B43_nuclear_bomb">B43</a>、<a href="https://en.wikipedia.org/wiki/B61_nuclear_bomb">B61</a>、<a href="https://en.wikipedia.org/wiki/B53_nuclear_bomb">B53</a>、<a href="https://en.wikipedia.org/wiki/AGM-69_SRAM">AGM-69 SRAM</a>、<a href="https://en.wikipedia.org/wiki/ASMP">ASMP</a>、<a href="https://en.wikipedia.org/wiki/Blue_Steel_(missile)">藍鋼</a>、<a href="https://en.wikipedia.org/wiki/AGM-86_ALCM">AGM-86 ALCM</a>）。</p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+document.getElementById("langSlot").append(FAI18N.picker());
+FAI18N.apply();
+</script>
+<script src="fa_views.js" defer></script>
+</body>
+</html>

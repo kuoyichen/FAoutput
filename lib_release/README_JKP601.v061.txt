@@ -1,4 +1,4 @@
-JKP 601 (build v060)  -  library for Jane's Fighters Anthology  (2026-12-31)
+JKP 601 (build v061)  -  library for Jane's Fighters Anthology  (2026-12-31)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -57,9 +57,9 @@ WHAT IS IN EACH LIB
 -------------------
 JKP601_A.LIB  aircraft: flight data (PT), ECM, seekers (SEE), HUD, AI 515 files
 JKP601_B.LIB  ground units and ships (NT), objects (OT)               331 files
-JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       234 files
-JKP601_D.LIB  3D shapes (SH)                                          749 files
-JKP601_E.LIB  pictures and textures (PIC), nose art                   668 files
+JKP601_C.LIB  weapons (JT) and fuel tanks (GAS)                       241 files
+JKP601_D.LIB  3D shapes (SH)                                          761 files
+JKP601_E.LIB  pictures and textures (PIC), nose art                   682 files
 JKP601_F.LIB  sound effects                                            30 files
 JKP601_H.LIB  HUD: large cockpit HUD art (30 aircraft)  NEW            96 files
 JKP601_M.LIB  maps (MM, T2; Pearl Harbor + Midway map pictures)  NEW MAPS 548 files
@@ -381,6 +381,16 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v061 (JKP601_C, _D and _E changed):
+    Airwolf: the main and tail rotors stop when the engine is off and spin
+    faster as you open the throttle (real two-blade rotors at low speed,
+    the blur disc at high speed); white blades with red tip bands.
+    New nuclear weapons set (hawke's old _NUKE6 library, fixed to history):
+    B43.JT (B43, 1 Mt), B6120.JT (B61 Mod 10), MK53.JT (Mk 53, 9 Mt),
+    SRAM.JT (AGM-69A SRAM), ASMP.JT (French ASMP), BSTEEL.JT (Blue Steel)
+    and new ALCM.JT (AGM-86B), each with a $NAME.PIC loadout icon. The
+    test library _NUKE7.LIB is no longer needed: delete it (and any old
+    _NUKE6.LIB, whose 2S6.JT replaces the R-37 missile).
   Build v060 (JKP601_A and _D changed):
     Airwolf: the wheels now touch the ground (main wheels 1 ft lower and
     the collision floor moved up to the wheel bottoms), so it sits on
@@ -631,7 +641,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v060 has 10,728 files. The original
+  With the 4 factory LIBs, JKP601 v061 has 10,742 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -647,7 +657,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053, .v054, .v055, .v057, .v058, .v059, .v060) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053, .v054, .v055, .v057, .v058, .v059, .v060, .v061) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
