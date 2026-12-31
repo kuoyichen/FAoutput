@@ -64,3 +64,13 @@ node verify_fold.cjs IN.SH OUT.SH
 
 F6F_SP2.SH（md5 7b7a4941，56,320 B）= F6F_SP1（F6F_15 + 升降舵固定）+ 折翼固定：verify_fold 114,324 個面 0 個跑掉
 （展開 0.0、折起 ≤0.8 單位、SP_FORCE=dyn 全部 0.0），凹面 4 個 = 原檔一樣，.reloc 全部指在映像內，test_sh_flow 與原檔相同。
+
+## 掃描：平飛時還走 C4 的可動零件（scan_rest.cjs，2026-12-31）
+
+```
+node scan_rest.cjs            # repo PT/ 指到的每個 SH
+node scan_rest.cjs F14.SH     # 指定檔
+```
+
+AI 平飛（1 G、收輪、所有操縱中立）時還經過 C4 畫的零件，每個都列出被哪個變數帶動（pitch/roll/G/rudder/canard/swing/vt/bay/flap/brake/park）；
+「fixed C4」= 沒有操縱會動它（旋轉罩、外掛、加油莢等）。
