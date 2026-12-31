@@ -97,7 +97,9 @@ def apply(ops, old_delta):
     def nd(n, d, a, b):
         return op('node', struct.pack('<BB6h', 6, 0, n[0], d[0], n[1], d[1], n[2], d[2]) + b'\0\0\0\0', rels=[(14, a, 16), (16, b, 18)])
     nx = nd((32767, 0, 0), (0, 0, 0), FL[0]['at'], FRs[0]['at'])
-    n1 = nd((0, 32767, 0), (0, -UP0, 0), nx['at'], root)
+    # AW-23: tilted plane through the nozzle line (up -2, fwd -18) facing up+forward: eye above/in front -> flames
+    # first (body hides their front); eye behind or below -> body first, flames over it (Kuoyi: rear views)
+    n1 = nd((0, 23170, 23170), (0, -UP0, 18), nx['at'], root)
     new = [n1, jmp(ret_end['at']), nx, jmp(ret_end['at']), ret_end] + FL + FRs
     entry['rels'] = [(1, n1['at'], 3)]
     return ops[:i_ret1e + 1] + new + ops[i_ret1e + 1:]
