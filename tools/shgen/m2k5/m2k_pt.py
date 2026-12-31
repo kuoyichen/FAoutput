@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """M2K5.PT stations for the m2k_stores.py loadout (Mirage 2000-5 real stations; x, up, fwd = weapon centre):
-hp4 centre tank (0,-10,0) F350.GAS, hp5 front fuselage MICA EM pair (7,-6,24), hp6 rear fuselage MICA IR pair
-(7,-6,-16) ADENIN.JT, hp7 inner wing tank pair (26,-10,-8) F500.GAS, hp8 outer wing Magic 2 pair (33,-6,-15) R550.JT.
+hp4 centre tank (0,-10,0) F350.GAS, hp5 front fuselage MICA EM pair (6,-8,24), hp6 rear fuselage MICA IR pair
+(6,-8,-16) ADENIN.JT, hp7 inner wing tank pair (26,-10,-8) F500.GAS, hp8 outer wing Magic 2 pair (33,-6,-15) R550.JT.
 usage: m2k_pt.py IN.PT OUT.PT   (keeps CRLF)"""
 import re, sys
-ST = {4: ((0, -10, 0), 'F350.GAS', 1), 5: ((7, -6, 24), 'MICA.JT', 2), 6: ((7, -6, -16), 'ADENIN.JT', 2),
+ST = {4: ((0, -10, 0), 'F350.GAS', 1), 5: ((6, -8, 24), 'MICA.JT', 2), 6: ((6, -8, -16), 'ADENIN.JT', 2),
       7: ((26, -10, -8), 'F500.GAS', 2), 8: ((33, -6, -15), 'R550.JT', 2)}
 
 

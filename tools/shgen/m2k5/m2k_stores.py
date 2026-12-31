@@ -59,7 +59,8 @@ S.FALL_NSTATE = 16
 S.XFIN_KINDS = ()
 
 # ---------------------------------------------------------------- stations
-PT = {4: (0, -10, 0), 5: (7, -6, 24), 6: (7, -6, -16), 7: (26, -10, -8), 8: (33, -6, -15)}
+PT = {4: (0, -10, 0), 5: (6, -8, 24), 6: (6, -8, -16),   # M2K5_9: st 5/6 1 inboard + 2 lower: under the fuselage, clear of the wing root (Kuoyi: seen through the seam from above)
+      7: (26, -10, -8), 8: (33, -6, -15)}
 DEF = {4: T, 5: MICA, 6: MICA, 7: T, 8: MAGIC}
 
 
@@ -202,6 +203,7 @@ def _flat(items):
 
 
 _CODE = [None]
+UNDER = set(os.environ.get('M2K_UNDER', 'R5 L5 R6 L6').split())
 
 
 def placer(c, ROOT, ugeo, ubox):
@@ -210,9 +212,19 @@ def placer(c, ROOT, ugeo, ubox):
     _CODE[0] = bytes(c)
     sh_bsp.parse = lambda cc, start=None: (lambda r: (r[0], _flat(r[1])))(parse(cc, start))
     try:
-        return S.place_units(c, ROOT, ubox)
+        plan, refs = S.place_units(c, ROOT, ubox)
     finally:
         sh_bsp.parse = parse
+    # Kuoyi M2K5_8: fuselage MICAs (st 5/6) showed through the wing-root seam from above: the placer split them from
+    # the wing by an x plane (eye inboard of x 10 = drawn after the wing).  They hang BELOW the wing and belly, so
+    # split them by the horizontal plane at the store's top: eye above -> store first, eye below -> store last.
+    for T, L in plan.items():
+        for k, (u, nn, dd) in enumerate(L):
+            if u in UNDER and u in ubox:
+                top = ubox[u][1][1]
+                L[k] = (u, (0, -16384, 0), (0, -top, 0))
+                print(f'  {u:5s} -> {hex(T)}  plane up - at {top} (under the wing/belly, M2K5_9)')
+    return plan, refs
 
 
 S.PLACER = placer

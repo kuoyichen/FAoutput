@@ -70,3 +70,7 @@ Known: fin serial is soft (u8 fin faces, D 1.95 texels per unit).
 ## M2K5_8
 
 Kuoyi's point edits of M2K5_7 (`src/M2K5_kuoyi8.SH`): nose tip fwd 93 -> 91, strake tips x 12 -> 10 and tip LE fwd 29 -> 32 (`k_strakes.py`, `STRAKE_K8=1`). Radome grey only for the first 2 rings from the tip (`M2K_RADOME=80`), rings 3-4 body skin. SH cb1bae44, PIC 089b5997, PT c20812cc.
+
+## M2K5_9
+
+Kuoyi: from above, the fuselage MICAs showed through the wing/body seam. They hung at x 7 with their X fins reaching x 10 / up -3, i.e. under the wing root, and the BSP put them on the wing's side of the x~8 split, so they were drawn after the fuselage side. Stations 5/6 moved to (6, -8, fwd) (`m2k_stores.PT`, `m2k_pt.py`): fully under the fuselage, below the belly; the store units are split from their branch by the horizontal plane at the store's top (`UNDER`). `build_k.sh` now deletes OUT.SH first (sh_crashfix writes nothing when it changes nothing). SH e4ec7122, PIC 089b5997.
