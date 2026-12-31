@@ -2,7 +2,7 @@
 """Mirage 2000 (M2K5) animated afterburner = f16_flame.py with the MR5 settings.
 Stock MR5 flame: AB F0 switch 0x20f1 -> 12 call 0x2108 -> part 0x4040 (82, 8 pts slots 343-350: horizontal plane up 1 x +-4 +
 vertical plane x 0 up -3..6, nozzle fwd -53 -> tail -82, 4 faces under 6C nodes, picture u146-187 v237-349). LOD1 flame kept.
-New: 29 -> 34 long (TAIL -87), same cross, 3-frame animation, grows in 3 s.  Frames at (u144 v236), (u95 v226), (u0 v0 turned).
+New: 29 -> 34 long (TAIL -87), same cross, 3-frame animation, grows in 3 s.  Frames in free texels (FLAME_SLOTS=auto,\nthe default; on the stock picture: (u144 v236), (u95 v226), (u0 v0 turned)).
 --- original F-16 notes ---
 F-16 animated afterburner (Kuoyi 2026-12-28, stage 1; method of sh_ab_flame.py, F-15 settings: 3 frames, grows in 3 s).
 Stock F16 flame (F16_8 offsets): AB F0 switch -> 12 call 0x3ed0 -> part 0x5558 (82, 12 pts: vertical cross plane x 0 up -5..6 +
@@ -32,9 +32,33 @@ FACES = [[0, 1, 2, 3], [3, 2, 1, 0], [4, 5, 6, 7], [7, 6, 5, 4]]
 T0 = int(os.environ.get('FLAME_SLOT', '760'))                      # vertex slots of the new block (scratch; parts use their own)
 
 
+def free_slots(pb, P):
+    """3 frame places (41 x 61 texels, the third may be turned) in unused (0xFF) texels; the stock flame picture
+    (u146-187 v237-349, replaced by this flame) counts as free"""
+    import numpy as np
+    w, h, rows = P
+    a = np.array([[pb[rows[h - 1 - v] + u] for u in range(w)] for v in range(h)])      # a[v, u], v from the bottom
+    a[237:350, 146:188] = 255
+    S = np.pad((a == 255).astype(int).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    ok = lambda v, u, hh, ww: S[v + hh, u + ww] - S[v, u + ww] - S[v + hh, u] + S[v, u] == hh * ww
+    pick = []
+    for hh, ww, rot in ((61, 41, False), (41, 61, True)):
+        for v in range(0, h - hh + 1):
+            for u in range(0, w - ww + 1):
+                if len(pick) == 3: return [(u_, v_, r_) for v_, u_, hh_, ww_, r_ in pick]
+                if ok(v, u, hh, ww) and all(v + hh <= pv or pv + ph <= v or u + ww <= pu or pu + pw <= u
+                                            for pv, pu, ph, pw, _ in pick):
+                    pick.append((v, u, hh, ww, rot))
+    assert len(pick) == 3, pick
+    return [(u_, v_, r_) for v_, u_, hh_, ww_, r_ in pick]
+
+
 def main():
+    global SLOTS
     src, psrc, dst, pdst = sys.argv[1:5]
     pb = bytearray(open(psrc, 'rb').read()); P = read_pic(pb)
+    if os.environ.get('FLAME_SLOTS', 'auto') == 'auto':
+        SLOTS = free_slots(pb, P); print('  flame frames at', SLOTS)
     for k, (fu, fv, rot) in enumerate(SLOTS):
         Fr = frame(k)
         for r in range(61):
