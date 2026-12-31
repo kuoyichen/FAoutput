@@ -1,0 +1,25 @@
+# _NUKE7 test LIB: Kuoyi's nuclear weapons set (from his _NUKE6.LIB, project FANUKES) fixed to history + AGM-86B ALCM.
+# 2026-12-31: SRAM renamed 2S6.JT -> SRAM.JT (2S6.JT = R-37 in JKP); SRAM/ASMP air-to-ground, no seeker (inertial);
+# years B43 1961, B61-10 1990, Mk-53 1962, SRAM 1972, ASMP 1986; SRAM/ASMP 1720 kt; Blue Steel 17,000 lb, 100 mi;
+# collateral radius scaled by yield^(1/3) (Mk-53 9 Mt = 32767 max); + ALCM.JT/$ALCM.PIC; trefoil top-left on every icon.
+# Tools: tools/shgen/nuke/nuke_fix.cjs, nuke_pics.py.  Build: python3 tools/falib.py build LIB/NUKE7.txt --src . --out build_nuke
+# Remove the old _NUKE6.LIB from the game folder (its 2S6.JT would override the R-37).
+
+[rules]
+_NUKE7.LIB  *.JT *.PIC   # nuclear weapons + loadout icons
+
+[files]
+ALCM.JT       AGM-86B ALCM
+ASMP.JT       ASMP
+B43.JT        B-43 1mt
+B6120.JT      B-61 Mod-10
+BSTEEL.JT     Blue Steel
+MK53.JT       Mk-53 9mt
+SRAM.JT       AGM-69A SRAM
+$ALCM.PIC
+$ASMP.PIC
+$B43.PIC
+$B6120.PIC
+$BSTEEL.PIC
+$MK53.PIC
+$SRAM.PIC
