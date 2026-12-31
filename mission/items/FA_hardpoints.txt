@@ -73,6 +73,7 @@ BMP2.PT       (no loadable stations)
 BUC.PT        3:BMP2.JT x4 max4 4200lb sym bay [OtherMsl|Tank|Store] | 4:F250.GAS x1 max1 3000lb wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 5:F250.GAS x1 max1 3000lb wing [ARH|SARH|IR|OtherMsl|Tank|Store|NoA2A] | 6:ALE40.ECM x1 max1 3000lb wing [ARH|SARH|IR|OtherMsl|Store] | 7:ALQ72.ECM x1 max1 3000lb wing [ARH|SARH|IR|OtherMsl|Store]
 C130.PT       (no loadable stations)
 C17.PT        (no loadable stations)
+C47.PT        1:PARA.JT x28 max28 7100lb bay [OtherMsl|Tank|Store|NoA2A]
 C5.PT         (no loadable stations)
 CF105.PT      3:AIM4C.JT x2 max2 2000lb sym bay [SARH|IR] | 4:AIM4D.JT x2 max2 2000lb sym bay [SARH|IR] | 5:AIR2A.JT x2 max2 2000lb sym bay [OtherMsl|Store]
 CH47.PT       (no loadable stations)
@@ -557,6 +558,7 @@ MK82HD.JT     Store            1692lb  bomb  (Mk-82 Slick x3)
 MK82P3.JT     ARH|Phoenix       352lb  air-to-air active radar  (Meteor BVRAAM)
 MK82X2.JT     Store            1161lb  bomb  (Mk-82 Slick x2)
 MK84.JT       Store            1970lb  bomb  (Mk-84 Slick)
+PARA.JT       Store             250lb  bomb  (Paratrooper)
 PAVEWA3.JT    OtherMsl|Store   2350lb  air-to-ground laser  (GBU-24A/B BLU-109)
 PAVEWAY.JT    OtherMsl|Store    611lb  air-to-ground laser  (GBU-12D Paveway II)
 PL10.JT       OtherMsl|Store    330lb  air-to-ground IR/TV  (Brimstone x3)

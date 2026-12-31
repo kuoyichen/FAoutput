@@ -48,7 +48,8 @@
 # 2026-12-31 (build v060): Airwolf AIRWOLF.SH = AW-24 (wheels touch the ground: main wheels 1 ft lower, collision floor at the wheel bottoms, lands on carrier decks) + Kuoyi's new AIRWOLF.PT.
 # 2026-12-31 (next build): nuclear weapons from Kuoyi's _NUKE6.LIB fixed to history (test LIB _NUKE7, PR #1370): B43, B6120 (B-61 Mod-10), MK53, SRAM (AGM-69A, was 2S6.JT which is the R-37), ASMP, BSTEEL (Blue Steel) + new ALCM (AGM-86B) .JT and $*.PIC loadout icons with the radiation trefoil. After this build the test _NUKE7.LIB is no longer needed.
 # 2026-12-31 (build v061): Airwolf AIRWOLF.SH = AW-26 (main and tail rotors stop with the engine off and spin faster with the throttle; white blades with red tips) + the nuclear weapons set (B43, B6120, MK53, SRAM, ASMP, BSTEEL, ALCM .JT + $*.PIC).
-# 2026-12-31 (next build): tankers keep hose / boom stowed on the runway or carrier deck (AGL < 60 ft): KC130.SH, KC135.SH, KC10.SH, KA6D.SH, MQ25.SH.
+# 2026-12-31 (build v062): tankers keep hose / boom stowed on the runway or carrier deck (AGL < 60 ft): KC130.SH, KC135.SH, KC10.SH, KA6D.SH, MQ25.SH.
+# 2027-01-01 (build v062): + C-47A Skytrain (C47.PT/SH, shadow C47_S, wrecks C47_A..D, _C47/_C47W.PIC) with 28 PARA.JT paratroopers (PARA.SH = factory ejected pilot, open chute); Airwolf AW-27 (gun vapour lines) + AIRWOLF_2 PT; static-at-rest control surfaces (no gaps): F-14 family stabilators, F/A-18 family wing folds, WWII B24 B29 C47 DC3 FW200 HALI HE177 JU88 LANCA ailerons/elevators/rudders, F22/ATF thrust-vector paddles, F35B swivel nozzle.
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -3303,3 +3304,14 @@ $B6120.PIC
 $BSTEEL.PIC
 $MK53.PIC
 $SRAM.PIC
+C47.PT        C-47A Skytrain
+C47.SH
+C47_A.SH
+C47_B.SH
+C47_C.SH
+C47_D.SH
+C47_S.SH
+_C47.PIC
+_C47W.PIC
+PARA.SH
+PARA.JT       Paratrooper

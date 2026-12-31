@@ -1,4 +1,4 @@
-Airwolf for Jane's Fighters Anthology  (AIRWOLF.v003, 2026-12-31)
+Airwolf for Jane's Fighters Anthology  (AIRWOLF.v004, 2026-12-31)
 ================================================================
 
 by hawke (kuoyichen) - FAshion release #51
