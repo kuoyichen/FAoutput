@@ -260,15 +260,15 @@
     byte 1
 ;-------- hardpoint 1
     word $1700
-    word -10
-    word 6
+    word 0
     word -36
+    word -74
     word 0
     word 0
     word 0
     word 0
 	ptr defaultTypeName1
-    byte 70
+    byte 71
     word 28
     byte 3
 :env
