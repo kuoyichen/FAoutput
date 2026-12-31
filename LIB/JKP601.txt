@@ -44,6 +44,7 @@
 # 2026-12-29 (build v054): F16.SH = F16_35 + F16D.SH = F16D_6 (flaps on D, fin badge), F16XL.SH = F16XL_10 (flaps, fin badge), new F-16XL black livery F16XLE.SH/_F16XLE.PIC/F16XLE.PT.
 # 2026-12-29 (build v053): F-16C F16.SH (F16_33: Kuoyi shape, moving surfaces, 3D gear, animated AB, drawn pylons+stores, canopy glare) + new F-16D F16D.SH (F/A-18 two-seat cockpit) + new F-16XL F16XL.SH (cranked-arrow wing, Mk-82 racks) on shared new _F16.PIC; F16C.PT (Kuoyi), new F16D.PT, F16XL.PT; S3.PT landing feel.
 # 2026-12-28 (build v052, + B17.PT carpet bombing, F18F2.PT stations): S-3B Viking rebuilt from the E-2C (Kuoyi edits): S3VIK.SH (S3VIK_13: A310 engines on pylons, A-10 fan, F-18 style main gear, up-folding wings, wing pylons + Harpoon, opening split bay, moving elevators/rudder/ailerons) + new _S3V.PIC + S3.PT (Kuoyi's: bay MK46 x2, wing AGM84A pair, weapons-bay flag; landing feel slow class: 1G min 83 kt kept, PLANE[31] 42 = sink from 108 kt).
+# 2026-12-31 (build v059): + Airwolf helicopter (AIRWOLF.PT/SH, _AIRWOLF.PIC): built from HOKUT (Ka-52) with Kuoyi's hand edits, his own FA-style black/white skin, spinning F/A-18 wheel hubs, two animated afterburner flames (Kuoyi's PT: twice a normal helicopter, F-16 speed with afterburner).
 # [rules]  first matching line wins. LIB names must be DOS 8.3.
 # [files]  one name per line, optionally followed by the ToolKit description.
 # Build:  python falib.py build JKP601.txt --src src --out . --toolkit
@@ -3281,3 +3282,6 @@ F16DPL.PT
 F2A.SH
 _F2A.PIC
 F2A.PT
+AIRWOLF.PT    Airwolf
+AIRWOLF.SH
+_AIRWOLF.PIC
