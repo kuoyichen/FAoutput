@@ -1,4 +1,4 @@
-JKP 601 (build v059)  -  library for Jane's Fighters Anthology  (2026-12-31)
+JKP 601 (build v060)  -  library for Jane's Fighters Anthology  (2026-12-31)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -381,6 +381,11 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v060 (JKP601_A and _D changed):
+    Airwolf: the wheels now touch the ground (main wheels 1 ft lower and
+    the collision floor moved up to the wheel bottoms), so it sits on
+    runways and carrier decks instead of floating; hawke's updated
+    AIRWOLF.PT.
   Build v059 (JKP601_A, _D and _E changed):
     New Airwolf helicopter (AIRWOLF.PT, AIRWOLF.SH, _AIRWOLF.PIC), built
     from the Ka-52 shape with hawke's hand edits and his own black/white
@@ -626,7 +631,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v059 has 10,728 files. The original
+  With the 4 factory LIBs, JKP601 v060 has 10,728 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -642,7 +647,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053, .v054, .v055, .v057, .v058, .v059) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053, .v054, .v055, .v057, .v058, .v059, .v060) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.
