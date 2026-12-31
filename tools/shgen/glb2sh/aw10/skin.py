@@ -21,6 +21,7 @@ def img_xy(view, x, f, u):
     return 921 + (43 - f) * S, 515 - (u + 6) * S
 
 OUTLINE = 3
+EXHAUST = (-27.8, 13.3, 4.9, 1.9)   # side-view exhaust oval: fwd, up, half length, half height
 GREY_TO_BLACK = ('top', 'side')
 def load_img():
     im = np.array(Image.open(IMG).convert('RGB')).astype(int)
@@ -80,6 +81,16 @@ def paint_block(im, view):
             elif base == 0: col = BSEAM if k[1] + k[2] >= 1 and k[0] < c.size else BLACK
             else: col = BLACK if view in GREY_TO_BLACK else GREY
             out[v, u] = col
+    # AW-18 (Kuoyi): stray white highlights on the black upper body -> black; exhaust oval -> grey
+    vv, uu = np.mgrid[0:BH, 0:w]
+    if view == 'top': kill = vv < 195                                   # keep the white stabs
+    elif view == 'side': kill = ((uu < 32) & (vv < 190)) | ((vv < 42) & (uu > 45))
+    else: kill = np.zeros_like(vv, bool)
+    out[kill & (out == WHITE)] = BLACK; out[kill & (out == WSEAM)] = BSEAM
+    if view == 'side':
+        f = FMAX - (vv + 0.5) / D; up = UMAX - (uu + 0.5) / D
+        ex, ey, ea, eb = EXHAUST
+        out[((f - ex) / ea) ** 2 + ((up - ey) / eb) ** 2 <= 1] = GREY
     return out
 
 def build_pic(src, dst, blocks):
