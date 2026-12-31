@@ -69,6 +69,7 @@ U = 2.0                      # ft / 頂點單位
 HINGE_UP, HINGE_FWD = PIVOT[1] * U, PIVOT[2] * U          # −4, −126 ft
 RECEP_UP, RECEP_FWD = 20.0, 50.0                          # 玩家受油口相對玩家原點（ft）
 APP_BACK, APP_SIDE, APP_DOWN = 1500, 500, 800             # 接近區（ft）
+GROUND_AGL_FT = 60             # tanker AGL ([obj+0x15] - surface [obj+0x2F]) below this = on the runway / deck: no hose or boom (Kuoyi 2026-12-31)
 L_MIN, L_MAX = 96, 213                                    # 上半桿 100 ft + 伸縮管 0..96 ft（放寬：多 ±10 多 ft）
 YAW_LIM, HDG_LIM, SPD_LIM = 25, 20, 60                     # 加油框：偏角 ±25°、航向差 ±20°、速度差 ±60 ft/s
 NEAR_L = 260                                               # 比這遠：硬桿停在拖曳位置（TRAIL_*）
@@ -340,6 +341,10 @@ def build(src, dst, preview=None, mode='full'):
         dtok:
             mov dword ptr [ebx + {r('DT')}], edx
 
+            mov eax, dword ptr [esi + 0x15]
+            sub eax, dword ptr [esi + 0x2f]
+            cmp eax, {GROUND_AGL_FT * 256}
+            jl animate
             movzx eax, word ptr [0x520a1c]
             test eax, eax
             jz animate

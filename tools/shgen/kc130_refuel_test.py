@@ -111,4 +111,7 @@ print('fuel before full ', frame(0, *rel(1, 150, 15), fuel=10850)); print('full'
 print('calls', calls)
 print('ahead 300        ', run(40, 0, 300, 0, 0))
 print('leave            ', run(60, 0, -5000, 0, 0))
+w(TK + 0x2f, '<i', int((20000 - 30) * 256))      # tanker 30 ft above its surface = on the runway / deck
+print('ON GROUND, receiver in contact position', run(60, 0, *rel(1, 150, 15), fuel=1000))
+w(TK + 0x2f, '<i', 0); print('airborne again    ', run(60, 0, *rel(1, 150, 15)))
 w(0x580bec, '<H', 0); print('handle 0', frame(0, *rel(1, 150, 15)))

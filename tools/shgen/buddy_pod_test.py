@@ -112,6 +112,9 @@ print('speed diff 80    ', run(2, 0, *rel(150, 15), spd=(400, 480)))
 print('fuel near full   ', frame(0, *rel(150, 15), fuel=10850)); print('full', frame(0, *rel(150, 15)))
 EYE[0] = 0; print('eye above pod    ', frame(0, *rel(150, 15))); EYE[0] = -30
 print('not drawn 5 s    ', frame(0, *rel(150, 15), skip=5 * 256), run(5, 0, *rel(150, 15)))
+w(TK + 0x2f, '<i', int((20000 - 12) * 256))      # tanker on the runway / deck
+print('ON GROUND contact', run(60, 0, *rel(150, 15), fuel=1000))
+w(TK + 0x2f, '<i', 0); print('airborne again   ', run(60, 0, *rel(150, 15)))
 print('leave            ', run(80, 0, -5000, 0, 0))
 station(TANKG); print('normal tank      ', frame(0, *rel(150, 15)))
 station(0); print('empty station    ', frame(0, *rel(150, 15)))
