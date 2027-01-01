@@ -811,8 +811,11 @@ superseded); wing settings `wng 3 0 512 0`. No carrier-parent field exists; do n
 **Warships that should fight and zigzag (v43, Kuoyi 2027-01-01, `YAMATO1`):** FAshion FA.EXE builds since FA_ZZ1
 (fa_ship_zigzag, r09+) make a ship ($2000 class) that is in the **Attack** state follow its route with the point
 shifted ~27° to one side, flipping every ~32 s. A ship with object react `$0 $ffff $0` (Defend only) never enters
-Attack and steams straight. Give warships under air attack `react $c000 $3fff $0` (Attack fighters and bombers,
-Defend the rest); keep merchant ships/convoys on `$0 $ffff $0` unless the user wants them to evade.
+Attack and steams straight. The **waypoint** react wins while the ship follows its route: a ship waypoint with
+`w_react $0 $0 $0` shows "Ignore" for every class in Mission Creator and the ship never attacks (YAMATO2, Kuoyi's
+screenshot). Give warships under attack object `react $ffff $0 $0` **and** every ship waypoint `w_react $ffff $0 $0`,
+`w_searchDist 25` (Attack all, Kuoyi 2027-01-01, `YAMATO3`); keep merchant ships/convoys on `$0 $ffff $0` /
+`$0 $0 $0` unless the user wants them to evade.
 
 **Every ship must move:** at least one forward waypoint (no stationary ships unless the user asks for an anchored
 vessel). For heading `H` and `D` NM: `x = start_x + D·6076.12·sin H`, `z = start_z + D·6076.12·cos H`. Ship waypoint:
