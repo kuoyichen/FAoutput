@@ -214,7 +214,7 @@
     word 1
     byte 0
 :ot_names
-	string "Queen Elizabeth"
+	string "Q. Elizabeth"
 	string "Queen Elizabeth Class CVF"
 	string "ELIZ.NT"
 :shape

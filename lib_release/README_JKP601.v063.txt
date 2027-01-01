@@ -1,4 +1,4 @@
-JKP 601 (build v062)  -  library for Jane's Fighters Anthology  (2027-01-01)
+JKP 601 (build v063)  -  library for Jane's Fighters Anthology  (2027-01-01)
 =========================================================================
 
 JKP continues JKPFA, the library created by Zephyr (jkpete106@yahoo.com),
@@ -381,6 +381,17 @@ Other
     (F15A.PT, F15A.SH, _F15A.PIC: AIM-9B, AIM-7E, tanks) and F-15C Gold
     Eagle F15G.SH/_F15G.PIC (dark camo) used by F15H.PT and F15M.PT.
     F15J.PT is now named F-15CJ Eagle.
+  Build v063 (JKP601_A and _B changed):
+    Crash fix: FA.EXE copies the short name of an aircraft into a 16-byte
+    buffer when a wingman or AWACS calls it out on the radio ("bandit ...
+    He's at your ..."), adding an "s" for a group. A short name of 15 or
+    more characters overwrote the return address and crashed the game.
+    Short names shortened to 14 characters or fewer: N1K.PT "Shiden-Kai",
+    HAR7.PT "Harrier GR.7", HAR3.PT "Harrier GR.3", G4.PT "Super Galeb",
+    the carriers CVN64.NT "Constellation", CVN65.NT "USS Enterprise",
+    CVN70.NT "Carl Vinson", ELIZ.NT "Q. Elizabeth" and ALLENMS.NT
+    "Allen M Sumner". Every PT and NT in JKP601 and every factory PT now
+    has a short name of 14 characters or fewer.
   Build v062 (JKP601_A, _C, _D and _E changed):
     New C-47A Skytrain (C47.PT, C47.SH with shadow C47_S and wrecks
     C47_A..D, _C47.PIC/_C47W.PIC, D-Day stripes) carrying 28 paratroopers
@@ -656,7 +667,7 @@ Other
   positions (Secondary + automatic slewing) still pick their own targets.
 
 FA.EXE NEEDED FOR THE FILE COUNT (build v020)
-  With the 4 factory LIBs, JKP601 v062 has 10,753 files. The original
+  With the 4 factory LIBs, JKP601 v063 has 10,753 files. The original
   FA.EXE indexes at most 9,950; FA.exe Rev r01 (FA_BIG) and every later
   build (the one in the FAshion download pack) take 100,000.
 
@@ -672,7 +683,7 @@ Full list of new and updated files: see the page above.
 
 VERSION NUMBERS
 ---------------
-The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053, .v054, .v055, .v057, .v058, .v059, .v060, .v061, .v062) that goes up
+The zip and this README carry a build mark (.v001 ... .v006, then .v011, .v012, .v013, .v014, .v015, .v016, .v017, .v018, .v019, .v020, .v021, .v022, .v023, .v024, .v025, .v026, .v027, .v028, .v029, .v030, .v031, .v032, .v033, .v035, .v036, .v037, .v038, .v039, .v041, .v042, .v043 ... .v051, .v052, .v053, .v054, .v055, .v057, .v058, .v059, .v060, .v061, .v062, .v063) that goes up
 every time the same JKP version is rebuilt, so you can tell an old download.
 Since build v011 this mark is the same number as the FAshion download
 pack (FA_JKP.vNNN.zip) that carries it; builds v007-v010 were skipped.

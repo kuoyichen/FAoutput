@@ -57,7 +57,7 @@ SS = [
     ('box', -2.6, -0.8, -56.5, -52.5, 2.5, 3.3, dict(ramp='dark', d=2)),       # 深水炸彈架
     ('box', 0.8, 2.6, -56.5, -52.5, 2.5, 3.3, dict(ramp='dark', d=2)),
 ]
-NT = dict(base='ALLENMS', short='Allen M. Sumner', long='Allen M. Sumner Class DD (1944)', year=1944, ntname='ALLENMS.NT',
+NT = dict(base='ALLENMS', short='Allen M Sumner', long='Allen M. Sumner Class DD (1944)', year=1944, ntname='ALLENMS.NT',
           types={'g5t': ('C_105.JT', 1500, '5in/38 twin')}, aa=('M1939.JT', 2000, '40mm'), tt=('MK14.JT', 5, '21in TT quint'),
           see=('VIS360.SEE', 'TU160R.SEE'))
 finish(globals())

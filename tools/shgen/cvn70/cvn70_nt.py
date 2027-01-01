@@ -12,7 +12,7 @@ def sub(t, pairs):
 
 def main(nt, ot, outd):
     t = open(nt, encoding='latin-1', newline='').read()
-    t = sub(t, (('string "Nimitz Class CVN"', 'string "Nimitz Class CVN-70"'), ('string "Nimitz"', 'string "CVN-70 Carl Vinson"'),
+    t = sub(t, (('string "Nimitz Class CVN"', 'string "Nimitz Class CVN-70"'), ('string "Nimitz"', 'string "Carl Vinson"'),
                 ('string "NIMZ.NT"', 'string "CVN70.NT"'), ('string "nimz.SH"', 'string "cvn70.SH"')))
     eol = '\r\n' if '\r\n' in t else '\n'
     assert t.count('    dword 1975' + eol) == 1

@@ -214,7 +214,7 @@
     word 1
     byte 0
 :ot_names
-	string "CVN-65 Enterprise"
+	string "USS Enterprise"
 	string "Enterprise Class CVN-65"
 	string "CVN65.NT"
 :shape
