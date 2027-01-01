@@ -78,3 +78,7 @@ Kuoyi: from above, the fuselage MICAs showed through the wing/body seam. They hu
 ## M2K5_10 (Kuoyi's final nose = base for the other Mirage 2000s)
 
 His nose edit of M2K5_9 (`src/M2K5_kuoyi10.SH`): tip (0,84,-2), rings fwd 79/75/71, and the ring-67 body points raised 1-2. `m2k_nose7.py` now copies every moved main-LOD point (`M2K_NOSE_ALLMAIN=1`), then `sh_renormal.py` recomputes the 31 body faces around ring 67 (87 faces in all). Radome grey to fwd 75 (first 2 rings). SH 7f2d13c3, PIC d9dbee5d, PT = M2K5_9.
+
+## M2K5D_1 (Mirage 2000-5DI two-seater)
+
+`M2KD=1 build_k.sh M2K5D.SH _M2K5D.PIC M2K5D.PT`: the M2K5_10 build + `m2k_twoseat.py` after the stores: the F/A-18 two-seat cockpit of `src/F18_a7d1.SH` (the F18.SH that f16/f16d_cockpit.py's face offsets belong to) re-placed on the Mirage (windscreen 67, bow 56, frame 32, glass end 26, taper tip (0,18,8); seats fwd 47 / 35), its _F18.PIC blocks in new rows under the picture (897 rows, own texture `_m2k5d.PIC`), single-seat cockpit + spine top (fwd 43 -> 11) + bulkhead skipped, spine patch behind the taper textured from the stock spine UVs. PT names M2000-5DI / m2k5d.SH (`m2k_pt.py ... D`). Single-seat build unchanged (same md5). SH 6816370a, PIC 93c8fd1c.
