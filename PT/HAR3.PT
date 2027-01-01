@@ -899,7 +899,7 @@
 ;---------------- END OF PLANE_TYPE ----------------
 
 :ot_names
-	string "Harrier GR.Mk 3"
+	string "Harrier GR.3"
 	string "Harrier GR.Mk 3"
 	string "HAR3.PT"
 :shape

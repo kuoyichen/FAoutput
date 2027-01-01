@@ -21,6 +21,7 @@ const lab = n => pt.labels[n] ? n : null;
 const setS = (from, to) => { const i = L.findIndex(l => l.includes('string "' + from + '"')); if (i >= 0) L[i] = L[i].replace('"' + from + '"', '"' + to + '"'); else console.log('no string', from); };
 const strs = L.map((l, i) => [i, (/string "([^"]*)"/.exec(l) || [])[1]]).filter(x => x[1] !== undefined);
 // first three strings = short name, long name, PT file; the .SH string that is not *_s.SH = shape
+if (S.names[0].length > 14) throw new Error('short name "' + S.names[0] + '" > 14 chars: FA.EXE radio call strcpy into a 16-byte buffer (0x48E190) crashes (N1K, YAMATO1 2027-01-01)');
 setS(strs[0][1], S.names[0]); setS(strs[1][1], S.names[1]); setS(strs[2][1], S.file);
 const shp = strs.find(x => /\.SH$/i.test(x[1]) && !/_s\.SH$/i.test(x[1])); setS(shp[1], S.shape);
 // own shadow NAME_s.SH (shadow_sh.py, Kuoyi 2026-12-11) instead of the base PT's borrowed stock shadow
