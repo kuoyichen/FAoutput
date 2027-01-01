@@ -63,6 +63,8 @@ def parse(c, start=None):
             elif op == 0x6C and c[p+1] == 0:
                 items.append(('node', p, 0x6C, None, struct.unpack_from('<Hh', c, p+2), seq(p+8+h(p+6), tf, depth+1, ctx), seq(p+10+h(p+8), tf, depth+1, ctx), ctx)); p += 10
             elif op == 0x12 and c[p+1] == 0: items.append(('call', p, seq(p+4+h(p+2), tf, depth+1, ctx))); p += 4
+            elif op == 0x6E and c[p+1] == 0:      # rel32 call (rootwrap.py trampolines)
+                items.append(('call', p, seq(p+6+struct.unpack_from('<i', c, p+2)[0], tf, depth+1, ctx))); p += 6
             elif op == 0x38: p = p+3+h(p+1)
             elif op == 0x48 and c[p+1] == 0: p = p+4+h(p+2)
             elif op == 0xC4 and c[p+1] == 0:

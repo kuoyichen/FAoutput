@@ -6,6 +6,7 @@
 #      FAIL if the brightest is not white (min channel < 200; Kuoyi wants a white bar on black). The three
 #      indices are shown in the preview (factory often uses idx 0 for 2 and 3).
 #   2. Reserved palette 40-60 (radar/RWR colours 40-46, frame grey ramp 47-59, black 60) equal to a factory palette.
+#   2b. No see-through holes inside the art (enclosed transparent areas of 20..3000 px).
 #   3. MFD frame ~xxx_P (.HUD name 0x475): present, 81x80; interior (the big centre area) must be black in this
 #      palette (F6F bug: ~m17_p interior idx 39 = garbage colour in the F6F palette); frame must stand out.
 # Writes a preview PNG per HUD (frame + bar + title colours as the game would show them) and a summary.
@@ -40,6 +41,14 @@ def raw_pic(f):
     return np.frombuffer(d, np.uint8, w * h, po).reshape(h, w), w, h
 
 REFS = [x for x in (palette(f) for f in glob.glob(os.path.join(R, "factory_HUD", "~*S.PIC"))) if x is not None]
+def art_holes(f, minpx=20):
+    # transparent areas not connected to the art border and smaller than a window = painted detail keyed as
+    # background (F35A v1: purple icon above the left MFD showed the world through it). 1-px specks ignored.
+    from scipy import ndimage
+    sys.path.insert(0, D); import pic
+    pp = pic.load(f); t = ~pp["m"]; big = 3000 * pp["w"] * pp["h"] / (2201 * 913); l, k = ndimage.label(t); s = ndimage.sum(t, l, range(1, k + 1))
+    b = set(np.unique(np.r_[l[0], l[-1], l[:, 0], l[:, -1]])) - {0}
+    return [(int(s[i]),) + tuple(int(v) for v in np.argwhere(l == i + 1).mean(0)[::-1]) for i in range(k) if i + 1 not in b and minpx <= s[i] < big]
 lum = lambda c: 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
 
 def check(hud, pngdir=None):
@@ -62,6 +71,8 @@ def check(hud, pngdir=None):
         if not af: say("WARN" if res != "S" else "FAIL", f"{res}: art {an or '(none)'} not found"); continue
         p = palette(af)
         if p is None: say("FAIL", f"{res}: {an} has no 64-colour palette"); continue
+        holes = art_holes(af)
+        if holes: say("FAIL", f"{res}: {an} has {len(holes)} see-through hole(s) inside the cockpit (px, x, y): {holes[:5]}")
         cols = [p[i] for i in tc]; br = max(range(3), key=lambda k: cols[k].sum())
         bc = cols[br]
         if bc.min() < 200: say("FAIL", f"{res}: TARGET CAM bar = idx {tc[br]} {bc.astype(int).tolist()} not white (set 0x4A8-0x4AA to a white idx)")

@@ -36,6 +36,11 @@ def plan(path, trials=40):
     g.run(roots)
     S.RELOC_ROOTS = True
     bad = [i for i in range(g.sig) if g.live[i] and not full.live[i]]
+    if bad:     # x86 returns into code the static walk did not reach (f16_stores shape starts): walk them as roots too
+        full, rel, stray, _, _ = S.analyse(path, extra=roots); full.protect()
+        for a, b in forced:
+            for i in range(a, b): full.live[i] = 0
+        bad = [i for i in range(g.sig) if g.live[i] and not full.live[i]]
     assert not bad, ('genuine walk outside full liveness', [hex(x) for x in bad[:5]])
     holes = []
     for a, b in full.spans():
@@ -43,7 +48,8 @@ def plan(path, trials=40):
         if any(a <= t < b for t in touched) and not any(fa <= a and b <= fb for fa, fb in forced): continue   # forced: random-pointer reads only
         # x86 ending in `push imm32; push imm32; ret` never falls through into the hole (zero runs excluded: state)
         tramp = c[a - 11] == 0x68 and c[a - 6] == 0x68 and c[a - 1] == 0xC3 and any(c[a:b])
-        if (full.live[a - 1] == 3 and not tramp) or (b < full.sig and full.live[b] == 3): continue   # after `push; push; ret` nothing falls through
+        isf = any(fa <= a and b <= fb for fa, fb in forced) and c[a - 1] == 0xC3     # forced span after a `ret`
+        if (full.live[a - 1] == 3 and not tramp and not isf) or (b < full.sig and full.live[b] == 3): continue   # after `push; push; ret` nothing falls through
         holes.append((a, b))
     return dict(d=d, secs=secs, code=code, c=c, full=full, g=g, rel=rel, holes=holes, succ=succ, f0s=f0s, touched=touched)
 

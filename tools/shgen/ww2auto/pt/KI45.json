@@ -1,0 +1,111 @@
+{
+ "_src": "Kawasaki Ki-45 KAI-c Toryu (2 x Mitsubishi Ha-102 14-cyl radial, 1,080 hp each, 3-blade 2.9 m): length 11.0 m (36.1 ft), span 15.02 m (49.3 ft), height 3.7 m, wing 32 m2; empty 4,000 kg (8,818 lb), loaded 5,500 kg (12,125 lb), max 5,500 kg; ~1,000 l internal (~1,600 lb) + 2 x 200 l drop tanks; max 540 km/h (336 mph, 292 kt) at 6,000 m (19,700 ft), ~470 km/h SL; climb 5,000 m in 6 min 7 s (~2,700 ft/min); ceiling 10,000 m (32,800 ft); 1 x 37 mm Ho-203 nose (16 rd), 2 x 20 mm Ho-5 (200 rpg, oblique), 1 x 7.92 mm Type 98 rear flexible; 2 x 250 kg bombs or tanks (Wikipedia Kawasaki Ki-45 specifications (Ki-45 KAIc), Francillon 'Japanese Aircraft of the Pacific War')",
+ "names": [
+  "Ki-45 KAI",
+  "Kawasaki Ki-45 KAI Toryu"
+ ],
+ "thrK": 1.4,
+ "file": "KI45.PT",
+ "shape": "ki45.SH",
+ "year": 1943,
+ "eye": [
+  9,
+  14
+ ],
+ "groundPitch": 11,
+ "emptyWt": 8818,
+ "fuel": 1600,
+ "maxWt": 13400,
+ "stdWt": 12125,
+ "engines": 2,
+ "stall": 135,
+ "level": [
+  [
+   0,
+   428
+  ],
+  [
+   10000,
+   470
+  ],
+  [
+   19700,
+   493
+  ],
+  [
+   26000,
+   470
+  ],
+  [
+   32000,
+   410
+  ]
+ ],
+ "climb": 2700,
+ "ceiling": 32800,
+ "dive": 560,
+ "gLim": 6,
+ "roll": 70,
+ "gDrag": 55,
+ "vne": [
+  405,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -2,
+   "fwd": 22,
+   "type": "HO203X1.JT",
+   "wt": 3,
+   "qty": 16,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 2,
+   "fwd": 8,
+   "type": "HO5X2.JT",
+   "wt": 6,
+   "qty": 400,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 20,
+   "up": -2,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 4,
+   "fwd": -6,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "MG15X1.JT",
+   "wt": 1,
+   "qty": 750,
+   "loc": 2
+  }
+ ],
+ "armament": "1 x 37 mm Ho-203 + 2 x 20 mm Ho-5 | rear Type 98 MG (MG 15 JT, auto-fire turret) | 2 x 250 kg bombs or tanks (empty by default)"
+}

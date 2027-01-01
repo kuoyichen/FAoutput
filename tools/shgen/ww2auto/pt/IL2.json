@@ -1,0 +1,133 @@
+{
+ "_src": "Ilyushin Il-2M3 (Mikulin AM-38F, 1,720 hp, AV-5L-158 3-blade 3.6 m): length 11.6 m (38 ft 1 in), span 14.6 m (47 ft 11 in), height 4.2 m, wing 38.5 m2 (414 sq ft); empty 4,360 kg (9,612 lb), loaded 6,160 kg (13,580 lb), max 6,380 kg (14,065 lb); 724 l internal (~1,130 lb); max 414 km/h (257 mph, 224 kt) at 1,500 m (4,900 ft), 391 km/h SL; climb 5,000 m in 12 min (~1,500 ft/min); ceiling 5,500 m (18,000 ft); stall ~170 km/h; 2 x 23 mm VYa-23 (150 rpg) + 2 x 7.62 mm ShKAS (750 rpg) + 1 x 12.7 mm UBT rear (150 rds); 600 kg bombs (4 internal wing cells + 2 racks) and 8 x RS-82/RS-132 (Wikipedia Ilyushin Il-2 specifications (Il-2M3), Rastrenin 'Il-2 Sturmovik Guards Units of World War 2')",
+ "names": [
+  "Il-2M3",
+  "Ilyushin Il-2M3 Shturmovik"
+ ],
+ "thrK": 2.0,
+ "file": "IL2.PT",
+ "shape": "il2.SH",
+ "year": 1943,
+ "eye": [
+  9,
+  -12
+ ],
+ "groundPitch": 12,
+ "emptyWt": 10400,
+ "fuel": 1130,
+ "maxWt": 16000,
+ "stdWt": 13580,
+ "engines": 1,
+ "stall": 150,
+ "level": [
+  [
+   0,
+   357
+  ],
+  [
+   4900,
+   377
+  ],
+  [
+   10000,
+   360
+  ],
+  [
+   15000,
+   330
+  ],
+  [
+   18000,
+   300
+  ]
+ ],
+ "climb": 1500,
+ "ceiling": 18000,
+ "dive": 500,
+ "gLim": 6,
+ "roll": 60,
+ "gDrag": 60,
+ "vne": [
+  300,
+  330
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 20,
+   "up": -4,
+   "fwd": 0,
+   "type": "VYA23X2.JT",
+   "wt": 5,
+   "qty": 300,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 18,
+   "up": -4,
+   "fwd": 2,
+   "type": "SHKASX2.JT",
+   "wt": 2,
+   "qty": 1500,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -6,
+   "fwd": 0,
+   "type": "FAB2X2.JT",
+   "wt": 13,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "1705",
+   "x": 36,
+   "up": -6,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 44,
+   "up": -5,
+   "fwd": 0,
+   "type": "RS82.JT",
+   "wt": 4,
+   "qty": 8,
+   "loc": 4
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 8,
+   "fwd": -14,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "UBSX1.JT",
+   "wt": 1,
+   "qty": 150,
+   "loc": 2
+  }
+ ],
+ "armament": "2 x 23 mm VYa-23 (150 rpg) + 2 x 7.62 mm ShKAS (750 rpg) + 12.7 mm UBT rear | internal bombs + wing racks (empty) + 8 x RS-82",
+ "_wt": "Kuoyi 2026-12-14: default load <= maxWt (tools/ww2_rockets.cjs real rocket JTs; B5N not full fuel)",
+ "hp": 900
+}

@@ -1,0 +1,97 @@
+{
+ "_src": "Dornier Do 335A-1 Pfeil (2 x Daimler-Benz DB 603E-1, 1,800 PS each, VDM 3-blade 3.5 m tractor + 3.3 m pusher): length 13.85 m (45 ft 5 in), span 13.80 m (45 ft 3 in), height 5.00 m, wing 38.5 m2; empty 7,400 kg (16,314 lb), loaded 9,600 kg (21,164 lb), max 10,000 kg (22,046 lb); internal fuel 1,890 l (~3,000 lb); max 763 km/h (412 kt) at 6,400 m (21,000 ft), ~600 km/h SL; climb ~18 m/s; ceiling 11,400 m (37,400 ft); 1 x 30 mm MK 103 through the front hub (70 rds) + 2 x 15 mm MG 151/15 over the nose (200 rpg; MG 151/20 stand-in); 500 kg bomb internal (Wikipedia Dornier Do 335 specifications A-1; Kuoyi's colour = model of VG+PH, white 102)",
+ "names": [
+  "Pfeil",
+  "Do 335A-1 Pfeil"
+ ],
+ "file": "DO335.PT",
+ "shape": "do335.SH",
+ "year": 1945,
+ "eye": [
+  7,
+  -12
+ ],
+ "groundPitch": 14,
+ "emptyWt": 16314,
+ "fuel": 3000,
+ "maxWt": 22046,
+ "stdWt": 21164,
+ "engines": 2,
+ "stall": 165,
+ "level": [
+  [
+   0,
+   547
+  ],
+  [
+   10000,
+   620
+  ],
+  [
+   21000,
+   695
+  ],
+  [
+   30000,
+   660
+  ],
+  [
+   37400,
+   550
+  ]
+ ],
+ "climb": 3500,
+ "ceiling": 37400,
+ "dive": 760,
+ "gLim": 7,
+ "roll": 80,
+ "gDrag": 45,
+ "vne": [
+  450,
+  500
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 0,
+   "fwd": 59,
+   "type": "MK103X1.JT",
+   "wt": 3,
+   "qty": 70,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 1,
+   "up": 6,
+   "fwd": 46,
+   "type": "MG151X2.JT",
+   "wt": 6,
+   "qty": 400,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -6,
+   "fwd": 0,
+   "type": "FAB500.JT",
+   "wt": 12,
+   "qty": 1,
+   "loc": 0
+  }
+ ],
+ "armament": "1 x 30 mm MK 103 (70) through the front hub + 2 x MG 151/15 (MG 151/20 stand-in, 200 rpg) | 500 kg bomb internal (FAB-500 stand-in)",
+ "thrK": 1.3
+}

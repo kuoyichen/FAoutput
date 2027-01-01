@@ -18,7 +18,8 @@ from f14_nose import face_bytes
 from b17_morph import ENV_NEW, env
 
 # top edge (fwd, up), measured on the three-view side view: fillet from the spine, fin LE, rounded top, TE
-TOP = [(-42, 14.4), (-56, 15.2), (-68, 16.4), (-80, 17.8), (-90, 19.2), (-98, 20.8), (-104, 22.8), (-110, 25.6),
+# B17_15: fillet raised to Kuoyi's 2026-12-10 three-view (ref + 4 ahead of f -90, blended into the old fin by -110)
+TOP = [(-42, 14.4), (-51, 15.3), (-62, 17.0), (-73, 18.5), (-84, 19.9), (-95, 21.0), (-104, 23.2), (-110, 25.8),
        (-115, 29.5), (-120, 35.0), (-125, 42.0), (-130, 46.6), (-134, 47.8), (-138, 46.0),
        (-141, 13), (-148, 12.5), (-155, 12)]
 # (-138, 46) -> (-141, 13) is the rudder hinge: the stock rudder (animated part, slots 277..) covers the plate

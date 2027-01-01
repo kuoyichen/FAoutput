@@ -135,6 +135,12 @@ function x86Run(mem, start, maxSteps = 400){
     if (b0 === 0x81 && b1 === 0xC3){ ebx += dv.getInt32(o+2, true); p += 6; continue; }
     if (b0 === 0x83 && b1 === 0xC3){ ebx += (b2 << 24) >> 24; p += 3; continue; }
     if (b0 === 0x68){ stack.push(dv.getInt32(o+1, true)); p += 5; continue; }
+    // fold_static.py gates (stable_part, 2026-12-08: F6F, ZERO21, E-2C, A-6E, A-7...): `F0 00 E8 rel32` -> add esp,4 ;
+    // push eax ; mov eax,[W+8] ; mov [D+8],eax ; ... ; pop eax ; push target ; push thunk ; ret
+    if (b0 === 0x83 && b1 === 0xC4){ for (let k = (b2 << 24 >> 24) >> 2; k > 0; k--) stack.pop(); p += 3; continue; }
+    if (b0 === 0x50){ stack.push(eax); p += 1; continue; }
+    if (b0 === 0x58){ eax = stack.pop() ?? 0; ax = s16(eax); p += 1; continue; }
+    if (b0 === 0xA3){ const o2 = rd32(p+1) - SH_VA; if (o2 >= 0 && o2 + 3 < L) dv.setInt32(o2, eax, true); p += 5; continue; }
     if (b0 === 0xC3){ stack.pop(); return stack.length ? stack.pop() : null; }
     return null;
   }
@@ -301,8 +307,19 @@ function parseModel(u8in) {
   for (let o = start; o < stop - 7; o++) {
     if (c[o] !== 0x12 || c[o + 1] !== 0 || c[o + 4] !== 0x38) continue;
     const t = o + 4 + dv.getInt16(o + 2, true);
-    if (t > lastLod && t < stop - 2 && [0x82, 0xFC, 0x06, 0x0C, 0x0E, 0x10, 0x12].includes(c[t])) hooks.set(o, t);
+    if (t > lastLod && t < stop - 2 && ([0x82, 0xFC, 0x06, 0x0C, 0x0E, 0x10, 0x12].includes(c[t]) || c[t] === 0x6C && c[t + 1] === 0)) hooks.set(o, t);   // 6C: e2c_fold.py root
   }
+  // F-4J/F-4E control wrapper (tools/shgen/f4j_ctl.py): the main-LOD call became `6E 00 rel32 38 01 00 1E` (rel32 from the end of
+  // the 6E op); the wrapper starts with an `F0 00 E8 <ctl> 68 <cont> 68 <thunk> C3` gadget and ends in `6E 00 rel32` to the root
+  const hookLen = new Map();
+  for (let o = start; o < stop - 9; o++) {
+    if (c[o] !== 0x6E || c[o + 1] !== 0 || c[o + 6] !== 0x38 || hooks.has(o)) continue;
+    const t = o + 6 + dv.getInt32(o + 2, true);
+    if (t > lastLod && t < stop - 18 && c[t] === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0xE8 && c[t + 7] === 0x68 && c[t + 12] === 0x68 && c[t + 17] === 0xC3) { hooks.set(o, t); hookLen.set(o, 9); }
+  }
+  const gateTarget = t => { const r = x86Run(c.slice(), t + 2 + SH_VA); if (r == null) return -1; const o = r - SH_VA;
+    if (!(o > 0 && o < stop - 4 && c[o] === 0x12 && c[o + 1] === 0)) return -1; const P = o + 4 + dv.getInt16(o + 2, true); return P >= appendStart && P < stop - 1 ? P : -1; };
+  const gadgetCont = t => c[t] === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0xE8 && c[t + 7] === 0x68 && c[t + 12] === 0x68 && c[t + 17] === 0xC3 ? dv.getUint32(t + 8, true) - SH_VA : -1;
   // Code reached from the hooks: our generators append blocks before the signature, and later edits stack
   // (the F-14 stores chain jumps back into the F-14N nose block), so the appended area starts at the lowest
   // address reached from any hook, not just the lowest hook target.
@@ -320,6 +337,8 @@ function parseModel(u8in) {
       else if (op === 0x12 && c[t + 1] === 0) { fwd(t + 4 + dv.getInt16(t + 2, true)); t += 4; }
       else if (op === 0x38) { t = t + 3 + dv.getInt16(t + 1, true); }
       else if (op === 0xC4 && c[t + 1] === 0) { fwd(t + 16 + dv.getInt16(t + 14, true)); t += 16; }
+      else if (op === 0x6E && c[t + 1] === 0 && hookLen.size) { fwd(t + 6 + dv.getInt32(t + 2, true)); t += 6; }
+      else if (op === 0xF0 && hookLen.size && gadgetCont(t) >= 0) { t = gadgetCont(t); }
       else break;
     }
   }
@@ -389,6 +408,11 @@ function parseModel(u8in) {
       // a jump may also land in the original area: f14_jolly.py (F14J nose) moved grown faces into dead 1E filler runs
       // there (each after a 38 jump of the original code) and chains them with 38 jumps
       else if (op === 0x38) { const g2 = t + 3 + dv.getInt16(t + 1, true); if (g2 < start || g2 >= stop - 1) return; if (g2 < appendStart) M.jumpIns.add(g2); t = g2; }
+      else if (op === 0x6E && c[t + 1] === 0 && hookLen.size) { const g2 = t + 6 + dv.getInt32(t + 2, true); if (g2 >= appendStart && g2 < stop - 1 && depth < 40) walk(g2, map, inst, lod, depth + 1, seen, meta); t += 6; }
+      // fold_static.py gate in place of a folding-panel C4 (`F0 00 E8 rel32` + the C4's angle fields, 16 bytes): at rest the
+      // x86 goes to `12 -> P ; 00 00` with the panel P rewritten into the parent frame -> walk P here (spread pose), go on after
+      else if (op === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0xE8 && gateTarget(t) >= 0) { const P = gateTarget(t); if (depth < 40) walk(P, map.slice(), inst, lod, depth + 1, seen, meta); t += 16; }
+      else if (op === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0xE8 && hookLen.size && gadgetCont(t) >= 0) { const g2 = gadgetCont(t); if (g2 < appendStart || g2 >= stop - 1) return; t = g2; }
       else if (op === 0xC4 && c[t + 1] === 0) {
         const pos = [0, 1, 2].map(k => dv.getInt16(t + 2 + 2 * k, true)), rot = [3, 4, 5].map(k => dv.getInt16(t + 2 + 2 * k, true));
         const pt = t + 16 + dv.getInt16(t + 14, true);
@@ -418,6 +442,12 @@ function parseModel(u8in) {
         // F0 tail jump (`68 <dest> 68 <thunk> C3`, f18_wing_fold.py: a folding panel goes on into its wingtip store stub)
         const g2 = dv.getUint32(t + 3, true) - SH_VA; if (g2 < appendStart || g2 >= stop - 1 || g2 === walkStop) return; t = g2;
       }
+      // fold block reached by walk (e2c_fold.py: `F0 00 68 <cont> 9C 60 <x86 that writes the panel C4 angles> 61 9D 68 <thunk> C3`):
+      // FA goes on at <cont> (hinge 82, draw-order nodes, the panel C4s / fold_static gates)
+      else if (op === 0xF0 && c[t + 1] === 0 && c[t + 2] === 0x68 && c[t + 7] === 0x9C && c[t + 8] === 0x60) { const g2 = dv.getUint32(t + 3, true) - SH_VA; if (g2 < appendStart || g2 >= stop - 1 || g2 === walkStop) return; t = g2; }
+      // any other x86 switch that only picks where FA goes on (a7_fold.ALT: open or closed wingtip brakes by _PLbrake):
+      // run it with the default variables and follow the branch it takes
+      else if (op === 0xF0 && c[t + 1] === 0) { const r = x86Run(c.slice(), t + 2 + SH_VA); const g2 = r == null ? -1 : r - SH_VA; if (g2 < appendStart || g2 >= stop - 1 || g2 === walkStop) return; t = g2; }
       else return;   // 00 00 / 1E return, or an op we do not follow
     }
   };
@@ -439,6 +469,21 @@ function parseModel(u8in) {
     const ts = fl.map(k => rel(o + k)); if (!ts.every(inCode)) continue;
     for (const t of ts) if (!reach.has(t) && entryOk(t)) sites.push([o, t]);
   }
+  // F-14 glove fix (tools/shgen/f14_glove_order.py below_first): an original node became `F0 00 68 <chooser> 68 <thunk> C3`;
+  // the chooser block holds a copy of the node whose branches are F0 trampolines (TA, TB). A branch that led into appended
+  // code (a store chain) is still reachable through them, so treat it as a site at the old node.
+  const tramp0 = o => c[o] === 0xF0 && c[o + 1] === 0 && c[o + 2] === 0x68 && c[o + 7] === 0x68 && c[o + 12] === 0xC3 ? dv.getUint32(o + 3, true) - SH_VA : -1;
+  if (hooks.size) for (let o = start; o < appendStart - 13; o++) {
+    const D = tramp0(o); if (!(D >= appendStart && D < stop - 4)) continue;
+    for (let N = Math.max(appendStart, D - 96); N < D; N++) {
+      if (c[N] !== 0x06 || c[N + 1] !== 0) continue;
+      const ta = rel(N + 14), tb = rel(N + 16); if (!(inCode(ta) && inCode(tb))) continue;
+      const da = tramp0(ta), db = tramp0(tb); if (da < 0 || db < 0) continue;
+      for (const t of [da, db]) if (inCode(t) && !reach.has(t) && entryOk(t)) sites.push([o, t]);
+      break;
+    }
+  }
+  sites.sort((x, y) => x[0] - y[0]);
   M.sites = sites;
   const siteSeen = new Set(); let si = 0;
 
@@ -466,7 +511,7 @@ function parseModel(u8in) {
   let byteStep = -1;   // o reached by a one-byte step of this scan (not by consuming a whole record)
   for (let o = start; o < appendStart - 1;) {
     while (si < sites.length && sites[si][0] <= o) { walk(sites[si][1], map.slice(), 0, Math.max(lod, 0), 0, siteSeen); si++; }
-    if (hooks.has(o)) { walk(hooks.get(o), map.slice(), 0, Math.max(lod, 0), 0, new Set()); o += 7; continue; }
+    if (hooks.has(o)) { walk(hooks.get(o), map.slice(), 0, Math.max(lod, 0), 0, new Set()); o += hookLen.get(o) || 7; continue; }
     if (faceCalls.has(o) && lod >= 0) { const FC = faceCalls.get(o); for (const F of FC.got) addFace(F, map, lod, false, false); o = FC.R; continue; }
     const op = c[o];
     // F/A-18 parked wing fold (tools/shgen/f18_wing_fold.py): the root hook became `F0 00 68 <block> 68 <thunk> C3`; the block is
@@ -726,6 +771,9 @@ function flowRepair(M) {
     added++;
   }
   for (const f of wake) f.flowVis = true;
+  // records that FA's run places several times, where the faces taken from the run already cover every placement: our own
+  // copy of the record (instance 0, part not placed by our pass) is then a stray extra (F6F / ZERO fold-static parts, 2026-12-16)
+  M.flowN = new Map(); for (const f of M.faces) if (f.flow) M.flowN.set(f.o, (M.flowN.get(f.o) || 0) + 1);
   if (live.size) for (const f of core0) if (!matched.has(f) && !f.flowFixed && !live.has(f.o)) { f.hidden = true; hidden++; }
   M.flow = { added, fixed, hidden, woken: wake.size, matched: matched.size, fa: V.faces.length, stores: V.storeOffsets.size };
   // pages with their own parser (gallery, PT/JT/NT editors) switch to this one when the check changed a real part of the shape;
@@ -734,14 +782,17 @@ function flowRepair(M) {
   if (changes >= 16 || changes >= V.faces.length * 0.1) M.flowFix = true;
   // faces taken from FA's run follow the state of a later polys() call through another run (cached per state)
   const cache = new Map();
-  M.flowDrawn = (on, frame) => {
-    const k = JSON.stringify([on || {}, frame || 0]); if (cache.has(k)) return cache.get(k);
+  // obj: the drawn aircraft's state for the x86 (SHFlow.run opts.obj: thrust %, speed, agl...), e.g. stopped / spinning props
+  // (rotor_stop.py), parked wingtip folds; omitted = FA's menu view (no object)
+  M.flowDrawn = (on, frame, obj) => {
+    const k = JSON.stringify([on || {}, frame || 0, obj || 0]); if (cache.has(k)) return cache.get(k);
     const v = {}; for (const [n, x] of Object.entries(on || {})) v[n] = typeof x === "boolean" ? +x : x;
     if (!("_PLgearDown" in v)) v._PLgearDown = 0;
     if (!("_PLgearPos" in v)) v._PLgearPos = v._PLgearDown ? 0 : 32767;
-    const R = F.run(M.u8, { vars: v, frame, obj: false }), set = new Set(), at = new Map();
-    for (const g of R.faces) { set.add(g.o); if (!g.pts.some(p => !p)) at.set(g.key, g.pts); }
-    set.at = at;   // corners of each placed record in this state, for the faces taken from FA's run
+    const R = F.run(M.u8, { vars: v, frame, obj: obj || false }), set = new Set(), at = new Map();
+    const n = new Map();
+    for (const g of R.faces) { set.add(g.o); if (!g.pts.some(p => !p)) { at.set(g.key, g.pts); n.set(g.o, (n.get(g.o) || 0) + 1); } }
+    set.at = at; set.n = n; set.faces = R.faces;   // n: placements of each record in this state   // corners of each placed record in this state, for the faces taken from FA's run
     if (cache.size > 64) cache.delete(cache.keys().next().value);
     cache.set(k, set); return set;
   };
@@ -872,8 +923,9 @@ function polysAt(M, opts) {
   for (const f of M.faces) {
     if (f.lod !== 0 || f.del || f.hidden || (f.store && (f.store.type === "fall" || !shown(f.store)))) continue;
     if (M.flowDrawn) {   // checked against FA's run: drawn in this state? (faces taken from the run: where the run put them)
-      const S = M.flowDrawn(opts.on, opts.abFrame); if (!S.has(f.o)) continue;
+      const S = M.flowDrawn(opts.on, opts.abFrame, opts.obj); if (!S.has(f.o)) continue;
       if (f.flow) { const q = S.at.get(f.flowKey); if (q) out.push({ pts: q.map(w => [w[0] * k, w[1] * k, w[2] * k]), uv: f.uv, col: f.col, face: f }); continue; }
+      if (!f.flowVis && M.flowN && (M.flowN.get(f.o) || 0) >= (S.n.get(f.o) || 1)) continue;   // run faces cover every placement
       if (f.flowVis) { out.push({ pts: f.refs.map(r => { const w = wpt(r); return [w[0] * k, w[1] * k, w[2] * k]; }), uv: f.uv, col: f.col, face: f }); continue; }
     }
     if (f.flow || f.flowVis) continue;
@@ -884,6 +936,19 @@ function polysAt(M, opts) {
     if (!f.refs.every(r => r[1] || M.bufs[M.verts[r[0]].buf].placed)) continue;
     }
     out.push({ pts: f.refs.map(r => { const w = wpt(r); return [w[0] * k, w[1] * k, w[2] * k]; }), uv: f.uv, col: f.col, face: f });
+  }
+  // with an object state (opts.obj) the x86 can draw records, or more placements of a record, that the menu-view run never
+  // drew, so the faces above do not have them (stopped prop blades of the WWII builds: rotor_stop.py): take those from the run
+  if (M.flowDrawn && opts.obj) {
+    const S = M.flowDrawn(opts.on, opts.abFrame, opts.obj), have = new Map(), storeO = new Set();
+    for (const f of M.faces) if (f.store) storeO.add(f.o);
+    for (const p of out) if (p.face) { const q = have.get(p.face.o) || []; q.push(p.pts); have.set(p.face.o, q); }
+    for (const g of S.faces || []) {
+      if (storeO.has(g.o) || g.pts.some(q => !q) || new Set(g.idx).size < 3) continue;
+      const pts = g.pts.map(w => [w[0] * k, w[1] * k, w[2] * k]), q = have.get(g.o) || [];
+      if (q.some(P => sameCorners(P, pts, 0.75 * (k || 1)))) continue;
+      q.push(pts); have.set(g.o, q); out.push({ pts, uv: g.uv, col: g.col, face: null });
+    }
   }
   return out;
 }

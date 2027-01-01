@@ -1,0 +1,115 @@
+{
+ "_src": "Dornier Do 217 E-2 (2 x BMW 801ML 14-cyl radial, 1,560 PS each, VDM 3-blade 3.9 m): length 18.2 m (59.7 ft), span 19.0 m (62.3 ft), height 5.03 m, wing 57 m2; empty 10,535 kg (23,225 lb), loaded ~15,000 kg (33,000 lb), max 16,465 kg (36,299 lb); 2,960 l internal (~4,700 lb); max 514 km/h (319 mph, 277 kt) at 5,200 m (17,000 ft), ~450 km/h SL; climb ~1,000 ft/min initial; ceiling 9,000 m (29,530 ft); 1 x 15 mm MG 151 fixed nose, 1 x 13 mm MG 131 dorsal turret, 1 x MG 131 ventral, MG 15 beam guns; 4,000 kg bombs internal (normal 2,000 kg) (Wikipedia Dornier Do 217 specifications (E-2), Smith & Kay 'German Aircraft of the Second World War')",
+ "names": [
+  "Do 217 E-2",
+  "Dornier Do 217 E-2"
+ ],
+ "thrK": 3.2,
+ "file": "DO217.PT",
+ "shape": "do217.SH",
+ "year": 1941,
+ "eye": [
+  9,
+  14
+ ],
+ "groundPitch": 11,
+ "emptyWt": 23225,
+ "fuel": 4700,
+ "maxWt": 36299,
+ "stdWt": 33000,
+ "engines": 2,
+ "stall": 140,
+ "level": [
+  [
+   0,
+   410
+  ],
+  [
+   8000,
+   445
+  ],
+  [
+   17000,
+   468
+  ],
+  [
+   23000,
+   450
+  ],
+  [
+   29500,
+   390
+  ]
+ ],
+ "climb": 1000,
+ "ceiling": 29530,
+ "dive": 500,
+ "gLim": 4,
+ "roll": 45,
+ "gDrag": 55,
+ "vne": [
+  405,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -2,
+   "fwd": 28,
+   "type": "MG151X1.JT",
+   "wt": 5,
+   "qty": 250,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -4,
+   "fwd": 0,
+   "type": "FAB500.JT",
+   "wt": 45,
+   "qty": 4,
+   "loc": 0
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 4,
+   "fwd": 10,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "MG131X2.JT",
+   "wt": 1,
+   "qty": 500,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": -5,
+   "fwd": 12,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "MG15X1.JT",
+   "wt": 1,
+   "qty": 750,
+   "loc": 2
+  }
+ ],
+ "armament": "1 x MG 151 forward | dorsal MG 131 + ventral MG 15 rear turrets (auto-fire) | 4 x SC 500 internal (FAB-500 stand-in)"
+}

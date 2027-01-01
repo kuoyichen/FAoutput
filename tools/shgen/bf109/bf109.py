@@ -16,6 +16,8 @@ import numpy as np
 import u2_core as core, geo, bsp
 bsp.EPS = float(os.environ.get('EPS', '1.0'))
 from mesh import Mesh
+sys.path.append(os.path.join(HERE, '..', 'ww2'))
+import ww2_geom as G, ww2_insignia as INS           # WWII shared code (tools/shgen/ww2)
 
 U = 3.06
 S0 = 10.0                      # model origin 10 ft aft of the spinner tip (about the wing quarter chord / CG)
@@ -49,11 +51,14 @@ FUS = [(0.30, 0.38, 0.38, -0.38, 2.0, 2.0),      # spinner
        (22.6, 0.80, 2.02, -0.66, 2.2, 2.3),
        (24.4, 0.60, 1.84, -0.25, 2.2, 2.2),
        (26.3, 0.42, 1.72, 0.18, 2.1, 2.1),
-       (27.0, 0.35, 1.679, 0.361, 2.059, 2.059),      # BF109F4_10: rings on the hinge planes (no splits)
-       (27.6, 0.29, 1.644, 0.516, 2.024, 2.024),      # BF109F4_10: rings on the hinge planes (no splits)
        (28.0, 0.25, 1.62, 0.62, 2.0, 2.0),
        (29.1, 0.12, 1.58, 0.90, 2.0, 2.0)]
 K_FUS = 14
+# BF109F4_10 slab tail only: rings on the hinge planes (no splits)
+FUS_SLAB = [(27.0, 0.35, 1.679, 0.361, 2.059, 2.059), (27.6, 0.29, 1.644, 0.516, 2.024, 2.024)]
+# BF109F4_12: Kuoyi's BF109F4_11 is built on _9, so the _9 tail (plate fin/rudder, lens tailplanes/elevators) is the
+# default again; BF_TAIL=slab rebuilds the _10 slab tail (+ fin cap, forced hinge planes).
+TAIL = os.environ.get('BF_TAIL', 'lens')
 
 
 def fus_w(s): return float(np.interp(s, [f[0] for f in FUS], [f[1] for f in FUS]))
@@ -130,11 +135,24 @@ def wings(M):
     for sx in (1, -1):
         mir = lambda r: [(sx * p[0], p[1], p[2]) for p in r]
         roots[sx] = _loft(M, [mir(wing_ring(x)) for x in xs_in])[0]
-        _loft(M, [mir([p for k, p in enumerate(wing_ring(x)) if k != 5]) for x in xs_bay])      # drop the TE point
-        tip = _loft(M, [mir(wing_ring(x)) for x in xs_tip])
-        M.F.append((list(tip[-1]), 'BODY', False, (sx, 0, 0)))
+        bay = [mir([p for k, p in enumerate(wing_ring(x)) if k != 5]) for x in xs_bay]
+        _loft(M, bay)      # drop the TE point
+        if AIL_GROUP:      # BF109F4_12: bay + aileron one object ordered by the hinge plane (see ail_group)
+            rp = lambda p: tuple(int(round(c)) for c in p)
+            walls = {rp(p) for x in AIL_X for p in mir([wing_ring(x)[k] for k in (4, 5, 6)])}
+            AIL_POS[sx] = ({rp(p) for r in bay for p in r}, walls)
+        if TIP_SLAB:
+            r44 = tip_ring(sx)
+            tip = _loft(M, [mir(wing_ring(AIL_X[1])), r44])
+            tip_slab(M, sx, tip[-1])
+        else:
+            tip = _loft(M, [mir(wing_ring(x)) for x in xs_tip])
+            M.F.append((list(tip[-1]), 'BODY', False, (sx, 0, 0)))
         for x, d in ((AIL_X[0], 1), (AIL_X[1], -1)):                     # side walls of the aileron bay
             r = mir(wing_ring(x))
+            # BF109F4_15: his _14 pulled the outer bay's TE corner in to the aileron's cut-back end; that end wall
+            # then lay open on the tip underside and was drawn over it (tan sliver from below-behind): left out
+            if x == AIL_X[1] and NEW and not TIP_SLAB: continue
             M.F.append(([M.add(r[4]), M.add(r[5]), M.add(r[6])], 'BODY', False, (sx * d, 0, 0)))
     # BF109F4_4: the root ring (x 1.2) hangs 0.06 ft under the belly and was open -> holes seen from below.
     # Close the underside across the belly: the root rings' lower airfoil points joined right to left.
@@ -144,6 +162,56 @@ def wings(M):
         P_ = np.array([M.V[k] for k in f]); n = np.cross(P_[1] - P_[0], P_[3] - P_[0]); n /= np.linalg.norm(n)
         if n[2] > 0: f, n = f[::-1], -n
         M.F.append((f, 'BODY', False, tuple(n)))
+
+
+# BF109F4_12 (Kuoyi: wing tips uneven, make them like the Zero's tailplane tips): outboard of the 14.5 ft ring the tip
+# is a flat slab, top z = TIP_Z[0], bottom TIP_Z[1] (whole units, Kuoyi flattened the tips to these in _5/_11), with a
+# rounded convex planform of whole-unit points (TIP_OUT, LE -> tip -> TE, x >= 45) and vertical side walls.
+# BF_TIP: k11 (default, BF109F4_13: Kuoyi's _11 tip loft + his edits, with the _12 fixes and seams), slab (_12 flat
+# Zero-style tip; Kuoyi 2026-12-10: did not suit the main wing), old (plain _9 / _10 rebuilds)
+TIP_MODE = os.environ.get('BF_TIP', 'k11')
+TIP_SLAB = TIP_MODE == 'slab'
+NEW = TIP_MODE != 'old'                 # _11 edits, aileron painter fix, seams
+TIP_X0 = 14.5                  # ft: last loft ring
+TIP_Z = (0, -1)
+TIP_OUT = [(46, 8), (47, 7), (48, 7), (49, 6), (50, 4), (50, 2), (49, 0), (48, -1), (46, -2)]
+
+
+def tip_ring(sx):
+    """the 14.5 ft airfoil ring rounded, its upper half (LE, upper, TE) on TIP_Z[0], lower half on TIP_Z[1]."""
+    r = [tuple(int(round(c)) for c in p) for p in wing_ring(TIP_X0)]
+    out = []
+    for k, (x, f, z) in enumerate(r):
+        out.append((sx * x, f, TIP_Z[0] if k <= 5 else TIP_Z[1]))
+    return out
+
+
+def tip_slab(M, sx, ring):
+    """flat tip (BF109F4_12): shared ww2.geom.tip_slab with TIP_OUT / TIP_Z (ring: LE, upper x4, TE, lower x4)."""
+    G.tip_slab(M, sx, ring, TIP_OUT, TIP_Z, n_upper=6)
+
+AIL_GROUP = NEW          # BF109F4_12 painter fix (off for the _9 / _10 rebuilds)
+AIL_POS = {}
+
+
+def ail_group(sx, name, h0, h1):
+    """BF109F4_12: the aileron bay faces and the aileron are one object split by the vertical plane through the
+    hinge line (bay = front side): eye aft -> bay then aileron, eye ahead -> aileron then bay.  Left in the tree the
+    aileron was drawn after the bay's hinge wall from ahead / below (grey patch over the wing) and the hinge wall over
+    the aileron from behind.  The bay end walls are drawn before the aileron from any side."""
+    bay, walls = (set(map(edited, S)) for S in AIL_POS[sx])
+    e = np.array(h1, float) - np.array(h0, float); e[2] = 0
+    n = np.cross(e, (0.0, 0.0, 1.0)); n /= np.linalg.norm(n)
+    if n[1] < 0: n = -n
+    core.GROUPS.append(('AIL' + name, bay, name, tuple(n), float(np.dot(n, h0))))
+    core.GROUP_PRE['AIL' + name] = walls
+
+
+def edited(p):
+    for (x, y, z), new in EDITS.items():
+        for sx in (1, -1):
+            if p == (sx * x, y, z): return (sx * new[0], new[1], new[2])
+    return p
 
 
 def aileron_mesh(sx):
@@ -159,10 +227,13 @@ def aileron_mesh(sx):
             cl = (np.mean([M.V[i] for i in a], 0) + np.mean([M.V[i] for i in b], 0)) / 2
             n = c - cl; n[0] = 0; n /= (np.linalg.norm(n) or 1)
             M.F.append((f, 'BODY', False, tuple(n)))
-    M.F.append((list(ids[0]), 'BODY', False, (-sx, 0, 0))); M.F.append((list(ids[-1]), 'BODY', False, (sx, 0, 0)))
+    M.F.append((list(ids[0]), 'BODY', False, (-sx, 0, 0)))
+    if not (NEW and not TIP_SLAB):          # BF109F4_15: the cut-back outer end sits inside the tip (painted over it)
+        M.F.append((list(ids[-1]), 'BODY', False, (sx, 0, 0)))
     h0 = (np.array(rings[0][0]) + np.array(rings[0][2])) / 2; h1 = (np.array(rings[-1][0]) + np.array(rings[-1][2])) / 2
     d = (h1 - h0) * sx
     hdg = np.arctan2(-d[1], d[0])
+    if AIL_GROUP: ail_group(sx, 'AILR' if sx > 0 else 'AILL', h0, h1)
     return M, (h0 + h1) / 2, hdg
 
 
@@ -177,60 +248,19 @@ TP_OUT = [(25.05, 0.0), (25.15, 1.40), (25.28, 2.40), (25.45, 3.20), (25.70, 3.8
 TP_C, TP_Z = (26.5, 2.0), 2.25
 
 
-def fan_plate(M, pts3, c3, nrm):
-    """two-sided fan: triangles (centre, p_k, p_k+1) on both faces."""
-    ids = [M.add(p) for p in pts3]; c = M.add(c3); n = np.array(nrm, float)
-    for k in range(len(ids)):                   # BF109F4_4: closed outline (the root segment made the triangle holes)
-        t = [c, ids[k], ids[(k + 1) % len(ids)]]
-        M.F.append((t, 'BODY', False, tuple(n))); M.F.append((t[::-1], 'BODY', False, tuple(-n)))
-
+def fan_plate(M, pts3, c3, nrm): G.fan_plate(M, pts3, c3, nrm)       # ww2_geom (BF109F4_3/_4)
 
 LENS_T = 1.0      # BF109F4_9: half thickness (units) of the tail surfaces at their centre (0 at the outline)
 
 
-def fan_lens(M, pts3, c3, nrm, t=None, root_x=None):
-    """thin closed surface: the outline (zero thickness) joined to an apex t units above and below c3.
-    Kuoyi (BF109F4_8): the zero-thickness tailplanes looked like a jumble from the side (fin and tailplanes one flat
-    shade, no edges).  Triangles are always flat (no twisted faces).  root_x: the outline edges lying on x = root_x
-    (against the fin) are left open, as they would sit in the fin plane."""
-    t = LENS_T if t is None else t
-    ids = [M.add(p) for p in pts3]; n = np.array(nrm, float)
-    for sg in (1, -1):
-        c = M.add(tuple(np.array(c3, float) + sg * t * n))
-        for k in range(len(ids)):
-            e = [ids[k], ids[(k + 1) % len(ids)]]
-            if root_x is not None and all(abs(M.V[i][0] - root_x) < 1e-6 for i in e): continue
-            tri = [c] + e
-            P_ = np.array([M.V[i] for i in tri], float)
-            g = np.cross(P_[1] - P_[0], P_[2] - P_[0]); g /= (np.linalg.norm(g) or 1)
-            if np.dot(g, n) * sg < 0: g = -g
-            M.F.append((tri, 'BODY', False, tuple(g)))
-
+def fan_lens(M, pts3, c3, nrm, t=None, root_x=None):                    # ww2_geom (BF109F4_9)
+    G.fan_lens(M, pts3, c3, nrm, t=LENS_T if t is None else t, root_x=root_x)
 
 SLAB_H = 1.0      # BF109F4_10: half thickness (units) of every tail surface (Kuoyi: one even thickness)
 
 
-def slab(M, pts3, c3, nrm, h=None, open_edge=None):
-    """BF109F4_10: tail surface of even thickness: the outline moved +-h along nrm (top/bottom = fans of flat
-    triangles from c3) closed by flat side walls.  open_edge(p, q) -> True leaves that wall out (it sits inside
-    another surface)."""
-    h = SLAB_H if h is None else h
-    n = np.array(nrm, float); c = np.array(c3, float)
-    P0 = [np.array(p, float) for p in pts3]
-    top = [M.add(tuple(p + h * n)) for p in P0]; bot = [M.add(tuple(p - h * n)) for p in P0]
-    ct, cb = M.add(tuple(c + h * n)), M.add(tuple(c - h * n))
-    pos = {tuple(int(round(x)) for x in M.V[i]) for i in top + bot + [ct, cb]}
-    K = len(P0)
-    for k in range(K):
-        j = (k + 1) % K
-        M.F.append(([ct, top[k], top[j]], 'BODY', False, tuple(n)))
-        M.F.append(([cb, bot[j], bot[k]], 'BODY', False, tuple(-n)))
-        if open_edge is not None and open_edge(P0[k], P0[j]): continue
-        e = P0[j] - P0[k]; w = np.cross(e, n); w /= (np.linalg.norm(w) or 1)
-        if np.dot(w, (P0[k] + P0[j]) / 2 - c) < 0: w = -w
-        M.F.append(([top[k], bot[k], bot[j], top[j]], 'BODY', False, tuple(w)))
-    return pos
-
+def slab(M, pts3, c3, nrm, h=None, open_edge=None):                       # ww2_geom (BF109F4_10)
+    return G.slab(M, pts3, c3, nrm, h=SLAB_H if h is None else h, open_edge=open_edge)
 
 def root_mid(poly2, xr):
     """centre of the root chord (points with |x| == xr) of a 2D (s, x) outline."""
@@ -260,6 +290,7 @@ def fin_rudder():
     flush top showed a step on the M.33)."""
     # BF109F4_10 (M33_6 rule, Kuoyi 2026-12-06): FA draws C4 parts +-1 unit off the body, so the rudder top showed
     # a step / notch.  Its top (hinge .. CAP_S) sits 1 unit inside a fixed cap 2 units deep.
+    if TAIL == 'lens': return [(s_, z - 1.0 / U if z > 4.0 else z) for s_, z in clip2(FIN_OUT, 0, RUDDER_HINGE, False)]
     return [(s_, z - 1.0 / U if s_ <= CAP_S + 1e-6 and z > CAP_Z else z) for s_, z in clip2(FIN_OUT, 0, RUDDER_HINGE, False)]
 
 
@@ -279,6 +310,12 @@ def tp_elev(): return clip2(clip2(TP_OUT, 0, ELEV_HINGE, False), 1, ELEV_X0, Fal
 
 def tail(M):
     fx = fin_fixed(); c = centroid(fx)
+    if TAIL == 'lens':                  # BF109F4_9 tail
+        fan_plate(M, [P(s_, 0.0, z) for s_, z in fx], P(c[0], 0.0, c[1]), (1, 0, 0))
+        for sx in (1, -1):              # tailplanes thickest at the root (apex on the root chord)
+            tp = tp_fixed(); c = root_mid(tp, 0.0)
+            fan_lens(M, [P(s_, sx * x, TP_Z) for s_, x in tp], P(c[0], 0.0, TP_Z), (0, 0, 1), root_x=0.0)
+        return
     pos = slab(M, [P(s_, 0.0, z) for s_, z in fx], P(c[0], 0.0, c[1]), (1, 0, 0))
     top, bot = fin_cap()                 # fixed cap, same thickness, open underneath (inside the rudder)
     h = SLAB_H; cap = set(); idsT, idsB = [], []
@@ -578,6 +615,11 @@ def to_world(name, v):
 class TexTree(core.Tree):
     def face(s, a, f):
         col, flat = f.col
+        if isinstance(col, tuple) and col[0] == 'pod':        # BF109F4_19 rocket pod front (part-local x, z)
+            u0, v0, sz = POD_UV; c = (sz - 1) / 2.0
+            a.emit(core.tex_face(f.ids, s.V, f.n, [(int(round(u0 + c + s.V[i][0] * 2.5)), int(round(v0 + c - (s.V[i][2] + 3.0) * 2.5)))
+                                                    for i in f.ids]))
+            return
         if isinstance(col, tuple) and col[0] == 'proj':
             W = (lambda i: s.V[i]) if len(col) == 2 else (lambda i: to_world(col[2], s.V[i]))
             a.emit(core.tex_face(f.ids, s.V, f.n, [uv_of(col[1], W(i)) for i in f.ids]))
@@ -838,36 +880,195 @@ def ctl_gears():
     for sx, nm in ((1, 'AILR'), (-1, 'AILL')):
         Mw, pivot, hdg = aileron_mesh(sx)
         Ml, piv = part_from_world(nm, Mw, pivot, hdg)
+        if not TIP_SLAB: part_edits(nm, Ml)                          # BF109F4_15 (his _14 aileron corner)
         g = core.Gear(nm, Ml, piv, anim=False)
         g.emit_fn = make_ctl_emit(nm, 'roll', -sx, 0x0A, piv, hdg)       # + right roll: right TE up (pitch -)
         G.append(g)
     for sx, nm in ((1, 'ELR'), (-1, 'ELL')):
         Mw = Mesh(); el = tp_elev(); c = centroid(el)
-        slab(Mw, [P(s_, sx * x, TP_Z) for s_, x in el], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
+        if TAIL == 'lens':
+            c = root_mid(el, ELEV_X0)
+            fan_lens(Mw, [P(s_, sx * x, TP_Z) for s_, x in el], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
+        else: slab(Mw, [P(s_, sx * x, TP_Z) for s_, x in el], P(c[0], sx * c[1], TP_Z), (0, 0, 1))
         Ml, piv = part_from_world(nm, Mw, P(ELEV_HINGE, sx * 1.5, TP_Z))
+        part_edits(nm, Ml)
         g = core.Gear(nm, Ml, piv, anim=False)
         g.emit_fn = make_ctl_emit(nm, 'pitch', -1, 0x0A, piv, 0.0)        # pull: TE up
-        g.oclip = (1, -1e9, P(ELEV_HINGE, 0, 0)[1] - 0.05)  # BF109F4_10: ordering box aft of the hinge plane
+        if TAIL != 'lens': g.oclip = (1, -1e9, P(ELEV_HINGE, 0, 0)[1] - 0.05)  # BF109F4_10: ordering box aft of the hinge plane
         G.append(g)
     Mw = Mesh(); rd = fin_rudder(); c = centroid(rd)
-    slab(Mw, [P(s_, 0.0, z) for s_, z in rd], P(c[0], 0.0, c[1]), (1, 0, 0))
+    if TAIL == 'lens': fan_plate(Mw, [P(s_, 0.0, z) for s_, z in rd], P(c[0], 0.0, c[1]), (1, 0, 0))
+    else: slab(Mw, [P(s_, 0.0, z) for s_, z in rd], P(c[0], 0.0, c[1]), (1, 0, 0))
     Ml, piv = part_from_world('RUD', Mw, P(RUDDER_HINGE, 0.0, 2.6))
+    part_edits('RUD', Ml)
     g = core.Gear('RUD', Ml, piv, anim=False)
     g.emit_fn = make_ctl_emit('RUD', 'rudder', -1, 0x08, piv, 0.0)          # _PLrudder 1 = right: TE right (hdg -)
     G.append(g)
     return G
 
 
+# ------------------------------------------------------------------ external stores (BF109F4_18)
+# Kuoyi's BF109F4.PT (2026-12-10): hp3 centre (0, -10, 0) F150.GAS ($1701), hp4 pair (+-15, -9, 2) LAU10.JT ($1705);
+# both allow fuel tanks and other stores (MK-82).  Each slot reads this object's station record (obj + [obj+0x114]
+# + hp * 0x11: dword typedef, u16 count) and draws: GAS class 8 -> drop tank, JT "MK-8.." -> MK-82 bomb, any other
+# JT -> rocket pod; nothing when empty.  Store top at the hardpoint (FA drops the weapon from there).
+STORES = os.environ.get('BF_STORES', '1') == '1'
+ST_TANK, ST_BOMB, ST_POD = 1, 2, 3
+ST_OFF = ROLL_OFF + 128 * 8                           # one kind byte per slot after the roll table
+# (name, hp, rank, default kind, (x, up, fwd)): the right store goes when 2 are left, the left one when 1 is
+ST_SLOTS = [('C', 3, 1, ST_TANK, (0, -10, 0)), ('R', 4, 2, ST_POD, (15, -9, 2)), ('L', 4, 1, ST_POD, (-15, -9, 2))]
+BOMB_ROLL = 45                                        # fins in an X (Kuoyi's F6F rule)
+ST_F = (-13, 11)                                      # store fwd extent (tank -13..11, bomb -13..7, pod -12..10)
+TANK_COL = int(os.environ.get('BF_TANKCOL', '158'))  # near-black so the faces still shade
+POD_UV = (192, 452, 16)                               # free 16x16 PIC block under the tail-wheel hub: pod front
+
+
+def under_z(M, x, f):
+    """lowest skin of the body mesh on the vertical line (x, f) (None if none)"""
+    zs = []
+    for ids, col, sm, n in M.F:
+        P_ = [M.V[i] for i in ids]
+        for k in range(1, len(P_) - 1):
+            a, b, c = np.array(P_[0]), np.array(P_[k]), np.array(P_[k + 1])
+            d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+            if abs(d) < 1e-9: continue
+            l1 = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (f - a[1])) / d
+            l2 = ((b[0] - a[0]) * (f - a[1]) - (x - a[0]) * (b[1] - a[1])) / d
+            if l1 < -1e-6 or l2 < -1e-6 or l1 + l2 > 1 + 1e-6: continue
+            zs.append(a[2] + l1 * (b[2] - a[2]) + l2 * (c[2] - a[2]))
+    return min(zs) if zs else None
+
+
+def snug_slots(M):
+    """BF109F4_19 (Kuoyi: no pylons drawn, so the stores must sit right on the fuselage / wing): store top = the
+    lowest skin over the store's footprint (x +-1.5, fwd ST_F), whole units"""
+    out = []
+    for nm, hp, rank, dflt, (x, up, f) in ST_SLOTS:
+        zs = [under_z(M, x + dx, f + df) for dx in (-1.5, 0, 1.5) for df in range(ST_F[0], ST_F[1] + 1)]
+        zs = [z for z in zs if z is not None]
+        top = int(np.floor(min(zs) + 0.3))
+        print('store slot', nm, 'hp', hp, 'PT up', up, '-> top', top, '(skin %.2f)' % min(zs))
+        out.append((nm, hp, rank, dflt, (x, top, f)))
+    ST_SLOTS[:] = out
+
+
+def _lathe(M, prof, n, col, zc):
+    rings = []
+    for f, r in prof:
+        rings.append([(0.0, f, zc)] if r <= 0 else
+                     [(r * np.cos(2 * np.pi * (k + 0.5) / n), f, zc + r * np.sin(2 * np.pi * (k + 0.5) / n)) for k in range(n)])
+    for A, B in zip(rings, rings[1:]):
+        for k in range(n):
+            if len(A) == 1: q = [A[0], B[(k + 1) % n], B[k]]
+            elif len(B) == 1: q = [A[k], A[(k + 1) % n], B[0]]
+            else: q = [A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]]
+            m = np.mean(q, 0); o = m - np.array([0, m[1], zc])
+            M.F.append(([M.add(v) for v in q], col, False, tuple(o / (np.linalg.norm(o) or 1))))
+    for R_, nf in ((rings[0], 1), (rings[-1], -1)):
+        if len(R_) > 1: M.F.append(([M.add(v) for v in R_], col if nf < 0 else col, False, (0, nf, 0)))
+
+
+def store_mesh(kind):
+    """part mesh (x right, y fwd, z up), top of the store at the origin"""
+    M = Mesh()
+    if kind == ST_TANK:                               # 300 l drop tank, black (Kuoyi, BF109F4_21; _18-_20 light blue)
+        _lathe(M, [(11, 0), (8, 2.2), (4, 3.0), (-6, 2.8), (-12, 1.2), (-13, 0)], 8, TANK_COL, -3.0)
+    elif kind == ST_BOMB:                             # FA's own MK82.SH (top at 0), rolled 45 deg
+        sys.path.insert(0, os.path.join(HERE, '..'))
+        import fa_weapons
+        V, FF = fa_weapons.load('MK82.SH')
+        c, s_ = np.cos(np.radians(BOMB_ROLL)), np.sin(np.radians(BOMB_ROLL)); zc = -3.0
+        V = [(v[0] * c - (v[2] - zc) * s_, v[1], v[0] * s_ + (v[2] - zc) * c + zc) for v in V]
+        for fl, col, q in FF:
+            P_ = np.array([V[i] for i in q], float)
+            n = np.cross(P_[1] - P_[0], P_[2] - P_[0]); n = n / (np.linalg.norm(n) or 1)
+            M.F.append(([M.add(V[i]) for i in q], col, False, tuple(n)))
+    else:                                             # rocket pod: 8-sided tube, dark front and rear
+        _lathe(M, [(10, 3.0), (-12, 3.0)], 8, GREY, -3.0)
+        # front: textured with the tube mouths (POD_UV), rear: dark
+        M.F = [(ids, ('pod',) if n[1] > 0.9 else BLACK if n[1] < -0.9 else col, sm, n) for ids, col, sm, n in M.F]
+    return M
+
+
+def store_x86(hp, rank, dflt):
+    stn = hp * 0x11
+    return bytes(KSA.asm(f"""
+        pushfd
+        pushad
+        mov edi, {PH}
+        mov byte ptr [edi], {dflt}
+        movzx ecx, word ptr [0x580bec]
+        test ecx, ecx
+        jz fin
+        cmp cx, word ptr [0x553838]
+        jae fin
+        mov esi, dword ptr [ecx*4 + 0x553848]
+        test esi, esi
+        jz fin
+        mov byte ptr [edi], 0
+        mov ebx, {stn}
+        add ebx, dword ptr [esi + 0x114]
+        add ebx, esi
+        movzx edx, word ptr [ebx + 4]
+        and edx, 0x7fff
+        cmp edx, {rank}
+        jb fin
+        mov edx, dword ptr [ebx]
+        test edx, edx
+        jz fin
+        cmp byte ptr [edx], 8
+        jne j7
+        mov byte ptr [edi], {ST_TANK}
+        jmp fin
+    j7:
+        cmp byte ptr [edx], 7
+        jne fin
+        mov byte ptr [edi], {ST_POD}
+        mov eax, dword ptr [edx + 5]
+        test eax, eax
+        jz fin
+        cmp dword ptr [eax], 0x382d4b4d
+        jne fin
+        mov byte ptr [edi], {ST_BOMB}
+    fin:
+        popad
+        popfd
+    """, 0)[0])
+
+
+def make_store_emit(si, hp, rank, dflt, pos):
+    """F0: this object's store kind for the slot -> the C4 that draws that store (or nothing)"""
+    def emit(a):
+        body = store_x86(hp, rank, dflt); ph = struct.pack('<I', PH); assert body.count(ph) == 1
+        a.emit(b'\xF0\x00'); st = len(a.b); a.emit(body)
+        a.abs.append((st + body.find(ph), 'SPIN_TBL', ST_OFF + si))
+        L_end = a.new('SE'); labs = []
+        for k in (ST_TANK, ST_BOMB, ST_POD):
+            L = a.new('SK'); labs.append((k, L))
+            a.emit(b'\x80\x3D'); a.abs32('SPIN_TBL', ST_OFF + si); a.emit(bytes([k]))   # cmp byte [kind], k
+            a.emit(b'\x75\x0B')                                                          # jne -> next test
+            a.f0_resume(L, 'RESUME')
+        a.f0_resume(L_end, 'RESUME')
+        for k, L in labs:
+            a.label(L); a.c4((pos[0], pos[1], pos[2]), (0, 0, 0), 'part_ST%d' % k); a.jmp(L_end)
+        a.label(L_end)
+    return emit
+
+
+def store_gears():
+    """one part per store kind; each Gear's object is one slot (box = its part at the slot)"""
+    G = []
+    for (nm, hp, rank, dflt, pos), k in zip(ST_SLOTS, (ST_TANK, ST_BOMB, ST_POD)):
+        g = core.Gear('ST%d' % k, store_mesh(k), (pos[0], pos[2], pos[1]), anim=False)
+        g.emit_fn = make_store_emit(ST_SLOTS.index((nm, hp, rank, dflt, pos)), hp, rank, dflt, pos)
+        G.append(g)
+    return G
+
+
 # ------------------------------------------------------------------ paint
 def cross(dx, dz, H):
-    """Balkenkreuz: 2 black, 1 white, 3 thin black edge, 0 none; H = half size (ft)."""
-    a, b = abs(dx), abs(dz)
-    def inc(w, L): return (a <= w and b <= L) or (b <= w and a <= L)
-    if inc(0.19 * H, H): return 2
-    if inc(0.37 * H, H): return 1
-    if inc(0.42 * H, H * 1.0): return 3
-    return 0
-
+    """Balkenkreuz colour (ww2_insignia.balkenkreuz early style: black core, white arms, thin black edge) or None."""
+    return INS.balkenkreuz(dx, dz, H, C=dict(white=WHITE, black=BLACK))
 
 def glyph_mask(ch, h_ft, px_per_ft):
     from PIL import Image, ImageDraw, ImageFont
@@ -905,6 +1106,9 @@ def demarc(s):
 def hinge(z): return 27.75 - 0.12 * (z - 1.3)
 
 
+CROSS_UP = os.environ.get('BF_CROSSUP', '1') == '1'
+
+
 def side_col(s, z, left):
     # spinner
     if s < 0.95: return WHITE
@@ -927,14 +1131,97 @@ def side_col(s, z, left):
         if r < 0.48: return BLACK if r > 0.40 or (r < 0.2 and dz > -0.05) else WHITE
         if s < 1.6: return GREEN
         return YEL
-    sc, zc = 19.4, -0.05                                          # fuselage cross
-    c = cross(s - sc, z - zc, 1.2)
-    if c: return {1: WHITE, 2: BLACK, 3: BLACK}[c]
-    f = five(s - 16.85, z - 0.25)
+    # BF109F4_20 (Kuoyi: the lower part of the side cross was cut off): the side faces (R0 + R1) only reach down to
+    # z -0.72 at s 19.4 (below that the belly faces take the bottom projection), so the cross and the "5" go up
+    sc, zc, ch = (19.4, 0.55, 1.05) if CROSS_UP else (19.4, -0.05, 1.2)   # fuselage cross
+    c = cross(s - sc, z - zc, ch)
+    if c is not None: return c
+    f = five(s - 16.85, z - (0.6 if CROSS_UP else 0.25))
     if f: return {1: WHITE, 3: BLACK}[f]
     base = SAND if z > demarc(s) else BLUE
+    if SEAMS: return seam_col(base, seam_side(s, z, left))
     if base == SAND and any(abs(s - p) < 0.05 for p in (14.9, 17.6, 21.3, 24.6)): return 87   # panel lines
     return base
+
+
+# BF109F4_12 (Kuoyi: "add some skin lines like the Zero, from the drawing"): ZERO21_3 rule, some panel lines only,
+# 1 texel wide: LINE (darker) = control-surface / flap / slat / gear-well outlines and cowling seams, FAINT = spar,
+# panels, fuselage frames and longerons.  No lines through the crosses / the "5" (they are drawn first).
+SEAMS = os.environ.get('BF_SEAMS', '1') == '1' and NEW
+SEAM_C = {'L': {SAND: 90, BLUE: 136, YEL: 186}, 'F': {SAND: 88, BLUE: 134, YEL: 186}}
+HS, HX = 0.06, 0.10            # half texel along s (side and top) and across x (top)
+
+
+def seam_col(base, k): return SEAM_C[k].get(base, base) if k else base
+
+
+def _chord(x, f):
+    le, te, _ = wing_sec(x); return le + f * (te - le)
+
+
+def _near_seg(s, x, a, b, h):
+    """(s, x) within h (ft) of the segment a-b (both (s, x))."""
+    p = np.array([s, x]); a = np.array(a, float); b = np.array(b, float); d = b - a
+    t = float(np.clip(np.dot(p - a, d) / (np.dot(d, d) or 1), 0, 1))
+    return np.linalg.norm(p - a - t * d) < h
+
+
+WELL = (6.9, 4.35, 1.08)       # retracted main wheel well (s, x, r ft) under the wing
+def seam_wing(s, ax, bottom):
+    le, te, _ = wing_sec(ax)
+    if not (le - 0.01 <= s <= te + 0.01) or ax < 1.3: return None
+    c = te - le; f = (s - le) / c
+    hs = HS
+    # aileron (x 8.6 .. 14.2) and flap (root .. 8.6): one hinge line at 75 % chord, ends of the aileron
+    if 1.45 < ax < AIL_X[1] and abs(s - _chord(ax, 0.75)) < hs: return 'L'
+    if f > 0.75 and any(abs(ax - p) < HX for p in AIL_X): return 'L'
+    if not bottom:
+        if 7.6 < ax < 13.6 and abs(s - _chord(ax, 0.14)) < hs: return 'L'            # leading-edge slat
+        if f < 0.14 and any(abs(ax - p) < HX for p in (7.6, 13.6)): return 'L'
+    if 1.45 < ax < 14.3 and abs(s - _chord(ax, 0.40)) < hs: return 'F'                # spar
+    if f < 0.75 and any(abs(ax - p) < HX for p in (4.6, 11.0)) and (bottom or f > 0.14 or ax < 7.6): return 'F'
+    if bottom:
+        ws, wx, wr = WELL                                                               # wheel well + leg slot
+        if abs(np.hypot(s - ws, ax - wx) - wr) < 0.09: return 'L'
+        a, b = (MAIN_PIVOT[0], MAIN_PIVOT[1]), (ws, wx - wr)
+        d = np.array(b) - np.array(a); nrm = np.array([-d[1], d[0]]) / np.linalg.norm(d) * 0.28
+        for o in (nrm, -nrm):
+            if _near_seg(s, ax, np.array(a) + o, np.array(b) + o, 0.07): return 'L'
+        for xc in (6.3, 10.4):                                                          # access panels
+            s0, s1 = _chord(xc, 0.46), _chord(xc, 0.62)
+            if (abs(ax - (xc - 0.5)) < HX or abs(ax - (xc + 0.5)) < HX) and s0 <= s <= s1: return 'F'
+            if abs(ax - xc) <= 0.5 and (abs(s - s0) < hs or abs(s - s1) < hs): return 'F'
+    return None
+
+
+def seam_tail(s, ax):
+    if ax > ELEV_X0 and abs(s - ELEV_HINGE) < HS: return 'L'                           # elevator hinge
+    return None
+
+
+FRAMES = (14.9, 16.2, 17.6, 19.0, 21.3, 22.4, 24.6, 26.0)
+def seam_fus_top(s, ax, bottom):
+    if s < 9.1:
+        if not bottom and 1.9 < s < 9.0 and abs(ax - 0.42) < HX: return 'L'            # cowling top panel
+        if abs(s - 9.05) < HS: return 'L'                                               # cowling rear edge
+        return None
+    if s > 14.2 and any(abs(s - p) < HS for p in FRAMES) and not (22.55 < s < 23.35): return 'F'
+    if bottom and 9.3 < s < 14.0 and abs(ax - 0.9) < HX: return 'F'                    # belly panel
+    return None
+
+
+def seam_side(s, z, left):
+    if s < 9.15:
+        if 1.8 < s < 9.0 and abs(z - 1.0) < HS: return 'L'                              # upper / lower cowling
+        if 2.1 < s < 8.6 and abs(z + 0.95) < HS: return 'L'
+        if abs(s - 9.05) < HS and z > -1.6: return 'L'
+        return None
+    if s > hinge(z) - 0.06 and s < hinge(z) + 0.06 and z > 0.95: return 'L'           # rudder hinge
+    if s > 14.2 and any(abs(s - p) < HS for p in FRAMES): return 'F'
+    if 14.4 < s < 26.5 and abs(z - 0.55) < HS: return 'F'                               # longeron
+    if left and (abs(s - 15.3) < HS or abs(s - 16.1) < HS) and 0.75 < z < 1.55: return 'L'   # radio hatch
+    if left and 15.3 < s < 16.1 and (abs(z - 0.75) < HS or abs(z - 1.55) < HS): return 'L'
+    return None
 
 
 def wing_cross(s, ax, top):
@@ -952,13 +1239,16 @@ def top_col(s, ax, bottom=False):
             if not fr: return GLASS
         if s > 27.8 and not bottom and ax < 0.25: return YEL
         if 22.55 < s < 23.35: return WHITE
-        if s < 9.1: return YEL
-        return BLUE if bottom else SAND
+        if s < 9.1: return seam_col(YEL, seam_fus_top(s, ax, bottom)) if SEAMS else YEL
+        return seam_col(BLUE if bottom else SAND, seam_fus_top(s, ax, bottom)) if SEAMS else BLUE if bottom else SAND
     # wings / tailplane
-    if ax > TIP_X and s < 14: return YEL
+    if ax > TIP_X and s < 14: return seam_col(YEL, seam_wing(s, ax, bottom)) if SEAMS else YEL
     if s < 14:
         c = wing_cross(s, ax, not bottom)
-        if c: return {1: WHITE, 2: BLACK, 3: BLACK}[c]
+        if c is not None: return c
+    if SEAMS:
+        k = seam_wing(s, ax, bottom) if s < 14.5 else seam_tail(s, ax)
+        return seam_col(BLUE if bottom else SAND, k)
     if not bottom and s < 14 and any(abs(s - p) < 0.05 for p in (11.0,)) and ax < 13: return 87
     return BLUE if bottom else SAND
 
@@ -1008,6 +1298,16 @@ def paint(path, png=None):
                     hole = abs(kk - 0.5) < 0.17 and 0.30 * cc < rr < 0.55 * cc
                     col = 159 if hole else 133
                 img[v0 + y, u0 + x] = col
+    if STORES:                     # BF109F4_19: rocket pod front, grey disc with 19 dark tube mouths (F6F pod style)
+        u0, v0, sz = POD_UV; cc = (sz - 1) / 2.0
+        holes = [(0, 0)] + [(3.2 * np.cos(a), 3.2 * np.sin(a)) for a in np.arange(6) * np.pi / 3] + \
+                [(5.8 * np.cos(a), 5.8 * np.sin(a)) for a in np.arange(12) * np.pi / 6 + 0.26]
+        for y in range(sz):
+            for x in range(sz):
+                rr = np.hypot(x - cc, y - cc)
+                col = 155 if rr > 6.6 else 153
+                if any(np.hypot(x - cc - hx, y - cc - hy) <= 0.95 for hx, hy in holes): col = 159
+                img[v0 + y, u0 + x] = col
     f51 = readpic(os.path.join(REPO, 'PIC', '_F51.PIC'))
     for a, b, d in F51_ROWS: img[d:d + b - a + 1, :] = f51[a:b + 1, :256]
     write_pic(path, img)
@@ -1056,6 +1356,30 @@ def dedupe(M):
 EDITS = {(44, 8, -1): (44, 8, 0), (47, 5, 1): (47, 5, 0), (47, 2, 1): (47, 2, 0), (44, 5, 1): (44, 5, 0),
          (50, 2, 1): (50, 2, 0), (49, 2, 1): (49, 2, 0), (49, 4, 1): (49, 4, 0), (50, 3, 1): (50, 3, 0),
          (12, 9, -4): (12, 9, -3)}                                         # wing tips thinner, root LE point up
+# BF109F4_12: Kuoyi's BF109F4_11 (hand-edited _9): LE at the 12 ft ring 1 unit forward, 14.2 ft ring flat on top, wing
+# tip fuller (now TIP_OUT), tailplane tips 1 unit bigger (main buffer here, elevator / rudder parts in PART_EDITS)
+EDITS_11 = {(37, 8, -1): (37, 9, -1), (37, 7, 0): (37, 8, 0), (43, 5, 1): (43, 5, 0),
+            (10, -47, 7): (10, -48, 7), (12, -48, 7): (13, -49, 7), (13, -49, 7): (14, -51, 7), (14, -50, 7): (14, -51, 7),
+            (14, -51, 7): (14, -52, 7), (13, -52, 7): (14, -52, 7)}
+PART_EDITS_11 = {'ELR': {(8, 0, 0): (9, 0, 0), (7, -1, 0): (7, -2, 0), (5, -2, 0): (5, -3, 0), (-4, -3, 0): (-3, -3, 0)},
+                 'RUD': {(0, 0, 5): (0, 0, 6), (0, -2, 4): (0, -2, 5), (0, -4, 0): (0, -5, 0)}}
+PART_EDITS_11['AILR'] = {(8, -3, 0): (6, -3, 1)}                  # BF109F4_14: aileron outer TE corner
+PART_EDITS_11['AILL'] = {(-8, -3, 0): (-6, -3, 1)}
+PART_EDITS_11['ELL'] = {(-x, y, z): (-a, b, c) for (x, y, z), (a, b, c) in PART_EDITS_11['ELR'].items()}
+EDITS_11_TIP = {(49, 5, 0): (49, 6, 0), (50, 3, 0): (50, 4, 0)}     # his _11 tip moves (after the _5 edits)
+# BF109F4_15: Kuoyi's BF109F4_14 (hand-edited _13): wing tip / aileron-end points, applied after EDITS_11_TIP on the
+# then-current positions (several land on one point: (43,8,-1) and (44,7,-1) both -> (43,9,-1))
+EDITS_14 = {(43, 8, -1): (43, 9, -1), (43, -2, -1): (41, -3, 0), (44, 8, 0): (45, 8, 0), (44, 7, -1): (43, 9, -1),
+            (49, 4, -1): (47, 4, -1), (50, 3, -1): (50, 3, 0)}
+# BF109F4_17: Kuoyi's BF109F4_16 (hand-edited _15): antenna mast top lowered / leaned back (after EDITS_14)
+MAST_16 = os.environ.get('BF_MAST16', '1') == '1'
+EDITS_16 = {(0, -15, 12): (0, -15, 11), (0, -14, 12): (0, -15, 11), (0, -13, 10): (0, -14, 10)}
+if TIP_SLAB:                    # the tip outboard of 14.5 ft is new (tip_slab): only Kuoyi's inboard edits stay
+    EDITS = {k: v for k, v in EDITS.items() if k[0] < 44}
+    EDITS.update(EDITS_11)
+elif NEW:                       # BF109F4_13: _11 tip = old loft + _5 edits, then his _11 moves
+    EDITS.update(EDITS_11)
+PART_EDITS = PART_EDITS_11 if NEW else {}
 # BF109F4_8: (44,5,1) went to -1 in _5 (onto the lower point of the new 6-point ring: upper skin dipped under the
 # lower one -> triangle hole at the tip LE); now 0.  Edited points are no longer merged (dedupe), so upper and lower
 # skins keep their own vertices where they touch.
@@ -1064,34 +1388,41 @@ CK_EDITS = {(0, 2, 7): (0, 2, 5), (2, 2, 6): (2, 2, 5), (-2, 2, 6): (-2, 2, 5), 
 
 
 def apply_edits(M):
-    n = 0
+    n = 0; V0 = [np.round(v) for v in M.V]           # match on the original positions (_11 edits chain)
     for (x, y, z), new in EDITS.items():
         for sx in (1, -1):
             key = np.array([sx * x, y, z], float)
-            for i, v in enumerate(M.V):
-                if np.abs(np.round(v) - key).max() < 0.5:
+            for i, v in enumerate(V0):
+                if np.abs(v - key).max() < 0.5:
                     M.V[i] = (sx * new[0], new[1], new[2]); n += 1
+    if NEW and not TIP_SLAB:        # BF109F4_13: his _11 tip moves act on the edited (_5) positions
+        V1 = [np.round(v) for v in M.V]
+        for (x, y, z), new in EDITS_11_TIP.items():
+            for sx in (1, -1):
+                key = np.array([sx * x, y, z], float)
+                for i, v in enumerate(V1):
+                    if np.abs(v - key).max() < 0.5: M.V[i] = (sx * new[0], new[1], new[2]); n += 1
+        V2 = [np.round(v) for v in M.V]
+        for (x, y, z), new in list(EDITS_14.items()) + [(k, v) for k, v in EDITS_16.items() if MAST_16]:
+            for sx in (1, -1):
+                key = np.array([sx * x, y, z], float)
+                for i, v in enumerate(V2):
+                    if np.abs(v - key).max() < 0.5: M.V[i] = (sx * new[0], new[1], new[2]); n += 1
     print('Kuoyi edits applied to', n, 'vertices')
     # no dedupe here (BF109F4_8): coinciding upper/lower tip points stay separate
 
 
-def triangulate_nonplanar(M, tol=0.25):
-    """split polygons that are not flat (FA culls a whole face by one normal: a twisted face vanishes from some
-    angles).  Rounded positions are used, as in the SH."""
-    out, n = [], 0
-    for ids, col, sm, nh in M.F:
-        if len(ids) > 3:
-            Pp = np.round(np.array([M.V[i] for i in ids], float)); c = Pp.mean(0)
-            nn = np.zeros(3)
-            for k in range(len(ids)): nn += np.cross(Pp[k] - c, Pp[(k + 1) % len(ids)] - c)
-            nn /= (np.linalg.norm(nn) or 1)
-            if np.abs((Pp - c) @ nn).max() > tol:
-                for k in range(1, len(ids) - 1): out.append(([ids[0], ids[k], ids[k + 1]], col, sm, nh))
-                n += 1; continue
-        out.append((ids, col, sm, nh))
-    M.F = out
-    print('non-planar faces triangulated:', n)
+def part_edits(name, Ml):
+    E = PART_EDITS.get(name, {}); n = 0
+    for i, v in enumerate(Ml.V):
+        k = tuple(int(round(c)) for c in v)
+        if k in E: Ml.V[i] = E[k]; n += 1
+    if E: print('Kuoyi part edits', name, n, 'of', len(E))
 
+
+def drop_flat(M): G.drop_flat(M)                                       # ww2_geom (BF109F4_15)
+
+def triangulate_nonplanar(M, tol=0.25): G.triangulate_nonplanar(M, tol)   # ww2_geom
 
 def body_mesh():
     M = Mesh()
@@ -1100,6 +1431,7 @@ def body_mesh():
     dedupe(M)
     apply_edits(M)
     triangulate_nonplanar(M)
+    if NEW and not TIP_SLAB: drop_flat(M)
     CockpitOrder.pending = cockpit_faces(M)
     return M
 
@@ -1110,8 +1442,10 @@ class PropDisc(core.Disc):
 
 def build(outdir, name='BF109F4'):
     os.makedirs(outdir, exist_ok=True)
-    core.WHEELS.clear(); core.CAMBER.clear(); core.GROUPS.clear(); core.GROUP_ZMIN.clear(); core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = TYRE
-    core.SPIN_TBL_SIZE = ROLL_OFF + 128 * 8
+    if TAIL != 'lens' and FUS_SLAB[0] not in FUS:
+        FUS[:] = sorted(FUS + FUS_SLAB)
+    core.WHEELS.clear(); core.CAMBER.clear(); core.GROUPS.clear(); core.GROUP_PRE.clear(); core.GROUP_ZMIN.clear(); core.FORCE.clear(); PARTS.clear(); core.CAMBER_BAND = TYRE
+    core.SPIN_TBL_SIZE = ROLL_OFF + 128 * 8 + (16 if STORES else 0)
     for k, (r, hw) in WHEELS_FT.items(): core.WHEELS[k] = (r * U, max(1, int(round(hw * U))))
     core.HUB_UV = dict(HUBS)
     M = body_mesh()
@@ -1137,8 +1471,10 @@ def build(outdir, name='BF109F4'):
     Gb.emit_fn = make_prop_emit(hub, disc_ids, lambda: Vr, agl, [(0, PROP_V, 64), (64, PROP_V, 64), (128, PROP_V, 64)])
     out = os.path.join(outdir, name + '.SH')
     paint(os.path.join(outdir, PIC_NAME), os.path.join(outdir, 'pic_preview.png'))
-    core.build(os.path.join(REPO, 'SH', 'F51.SH'), out, M, [g[2]] + ctl_gears()[::-1] + g[:2] + [Gb], [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
-               smooth_ok=lambda c: False, grow=0x8000, ground=int(round(GZ * U)) + SINK)
+    gears = [g[2]] + ctl_gears()[::-1] + g[:2] + [Gb] if TAIL != 'lens' else g + [Gb] + ctl_gears()
+    if STORES: snug_slots(M); gears += store_gears()                   # BF109F4_18 / _19
+    core.build(os.path.join(REPO, 'SH', 'F51.SH'), out, M, gears, [], pic_name=PIC_NAME.lower().replace('.pic', '.PIC'),
+               smooth_ok=lambda c: False, grow=(0x9000 if STORES else 0x8000) if TAIL != 'lens' else (0x9000 if STORES else 0x7000), ground=int(round(GZ * U)) + SINK)
     fix_header(out)
     return out
 

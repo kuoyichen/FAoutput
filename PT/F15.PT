@@ -6,8 +6,8 @@
 ;---------------- general info ----------------
 
     byte 5
-    word 684
-    word 643
+    word 708
+    word 660
 	ptr ot_names
     dword $2bf3
     word $ffff8000
@@ -90,7 +90,7 @@
     byte 20
     word 32767
     word 0
-    byte 10
+    byte 11
 	ptr hards
 
 ;---------------- END OF NPC_TYPE ----------------
@@ -312,9 +312,9 @@
     byte 0
 ;-------- hardpoint 5
     word $165
-    word 25
-    word -10
-    word 0
+    word 17
+    word -11
+    word 26
     word 0
     word 0
     word 0
@@ -325,9 +325,9 @@
     byte 1
 ;-------- hardpoint 6
     word $1705
-    word 48
-    word -30
-    word 0
+    word 29
+    word -7
+    word 12
     word 0
     word 0
     word 0
@@ -338,9 +338,9 @@
     byte 4
 ;-------- hardpoint 7
     word $a5
-    word 46
-    word -20
-    word 0
+    word 25
+    word -2
+    word 19
     word 0
     word 0
     word 0
@@ -351,9 +351,9 @@
     byte 4
 ;-------- hardpoint 8
     word $a5
-    word 50
-    word -20
-    word 0
+    word 44
+    word -2
+    word 4
     word 0
     word 0
     word 0
@@ -363,6 +363,19 @@
     word 2
     byte 4
 ;-------- hardpoint 9
+    word $a5
+    word 34
+    word -2
+    word 12
+    word 0
+    word 0
+    word 0
+    word 0
+	ptr defaultTypeName9
+    byte 8
+    word 2
+    byte 4
+;-------- hardpoint 10
     word $8
     word 0
     word 0
@@ -371,7 +384,7 @@
     word 0
     word 0
     word 0
-	ptr defaultTypeName9
+	ptr defaultTypeName10
     byte 0
     word 1
     byte 1
@@ -1068,5 +1081,7 @@
 :defaultTypeName8
 	string "AIM120.JT"
 :defaultTypeName9
+	string "AIM120.JT"
+:defaultTypeName10
 	string "F15.ECM"
 	end

@@ -224,6 +224,7 @@ V 限制在 [PLANE[6], Vmax]
 - PT 的 hardpoint 序號 = SH store 的 station 編號（`sh_editor_core.js` 的 `polys(M, {storeShown})` 把每個面標記成 store/pylon/fall）。 [確認]
 - hardpoint flags：bit4 Phoenix、bit5 主動雷達、bit6 半主動、bit7 紅外線、bit8 其他飛彈、bit9 副油箱、bit10 其他外掛、bit12 不可空對空。 [確認，與 PT Editor 一致]
 - loc 2 的掛點 = 機砲。
+- 地毯式轟炸（2026-12-27 確認於 FA.EXE 0x4C4D79）：開關是 **NPC_TYPE 第一個 dword 的 bit1（$2）**，不是 PLANE flags 的 bit9（$200，EXE 從不讀它）。AI 每次開火的發數 = JT 的 burst（JT+0xF1，PROJ 第 35 欄）；NPC 有 $2 時改用 max(burst, carpet)（carpet = JT+0xF2，PROJ 第 36 欄，「地毯式連發回合數」）。B-52/B-52D 是 NPC $2 + MK82X2.JT carpet 30；原廠 MK82.JT carpet 只有 3。 [確認]
 - 每個掛點可選的武器 = PT 該掛點列出的 JT，加上 flag 相容的其他 JT（`tools/jt_index.json`，181 個，由 `tools/make_jt_index.cjs` 產生）。
 - 數量 = min(PT qty, 掛點載重 × 100 / JT 重量)；副油箱用 PT qty（.GAS 檔不在 repo，重量假設 2000 lb）。 [推測]
 - 發射時從該 station 的 store 面重心發射，數量減 1，SH 重新以 storeShown 只畫剩下的 store，所以發射後模型上的飛彈就消失。
@@ -288,3 +289,18 @@ node tools/shgen/env_land_feel.cjs in.PT out.PT [tdKt sinkKt]   # 高速機（�
 node tools/shgen/env_land_feel.cjs in.PT out.PT slow [ratio]    # 低速機（預設 1.3）
 ```
 網頁版：tools/landing_feel.html（Release #23）。
+
+## 11. 包線不可有「平的」線段（除以零當機，2026-12-14）
+
+FA.EXE 0x49D2D0 用飛機目前高度 A（ft）在包線查速度範圍：最小速度邊從第 0 點往後找第一段 alt[i] ≤ A ≤ alt[i+1]，最大速度邊從最高點往後找第一段 alt[i] ≥ A ≥ alt[i+1]，再用 0x49D440 內插，**除以 alt[i+1] − alt[i]**。如果找到的第一段是平的（兩點同高度 = A），就除以零：`c0000094 at FA.EXE+0x9d472`。
+
+G 限制 0x452140 會查 gMin..gMax 的**每一個**區塊，所以「拉不到的 G」用的假區塊如果所有點都在 0 ft（例如 n=2、altIdx/spdIdx −1、全 0，ww2auto 以前就這樣寫），只要該機型的物件在剛好 0 ft 被處理（例如任務結束回簡報、物件建立時）就當機。原廠 145 個 PT 沒有這種區塊。實例：A5M4 dump（Kuoyi 2026-12-14，143 次當機記錄中 40 次是這個）。
+
+規則：假區塊的高度寫成 0, 1, …, 1, 0（n=2 時 0, 1），遊戲行為不變。檢查／修正：
+
+```
+python3 tools/pt_envfix.py check PT_FILES_OR_DIRS          # 列出危險區塊
+python3 tools/pt_envfix.py fix OUTDIR PT_FILES_OR_DIRS     # 修好的副本
+python3 tools/pt_envfix.py fix --inplace PT_FILES_OR_DIRS
+```
+ww2auto/ww2_pt.cjs、m33_perf.cjs、r3c_pt.cjs 已改成這樣寫。

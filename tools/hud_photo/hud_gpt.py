@@ -16,6 +16,11 @@ D=os.path.dirname(os.path.abspath(__file__));R=os.path.abspath(os.path.join(D,".
 cfg=json.load(open(sys.argv[1]))
 a=cv2.imread(cfg["img"])[...,::-1].astype(np.int32);r,g,b=a[...,0],a[...,1],a[...,2];H,W=r.shape
 trans=(np.minimum(r,b)-g)>30
+# Small enclosed purple/magenta blobs are painted details (F35A: a purple icon above the left MFD showed the
+# world through it in game, Kuoyi 2026-12-10), not windows: keep only border-connected or big (> min_hole px) holes.
+_l,_n=ndimage.label(trans);_s=ndimage.sum(trans,_l,range(1,_n+1));_b=set(np.unique(np.r_[_l[0],_l[-1],_l[:,0],_l[:,-1]]))-{0}
+_small=[i+1 for i,s_ in enumerate(_s) if i+1 not in _b and s_<=cfg.get("min_hole",2000)]
+if _small: print("opaque small holes:",len(_small),"px",int(sum(_s[i-1] for i in _small)));trans&=~np.isin(_l,_small)
 def em(e,grow):
   m=np.zeros((H,W),np.uint8);cv2.ellipse(m,((e[0],e[1]),(e[2]+2*grow,e[3]+2*grow),e[4]),255,-1);return m>0
 if cfg.get("inner_ring"):

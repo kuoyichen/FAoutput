@@ -16,6 +16,7 @@ heading/pitch written by the fold x86):
 
 Usage: fold_static.py IN.SH OUT.SH c4hex[,c4hex] fold_hdg_units fold_pitch_units [fold_roll_units]
        (hdg and roll signs as on the RIGHT wing i.e. the C4 with +x pos; the left one uses -hdg / -roll).
+       FS_LEFT=h,p,r env: the LEFT wing's folded angles as given (asymmetric folds, S-3 Viking).
        ZERO21 (2026-12-09): roll added for the Zero's wing tips, which fold straight up about a fwd hinge (roll 90 deg).   SP_FORCE=dyn builds a test file whose gate always moves.
 """
 import math, os, struct, sys
@@ -81,7 +82,40 @@ def f0_kind(c, p, CB):
         assert b[q] == 0x68 and b[q + 5] == 0xC3
         rec = (p + 2 + 5) + add       # pop ebx = address after the call (VA - CB = offset)
         return dict(kind='slide', S=S, C=C, cpos=cpos, back=back, rec=rec, FP=FP)
+    # A6_7 wingtip speed brake switch (a7_fold ALT): cmp word [K], imm8; jne +11; push A; push thunk; ret;
+    #                                               push B; push thunk; ret
+    if b[:3] == b'\x66\x83\x3d' and b[8:10] == b'\x75\x0b' and b[10] == 0x68 and b[20] == 0xC3 and b[21] == 0x68 and b[31] == 0xC3:
+        K = struct.unpack_from('<I', b, 3)[0]
+        A, TK, B = (struct.unpack_from('<I', b, o)[0] for o in (11, 16, 22))
+        return dict(kind='switch', K=K, imm=b[7], A=A - CB, B=B - CB, TK=TK)
+    # f18_stores loadout stub (F/A-18 outer pylon): push imm32; call R; then a table of i16 offsets from the table
+    # start (entry 0 = empty pylon); the routine picks one by the hardpoint's store and bytecode goes on there
+    if b[0] == 0x68 and b[5] == 0xE8:
+        R = p + 12 + struct.unpack_from('<i', b, 6)[0]; tb = p + 12
+        k, mn = 0, 1 << 15
+        while 2 * k < mn and k < 128:
+            v = h16(c, tb + 2 * k)
+            if v > 0: mn = min(mn, v)
+            k += 1
+        n = mn // 2
+        return dict(kind='stub', imm=b[1:5], R=R, tb=tb, ents=[tb + h16(c, tb + 2 * k) for k in range(n)])
+    # generic (F/A-18, 2026-12-31): any x86 that ends `push A; push T; ret`.  T = the standard interpreter thunk ->
+    # bytecode continues at A; T = another routine (stable_part SP1 gate) -> A is a gated C4 record (static path draws
+    # its part, which stable_part rewrote into the parent frame; moving path = A's C4 -> wrapper C4 -> part)
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    ins = []
+    for i in md.disasm(bytes(c[p + 2:p + 2 + 1200]), CB + p + 2):
+        ins.append(i)
+        if i.mnemonic == 'ret': break
+    if len(ins) >= 3 and ins[-1].mnemonic == 'ret' and ins[-2].mnemonic == ins[-3].mnemonic == 'push' \
+            and ins[-2].bytes[0] == 0x68 and ins[-3].bytes[0] == 0x68:
+        A = struct.unpack_from('<I', ins[-3].bytes, 1)[0] - CB; TK = struct.unpack_from('<I', ins[-2].bytes, 1)[0]
+        return dict(kind='cont', A=A, TK=TK, gate=(STD_TK[0] is not None and TK != STD_TK[0]))
     raise SystemExit('unknown x86 in panel at %x: %s' % (p, b[:20].hex()))
+
+
+STD_TK = [None]
 
 
 # ------------------------------------------------------------------ spread: translate P in place
@@ -137,6 +171,26 @@ def translate_part(c, start, pos, CB, log, seen):
             if op == 0xE2: p += 16; continue
             if op == 0xF0:
                 k = f0_kind(c, p, CB)
+                if k['kind'] == 'switch':
+                    stack += [k['A'], k['B']]; log(f'    switch {p:#x} -> {k["A"]:#x} / {k["B"]:#x}'); break
+                if k['kind'] == 'cont':
+                    A = k['A']
+                    if not k['gate']: stack.append(A); break
+                    # gated C4 at A (hinge, parent frame) -> wrapper C4 (t = -pivot) -> part (parent frame)
+                    assert c[A] == 0xC4, hex(A)
+                    if A not in seen:
+                        seen.add(A)
+                        for kk in range(3): struct.pack_into('<h', c, A + 2 + 2 * kk, h16(c, A + 2 + 2 * kk) + pos[kk])
+                        wr = A + 16 + h16(c, A + 14); assert c[wr] == 0xC4, hex(wr)
+                        if wr not in seen:
+                            seen.add(wr)
+                            for kk in range(3): struct.pack_into('<h', c, wr + 2 + 2 * kk, h16(c, wr + 2 + 2 * kk) - pos[kk])
+                            stack.append(wr + 16 + h16(c, wr + 14))
+                        stack.append(A + 16)
+                        log(f'    gated part {A:#x} -> wrapper {wr:#x}')
+                    break
+                if k['kind'] == 'stub':
+                    stack += k['ents']; log(f'    store stub {p:#x}: {len(k["ents"])} kinds'); break
                 if k['kind'] == 'table':
                     tb = k['TB'] - CB; j = table_len(c, CB, tb)
                     stack += [struct.unpack_from('<I', c, tb + 4 * i)[0] - CB for i in range(j)]
@@ -274,6 +328,26 @@ def twin(c, CB, start, Fr, body, tk_name, E, pfx, log):
                 k = f0_kind(c, p, CB)
                 if k['kind'] == 'slide':
                     slide = k; p = k['back']; continue        # baked: the C4 that follows gets the full-fold slide
+                if k['kind'] == 'cont':
+                    A = k['A']
+                    if not k['gate']: p = A; continue          # x86 dropped (folded = rest), bytecode goes on at A
+                    # gated part: folded = at rest -> its static part (parent frame) in the twin, then go on after A
+                    wr = A + 16 + h16(c, A + 14); part = wr + 16 + h16(c, wr + 14)
+                    b0 = len(E.buf); E.buf += b'\x12\x00'; E.rel16(L(part), b0 + 4); todo.append(part)
+                    p = A + 16; continue
+                if k['kind'] == 'stub':
+                    E.buf += b'\xf0\x00\x68' + k['imm'] + b'\xe8'; E.fix.append((len(E.buf), k['R'], 0, 'c')); E.buf += b'\0\0\0\0'
+                    t0 = len(E.buf)
+                    for a in k['ents']: E.rel16(L(a), t0); todo.append(a)
+                    break
+                if k['kind'] == 'switch':
+                    E.buf += b'\xf0\x00\x66\x83\x3d'; E.fix.append((len(E.buf), k['K'], 0, 'v')); E.buf += b'\0\0\0\0'
+                    E.buf += bytes([k['imm']]) + b'\x75\x0b'
+                    for a in (k['A'], k['B']):
+                        E.buf += b'\x68'; E.abs32(L(a)); E.buf += b'\x68'; E.abs32(tk_name); E.buf += b'\xc3'
+                        todo.append(a)
+                    log(f'    twin switch for {p:#x}')
+                    break
                 tb = k['TB'] - CB
                 ents = [struct.unpack_from('<I', c, tb + 4 * i)[0] - CB for i in range(table_len(c, CB, tb))]
                 tname = L(p) + 'tb'
@@ -370,7 +444,7 @@ def run(src, dst, wings, fh, fp, log=print, fr=0):
     CB = code['va']
     sig = bytes(c).rfind(SP.SIG)
     orig = bytes(c)
-    tk_old = thunk_of(c, CB, sig)
+    tk_old = thunk_of(c, CB, sig); STD_TK[0] = tk_old
     scan_tables(c, CB)
     print('  tables', sorted(hex(t) for t in TABLES))
     # body vertices (model frame) for snapping: every top-level 82 the drawn shape loads
@@ -386,6 +460,8 @@ def run(src, dst, wings, fh, fp, log=print, fr=0):
         part = w + 16 + h16(c, w + 14)
         sgn = 1 if pos[0] > 0 else -1
         rest = (fh * sgn, fp, fr * sgn)
+        if sgn < 0 and os.environ.get('FS_LEFT'):      # asymmetric fold (S-3 2026-12-27): left hdg,pitch,roll as given
+            rest = tuple(int(v) for v in os.environ['FS_LEFT'].split(','))
         log(f'  wing C4 {w:#x} pos {pos} part {part:#x} folded rot {rest}')
         nv = translate_part(c, part, pos, CB, log, tseen)
         items.append(dict(w=w, pos=pos, part=part, rest=rest, hdr=bytes(c[part - 6:part]), nv=nv))
@@ -409,6 +485,7 @@ def run(src, dst, wings, fh, fp, log=print, fr=0):
             E.here(pf + 'TS'); b0 = len(E.buf); E.buf += b'\x12\x00'; E.rel16(pf + 'tw%x' % it['part'], b0 + 4); E.buf += b'\0\0'
             Fr = SP.Frame(it['pos'], it['rest'])
             it['snap'] = twin(bytearray(orig_conv_free(it)), CB, it['part'], Fr, body, 'TK', E, pf + 'tw', lambda s: None)
+            if os.environ.get('FS_SIZES'): print('   twin end', i, len(E.buf))
             if len(E.buf) % 2: E.buf += b'\0'
         # gates
         for i, it in enumerate(items):
@@ -450,8 +527,10 @@ def run(src, dst, wings, fh, fp, log=print, fr=0):
                 v = lab[name] - b0; assert -32768 <= v <= 32767; struct.pack_into('<h', blk, at, v)
             elif kind == 'x':
                 v = name - (sig + b0); assert -32768 <= v <= 32767, (hex(name), v); struct.pack_into('<h', blk, at, v)
-            elif kind == 'v':
-                struct.pack_into('<I', blk, at, name); rels.append(at)
+            elif kind == 'c':          # call rel32 to a routine before the signature
+                struct.pack_into('<i', blk, at, name - (sig + at + 4))
+            elif kind == 'v':          # an FA variable slot after the signature (A6_7 _PLbrake) moves with the block
+                struct.pack_into('<I', blk, at, name + (tk - tk_old if name >= base else 0)); rels.append(at)
             else:
                 va = tk if name == 'TK' else base + lab[name]
                 struct.pack_into('<I', blk, at, va); rels.append(at)
@@ -475,7 +554,7 @@ def run(src, dst, wings, fh, fp, log=print, fr=0):
     code2 = next(s for s in secs2 if s['name'] == 'CODE')
     c2 = bytearray(d2[code2['ro']:code2['ro'] + code2['vs']])
     out = bytearray(insert_blocks(d2, pe2, secs2, code2, c2, sig, blk, rels))
-    if len(out) >= 65536: raise SystemExit(f'{len(out)} bytes >= 65536')
+    if len(out) >= 65536: raise SystemExit(f'{len(out)} bytes >= 65536 (block {len(blk)} B, in {len(d)} B)')
     open(dst, 'wb').write(out)
     log(f'{os.path.basename(dst)}: {len(d)} -> {len(out)} bytes, block {len(blk)} B')
 

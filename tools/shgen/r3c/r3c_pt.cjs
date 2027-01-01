@@ -45,7 +45,7 @@ function env(n) {
 }
 P.envList(pt).forEach((e, gi) => {
   let v = (e.g >= -3 && e.g <= 7) ? env(e.g) : null;
-  if (!v) v = { g: e.g, n: e.n, altIdx: -1, spdIdx: -1, pts: e.pts.map(() => [0, 0]) };
+  if (!v) v = { g: e.g, n: e.n, altIdx: -1, spdIdx: -1, pts: e.pts.map((_, k) => [0, k >= 1 && k < e.n && !(k === e.n - 1 && e.n >= 3) ? 1 : 0]) }; // not all 0 ft: FA.EXE div0 0x49D472, see tools/pt_envfix.py
   while (v.pts.length < 20) v.pts.push([0, 0]);
   P.setEnv(pt, gi, v);
   console.log(e.g, v.n, v.altIdx, v.spdIdx, JSON.stringify(v.pts.slice(0, v.altIdx < 0 ? 0 : v.n)));

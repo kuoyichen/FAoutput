@@ -1,0 +1,32 @@
+moved DOCK1.OT Seaplane Ramps 362 ft
+moved DOCK1.OT  480 ft
+moved BLDG2.OT  200 ft
+moved TOWER.OT  160 ft
+moved BARKSA.OT  80 ft
+moved STORE.OT  80 ft
+moved STORE.OT  200 ft
+moved STORE.OT  400 ft
+moved FUEL.OT  80 ft
+moved FUEL.OT  80 ft
+moved FUEL.OT  144 ft
+moved FUEL.OT  160 ft
+moved FUEL.OT  233 ft
+moved BLDG3.OT Eastern Island Power Plant 670 ft
+moved CMHQ1.OT Eastern Island Command Post 776 ft
+moved FUEL.OT Aviation Fuel 233 ft
+moved FUEL.OT  215 ft
+moved FUEL.OT  447 ft
+moved CTWR1.OT Eastern Island Tower 120 ft
+moved TENT1.OT  341 ft
+moved TENT1.OT  368 ft
+moved TENT1.OT  344 ft
+moved TENT1.OT  268 ft
+moved STORE.OT  395 ft
+moved STORE.OT  557 ft
+moved KS19.NT Battery C 5-inch 1131 ft
+moved KS12.NT Naval 3-inch Battery 252 ft
+moved KS12.NT Battery D 3-inch AA 411 ft
+moved KS19.NT 7-inch Battery (Eastern) 40 ft
+moved KS12.NT 3-inch AA Battery (north) 960 ft
+moved KS12.NT 3-inch AA Battery (south) 120 ft
+moved M1939.NT 37 mm AA 89 ft

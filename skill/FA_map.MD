@@ -8,6 +8,7 @@ A theater is three files (Kuoyi):
 
 | file | role | format |
 |------|------|--------|
+| `IFMXXX.PIC` | in-flight map, loaded at mission start (FA_1.LIB has IFMWTA etc.); 256x256 fmt-1 PIC, 1 px per cell, north up, game palette (sea 138/139, land 111 low..101 high) |
 | `XXX.T2` | terrain the game flies over (height + ground type per cell) | binary, `BIT2` |
 | `XXX.MM` | map objects (airfields, cities, SAMs, bridges…), terrain tile map, map labels | text (`textFormat`) |
 | `XXX.PIC` | the picture shown in the mission editor | normal PIC, format 0 |
@@ -87,6 +88,9 @@ time 12 0
 obj  … .                  map objects: type XXX.OT/.NT, pos X ALT Z, angle, nationality2/3,
                           flags $4003, speed, name, alias, (skill/react/searchDist for units)
 special … .               map labels in the editor: pos, name, color, icon, flags
+                          NOTE: every name string is wrapped in byte 0x01: `\tname \x01Tonosio\x01`.
+                          A plain `name Foo Bar` breaks the object list (PHA_2: editor showed no objects,
+                          mission crashed at start).
 tmap X Y TILE ROT         terrain tile placement (see below)
 tmap_named NAME X Y       (KURILE only: k000004 0 4 …, 208 entries)
 tdic 256 + 8 lines of 4   tile dictionary, one per tile id
@@ -98,6 +102,10 @@ tdic 256 + 8 lines of 4   tile dictionary, one per tile id
   not decoded yet.
 - Map objects in the MM are the fixed scenery for every mission on that map; mission `.M` files
   add their own objects on top.
+- **Kuoyi RULE (2026-12-18): every map we make sets a DAYTIME `time`** in its `.MM` (use 08:00–16:00,
+  e.g. `time 8 0`; stock maps use `time 12 0`). FA has a fixed day clock: MDW's historical `time 6 30` drew a night
+  sky on every take-off (PHA 7 55 and RAB 9 30 were fine; MDW fixed to `time 8 0`, PR #798). A historical event
+  before 08:00 still gets 08:00 or later; say so in the map notes.
 
 ## 4. `.PIC` editor map (verified)
 
@@ -239,3 +247,61 @@ drags its neighbours along with a cosine falloff. Drag empty ground or the right
 middle button or Shift+drag (or arrow keys) to move, wheel to zoom. The point under the mouse is
 found by casting a ray onto the terrain and keeping only points the eye can see, so raised spikes
 and points on slopes facing away pick correctly. Each drag is one undo step.
+
+## 10. New theater from real data: PEARL (Pearl Harbor 1941, 2026-12-17)
+
+First map built from scratch: `MAP/PHA.*` (map files MUST be 3 letters: the editor loads `<first 3 letters>.T2`, PEARL gave "can't load PEA.T2") + `MAP/PEARL_tiles/`, generator `tools/mapgen/pearl/` (see its README).
+True scale 256 x 256 cells, unique `tmap_named` ground tiles (200 of the 300 allowed) painted from 10 m land cover,
+real heights, 299 objects incl. 67 ships at their 1941 berths. tdic masks decoded from KURILE: mask 1 = sub-cell fully
+opaque, mask 2 = fully transparent, rows south first, PIC row 0 = north edge.
+
+## 11. Second real theater: MDW (Midway, 4 June 1942, 2026-12-18)
+Generator `tools/mapgen/midway/` (README). Same method as PHA with two changes: (1) ESA WorldCover has no tiles in the NW
+Hawaiian Islands, so land / reef / lagoon come from Sentinel-2 L2A (AWS `sentinel-cogs`, S3 listing works, pick scenes by
+the item JSON `eo:cloud_cover` + `s2:nodata_pixel_percentage`; NIR B08 > 1000 = land or surf, a 50 m opening drops the surf
+line). (2) Atolls are far smaller than FA airfield objects and cells (Eastern Island 2.6 km), so whole atolls (>= 30%)
+become land cells with the lagoon painted as water, and Eastern Island's runways are chains of 1,200 ft DTSTRP pieces
+along the real 1942 runway lines. Only 14 ground tiles.
+
+**v3 sea rule (2026-12-18, Midway and Rabaul both showed black/white edges):** stock coasts put the shoreline INSIDE sea
+cells (T2 colour 255) and leave water texels 255 so FA's own sea shows through; land cells are (almost) 100% land texture.
+Never paint water inside land cells next to the sea: the seam appears where painted water meets FA sea. MDW v3 makes
+every cell a sea cell and draws islands/reef/shallows opaque over them; one DTSTRP per airfield, runways painted.
+
+**SINK rule (Kuoyi 2026-12-18, MDW_5A confirmed in game):** FA sinks an aircraft that stops on a cell whose T2 **type**
+byte is 1 (sea), even when it stands on a runway object (Midway v004: parked on STRIP4M over a sea cell = sank at once).
+The **colour** byte only decides the look (255 = drawn as FA sea). So every cell under a GROUND object (OT airfield /
+building, NT vehicle or gun; typedef flag has $800) gets **type 0**, and may keep **colour 255** so it still looks like
+sea with no seam (MDW_5B, a real land cell 210 with painted water, was not needed). Ships ($131, no $800) stay on type 1.
+Check / fix any map: `python3 tools/mapgen/objcell_check.py MAP.T2 MAP.MM [OUT.T2]` (run it as the LAST step of every
+map build). Applied 2026-12-18: MDW (5 cells), RAB (4 cells), PHA (0 cells, already OK).
+
+## 12. Third real theater, first map over 256 cells: RAB (Rabaul / New Guinea, July 1942, 2026-12-18)
+Generator `tools/mapgen/rabaul/` (README). 320 x 320 cells true scale (799 km): header extent 320<<21, 40x40 blocks,
+IFM PIC 320x320 (stock IFM size = map size; header u16 1, u32 w, h, pix off 64, pix size, palette off, 192, row table off,
+size; row table = u32 row, u16 w-1, u32 row*w, then ffff + 8 zero bytes; 192-byte palette). Big land masses need more
+than 300 tiles, so: numbered tiles RAB<n>.PIC with rotation -- generic all-land tiles reused, coast tiles shared per 4x4
+land/sea cell pattern through 4 rotations (stock WTA coast tiles 9-14 are used in all 4 rotations, so masked tiles
+rotate fine), unique painted tiles near the key areas. 320 cells WORK in game (RAB_T3). LESSON: too many airfield
+objects (56 DTSTRP pieces) -> mission start "Not enough memory." (an object fails to start); 16 work. Use one airfield
+object per field (limit somewhere in 17..55).
+
+## 13. Coastline rule: draw the shore on SEA cells (stock WTA, RAB_6, 2026-12-18)
+Kuoyi saw black/white edge lines wherever painted water met FA's sea (RAB_5, MDW_2). Stock WTA.MM tiles vs WTA.T2:
+coast tiles (WTA4-14, 19, 25, 44-50, 66/67) use colour 255 (transparent) for sea water, and their partly transparent
+sub-cells sit on SEA cells (T2 colour 255, height 0): 944 on sea cells vs 52 on land cells; 1,443 fully opaque
+sub-cells also sit on sea cells. Land cells (colour 210) are fully opaque land. Only ~5 % of texels within 2 px of a
+land cell are 255. Stock airfields ($4003 objects) are on land cells (224 of 227). So:
+- land cell = (almost) all land; never paint sea water in a land cell (bits of sea left there continue the nearest
+  land texture). Inland lakes/rivers may stay 249-251 inside land (stock WTA7/8 do).
+- the real shoreline is drawn on the sea cells next to the land, water = 255 so FA's own sea shows through.
+- no 255 texel within 2 px of a land cell, also across tile borders (shared coast tiles key on the 4x4 cells PLUS the
+  neighbour land cells next to their sea edge cells: tools/mapgen/rabaul/paint.py key6).
+- check objects against what is drawn, not against the source land cover: tools/mapgen/rabaul/drawn.py (texel at a
+  world point) and viewcheck.py (wrong-surface count + 40 ft/px pictures of each key area).
+Terrain x4 on RAB_6 (Kuoyi: real heights looked flat): max 144 steps after a 12 steps/cell slope limit; land cells
+touching the sea <= 2 steps.
+
+LESSON (RAB_8, 2026-12-18): T2 heights are cell corners (H[r,c] = SW corner of cell r,c) and FA interpolates; to make an
+airfield flat, set ALL corner vertices of its cells (runway + nearby objects) to one height (a plateau), and give objects
+the interpolated ground height. A sea cell's own vertex stays 0, so coastal plateaus are at sea level.

@@ -25,6 +25,7 @@ import fnmatch
 import hashlib
 import io
 import os
+import re
 import struct
 import sys
 import time
@@ -811,6 +812,8 @@ def _load(a):
                 errors.append(str(ex))
     errors += game_limit_problems(plan)
     errors += nt_primary_problems(datas)
+    errors += sh_empty82_problems(datas)
+    errors += short_name_problems(datas)
     return s, plan, datas, labels, errors
 
 
@@ -830,6 +833,38 @@ def nt_primary_problems(datas):
                 out.append(pr)
     return out
 
+
+
+def sh_empty82_problems(datas):
+    """Kuoyi rule 2026-12-16 (FLETCH/TAKAO crash): no .SH may hold an 82 vertex block with count 0
+    (FA loops 65,536 times and runs off the shape). Same check as tools/sh_empty82_check.py."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import sh_empty82_check
+    except ImportError:
+        return []
+    out = []
+    for n, d in datas.items():
+        if n.upper().endswith('.SH'):
+            r = sh_empty82_check.empty82(d)
+            if r: out.append(f'{n}: empty 82 vertex block at ' + ', '.join(hex(x) for x in r) + ' (crashes FA)')
+    return out
+
+SHORT_NAME_MAX = 14       # FA.EXE 0x48E190: radio call strcpy's the short name (+ plural "s") into 16 bytes
+
+
+def short_name_problems(datas):
+    """Kuoyi rule 2027-01-01 (YAMATO1 crash, dump FA.EXE.16452): a .PT/.NT short name (first ot_names string)
+    longer than 14 characters overflows a 16-byte stack buffer when a radio call names the type ("bandit ...
+    He's at your", plural adds "s") and overwrites the return address."""
+    out = []
+    for n, d in datas.items():
+        if n.upper().endswith(('.PT', '.NT')):
+            m = re.search(rb'^:ot_names\s*\r?\n\s*string\s+"([^"]*)"', d, re.M)
+            if m and len(m.group(1)) > SHORT_NAME_MAX:
+                out.append(f'{n}: short name "{m.group(1).decode("latin1")}" has {len(m.group(1))} characters, '
+                           f'at most {SHORT_NAME_MAX} (longer crashes FA.EXE on a radio call)')
+    return out
 
 # Limits of FA.EXE that a LIB set must respect (measured on Kuoyi's PC, 2026-11-26)
 MAX_LIBS_STOCK = 20       # LIB files the original FA.EXE opens (FA_BIG: 256); 4 are factory

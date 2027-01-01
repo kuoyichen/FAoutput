@@ -1,0 +1,334 @@
+[brent's_relocatable_format]
+
+;---------------- START OF OBJ_TYPE ----------------
+
+
+;---------------- general info ----------------
+
+    byte 3
+    word 546
+    word 400
+	ptr ot_names
+    dword $131
+    word $2000
+	ptr shape
+    dword 0
+    dword 0
+    dword 0
+    word 0
+    word 0
+    word 0
+    dword 0
+    dword 0
+    word 0
+    word 0
+    word 0
+    dword 0
+    dword 1941
+    word 391
+    word 0
+    word 300
+    word 300
+    word 150
+    word 200
+    word 0
+    word 4200
+    word 255
+    word 255
+    word 255
+    word 255
+    word 255
+    byte 35
+    byte 0
+    dword 0
+    word 100
+
+;---------------- movement info ----------------
+
+    word 546
+    word 0
+    word 0
+    word 0
+    word 0
+    word 0
+    word 49
+    word 49
+    dword ^5
+    dword ^5
+    dword ^0
+    dword ^0
+	symbol _GVProc	; utilProc
+
+;---------------- sound info ----------------
+
+	ptr loopSound
+	ptr secondSound
+    dword 0
+    dword 0
+    byte 1
+    word 2500
+    word 25
+    word 20
+    word 20
+    word 1000
+    word 0
+    word 0
+    word 0
+    dword 0
+
+
+
+;---------------- END OF OBJ_TYPE ----------------
+
+
+;---------------- START OF NPC_TYPE ----------------
+
+    dword $2
+    dword 0
+    byte 40
+    byte 100
+    byte 80
+    word 32767
+    word 0
+    byte 15
+	ptr hards
+
+;---------------- END OF NPC_TYPE ----------------
+
+:hards
+;-------- hardpoint 0 H1S 4in HA twin (primary)
+    word $8
+    word 84
+    word 131
+    word 80
+    word 16380
+    word 0
+    word 16380
+    word 16380
+	ptr defaultTypeName0
+    byte 0
+    word 1500
+    byte 0
+;-------- hardpoint 1 A 15in twin
+    word $e
+    word 0
+    word 116
+    word 759
+    word 0
+    word 0
+    word 27300
+    word 8190
+	ptr defaultTypeName1
+    byte 0
+    word 2000
+    byte 0
+;-------- hardpoint 2 B 15in twin
+    word $e
+    word 0
+    word 146
+    word 587
+    word 0
+    word 0
+    word 27300
+    word 8190
+	ptr defaultTypeName2
+    byte 0
+    word 2000
+    byte 0
+;-------- hardpoint 3 X 15in twin
+    word $e
+    word 0
+    word 102
+    word -712
+    word 32760
+    word 0
+    word 27300
+    word 8190
+	ptr defaultTypeName3
+    byte 0
+    word 2000
+    byte 0
+;-------- hardpoint 4 Y 15in twin
+    word $e
+    word 0
+    word 70
+    word -883
+    word 32760
+    word 0
+    word 27300
+    word 8190
+	ptr defaultTypeName4
+    byte 0
+    word 2000
+    byte 0
+;-------- hardpoint 5 H1P 4in HA twin
+    word $a
+    word -84
+    word 131
+    word 80
+    word 49140
+    word 0
+    word 16380
+    word 16380
+	ptr defaultTypeName5
+    byte 0
+    word 1500
+    byte 0
+;-------- hardpoint 6 H2S 4in HA twin
+    word $a
+    word 84
+    word 131
+    word -30
+    word 16380
+    word 0
+    word 16380
+    word 16380
+	ptr defaultTypeName6
+    byte 0
+    word 1500
+    byte 0
+;-------- hardpoint 7 H2P 4in HA twin
+    word $a
+    word -84
+    word 131
+    word -30
+    word 49140
+    word 0
+    word 16380
+    word 16380
+	ptr defaultTypeName7
+    byte 0
+    word 1500
+    byte 0
+;-------- hardpoint 8 H3S 4in HA twin
+    word $a
+    word 84
+    word 131
+    word -140
+    word 16380
+    word 0
+    word 16380
+    word 16380
+	ptr defaultTypeName8
+    byte 0
+    word 1500
+    byte 0
+;-------- hardpoint 9 H3P 4in HA twin
+    word $a
+    word -84
+    word 131
+    word -140
+    word 49140
+    word 0
+    word 16380
+    word 16380
+	ptr defaultTypeName9
+    byte 0
+    word 1500
+    byte 0
+;-------- hardpoint 10 H4 4in HA twin
+    word $a
+    word 0
+    word 131
+    word -400
+    word 32760
+    word 0
+    word 27300
+    word 16380
+	ptr defaultTypeName10
+    byte 0
+    word 1500
+    byte 0
+;-------- hardpoint 11 2pdr pom-pom
+    word $a
+    word 70
+    word 130
+    word 265
+    word 16380
+    word 0
+    word 16380
+    word 16380
+	ptr defaultTypeName11
+    byte 0
+    word 2000
+    byte 0
+;-------- hardpoint 12 2pdr pom-pom
+    word $a
+    word -70
+    word 130
+    word -240
+    word 49140
+    word 0
+    word 16380
+    word 16380
+	ptr defaultTypeName12
+    byte 0
+    word 2000
+    byte 0
+;-------- hardpoint 13 vis360
+    word $8
+    word 0
+    word 0
+    word 0
+    word 0
+    word 0
+    word 0
+    word 0
+	ptr defaultTypeName13
+    byte 0
+    word 1
+    byte 0
+;-------- hardpoint 14 tu160r
+    word $8
+    word 0
+    word 0
+    word 0
+    word 0
+    word 0
+    word 0
+    word 0
+	ptr defaultTypeName14
+    byte 0
+    word 1
+    byte 0
+:ot_names
+	string "Hood"
+	string "HMS Hood Battlecruiser (1941)"
+	string "HOOD.NT"
+:shape
+	string "HOOD.SH"
+:loopSound
+	string "&SHIP2.5K"
+:secondSound
+	string "&SHIP2.5K"
+:defaultTypeName0
+	string "C_105.JT"
+:defaultTypeName1
+	string "M109.JT"
+:defaultTypeName2
+	string "M109.JT"
+:defaultTypeName3
+	string "M109.JT"
+:defaultTypeName4
+	string "M109.JT"
+:defaultTypeName5
+	string "C_105.JT"
+:defaultTypeName6
+	string "C_105.JT"
+:defaultTypeName7
+	string "C_105.JT"
+:defaultTypeName8
+	string "C_105.JT"
+:defaultTypeName9
+	string "C_105.JT"
+:defaultTypeName10
+	string "C_105.JT"
+:defaultTypeName11
+	string "M1939.JT"
+:defaultTypeName12
+	string "M1939.JT"
+:defaultTypeName13
+	string "VIS360.SEE"
+:defaultTypeName14
+	string "TU160R.SEE"
+	end

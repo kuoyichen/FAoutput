@@ -8,6 +8,7 @@ Run by .github/workflows/fa_pack.yml whenever one of the inputs changes:
   - falogger.exe                         (flight recorder, built from tools/falogger.py by PyInstaller)
 
   - FAexLog.exe                          (falogger + FAex in one click, built from download/FAexLog.py)
+  - FAex.py, falogger.py, FAexLog.py     (the Python sources of the three exes; Kuoyi 2026-12-25: ship them too)
 
 Usage: python download/build_pack.py <FAex.exe> <out_dir> [falogger.exe] [FAexLog.exe]
 Writes <out_dir>/FA_JKP.vNNN.zip and updates download/latest.json (version
@@ -80,6 +81,7 @@ def main():
     logger = open(logger_exe, "rb").read() if logger_exe else None
     faexlog = open(faexlog_exe, "rb").read() if faexlog_exe else None
     logger_py = open(os.path.join(ROOT, "tools", "falogger.py"), "rb").read()
+    faexlog_py = open(os.path.join(ROOT, "download", "FAexLog.py"), "rb").read()
     today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
 
     lib_names = [os.path.basename(p) for p in jkp_files]
@@ -93,6 +95,8 @@ def main():
   falogger.exe      flight recorder: one flight_*.bin per mission,
                     play it back at https://kuoyichen.github.io/FAoutput/tools/fa_replay.html
   FAexLog.exe       one click: starts falogger.exe's recorder first, then the game through FAex
+  FAex.py, falogger.py, FAexLog.py
+                    Python sources of the three exes (python FAexLog.py runs the same thing)
 
 INSTALL
 1. Remove older JKP / JKPFA LIBs from the FA folder (see README_JKP{jkp}).
@@ -111,6 +115,7 @@ FAshion 下載包 {tag}
 其他解析度：修改 FAex_Config.txt 的 resolutionWidth / resolutionHeight。
 要同時錄飛行記錄：改用 FAexLog.exe 啟動（先開記錄器再開遊戲）；每場任務存一個 flight_*.bin，
 到 https://kuoyichen.github.io/FAoutput/tools/fa_replay.html 重播。
+FAex.py、falogger.py、FAexLog.py 是這三個 exe 的 Python 原始檔。
 """
     path = os.path.join(out_dir, name)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -123,6 +128,9 @@ FAshion 下載包 {tag}
             z.writestr("falogger.exe", logger)
         if faexlog:
             z.writestr("FAexLog.exe", faexlog)
+        z.writestr("FAex.py", faex_py)
+        z.writestr("falogger.py", logger_py)
+        z.writestr("FAexLog.py", faexlog_py)
         z.writestr(f"README_FA_JKP.{tag}.txt", readme.replace("\n", "\r\n"))
 
     info = {

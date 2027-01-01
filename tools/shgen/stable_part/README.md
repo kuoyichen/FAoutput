@@ -64,3 +64,24 @@ node verify_fold.cjs IN.SH OUT.SH
 
 F6F_SP2.SH（md5 7b7a4941，56,320 B）= F6F_SP1（F6F_15 + 升降舵固定）+ 折翼固定：verify_fold 114,324 個面 0 個跑掉
 （展開 0.0、折起 ≤0.8 單位、SP_FORCE=dyn 全部 0.0），凹面 4 個 = 原檔一樣，.reloc 全部指在映像內，test_sh_flow 與原檔相同。
+
+## 掃描：平飛時還走 C4 的可動零件（scan_rest.cjs，2026-12-31）
+
+```
+node scan_rest.cjs            # repo PT/ 指到的每個 SH
+node scan_rest.cjs F14.SH     # 指定檔
+```
+
+AI 平飛（1 G、收輪、所有操縱中立）時還經過 C4 畫的零件，每個都列出被哪個變數帶動（pitch/roll/G/rudder/canard/swing/vt/bay/flap/brake/park）；
+「fixed C4」= 沒有操縱會動它（旋轉罩、外掛、加油莢等）。
+
+## 2026-12-31 第二批：scan_rest 找到的剩下的（WWII 大飛機副翼、F22/ATF 推力向量片、F35B 噴嘴）
+
+stable_part.py 新增三種情況：
+- **平面點超出 int8**（B24/LANCA 等翼展大的飛機，副翼在 x = ±145）：FC 面的 0x200 平面點只要在面的平面上就好，
+  沿平面滑進 ±127 的範圍（`SP_SLIDE_ERR` 預設 1 單位）；整個平面都在範圍外（副翼翼端蓋 x = 163）的面搬進新區塊，
+  改成 i16 平面點，原位置 `12 call` + `38 跳過`。verify.cjs 把搬過去的面當原來那一個比對。
+- **一般平面節點 06 在有靜止航向角的零件裡**（HALI）：法向量照轉、點換到父座標（節點存的是 −點）。
+- **SP_NOT_C4=hex,...**：剛好長得像 C4、又剛好指到同一個零件的位元組（JU88 0x5afb）。
+states.cjs / verify.cjs 加了 canardPos（pC）和 vtAngle（pV）狀態，survey 會抓到鴨翼／推力向量片／轉向噴嘴。
+F22/ATF 的零件在檔案前段，新區塊放不到 rel16 範圍內 → `SP_AT=382a-39a4`（死資料區，檔案大小不變）。

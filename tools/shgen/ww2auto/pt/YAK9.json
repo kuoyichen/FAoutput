@@ -1,0 +1,101 @@
+{
+ "_src": "Yakovlev Yak-9D (Klimov VK-105PF, 1,180 hp, VISh-105SV 3-blade 3.0 m): length 8.55 m (28 ft), span 9.74 m (31 ft 11.5 in), height 3.0 m, wing 17.15 m2 (184.6 sq ft); empty 2,350 kg (5,181 lb), loaded 3,117 kg (6,872 lb), max 3,200 kg; 650 l internal (~1,000 lb); max 591 km/h (367 mph, 319 kt) at 3,500 m (11,500 ft), 535 km/h SL; climb 5,000 m in 6.1 min (~2,700 ft/min); ceiling 9,100 m (29,900 ft); stall ~165 km/h; 1 x 20 mm ShVAK (120 rds) + 1 x 12.7 mm UBS (200 rds); 2 x 100 kg bombs on the Yak-9B / fighter-bomber (Wikipedia Yakovlev Yak-9 specifications (Yak-9D), Gordon & Khazanov 'Soviet Combat Aircraft of the Second World War')",
+ "names": [
+  "Yak-9",
+  "Yakovlev Yak-9D"
+ ],
+ "file": "YAK9.PT",
+ "shape": "yak9.SH",
+ "year": 1943,
+ "eye": [
+  7,
+  -12
+ ],
+ "groundPitch": 13,
+ "emptyWt": 5600,
+ "fuel": 1000,
+ "maxWt": 9100,
+ "stdWt": 6870,
+ "engines": 1,
+ "stall": 150,
+ "level": [
+  [
+   0,
+   488
+  ],
+  [
+   5000,
+   512
+  ],
+  [
+   11500,
+   538
+  ],
+  [
+   20000,
+   510
+  ],
+  [
+   25000,
+   470
+  ],
+  [
+   29000,
+   410
+  ]
+ ],
+ "climb": 2700,
+ "ceiling": 29900,
+ "dive": 640,
+ "gLim": 8,
+ "roll": 100,
+ "gDrag": 45,
+ "vne": [
+  380,
+  430
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 0,
+   "fwd": 6,
+   "type": "SHVAKX1.JT",
+   "wt": 4,
+   "qty": 120,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": 4,
+   "fwd": 10,
+   "type": "UBSX1.JT",
+   "wt": 2,
+   "qty": 200,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 18,
+   "up": -6,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "1 x 20 mm ShVAK (120) + 1 x 12.7 mm UBS (200) | 2 x FAB-100 (empty by default)",
+ "thrK": 1.4
+}

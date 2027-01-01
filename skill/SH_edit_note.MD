@@ -4,6 +4,10 @@
 內容來自 2026-11 用 F-14、F-15、F/A-18 系列（C/D/E/F/藍天使/EA-18G）實測成功的做法，相關工具在 `tools/shgen/`：
 第 1～7 節是基礎；第 8～13 節是 F/A-18 和 EA-18G 學到的（加大 CODE、加外掛和派龍架、遮擋、穿透、改完外形要一起改的東西）。
 
+**二戰飛機**（零戰、F6F、Bf 109、B-17 的經驗，Kuoyi 2026-12-10 標準規則）：見 [`FA_WW2_aircraft.MD`](FA_WW2_aircraft.MD)。
+
+**飛機掛載**：PT 掛武器前先查 [`FA_JT_weapons.MD`](FA_JT_weapons.MD)（JT 檔名 → 真實武器對照表，Kuoyi 2026-12-11 規則）。
+
 | 工具 | 用途 |
 |---|---|
 | `sh_subdivide.py` | 把大的貼圖面 1 分 4，增加點數，貼圖照比例內插（F14X、F15X） |
@@ -99,7 +103,7 @@ F-14 主體用 0～370，零件用到 470。新加的點放在 480 以後最安�
 ## 6. 檢查流程
 
 1. 用工具產生檔案到 `SHX/`。
-1.5 **扭面修正（當機檢查）只在 Kuoyi 明說要做時才做**（第 21 節）。沒說就不要自行套用 `sh_crashfix`；SH Editor 的「存檔時做扭面修正」開關預設關閉。
+1.5 **（2026-12-30 Kuoyi 新規則，取代 2026-11-30 規則）每個改完的模型，交付前一律自動做「扭面錯誤修正」和「細面錯誤修正」，不需 Kuoyi 提醒**（第 21、21b 節）。細面錯誤 = 沒貼圖、4 點以上、某個頂點離前後兩點連線 < 0.6 單位的外掛面（F16CC MK-83 鼻錐當機），工具 `tools/shgen/thinfix/`。
 2. 在 `tools/sh_texture.html` 選檔案，打開「畫出邊線」，從上、下、左右、前方和斜下方各看一次。
 3. 進 FA 測試：外部視角繞一圈、靠近看貼圖面、從下方看。
 
@@ -124,6 +128,17 @@ FA 讀 SH 檔時大小只用 16 位元（2026-11-17 F-14 起落架測試發現�
 - 檔案超過 65536（F14-36，68096 位元組）：不會當機，但後面被截掉，結果放在後段的 x86 不執行、後燃器壞掉。
 - 檔案大小 = 標頭 0x400 + 各區段的 raw 大小（以 0x200 對齊）。F-14 的 `.idata` 0x200、`.reloc` 0x800、`$$DOSX` 0x200，
   所以 CODE 的 raw 最多 0xEE00（VirtualSize ≤ 0xEE00）。產生器要 `assert len(out) < 65536`。
+
+### 7.6 還差一點空間：縮短檔頭（`tools/shgen/sh_hdr_shrink.py`，Kuoyi 2026-12-18 遊戲測試確認可行）
+
+標準 SH 檔頭是 0x400，最後還有一個只裝 23 bytes「DX」標記的 `$$DOSX` 區段（raw 0x200）。原廠／第三方 SH 本來就有不帶 `$$DOSX`、
+SizeOfHeaders 0x200 的檔案（AWACS、EIFFEL、CAPTL、TKY_TW…），所以可以：
+- 拿掉 `$$DOSX`（只在它是最後一個區段、沒有資料目錄指向它時），SizeOfHeaders 改 0x200，所有區段的檔案位置往前 0x200。
+- 各區段 VA 不變，CODE 一個 byte 都不動 → **多出 1 KB** 給 CODE（檔案仍要 < 65536）。
+- 用法：`python3 tools/shgen/sh_hdr_shrink.py IN.SH OUT.SH`，**先縮檔頭再跑會長大 CODE 的工具**（工具用 CODE 位移，不受影響）。
+- 第一次用在 F-14 塗裝版：F14B/F14J/F14S/F14W 的塗裝面比 F14.SH 多，套 F14_18 翼套修正後 CODE 多出 112～341 bytes；
+  縮檔頭後全部 64,512 bytes，test_sh_flow 一致，Kuoyi 2026-12-18 在遊戲裡測試 F14B/J/S/W 正常（PR #813，JKP601 v028）。
+- 只在空間真的不夠時用；空間夠的檔（F14、FIR、FBC）維持原本 0x400 檔頭。
 
 ## 8. CODE 空間不夠：把後面的區段整體往後移 0x1000（`grow_vas`）
 
@@ -150,6 +165,7 @@ EA-18G 的翼下油箱、ALQ-99 莢艙、翼尖 ALQ-218 和派龍架都是這樣
 - **形狀：** 每個零件都要是**凸的**，這樣背面剔除就能讓它自己的面不必排序。圓柱用八角形截面（`lathe()`），機頭要漸縮成尖頭（多加 2～3 圈，半徑 1 → 0.75 → 0.4 → 0），不然看起來很鈍。翼尖 ALQ-218 的尾翼做成方棒上的小片。
 - **派龍架**：一塊薄板（x 從 −1 到 0，只有 1 單位厚），從外掛頂部到機翼下表面，只畫 4 個側面。**派龍架獨立成自己的零件**（`pyT`、`pyA`），不要跟外掛放在同一個零件裡，這樣可以單獨控制它的先後（第 10 節）。
 - **整數座標：** 頂點都是整數單位（F18 是 2^(shift−8) 呎），最薄只能 1 單位。很小的細節（尾翼、尖頭）四捨五入後容易重疊，重疊點要拿掉。
+- **派龍架要接到彈體，不是接到尾翼（Kuoyi 規則 2026-12-25，F-4 外側炸彈掛架太短，已重複發生多次）：** 外掛零件的原點 = **彈體頂部**（`fa_weapons.load` / `f18_stores.top_of()` 用的是彈體頂，不含尾翼和彈翼）。炸彈、GBU、飛彈的尾翼／彈翼會高出原點 2～3 單位（MK-84 +2、PAVE/GBU +3）。所以掛點（`KIND_POS`、`att()` 的掛點）= 派龍架底部，**直接放原點**，不要再減掉「頂點最高值」。用 `max(v[up] for v in 頂點)` 算高度一定會拿到尾翼頂，結果整枚外掛往下掉、跟派龍架分開。要確認時取彈體中段（前後 30%～70%）的頂點最高值，應該是 0。交件前從正側面（el 0）近拍每個掛點，確認派龍架底部碰到彈體。
 - **掛載位置（F18G，x、上、前）：** 油箱 (±27, −6, −2)、ALQ-99 (±40, −4, −6)、機腹 ALQ-99 (0, −12, −2)、翼尖 ALQ-218 (±69, 1, −17)。F18 的機翼是**單層面**：x=27 處上方 ≈ 3，x=40 ≈ 2，翼尖 ≈ 1；機腹在上方 ≈ −7/−8。
 
 ## 10. 互相遮擋（FA 沒有 z-buffer，全靠畫的先後）
@@ -183,7 +199,7 @@ FA 用「畫家演算法」：後畫的蓋掉先畫的。所以要遮住別的�
 
 ## 12. 改完外形後要一起改的東西（檢查清單）
 
-- **翼尖白線（高 G 凝結尾跡）：** 起點存在標頭 CE 區塊。CODE+0x12 是 `CE 00`，p = CODE+0x14：p+0 是可變翼轉軸（3 個 int32），p+0xC 是可變翼係數（word），**p+0x0E 和 p+0x1A 是左右翼尖兩點**，每點 3 個 int32 (x, 上, 前) ×256（頂點單位）。FA 透過 0x49FD70（0x4A0110 呼叫）讀取。
+- **翼尖白線（高 G 凝結尾跡）：** **繪圖碼一定要有 `D0 00 00 00` 和 `D0 00 01 00`（左／右），否則不畫；而且要放在標頭 C8/A6 LOD 判斷之後，放在前面會當機（見 FA_WW2_aircraft.MD，vapor_ops.py v2）。** 起點存在標頭 CE 區塊。CODE+0x12 是 `CE 00`，p = CODE+0x14：p+0 是可變翼轉軸（3 個 int32），p+0xC 是可變翼係數（word），**p+0x0E 和 p+0x1A 是左右翼尖兩點**，每點 3 個 int32 (x, 上, 前) ×256（頂點單位）。FA 透過 0x49FD70（0x4A0110 呼叫）讀取。
   **改了機翼外形（加長、改翼尖）一定要把這兩點改到主 LOD 機翼最外側的後緣翼尖頂點**，正負號照原檔的寫法。原廠 F18 是 (−54,1,−17)/(55,0,−16)，E/F 加大翼後改成 (−67,1,−25)/(67,1,−24)。注意頂點緩衝是 (x,前,上)，這裡是 (x,上,前)。
 - **法向量：** 搬過頂點就跑 `sh_renormal.py 原檔 改過 輸出`。注意 F18C 在 CODE+8 有一個假的 `82`，所以只從第一個 `E2` 貼圖名稱之後開始掃描。
 - **縫隙：** 搬動頂點會破壞 T 接點，襟翼零件的頂點（用主機身座標）也會和主翼對不上。用 `sh_tjfix.py`，之後再跑一次 `sh_renormal`。**貼花的角點（只被一個面用到的頂點）不要動**，動了貼花會變形。
@@ -288,9 +304,16 @@ FA 用「畫家演算法」：後畫的蓋掉先畫的。所以要遮住別的�
 - F14_C：最遠 LOD 的 C8 改指中距離 LOD，空出 0x653b..0x701d；右發動機後段、右垂尾、右平尾的面開頭改成 `38` 跳過；舊殘骸的內部結構面 ×4 做成 C4 零件，在每級 LOD 的頂點載入後先畫（跳板蓋掉第一個 F6）。
 - 貼圖 255 = 面的顏色；面顏色是 0 時 255 才透明。
 
+## 21b. 細面錯誤修正（Kuoyi 2026-12-30 命名）
+
+細面錯誤：沒貼圖、4 點以上、某個頂點離前後兩點連線 < 0.6 單位的外掛面，FA 單色填面 0x4C6ECC 會當機（F16CC MK-83 鼻錐，dump 17244/18004）。
+`sh tools/shgen/thinfix/batch.sh OUT NAME...`：掃描（sh_flow，掛滿武器 vs 空掛架）、修正（原位改寫 + 38 跳到區塊，不搬動任何位元組）、
+147 種狀態驗證、重掃、fa_render 比對。滿檔時依序用：檔尾、死的 1E 填充區、油箱掉落狀態表減半；再不行 `--drop`（切掉細角，同一個 part 內上移）。
+詳見 tools/shgen/thinfix/README.md。
+
 ## 21. 扭面修正／當機檢查（細長的多邊形面讓 FA 當掉，Su-27 系列，2026-11-30 Kuoyi 確認）
 
-**規則（2026-11-30 Kuoyi 更新）：除非 Kuoyi 說要做扭面修正，否則不要自行加做。**SH Editor 的扭面修正是存檔選項裡的開關「存檔時做扭面修正」，預設關閉；開檔時不檢查。打開開關後，存檔或提交到 GitHub 時若有危險的面，會先跳提示視窗告訴使用者會做扭面修正（可選「不修正直接存」），再寫檔。
+**規則（2026-12-30 Kuoyi 更新，取代 2026-11-30）：每個改完的模型一律自動做扭面錯誤修正和細面錯誤修正。**（舊規則：除非 Kuoyi 說要做，否則不做。）SH Editor 的扭面修正是存檔選項裡的開關「存檔時做扭面修正」，預設關閉；開檔時不檢查。打開開關後，存檔或提交到 GitHub 時若有危險的面，會先跳提示視窗告訴使用者會做扭面修正（可選「不修正直接存」），再寫檔。
 
 **症狀：** 某些角度看某架飛機（最常是外部視角）遊戲直接關閉，`c0000005`，位址每次都不同而且不是程式碼（`FA.EXE+0x11614b`、`0x00000000`、`StackHash_…`、`ntdll`）。跟後燃器、距離無關（Su-27 系列一開始誤以為是火焰）。
 
@@ -305,6 +328,8 @@ FA 用「畫家演算法」：後畫的蓋掉先畫的。所以要遮住別的�
 4. 重定位表放不下時，.reloc 在自己的 VA 空間內變大（後面區段的檔案位移往後）。
 5. 檔案上限 65,024 bytes（F14.SH、F18.SH 已在上限，所以 F14/F18 系列放不下，最危險的先修）。
 6. 修完用 relchk（舊 reloc 目標 = 新 reloc 目標）確認；`fixAll` 會重新解析再檢查，因為跳回後解析器可能看到原本漏看的面。
+
+**有 x86 零件樹的新 SH（F6F、ZERO21…）要用 `tools/shgen/sh_crashfix_emu.py`（2026-12-10，Kuoyi 要求修 ZERO21/F6F）：** 這類 SH 開頭就是 F0 x86，零件都由 x86 叫進來，`sh_crashfix.py` 的 walk() 一個面都看不到（兩架都回報 0）。`sh_crashfix_emu.py` 用 `tools/shgen/f6f/emu.py` 實際跑 SH（3 種狀態 × 60 個視角）收集真的會畫的面，挑 4 角以上且「角離鄰角連線 < 2」或凹的面，耳切法拆三角形（不產生面積 0 的三角形；重複頂點／尖刺會先去掉），**貼圖面也拆**（三角形帶原本頂點的 UV；F6F_9 的教訓：貼圖面變凹也會在外部視角當機）。順序：沒貼圖 > 凹 > 距離小；檔案到 65,024 bytes 就停。x86 執行時會改寫的面不動（記憶體寫入 hook 檢查）。ZERO21_8：拆 204 面（有風險 282，沒貼圖 81 全修）；F6F_20：拆 105 面（有風險 188）（沒貼圖的面原本就沒有風險，只修貼圖面，剩下的放不下）。
 
 **Su-27 系列結果（Release #18，`tools/su27_crashfix.html`）：** 原廠 SU35B/C/G 188 面、SU27F/G 185 面、SU35 168 面全部拆開（33,280 → 約 42,000 bytes），不動火焰，Kuoyi 遊戲內測試通過。下載 `release/su27_crashfix/SU27_crashfix.zip` 固定是「原廠 + 只修當機」的版本；`SH/` 裡的 Su-27 之後會再升級（後燃器、輪胎、武器）。
 
@@ -371,3 +396,12 @@ Rule (Kuoyi): every ship we build gets this wake. Tool: `tools/shgen/ship_wake/w
 - 已完成的 SH：一個靜止姿態用 `tools/shgen/stable_part/stable_part.py`；兩個靜止姿態、零件裡有外掛或 x86（折翼）用
   `tools/shgen/stable_part/fold_static.py`（F6F_SP2，PR #506）。用 `verify.cjs` / `verify_fold.cjs` 檢查面沒有跑掉。
 - CURVED WAKE = FINAL (Kuoyi 2026-12-09): use `tools/shgen/ship_wake/wake_curve.py SH/X.SH outdir N` (not wake.py). Each ship's path is recorded (24 ships × 14 samples per SH type, in the SH bytes; obj+0x11 X, +0x19 Z, +0x1D heading, clock 0x552928). 12 rows, row i = where the stern was i×DT seconds ago, so turns leave a curved wake on the water. Side waves only on the first third (thin lines flicker). x86 = `wake_trail.c` compiled by gcc -m32 -ffreestanding (no relocations allowed). Faces must stay clockwise and convex: the C code shrinks bad quads to a triangle or a point. Texture `_WAKE.PIC` (new atlas). Check with `trail_test.py` (zigzag/circle/straight/stop) plus `test_sh_flow`.
+
+## 二戰飛機規則（Kuoyi 2026-12-10）
+
+每一架二戰機都照 [`FA_WW2_aircraft.MD`](FA_WW2_aircraft.MD) 做：翼尖平順、水平尾翼用雙面一片、移動環來貼合曲線、貼圖貼滿 + 蒙皮線、
+可動翼面靜止時固定畫、時代標誌取代通用國徽，以及交件前檢查清單和建議。
+
+## 飛機掛載要先查 JT 對照表（Kuoyi STANDING RULE 2026-12-11）
+
+設計任何飛機的 PT 掛載（hardpoint `string "XXX.JT"`）前，先查 [`FA_JT_weapons.MD`](FA_JT_weapons.MD)：repo `JT/` 有 61 個檔名跟內容是完全不同的武器（例 `M2.JT` = BLU-107 Durandal、`T20_1.JT` = Kh-38M、`GSH30.JT` = M61A1）。以 JT 內 `ot_names` 為準；新增/修改 JT 後重跑 `node tools/jt_weapons_table.cjs`。

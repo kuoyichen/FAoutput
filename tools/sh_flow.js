@@ -132,7 +132,7 @@ function run(u8in, opts = {}) {
     // import table still have the `FF 25` thunk), so any jump onto a thunk counts as the return to the interpreter
     const isThunk = e => startInterp != null ? e === startInterp : thunks.has(e);
     try {
-      const r = cpu.run(at + 2, e => isThunk(e) || (!fnAt.has(e) && e !== TIMEFN && !(e > 0x1000 && e < 0x600000)), 50000);
+      const r = cpu.run(at + 2, e => isThunk(e) || (!fnAt.has(e) && e !== TIMEFN && !(e > 0x1000 && e < 0x600000)), 2000000);
       if (!isThunk(r.at)) { rec.err = "left to " + r.at.toString(16); return -1; }
       const back = cpu.pop(); rec.ok = true; rec.back = back - CB; rec.loadout = stationRead; return back;
     } catch (e) { rec.err = e.message; return -1; }
@@ -183,6 +183,8 @@ function run(u8in, opts = {}) {
           p += L; continue;
         }
         case 0x12: exec(p + 4 + h(p + 2), inst, depth + 1, tag); p += 4; continue;
+        case 0x6E: if (img[p + 1]) { R.unknown.push({ at: p - CB, op }); return; }   // `6E 00 rel32` = call (a7_ctl / f8_ctl / s3_ctl moving-surface hooks)
+          exec(p + 6 + (img[p + 2] | img[p + 3] << 8 | img[p + 4] << 16 | img[p + 5] << 24), inst, depth + 1, tag); p += 6; continue;
         case 0x48: p = p + 4 + h(p + 2); continue;
         case 0x40: { const n = H(p + 2); if (!n || n > 64) { R.unknown.push({ at: p - CB, op }); return; }
           const f = (opts.frame || 0) % n; R.anim.push({ at: p - CB, n, f }); p = p + 4 + 2 * f + h(p + 4 + 2 * f); continue; }
@@ -195,7 +197,7 @@ function run(u8in, opts = {}) {
         case 0xA6: R.lodSwitch.push({ at: p - CB, a6: true, to: p + 6 + h(p + 2) - CB }); p += 6; continue;
         case 0x96: p += 6; continue;
         case 0x72: case 0xAC: case 0xB8: case 0xCA: case 0xDA: p += 4; continue;   // stock shapes (lines, shadows, effects): skipped
-        case 0xB2: p += 2; continue;
+        case 0xB2: case 0x70: p += 2; continue;
         case 0x66: p += 10; continue;
         case 0xD0: case 0xE0: p += 4; continue;
         case 0x7A: p += 10; continue;
@@ -265,12 +267,13 @@ function reach(u8in) {
       if (op === 0xF6) { p += 7; continue; }
       if (op === 0x06 || op === 0x0C || op === 0x0E || op === 0x10 || op === 0x6C) { const Lr = op === 0x06 ? 18 : op === 0x6C ? 10 : 14; stack.push(p + Lr - 2 + h(p + Lr - 4), p + Lr + h(p + Lr - 2)); p += Lr; continue; }
       if (op === 0x12) { stack.push(p + 4 + h(p + 2)); p += 4; continue; }
+      if (op === 0x6E) { stack.push(p + 6 + (D(p + 2) | 0)); p += 6; continue; }
       if (op === 0x48) { p = p + 4 + h(p + 2); continue; }
       if (op === 0x40) { const n = H(p + 2); if (n > 64) break; for (let j = 0; j < n; j++) stack.push(p + 4 + 2 * j + h(p + 4 + 2 * j)); break; }
       if (op === 0xC4) { stack.push(p + 16 + h(p + 14)); p += 16; continue; }
       if (op === 0xC8) { stack.push(p + 8 + h(p + 6)); p += 8; continue; }
       if (op === 0xA6) { stack.push(p + 6 + h(p + 2)); p += 6; continue; }
-      const skip = { 0x96: 6, 0x72: 4, 0xAC: 4, 0xB8: 4, 0xCA: 4, 0xDA: 4, 0xB2: 2, 0x66: 10, 0xD0: 4, 0xE0: 4, 0x7A: 10, 0x78: 12, 0xE2: 16, 0xCE: 0x28, 0xF2: 4 }[op];
+      const skip = { 0x96: 6, 0x72: 4, 0xAC: 4, 0xB8: 4, 0xCA: 4, 0xDA: 4, 0xB2: 2, 0x70: 2, 0x66: 10, 0xD0: 4, 0xE0: 4, 0x7A: 10, 0x78: 12, 0xE2: 16, 0xCE: 0x28, 0xF2: 4 }[op];
       if (skip) { p += skip; continue; }
       if (op === 0x42) { let q = p + 2; while (c[q] && q < L) q++; p = q + 1; continue; }
       if (op === 0xF0) {

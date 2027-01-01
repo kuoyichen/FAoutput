@@ -181,8 +181,11 @@ def f18_pylon_units():
     return out
 
 
+STATIC_UNITS = set()               # unit names drawn by a plain call (part 82 in model coordinates, no C4)
 PYLON_UNITS = f18_pylon_units      # an aircraft module (f14_stores.py) replaces SLOTS, PYLONS and this
 HIDE_EMPTY_PYLONS = True           # pylon drawn only if its station holds a weapon type (fired: type kept)
+PYLON_RANK = ()                    # slots (F-16 pods) whose rank-2 pylon is drawn only while the station count >= 2
+                                   # (symmetric station loaded with one store: one pylon); rank-1 pylons as before
 KIND_POS = {}                      # (slot, kind) -> attach point when that kind is loaded there (else the slot's)
 FALL_SLOTS = {'C4': 0, 'R6': 1, 'L6': 2, 'R7': 3, 'L7': 4}   # slot -> fall index k: a jettisoned tank there falls away
 FALL_MS = 2000                     # for this long (wall clock, timeGetTime)
@@ -194,6 +197,26 @@ SPIN = {}                          # unit -> (body part, body pos, prop part, pr
                                    # entry) with a propeller on its nose that turns while the jet moves.  Only F18G uses
                                    # it; the code that draws it lives in f18g_stores.py (imported only when set)
 UNIT_GROUPS = {}                   # unit -> (member units, tree): members drawn by one hand-made sub-tree (f18g_stores.py)
+XFIN_KINDS = None                  # kinds whose shape function may set fa_weapons.LAST_GROUPS (None: LGB only)
+PART_BYTES = {}                    # pylon part name -> fn(HDR) giving its own bytes (HDR + 82 ... 00 00), e.g. F100C_9 FA insignia
+                                   # decals (E0 + textured face + E2); PYLONS keeps (V, F) for its box
+IN_PLACE = None                    # (start, end) dead CODE bytes that take the whole new block instead of inserting it at the
+                                   # signature (F100C_8); its HIGHLOW relocations are added to .reloc
+HOLES = ()                         # [(start, end)] CODE offsets of dead bytes before the signature (e.g. switched-off old
+                                   # store parts, F100C_8): parts go there first (first fit, each with its header) instead of
+                                   # growing CODE; C4 rel16 must reach them from the inserted block
+MULTI = []                         # [(4-char short-name prefix, last 2 chars of the LONG name, kind)]: racks that FA counts as
+                                   # one weapon (MK82AIR "Mk-82 Slick x6"): checked before NAMES; the long name is the
+                                   # second ot_names string, right after the short name's 0 (A-6 MER, a6_stores.py)
+SLOT_PART = {}                     # (slot, kind) -> the kind whose PART that slot draws for it (F16XL_7: the mid wing main slot draws
+                                   # the tall rack pylon for a Mk-82 load, its 6 bombs are extra slots)
+SLOT_KINDS = {}                    # slot -> kinds it draws (others -> EMPTY, no C4 list): e.g. A-6 per-bomb MER slots (BOMB only)
+RAW_PARTS = {}                     # kind -> fn(HDR) returning the finished part bytes (HDR + 82 ...) instead of SHAPES[kind]'s
+                                   # (or (bytes, links): links = [(offset of a C4 after the part's 82, kind)] whose rel16 is
+                                   # pointed at that kind's part once the layout is known; A6_6 MER/TER share the Mk-82 part)
+                                   # (V, F), which then only gives the draw-order box (A-6 MER: rack + C4 bombs)
+RAW_CALLS = {}                     # leaf name -> CODE offset of existing model code ending in 1E (a GROUPS hook adds the leaf
+                                   # [('call', name)]): e.g. F15E redraws the stock lowered-flap gadget after the wing stores
 
 
 # ---------------------------------------------------------------- x86
@@ -339,6 +362,25 @@ def sub_bytes(sub_at, thunk_at, debug=False):
         pop ecx
         push eax
     ''' % TANK
+    if PYLON_RANK: src = src.replace('''        cmp dword ptr [esi], 0
+        je NONE
+        mov eax, 1
+        jmp OUT
+    COUNT:''', '''        cmp dword ptr [esi], 0
+        je NONE
+        mov eax, edi
+        shr eax, 8
+        movzx eax, al
+        cmp eax, 2
+        jb PONE
+        movzx edx, word ptr [esi + 4]
+        and edx, 0x7fff
+        cmp edx, eax
+        jb NONE
+    PONE:
+        mov eax, 1
+        jmp OUT
+    COUNT:''')
     if debug:   # each exit draws a different shape, to see in game where the check stops
         src = debug_src(src)
     head = asm(src)
@@ -367,6 +409,68 @@ def sub_bytes(sub_at, thunk_at, debug=False):
         mov eax, %d
     BACK:
     ''' % GENERIC)
+    if MULTI:                       # rack weapons: match prefix + the long name's last 2 characters first
+        mt = b''.join(pre + tail + bytes([k]) for pre, tail, k in MULTI) + b'\x00' * 4
+        tbl += mt
+        look = asm('''
+        pop eax
+        push eax
+        mov edi, esi
+    S1:
+        cmp byte ptr [edi], 0
+        je S2
+        inc edi
+        jmp S1
+    S2:
+        inc edi
+        mov esi, edi
+    S3:
+        cmp byte ptr [edi], 0
+        je S4
+        inc edi
+        jmp S3
+    S4:
+        sub esi, edi
+        cmp esi, -2
+        jg NOM
+        movzx edi, word ptr [edi - 2]
+        lea esi, [eax + %d]
+    ML:
+        cmp dword ptr [esi], 0
+        je NOM
+        cmp dword ptr [esi], ecx
+        jne MN
+        cmp di, word ptr [esi + 4]
+        jne MN
+        pop eax
+        movzx eax, byte ptr [esi + 6]
+        jmp BACK
+    MN:
+        add esi, 7
+        jmp ML
+    NOM:
+        pop esi
+    LOOP:
+        mov eax, dword ptr [esi]
+        test eax, eax
+        je GEN
+        cmp eax, ecx
+        jne NEXT
+        mov al, byte ptr [esi + 4]
+        test al, al
+        je HIT
+        cmp al, dl
+        je HIT
+    NEXT:
+        add esi, 6
+        jmp LOOP
+    HIT:
+        movzx eax, byte ptr [esi + 5]
+        jmp BACK
+    GEN:
+        mov eax, %d
+    BACK:
+    ''' % (len(tbl) - len(mt), GENERIC))
     # layout: head | jmp thunk | call over table | table | lookup | jmp OUT
     nop_at = head.index(b'\x90' * 5); out_at = nop_at + 5
     global SUB_OUT; SUB_OUT = out_at
@@ -618,6 +722,7 @@ def build(d, static=False, debug=False):
     # 06 = 3D plane (18 B); 0C/0E/10 = 2D planes (14 B, F18C/E/T); 6C = eye-component test (10 B, F-22)
     NL = {0x06: 18, 0x6C: 10}.get(c[ROOT], 14)
     tail = bytes(c).find(SIG)
+    if IN_PLACE: tail = IN_PLACE[0]                   # whole block written over dead bytes (no CODE growth)
     thunk_old = find_thunk(c, tail)
 
     def part_bytes(V, F):
@@ -633,13 +738,20 @@ def build(d, static=False, debug=False):
     assert all(v > 0 for v in struct.unpack('<3h', HDR)), HDR
     shapes = {k: aft(f()) for k, f in SHAPES.items()}
     parts = {('K', k): part_bytes(*v) for k, v in shapes.items()}
-    SHAPES[LGB](); xg, xt = fa_weapons.LAST_GROUPS, fa_weapons.LAST_TOP      # GBU: X fins with their own draw order
-    if xg:
-        V, F = shapes[LGB]
+    for kd in (XFIN_KINDS if XFIN_KINDS is not None else (LGB,)):    # X fins with their own draw order (GBU; A-4: all)
+        fa_weapons.LAST_GROUPS = None
+        SHAPES[kd](); xg, xt = fa_weapons.LAST_GROUPS, fa_weapons.LAST_TOP
+        if not xg: continue
+        V, F = shapes[kd]
         b = struct.pack('<BBHH', 0x82, 0, len(V), BASE*8) + b''.join(struct.pack('<hhh', *v) for v in V)
         b += fa_weapons.xfin_code(V, F, xg, xt, faces_bytes)
-        parts[('K', LGB)] = HDR + b + b'\0' * (len(b) % 2)
-    parts.update({('P', k): part_bytes(*v) for k, v in PYLONS.items()})
+        parts[('K', kd)] = HDR + b + b'\0' * (len(b) % 2)
+    links = {}
+    for kd, fn in RAW_PARTS.items():
+        r = fn(HDR)
+        if isinstance(r, tuple): r, links[('K', kd)] = r
+        parts[('K', kd)] = r
+    parts.update({('P', k): (PART_BYTES[k](HDR) if k in PART_BYTES else part_bytes(*v)) for k, v in PYLONS.items()})
     nv = max(len(v[0]) for v in list(shapes.values()) + list(PYLONS.values()))
     if BASE + nv > 900: sys.exit('vertex table over 900')
 
@@ -652,6 +764,7 @@ def build(d, static=False, debug=False):
     for name, part, ps, top in pyu:
         if HIDE_EMPTY_PYLONS and name[2:] in SLOTS:
             pstub[name] = (SLOTS[name[2:]][0], part, ps); leaves[name] = [('call', name)]
+        elif name in STATIC_UNITS: leaves[name] = [('part', ('P', part))]
         else: leaves[name] = [('c4', ('P', part), ps)]
     for name in SPIN: leaves[name] = [('call', 'X' + name)]
     for g, (mem, tr) in UNIT_GROUPS.items():
@@ -703,10 +816,40 @@ def build(d, static=False, debug=False):
     if HOOK is not None: size['BODY'] = 22
     size.update({k: sum(isz(it) for it in v) + 2 for k, v in leaves.items()})
     at, p = {}, tail
-    for k in order: at[k] = p; p += size[k]
+    holes = [list(hl) for hl in HOLES]; inhole = {}; hole_at = {}
+    porder = sorted(parts, key=lambda k: -len(parts[k])) if HOLES else list(parts)   # holes: biggest first
+    if HOLES:                                         # pack plane nodes + unique parts into the holes (DFS, biggest first)
+        seenb, items = set(), []
+        for k in porder:
+            if parts[k] not in seenb: seenb.add(parts[k]); items.append((k, len(parts[k])))
+        items += [(k, size[k]) for k in order if k[0] == 'N']
+        items.sort(key=lambda it: -it[1])
+        free = [hl[1] - hl[0] for hl in holes]; pick = {}
+        def dfs(i):
+            if i == len(items): return True
+            k, n = items[i]; tried = set()
+            for j in range(len(free)):
+                if free[j] >= n and free[j] not in tried:
+                    tried.add(free[j]); free[j] -= n; pick[k] = j
+                    if dfs(i + 1): return True
+                    free[j] += n
+            pick.pop(k, None)
+            return i > 0 and False
+        if not dfs(0):                                # does not all fit: biggest-first, the rest goes to the block
+            pick = {}; free = [hl[1] - hl[0] for hl in holes]
+            for k, n in items:
+                j = next((j for j in range(len(free)) if free[j] >= n), None)
+                if j is not None: free[j] -= n; pick[k] = j
+        for k, n in items:
+            if k in pick: j = pick[k]; hole_at[k] = holes[j][0]; holes[j][0] += n
+    for k in order:
+        if k in hole_at:                              # plane nodes into holes too: they sit between the original
+            at[k] = hole_at[k]; inhole[k] = at[k]; continue   # branch (rel16 from the hole) and the leaf in the new block
+        at[k] = p; p += size[k]
     for s in SLOTS:                                   # slot: stub (or, static, a call to its default list)
         at['S' + s] = p; p += (STUB if not static else 6)
         for kd in range(1, NK):
+            if kd not in SLOT_KINDS.get(s, range(NK)): continue
             at[('L', s, kd)] = p; p += 18             # C4 + 00 00
     for s in pstub:
         at['S' + s] = p; p += (2 + 5 + 5 + 4 if not static else 6)
@@ -719,6 +862,7 @@ def build(d, static=False, debug=False):
     for s in fall:
         at['SF' + s] = p; p += 2 + 5 + 5 + 8
         at[('LF', s)] = p; p += 18
+    for k, off in RAW_CALLS.items(): at['S' + k] = off
     at['EMPTY'] = p; p += 2
     at['SUB'] = p
     sub, _ = sub_bytes(0, 0, debug)
@@ -729,11 +873,15 @@ def build(d, static=False, debug=False):
     pad = p % 2; p += pad
     relocs = []
     first = {}                                        # identical parts (a kind drawn with another kind's shape) stored once
-    for k in parts:
+    for k in porder:
         if parts[k] in first: at[k] = at[first[parts[k]]]; continue
-        first[parts[k]] = k; at[k] = p + len(HDR); p += len(parts[k])   # target = the 82 after the header
+        first[parts[k]] = k
+        o = hole_at.get(k)
+        if o is not None:                             # into a hole (bytes before the signature, written in place)
+            inhole[k] = o; at[k] = o + len(HDR); continue
+        at[k] = p + len(HDR); p += len(parts[k])   # target = the 82 after the header
     L = p - tail                                      # inserted length; thunk moves by L
-    thunk_new = thunk_old + L
+    thunk_new = thunk_old + (0 if IN_PLACE else L)
 
     def addr(r):                                      # ('T', original target) / ('K', node key)
         if r[0] == 'K': return at[r[1]]
@@ -749,8 +897,10 @@ def build(d, static=False, debug=False):
     blk += b'\x00' * (18 - NL)                         # BODY slot is sized for an 06 node
     for k, nn, dd, a, u in nodes:
         o = at[k]
-        blk += struct.pack('<BB6h', 0x06, 0, nn[0], dd[0], nn[1], dd[1], nn[2], dd[2]) + \
+        nb = struct.pack('<BB6h', 0x06, 0, nn[0], dd[0], nn[1], dd[1], nn[2], dd[2]) + \
             struct.pack('<hh', addr(a) - (o+16), at[u] - (o+18)) + b'\x00\x00'
+        if k in inhole: c[o:o+20] = nb
+        else: blk += nb
     for T, (fa, base) in rootrefs.items():            # original branch fields that now lead into a chain
         if T in chain_top and fa is not None: struct.pack_into('<h', c, fa, addr(chain_top[T]) - base)
     top = addr(chain_top['ROOT']) if 'ROOT' in chain_top else at['BODY']
@@ -770,6 +920,8 @@ def build(d, static=False, debug=False):
                 out += struct.pack('<BB6h', 0x06, 0, nn[0], dd[0], nn[1], dd[1], nn[2], dd[2])
                 out += struct.pack('<hh', (o+21) - (o+16), (o+21+la) - (o+18)) + b'\x38' + struct.pack('<h', la + lb)
                 out += emit(A, o+21) + b'\x1e' + emit(B, o+21+la) + b'\x1e'; o += 21 + la + lb
+            elif it[0] == 'part':
+                out += b'\x12\x00' + struct.pack('<h', at[it[1]] - (o+4)); o += 4
             else:
                 out += b'\x12\x00' + struct.pack('<h', at['S' + it[1]] - (o+4)); o += 4
         return out
@@ -778,23 +930,25 @@ def build(d, static=False, debug=False):
     for s, (st, rank, dflt, ps) in SLOTS.items():
         o = at['S' + s]; assert len(blk) == o - tail
         if static:
-            tgt = at[('L', s, dflt)] if dflt else at['EMPTY']
+            tgt = at.get(('L', s, dflt), at['EMPTY']) if dflt else at['EMPTY']
             blk += b'\x12\x00' + struct.pack('<h', tgt - (o+4)) + b'\x00\x00'
         else:
             blk += b'\xf0\x00' + b'\x68' + struct.pack('<I', st | rank << 8 | dflt << 16)
             blk += b'\xe8' + struct.pack('<i', at['SUB'] - (o + 12))
             tb = o + 12
             for kd in range(NK):
-                tgt = at[('L', s, kd)] if kd else at['EMPTY']
+                tgt = at.get(('L', s, kd), at['EMPTY']) if kd else at['EMPTY']
                 blk += struct.pack('<h', tgt - tb)
         for kd in range(1, NK):
+            if ('L', s, kd) not in at: continue
             q = at[('L', s, kd)]
-            blk += struct.pack('<BB6h', 0xC4, 0, *KIND_POS.get((s, kd), ps), 0, 0, 0) + struct.pack('<h', at[('K', kd)] - (q+16)) + b'\x00\x00'
+            blk += struct.pack('<BB6h', 0xC4, 0, *KIND_POS.get((s, kd), ps), 0, 0, 0) + struct.pack('<h', at[('K', SLOT_PART.get((s, kd), kd))] - (q+16)) + b'\x00\x00'
     for s, (st, part, ps) in pstub.items():
         o = at['S' + s]; assert len(blk) == o - tail
         if static: blk += b'\x12\x00' + struct.pack('<h', at[('L', s, 1)] - (o+4)) + b'\x00\x00'
         else:
-            blk += b'\xf0\x00' + b'\x68' + struct.pack('<I', st | 1 << 8 | 1 << 16 | 1 << 24)
+            prk = SLOTS[s[2:]][1] if s[2:] in PYLON_RANK else 1
+            blk += b'\xf0\x00' + b'\x68' + struct.pack('<I', st | prk << 8 | 1 << 16 | 1 << 24)
             blk += b'\xe8' + struct.pack('<i', at['SUB'] - (o + 12))
             blk += struct.pack('<hh', at['EMPTY'] - (o + 12), at[('L', s, 1)] - (o + 12))
         q = at[('L', s, 1)]
@@ -828,12 +982,30 @@ def build(d, static=False, debug=False):
             blk += fb + b'\x00' * st_len
     relocs += spin_rel
     blk += b'\x00' * pad
-    for k in parts:
-        if first[parts[k]] == k: blk += parts[k]
+    for k, lk in links.items():                       # raw parts' C4 calls of other kinds' parts
+        b = bytearray(parts[k]); h = len(HDR)
+        for o, kd in lk:
+            assert b[h + o] == 0xC4, (k, o)
+            rel = at[('K', kd)] - (at[k] + o + 16); assert -32768 <= rel < 32768
+            struct.pack_into('<h', b, h + o + 14, rel)
+        parts[k] = bytes(b)
+    for k in porder:
+        if first.get(parts[k], k) != k: continue
+        if k in inhole: c[inhole[k]:inhole[k] + len(parts[k])] = parts[k]
+        else: blk += parts[k]
+    if inhole:
+        for k, o in inhole.items(): assert -32768 <= o - tail <= 0 and o < tail
+        print('in holes:', len(inhole), 'items; left', [(hex(a_), b_ - a_) for a_, b_ in holes])
     assert len(blk) == L, (len(blk), L)
     room = nxt - code['va'] - len(c)
     print({str(k): len(v) for k, v in parts.items()}, 'total', len(blk), 'room', room, 'max part verts', nv,
           'sub', sub_len, 'thunk', hex(thunk_old), '->', hex(thunk_new))
+    if IN_PLACE:
+        assert len(blk) <= IN_PLACE[1] - IN_PLACE[0], ('block does not fit its hole', len(blk), IN_PLACE[1] - IN_PLACE[0])
+        assert thunk_new == thunk_old and not spin_rel
+        c[tail:tail + len(blk)] = blk
+        print('block in place at', hex(tail), len(blk), 'of', IN_PLACE[1] - IN_PLACE[0])
+        return insert_blocks(d, pe, secs, code, c, tail, b'', (), extra_abs=[tail + r for r in relocs]), len(blk), room, at
     if len(blk) > room: return None, len(blk), room, at
     return insert_blocks(d, pe, secs, code, c, tail, bytes(blk), relocs), len(blk), room, at
 

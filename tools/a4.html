@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A-4 Skyhawk for FA: A-4M and A-4E</title>
+<meta name="description" content="FAshion release #47: the Douglas A-4 Skyhawk for Fighters Anthology, A-4M with the avionics hump and a new early A-4E shape: FA-rendered turntable, download, history and what changed.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:780px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+button,select{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+button:hover,select:hover{border-color:var(--muted)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label.ck{display:inline-flex;gap:5px;align-items:center;cursor:pointer;font-size:14px}
+/* viewer */
+#viewer{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;margin-top:22px}
+#stage{position:relative;min-width:0}
+#ac{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#ac button{padding:8px 16px;text-align:left;border-radius:10px}
+#ac button b{display:block;font-size:16px}
+#ac button span{font-size:12px;color:var(--muted)}
+#cv{width:100%;aspect-ratio:16/10;display:block;cursor:grab;touch-action:none;background:radial-gradient(ellipse at 55% 45%,#2a3541,#141a20 70%);border-radius:12px;border:1px solid var(--line)}
+#cv:active{cursor:grabbing}
+.cvwrap{position:relative}
+#overlay{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+#overlay > *{pointer-events:auto}
+#overlay .stat{margin-left:auto;font-size:12px;color:var(--muted);background:#0e1216b0;border-radius:8px;padding:3px 8px}
+#cfg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+#cfg .t{font-weight:700;color:var(--accent);font-size:14px}
+#sweepBox,#stabBox{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+#sweepBox input,#stabBox input{accent-color:var(--accent);width:120px}
+/* wing sweep: 20..72 deg in flight, then a red detent at the right end = parked oversweep (76 deg) */
+#sweepBox input#sweep{width:150px;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(to right,var(--line) 0 92%,#d33 92% 100%);outline:none}
+#sweep::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
+#sweep::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
+#sweep.park::-webkit-slider-thumb{background:#e33}
+#sweep.park::-moz-range-thumb{background:#e33}
+#sweepOut.park{color:#f55;font-weight:700}
+#cfg .presets{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+#side{display:flex;flex-direction:column;gap:12px;min-width:0}
+#side h3{display:flex;align-items:center;gap:8px}
+#side h3 small{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 150px 66px;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.lrow:first-of-type{border-top:0}
+.lrow .nm{font-size:13px;line-height:1.3}
+.lrow .nm small{display:block;color:var(--muted);font-size:11px}
+.lrow select{width:100%;padding:5px 6px}
+.cnt{display:flex;align-items:center;gap:2px}
+.cnt button{width:22px;height:26px;padding:0;border-radius:6px}
+.cnt output{min-width:22px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
+.lpre{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.dlrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.dlrow:first-of-type{border-top:0}
+.dlrow .f{font-family:ui-monospace,Consolas,monospace;font-weight:700}
+.dlrow .d{font-size:12px;color:var(--muted)}
+.dlrow a.b{margin-left:auto;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:8px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.dlrow .dl3{margin-left:auto;display:flex;gap:4px}
+.dlrow .dl3 a.b{margin-left:0;padding:6px 8px}
+.dlrow a.b.ghost{background:none;color:var(--text);border:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:10px 16px;border:0;font-size:14px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+/* changes */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.chg h3{font-size:19px}
+.chg h3 span{color:var(--muted);font-weight:500;font-size:13px}
+.chg ul{margin:8px 0 0;padding-left:20px}
+.chg li{margin:6px 0}
+.chg li b{color:var(--accent);font-weight:600}
+table.num{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+table.num th,table.num td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.num th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+table.num td.n{font-variant-numeric:tabular-nums}
+.warnbox{border:1px solid #ffb34766;background:#ffb3470f;border-radius:12px;padding:12px 14px;margin-top:14px}
+.warnbox b{color:var(--warn)}
+ol.steps{padding-left:22px}
+ol.steps li{margin:6px 0}
+.fleet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.fleet img{width:100%;display:block;border-radius:10px;border:1px solid var(--line)}
+@media (max-width:700px){ .fleet{grid-template-columns:1fr} }
+footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:900px){ #viewer{grid-template-columns:1fr} .two{grid-template-columns:1fr} }
+@media (max-width:520px){ header .crumb{display:none} #overlay{position:static;margin-top:8px} #overlay .stat{margin-left:0} .lrow{grid-template-columns:minmax(0,1fr) 130px 62px} #cv{aspect-ratio:4/3} }
+.jets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.jet img{width:100%;display:block;border-radius:10px;border:1px solid var(--line);background:#141a20;margin-bottom:10px}
+.jet h3{margin:0 0 4px;font-size:18px}.jet h3 a{color:var(--text);text-decoration:none}.jet h3 a:hover{color:var(--cyan)}
+.jet h3 small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.jet p{margin:6px 0;font-size:14px;color:#c4ccd5}.jet p.fa{color:var(--text);border-left:3px solid var(--accent);padding-left:10px}
+.timeline{display:grid;gap:8px;margin:14px 0;max-width:860px}
+.timeline div{display:grid;grid-template-columns:70px 1fr;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.timeline div b{color:var(--accent);font-variant-numeric:tabular-nums}
+@media (max-width:900px){ .jets{grid-template-columns:1fr} }
+.thanks{margin:22px 0 6px;padding:16px 20px;border-left:3px solid var(--accent);background:#ffd54a0d;border-radius:0 12px 12px 0;max-width:820px}
+.thanks h2{margin:0 0 6px;font-size:20px}.thanks p{margin:0;color:#e2e8ee;font-size:16px}
+table.num tr.now td{background:#ffd54a12}table.num td.soon{color:var(--muted)}table.num tr.exp td{color:var(--muted);font-size:13px}
+.ok{color:var(--ok);font-weight:700}.scroll{overflow-x:auto}
+#tt{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#141a20;cursor:grab;touch-action:pan-y}
+#tt img{display:block;width:100%;aspect-ratio:16/9;user-select:none;-webkit-user-drag:none}
+#tt .bar{position:absolute;left:10px;right:10px;bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#tt .bar .stat{margin-left:auto;font-size:12px;color:var(--muted);background:#0e1216b0;border-radius:8px;padding:3px 8px}
+#side .kv{margin:0;padding-left:18px;font-size:14px;color:#c4ccd5}#side .kv li{margin:3px 0}
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">Release #47 · A-4 Skyhawk</span><span data-lang="zh">發布 #47 · A-4 天鷹</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #47 · Dec 27, 2026</span><span data-lang="zh">發布 #47 · 2026 年 12 月 27 日</span></div>
+  <h1 data-lang="en">A-4 <b>Skyhawk</b></h1>
+  <h1 data-lang="zh">A-4 <b>天鷹</b></h1>
+  <p class="lead" data-lang="en">Ed Heinemann's "Scooter": a jet attack plane so small its delta wing did not need to fold on a carrier, built for half the weight the Navy asked for. Nearly 3,000 were made over 25 years, and they flew from Vietnam to the Falklands, with the Blue Angels and as Top Gun adversaries. FA's A-4 shape was fitted to Kuoyi's A-4M line drawing and now has a sibling: a new A-4E without the avionics hump. Both sit on shorter 3D gear and carry the weapons you load on their pylons.</p>
+  <p class="lead" data-lang="zh">艾德·海涅曼設計的「Scooter」：一架小到三角翼上航艦都不必折疊的噴射攻擊機，重量只有海軍要求的一半。25 年間造了將近 3,000 架，從越戰飛到福克蘭，也當過藍天使和 Top Gun 的假想敵。FA 的 A-4 外形照 Kuoyi 的 A-4M 線圖調整過，現在還多了一個兄弟：沒有航電背脊的新 A-4E。兩架都換上較短的 3D 起落架，掛什麼武器就在派龍上畫什麼。</p>
+
+  <section id="viewer">
+    <div id="stage">
+      <div id="ac"></div>
+      <div id="tt"><img id="ttimg" alt="">
+        <div class="bar"><label class="ck" style="background:#0e1216b0;border-radius:8px;padding:3px 8px"><input type="checkbox" id="spin" checked> <span data-lang="en">Auto-rotate</span><span data-lang="zh">自動旋轉</span></label><span class="stat" id="stat"></span></div>
+      </div>
+      <p class="note" data-lang="en">Every frame is drawn by FA's own renderer from the released SH and PIC, with the PT's default loadout. Drag to turn it.</p>
+      <p class="note" data-lang="zh">每一格都是 FA 自己的繪圖程式用發布的 SH 和 PIC 畫的，掛 PT 預設的武器。拖曳可以轉動。</p>
+    </div>
+    <div id="side">
+      <div class="card"><h3><span data-lang="en">Loadout</span><span data-lang="zh">掛載</span> <small id="acName"></small></h3><ul class="kv" id="ldl"></ul></div>
+      <div class="card" id="dl">
+        <h3><span data-lang="en">Download</span><span data-lang="zh">下載</span></h3>
+        <div class="dlrow"><div><div class="f">A4.v001.zip</div><div class="d" data-lang="en">A-4M and A-4E · 2 SH + 2 PIC + 2 PT + README, 92 KB</div><div class="d" data-lang="zh">A-4M 和 A-4E · 2 個 SH + 2 張 PIC + 2 個 PT + README，92 KB</div></div><a class="b" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/a4/A4.v001.zip" download>ZIP</a></div>
+        <div class="dlrow"><div><div class="f">A-4M</div><div class="d" data-lang="en">Single files</div><div class="d" data-lang="zh">個別檔案</div></div><span class="dl3"><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/A4.SH" download>SH</a><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/A4M.PT" download>PT</a><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_A4.PIC" download>PIC</a></span></div>
+        <div class="dlrow"><div><div class="f">A-4E</div><div class="d" data-lang="en">Single files</div><div class="d" data-lang="zh">個別檔案</div></div><span class="dl3"><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/A4E.SH" download>SH</a><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/A4E.PT" download>PT</a><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_A4E.PIC" download>PIC</a></span></div>
+        <div class="dlrow"><div><div class="f">JKP601.v063.zip</div><div class="d" data-lang="en">The whole JKP 601 library, with both inside</div><div class="d" data-lang="zh">完整的 JKP 601 資料庫，已包含兩架</div></div><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v063.zip" download>ZIP</a></div>
+        <p class="note">A4.v001.zip · CRC32 8BF7A19D · JKP601 build v057 · CRC32 BF3B8D44</p>
+        <p class="note" data-lang="en">Files come straight from <a href="https://github.com/kuoyichen/FAoutput">GitHub</a>. <a href="#install">How to install</a></p>
+        <p class="note" data-lang="zh">檔案直接從 <a href="https://github.com/kuoyichen/FAoutput">GitHub</a> 下載。<a href="#install">安裝方式</a></p>
+      </div>
+    </div>
+  </section>
+
+  <h2 id="history"><span data-lang="en">The A-4 Skyhawk: Heinemann's Hot Rod</span><span data-lang="zh">A-4 天鷹：海涅曼的改裝跑車</span></h2>
+  <p class="lead" data-lang="en">In the early 1950s the Navy wanted a jet attack plane that could carry a nuclear bomb from a carrier and expected it to weigh about 30,000 lb. Douglas designer Ed Heinemann offered one at half that weight by cutting everything that was not needed: a small delta wing that needed no fold, a single engine and simple systems. The XA4D-1 first flew in June 1954 and production ran until 1979, the longest of any US combat jet of its time.</p>
+  <p class="lead" data-lang="zh">1950 年代初，美國海軍想要一架能從航艦帶核彈起飛的噴射攻擊機，預估重約 30,000 磅。道格拉斯的設計師艾德·海涅曼把不需要的東西全部刪掉，提出只有一半重量的設計：不必折疊的小三角翼、單發動機、簡單的系統。XA4D-1 在 1954 年 6 月首飛，一直生產到 1979 年，是當時美國作戰噴射機中生產最久的。</p>
+  <p class="lead" data-lang="en">The A-4E of 1962 brought the J52 engine and two more pylons and became the Navy's main light bomber over Vietnam. The A-4F added the dorsal hump for more avionics, and the A-4M Skyhawk II of 1970, built for the Marines, had a bigger canopy, a stronger J52 and the hump as standard. Skyhawks served with Israel, Argentina (where they sank British ships in the Falklands), Australia, New Zealand, Singapore, Kuwait and others, and flew with the Blue Angels from 1974 to 1986.</p>
+  <p class="lead" data-lang="zh">1962 年的 A-4E 換上 J52 發動機、多了兩個派龍，成為海軍在越戰的主力輕型轟炸機。A-4F 加上裝更多航電的背脊，1970 年為陸戰隊造的 A-4M 天鷹 II 有更大的座艙罩、更強的 J52，背脊成為標準配備。天鷹也在以色列、阿根廷（福克蘭戰爭中擊沉英國船艦）、澳洲、紐西蘭、新加坡、科威特等國服役，1974 到 1986 年還是藍天使的座機。</p>
+  <div class="timeline">
+    <div><b>1954</b><span data-lang="en">22 June: the XA4D-1 first flies.</span><span data-lang="zh">6 月 22 日：XA4D-1 首飛。</span></div>
+    <div><b>1956</b><span data-lang="en">The first squadron gets Skyhawks.</span><span data-lang="zh">第一個中隊換裝天鷹。</span></div>
+    <div><b>1962</b><span data-lang="en">The A-4E first flies: J52 engine, five pylons.</span><span data-lang="zh">A-4E 首飛：J52 發動機、五個派龍。</span></div>
+    <div><b>1964</b><span data-lang="en">Vietnam: Skyhawks fly in the first Navy strikes.</span><span data-lang="zh">越戰：天鷹參加海軍最早的空襲。</span></div>
+    <div><b>1970</b><span data-lang="en">The A-4M Skyhawk II for the Marines first flies.</span><span data-lang="zh">陸戰隊的 A-4M 天鷹 II 首飛。</span></div>
+    <div><b>1979</b><span data-lang="en">Production ends after 2,960 aircraft.</span><span data-lang="zh">共生產 2,960 架後停產。</span></div>
+    <div><b>1982</b><span data-lang="en">Falklands: Argentine Skyhawks attack the British fleet.</span><span data-lang="zh">福克蘭戰爭：阿根廷的天鷹攻擊英國艦隊。</span></div>
+  </div>
+
+  <h2 id="fa"><span data-lang="en">The A-4 in FA</span><span data-lang="zh">FA 裡的 A-4</span></h2>
+  <p class="lead" data-lang="en">The factory A4.SH (used by A4M.PT and A4E.PT) had its points fitted to Kuoyi's A-4M line drawing: lower canopy and spine, fin and tail tips moved, belly reshaped. For the early jet Kuoyi then hand-made A4E.SH from it, without the hump; A4E.PT now uses that shape with its own copy of the texture.</p>
+  <p class="lead" data-lang="zh">原廠 A4.SH（A4M.PT 和 A4E.PT 共用）照 Kuoyi 的 A-4M 線圖移動頂點：壓低座艙罩和背脊、移動垂尾和尾翼尖、修整機腹。之後 Kuoyi 再從它親手做出沒有背脊的早期型 A4E.SH；A4E.PT 現在用這個外形，貼圖也有自己的一份。</p>
+  <figure class="card" style="margin:12px 0 14px"><img src="img/a4/a4m.jpg" alt="A-4M Skyhawk II with a tank, Mk-82s, Maverick and Shrike, drawn by FA's renderer" loading="lazy" style="width:100%;border-radius:8px"><figcaption data-lang="en">A-4M with the PT's default loadout. Drawn by FA's own renderer.</figcaption><figcaption data-lang="zh">A-4M 掛 PT 預設武器。FA 自己的繪圖程式畫的。</figcaption></figure>
+  <div class="two">
+    <figure class="card" style="margin:0"><img src="img/a4/a4e.jpg" alt="A-4E Skyhawk without the hump, with rocket pods" loading="lazy" style="width:100%;border-radius:8px"><figcaption data-lang="en">A-4E: no avionics hump, LAU-61 rocket pods with tube holes.</figcaption><figcaption data-lang="zh">A-4E：沒有航電背脊，掛前端有管口的 LAU-61 火箭莢。</figcaption></figure>
+    <figure class="card" style="margin:0"><img src="img/a4/a4_gear.jpg" alt="A-4M with gear down" loading="lazy" style="width:100%;border-radius:8px"><figcaption data-lang="en">Gear down: shorter legs, the jet sits slightly nose-up like the real one.</figcaption><figcaption data-lang="zh">起落架放下：腿變短，停機時機頭微微上揚，和真機一樣。</figcaption></figure>
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="card chg"><h3 data-lang="en">What is new</h3><h3 data-lang="zh">新功能</h3>
+      <ul data-lang="en">
+        <li><b>Shape fitted to the A-4M drawing</b>, and a new <b>A4E.SH</b> without the hump.</li>
+        <li><b>Shorter 3D gear</b> with the factory wheel art (the strut covering the wheel mirrored away), slight nose-up sit when parked.</li>
+        <li><b>Moving surfaces</b>: ailerons, elevators and rudder follow the stick.</li>
+        <li><b>Drawn pylons and stores</b> read from the loadout: tanks, Mk-82/83/84, Maverick, Shrike, AIM-9, LAU-61 pods with 19 tube holes; finned stores get X fins, pylons stay clear of the flaps.</li>
+      </ul>
+      <ul data-lang="zh">
+        <li><b>外形照 A-4M 線圖調整</b>，另有沒有背脊的新 <b>A4E.SH</b>。</li>
+        <li><b>較短的 3D 起落架</b>，用原廠輪子圖（把蓋住輪子的支柱鏡像掉），停機時機頭微微上揚。</li>
+        <li><b>可動翼面</b>：副翼、升降舵和方向舵跟著搖桿動。</li>
+        <li><b>照掛載畫出派龍和外掛</b>：副油箱、MK-82/83/84、小牛、百舌鳥、AIM-9、有 19 個管口的 LAU-61 火箭莢；有尾翼的外掛用 X 型尾翼，派龍避開襟翼。</li>
+      </ul></div>
+    <div class="card chg"><h3 data-lang="en">How it flies</h3><h3 data-lang="zh">飛行性能</h3>
+      <ul data-lang="en">
+        <li><b>A-4M</b> (A4M.PT): 11,250 lb thrust, two 20 mm guns, five stations.</li>
+        <li><b>A-4E</b> (A4E.PT): 9,300 lb thrust, rocket pods by default.</li>
+        <li><b>Landing feel</b> like our other jets, parked pitch set in the PT.</li>
+      </ul>
+      <ul data-lang="zh">
+        <li><b>A-4M</b>（A4M.PT）：推力 11,250 磅、兩門 20 公厘機砲、五個掛點。</li>
+        <li><b>A-4E</b>（A4E.PT）：推力 9,300 磅，預設掛火箭莢。</li>
+        <li><b>降落手感</b>和我們其他噴射機一樣，停機仰角由 PT 設定。</li>
+      </ul></div>
+  </div>
+
+  <h2 id="install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></h2>
+  <ol class="steps" data-lang="en">
+    <li>Download <code>A4.v001.zip</code> and copy its 6 files into your FA folder, or install JKP 601 build v050 (see the <a href="jkp601.html">JKP 601 page</a>), which has them.</li>
+    <li><code>A4.SH</code>, <code>_A4.PIC</code> and the PTs replace the factory files: keep a backup. Both jets use the factory shadow <code>a4_s.SH</code>.</li>
+    <li>Pick the A-4M or A-4E in the mission editor.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>下載 <code>A4.v001.zip</code>，把 6 個檔案複製到 FA 資料夾；或安裝 JKP 601 build v050（見 <a href="jkp601.html">JKP 601 頁面</a>），裡面已經有。</li>
+    <li><code>A4.SH</code>、<code>_A4.PIC</code> 和 PT 會取代原廠檔案，請先備份。兩架都用原廠影子 <code>a4_s.SH</code>。</li>
+    <li>在任務編輯器選 A-4M 或 A-4E。</li>
+  </ol>
+  <p class="muted" style="font-size:13px" data-lang="en">Sources: Wikipedia (<a href="https://en.wikipedia.org/wiki/Douglas_A-4_Skyhawk">Douglas A-4 Skyhawk</a>) and the <a href="https://www.history.navy.mil/content/history/museums/nnam/explore/collections/aircraft/a/a-4-skyhawk.html">National Naval Aviation Museum</a>.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">資料來源：維基百科（<a href="https://en.wikipedia.org/wiki/Douglas_A-4_Skyhawk">Douglas A-4 Skyhawk</a>）與<a href="https://www.history.navy.mil/content/history/museums/nnam/explore/collections/aircraft/a/a-4-skyhawk.html">美國海軍航空博物館</a>。</p>
+</main>
+
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+
+<script>
+"use strict";
+document.getElementById("langSlot").append(FAI18N.picker());
+const $ = id => document.getElementById(id), L = (en, zh) => FAI18N.L(en, zh);
+const AC = {
+ "A4": {
+  "name": "A-4M Skyhawk II",
+  "sub": [
+   "Douglas, 1970 · A4M.PT",
+   "道格拉斯，1970 · A4M.PT"
+  ],
+  "sh": "A4.SH + _A4.PIC",
+  "ld": [
+   [
+    "Centreline: F250 tank",
+    "中線：F250 副油箱"
+   ],
+   [
+    "Inboard: MK-82 x2",
+    "內側：MK-82 x2"
+   ],
+   [
+    "Outboard: AGM-65G Maverick and AGM-45 Shrike",
+    "外側：AGM-65G 小牛和 AGM-45 百舌鳥"
+   ],
+   [
+    "Two 20 mm guns",
+    "兩門 20 公厘機砲"
+   ]
+  ]
+ },
+ "A4E": {
+  "name": "A-4E Skyhawk",
+  "sub": [
+   "Douglas, 1962 · A4E.PT",
+   "道格拉斯，1962 · A4E.PT"
+  ],
+  "sh": "A4E.SH + _A4E.PIC",
+  "ld": [
+   [
+    "Centreline: F250 tank",
+    "中線：F250 副油箱"
+   ],
+   [
+    "Inboard: MK-82 x2",
+    "內側：MK-82 x2"
+   ],
+   [
+    "Outboard: LAU-61 rocket pods x2",
+    "外側：LAU-61 火箭莢 x2"
+   ],
+   [
+    "Two 20 mm guns",
+    "兩門 20 公厘機砲"
+   ]
+  ]
+ }
+};
+const N = 36; let cur = null, frame = 0;
+const imgs = {};
+function load(n){ if (!imgs[n]){ imgs[n] = []; for (let i = 0; i < N; i++){ const im = new Image(); im.src = "img/a4/tt_" + n + "/" + String(i).padStart(2, "0") + ".jpg"; imgs[n].push(im); } } }
+function paint(){ $("ttimg").src = imgs[cur][frame].src; }
+function labels(){
+  document.querySelectorAll("#ac button").forEach(b => b.querySelector("span").textContent = L(...AC[b.dataset.n].sub));
+  const a = AC[cur]; $("acName").textContent = a.name; $("ttimg").alt = a.name;
+  $("ldl").innerHTML = a.ld.map(x => "<li>" + L(...x) + "</li>").join("");
+  $("stat").textContent = a.sh;
+}
+function show(n){ cur = n; load(n); document.querySelectorAll("#ac button").forEach(b => b.classList.toggle("on", b.dataset.n === n)); labels(); paint();
+  try { history.replaceState(null, "", "?ac=" + n + location.hash); } catch(e){} }
+for (const [n, a] of Object.entries(AC)){ const b = document.createElement("button"); b.dataset.n = n; b.innerHTML = "<b>" + a.name + "</b><span></span>"; b.onclick = () => show(n); $("ac").appendChild(b); }
+{ let drag = null; const tt = $("tt");
+  tt.addEventListener("pointerdown", e => { drag = { x: e.clientX, f: frame }; tt.setPointerCapture(e.pointerId); $("spin").checked = false; });
+  tt.addEventListener("pointermove", e => { if (!drag) return; frame = ((drag.f - Math.round((e.clientX - drag.x) / 12)) % N + N) % N; paint(); });
+  const up = () => drag = null; tt.addEventListener("pointerup", up); tt.addEventListener("pointercancel", up); }
+setInterval(() => { if ($("spin").checked && cur){ frame = (frame + 1) % N; paint(); } }, 140);
+FAI18N.apply(); FAI18N.onChange(() => cur && labels());
+{ const q = (new URLSearchParams(location.search).get("ac") || "").toUpperCase(); show(AC[q] ? q : "A4"); }
+document.querySelectorAll("a.pick").forEach(a => a.onclick = e => { e.preventDefault(); show(a.dataset.ac); $("viewer").scrollIntoView({ behavior: "smooth" }); });
+</script>
+<script src="fa_views.js" defer></script>
+</body>
+</html>

@@ -22,7 +22,7 @@ import capstone
 MD = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 
 
-def walk(c, start=0x0E):
+def walk(c, start=0x0E, follow_jcc=False):
     """回傳 {位址: 指令名}、無法解讀的位址、C4 目標集合。"""
     h = lambda p: struct.unpack_from('<h', c, p)[0]
     ops, unk, c4t, seen, stack = {}, [], set(), set(), [start]
@@ -53,6 +53,8 @@ def walk(c, start=0x0E):
             elif op == 0xC8: ops[p] = 'C8'; stack.append(p + 8 + h(p + 6)); p += 8
             elif op == 0xA6: ops[p] = 'A6'; stack.append(p + 6 + h(p + 2)); p += 6
             elif op == 0x96: ops[p] = '96'; p += 6                 # 線段（兩個頂點索引）
+            elif op in (0x72, 0xAC, 0xB8, 0xCA, 0xDA): ops[p] = '%02X' % op; p += 4   # 原廠線段/陰影/效果（頂點槽索引，無座標）
+            elif op in (0xB2, 0x70): ops[p] = '%02X' % op; p += 2
             elif op in (0xD0, 0xE0): ops[p] = '%02X' % op; p += 4
             elif op == 0x7A: ops[p] = '7A'; p += 10
             elif op == 0x78: ops[p] = '78'; p += 12
@@ -65,11 +67,19 @@ def walk(c, start=0x0E):
             elif op == 0xF2: ops[p] = 'F2'; p += 4
             elif op == 0xF0:
                 ops[p] = 'F0'
-                for ins in MD.disasm(bytes(c[p + 2:p + 400]), p + 2):
-                    if ins.mnemonic == 'push' and ins.op_str.startswith('0x'):
-                        v = int(ins.op_str, 16) - 0x1000
-                        if 0 < v < len(c) and c[v:v + 2] != b'\xff\x25': stack.append(v)
-                    if ins.mnemonic == 'ret': break
+                todo, done = [p + 2], set()          # follow_jcc (sh_shift): the stub's conditional jumps too (stock islands: je to a 2nd push/ret)
+                while todo:
+                    x = todo.pop()
+                    if x in done: continue
+                    done.add(x)
+                    for ins in MD.disasm(bytes(c[x:x + 400]), x):
+                        if ins.mnemonic == 'push' and ins.op_str.startswith('0x'):
+                            v = int(ins.op_str, 16) - 0x1000
+                            if 0 < v < len(c) and c[v:v + 2] != b'\xff\x25': stack.append(v)
+                        if follow_jcc and ins.mnemonic.startswith('j') and ins.mnemonic != 'jmp' and ins.op_str.startswith('0x'):
+                            t = int(ins.op_str, 16)
+                            if p < t < p + 400: todo.append(t)
+                        if ins.mnemonic == 'ret': break
                 return
             else: unk.append(p); return
     while stack: go(stack.pop())

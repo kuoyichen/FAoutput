@@ -333,9 +333,9 @@
     word 100
     dword 0
     word 100
-    dword 0
+    dword 1
     word 100
-    dword 0
+    dword 1
     word 100
     dword 0
     word 0
@@ -379,7 +379,7 @@
     word 100
     dword 0
     word 100
-    dword 0
+    dword 1
     word 100
     dword 1000
     word 100
@@ -425,7 +425,7 @@
     word 100
     dword 0
     word 100
-    dword 0
+    dword 1
     word 100
     dword 1000
     word 100
@@ -471,9 +471,9 @@
     word 0
     dword 0
     word 0
-    dword 0
+    dword 1
     word 0
-    dword 0
+    dword 1
     word 0
     dword 0
     word 0

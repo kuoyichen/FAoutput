@@ -43,9 +43,16 @@ GLASS_UV = None                                            # (u, v, size) of a g
 
 
 # ------------------------------------------------------------------ face bytes
+PRE_EMIT = []               # emit(a) callbacks run right after the trailer, before the tree (YF-23 smoke, 2026-12-22)
+ROOT_FLOW = False           # Kuoyi 2026-12-27 (MQ-25 buddy pod): the model is drawn through a 'flow root' like the A-6 / A-7 fold
+                            # builds: root `F0 push PLANE push thunk ret` + 1E pad, root+18 = `00 00`; PLANE = gosub MODEL, then
+                            # an F0 jump back to root+18.  buddy_pod.py (flow-root mode) hooks both far jumps to draw its pod
+                            # before or after the plane.  Default off = old bytes.
+UNLIT = 0x1000              # colour flag: draw the flat face without lighting (YF-23 exhaust troughs, 2026-12-22)
 def fbytes(ids, V, col, nrm, flat):
     P = np.array([V[i] for i in ids], float)
     fl = 0x270 | (0x01 if flat else 0x03)
+    if col & UNLIT: fl = (fl & ~0x22) | 0x01; col &= 0xFF      # unlit flat (true black: col 160, F14W lighting rule)
     if any(i > 255 for i in ids): fl |= 0x400
     n = nrm
     nn = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
@@ -71,12 +78,21 @@ def tex_face(ids, V, nrm, uv):
     return bytes(b)
 
 
+STRICT_PROGRESS = False   # True (ww2auto 2026-12-14): objects on a split plane count on their centre's side (other
+                          # builders keep the old trees byte-identical)
+
+
 class DeepOrder(Order):
     """bsp.Order with a deeper split limit (big multi-part meshes hit depth 40 and fell back to a cyclic list)."""
     MAXD = 40
 
     def build(s, faces, objs, depth=0):
         faces = [f for f in faces if f is not None]
+        if depth == 0 and os.environ.get('U2_ORDER_DUMP') and len(faces) > 200:   # debug: main tree inputs
+            import pickle
+            pickle.dump(dict(V=list(s.V), faces=[(f.ids, f.P, f.n, f.d) for f in faces],
+                             objs=[(o.name, o.lo, o.hi) for o in objs], force=getattr(s, 'force', None)),
+                        open(os.environ['U2_ORDER_DUMP'], 'wb'))
         if depth == 0 and getattr(s, 'force', None):
             planes, s.force = s.force, None
             return s._forced(faces, objs, planes)
@@ -85,6 +101,8 @@ class DeepOrder(Order):
         E = bsp.occl_graph(els)
         comps = bsp.sccs(E)
         big = [c for c in comps if len(c) > 1]
+        if big and depth > s.MAXD:                          # painter order cannot be guaranteed here (visible overdraw)
+            print('WARNING: draw-order cycle left at depth', depth, [len(c) for c in big][:6])
         if not big or depth > s.MAXD:
             # i -> j means i may obscure j, so j is drawn first. Tarjan pops a component only after
             # every component it reaches, so its output order is already the draw order.
@@ -110,10 +128,14 @@ class DeepOrder(Order):
                 k = f.side(n, d); sp += k == 'S'; fr += k == 'F'; bk += k == 'B'
             ost = sum(o.side(n, d) == 'S' for o in objs)
             # progress: plane must split the component
-            cs = [els[v].side(n, d) for v in comp]
+            # an object on the plane ('S' or 'C') goes to the side of its centre (partition): count it there, else a
+            # plane that only touches a box edge looks like progress and the depth runs out (P38: 358-face cycle)
+            cs = [(k if isinstance(e, Face) or k in 'FB' or not STRICT_PROGRESS else
+                   'F' if np.dot((e.lo + e.hi) / 2, n) - d >= 0 else 'B') for e in (els[v] for v in comp) for k in [e.side(n, d)]]
             if not (any(k in 'FS' for k in cs) and any(k in 'BS' for k in cs)) and not any(k == 'C' for k in cs): continue
             score = sp * 10 + ost * 30 + abs(fr - bk) * 0.05
             if best is None or score < best[0]: best = (score, n, d)
+        if best is None: print("WARNING: draw-order cycle with no splitting plane", [len(c) for c in big][:6])
         if best is None: return ('list', [els[v] for c in comps for v in (sorted(c, key=lambda v: els[v].d if isinstance(els[v], Face) else -1e9) if len(c) > 1 else c)])
         _, n, d = best
         B, OB, F, OF, coF, coB = s.partition(faces, objs, n, d)
@@ -164,6 +186,17 @@ class Tree:
         p = np.array(n) * d
         nn = [int(round(n[0] * 32767)), int(round(n[2] * 32767)), int(round(n[1] * 32767))]
         dd = [-int(round(p[0])), -int(round(p[2])), -int(round(p[1]))]
+        if TRAMP:              # big trees: B before the node, A after it, so every rel16 spans one subtree only
+            ln = a.new('T'); a.jmp(ln)
+            a.label(lb)
+            for f in coF: s.face(a, f)
+            s.emit(a, Bt); a.ret()
+            a.label(ln); a.node3(nn, dd, la, lb); a.jmp(lend)
+            a.label(la)
+            for f in coB: s.face(a, f)
+            s.emit(a, A); a.ret()
+            a.label(lend)
+            return
         a.node3(nn, dd, la, lb); a.jmp(lend)
         a.label(la)
         for f in coB: s.face(a, f)
@@ -199,13 +232,21 @@ def mesh_faces(M, V, smooth_ok=lambda col: True):
         parts = [ids]
         if len(ids) > 3 and np.abs(np.array([V[i] for i in ids], float) @ f.n - f.d).max() > 0.25:
             parts = [[ids[0], ids[k], ids[k + 1]] for k in range(1, len(ids) - 1)]
+        elif THIN_T and len(ids) > 3:     # crash fix at build time: thin corners go concave after FA's rounding
+            from sh_crashfix import metric, triangulate
+            Pq = np.array([V[i] for i in ids], float)
+            if metric(Pq) < THIN_T: parts = [[ids[a_], ids[b_], ids[c_]] for a_, b_, c_ in triangulate(Pq)]
+        uvm = dict(zip(ids, col[1])) if isinstance(col, tuple) and col[0] == 'tex' and len(parts) > 1 else None
         for pid in parts:
+            if uvm is not None: col = ('tex', [uvm[i] for i in pid])
             if len(set(V[i] for i in pid)) < 3: continue
             try: g = Face(pid, [V[i] for i in pid], (col, flat), nrm)
             except Exception: continue
             if not np.isfinite(g.n).all(): continue
             if nrm is not None and np.dot(g.n, nrm) < 0:
-                pid = pid[::-1]; g = Face(pid, [V[i] for i in pid], (col, flat), nrm)
+                pid = pid[::-1]
+                if uvm is not None: col = ('tex', [uvm[i] for i in pid])
+                g = Face(pid, [V[i] for i in pid], (col, flat), nrm)
             g.smooth = smooth
             faces.append(g)
     return faces
@@ -239,6 +280,11 @@ def shift_tree(t, b):
 
 
 # ------------------------------------------------------------------ parts and discs
+THIN_T = 0.0                 # > 0: triangulate 4+ corner faces with a corner < THIN_T units off its neighbours' line
+TRAMP = False                # True: node skip-jumps hop over each subtree separately (big trees)
+PARTS_FIRST = set()          # part names emitted before the main tree (ww2auto: C4 rel16 range)
+
+
 class Gear:
     """A retracting gear part: mesh in its own frame (pivot at origin, x right, y fwd, z up), drawn by C4 at
     pos while _PLgearDown == 1; the C4 angle `field` (0x08 heading, 0x0A pitch, 0x0C roll) = _PLgearPos >> 1
@@ -268,6 +314,10 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     VARS = {'GEARDOWN': th['_PLgearDown'], 'GEARPOS': th['_PLgearPos'], 'RESUME': th['do_start_interp']}
     if '_PLafterBurner' in th: VARS['AB'] = th['_PLafterBurner']
     if '_PLrudder' in th: VARS['RUDDER'] = th['_PLrudder']             # M.33 rudder part (-1 / 0 / 1)
+    if '_PLleftFlap' in th: VARS['LFLAP'] = th['_PLleftFlap']          # ww2auto FLAP (Kuoyi 2026-12-17, F86F)
+    if '_PLrightFlap' in th: VARS['RFLAP'] = th['_PLrightFlap']
+    if '_PLbayOpen' in th: VARS['BAYOPEN'] = th['_PLbayOpen']          # ww2auto BAY (Kuoyi 2026-12-21, YF-23)
+    if '_PLbayDoorPos' in th: VARS['BAYPOS'] = th['_PLbayDoorPos']
 
     # disc vertices in the main buffer
     dv = {}
@@ -323,8 +373,12 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         pdat = part_data[G.name]; px, py, pz = G.pos
         if getattr(G, 'emit_fn', None):                    # M.33: the caller draws the part itself (e.g. prop stop)
             lo, hi = pdat['lo'] + G.pos, pdat['hi'] + G.pos
+            if getattr(G, 'obox', None) is not None:    # ww2auto VTAIL / BAY: ordering box in model units (rolled parts)
+                lo, hi = np.array(G.obox[0], float), np.array(G.obox[1], float)
             if getattr(G, 'oclip', None) is not None:   # BF109F4_10: clip the ordering box (axis, lo, hi)
                 ax, a0, a1 = G.oclip; lo, hi = lo.copy(), hi.copy(); lo[ax] = max(lo[ax], a0); hi[ax] = min(hi[ax], a1)
+            if getattr(G, 'first_if_up', None) is not None:    # ww2auto hook 2026-12-14: outside the tree, like the tail wheel
+                FIRST_UP.append((G.first_if_up, Obj('part_' + G.name, lo, hi, G.emit_fn))); continue
             objs.append(Obj('part_' + G.name, lo, hi, G.emit_fn)); continue
         def e(a, G=G):
             ops = SAR(G.shift) + (NEG if G.neg else b'')
@@ -367,6 +421,9 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
     # one object, ordered by the hinge plane (fixed side = front of (n, d)).  Left in the tree, the part's box made
     # cycles with the fixed surface's edge walls and the rudder was drawn over the fin from the front.
     for gname, vpos, pname, gn, gd, *cap in GROUPS:
+        pre = GROUP_PRE.get(gname)                           # BF109F4_12: fixed faces always drawn before the part
+        pf = [f for f in faces if pre and all(V[i] in pre for i in f.ids)]
+        pi_ = set(map(id, pf)); faces = [f for f in faces if id(f) not in pi_]
         gf = [f for f in faces if vpos and all(V[i] in vpos for i in f.ids)]
         gi = set(map(id, gf)); faces = [f for f in faces if id(f) not in gi]
         # cap: fixed faces on the part's side drawn right after the part (M33_6 fin cap over the rudder top)
@@ -375,9 +432,9 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         po = [o for o in objs if o.name == 'part_' + pname]; objs = [o for o in objs if o.name != 'part_' + pname]
         if gf:
             sub = PlainOrder(V, add_vertex).build(gf, [])      # not a subclass hook (bf109 CockpitOrder)
-            node = ('node', np.array(gn, float), float(gd), ('list', po + cf), sub, [], [])
-        else: node = ('list', po + cf)                     # part + its cap only, ordered by the forced planes
-        Pg = np.array([V[i] for f in gf + cf for i in f.ids], float)
+            node = ('node', np.array(gn, float), float(gd), ('list', pf + po + cf), sub, [], [])
+        else: node = ('list', pf + po + cf)                     # part + its cap only, ordered by the forced planes
+        Pg = np.array([V[i] for f in gf + cf + pf for i in f.ids], float)
         lo = np.minimum(Pg.min(0), po[0].lo); hi = np.maximum(Pg.max(0), po[0].hi)
         if not gf:                                           # the part side of the hinge plane only
             g = np.array(gn, float); ax = int(np.argmax(np.abs(g)))
@@ -385,7 +442,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             else: lo[ax] = max(lo[ax], -gd + 0.05)
         if GROUP_ZMIN.get(gname) is not None: lo[2] = max(lo[2], GROUP_ZMIN[gname])   # ordering box above the body
         objs.append(Obj('grp_' + gname, lo, hi, lambda a, node=node: Tree(V).emit(a, node)))
-        print('group', gname, len(gf), 'faces +', pname)
+        print('group', gname, len(gf), 'faces +', pname, '+', len(pf), 'pre')
     B = DeepOrder(V, add_vertex); B.force = list(FORCE)
     tree = B.build(faces, objs)
     nn, nf = count(tree)
@@ -418,6 +475,14 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
         a.label('TRL'); a.emit(bytes(c[R1:R1 + 18]))
         a.label('RET1E'); a.emit(b'\x1e\x1e')
         a.label('AFTER_TRL')
+        for fn in PRE_EMIT: fn(a)                               # once per near-LOD draw, before the model (ww2auto SMOKE)
+        if ROOT_FLOW:
+            LP, LC, LM = a.new('RP'), a.new('RC'), a.new('RM')
+            r0 = a.here(); a.emit(b'\xF0\x00'); a.f0_resume(LP, 'RESUME'); a.emit(b'\x1E' * 5)
+            assert a.here() == r0 + 18
+            a.label(LC); a.ret()
+            a.label(LP); a.call(LM); a.emit(b'\xF0\x00'); a.f0_resume(LC, 'RESUME')
+            a.label(LM)
         if FIRST_UP:
             # eye up >= val: these objects first, then the model (seen from above they lie under it); else the
             # model first.  6C runs both branches, only the order depends on the eye.
@@ -428,14 +493,15 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             for _, o in FIRST_UP: o.emit(a)
             a.ret()
             a.label(LB)
-        Tree(V).emit(a, tree)
-        a.ret()
-        for k, pd in part_data.items():
+        def emit_part(k, pd):
+            _p0 = a.here(); _emit_part(k, pd)
+            if os.environ.get('U2_TREE_SIZE'): print('part bytes', k, a.here() - _p0)
+        def _emit_part(k, pd):
             a.emit(part_hdr)
             a.label('part_' + k)
             if pd.get('flame'):
                 import sr_flame
-                sr_flame.emit_flame(sys.modules[__name__], a, *pd['G'].flame, base); continue
+                sr_flame.emit_flame(sys.modules[__name__], a, *pd['G'].flame, base); return
             a.emit(struct.pack('<BBHH', 0x82, 0, len(pd['PV']), base * 8))
             for v in pd['PV']: a.emit(struct.pack('<hhh', *v))
             for i, n in enumerate(pd['pvn']):
@@ -444,6 +510,25 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             GV = {i + base: v for i, v in enumerate(pd['PV'])}
             Tree(GV).emit(a, pd['pt'])
             a.ret()
+        def emit_wheel(k, wv):
+            a.emit(part_hdr)
+            a.label('wheel_' + k)
+            a.emit(struct.pack('<BBHH', 0x82, 0, len(wv), WBASE * 8))
+            for v in wv: a.emit(struct.pack('<hhh', *v))
+            a.emit(wheel_faces(wv, WBASE, HUB_UV[k] if isinstance(HUB_UV, dict) else HUB_UV))
+            a.ret()
+        first = [k for k in part_data if k in PARTS_FIRST]
+        wfirst = [k for k in WV if 'wheel_' + k in PARTS_FIRST]
+        if first or wfirst:                         # parts referenced early in a big tree (rel16 C4 range)
+            LP = a.new('PF'); a.emit(b'\x38'); a.rel16(LP)
+            for k in first: emit_part(k, part_data[k])
+            for k in wfirst: emit_wheel(k, WV[k])
+            a.label(LP)
+        _t0 = a.here(); Tree(V).emit(a, tree)
+        a.ret()
+        if os.environ.get('U2_TREE_SIZE'): print('tree bytes', a.here() - _t0)
+        for k, pd in part_data.items():
+            if k not in PARTS_FIRST: emit_part(k, pd)
         for nm, kind in sorted(CAMBER.items()):
             a.emit(part_hdr)
             a.label(nm)
@@ -455,12 +540,7 @@ def build(donor, out, M, gears=(), discs=(), pic_name=None, pic_src=None, pic_ou
             emit_spin_c4(a, (0, 0, 0), 'wheel_' + kind)
             a.ret()
         for k, wv in WV.items():
-            a.emit(part_hdr)
-            a.label('wheel_' + k)
-            a.emit(struct.pack('<BBHH', 0x82, 0, len(wv), WBASE * 8))
-            for v in wv: a.emit(struct.pack('<hhh', *v))
-            a.emit(wheel_faces(wv, WBASE, HUB_UV[k] if isinstance(HUB_UV, dict) else HUB_UV))
-            a.ret()
+            if 'wheel_' + k not in PARTS_FIRST: emit_wheel(k, wv)
         while a.here() % 4: a.emit(b'\x00')
         a.label('SPIN_TBL'); a.emit(bytes(SPIN_TBL_SIZE))
         out_b, rel = a.link(); labels.update(a.labels)
@@ -508,6 +588,7 @@ import keystone
 KS = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
 FORCE = []                  # forced root planes of the main tree ((n, d), each on the back side of the previous)
 GROUP_ZMIN = {}             # group name -> lowest z of its ordering box (part of the fin sits inside the fuselage)
+GROUP_PRE = {}              # group name -> rounded positions of fixed faces drawn before the part (bay end walls)
 GROUPS = []                 # (name, set of rounded vertex positions, part name, plane normal, plane d): see build
 CAMBER_BAND = 0             # tyre colour: draw the tread band of a cambered wheel inside its camber part (0 = no)
 CAMBER = {}                 # nested camber part name -> wheel kind (filled while the tree is emitted)

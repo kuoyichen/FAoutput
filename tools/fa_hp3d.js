@@ -47,7 +47,7 @@
         "拖曳空白處旋轉 · 滾輪縮放 · 點外掛或它的黃色把手選取，拖曳移動（Shift = 旋轉） · 方向鍵 / PgUp PgDn 把選取的掛點移 1（Shift ×10） · X = 左右（軸按鈕 Y = 上下、Z = 前後）")}</div>`;
     const q = s => host.querySelector(s), cv = q("canvas"), gl = cv.getContext("webgl", { antialias: true });
     let PAL = cfg.pal ? cfg.pal() : new Uint8Array(768), ac = null, scene = null, dragMode = "move", axisLock = "";
-    const view = { yaw: 2.3, pitch: 0.45, zoom: 1.2 };
+    const view = { yaw: -2.3, pitch: 0.45, zoom: 1.2 };
     const palNear = (r, g, b) => { let best = 0, bd = 1e9; for (let i = 1; i < 255; i++) { const d = (PAL[3*i]-r)**2 + (PAL[3*i+1]-g)**2 + (PAL[3*i+2]-b)**2; if (d < bd) { bd = d; best = i; } } return best; };
     let COL = {};
     const pickColours = () => { PAL = cfg.pal ? cfg.pal() : PAL; COL = { store: palNear(200, 204, 208), tank: palNear(160, 165, 170), sensor: palNear(80, 200, 255), gun: palNear(255, 120, 60), pod: palNear(120, 130, 120), handle: palNear(255, 213, 74), hsel: palNear(255, 120, 40) }; };
@@ -223,7 +223,8 @@ void main(){
       const R = [cy, sy*sp, -sy*cp, 0,  0, cp, sp, 0,  sy, -cy*sp, cy*cp, 0,  0, 0, 0, 1];
       const T = [1,0,0,0, 0,1,0,0, 0,0,1,0, -scene.center[0], -scene.center[1], -scene.center[2], 1];
       const V = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-dist,1];
-      return { M: mul(P, mul(V, mul(R, T))), R, dist, f };
+      const S = [-1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];   // SH x is right but GL +z faces the viewer: negate x or the shape is drawn mirrored
+      return { M: mul(P, mul(V, mul(R, mul(S, T)))), R, dist, f };
     }
     const bindAttrs = buf => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (const [n, sz, off] of [["aP",3,0],["aUV",2,12],["aN",3,20],["aC",2,32]]) { const l = A(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 40, off); } };
     function draw() {
@@ -270,7 +271,7 @@ void main(){
       if (dragS.kind === "orbit") { view.yaw += dx * 0.01; view.pitch = Math.max(-1.55, Math.min(1.55, view.pitch + dy * 0.01)); draw(); return; }
       const d = doc(), h = d && d.hp[dragS.k]; if (!h) return;
       if (dragS.kind === "move") {
-        const { R, dist, f } = camera(), upp = 2 * dist / f / cv.clientHeight, right = [R[0], R[4], R[8]], up = [R[1], R[5], R[9]];
+        const { R, dist, f } = camera(), upp = 2 * dist / f / cv.clientHeight, right = [-R[0], R[4], R[8]], up = [-R[1], R[5], R[9]];
         for (let k = 0; k < 3; k++) dragS.acc[k] += (dx * right[k] - dy * up[k]) * upp;
         const dd = dragS.acc.map(v => Math.round(v)); if (axisLock !== "") for (let k = 0; k < 3; k++) if (String(k) !== axisLock) dd[k] = 0;
         h.x = dragS.start.x + dd[0] * dragS.side; h.up = dragS.start.up + dd[1]; h.fwd = dragS.start.fwd + dd[2];
@@ -291,7 +292,7 @@ void main(){
       if (!k || !h) return; e.preventDefault(); h[k[0]] = s16(h[k[0]]) + k[1] * s; if (cfg.onEdit) cfg.onEdit(true); build(false);
     });
     new ResizeObserver(() => draw()).observe(q(".stage"));
-    const VIEWS = { iso: [2.3, 0.45], top: [Math.PI, 1.55], bottom: [Math.PI, -1.55], side: [Math.PI/2, 0], front: [0, 0], rear: [Math.PI, 0] };
+    const VIEWS = { iso: [-2.3, 0.45], top: [Math.PI, 1.55], bottom: [Math.PI, -1.55], side: [-Math.PI/2, 0], front: [0, 0], rear: [Math.PI, 0] };
     function ui() {
       const st = { sens: q("[data-k=sens]") && q("[data-k=sens]").checked, wire: q("[data-k=wire]") && q("[data-k=wire]").checked, attach: q("[data-k=attach]") ? q("[data-k=attach]").value : "c" };
       q(".ctl").innerHTML = ctlHtml();

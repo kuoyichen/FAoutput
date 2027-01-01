@@ -4,9 +4,36 @@
 // Only builds Kuoyi has confirmed in game are listed (test builds such as MTxx are left out until he OKs them).
 // To add a build: put its zip in release/fa_exe/, add an entry at the top, and set LATEST to it.
 window.FA_EXE_REV = {
-  LATEST: "r09",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
+  LATEST: "r18",   // build behind "FA.EXE Latest Download" (newest confirmed build = top entry)
   BASE: "https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/fa_exe/",
   revs: [
+    { id: "r18", date: "2026-12-30 11:37", zip: "FA_EXE_r18_FL1.zip", md5: "ca794c0d", pr: 1356,
+      en: "Crash fix for thin or twisted faces: the flat polygon filler no longer loses 16 bytes of stack on a crossed scanline (the F-16I on the ground, the old Su-27 / Zero external-view crashes); that one scanline is skipped instead",
+      zh: "細面／扭面當機修正：填色程式遇到交叉的掃描線時不再讓堆疊多出 16 bytes（地面上的 F-16I、以前 Su-27 和零戰外觀視角的當機），改成只跳過那一條掃描線" },
+    { id: "r17", date: "2026-12-23 01:50", zip: "FA_EXE_r17_FC3.zip", md5: "d07029a0", pr: 1002,
+      en: "Flying carrier: planes parked on the deck no longer show through the hull when the carrier is seen from below",
+      zh: "空中航艦：從艦底下方看時，甲板上停放的飛機不再穿透艦身顯示" },
+    { id: "r16", date: "2026-12-22 23:45", zip: "FA_EXE_r16_FC2.zip", md5: "6f5228b3", pr: 997,
+      en: "Flying carrier (TCS Tiger's Claw): a PT with the carrier flag can be landed on, ridden and launched from while it flies; AI planes no longer mistake their own hull for terrain ahead (the flying carrier climbed forever)",
+      zh: "空中航艦（TCS Tiger's Claw）：有航艦旗標的 PT 在飛行中可以讓飛機降落、停放和彈射起飛；AI 飛機不再把自己的機身當成前方地形（空中航艦原本會一直爬升）" },
+    { id: "r15", date: "2026-12-21 10:45", zip: "FA_EXE_r15_HJ21.zip", md5: "4b80f26d", page: "tools/cvn68.html", rel: 37, pr: 937,
+      en: "New Nimitz CVN-68 (JKP601 v036): any cvnNN.NT carrier gets its own island (~CVNnnT.OT), deck crew and tractors at our deck positions, JBD order matched for its island; the stock Nimitz keeps its own",
+      zh: "新版尼米茲 CVN-68（JKP601 v036）：任何 cvnNN.NT 航艦都會生成自己的艦島（~CVNnnT.OT）、甲板人員和拖車（放在新甲板的位置），JBD 前後順序也對應它的艦島；原廠尼米茲維持原樣" },
+    { id: "r14", date: "2026-12-21 00:10", zip: "FA_EXE_r14_HJ15.zip", md5: "e8b217ff", pr: 912,
+      en: "Carriers (made for the new Nimitz): planes stand in the hangar and ride the elevators, the trap rolls out instead of stopping dead, hangar objects hidden from outside, JBD drawn in the right order, AI planes line up exactly on the catapult",
+      zh: "航艦（為新版 Nimitz 做的）：飛機可以停在機庫、搭升降梯上下，攔截索著艦會滑行減速而不是瞬間停住，從外面看不到機庫裡的東西，JBD 畫的前後順序正確，AI 飛機準確對正彈射器" },
+    { id: "r13", date: "2026-12-14 16:15", zip: "FA_EXE_r13_LD2.zip", md5: "d9ae2f71", pr: 656,
+      en: "Loadout screen weapon list holds 500 files instead of 250: with big libraries (JKP601 v016) drop tanks and ECM pods show up again",
+      zh: "武器裝備畫面的武器清單從 250 個檔案加大到 500 個：大型 LIB（JKP601 v016）下副油箱和 ECM 莢艙重新出現" },
+    { id: "r12", date: "2026-12-14 08:56", zip: "FA_EXE_r12_LD1.zip", md5: "191dbcb8", pr: 643,
+      en: "Loadout screen holds at most 6 hardpoints: big bombers (B-17, B-24) no longer lose their fuel or crash there; extra turret guns are left out, bomb bays always shown",
+      zh: "武器裝備畫面最多放 6 個掛點：大型轟炸機（B-17、B-24）進裝備畫面不再油量歸零或當機；多出的機槍塔不列出，炸彈艙一定顯示" },
+    { id: "r11", date: "2026-12-11 22:10", zip: "FA_EXE_r11_MT9.zip", md5: "143dfaba", page: "tools/ship_ai.html#bullets", rel: 28, pr: 604,
+      en: "No more vanishing bullets: 350 projectile slots, 150 per side with 20 kept for the player, stock slot-leak bug fixed",
+      zh: "子彈不再消失：350 個彈藥槽位，每方 150 個並保留 20 個給玩家，修好原廠漏算槽位的 bug" },
+    { id: "r10", date: "2026-12-11 00:17", zip: "FA_EXE_r10_MT8.zip", md5: "d91f4cb8", page: "tools/ship_ai.html#gunners", rel: 28, pr: 595,
+      en: "Aircraft gunners: each secondary hardpoint of an AI plane (e.g. B-17 guns) picks its own target",
+      zh: "飛機槍手：AI 飛機的每個副武器掛點（例如 B-17 機槍）各自選目標" },
     { id: "r09", date: "2026-12-09 18:35", zip: "FA_EXE_r09_MT7.zip", md5: "f35f1de1", page: "tools/ship_ai.html", rel: 28, pr: 526,
       en: "Ship secondary weapons pick their own targets in range, spread over several aircraft or ships",
       zh: "船艦副武器各自選射程內的目標，分散攻擊多架飛機或多艘船" },

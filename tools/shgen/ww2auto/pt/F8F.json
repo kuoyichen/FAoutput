@@ -1,0 +1,112 @@
+{
+ "carrier": true,
+ "_src": "Grumman F8F-1 Bearcat (Pratt & Whitney R-2800-34W, 2,100 hp (2,750 WEP), Aeroproducts 4-blade 12 ft 7 in): length 28 ft 3 in (8.61 m), span 35 ft 10 in (10.92 m), height 13 ft 10 in, wing 244 sq ft; empty 7,070 lb (+ pilot, oil, ammo ~7,700), gross 9,600 lb, max 12,950 lb; 185 gal internal (1,110 lb) + 150 gal centre tank; max 421 mph (366 kt) at 19,800 ft, ~380 mph SL; climb 4,570 ft/min (6,300 ft/min initial WEP); ceiling 38,700 ft; stall ~105 mph; 4 x .50 M2 (300 rpg; F8F-1B 4 x 20 mm); 2 x 1,000 lb bombs or 4 x HVAR + centre tank (Wikipedia Grumman F8F Bearcat specifications (F8F-1), Grumman SAC F8F-1 'Standard Aircraft Characteristics')",
+ "names": [
+  "F8F-1",
+  "Grumman F8F-1 Bearcat"
+ ],
+ "file": "F8F.PT",
+ "shape": "f8f.SH",
+ "year": 1945,
+ "eye": [
+  9,
+  -12
+ ],
+ "groundPitch": 12,
+ "emptyWt": 7700,
+ "fuel": 1110,
+ "maxWt": 12950,
+ "stdWt": 9600,
+ "engines": 1,
+ "stall": 154,
+ "level": [
+  [
+   0,
+   557
+  ],
+  [
+   10000,
+   590
+  ],
+  [
+   19800,
+   617
+  ],
+  [
+   28000,
+   590
+  ],
+  [
+   34000,
+   540
+  ],
+  [
+   38000,
+   470
+  ]
+ ],
+ "climb": 4570,
+ "ceiling": 38700,
+ "dive": 760,
+ "gLim": 8,
+ "roll": 120,
+ "gDrag": 45,
+ "vne": [
+  445,
+  490
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 22,
+   "up": -5,
+   "fwd": 2,
+   "type": "M2_50X4.JT",
+   "wt": 2,
+   "qty": 1200,
+   "loc": 2
+  },
+  {
+   "flags": "1701",
+   "x": 0,
+   "up": -11,
+   "fwd": 0,
+   "type": "F150.GAS",
+   "wt": 10,
+   "qty": 1,
+   "loc": 0
+  },
+  {
+   "flags": "1705",
+   "x": 20,
+   "up": -7,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1705",
+   "x": 30,
+   "up": -6,
+   "fwd": 0,
+   "type": "HVAR.JT",
+   "wt": 8,
+   "qty": 4,
+   "loc": 4
+  }
+ ],
+ "armament": "4 x .50 M2 (300 rpg) | centre 150 gal tank, 2 x 1,000 lb bombs (empty by default), 4 x HVAR",
+ "_wt": "Kuoyi 2026-12-14: default load <= maxWt (tools/ww2_rockets.cjs real rocket JTs; B5N not full fuel)"
+}

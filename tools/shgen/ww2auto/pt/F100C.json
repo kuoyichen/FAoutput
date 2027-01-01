@@ -1,0 +1,124 @@
+{
+ "_src": "North American F-100C Super Sabre (P&W J57-P-21, 10,200 lbf dry / 16,000 lbf afterburner): length 47 ft 1 in (14.36 m, no probe), span 38 ft 9 in on the D / 36 ft 7 in on the drawn C wing, height 15 ft 6 in (4.72 m); empty 19,270 lb, gross 26,636 lb, max 36,549 lb; max 924 mph (M1.4) at 35,000 ft, ~800 mph SL; climb 21,600 ft/min; ceiling 49,100 ft; 4 x 20 mm M39 (200 rpg); 6 wing pylons: tanks, bombs, AIM-9B (aero-web F-100C specs, Wikipedia F-100 Super Sabre)",
+ "names": [
+  "F-100C",
+  "F-100C Super Sabre"
+ ],
+ "file": "F100C.PT",
+ "shape": "f100c.SH",
+ "year": 1955,
+ "eye": [
+  13,
+  37
+ ],
+ "groundPitch": 0,
+ "emptyWt": 20000,
+ "fuel": 7730,
+ "maxWt": 36549,
+ "stdWt": 26636,
+ "engines": 1,
+ "stall": 260,
+ "level": [
+  [
+   0,
+   1175
+  ],
+  [
+   10000,
+   1190
+  ],
+  [
+   20000,
+   1230
+  ],
+  [
+   30000,
+   1300
+  ],
+  [
+   35000,
+   1355
+  ],
+  [
+   45000,
+   1290
+  ]
+ ],
+ "climb": 21600,
+ "ceiling": 49100,
+ "dive": 1250,
+ "rMax": 0.95,
+ "machCap": 1.45,
+ "gLim": 7,
+ "roll": 150,
+ "gDrag": 50,
+ "vne": [
+  800,
+  800
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS240.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "F86R.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -3,
+   "fwd": 61,
+   "type": "20MM_4.JT",
+   "wt": 2,
+   "qty": 800,
+   "loc": 2
+  },
+  {
+   "flags": "705",
+   "x": 26,
+   "up": -7,
+   "fwd": -9,
+   "type": "F250.GAS",
+   "wt": 52,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "785",
+   "x": 37,
+   "up": -5,
+   "fwd": -21,
+   "type": "AIM9B.JT",
+   "wt": 12,
+   "qty": 2,
+   "loc": 4
+  },
+  {
+   "flags": "1701",
+   "x": 17,
+   "up": -6,
+   "fwd": -6,
+   "type": "MK82.JT",
+   "wt": 9,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "4 x 20 mm M39 (800 rds) | 2 x 275 gal tanks | 2 x Mk 82 | 2 x AIM-9B",
+ "_wt": "emptyWt = empty 19,270 + pilot, oil, ammo; fuel = 1,189 US gal internal",
+ "_vne": "Kuoyi 2026-12-17: vneSL >= 1.12 x max level speed (B26M broke up in level flight)"
+}

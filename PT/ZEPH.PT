@@ -307,7 +307,7 @@
     word 100
     dword 0
     word 245
-    dword 0
+    dword 1
     word 326
     dword 25875
     word 428
@@ -721,7 +721,7 @@
     word 100
     dword 0
     word 245
-    dword 0
+    dword 1
     word 326
     dword 25875
     word 428

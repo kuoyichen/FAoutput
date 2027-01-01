@@ -337,31 +337,31 @@
     word 4
     byte 4
 ;-------- hardpoint 7
-    word $a5
-    word 58
-    word 1
-    word -9
+    word $1e5
+    word 34
+    word -11
+    word 3
     word 0
     word 0
     word 0
     word 0
 	ptr defaultTypeName7
-    byte 12
+    byte 23
     word 2
-    byte 5
+    byte 4
 ;-------- hardpoint 8
-    word $8
-    word 0
-    word 0
-    word 0
+    word $a5
+    word 68
+    word 1
+    word -15
     word 0
     word 0
     word 0
     word 0
 	ptr defaultTypeName8
-    byte 0
-    word 30
-    byte 1
+    byte 12
+    word 2
+    byte 5
 ;-------- hardpoint 9
     word $8
     word 0
@@ -1062,7 +1062,7 @@
 	string "F/A- 18F Super Hornet Blk II"
 	string "F18F2.PT"
 :shape
-	string "f18.SH"
+	string "f18F.SH"
 :shadowShape
 	string "f18_s.SH"
 :loopSound
@@ -1092,9 +1092,9 @@
 :defaultTypeName6
 	string "MK12.JT"
 :defaultTypeName7
-	string "AIM9X.JT"
+	string "MK12.JT"
 :defaultTypeName8
-	string "AEMP1.JT"
+	string "AIM9X.JT"
 :defaultTypeName9
 	string "EA6R.SEE"
 :defaultTypeName10

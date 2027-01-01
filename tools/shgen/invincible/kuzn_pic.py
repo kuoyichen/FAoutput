@@ -28,6 +28,7 @@ TILES = {
     'TOWER':  (192, 255, 192, 223),   # 主塔（圓筒）
 }
 BASE, STAIN = P.BASE, P.STAIN
+PAINT_WIRES = True       # kuzn_wires.sh: False (wires drawn as lines)
 WHITE, RED, YEL, BLK = 0x91, 0xb1, 0xbc, 0x9f
 TEAL = 0x8d
 HL, H, HD, HDD = 0x94, 0x96, 0x98, 0x9a
@@ -99,9 +100,9 @@ def deck_map():
     for off, fa, fb in ((-G.LHW, -340, 110), (G.LHW, -355, 70)):
         dd, t = seg_dist(f, x, (fa, G.lc(fa) + off), (fb, G.lc(fb) + off))
         paint(dd < 0.9, RED)
-    # 攔阻索（垂直於降落中線，深色）
+    # 攔阻索（垂直於降落中線，深色）；PAINT_WIRES False = 改由 ship_wires.py 畫線（Kuoyi 2026-12-21）
     ang = math.atan(G.LK)
-    for fw in G.WIRES:
+    for fw in (G.WIRES if PAINT_WIRES else []):
         c = (fw, G.lc(fw)); n = (-math.sin(ang), math.cos(ang))      # 沿索方向（橫跨降落區）
         dd, t = seg_dist(f, x, (c[0] - n[0] * 33, c[1] - n[1] * 33), (c[0] + n[0] * 33, c[1] + n[1] * 33))
         paint(dd < 1.2, BLK)

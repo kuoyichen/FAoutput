@@ -1,0 +1,63 @@
+{
+ "_src": "Douglas DC-3 / DST (2 x Wright R-1820 Cyclone or P&W R-1830 Twin Wasp, 1,000-1,200 hp each, Hamilton Standard 3-blade 11 ft 6 in): length 64 ft 8 in (19.7 m), span 95 ft (28.96 m), height 16 ft 11 in, wing 987 sq ft; empty 16,865 lb (7,650 kg), max 25,200 lb (11,430 kg); 822 US gal max (4,932 lb), typical airline load ~3,000 lb; max 230 mph (200 kt) at 8,500 ft, cruise 207 mph; climb 1,130 ft/min; ceiling 23,200 ft; 21-28 passengers, no armament (Wikipedia Douglas DC-3 specifications, Francillon 'McDonnell Douglas Aircraft since 1920')",
+ "names": [
+  "DC-3",
+  "Douglas DC-3 (DST)"
+ ],
+ "thrK": 1.8,
+ "file": "DC3.PT",
+ "shape": "dc3.SH",
+ "year": 1936,
+ "eye": [
+  9,
+  14
+ ],
+ "groundPitch": 11,
+ "emptyWt": 16865,
+ "fuel": 3000,
+ "maxWt": 25200,
+ "stdWt": 24000,
+ "engines": 2,
+ "stall": 100,
+ "level": [
+  [
+   0,
+   310
+  ],
+  [
+   8500,
+   337
+  ],
+  [
+   15000,
+   325
+  ],
+  [
+   23000,
+   280
+  ]
+ ],
+ "climb": 1130,
+ "ceiling": 23200,
+ "dive": 380,
+ "gLim": 3,
+ "roll": 30,
+ "gDrag": 55,
+ "vne": [
+  405,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  }
+ ],
+ "armament": "none (airliner)"
+}

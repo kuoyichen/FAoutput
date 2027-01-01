@@ -100,6 +100,12 @@ for k in range(3): print('leave', frame(0, -5000, 0, 0))
 for k in range(30): f = frame(0, -5000, 0, 0)
 print('boom stowed', f)
 w(AB, '<H', 1); print('own AB on', frame(0, -5000, 0, 0)); w(AB, '<H', 0)
+w(TK + 0x2f, '<i', int((20000 - 30) * 256))      # tanker 30 ft above its surface = on the runway
+for k in range(40): f = frame(0, cf, cu, 0, fuel=1000)
+print('ON GROUND, receiver at contact', f)
+w(TK + 0x2f, '<i', 0)
+for k in range(20): f = frame(0, cf, cu, 0)
+print('airborne again', f)
 w(0x580bec, '<H', 0); print('handle 0', frame(0, cf, cu, 0))
 w(AB, '<H', 1); print('handle 0 AB', frame(0, cf, cu, 0))
 

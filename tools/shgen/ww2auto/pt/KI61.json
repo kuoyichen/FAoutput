@@ -1,0 +1,101 @@
+{
+ "_src": "Kawasaki Ki-61-I Hei Hien (Kawasaki Ha-40 = licence DB 601A, 1,175 hp, 3-blade 3.0 m): length 8.94 m (29.3 ft), span 12.0 m (39.4 ft), height 3.70 m, wing 20 m2 (215 sq ft); empty 2,630 kg (5,798 lb), loaded 3,470 kg (7,650 lb), max 3,616 kg (7,972 lb); ~550 l internal (~870 lb) + 2 x 200 l drop tanks; max 590 km/h (367 mph, 319 kt) at 4,860 m (15,900 ft), ~500 km/h SL; climb 5,000 m in 7.0 min (~2,400 ft/min); ceiling 10,000 m (32,800 ft); 2 x 12.7 mm Ho-103 fuselage (250 rpg) + 2 x 20 mm MG 151/20 wings (120 rpg); 2 x 250 kg bombs or 2 x 200 l tanks (Wikipedia Kawasaki Ki-61 specifications (Ki-61-I KAIc / I-Hei), Francillon 'Japanese Aircraft of the Pacific War')",
+ "names": [
+  "Ki-61-I Hei",
+  "Kawasaki Ki-61-I Hien"
+ ],
+ "file": "KI61.PT",
+ "shape": "ki61.SH",
+ "year": 1943,
+ "eye": [
+  8,
+  -10
+ ],
+ "groundPitch": 13,
+ "emptyWt": 5798,
+ "fuel": 870,
+ "maxWt": 9300,
+ "stdWt": 7650,
+ "engines": 1,
+ "stall": 140,
+ "level": [
+  [
+   0,
+   455
+  ],
+  [
+   8000,
+   500
+  ],
+  [
+   15900,
+   538
+  ],
+  [
+   22000,
+   520
+  ],
+  [
+   28000,
+   470
+  ],
+  [
+   32000,
+   420
+  ]
+ ],
+ "climb": 2400,
+ "ceiling": 32800,
+ "dive": 700,
+ "gLim": 8,
+ "roll": 100,
+ "gDrag": 45,
+ "vne": [
+  400,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 1,
+   "up": 6,
+   "fwd": 12,
+   "type": "HO103X2.JT",
+   "wt": 2,
+   "qty": 500,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 20,
+   "up": -2,
+   "fwd": 4,
+   "type": "MG151X2.JT",
+   "wt": 5,
+   "qty": 240,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 25,
+   "up": -2,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "2 x 12.7 mm Ho-103 fuselage (250 rpg) + 2 x 20 mm MG 151/20 wings (120 rpg) | 2 x 250 kg bombs or 2 x 200 l tanks (empty by default)",
+ "thrK": 1.3
+}

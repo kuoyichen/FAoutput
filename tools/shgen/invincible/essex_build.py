@@ -211,12 +211,15 @@ def deck_uv_strip(fa):
     u0, u1, v0, v1 = TILES['WOOD']
     return lambda p: (u0 + (p[1] - fa) * 64 / 36, v0 + (min(p[0], DECK_X0 + 18) - (DECK_X0 - 18)) * PXV * 0 + 3 + (p[0] - XPW) * PXV)
 
+AFT_WIRE_PAINT = True   # False (ESSEX with drawn wires, ship_wires.py): the aft cells' painted wire stripes -> plain wood
+
 def flight_deck(detail):
     cells = CELLS if detail >= 1 else [(F_AFT, F_W0, None), (F_W0, F_W1, None), (F_W1, F_W2, None), (F_W2, F_W3, None), (F_W3, F_FWD, None)]
     if detail == 1:   # 中 LOD：大格、單色
         cells = [(F_AFT, F_W0, None), (F_W0, F_W1, None), (F_W1, -60, None), (-60, 60, None), (60, F_W2, None), (F_W2, F_W3, None), (F_W3, F_FWD, None)]
     WOODC = 0x59
     for fa, fb, tile in cells:
+        if tile == 'WIRE' and fa < 0 and not AFT_WIRE_PAINT: tile = 'WOOD'
         P = [(XP, fa, ZD), (XS, fa, ZD), (XS, fb, ZD), (XP, fb, ZD)]
         if tile: poly(P, (0, 0, 1), uv=deck_uv(tile, fa), tcol=WOODC)
         else: poly(P, (0, 0, 1), col=WOODC)
@@ -341,6 +344,7 @@ def turret(fc, d, detail):
     b = rect_xy(xc - 6, xc + 6, fc - 7, fc + 7, 3)
     tp = rect_xy(xc - 5, xc + 5, fc - 6, fc + 5, 2) if d > 0 else rect_xy(xc - 5, xc + 5, fc - 5, fc + 6, 2)
     frustum(b, tp, ZD, ZD + 9)
+    if WRECK: return                # 殘骸：砲管炸掉（ESSEX 的 rel16 空間不夠放 u16 燒焦 UV）
     for dx in (-2.5, 2.5):          # 砲管：長 6.5（原本一半）、仰角 45 度，從砲塔正面伸出（根部埋進砲塔）
         S = np.array([xc + dx, fc + d * 5.2, ZD + 4.6])
         barrel(S, np.array([0, d * 0.7071, 0.7071]), 7.3, 1.6)
@@ -384,11 +388,18 @@ def build(detail):
 
 
 # ---------------------------------------------------------------- 編碼
+VMAX = 65535          # 高 PIC 的最後一列（v 超出 = 讀到圖外 → 遊戲裡破洞，SHIN_2 船身中段）
+TEXFL = None          # 貼圖面旗標覆寫（NIMZ_5：0x854 = 原廠 NIMZ 甲板，0x10 走 DE 高精度貼圖填充、0x800 透視校正；None = 舊的 0x4D）
+UV16 = False          # ww2cv 高解析迷彩船才開（舊船照舊 u8 夾到 255，位元組不變）
+
 def face_bytes(f):
     ids = f.ids; P = np.array([V[i] for i in ids], float)
     tex = f.uvfn is not None
     fl = 0x41 | (0x0C if tex else 0)
-    if tex: fl |= 0x100
+    if tex and TEXFL is not None: fl = TEXFL
+    uvs = [f.uvfn(V[i]) for i in ids] if tex else []
+    big = UV16 and any(max(u, v) > 255.5 for u, v in uvs)        # 高的 PIC（v > 255）→ u16 UV（原廠 _A10.PIC 同法）；只在 UV16 開啟時
+    if tex and not big: fl |= 0x100
     if any(i > 255 for i in ids): fl |= 0x400
     n = f.n; nrm = [int(round(n[0]*32767)), int(round(n[2]*32767)), int(round(n[1]*32767))]
     cen = P.mean(0); pt = [int(round(cen[0])), int(round(cen[2])), int(round(cen[1]))]
@@ -397,9 +408,10 @@ def face_bytes(f):
     b += struct.pack('<bbb', *pt) if fl & 0x200 else struct.pack('<hhh', *pt)
     b.append(len(ids))
     b += b''.join(struct.pack('<H', i) for i in ids) if fl & 0x400 else bytes(ids)
-    if tex:
-        for i in ids:
-            u, v = f.uvfn(V[i])
+    if tex and big:
+        for u, v in uvs: b += struct.pack('<HH', max(0, min(255, int(round(u)))), max(0, min(VMAX, int(round(v)))))
+    elif tex:
+        for u, v in uvs:
             b += bytes([max(0, min(255, int(round(u)))), max(0, min(255, int(round(v))))])
     return bytes(b)
 
@@ -449,8 +461,64 @@ class Ord(Order):
             if g is not None: g.uvfn = f.uvfn; g.col = f.col; g.smooth = False
         return a, b
 
+# ---------------------------------------------------------------- 殘骸模式（Kuoyi 2026-12-15：比照 WASP_A，同船形 + 燒焦貼圖）
+# 環境變數 SHIP_WRECK=<輸出前綴>、SHIP_WRECK_H0=<原 PIC 高度>：高 LOD 甲板頂上兩段（甲板長 33%、68% 處，各約 100 vu）
+# 的貼圖面改 UV 到 PIC 下方新加的兩塊 256x128 燒焦 tile（v = H0..H0+255，u16 UV）；
+# 同時存 <前綴>_grid.npy（燒焦 tile 每個像素在原貼圖的 uv，給 ship_wreck_pic.py 取底圖）和 <前綴>_side.npy（側面貼圖範圍，上煙燻）。
+WRECK = os.environ.get('SHIP_WRECK')
+
+def _inpoly(x, y, P):
+    c = False; n = len(P)
+    for i in range(n):
+        x1, y1 = P[i]; x2, y2 = P[(i + 1) % n]
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1): c = not c
+    return c
+
+def wreck_remap():
+    global UV16, VMAX
+    UV16 = True
+    H0 = int(os.environ.get('SHIP_WRECK_H0', '256'))
+    VMAX = H0 + 255
+    up = [f for f in FACES if f.uvfn is not None and f.n[2] > 0.95]
+    area = {}                                          # 甲板高度 = 朝上貼圖面總面積最大的那一層（滑跳台頂端較高但很小）
+    for f in up:
+        Q = np.array([V[i] for i in f.ids], float); z = round(Q[:, 2].mean())
+        area[z] = area.get(z, 0) + abs(newell(Q)[2]) / 2
+    zt = max(area, key=area.get)
+    deck = [f for f in up if abs(np.mean([V[i][2] for i in f.ids]) - zt) < 1.0]
+    allf = np.array([V[i] for f in deck for i in f.ids], float)
+    fmin, fmax = allf[:, 1].min(), allf[:, 1].max(); L = fmax - fmin
+    xa, xb = allf[:, 0].min(), allf[:, 0].max()
+    grids, side = [], []
+    for k, c in enumerate((0.33, 0.68)):
+        fc = fmin + c * L
+        mem = [f for f in deck if abs(np.mean([V[i][1] for i in f.ids]) - fc) < 50]
+        if not mem: continue
+        P = np.array([V[i] for f in mem for i in f.ids], float)
+        za, zb = P[:, 1].min(), P[:, 1].max()
+        u0, v0 = 0, H0 + 128 * k
+        g = np.full((128, 256, 2), -1.0)
+        polys = [(np.array([V[i] for i in f.ids], float), f.uvfn) for f in mem]
+        for j in range(256):
+            ff = za + (j + 0.5) / 256 * (zb - za)
+            for i in range(128):
+                xx = xa + (i + 0.5) / 128 * (xb - xa)
+                for Q, fn in polys:
+                    if Q[:, 1].min() <= ff <= Q[:, 1].max() and _inpoly(xx, ff, Q[:, :2]):
+                        g[i, j] = fn((xx, ff, zt)); break
+        grids.append(g)
+        for f in mem:
+            f.uvfn = (lambda za, zb, v0: lambda p: (min(max((p[1] - za) / (zb - za) * 255.0, 0), 255.0),
+                                                    v0 + min(max((p[0] - xa) / (xb - xa) * 127.0, 0), 127.0)))(za, zb, v0)
+        print(f'殘骸：燒焦區 {k + 1} f {za:.0f}..{zb:.0f}，{len(mem)} 面')
+    for f in FACES:
+        if f.uvfn is not None and abs(f.n[2]) < 0.5:
+            uv = np.array([f.uvfn(V[i]) for i in f.ids], float); side.append([*uv.min(0), *uv.max(0)])
+    np.save(WRECK + '_grid.npy', np.array(grids)); np.save(WRECK + '_side.npy', np.array(side))
+
 def lod_blob(detail, base):
     build(detail)
+    if WRECK and detail == 2: wreck_remap()
     def add_vertex(p, i, j, t): return vid(p)
     B = Ord(V, add_vertex); tree = B.build(FACES, [])
     nn, nf = count(tree)
@@ -561,6 +629,7 @@ def replace_code(d, new_c, r0, r1, delta):
 ALLV = []
 
 def main(src, dst):
+    global TEXFL; TEXFL = 0x854   # Kuoyi 2026-12-21 (ESSEX_11/KUZN_2 '很成功'): every carrier we build uses CVN68's perspective-corrected texture flag 0x854
     d = open(src, 'rb').read()
     pe, opt, secs = pe_sections(d)
     code = next(s for s in secs if s['name'] == 'CODE')

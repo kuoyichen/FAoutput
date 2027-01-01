@@ -1,0 +1,9 @@
+# Big download files: pages link them from raw.githubusercontent.com, so the
+# Vercel deployments do not need a copy (each deployment stores every file).
+release/
+lib_release/
+Lib_factory/
+factory_sound/
+FA_BIG/
+SH_bak/
+remove_dead/

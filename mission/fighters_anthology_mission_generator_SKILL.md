@@ -1,22 +1,27 @@
 ---
 name: fighters-anthology-mission-generator
-description: Generate a complete Jane's Fighters Anthology Mission Creator .M mission file plus a same-basename .MT briefing/debriefing file from a natural-language scenario. Uses the user-supplied FA_items reference (Default only, Default + JKP600, or Default + JKPFA_53b, auto-detected), the companion <MAP>.MM.txt map data, and verified reverse-engineered samples. Covers sides/nationality, objects, flags, reactions, Target/Protect, wings and formation, Assignment/Target/Duration waypoints, carriers (deck start, recovery, split hull+Tower carriers), moving ships, high-altitude and dive bombing, fuel/hardpoints 4-8 (empty and multi-round), ambient units, and 7-character revisioned filenames. Never invents undecoded fields.
+description: Generate a complete Jane's Fighters Anthology Mission Creator .M mission file plus a same-basename .MT briefing/debriefing file from a natural-language scenario. Uses the user-supplied FA_items reference (Default only, Default + JKP600, or Default + JKPFA_53b, auto-detected), the companion <MAP>.MM.txt map data, and verified reverse-engineered samples. Covers sides/nationality, objects, flags, reactions, Target/Protect, wings and formation, Assignment/Target/Duration waypoints, carriers (deck start, recovery, split hull+Tower carriers), moving ships, high-altitude and dive bombing, fuel/hardpoints checked against each aircraft's PT hardpoints via FA_hardpoints.txt (empty and multi-round), ambient units, and 7-character revisioned filenames. Never invents undecoded fields.
 ---
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v28** (2026-11-28). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
-support status live only in this header). v28 is a full reorganisation of v27 by topic: every v27 rule, tuple and
-table is kept; repeated text and version-history prose were removed. No behaviour changed.
+**Version: v43** (2027-01-01). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
+build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
+v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
+old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
+placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
+escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`); v34 always daytime
+(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1); v40 carriers always start facing north and turn by waypoint (§12.5.1); v41 ships and big objects are spaced by their real size (§7.5, `FA_object_sizes.txt`); v42 bomb runs start ~1 min before the IP and put the attack point beyond the target, heavy bombers make one pass (§13.2); v43 aircraft short names at most 14 characters (§7.2), warships react Attack to zigzag (§12.5).
 
 ## Version and support status
 
 | Area | Status |
 |---|---|
-| Items profiles | `DEFAULT_ONLY` (factory FA). `DEFAULT_PLUS_JKP`: **JKP600** (`(JKP600 Lib)` markers) and later `JKP<number>` with the same layout, and the older **JKPFA_53b** (`(JKPFA_53b Lib)`). §2 |
-| Maps | 14 companion `.MM.txt`: APA, BAL, CUB, EGY, FRA, GRE, IRA, LFA, NSK, PGU, SPA, TVIET, VLA, WTA. Any other map needs its `.MM.txt`. §3 |
+| Items profiles | `DEFAULT_ONLY` (factory FA). `DEFAULT_PLUS_JKP`: **JKP600** (`(JKP600 Lib)` markers) and later `JKP<number>` or `JKP<number>.v<build>` (e.g. `(JKP601.v023 Lib)`) with the same layout, and the older **JKPFA_53b** (`(JKPFA_53b Lib)`). §2 |
+| Maps | 14 companion `.MM.txt` (plus `<MAP>.HT.txt` terrain heights, §6.1): APA, BAL, CUB, EGY, FRA, GRE, IRA, LFA, NSK, PGU, SPA, TVIET, VLA, WTA. Any other map needs its `.MM.txt`. §3 |
 | Output | `.M` + same-basename `.MT`, 7-character revisioned basename `^[A-Z0-9]{6}[1-9A-Z]$`. §4.6 |
-| Confirmed | header/briefing lines, `sides4`/`nationality3`, coordinates/heading/speed, aliases, flags (success, hide on briefing map, ignore me), all nine reaction classes, search distance, Target/Protect, wings + `npcFlags 2`, `w_wng` formation/spacing/stacking/control, Assignment/Target/Duration (`w_goal 1/4/8/16`), carrier deck start/landing (`w_goal 34`), moving ships, split carriers + Towers, fuel and hardpoints 4–8 (empty and multi-round), bombing corridors, dive bombing. |
+| Confirmed | header/briefing lines, `sides4`/`nationality3`, coordinates/heading/speed, aliases, flags (success, hide on briefing map, ignore me), all nine reaction classes, search distance, Target/Protect, wings + `npcFlags 2`, `w_wng` formation/spacing/stacking/control, Assignment/Target/Duration (`w_goal 1/4/8/16`), carrier deck start/landing (`w_goal 34`), moving ships, split carriers + Towers, fuel and hardpoints (stations per the aircraft's PT, empty and multi-round), bombing corridors, dive bombing. |
 | Not decoded | see §17. Never invent. |
 
 Rule origin (kept so old discussions can be matched; the rule text is in the topic sections):
@@ -26,7 +31,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text.
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order) · v40 carriers start at angle 0 · v41 object size spacing (`FA_object_sizes.txt`) · v42 bomb run geometry (start before IP, attack point beyond target, one pass for heavy bombers) · v43 aircraft short name ≤ 14 characters (radio-call crash), warship Attack react for zigzag.
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -72,11 +77,13 @@ Never reject a file for being UTF-16.
 - `DEFAULT_ONLY`: only normal sections (`Aircraft:(*.PT)`, `Ordnance:(*.JT)`, `Vehicles: (*.NT)`, `Scenery: (*.OT)`).
   Use only those Default entries; never import or remember JKP assets from another request.
 - `DEFAULT_PLUS_JKP`: section headers like `Aircraft:(*.PT) (when JKP600 Lib installed)` and/or row tags
-  `(JKP600 Lib)`; also any later `JKP<number>` with the same layout, and the older `(when JKPFA_53b Lib installed)` /
+  `(JKP600 Lib)`; also any later `JKP<number>` with the same layout, with or without a build mark
+  (`(when JKP601.v023 Lib installed)`, `(JKP601.v023 Lib)`; the file name changes with every build, e.g.
+  `FA_items(default+JKP601.v023).txt`, and does not matter), and the older `(when JKPFA_53b Lib installed)` /
   `(JKPFA_53b Lib)`. Whitespace around headers is not significant. JKP600 is the successor of JKPFA_53b (Zephyr's
   JKPFA 4.55–5.3 beta, continued by hawke as JKP). Everywhere this skill says "JKP", read "the JKP library named by
   the uploaded items file". Use only the one items file supplied; never mix JKPFA_53b and JKP600 lists. Report the
-  profile as e.g. `DEFAULT_PLUS_JKP (JKP600)`.
+  profile as e.g. `DEFAULT_PLUS_JKP (JKP601.v023)`.
 
 **Overlay (PT, JT, NT, OT separately):** `EFFECTIVE_X = DEFAULT_X overlaid by JKP_X`, key = filename token,
 case-insensitive; serialise the spelling from the effective row.
@@ -131,7 +138,8 @@ and not on top of map objects; use `special` markers as regional anchors.
 Rules:
 
 - Do not copy `.MM` objects into the `.M`, and do not duplicate a map object (including to make it targetable). Do not
-  rewrite map objects' skill/flags/react; the Expert default applies to generated objects only.
+  rewrite map objects' skill/flags/react; the Expert default applies to generated objects only. The one exception is
+  a mission success condition on a map object: header line `map_obj_success_flags <alias> $20|$80` (§7.4).
 - `.MM` aliases are reserved: generated aliases must not collide with them. Exception: confirmed `.MM` ground-object
   aliases may be used directly as **bombing** targets (§13.5). Non-bombing cross-file Target/Protect stays unverified.
 - Ignore `tmap`/`tdic` terrain sections; never copy them into `.M`.
@@ -180,6 +188,7 @@ usAirSkill 3
 themGroundSkill 3
 themAirSkill 3
 historicalera 4
+map_obj_success_flags -10100 $20      (optional, §7.4; one line per map object)
 ```
 
 - `brief`, `briefmap`, `armplane` are **required**, immediately after `textFormat` and before `map`. The samples
@@ -187,6 +196,10 @@ historicalera 4
   template has it).
 - Cuba defaults when unspecified: `map cub.T2`, `layer day2.LAY 0`, `clouds 0`, `wind 65 7`, `time 12 0`, all four
   global skills `3`, `historicalera 4`.
+- **Daytime (v34, Kuoyi 2026-12-18):** `time` is always daylight, `08:00`–`16:00` (e.g. `time 8 0`), even when the
+  map's `.MM` or the historical event says earlier: FA has a fixed day clock and `time 6 30` draws a night sky
+  (Midway). Only an explicit user request for night, dawn or dusk changes it. If the real event was earlier, use
+  `08:00`, keep the real time in the `.MT` text if useful, and say so in the summary.
 - `view` is an editor view: if no reference gives one, use `view 4149 <centerX> <centerZ>` (average of major object
   positions). The first number is not decoded.
 
@@ -244,9 +257,44 @@ Zero-based country index:
 
 ---
 
+## 6.1 Terrain clearance (v32, Kuoyi 2026-12-18)
+
+Every map has hills, and the JKP maps are much higher than the factory ones (JKP `NSK.T2` rises to 20,480 ft almost
+everywhere inland; factory Korea stops at 7,168 ft). An aircraft placed below the ground crashes at once, and a
+route that runs into a ridge makes the AI climb or weave and break formation. So **before writing any aircraft `pos`
+or any air waypoint, look up the ground** in `<MAP>.HT.txt` (supplied with the `.MM.txt`; built by
+`tools/mission_heights.py` from the factory and JKP `.T2` files):
+
+- Use its **JKP section** under `DEFAULT_PLUS_JKP` and its **Default section** under `DEFAULT_ONLY`.
+- One character per block of 4 × 4 cells (32,768 ft ≈ 5.4 nm): the highest ground in the block in thousands of feet,
+  rounded up (`0`–`9`, then `A` = 10 … `K` = 20 …); `~` = open sea at 0 ft. Block of a point: `bx = floor(X / 32768)`,
+  `bz = floor(Z / 32768)`; the table's top line is the north edge. All `.M` altitudes are feet above sea level.
+- The JKP section is the terrain JKP really installs: its `_M.LIB` packs Kuoyi's `MAP/my_work` T2 files (Kuoyi
+  2026-12-18: keep them as they are). They are random peaks over almost all land (JKP Korea up to 20,480 ft), so with
+  JKP items expect inland flight around 22,000–24,000 ft or more, and keep low-flying units over sea (`~`).
+- **Placements:** an airborne aircraft's `pos` Y ≥ (value of its block and the 8 blocks around it) × 1000 + 1,500 ft.
+- **Waypoints and legs:** every visible air waypoint, and every block the straight leg to it passes over (plus one
+  block either side for formations), must leave the same 1,500 ft margin; for wings in formation, bombers and
+  bombing corridors use + 2,500 ft so the wing can hold formation without weaving. Check the leg from the object's
+  start to point A too.
+- If the requested altitude is too low (e.g. a low-level ingress over JKP mountains), first route along valleys or
+  over sea (`~`, low digits) at the requested height; if no such route exists, raise the altitude to the minimum
+  and say so in the summary. Never lower a point below the minimum to honour a number.
+- Parked / deck starts at 0 ft and landing points stay at 0 ft (§12.4); ground objects keep `pos` Y = 0 (the game
+  puts them on the ground). Ships and carriers start and move only over `~` blocks (or a confirmed `.MM` port).
+- Without the height table, keep every airborne aircraft and air waypoint at least 8,000 ft (factory maps) or
+  22,000 ft (JKP maps) above sea level over land and say that the terrain could not be checked.
+
 # 7. Objects
 
 ## 7.1 Aliases
+
+**Object limit (v36, Kuoyi 2026-12-18, `EURBOX` tests on FRA):** a `.M` may hold **at most 60 `obj` blocks**
+(60 aircraft loaded and flew; 64 and 65 stopped with "Not enough memory." before the briefing map; 61–63 untested).
+It is the object count itself: cutting waypoint groups to leaders only, or most stores, did not help. Count every
+generated object (aircraft, ships, vehicles, defences, ambient units); `.MM` map objects are not counted. When a
+request asks for more, scale every group down evenly to fit, say so in the summary and the `.MT`. Ambient units (§14)
+are the first to go.
 
 Unique negative integers `-1, -2, -3, …` in deterministic object-creation order (after adding ambient units and split
 carrier Towers). Waypoint groups use `w_for <alias>`. Never reorder objects after computing target descriptors without
@@ -281,6 +329,13 @@ Keep the sample field order. Optional lines in their sample positions: `preferre
 - `name`: optional, ASCII, SOH-delimited.
 - Split-carrier Tower objects use their own short template (§12.6).
 
+- **Short names (v43, Kuoyi 2027-01-01, `YAMATO1` crash):** an aircraft type whose short name (first `ot_names`
+  string in its PT) has 15 or more characters crashes FA.EXE as soon as a radio call names it ("bandit ... He's at
+  your"): 0x48E190 `strcpy`s the name (plus "s" for a group) into a 16-byte stack buffer and overwrites the return
+  address (dump FA.EXE.16452: N1K "N1K2-J Shiden-Kai", 17). Never place an aircraft whose short name is longer than
+  14 characters; in the items list the short name is not shown, so check `tools/mission_index.json` (first value).
+  Repo N1K/HAR3/HAR7/G4 PTs were shortened; older JKP LIBs may still hold the long names.
+
 ## 7.3 Flags
 
 Base `$4017` = Mission success Not affected, attackable, shown on briefing map, zero start delay (a tested base, not a
@@ -312,6 +367,50 @@ Generation policy:
 - Only zero start delay is decoded; never invent a nonzero delay.
 - Split-carrier Towers use `flags $4011` and skip this composer.
 
+## 7.4 Success conditions on `.MM` map objects (v35, Kuoyi 2026-12-18)
+
+A map object (runway, hangar, fuel dump, gun... anything in the `.MM`) can be a success condition without copying it
+into the `.M`. Mission Creator writes a header line after `historicalera` and before the first `obj`:
+
+```text
+historicalera 4
+map_obj_success_flags -10100 $20      <- Survive   (1.M: MDW runway STRIP4M.OT must survive)
+map_obj_success_flags -10100 $80      <- Destroyed (2.M: runway must be destroyed)
+obj
+```
+
+- Verified by Kuoyi's two Mission Creator files `1.M`/`2.M` (identical except `$20`/`$80`) and in FA.EXE: the writer
+  (`0x49632f`, format `map_obj_success_flags %d $%x`) emits `flags & 0xE0` of a map object only when nonzero; the
+  loader (`0x4823a9`) looks the alias up among the loaded map objects and sets `flags = (flags & ~0xE0) | value`.
+- Value: `$20` = Survive, `$80` = Destroyed, the same bits as §7.3; one per object. `0x40` is not decoded: never write it.
+  No hide/ignore bits here (map objects keep their own `.MM` flags).
+- Alias = the exact `.MM` alias (negative, e.g. `-10100`), confirmed from that map's `.MM.txt`. One line per map object;
+  several lines are allowed (the editor writes one per object).
+- It joins the other success conditions (all jointly required, §7.3). For "the runway must survive and nothing else
+  matters", give it `$20` and leave every `.M` object Not affected (enemy bombers `$4417`, not `$4497`).
+- A Destroyed map object must be on the attackers' enemy side, or they will protect it instead (§13.5).
+- The `.MT` Success/Failure text must name the map object (e.g. "the Eastern Island runway survives").
+- Before v35 a stand-in was used (destroy all attackers); do not use that when the user asks for a map object.
+
+## 7.5 Object size and spacing (v41, Kuoyi 2026-12-28)
+
+Ships, airfields and other big objects are not points: they have a length and width, and objects placed too close
+overlap (BOBDOV1: four cargo ships 1,500 apart drawn into each other; a CARGO.NT is 2,440 long). Before placing any
+ship, airfield, large building or other big object, look up its footprint in `items/FA_object_sizes.txt`
+(`tools/mission_sizes.py`: SH F2 box per NT/OT, L along its heading, W across, `pos` = origin, bow = pos + f1,
+stern = pos + f0). Then:
+
+- **In line (convoy, column):** centre-to-centre spacing ≥ (f1 of the ship behind) + (−f0 of the ship ahead) + gap,
+  gap ≥ max(1,000, ½ × the longer ship's L). Two CARGO.NT in column: ≥ 1,648 + 792 + 1,220 ≈ 3,700.
+- **Abreast (side by side):** centre-to-centre ≥ ½W + ½W + gap, gap ≥ max(1,000, ½ × the longer ship's L). Moving
+  ships keep their offsets (same heading, speed and displacement per §12.5), so a safe start stays safe.
+- **Airfields / big buildings:** their whole footprint (rotate it by the object's `angle`) must not touch another
+  object's footprint, and never place a new object inside a `.MM` airfield's footprint unless it is meant to be on
+  it (parked aircraft on its spots, its own buildings).
+- Aircraft starting near ships keep the same clearance from the ship's footprint (except deck starts, §12.5.1).
+- If a type is missing from the table, read its SH F2 box the same way; if that is impossible assume a ship is
+  2,500 long and 350 wide.
+
 ---
 
 # 8. Fuel and hardpoints (`*.PT` aircraft only)
@@ -323,9 +422,33 @@ or anything else. If the user asks for one on an ineligible object, do not seria
 hardpoints. The user's value wins; otherwise the generator may add one whenever role, route length, endurance, loiter,
 recovery or reserve justify it, or omit it when default fuel is fine. No fuel-burn model is decoded.
 
-**Stations:** `1–3` reserved (never emit), `4–5` fuselage, `6–8` wing, `9` prohibited (never emit, even if requested
-or seen in old samples). Valid stations are exactly `{4,5,6,7,8}`. No real-world pylon, weight, symmetry, launcher,
-era or nationality limits.
+**Stations come from the aircraft's PT (v30, Kuoyi 2026-12-18).** The station number of `hardpoint <station> ...`
+is the hardpoint index inside that aircraft's `*.PT` (`:hards` list, counted from 0). Every PT is different: index 0–3
+are sensors/ECM/gun on most jets, but a WWII fighter may have only stations 2–4, a B-17's 4–8 are gunner turrets and
+its bombs are on 10–11. Earlier skills loaded stations blindly and many missions came out with empty loadouts, because
+FA drops a store the station cannot take. So **before writing any hardpoint line, look the aircraft up**:
+
+- `FA_hardpoints.txt` (supplied with the items file; built from the repo `PT/` and `JT/` folders and the factory
+  FA_2.LIB by `tools/mission_hardpoints.py`). Use its JKP section under `DEFAULT_PLUS_JKP` (a JKP line replaces the
+  Default line of the same name) and only its Default section under `DEFAULT_ONLY`. If it is not supplied and you can
+  read the web, read the PT itself: `https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/<NAME>.PT`
+  (`:hards`: per hardpoint `word flags`, three offset words, four zero words, `ptr` default store, `byte` max weight
+  ÷100 lb, `word` max quantity, `byte` location 0 centerline / 1 fuselage / 2 internal gun / 3 bay / 4 wing / 5 tip).
+- A station may be written only if the table lists it for that PT (sensors, required ECM and internal guns are left
+  out on purpose: never write them). A PT with "(no loadable stations)" gets no hardpoint lines. Never write a
+  station the PT does not have.
+- The store must fit the station: the store line's *needs* (`Tank` for `*.GAS`; `IR`, `SARH`, `ARH|Phoenix`,
+  `OtherMsl|Store`, `Store` for `*.JT`) must share at least one flag with the station's `[accepts]`; nothing
+  air-to-air on a `NoA2A` station; quantity ≤ the station's `max`; quantity × store weight ≤ the station's weight.
+  These matches are read from the files but FA's own test is not fully decoded, so when unsure keep the station's
+  **default store** (always valid) or use a store that the same station carries by default on another aircraft.
+- Any station the table (or the PT itself) lists may be written, inside 4–8 or not (Kuoyi 2026-12-18: the old 4–8
+  limit only existed because the PT could not be seen), e.g. a B-17's bomb bays 10–11 or a WWII fighter's 2–4. Without
+  the table or the PT for that aircraft, do not write custom hardpoint lines at all: leave the PT default and say so.
+- Omitting a station's line keeps the PT default on it. If the user's wish cannot fit the PT, keep the closest valid
+  load and say what was changed in the summary.
+
+No real-world pylon, era or nationality limits beyond what the PT allows.
 
 **Syntax:**
 
@@ -341,9 +464,10 @@ hardpoint <station> 0
   `null`, `-`, quotes or comment). The space is syntax: without it the mission errors. An explicit empty override is
   not the same as omitting the line. Never auto-fill an explicitly empty station, turn a user's `0` into a
   positive quantity, or add an equipped line for the same station.
-- User mappings for stations 4–8 win and are emitted exactly (keep quantities). Requests for 1–3 or 9 are not
-  serialised.
-- Without user mappings, a role-aware loadout on 4–8 may be built from catalog descriptions: CAP/BARCAP/escort/sweep/
+- User mappings win and are emitted exactly (keep quantities) when the station exists and can take that store
+  (above); otherwise explain and use the closest valid load. Sensor, ECM and gun stations are never serialised.
+- Without user mappings, a role-aware loadout on the PT's loadable stations may be built from catalog descriptions
+  and the hardpoint table (start from each station's default store, swap only for stores that fit): CAP/BARCAP/escort/sweep/
   intercept → air-to-air; strike/bombing/interdiction/CAS → air-to-ground plus self-defence; SEAD/DEAD → suppression
   weapons (never invent an anti-radiation token); anti-ship → anti-ship weapons or heavy strike ordnance; recon/EW →
   pods/equipment when representable; ambiguous multirole → balanced. Fuel and loadout are independent.
@@ -433,6 +557,9 @@ written as given; omitted for a combat unit → `25`. A selected v22 Assignment 
 - Target: `preferredTargetId2 = alias & 0xffff` (alias `-1` → `$ffff`, `-3` → `$fffd`).
 - Protect: `preferredTargetId2 = 0x40000000 | (alias & 0xffff)` (alias `-1` → `$4000ffff`, verified; `-3` →
   `$4000fffd`). The `0x40000000` bit marks Protect only.
+- **Side check (v38, Kuoyi 2026-12-18):** every Target, object-level or waypoint, must point at an object that is an
+  **enemy** of the unit given it (by `nationality3` / its country's `sides4` slot, also for `.MM` objects). A Target on a
+  friendly object is read as Protect (§13.5). Check the side of every target before writing it.
 - No object-level assignment → omit the line. Waypoints always carry `w_preferredTargetId2`, `$0` when none.
 - Waypoint targets use the same low-16-bit alias (Cold War: `w_goal 16`, `w_preferredTargetId2 $ffff` = Kitty Hawk
   alias `-1`, i.e. "until that carrier is destroyed"; not a wildcard).
@@ -449,6 +576,28 @@ written as given; omitted for a combat unit → `25`. A selected v22 Assignment 
 `wing <wing_id> <member>`: member `0` = leader, then 1, 2, …; one unique wing id per formation (e.g. `wing 0 0` …
 `wing 0 3`). AI members of the **player's** wing get `npcFlags 2` (the player does not). Do not add it to unrelated AI
 formations.
+
+**`npcFlags 2` = "this AI is a wingman of a player-led wing" (v42, Kuoyi tests + factory scan + FA.EXE, 2026-12-29).**
+
+- FA's Mission Creator writes it exactly like this (save code 0x4964EB): for every wing **member ≥ 1** whose **wing
+  leader** has the player/controller bit (leader object +0x10 bit 0x80), it writes `npcFlags 2`; never on a leader.
+  The loader keeps it in object +0xDE bit 0x2 (the same flags dword as the jammer bits; it always ORs in 0x80).
+- Factory missions (517 `.M`, 402 lines, value always 2): all 306 AI members of the player's wing carry it, and in
+  every one of them **the player is member 0 (the leader)**. The other 96 are members ≥ 1 of other friendly wings,
+  never their leaders. No factory mission puts the player anywhere but at the head of his wing.
+- **In game:** player = No. 5 of an AI-led B-17 wing, AI wingmen with `npcFlags 2` → they never released
+  (`B17CPT4`); the same mission without it → they carpet-bombed (`B17CPT3`, `B17CPT6`). Default-equal hardpoint lines
+  are harmless (`B17CPT5`).
+- **Rule:** write `npcFlags 2` only on members ≥ 1 of a wing **led by the player** (as the editor does). When the
+  player flies as a wingman (an AI leads the player's wing), write it on **no** member. Exact meaning below.
+- **What bit 0x2 does in flight (FA.EXE static reading, 2026-12-29):** it is the wingman "hold / wait for orders"
+  flag. Readers 0x4171AE, 0x417500 and 0x49F243: an AI in the idle/route state (0x1F) that has an enemy as its
+  target attacks it only when the bit is CLEAR; with the bit set it stays put. 0x473755 (AI think) and the radio menu
+  0x48DB02 also read it. Radio commands from the leader change it at run time: wing command 0x0B sets it (state
+  idle, target cleared), 0x0C clears it, 0x0D = cover/defend (state 0x21); the player's key handler sends 0x0B
+  (0x415A48) and 0x0C (0x4158D0). The multiplayer state masks copy it. So a flagged wingman follows the player and
+  fights only when the player orders it; with an AI leader nobody ever releases it, and the AI B-17s never bomb.
+  Only the value 2 exists: no other npcFlags bit is written by FA or used in any factory mission.
 
 ## 11.2 `w_wng` (visible waypoints)
 
@@ -656,8 +805,17 @@ obj
 	.
 ```
 
-F-14 deck start: near the carrier at 0 ft / speed 0; the four-ship sample is a template for deck offsets and wing
-settings (`wng 3 0 512 0`). No carrier-parent field exists; do not claim one.
+F-14 deck start: at 0 ft / speed 0 on the exact deck positions of §12.5.1 (the old four-ship sample offsets are
+superseded); wing settings `wng 3 0 512 0`. No carrier-parent field exists; do not claim one.
+
+**Warships that should fight and zigzag (v43, Kuoyi 2027-01-01, `YAMATO1`):** FAshion FA.EXE builds since FA_ZZ1
+(fa_ship_zigzag, r09+) make a ship ($2000 class) that is in the **Attack** state follow its route with the point
+shifted ~27° to one side, flipping every ~32 s. A ship with object react `$0 $ffff $0` (Defend only) never enters
+Attack and steams straight. The **waypoint** react wins while the ship follows its route: a ship waypoint with
+`w_react $0 $0 $0` shows "Ignore" for every class in Mission Creator and the ship never attacks (YAMATO2, Kuoyi's
+screenshot). Give warships under attack object `react $ffff $0 $0` **and** every ship waypoint `w_react $ffff $0 $0`,
+`w_searchDist 25` (Attack all, Kuoyi 2027-01-01, `YAMATO3`); keep merchant ships/convoys on `$0 $ffff $0` /
+`$0 $0 $0` unless the user wants them to evade.
 
 **Every ship must move:** at least one forward waypoint (no stationary ships unless the user asks for an anchored
 vessel). For heading `H` and `D` NM: `x = start_x + D·6076.12·sin H`, `z = start_z + D·6076.12·cos H`. Ship waypoint:
@@ -672,6 +830,62 @@ w_wng 1 0 256 0
 
 `w_speed 50` ≈ 30 kt (default carrier-group speed). **Task group:** same heading, speed and displacement vector for
 corresponding waypoints, keeping initial offsets (never converge on one point).
+
+## 12.5.1 Carrier deck placement (v39, Kuoyi 2026-12-28, confirmed in game with `CVSHOW8`)
+
+FA.EXE places deck aircraft by a fixed rule (Mission Creator "ground" snap; game code 0x424xxx, free spot 0x4BD420,
+place 0x4BD510). Every generated carrier deck start must reproduce it exactly:
+
+1. The **first** aircraft on a carrier goes on the **catapult**: the carrier SH's F2 point 0x11. Its `angle` =
+   carrier heading + the launch heading (F2 point 0x17, table below). This aircraft launches first, so put the
+   aircraft that must launch first (tanker, lead) first in object order on that carrier.
+2. Every **next** aircraft goes to the next free **parking spot** F2 0x19, 0x1A, 0x1B ... in that order, with
+   `angle` = carrier heading − 90 (nose to port).
+3. At most cat + 10 spots per carrier. Extra aircraft are not parked: start them airborne (FA itself puts them at
+   1,000 ft).
+4. Never use F2 0x12 (an arresting-wire box) or 0x23 (the catapult's **bow end**) as a parking spot: an aircraft at
+   the bow end is wrong. Skip a spot that repeats an earlier spot's position (two aircraft would overlap).
+
+Local spot `(lx, lf)` (feet, x right/starboard, f forward) → world for carrier at `(cx, cz)` heading `H`:
+`x = cx + lx·cos H + lf·sin H`, `z = cz − lx·sin H + lf·cos H`, `pos x 0 z`, `speed 0`, rounded to integers.
+
+| Carrier SH (NT shape) | Catapult 0x11 (lx, lf) | Launch hdg | Spots 0x19, 0x1A, ... in order (lx, lf) |
+|---|---|---|---|
+| CVN68, CVN65 | (−44, 460) | −2 | (320,600) (320,480) (312,48) (−333,−659) (178,−774) (264,−1272) (118,−447) (139,−658) (280,−1444) (−336,−800) |
+| CVN64, KITT, CDEG | (−118, 700) | +4 | (182,558) (182,358) (178,158) (176,−38) [0x1D = 0x19, skip] (178,752) (310,−912) (300,−724) (−264,−984) (−298,−762) |
+| NIMZ, CVN70 | (−59, 783) | −3 | (351,173) (339,379) (331,609) (335,819) [0x1D ≈ 0x19, skip] (382,−692) (−434,−686) (228,954) (−434,−462) |
+| CLEM | (24, 1228) | −3 | (400,−214) (342,−524) (−238,−1194) (−370,−1006) (−370,−520) (−370,−212) (382,1924) (468,1718) (470,868) (−218,94) |
+| KUZN | (−185, −539) | +5 | (240,104) (240,224) (240,344) (240,464) (240,584) (240,−876) (240,−976) (240,−1076) (240,−1176) (240,−1276) |
+| ESSEX | (−98, 244) | 0 | (104,−1136) (104,−996) (104,−856) (104,−716) (104,−576) (104,664) (104,804) (104,944) (104,1084) (104,1224) |
+| WASP, ESSE, INVN | (−146, 244) | 0 | (156,−1140) (314,−934) (156,−770) (154,−632) (154,−488) (168,684) (168,826) (168,926) (168,1012) (170,1118) |
+| SHOK | (−38, 244) | 0 | (96,−1136) (96,−996) (96,−856) (96,−716) (96,−576) (60,564) (60,684) (60,804) (60,924) (60,1044) |
+| KAGA | (−88, −1000) | 0 | (124,404) (124,524) (124,644) (124,764) (124,884) (124,−776) (124,−876) (124,−976) (124,−1076) (124,−1176) |
+| INVINC | (−96, −600) | 0 | (104,−996) (104,−896) (104,−796) (104,−696) (104,−596) (104,524) (104,584) (104,644) (104,704) (104,764) |
+| ELIZ | (−104, −1000) | 0 | (280,288) (280,176) (280,64) (280,−48) (280,−600) (280,−728) (280,−856) (280,−984) (280,−1112) (280,−1240) |
+| KIEV, HERM | (−98, −1018) | −5 | (104,−1178) (96,−1088) (152,−948) (150,−836) (152,−704) (50,−348) (96,−1016) (58,−450) (58,−538) (106,−624) |
+| YORK, ENTE | (−40, 240) | 0 | (100,−1096) (100,−976) (100,−856) (100,−736) (100,−616) (96,1084) (96,964) (96,844) (96,724) (96,604) |
+| SARA | (−40, 640) | 0 | (120,−1146) (120,−1026) (120,−906) (120,−786) (120,−666) (90,1124) (90,1004) (90,884) (90,764) (90,644) |
+| RANG | (−30, 230) | 0 | (−60,−1036) (−60,−936) (−60,−836) (−60,−736) (−60,−636) (−56,1004) (−56,904) (−56,804) (−56,704) (−56,604) |
+| INDE | (−20, 140) | 0 | (−60,−816) (−60,−736) (−60,−656) (−60,−576) (−60,−496) (−56,744) (−56,664) (−56,584) (−56,504) (−56,424) |
+| AKAG | (−32, 300) | 0 | (120,−1096) (120,−976) (120,−856) (120,−736) (120,−616) (100,1044) (100,924) (100,804) (100,684) (100,564) |
+| SORY | (−32, 240) | 0 | (92,−956) (92,−856) (92,−756) (92,−656) (92,−556) (56,904) (56,804) (56,704) (56,604) (56,504) |
+| HIRY | (−24, 240) | 0 | (−92,−956) (−92,−856) (−92,−756) (−92,−656) (−92,−556) (56,904) (56,804) (56,704) (56,604) (56,504) |
+| TAIH | (−30, 320) | 0 | (−80,−1146) (−80,−1046) (−80,−946) (−80,−846) (−80,−746) (−80,1154) (−80,1054) (−80,954) (−80,854) (−80,754) |
+| SHIN | (0, 300) | 0 | (−120,−1156) (−120,−1056) (−120,−956) (−120,−856) (−120,−756) (−100,1104) (−100,1004) (−100,904) (−100,804) (−100,704) |
+| RYUJ | (0, 120) | 0 | (60,−756) (60,−676) (60,−596) (60,−516) (60,−436) (−56,604) (−56,544) (−56,484) (−56,424) (−56,364) |
+| SHOH | (−20, 160) | 0 | (60,−836) (60,−756) (60,−676) (60,−596) (60,−516) (−56,564) (−56,504) (−56,444) (−56,384) (−56,324) |
+
+**Carriers always start facing north (v40, Kuoyi 2026-12-28).** Every carrier object is written with `angle 0 0 0`;
+for any other course, the carrier's first waypoint(s) turn it onto that course (the ship steers there itself). Place
+its deck aircraft for heading 0 (`x = cx + lx`, `z = cz + lf`, catapult aircraft `angle` = launch heading, spot
+aircraft `angle -90`). Reason: FA.EXE spawns the CVN islands (`~CVNnnT.OT`) exactly on a deck-box edge; at headings
+other than 0 the rotated spawn point rounds off the deck and the island stays in the sea (CVSHOW3..7). Kuoyi chose
+this rule instead of changing the ship SHs.
+
+Values are the F2 point centres read from the repo SH files (`tools/shgen` F2 reader; F2 units = feet). For a carrier
+not in the table, read its SH the same way; if the SH is unknown, use the Mission Creator to place the aircraft.
+Example (CVN68 at (1500000, 450000), heading 0): 1st aircraft `pos 1499956 0 450460`, `angle -2`; 2nd
+`pos 1500320 0 450600`, `angle -90`.
 
 ## 12.6 Split carriers: hull `*.NT` + Tower `*.OT` (v21, JKP profile)
 
@@ -735,11 +949,36 @@ hold bombing altitude or stay out of ground-fire envelopes.
 - Keep the high altitude; never lower a point to make a dive. (A `far + loose` point inside the corridor lets the
   bomber dive into the defences.) A user's explicitly different attack profile wins.
 
-## 13.2 Attack point lead
+## 13.2 Bomb run geometry (v42, Kuoyi 2026-12-29, his corrected `B17CPT1.M`)
 
-The attack waypoint is placed **before** the target on the inbound track, never on top of or behind it. Lead grows
-with bombing altitude. Without a user/tested value, plan with `t ≈ sqrt(2·alt_ft / 32.174)`, `lead_ft ≈ speed_fps · t`
-(plus a modest margin). This is a planning heuristic, not a game field.
+The old rule "attack point before the target" made the bombers start already past their attack point, and they
+circled on the spot. Use Kuoyi's corrected layout instead (all points on one straight inbound line, numbers from his
+B-17 file at 20,000 ft / 260 fps):
+
+```text
+start  --(~60 s, 15,500 ft)-->  Bomb run (IP)  --(~20,000 ft)-->  TARGET  --(~21,000 ft)-->  Attack point  -->  Off target / egress
+                                 w_goal 1, $ffff, target            (passed on the leg)       w_goal 4, $ffff, target
+```
+
+- **Start far enough out:** the flight starts at least **~60 s of flight before the Bomb run (IP) point**, never
+  inside or past it. The IP is about 20,000 ft (~75 s) before the target, so the formation is lined up and stable.
+- **The Attack point (`w_goal 4`) lies BEYOND the target** on the same straight line, about as far past the target as
+  the IP is before it. The target is overflown during the IP → Attack leg and the bombs come off on the way; the
+  aircraft never has to turn back to reach its attack point.
+- **Heavy / level bombers (B-17, B-24, B-29, He 111, B-52...): one pass**, then an Off-target turn (still in the
+  §13.3 `$ffff` corridor with the next target, §13.5) and egress home. No return passes.
+- **Big target, one pass → aim at its centre** (Kuoyi 2026-12-29: the blast then also wrecks what is around it):
+  run the IP → Attack line straight through the target's centre (an airfield's runway centre, `FA_object_sizes.txt`
+  for the footprint) and name the object at the centre as the target: for an airfield the runway `STRIP*.OT` itself works
+  (B-17 carpet run on the runway centre, `B17CPT6`, Kuoyi confirmed); a tower or hangar in the middle also works
+  (`B17CPT3`). Not a bunker or gun at the edge. Aimed at an edge object the carpet only hits the taxiways
+  or falls short.
+- **Attack aircraft (fighter-bombers, A-4/A-6/A-7, F-15E...) may make more passes:** after the first Attack point,
+  turn out, fly a new IP ~20,000 ft before the target on another axis and another Attack point beyond it; repeat.
+- Every point from start to Off target keeps `near + tight` (§13.1) and the target alias (§13.5).
+- Bomber object-level react in his file: `react $3fff $0 $c000` (attack every ground class, evade fighters and
+  bombers), `searchDist 10`, `preferredTargetId2 <target>`. Use it for level bombers.
+- "Release within N seconds of the start" is met by the IP → target leg, not by moving the start closer.
 
 ## 13.3 Attack-reaction corridor (v19)
 
@@ -770,6 +1009,22 @@ still engage aircraft through separate reactions/assignments.
 - `.MM` targets are used by alias directly (no duplicate in `.M`). Before use, confirm from that `.MM`: exact alias,
   type, `pos`, its relation to the requested target area, and the file's `map <name>.T2`. Never invent an alias or
   take one from another map.
+- **Always name the target (v37, Kuoyi 2026-12-18, `EURBOXD`):** a `$ffff` waypoint with `w_preferredTargetId2 $0`
+  lets the bomber drop on whatever ground object comes into its search radius first (B-17s emptied their bays over an
+  airfield they flew past on the way in). So every bomber waypoint from the start through the release point and the
+  first post-release turn carries the intended target alias, and the bomber objects themselves get object-level
+  `react $ffff $0 $0`, `searchDist 10` and `preferredTargetId2 <target alias16>`. Egress points after that use normal
+  flight `$0 $8000 $0` with target `$0`. Do not start or route bombers over another airfield or ground object if it
+  can be avoided.
+- **The target must be an enemy (v38, Kuoyi 2026-12-18, `EURBOXF`):** a preferred target on the bombers' own side
+  is read as **Protect** (Mission Creator shows "Hi/Lo Sweep (Protect: French City Block 6)") and they never bomb it.
+  A `.MM` object's side comes from its country (`nationality3 & 0x7f`) and this mission's `sides4`, so a French city
+  block is friendly when France is `$0`. Before using a `.MM` target, check that its country is an enemy of the
+  bombers. If it is not (or there is no fitting military target), generate an enemy military building in the `.M`
+  next to the requested place, e.g. `FACT1.OT` (Factory, Industrial), `FCTYA/B.OT`, `BLDG1/3.OT`, `IND1/2.OT`,
+  `FUEL.OT`, with the enemy's `nationality3`, a `name`, `speed 0` and no skill/react lines (like a Tower, §12.6),
+  2,000 ft or more from map objects; aim the bombing route at it, and for "destroy it = success" give it Destroyed
+  (`$4097`, shown so the player can find it) instead of `map_obj_success_flags`.
 - A preferred target never replaces the `$ffff` reaction corridor.
 - Bombers sharing one route may share one ordered target sequence unless separate allocations are requested.
 
@@ -823,6 +1078,32 @@ same-group units keep offsets and common speed.
   with verified aircraft/helicopter/naval patterns instead.
 
 ---
+
+## 14.1 Pacing, waves and escort missions (v33, Kuoyi 2026-12-18, approved `BLKTHU3`)
+
+- **First contact within about one minute.** Unless the user asks for a long transit, place the player's flight and
+  the first hostile group so the player meets it within ~60 s of the start: start the friendly package near its
+  turn-in / IP instead of at its home base, and put the first enemy flight about 10–15 nm ahead, closing head-on
+  (two jets at ~400 and ~470 kt close ~14 nm per minute). Check by distance ÷ closing speed; the player is in radar
+  range at the start. Bombing targets may still be several minutes away.
+- **Stagger the rest in waves**: second group ~2 min out (~25–30 nm), later groups ~6 and ~10 min out (farther along
+  the enemy's approach), so the fight keeps going. Positions only: start delay is undecoded (§17).
+- **Protect one aircraft** ("this bomber must not be shot down = success"): that aircraft gets Survive (`$4037`) and
+  is the **only** success condition; the rest of its formation stays Not affected. Name it (e.g. `Command ship`) and
+  say so in the `.MT` objective and both debriefs.
+- **Escort package** around the protected group (all routes terrain-checked, §6.1):
+  - the player's flight flies the bombers' route a few thousand feet higher with MIGCAP points
+    (`w_react $8000 $0 $0`, `w_searchDist 25`, `w_goal 1`), AI wingmen `npcFlags 2` (only when the player leads the wing, §11.1);
+  - a close-escort AI flight with object-level Protect of the protected aircraft (`preferredTargetId2
+    $4000<alias16>`), no route; swap its bombs for tanks/empty stations that fit its PT (§8);
+  - optionally a sweep flight on a MIGCAP route ahead toward the enemy;
+  - enemy flights get object-level Target on the bombers, at least two of them on the protected aircraft.
+- **Speeds:** escorts fly faster than bombers; tell the player in the summary that they must throttle back to stay
+  with the protected aircraft.
+- **Historical targets off the map:** if the real target lies outside the `.T2` extent (e.g. Namsi is north of the
+  NSK map edge), use the nearest suitable `.MM` object (e.g. Sunan airfield) as the stand-in, say so in the `.MT`
+  situation and in the summary.
+- Enemy nationality: the map's own enemy side (the `.MM` objects' `nationality3`) unless the user names another.
 
 # 15. Legacy Cuba anchors and defaults
 
@@ -924,7 +1205,7 @@ SUPPORT  AIRCRAFT  :  <support assets>
 
 # 17. Not decoded (never invent)
 
-- flag bits beyond `0x20`, `0x80`, `0x200`, `0x400` on the `$4017` base (and Tower `$4011`); nonzero start delay
+- flag bits beyond `0x20`, `0x80`, `0x200`, `0x400` on the `$4017` base; `map_obj_success_flags` values other than `$20`/`$80` (and Tower `$4011`); nonzero start delay
 - `w_goal` codes other than `0, 1, 4, 8, 16, 34`
 - names of the low raw reaction bits inside `$ffff`
 - object-level `wng` field 1
@@ -951,10 +1232,11 @@ differential; never fill in a plausible number.
    (first Attack, intermediate turns, final pass, hostile-area exit), fuel/hardpoint requests, ambience opt-out,
    briefing title/area/date and `.MT` content.
 2. **Items and map:** decode the items file, select the profile, build effective catalogs (§2) before any asset
-   lookup. Verify and index the `.MM` (§3). Resolve every asset in the effective catalog; never fall back to an
+   lookup. Verify and index the `.MM` (§3) and read the matching section of `<MAP>.HT.txt` (§6.1). Resolve every asset in the effective catalog; never fall back to an
    overwritten Default meaning; never fabricate files or locations.
 3. **Add** ambient units (§14) and split-carrier Towers (§12.6), then **choose anchors** (§3 priority) and compute
-   relative positions (§6), keeping `.MM` airfield angles where orientation matters.
+   relative positions (§6), keeping `.MM` airfield angles where orientation matters; check every airborne placement,
+   waypoint and leg against the terrain (§6.1).
 4. **Aliases** `-1, -2, …`; then resolve Target/Protect (`.MM` aliases only for bombing targets).
 5. **sides4** and `nationality3`; skills 3 everywhere.
 6. **Flags** per §7.3 (player wing Not affected, enemies hidden, Towers `$4011`).
@@ -971,6 +1253,8 @@ Common requests:
 
 - *Fighter intercepts aircraft X:* create/alias the target, fighter with Target `preferredTargetId2`, verified
   fighter preset; route optional.
+- *Player escorts bombers, one bomber must survive:* §14.1 (Survive only on that bomber, close-escort Protect, first
+  contact within a minute, waves).
 - *Fighter escorts/protects X:* object-level Protect; no route needed. Do not imitate the old Cold War route-only
   pseudo-escort.
 - *Bombers fly to B then attack a carrier:* earlier points `w_goal 1`; B = Anti-ship preset, carrier alias16,
@@ -981,7 +1265,8 @@ Common requests:
   wing ids/members; `npcFlags 2` on AI wingmen; `wng 3 0 512 0`; identical routes; A = first airborne point; final
   `w_goal 34` landing at 0/0 at the carrier's initial X/Z.
 - *X must survive and Y be destroyed:* X `base|0x20`, Y `base|0x80`, others Not affected; player wing always Not
-  affected; enemies still get `0x400` unless shown.
+  affected; enemies still get `0x400` unless shown. If X or Y is a `.MM` map object (runway, building...):
+  `map_obj_success_flags <alias> $20` / `$80` in the header (§7.4), not a copy in the `.M`.
 
 ---
 
@@ -1034,24 +1319,25 @@ remembered; JKP profile uses JKP rows on duplicates and no overwritten Default m
 to the five pairs; `.MM` internal map matches; names resolved from `.MM`; no map objects copied; no alias collisions;
 no `tmap`/`tdic`.
 
-**Header:** `textFormat` then `brief`, `briefmap`, `armplane` before `map`; map and layer exist; `sides4` 64 entries,
+**Header:** `textFormat` then `brief`, `briefmap`, `armplane` before `map`; `time` 08:00–16:00 unless night asked; map and layer exist;
+`map_obj_success_flags` lines (if any) after `historicalera`, before the first `obj`, real `.MM` aliases, value `$20` or `$80`; `sides4` 64 entries,
 last four `$0`.
 
 **`.MT`:** sections 1–4 in order; section 2 has title, situation, objective, threats; 3 Success, 4 Failure; content
 matches the `.M` (objective, support, threats, success flags); no visibility directive; no fake mechanical IDs.
 
-**Objects:** types exist; aliases unique; `nationality3` correct; exactly one `controller $80`; only known flag
+**Objects:** at most 60 `obj` blocks (§7.1); types exist; aliases unique; `nationality3` correct; exactly one `controller $80`; only known flag
 compositions; enemies `0x400` unless shown, friends not hidden by type; success bits as requested; player wing both
 bits clear; all `skill 3` unless requested; fuel/hardpoints only on `*.PT`, fuel explicit or justified; stations only
-4–8; items in catalog (`*.JT`, listed `*.GAS`); empty stations are `hardpoint N 0 ` with the space in the raw bytes and
+those `FA_hardpoints.txt` (or the PT) lists for that PT and stores that fit them (§8); items in catalog (`*.JT`, listed `*.GAS`); empty stations are `hardpoint N 0 ` with the space in the raw bytes and
 no item; multi-round quantities preserved, one item type per station; no realism rule blocked a valid request; auto
 loadouts match the role.
 
 **Formation:** every visible point has a deliberate `w_wng` in `<control> <formation> <spacing> <stacking>` with
 verified codes; spacing far and control loose unless requested or a bombing/dive exception applies; `near` never
 random; high-altitude corridor `near + tight` from entry/turn-in through hostile egress, continuous between pending
-attacks, `far + loose` only after final attack and exit, re-entry switches back; attack points before targets with
-lead growing with altitude; dive points `far + loose` except a pre-dive staging point; profile classified by attack
+attacks, `far + loose` only after final attack and exit, re-entry switches back; bomb runs per §13.2 (start ~1 min before the IP,
+attack point beyond the target, one pass for heavy bombers through the centre of a big target, e.g. the runway itself); dive points `far + loose` except a pre-dive staging point; profile classified by attack
 method; START/END `0 0 0 0`; no unmapped codes.
 
 **Dive geometry (if requested):** staging + terminal point at the same altitude, terminal close to but not on the
@@ -1075,7 +1361,8 @@ landing at the carrier's initial X/Z, not projected; no invented land-airfield f
 `w_goal`; every ship moves; task groups share course/speed and keep offsets; split carriers have Towers (Queen
 Elizabeth two) with copied angle/nationality, `$4011`, speed 0, no route; ambient units move.
 
-**Geometry:** feet altitude; 6076.12 ft/NM; headings match direction; plausible ft/s; `.MM` anchors used when available.
+**Geometry:** feet altitude; every airborne `pos`, air waypoint and leg clears the `<MAP>.HT.txt` ground of the
+active profile by the §6.1 margin; ships over `~`; 6076.12 ft/NM; headings match direction; plausible ft/s; `.MM` anchors used when available.
 
 ---
 
@@ -1091,7 +1378,7 @@ Elizabeth two) with copied angle/nationality, `$4011`, speed 0, no route; ambien
    (deck start → A, recovery at initial carrier X/Z, 0/0); split carriers (hull, Tower types, heading, offsets, rotated
    positions, no Tower route, both Queen Elizabeth Towers); formation choices including the bombing corridor
    (switch point, coverage, return) and attack lead; bomb-target handling and reaction corridor; fuel/hardpoint
-   handling (explicit or automatic, eligible type, stations 4–8); ambient units; `.MM` anchors used; items profile and
+   handling (explicit or automatic, eligible type, stations and stores checked in `FA_hardpoints.txt`); ambient units; `.MM` anchors used; items profile and
    any JKP override that mattered; defaults used.
 6. Disclose any extrapolated (not directly confirmed) field. Skip reverse-engineering commentary unless asked.
 

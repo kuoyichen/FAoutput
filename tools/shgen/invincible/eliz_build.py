@@ -336,6 +336,7 @@ SKI = dict(deck_h=DT, kmax=int(RH4) + 1, H=RH4, L=(R_F1 - R_F0) * 4, sh=1, rng=0
            vz=EXP.get('vz', 80), lipk=EXP.get('lipk', int(RH4) - 11))   # ELIZ_8 正式（Kuoyi 實測完美）：出唇向上 80 fps
 
 def main(src, dst):
+    E.TEXFL = 0x854   # Kuoyi 2026-12-21 (ESSEX_11/KUZN_2 '很成功'): every carrier we build uses CVN68's perspective-corrected texture flag 0x854
     d = open(src, 'rb').read()
     pe, opt, secs = E.pe_sections(d)
     code = next(s for s in secs if s['name'] == 'CODE')

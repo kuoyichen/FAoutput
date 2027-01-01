@@ -1,3 +1,5 @@
 {
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)music' ':(exclude)Music_scheme'"
+  "git": {
+    "deploymentEnabled": false
+  }
 }

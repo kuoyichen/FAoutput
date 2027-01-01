@@ -1,0 +1,91 @@
+{
+ "_src": "Bristol Beaufighter Mk IF (2 x Bristol Hercules XI 14-cyl sleeve-valve radial, 1,590 hp each, Rotol 3-blade 12 ft 9 in): length 41 ft 4 in (12.6 m), span 57 ft 10 in (17.63 m), height 15 ft 10 in (4.82 m), wing 503 sq ft; empty 14,069 lb (6,381 kg), loaded 20,800 lb (9,435 kg), max 21,100 lb; 550 imp gal internal (~3,960 lb); max 323 mph (281 kt) at 15,000 ft, ~285 mph SL; climb 1,850 ft/min; ceiling 28,900 ft; 4 x 20 mm Hispano Mk I nose (240 rpg) + 6 x .303 Browning wings (1,000 rpg); AI Mk IV radar night fighter (Wikipedia Bristol Beaufighter specifications (Mk IF), Bowyer 'Bristol Beaufighter')",
+ "names": [
+  "Beaufighter",
+  "Beaufighter Mk IF"
+ ],
+ "thrK": 1.6,
+ "file": "BEAU.PT",
+ "shape": "beau.SH",
+ "year": 1940,
+ "eye": [
+  9,
+  11
+ ],
+ "groundPitch": 13,
+ "emptyWt": 14069,
+ "fuel": 3960,
+ "maxWt": 23300,
+ "stdWt": 20800,
+ "engines": 2,
+ "stall": 150,
+ "level": [
+  [
+   0,
+   418
+  ],
+  [
+   8000,
+   445
+  ],
+  [
+   15000,
+   474
+  ],
+  [
+   21000,
+   460
+  ],
+  [
+   26000,
+   425
+  ],
+  [
+   28900,
+   380
+  ]
+ ],
+ "climb": 1850,
+ "ceiling": 28900,
+ "dive": 560,
+ "gLim": 6,
+ "roll": 70,
+ "gDrag": 55,
+ "vne": [
+  365,
+  420
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 0,
+   "up": -5,
+   "fwd": 20,
+   "type": "HISPX4.JT",
+   "wt": 12,
+   "qty": 960,
+   "loc": 2
+  },
+  {
+   "flags": "c",
+   "x": 30,
+   "up": 0,
+   "fwd": 4,
+   "type": "BR303X6.JT",
+   "wt": 2,
+   "qty": 6000,
+   "loc": 2
+  }
+ ],
+ "armament": "4 x 20 mm Hispano (240 rpg) + 6 x .303 Browning (1,000 rpg)"
+}

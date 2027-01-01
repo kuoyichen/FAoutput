@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airwolf for FA</title>
+<meta name="description" content="FAshion release #51: Airwolf for Fighters Anthology. hawke's favourite show from junior high, built from the Ka-52 shape with his own black and white skin, spinning wheel hubs, two afterburner flames and a two-minute promo film to his own arrangement of the theme.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --ok:#5fd38a; --warn:#ffb347; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:780px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+button,select{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+button:hover,select:hover{border-color:var(--muted)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label.ck{display:inline-flex;gap:5px;align-items:center;cursor:pointer;font-size:14px}
+/* viewer */
+#viewer{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;margin-top:22px}
+#stage{position:relative;min-width:0}
+#ac{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#ac button{padding:8px 16px;text-align:left;border-radius:10px}
+#ac button b{display:block;font-size:16px}
+#ac button span{font-size:12px;color:var(--muted)}
+#cv{width:100%;aspect-ratio:16/10;display:block;cursor:grab;touch-action:none;background:radial-gradient(ellipse at 55% 45%,#2a3541,#141a20 70%);border-radius:12px;border:1px solid var(--line)}
+#cv:active{cursor:grabbing}
+.cvwrap{position:relative}
+#overlay{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+#overlay > *{pointer-events:auto}
+#overlay .stat{margin-left:auto;font-size:12px;color:var(--muted);background:#0e1216b0;border-radius:8px;padding:3px 8px}
+#cfg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+#cfg .t{font-weight:700;color:var(--accent);font-size:14px}
+#sweepBox,#stabBox{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+#sweepBox input,#stabBox input{accent-color:var(--accent);width:120px}
+/* wing sweep: 20..72 deg in flight, then a red detent at the right end = parked oversweep (76 deg) */
+#sweepBox input#sweep{width:150px;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(to right,var(--line) 0 92%,#d33 92% 100%);outline:none}
+#sweep::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
+#sweep::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid #1a1a1a;cursor:pointer}
+#sweep.park::-webkit-slider-thumb{background:#e33}
+#sweep.park::-moz-range-thumb{background:#e33}
+#sweepOut.park{color:#f55;font-weight:700}
+#cfg .presets{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+#side{display:flex;flex-direction:column;gap:12px;min-width:0}
+#side h3{display:flex;align-items:center;gap:8px}
+#side h3 small{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 150px 66px;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.lrow:first-of-type{border-top:0}
+.lrow .nm{font-size:13px;line-height:1.3}
+.lrow .nm small{display:block;color:var(--muted);font-size:11px}
+.lrow select{width:100%;padding:5px 6px}
+.cnt{display:flex;align-items:center;gap:2px}
+.cnt button{width:22px;height:26px;padding:0;border-radius:6px}
+.cnt output{min-width:22px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
+.lpre{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.dlrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.dlrow:first-of-type{border-top:0}
+.dlrow .f{font-family:ui-monospace,Consolas,monospace;font-weight:700}
+.dlrow .d{font-size:12px;color:var(--muted)}
+.dlrow a.b{margin-left:auto;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:8px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.dlrow .dl3{margin-left:auto;display:flex;gap:4px}
+.dlrow .dl3 a.b{margin-left:0;padding:6px 8px}
+.dlrow a.b.ghost{background:none;color:var(--text);border:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:10px 16px;border:0;font-size:14px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+/* changes */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.chg h3{font-size:19px}
+.chg h3 span{color:var(--muted);font-weight:500;font-size:13px}
+.chg ul{margin:8px 0 0;padding-left:20px}
+.chg li{margin:6px 0}
+.chg li b{color:var(--accent);font-weight:600}
+table.num{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+table.num th,table.num td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.num th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+table.num td.n{font-variant-numeric:tabular-nums}
+.warnbox{border:1px solid #ffb34766;background:#ffb3470f;border-radius:12px;padding:12px 14px;margin-top:14px}
+.warnbox b{color:var(--warn)}
+ol.steps{padding-left:22px}
+ol.steps li{margin:6px 0}
+.fleet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.fleet img{width:100%;display:block;border-radius:10px;border:1px solid var(--line)}
+@media (max-width:700px){ .fleet{grid-template-columns:1fr} }
+footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:900px){ #viewer{grid-template-columns:1fr} .two{grid-template-columns:1fr} }
+@media (max-width:520px){ header .crumb{display:none} #overlay{position:static;margin-top:8px} #overlay .stat{margin-left:0} .lrow{grid-template-columns:minmax(0,1fr) 130px 62px} #cv{aspect-ratio:4/3} }
+.jets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.jet img{width:100%;display:block;border-radius:10px;border:1px solid var(--line);background:#141a20;margin-bottom:10px}
+.jet h3{margin:0 0 4px;font-size:18px}.jet h3 a{color:var(--text);text-decoration:none}.jet h3 a:hover{color:var(--cyan)}
+.jet h3 small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.jet p{margin:6px 0;font-size:14px;color:#c4ccd5}.jet p.fa{color:var(--text);border-left:3px solid var(--accent);padding-left:10px}
+.timeline{display:grid;gap:8px;margin:14px 0;max-width:860px}
+.timeline div{display:grid;grid-template-columns:70px 1fr;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.timeline div b{color:var(--accent);font-variant-numeric:tabular-nums}
+@media (max-width:900px){ .jets{grid-template-columns:1fr} }
+.thanks{margin:22px 0 6px;padding:16px 20px;border-left:3px solid var(--accent);background:#ffd54a0d;border-radius:0 12px 12px 0;max-width:820px}
+.thanks h2{margin:0 0 6px;font-size:20px}.thanks p{margin:0;color:#e2e8ee;font-size:16px}
+table.num tr.now td{background:#ffd54a12}table.num td.soon{color:var(--muted)}table.num tr.exp td{color:var(--muted);font-size:13px}
+.ok{color:var(--ok);font-weight:700}.scroll{overflow-x:auto}
+#tt{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#141a20;cursor:grab;touch-action:pan-y}
+#tt img{display:block;width:100%;aspect-ratio:16/9;user-select:none;-webkit-user-drag:none}
+#tt .bar{position:absolute;left:10px;right:10px;bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#tt .bar .stat{margin-left:auto;font-size:12px;color:var(--muted);background:#0e1216b0;border-radius:8px;padding:3px 8px}
+#side .kv{margin:0;padding-left:18px;font-size:14px;color:#c4ccd5}#side .kv li{margin:3px 0}
+</style>
+<style>
+.memory{margin:22px 0 6px;padding:18px 22px;border-left:3px solid var(--accent);background:#ffd54a0d;border-radius:0 12px 12px 0;max-width:860px}
+.memory p{margin:6px 0;color:#e2e8ee;font-size:16.5px}
+.memory .sig{color:var(--muted);font-size:14px;text-align:right}
+.film{margin-top:18px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000}
+.film video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">Release #51 · Airwolf</span><span data-lang="zh">發布 #51 · 飛狼</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #51 · Dec 31, 2026</span><span data-lang="zh">發布 #51 · 2026 年 12 月 31 日</span></div>
+  <h1 data-lang="en"><b>Airwolf</b>: a memory that never lands</h1>
+  <h1 data-lang="zh"><b>飛狼</b>：一段永遠不會降落的回憶</h1>
+  <p class="lead" data-lang="en">The black and white helicopter with the turbo, the guns in the sponsons and that theme. Now it flies in Fighters Anthology: built from FA's Ka-52 shape, hand-edited by hawke point by point, wearing the skin he drew himself, with spinning wheel hubs and two afterburner flames, and flying twice as well as a normal helicopter until the afterburner takes it to F-16 speed.</p>
+  <p class="lead" data-lang="zh">黑白相間的直昇機、渦輪加速、短翼裡的機砲，還有那首主題曲。現在它飛進了 Fighters Anthology：以 FA 的 Ka-52 外形為底，hawke 一個點一個點親手修改，穿上他自己畫的塗裝，輪轂會轉，還有兩道後燃器焰；飛行性能是一般直昇機的兩倍，開後燃器可以追上 F-16 的速度。</p>
+
+  <div class="memory" data-lang="en">
+    <p>When I was in junior high school, Airwolf was the show I waited for every week. The helicopter, the music, Stringfellow Hawke flying it low through the canyons: it stayed with me ever since. It is a memory that will be with me forever.</p>
+    <p>So this one is personal. I edited the shape myself, drew the skin myself and arranged the theme myself for the film below. Now Airwolf flies again, in the game I love.</p>
+    <p class="sig">hawke</p>
+  </div>
+  <div class="memory" data-lang="zh">
+    <p>國中的時候，《飛狼》是我每個星期都在等的節目。那架直昇機、那段音樂、霍克駕著它低空穿越峽谷的畫面，從那時起就一直留在我心裡，是我永遠的記憶。</p>
+    <p>所以這一架對我來說很私人。外形是我自己改的，塗裝是我自己畫的，下面影片的主題曲也是我自己編曲的。現在飛狼又飛起來了，在我最喜歡的遊戲裡。</p>
+    <p class="sig">hawke</p>
+  </div>
+
+  <h2 id="film"><span data-lang="en">The film</span><span data-lang="zh">影片</span></h2>
+  <p class="muted" data-lang="en">Two minutes over the desert mountains, cut to hawke's own arrangement of the Airwolf theme: the rise from behind the ridge, low passes, the turbo, the guns and a missile, and the ride into the sunset. Every frame is the released AIRWOLF.SH and _AIRWOLF.PIC, drawn in our WebGL FA world on the Egypt theater (hills x4).</p>
+  <p class="muted" data-lang="zh">兩分鐘飛越沙漠山區，配上 hawke 自己編曲的飛狼主題曲：從山脊後升起、低空通過、渦輪加速、機砲與飛彈，最後飛向夕陽。每一格都是發布版的 AIRWOLF.SH 和 _AIRWOLF.PIC，在我們的 WebGL FA 世界裡的埃及戰區（山高 x4）畫出來的。</p>
+  <div class="film"><video controls preload="metadata" playsinline poster="img/airwolf/poster.jpg" src="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/airwolf/AIRWOLF_film.mp4"></video></div>
+  <p class="note" data-lang="en">Music: Airwolf Theme (Sylvester Levay), arranged by hawke.</p>
+  <p class="note" data-lang="zh">音樂：Airwolf Theme（Sylvester Levay 作曲），hawke 編曲。</p>
+
+  <section id="viewer">
+    <div id="stage">
+      <div id="tt"><img id="ttimg" alt="Airwolf">
+        <div class="bar"><label class="ck" style="background:#0e1216b0;border-radius:8px;padding:3px 8px"><input type="checkbox" id="spin" checked> <span data-lang="en">Auto-rotate</span><span data-lang="zh">自動旋轉</span></label><span class="stat">AIRWOLF.SH · _AIRWOLF.PIC</span></div>
+      </div>
+      <p class="note" data-lang="en">Every frame is drawn by FA's own renderer from the released SH and PIC, afterburner on, gear up. Drag to turn it.</p>
+      <p class="note" data-lang="zh">每一格都是 FA 自己的繪圖程式用發布的 SH 和 PIC 畫的，後燃器開、起落架收起。拖曳可以轉動。</p>
+    </div>
+    <div id="side">
+      <div class="card"><h3><span data-lang="en">Loadout</span><span data-lang="zh">掛載</span> <small>AIRWOLF.PT</small></h3>
+        <ul class="kv" data-lang="en"><li>M230 chain gun, 500 rounds (<code>C_25.JT</code>)</li><li>4 AIM-9X Sidewinder (<code>AIM9X.JT</code>)</li><li>Spiral-2 anti-tank missiles (<code>AT12.JT</code>)</li><li>UV-32-57 rocket pod (<code>B32.JT</code>)</li><li>Igla air-to-air pair (<code>MIS.JT</code>)</li><li>6 AGM-65D Maverick (<code>AGM65D.JT</code>)</li><li>Shadow: factory <code>hokum_s.SH</code>; cockpit <code>ac130.HUD</code></li></ul>
+        <ul class="kv" data-lang="zh"><li>M230 鏈砲，500 發（<code>C_25.JT</code>）</li><li>4 枚 AIM-9X 響尾蛇（<code>AIM9X.JT</code>）</li><li>螺旋-2 反戰車飛彈（<code>AT12.JT</code>）</li><li>UV-32-57 火箭莢艙（<code>B32.JT</code>）</li><li>一對針式空對空飛彈（<code>MIS.JT</code>）</li><li>6 枚 AGM-65D 小牛（<code>AGM65D.JT</code>）</li><li>影子用原廠 <code>hokum_s.SH</code>；座艙 <code>ac130.HUD</code></li></ul>
+      </div>
+      <div class="card" id="dl">
+        <h3><span data-lang="en">Download</span><span data-lang="zh">下載</span></h3>
+        <div class="dlrow"><div><div class="f">AIRWOLF.v004.zip</div><div class="d" data-lang="en">AIRWOLF.SH + _AIRWOLF.PIC + AIRWOLF.PT + README</div><div class="d" data-lang="zh">AIRWOLF.SH + _AIRWOLF.PIC + AIRWOLF.PT + README</div></div><a class="b" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/release/airwolf/AIRWOLF.v004.zip" download>ZIP</a></div>
+        <div class="dlrow"><div><div class="f">Airwolf</div><div class="d" data-lang="en">Single files</div><div class="d" data-lang="zh">個別檔案</div></div><span class="dl3"><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/AIRWOLF.SH" download>SH</a><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_AIRWOLF.PIC" download>PIC</a><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/AIRWOLF.PT" download>PT</a></span></div>
+        <div class="dlrow"><div><div class="f">JKP601.v063.zip</div><div class="d" data-lang="en">The whole JKP 601 library, with Airwolf inside</div><div class="d" data-lang="zh">完整的 JKP 601 資料庫，已包含飛狼</div></div><a class="b ghost" href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/lib_release/JKP601.v063.zip" download>ZIP</a></div>
+        <p class="note">AIRWOLF.v004.zip · CRC32 FEFCCC9D · JKP601 build v063 · CRC32 1C1FAA47</p>
+        <p class="note" data-lang="en">Files come straight from <a href="https://github.com/kuoyichen/FAoutput">GitHub</a>. <a href="#install">How to install</a></p>
+        <p class="note" data-lang="zh">檔案直接從 <a href="https://github.com/kuoyichen/FAoutput">GitHub</a> 下載。<a href="#install">安裝方式</a></p>
+      </div>
+    </div>
+  </section>
+
+  <h2 id="show"><span data-lang="en">The show</span><span data-lang="zh">影集</span></h2>
+  <p class="lead" data-lang="en">Airwolf ran on CBS from 1984 to 1986 (a fourth season followed on USA Network in 1987). Jan-Michael Vincent played Stringfellow Hawke, the reclusive test pilot who keeps the stolen super-helicopter hidden in a desert canyon, with Ernest Borgnine as his friend Dominic Santini. The real aircraft was a Bell 222 with the sponsons, intakes and gun pods added; on screen it could break the sound barrier with its "turbo". Sylvester Levay's theme is one of the best-known TV themes of the decade.</p>
+  <p class="lead" data-lang="zh">《飛狼》1984 到 1986 年在 CBS 播出（1987 年 USA Network 再拍了第四季）。Jan-Michael Vincent 飾演史特林費羅·霍克，一位孤僻的試飛員，把被偷走的超級直昇機藏在沙漠峽谷裡；Ernest Borgnine 飾演他的好友多明尼克。實際拍攝的是一架 Bell 222，加裝了短翼、進氣口和砲莢；劇中靠「渦輪」可以突破音障。Sylvester Levay 的主題曲是那個年代最有名的電視配樂之一。</p>
+
+  <h2 id="fa"><span data-lang="en">What we built for FA</span><span data-lang="zh">為 FA 做了什麼</span></h2>
+  <div class="two">
+    <div class="card chg"><h3><span data-lang="en">Shape and skin</span><span data-lang="zh">外形與塗裝</span></h3><ul data-lang="en">
+      <li><b>Base:</b> FA's Ka-52 (<code>HOKUT.SH</code>), the only factory helicopter with animated retractable gear. Body rebuilt to the Airwolf shape, then hawke moved some 150 points by hand: narrower boom, lower sponson tops, guns, tail stabilisers.</li>
+      <li><b>Skin:</b> painted from hawke's own FA-style three-view, planar projection over the whole body with seam lines, grey glass.</li>
+      <li><b>Rotors:</b> two-blade main rotor and tail rotor as blurred discs, each disc split into a grid so the hub sits on the mast and the art does not warp. With the engine off both rotors stop and show their real white blades with red tips; open the throttle and they spin up (about 1 to 5.5 turns a second, the tail rotor five times faster), turning into the blur disc at speed.</li>
+      <li><b>Wheels:</b> the original tyre positions with F/A-18 wheel hubs that spin when it taxis. FA sets an aircraft down on the lowest point of its collision box, so that floor was moved to the wheel bottoms (main wheels 1 ft lower to match the nose wheel): Airwolf now stands on its wheels on runways and carrier decks.</li>
+    </ul><ul data-lang="zh">
+      <li><b>底：</b>FA 的 Ka-52（<code>HOKUT.SH</code>），唯一有動態收放起落架的原廠直昇機。機身重建成飛狼外形，再由 hawke 親手移動約 150 個點：尾桁變細、短翼頂部降低、機砲、尾部水平安定面。</li>
+      <li><b>塗裝：</b>依 hawke 自己畫的 FA 風格三視圖，平面投影貼滿整個機身，加上蒙皮線，玻璃維持灰色。</li>
+      <li><b>旋翼：</b>雙葉主旋翼與尾旋翼都是模糊槳盤，每個槳盤切成網格，讓槳轂對準轉軸、貼圖不變形。熄火時兩組旋翼都會停住，露出真正的白色槳葉和紅色翼尖；推油門就會加速（每秒約 1 到 5.5 轉，尾旋翼快 5 倍），轉快後變成模糊槳盤。</li>
+      <li><b>機輪：</b>原本的輪胎位置，加上 F/A-18 的輪轂，滑行時會轉動。FA 用碰撞框的最低點決定飛機停在地面的高度，所以把它移到輪底（主輪下移 1 呎與鼻輪齊平）：飛狼現在穩穩站在跑道和航艦甲板上。</li>
+    </ul></div>
+    <div class="card chg"><h3><span data-lang="en">Turbo and drawing order</span><span data-lang="zh">渦輪與繪製順序</span></h3><ul data-lang="en">
+      <li><b>Afterburner:</b> two animated flames (three frames) from the lower body sides, where hawke marked the nozzles on his drawing; they appear only while the aircraft's afterburner is on.</li>
+      <li><b>PT:</b> hawke's own. Twice a normal helicopter's performance, and with the afterburner it reaches F-16 speed (631 kt seen in his test flight).</li>
+      <li><b>FA has no depth buffer:</b> it paints faces in order. Several game-only glitches were found with FA's own renderer and fixed by changing that order: a black box under the nose (a down-facing cockpit floor), the far wheel showing through the body at shallow angles, and the flames hidden behind the body from the rear.</li>
+    </ul><ul data-lang="zh">
+      <li><b>後燃器：</b>兩道 3 格動畫噴焰，從 hawke 在圖上標出噴嘴的機身下方兩側噴出；只有飛機開後燃器時才出現。</li>
+      <li><b>PT：</b>hawke 自己的。性能是一般直昇機的兩倍，開後燃器可達 F-16 速度（他試飛時看到 631 kt）。</li>
+      <li><b>FA 沒有深度緩衝：</b>它按順序畫面。幾個只在遊戲裡出現的錯誤，都是用 FA 自己的繪圖程式找出來，再改繪製順序修好：機頭下方的黑色方塊（朝下的座艙地板）、淺角度時遠側機輪穿過機身、從後方看噴焰被機身擋住。</li>
+    </ul></div>
+  </div>
+
+  <h2 id="install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></h2>
+  <ol class="steps" data-lang="en">
+    <li>Download <code>AIRWOLF.v004.zip</code> and copy its three files into your FA folder, or install JKP 601 build v063 (see the <a href="jkp601.html">JKP 601 page</a>), which has them and all the weapons.</li>
+    <li>Pick Airwolf (<code>AIRWOLF.PT</code>) in a mission. Push the throttle into afterburner for the turbo.</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>下載 <code>AIRWOLF.v004.zip</code>，把三個檔案複製到 FA 資料夾；或安裝 JKP 601 build v063（見 <a href="jkp601.html">JKP 601 頁面</a>），裡面已經有它和所有武器。</li>
+    <li>在任務裡選 Airwolf（<code>AIRWOLF.PT</code>）。油門推到後燃器就是渦輪加速。</li>
+  </ol>
+  <p class="muted" style="font-size:13px" data-lang="en">Source: Wikipedia (<a href="https://en.wikipedia.org/wiki/Airwolf">Airwolf</a>). Airwolf is a trademark of its owners; this is a non-commercial fan model.</p>
+  <p class="muted" style="font-size:13px" data-lang="zh">資料來源：維基百科（<a href="https://en.wikipedia.org/wiki/Airwolf">Airwolf</a>）。Airwolf 為其權利人所有；這是非商業的同好模型。</p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+document.getElementById("langSlot").append(FAI18N.picker());
+const $ = id => document.getElementById(id);
+const N = 36; let frame = 0; const imgs = [];
+for (let i = 0; i < N; i++){ const im = new Image(); im.src = "img/airwolf/tt/" + String(i).padStart(2, "0") + ".jpg"; imgs.push(im); }
+function paint(){ $("ttimg").src = imgs[frame].src; }
+{ let drag = null; const tt = $("tt");
+  tt.addEventListener("pointerdown", e => { drag = { x: e.clientX, f: frame }; tt.setPointerCapture(e.pointerId); $("spin").checked = false; });
+  tt.addEventListener("pointermove", e => { if (!drag) return; frame = ((drag.f - Math.round((e.clientX - drag.x) / 12)) % N + N) % N; paint(); });
+  const up = () => drag = null; tt.addEventListener("pointerup", up); tt.addEventListener("pointercancel", up); }
+setInterval(() => { if ($("spin").checked){ frame = (frame + 1) % N; paint(); } }, 140);
+FAI18N.apply(); paint();
+</script>
+<script src="fa_views.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Porco Rosso's real seaplanes: Macchi M.33 and Curtiss R3C for FA</title>
+<meta name="description" content="FAshion release #44: the Macchi M.33 flying boat and the Curtiss R3C racing seaplane for Fighters Anthology, the two real 1925 Schneider Trophy racers behind the planes of Hayao Miyazaki's Porco Rosso. Spin video, a simulated dogfight, 3D viewers and their history.">
+<style>
+:root{ --bg:#0e1216; --card:#161c22; --card2:#1b232b; --line:#26303a; --text:#e2e8ee; --muted:#8a96a4; --accent:#ffd54a; --cyan:#6fd3ff; --red:#e0462e; --navy:#2f5d86; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}
+a.fhome{font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.4px;color:#e2e8ee;text-decoration:none;margin-right:6px;white-space:nowrap}a.fhome b{color:#ffd54a}a.fhome:hover{opacity:.85}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0e1216ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#langSlot{margin-left:auto}
+.fa-lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+.kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:8px 0 8px}
+h1 b{color:var(--accent)}
+h2{font-size:22px;margin:46px 0 6px}
+h3{font-size:18px;margin:0 0 6px}
+.lead{font-size:17px;color:#c4ccd5;max-width:820px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:#0b0f13;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.dl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 4px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#1a1a1a;font-weight:700;text-decoration:none;border-radius:10px;padding:10px 16px;font-size:14px}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line)}
+.btn:hover{filter:brightness(1.08)}
+video{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#0b0f13;margin-top:10px}
+.shots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.shots div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.shots b{display:block;color:var(--accent);font-size:12px}
+.planes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.plane iframe{width:100%;height:380px;border:0;border-radius:10px;background:#0b0f13;display:block}
+.plane h3{font-size:21px;margin:12px 0 2px}
+.plane h3 small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+.plane.m h3{border-left:4px solid var(--red);padding-left:10px}
+.plane.r h3{border-left:4px solid var(--navy);padding-left:10px}
+.plane p{margin:8px 0;font-size:14.5px;color:#c4ccd5}
+.plane p.fa{color:var(--text);border-left:3px solid var(--accent);padding-left:10px}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+table.spec td{padding:5px 6px;border-bottom:1px solid var(--line)}
+table.spec td:first-child{color:var(--muted);width:42%}
+.files{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.files a{background:none;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font:700 13px ui-monospace,Consolas,monospace;text-decoration:none}
+.files a:hover{border-color:var(--accent);color:var(--accent)}
+.story{max-width:860px}
+.story p{font-size:16px;color:#c9d1d9}
+.story blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--accent);background:var(--card2);border-radius:0 10px 10px 0;color:#dfe5ea;font-size:16px}
+.timeline{display:grid;gap:8px;margin:14px 0;max-width:860px}
+.timeline div{display:grid;grid-template-columns:110px 1fr;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.timeline div b{color:var(--accent);font-variant-numeric:tabular-nums}
+.pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.pics img{width:100%;display:block;border-radius:10px;border:1px solid var(--line)}
+.pics figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+figure{margin:0}
+ol.steps{padding-left:22px}
+ol.steps li{margin:6px 0}
+footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:900px){ .planes,.pics{grid-template-columns:1fr} .shots{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:520px){ header .crumb{display:none} .plane iframe{height:300px} .timeline div{grid-template-columns:80px 1fr} }
+</style>
+<script src="fashion_i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="fhome" href="../" title="FAshion home">FA<b>shion</b></a>
+  <span class="crumb"><span data-lang="en">Release #44 · Porco Rosso's real seaplanes</span><span data-lang="zh">發布 #44 · 紅豬的真實水上飛機</span></span>
+  <span id="langSlot"></span>
+</header>
+<main>
+  <div class="kicker"><span data-lang="en">Release #44 · Dec 25, 2026</span><span data-lang="zh">發布 #44 · 2026 年 12 月 25 日</span></div>
+  <h1 data-lang="en">Porco Rosso's <b>real seaplanes</b>: Macchi M.33 and Curtiss R3C</h1>
+  <h1 data-lang="zh">紅豬的<b>真實水上飛機</b>：Macchi M.33 與 Curtiss R3C</h1>
+  <p class="lead" data-lang="en">Two racing seaplanes from 1925 for Fighters Anthology: the red Italian Macchi M.33 flying boat and the American Curtiss R3C on its twin floats. Both really existed, both flew in the same Schneider Trophy race at Baltimore, and both were later redrawn as cartoon heroes by Hayao Miyazaki in <i>Porco Rosso</i>. Watch them spin, watch them fight, turn them around in 3D, and read their story.</p>
+  <p class="lead" data-lang="zh">兩架 1925 年的競速水上飛機，給 Fighters Anthology：紅色的義大利 Macchi M.33 飛行艇，和踩著雙浮筒的美國 Curtiss R3C。兩架都真實存在，還曾在巴爾的摩同一場施奈德盃比賽中同場競速，後來又被宮崎駿改畫成卡通形象，出現在《紅豬》裡。看它們旋轉、看它們纏鬥、3D 轉著看，再讀讀它們的故事。</p>
+  <div class="dl">
+    <a class="btn" href="#video"><span data-lang="en">▶ Spin and dogfight video</span><span data-lang="zh">▶ 旋轉與纏鬥影片</span></a>
+    <a class="btn ghost" href="#planes"><span data-lang="en">The two planes in 3D</span><span data-lang="zh">3D 看兩架飛機</span></a>
+    <a class="btn ghost" href="#story"><span data-lang="en">From Baltimore to Porco Rosso</span><span data-lang="zh">從巴爾的摩到紅豬</span></a>
+    <a class="btn ghost" href="#install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></a>
+  </div>
+
+  <h2 id="video"><span data-lang="en">Spin video and a simulated dogfight</span><span data-lang="zh">旋轉展示影片與模擬纏鬥</span></h2>
+  <p class="muted" data-lang="en">Every aircraft frame is drawn by FA's own renderer (FA.EXE's 3D code run in an emulator) from the real M33.SH and R3C.SH, with spinning propellers and moving control surfaces; the sea, sky, tracers and smoke are added around them. First each plane turns once in flight, then the M.33 and the R3C dogfight for 30 seconds, seen from five cameras for six seconds each. Music: the factory FA tracks AIR040 and AIR021, with FA's own propeller and gun sounds.</p>
+  <p class="muted" data-lang="zh">每一格飛機都是用 FA 自己的繪圖程式（在模擬器裡執行 FA.EXE 的 3D 程式碼）從真正的 M33.SH 和 R3C.SH 畫出來的，螺旋槳會轉、舵面會動；海面、天空、曳光彈和黑煙是另外加上去的。先是兩架各在空中轉一圈，接著 M.33 和 R3C 纏鬥 30 秒，用五個鏡頭各看 6 秒。音樂：FA 原廠曲目 AIR040 和 AIR021，加上 FA 自己的螺旋槳和機槍音效。</p>
+  <video controls preload="metadata" playsinline poster="img/seaplanes/poster.jpg"><source src="img/seaplanes/seaplanes.mp4" type="video/mp4"></video>
+  <p class="muted" style="font-size:13px"><a href="img/seaplanes/seaplanes.mp4" download>⬇ seaplanes.mp4</a> <span>(62 s, 10.6 MB)</span></p>
+  <div class="shots">
+    <div><b>0:30</b><span data-lang="en">Ground camera: from the sea as the pair races past low overhead</span><span data-lang="zh">地面鏡頭：從海面上看兩架低空呼嘯而過</span></div>
+    <div><b>0:36</b><span data-lang="en">Chase camera: behind the M.33 in a hard left turn</span><span data-lang="zh">追蹤鏡頭：跟在 M.33 後面急左轉</span></div>
+    <div><b>0:42</b><span data-lang="en">Gun sight: from the M.33's seat, tracers and hits</span><span data-lang="zh">機槍視野：從 M.33 座位看出去，曳光彈命中</span></div>
+    <div><b>0:48</b><span data-lang="en">Air camera: alongside, the R3C climbs away trailing smoke</span><span data-lang="zh">空中鏡頭：並飛，R3C 拖著黑煙爬升</span></div>
+    <div><b>0:54</b><span data-lang="en">Top camera: the R3C glides down, the M.33 rolls in victory</span><span data-lang="zh">高空鏡頭：R3C 滑翔下降，M.33 勝利翻滾</span></div>
+  </div>
+  <p class="muted" style="font-size:13px" data-lang="en">Like in the film, nobody is shot down: the R3C only loses its engine and glides home. The dogfight is a flight path we scripted, not a recording from the game. <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/seaplanefilm">How it was made</a></p>
+  <p class="muted" style="font-size:13px" data-lang="zh">就像電影裡一樣，沒有人被擊落：R3C 只是引擎被打壞，滑翔回家。這場纏鬥是我們編排的飛行路線，不是遊戲裡錄下來的。<a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/seaplanefilm">製作方式</a></p>
+
+  <h2 id="planes"><span data-lang="en">Two real aircraft</span><span data-lang="zh">兩架真實存在的飛機</span></h2>
+  <p class="muted" data-lang="en">Drag to turn, scroll or pinch to zoom. These are the shapes FA draws in the game.</p>
+  <p class="muted" data-lang="zh">拖曳旋轉，滾輪或雙指縮放。這就是遊戲裡 FA 畫出來的模型。</p>
+  <div class="planes">
+    <div class="card plane m">
+      <iframe src="sh_gallery.html?only=M33&amp;embed=1" title="Macchi M.33 in 3D" loading="lazy"></iframe>
+      <h3>Macchi M.33 <small data-lang="en">Italy · racing flying boat · 1925 · M33.SH</small><small data-lang="zh">義大利 · 競速飛行艇 · 1925 · M33.SH</small></h3>
+      <p data-lang="en">Aeronautica Macchi built two M.33s for the 1925 Schneider Trophy: a wooden single-seat flying boat with a parasol wing and a Curtiss D-12 engine on struts above it, pulling a two-blade propeller. At Baltimore in October 1925 Riccardo Morselli's machine was scratched with ignition trouble; Giovanni de Briganti flew the other one to third place at about 271 km/h (168 mph). It was the last flying boat ever to race for the Schneider Trophy; after it, floatplanes ruled the race.</p>
+      <p data-lang="zh">Macchi 公司為 1925 年施奈德盃造了兩架 M.33：木製單座飛行艇，傘式上單翼，翼上用支架撐著一具 Curtiss D-12 發動機，帶動雙葉拉進式螺旋槳。1925 年 10 月在巴爾的摩，Riccardo Morselli 那架因點火故障退賽；Giovanni de Briganti 駕駛另一架，以約 271 公里時速（168 英里）拿下第三名。它也是最後一架參加施奈德盃的飛行艇，從此這項比賽成了浮筒水上飛機的天下。</p>
+      <table class="spec">
+        <tr><td data-lang="en">Length / span / height</td><td data-lang="zh">全長／翼展／高度</td><td>8.55 m / 9.74 m / 2.68 m</td></tr>
+        <tr><td data-lang="en">Engine</td><td data-lang="zh">發動機</td><td>Curtiss D-12 V-12, ≈ 450 hp</td></tr>
+        <tr><td data-lang="en">Weight (empty / gross)</td><td data-lang="zh">重量（空重／全重）</td><td>975 kg / 1,255 kg</td></tr>
+        <tr><td data-lang="en">Top speed</td><td data-lang="zh">最高速度</td><td>350 km/h (220 mph)</td></tr>
+      </table>
+      <p class="fa" data-lang="en">In FA: built from scratch at real size, since FA has no flying boat to start from. Our own red racing livery with cream lines and race number 7 (not the film's paint), an open cockpit with the pilot visible, a red-framed windscreen, a propeller that stops when the engine is off, moving ailerons, elevators and rudder, and wing floats. Lands on the keel, gear down.</p>
+      <p class="fa" data-lang="zh">在 FA 裡：FA 沒有任何飛行艇可以改，所以完全從零照真實尺寸建模。我們自己的紅色競速塗裝，奶油色線條和 7 號賽號（不是電影裡的塗裝），開放式座艙看得到飛行員、紅框擋風玻璃、引擎關掉螺旋槳會停、副翼／升降舵／方向舵會動，還有翼下浮筒。用船底降落，起落架保持放下。</p>
+      <div class="files"><a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/M33.SH" download>M33.SH</a><a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/M33.PT" download>M33.PT</a><a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_M33.PIC" download>_M33.PIC</a></div>
+    </div>
+    <div class="card plane r">
+      <iframe src="sh_gallery.html?only=R3C&amp;embed=1" title="Curtiss R3C in 3D" loading="lazy"></iframe>
+      <h3>Curtiss R3C <small data-lang="en">USA · racing seaplane · 1925 · R3C.SH</small><small data-lang="zh">美國 · 競速水上飛機 · 1925 · R3C.SH</small></h3>
+      <p data-lang="en">The R3C was Curtiss's racer for the US Army and Navy: a tiny biplane with a 565 hp Curtiss V-1400, its radiators built into the wing skins. As the R3C-1 on wheels it won the 1925 Pulitzer Trophy; fitted with twin floats as the R3C-2, Army pilot Jimmy Doolittle won the Schneider Trophy at Baltimore on 26 October 1925 at 232.57 mph (374 km/h), and the next day flew it at 245.7 mph, a world seaplane record. His R3C-2 is in the Smithsonian's National Air and Space Museum.</p>
+      <p data-lang="zh">R3C 是 Curtiss 為美國陸軍和海軍造的競速機：一架小小的雙翼機，裝 565 匹馬力的 Curtiss V-1400，散熱器直接做在機翼蒙皮上。裝輪子的 R3C-1 贏得 1925 年普立茲盃；換上雙浮筒成為 R3C-2 後，陸軍飛行員吉米·杜立德（Jimmy Doolittle）於 1925 年 10 月 26 日在巴爾的摩以時速 232.57 英里（374 公里）贏得施奈德盃，隔天又飛出 245.7 英里的水上飛機世界紀錄。他那架 R3C-2 現在收藏在史密森尼國家航空太空博物館。</p>
+      <table class="spec">
+        <tr><td data-lang="en">Length / span / height</td><td data-lang="zh">全長／翼展／高度</td><td>6.71 m / 6.71 m / 3.15 m</td></tr>
+        <tr><td data-lang="en">Engine</td><td data-lang="zh">發動機</td><td>Curtiss V-1400 V-12, 565 hp</td></tr>
+        <tr><td data-lang="en">Weight (empty / gross)</td><td data-lang="zh">重量（空重／全重）</td><td>968 kg / 1,242 kg</td></tr>
+        <tr><td data-lang="en">Top speed</td><td data-lang="zh">最高速度</td><td>394 km/h (245 mph)</td></tr>
+      </table>
+      <p class="fa" data-lang="en">In FA: named R3C-3 in the mission editor, after the 3-view it was built from (the 1926 version with a Packard engine), on the M.33 pipeline, painted navy with yellow wing stripes, a yellow rudder and yellow float bottoms as Kuoyi asked, with gull bends in both wings, an open cockpit and windscreen, a stopping propeller and moving surfaces. The flight model is tuned for a 245 mph racer.</p>
+      <p class="fa" data-lang="zh">在 FA 裡：任務編輯器裡叫 R3C-3，因為建模用的是 R3C-3 三視圖（1926 年改裝 Packard 發動機的版本），用 M.33 的建模流程做出來，依 Kuoyi 的要求塗成深藍色，機翼黃色條紋、黃色方向舵、浮筒底部黃色，上下翼都有海鷗式彎折，開放式座艙和擋風玻璃，螺旋槳會停、舵面會動。飛行性能依時速 245 英里的競速機調整。</p>
+      <div class="files"><a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/SH/R3C.SH" download>R3C.SH</a><a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PT/R3C.PT" download>R3C.PT</a><a href="https://raw.githubusercontent.com/kuoyichen/FAoutput/main/PIC/_R3C.PIC" download>_R3C.PIC</a></div>
+    </div>
+  </div>
+
+  <h2 id="story"><span data-lang="en">From Baltimore 1925 to Porco Rosso</span><span data-lang="zh">從 1925 年的巴爾的摩到《紅豬》</span></h2>
+  <div class="story" data-lang="en">
+    <p>In Hayao Miyazaki's animated film <i>Porco Rosso</i> (1992) there is a bright red seaplane. In the film the pig pilot's beloved plane is called the "Savoia S.21", but its shape is much closer to the Macchi M.33: the same high wing, the same pulling engine mounted on the wing, while the hull looks more like the S.21's. The real Savoia S.21 was a 1921 racing biplane flying boat with a pusher propeller that never got to race. We can think of Miyazaki's design as combining the best of both.</p>
+    <p>His rival in the film, the American Curtis, flies a Curtiss R3C, and the film's dialogue remembers the 1925 Schneider Trophy, the very race in which the real M.33 and R3C met at Baltimore. Our video stages that rematch.</p>
+    <blockquote>The 1920s were the "golden age" of aviation, and the most glorious age of the seaplane. After that era seaplanes slowly faded from view, until they became only beautiful fragments of people's memory.</blockquote>
+    <p>Talking about seaplanes today, in an age of Mach 10, is like talking about Ford's Model T: a luxury and a romance. But that touch of the past is exactly what men of a certain age love most. S.21 or M.33, almost every plane that appears in the film can be traced to a real prototype in history. They have all become the ferries of our dreams.</p>
+  </div>
+  <div class="story" data-lang="zh">
+    <p>宮崎駿的動畫《紅豬》（1992）裡，有一架紅紅的水上飛機。片中紅豬的愛機叫做「Savoia S.21」，但它的外形其實比較接近 Macchi 的 M.33 水上飛機：同樣是上單翼，同樣把拉進式發動機架在機翼上；不過機身的外形比較像 S.21。真正的 Savoia S.21 是 1921 年的雙翼競速飛行艇，用推進式螺旋槳，最後沒能出賽。我們可以認為，宮崎駿的設計是結合了兩者的特點而成的。</p>
+    <p>片中的對手、美國人卡地士（Curtis），開的正是 Curtiss R3C；電影的台詞也提到 1925 年的施奈德盃，也就是真實的 M.33 和 R3C 在巴爾的摩同場競速的那一場。我們的影片就讓它們再比一次。</p>
+    <blockquote>1920 年代是航空史上的「黃金時代」，也是水上飛機最輝煌的時代。但也自那個時代之後，水上飛機逐漸淡出人類的視野，僅僅是人們記憶中的美好片段了。</blockquote>
+    <p>在今天這個 10 馬赫的時代再來談論水上飛機，如同談論福特的 T 型車一樣，是一件奢侈和浪漫的事。但是這種復古的情調，恰恰是有點年紀的男人的最愛。不管是 S.21 也好，M.33 也罷，片中出場的每一架飛機，基本上都能在歷史上找到它的原型，它們都成了你我夢中的渡船。</p>
+  </div>
+  <div class="timeline">
+    <div><b>1921</b><span data-lang="en">The real Savoia S.21 racing flying boat flies; it is withdrawn before the Schneider race.</span><span data-lang="zh">真正的 Savoia S.21 競速飛行艇首飛，施奈德盃前退出比賽。</span></div>
+    <div><b>Oct 12, 1925</b><span data-lang="en">Cyrus Bettis wins the Pulitzer Trophy in the landplane R3C-1 at 248.9 mph.</span><span data-lang="zh">Cyrus Bettis 駕陸上型 R3C-1 以時速 248.9 英里贏得普立茲盃。</span></div>
+    <div><b>Oct 26, 1925</b><span data-lang="en">Schneider Trophy at Baltimore: Doolittle (R3C-2) first, Broad (Gloster III) second, de Briganti (M.33) third.</span><span data-lang="zh">巴爾的摩施奈德盃：杜立德（R3C-2）第一、Broad（Gloster III）第二、de Briganti（M.33）第三。</span></div>
+    <div><b>Oct 27, 1925</b><span data-lang="en">Doolittle flies the R3C-2 at 245.7 mph, a world seaplane speed record.</span><span data-lang="zh">杜立德駕 R3C-2 飛出時速 245.7 英里的水上飛機世界紀錄。</span></div>
+    <div><b>1926</b><span data-lang="en">Christian Schilt's R3C takes second in the Schneider race at Hampton Roads.</span><span data-lang="zh">Christian Schilt 的 R3C 在漢普頓錨地的施奈德盃拿下第二。</span></div>
+    <div><b>1992</b><span data-lang="en">Hayao Miyazaki's <i>Porco Rosso</i>: a red flying boat inspired by the M.33 and S.21, and a rival in an R3C.</span><span data-lang="zh">宮崎駿《紅豬》上映：參考 M.33 與 S.21 的紅色飛行艇，以及開 R3C 的對手。</span></div>
+    <div><b>2026</b><span data-lang="en">Both racers fly in Fighters Anthology (M33.SH, R3C.SH, in JKP 601).</span><span data-lang="zh">兩架競速機都在 Fighters Anthology 裡飛起來（M33.SH、R3C.SH，收在 JKP 601）。</span></div>
+  </div>
+  <div class="pics">
+    <figure><img src="img/seaplanes/m33.jpg" alt="Macchi M.33 drawn by FA's renderer" loading="lazy"><figcaption data-lang="en">M33.SH, drawn by FA's own renderer</figcaption><figcaption data-lang="zh">M33.SH，FA 自己的繪圖程式畫的</figcaption></figure>
+    <figure><img src="img/seaplanes/r3c.jpg" alt="Curtiss R3C drawn by FA's renderer" loading="lazy"><figcaption data-lang="en">R3C.SH, drawn by FA's own renderer</figcaption><figcaption data-lang="zh">R3C.SH，FA 自己的繪圖程式畫的</figcaption></figure>
+    <figure><img src="img/seaplanes/poster.jpg" alt="The M.33 chasing the R3C in a hard turn" loading="lazy"><figcaption data-lang="en">Chase camera: the M.33 on the R3C's tail</figcaption><figcaption data-lang="zh">追蹤鏡頭：M.33 咬住 R3C 的尾巴</figcaption></figure>
+    <figure><img src="img/seaplanes/gunsight.jpg" alt="The R3C in the M.33's gun sight" loading="lazy"><figcaption data-lang="en">Gun sight: hits on the R3C</figcaption><figcaption data-lang="zh">機槍視野：命中 R3C</figcaption></figure>
+  </div>
+  <p class="muted" style="font-size:12.5px" data-lang="en">These are the historical aircraft in our own paint, not the film's designs. <i>Porco Rosso</i> and its characters belong to Studio Ghibli; the film is named only to tell the story. Facts from the Wikipedia articles on the <a href="https://en.wikipedia.org/wiki/Macchi_M.33">Macchi M.33</a>, the <a href="https://en.wikipedia.org/wiki/Curtiss_R3C">Curtiss R3C</a> and the <a href="https://en.wikipedia.org/wiki/SIAI_S.21">SIAI S.21</a>.</p>
+  <p class="muted" style="font-size:12.5px" data-lang="zh">這兩架是歷史上的真實飛機，用我們自己的塗裝，不是電影裡的設計。《紅豬》和片中角色屬於吉卜力工作室，這裡提到電影只是為了說故事。資料來自維基百科的 <a href="https://en.wikipedia.org/wiki/Macchi_M.33">Macchi M.33</a>、<a href="https://en.wikipedia.org/wiki/Curtiss_R3C">Curtiss R3C</a> 和 <a href="https://en.wikipedia.org/wiki/SIAI_S.21">SIAI S.21</a> 條目。</p>
+
+  <h2 id="install"><span data-lang="en">How to install</span><span data-lang="zh">安裝方式</span></h2>
+  <ol class="steps" data-lang="en">
+    <li>Both planes are already in the JKP 601 library (the homepage Download button). To add them by hand, download the SH, PT and PIC of each plane above and copy them into your FA folder.</li>
+    <li>Pick <b>M.33</b> or <b>R3C-3</b> in the mission editor. They are guns-only racers with a light flight model; take off from a runway or a carrier.</li>
+    <li>FA counts any touchdown on open water as a crash, so land on a runway, a carrier deck or a landable "sea runway" object, keeping the gear lever down (the M.33 sits on its keel).</li>
+  </ol>
+  <ol class="steps" data-lang="zh">
+    <li>兩架都已經在 JKP 601 資料庫裡（首頁的 Download 按鈕）。要手動安裝的話，下載上面每架的 SH、PT、PIC，複製到 FA 資料夾。</li>
+    <li>在任務編輯器選 <b>M.33</b> 或 <b>R3C-3</b>。它們只有機槍、飛行性能輕巧；從跑道或航艦起飛。</li>
+    <li>FA 只要在開闊水面觸水就算墜毀，所以請降落在跑道、航艦甲板或可降落的「海上跑道」物件上，起落架保持放下（M.33 用船底著地）。</li>
+  </ol>
+  <p class="muted" data-lang="en">Generators: <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/m33">tools/shgen/m33</a>, <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/r3c">tools/shgen/r3c</a>. Film: <a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/seaplanefilm">tools/seaplanefilm</a>.</p>
+  <p class="muted" data-lang="zh">產生程式：<a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/m33">tools/shgen/m33</a>、<a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/shgen/r3c">tools/shgen/r3c</a>。影片：<a href="https://github.com/kuoyichen/FAoutput/tree/main/tools/seaplanefilm">tools/seaplanefilm</a>。</p>
+</main>
+<footer data-lang="en">FAshion is a fan project for Jane's Fighters Anthology by <b>hawke</b> (<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>). Keep a backup of your original files.</footer>
+<footer data-lang="zh">FAshion 是 hawke 為 Jane's Fighters Anthology 做的同好專案（<a href="mailto:kuoyichen@gmail.com">kuoyichen</a>）。請保留原本檔案的備份。</footer>
+<script>
+"use strict";
+FAI18N.register({ "FAshion home": "FAshion 首頁" });
+document.getElementById("langSlot").append(FAI18N.picker()); FAI18N.apply();
+</script>
+<script src="fa_views.js" defer></script>
+</body>
+</html>

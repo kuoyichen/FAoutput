@@ -307,9 +307,9 @@
     word 95
     dword 0
     word 95
-    dword 0
+    dword 1
     word 95
-    dword 0
+    dword 1
     word 95
     dword 0
     word 0
@@ -353,7 +353,7 @@
     word 95
     dword 0
     word 95
-    dword 0
+    dword 1
     word 95
     dword 1000
     word 95
@@ -399,7 +399,7 @@
     word 95
     dword 0
     word 95
-    dword 0
+    dword 1
     word 95
     dword 1000
     word 95
@@ -445,9 +445,9 @@
     word 0
     dword 0
     word 0
-    dword 0
+    dword 1
     word 0
-    dword 0
+    dword 1
     word 0
     dword 0
     word 0

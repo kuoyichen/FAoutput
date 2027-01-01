@@ -1,0 +1,90 @@
+{
+ "_src": "Hawker Hurricane Mk I (Rolls-Royce Merlin III, 1,030 hp, Rotol 3-blade): length 31 ft 4 in (9.55 m), span 40 ft (12.19 m), height 13 ft 1.5 in, wing 257.5 sq ft; empty 5,085 lb (+ pilot, oil, ammo ~5,500), loaded 6,600 lb, max 7,490 lb; 97 gal internal (~700 lb); max 328 mph (285 kt) at 20,000 ft (340 mph at 17,500 ft on 100 octane), ~270 mph SL; climb 2,780 ft/min; ceiling 36,000 ft; stall ~80 mph; 8 x .303 Browning Mk II (333 rpg); Mk IIB wing racks 2 x 44 gal tanks or 2 x 250/500 lb bombs (Wikipedia Hawker Hurricane specifications (Mk I), RAF Museum Hurricane I factsheet, Mason 'The Hawker Hurricane')",
+ "names": [
+  "Hurricane I",
+  "Hawker Hurricane Mk I"
+ ],
+ "file": "HURR.PT",
+ "shape": "hurr.SH",
+ "year": 1940,
+ "eye": [
+  8,
+  -10
+ ],
+ "groundPitch": 12,
+ "emptyWt": 5500,
+ "fuel": 700,
+ "maxWt": 8300,
+ "stdWt": 6600,
+ "engines": 1,
+ "stall": 125,
+ "level": [
+  [
+   0,
+   396
+  ],
+  [
+   10000,
+   447
+  ],
+  [
+   17500,
+   499
+  ],
+  [
+   20000,
+   481
+  ],
+  [
+   30000,
+   420
+  ],
+  [
+   35000,
+   350
+  ]
+ ],
+ "climb": 2780,
+ "ceiling": 36000,
+ "dive": 640,
+ "gLim": 8,
+ "roll": 75,
+ "gDrag": 50,
+ "vne": [
+  340,
+  420
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 20,
+   "up": -4,
+   "fwd": 0,
+   "type": "BR303X8.JT",
+   "wt": 2,
+   "qty": 2664,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 22,
+   "up": -7,
+   "fwd": 0,
+   "type": "",
+   "wt": 19,
+   "qty": 2,
+   "loc": 4
+  }
+ ],
+ "armament": "8 x .303 Browning (333 rpg) | wing racks: 2 x 250/500 lb or 2 x 44 gal tanks (empty by default)"
+}

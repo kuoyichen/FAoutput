@@ -1,0 +1,115 @@
+{
+ "_src": "Junkers Ju 88 A-4 (2 x Junkers Jumo 211J inverted V12, 1,401 PS each, VDM 3-blade 3.5 m): length 14.36 m (47.1 ft), span 20.08 m (65.9 ft), height 4.85 m, wing 54.7 m2; empty 9,860 kg (21,737 lb), loaded ~12,100 kg (26,700 lb), max 14,000 kg (30,865 lb); ~1,680 l main tanks (~2,650 lb); max 470 km/h (292 mph, 254 kt) at 5,300 m (17,400 ft), ~430 km/h SL; climb 5,400 m in 23 min (initial ~1,200 ft/min); ceiling 8,200 m (26,900 ft); 1 x 7.92 mm MG 81J fixed forward, MG 81Z / MG 131 dorsal and ventral rear guns; 1,400 kg internal + 4 x 250 kg (SC 250) under the inner wings (Wikipedia Junkers Ju 88 specifications (A-4), Smith & Kay 'German Aircraft of the Second World War')",
+ "names": [
+  "Ju 88 A-4",
+  "Junkers Ju 88 A-4"
+ ],
+ "thrK": 2.6,
+ "file": "JU88.PT",
+ "shape": "ju88.SH",
+ "year": 1940,
+ "eye": [
+  9,
+  14
+ ],
+ "groundPitch": 11,
+ "emptyWt": 21737,
+ "fuel": 2650,
+ "maxWt": 30865,
+ "stdWt": 26700,
+ "engines": 2,
+ "stall": 140,
+ "level": [
+  [
+   0,
+   392
+  ],
+  [
+   8000,
+   415
+  ],
+  [
+   17400,
+   428
+  ],
+  [
+   22000,
+   410
+  ],
+  [
+   26900,
+   360
+  ]
+ ],
+ "climb": 1200,
+ "ceiling": 26900,
+ "dive": 500,
+ "gLim": 4,
+ "roll": 50,
+ "gDrag": 55,
+ "vne": [
+  405,
+  450
+ ],
+ "hardpoints": [
+  {
+   "flags": "8",
+   "x": 0,
+   "up": 0,
+   "fwd": 0,
+   "type": "VIS340.SEE",
+   "wt": 0,
+   "qty": 1,
+   "loc": 1
+  },
+  {
+   "flags": "c",
+   "x": 1,
+   "up": 0,
+   "fwd": 22,
+   "type": "MG81X1.JT",
+   "wt": 2,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "1705",
+   "x": 25,
+   "up": -6,
+   "fwd": 0,
+   "type": "FAB250.JT",
+   "wt": 24,
+   "qty": 4,
+   "loc": 4
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": 4,
+   "fwd": -4,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "MG81X2.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  },
+  {
+   "flags": "80a",
+   "x": 0,
+   "up": -6,
+   "fwd": -6,
+   "slewH": 32767,
+   "slewP": 2730,
+   "limH": 10920,
+   "limP": 8190,
+   "type": "MG81X2.JT",
+   "wt": 1,
+   "qty": 1000,
+   "loc": 2
+  }
+ ],
+ "armament": "1 x MG 81J forward | dorsal + ventral MG 81Z rear turrets (auto-fire) | 4 x SC 250 (FAB-250 stand-in) under the inner wings"
+}
