@@ -74,3 +74,7 @@ Kuoyi's point edits of M2K5_7 (`src/M2K5_kuoyi8.SH`): nose tip fwd 93 -> 91, str
 ## M2K5_9
 
 Kuoyi: from above, the fuselage MICAs showed through the wing/body seam. They hung at x 7 with their X fins reaching x 10 / up -3, i.e. under the wing root, and the BSP put them on the wing's side of the x~8 split, so they were drawn after the fuselage side. Stations 5/6 moved to (6, -8, fwd) (`m2k_stores.PT`, `m2k_pt.py`): fully under the fuselage, below the belly; the store units are split from their branch by the horizontal plane at the store's top (`UNDER`). `build_k.sh` now deletes OUT.SH first (sh_crashfix writes nothing when it changes nothing). SH e4ec7122, PIC 089b5997.
+
+## M2K5_10 (Kuoyi's final nose = base for the other Mirage 2000s)
+
+His nose edit of M2K5_9 (`src/M2K5_kuoyi10.SH`): tip (0,84,-2), rings fwd 79/75/71, and the ring-67 body points raised 1-2. `m2k_nose7.py` now copies every moved main-LOD point (`M2K_NOSE_ALLMAIN=1`), then `sh_renormal.py` recomputes the 31 body faces around ring 67 (87 faces in all). Radome grey to fwd 75 (first 2 rings). SH 7f2d13c3, PIC d9dbee5d, PT = M2K5_9.
