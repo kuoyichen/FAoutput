@@ -12,7 +12,8 @@ rear glass to fwd 26 (top 9), taper down onto the spine at (0, 18, 8).  Sill on 
 Removed (skipped with `38`): the single-seat cockpit (36 glass / pilot faces + deck), the spine-top faces from the old
 canopy frame (fwd 43) back to fwd 11, the two shoulder slivers above the new sill and the black rear bulkhead.
 New spine patch behind the taper (fwd 26 -> 11), textured with the skin UVs of the stock spine faces it replaces.
-Drawn: one `6E 00 rel32` call at the old pilot billboard to a block at the CODE tail.
+Drawn (M2K5D_2): the block hangs around the LOD 0 root (rootwrap.py) under a plane through the sill leaning back over
+the fin tip: eye above -> model + stores first, then the cockpit (stores no longer show through it); rear taper light blue.
 usage: m2k_twoseat.py IN.SH IN.PIC OUT.SH OUT.PIC"""
 import json, math, os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); SG = os.path.dirname(HERE)
@@ -44,6 +45,7 @@ F18PT = {
     (0, 19, 11): (0, 18, 8),                                                                  # taper tip on the spine
 }
 SEATS = [(116, 175, 126, 366, 47.0, 8.0), (176, 220, 190, 369, 35.0, 9.0)]
+TAPER_COL = int(os.environ.get('M2KD_TAPER', '78'))   # camo light blue texel (pale blue-grey of the ROCAF skin)
 BOW = (56, 41)                      # mid glass picture: u 0 at fwd 56 .. frame bow (u 55) at fwd 41, between the seats
 
 
@@ -96,6 +98,15 @@ def main(src, psrc, dst, pdst):
     img0 = read_pic(open(psrc, 'rb').read()); img18 = read_pic(open(os.path.join(C.REPO, 'PIC', '_F18.PIC'), 'rb').read())
     img, place = C.pack(img0, img18)
     if C.GLARE: C.glare(img, place)
+    # M2K5D_2 (Kuoyi: "座艙罩後面三角灰色立體形狀 塗成淺藍色"): the rear taper faces get one solid camo light-blue block
+    H0 = img0.shape[0]; bu = bv = None
+    for v in range(H0 + 2, img.shape[0] - 8):
+        for u in range(0, img.shape[1] - 8):
+            if (img[v:v + 8, u:u + 8] == 255).all(): bu, bv = u, v; break
+        if bu is not None: break
+    assert bu is not None, 'no free 8x8 block for the taper colour'
+    img[bv:bv + 8, bu:bu + 8] = TAPER_COL
+    taper_uv = [(bu + 2, bv + 2), (bu + 5, bv + 2), (bu + 5, bv + 5), (bu + 2, bv + 5)]
     assert img.shape[0] <= 1024, img.shape
 
     J18 = {f['o']: f for f in C.fexp(F18)}
@@ -126,6 +137,8 @@ def main(src, psrc, dst, pdst):
             if o in C.MID_GLASS:
                 uv = [((BOW[0] - p[1]) * 55 / (BOW[0] - BOW[1]), v) for (u, v), p in zip(uv, P)]
             uv = [(u + du, v + dv) for u, v in uv]
+            if f['col'] == 0 and all(p[1] <= 26 for p in P) and any(p[1] == 18 for p in P):   # rear taper
+                uv = [taper_uv[k % 4] for k in range(len(P))]
         n18 = struct.unpack_from('<3h', c18, f0['pl'][0])
         if f['col'] == 0 and f0['fl'] & 4 and o not in (0x1562, 0x157a):
             cen = np.mean(P, axis=0); Cc = centre(cen[1])
@@ -183,16 +196,18 @@ def main(src, psrc, dst, pdst):
     if nxt - code['va'] - len(c) < len(blk) + 64:
         d = bytearray(grow_vas(d, 0x1000)); pe, secs, code, c = C.code_of_bytes(d)
         nxt = min(s['va'] for s in secs if s['va'] > code['va'])
-    call = next(f['o'] for f in J if skip.get(f['o']) == 'cockpit' and f['fl'] == 0x74c)
     tail = bytes(c).find(SIG)
     for o in sorted(skip):
         f = parse_face(c, o)
-        if o == call:
-            assert f['end'] - o >= 9
-            c[o:o + 9] = b'\x6e\x00' + struct.pack('<i', tail - (o + 6)) + b'\x38' + struct.pack('<h', f['end'] - (o + 9))
-        else:
-            c[o:o + 3] = b'\x38' + struct.pack('<h', f['end'] - (o + 3))
-    out = insert_blocks(d, pe, secs, code, c, tail, bytes(blk))
+        c[o:o + 3] = b'\x38' + struct.pack('<h', f['end'] - (o + 3))
+    # M2K5D_2 (Kuoyi: "從上方看 飛彈會穿過整個座艙"): the cockpit block hangs around the LOD 0 root (rootwrap) under a
+    # plane through the sill (0, 6, 40) leaning back over the fin tip (0, 36, -45): eye above it -> the whole model
+    # (stores included) first, then the cockpit; eye below -> cockpit first.
+    from rootwrap import wrap, plane
+    n, dd = plane((0, 85, 30), (0, 6, 40))
+    c, wb = wrap(c, tail, [(bytes(blk), n, dd)])
+    call = tail
+    out = insert_blocks(d, pe, secs, code, c, tail, bytes(wb))
     out = bytearray(shrink_reloc(out))
     tex = os.environ.get('M2KD_TEX', '_m2k5d.PIC').encode()      # own picture (the extra cockpit rows)
     i = out.find(b'\xe2\x00_m2k5.PIC'); nt = 0
