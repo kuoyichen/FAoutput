@@ -214,7 +214,7 @@
     word 1
     byte 0
 :ot_names
-	string "CV-64 Constellation"
+	string "Constellation"
 	string "Kitty Hawk Class CV-64"
 	string "CVN64.NT"
 :shape

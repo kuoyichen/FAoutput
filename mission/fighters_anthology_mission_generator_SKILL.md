@@ -12,7 +12,7 @@ v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (
 old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
 placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
 escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`); v34 always daytime
-(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1); v40 carriers always start facing north and turn by waypoint (§12.5.1); v41 ships and big objects are spaced by their real size (§7.5, `FA_object_sizes.txt`); v42 bomb runs start ~1 min before the IP and put the attack point beyond the target, heavy bombers make one pass (§13.2); v43 aircraft short names at most 14 characters (§7.2).
+(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1); v40 carriers always start facing north and turn by waypoint (§12.5.1); v41 ships and big objects are spaced by their real size (§7.5, `FA_object_sizes.txt`); v42 bomb runs start ~1 min before the IP and put the attack point beyond the target, heavy bombers make one pass (§13.2); v43 aircraft short names at most 14 characters (§7.2), warships react Attack to zigzag (§12.5).
 
 ## Version and support status
 
@@ -31,7 +31,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order) · v40 carriers start at angle 0 · v41 object size spacing (`FA_object_sizes.txt`) · v42 bomb run geometry (start before IP, attack point beyond target, one pass for heavy bombers) · v43 aircraft short name ≤ 14 characters (radio-call crash).
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order) · v40 carriers start at angle 0 · v41 object size spacing (`FA_object_sizes.txt`) · v42 bomb run geometry (start before IP, attack point beyond target, one pass for heavy bombers) · v43 aircraft short name ≤ 14 characters (radio-call crash), warship Attack react for zigzag.
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -807,6 +807,12 @@ obj
 
 F-14 deck start: at 0 ft / speed 0 on the exact deck positions of §12.5.1 (the old four-ship sample offsets are
 superseded); wing settings `wng 3 0 512 0`. No carrier-parent field exists; do not claim one.
+
+**Warships that should fight and zigzag (v43, Kuoyi 2027-01-01, `YAMATO1`):** FAshion FA.EXE builds since FA_ZZ1
+(fa_ship_zigzag, r09+) make a ship ($2000 class) that is in the **Attack** state follow its route with the point
+shifted ~27° to one side, flipping every ~32 s. A ship with object react `$0 $ffff $0` (Defend only) never enters
+Attack and steams straight. Give warships under air attack `react $c000 $3fff $0` (Attack fighters and bombers,
+Defend the rest); keep merchant ships/convoys on `$0 $ffff $0` unless the user wants them to evade.
 
 **Every ship must move:** at least one forward waypoint (no stationary ships unless the user asks for an anchored
 vessel). For heading `H` and `D` NM: `x = start_x + D·6076.12·sin H`, `z = start_z + D·6076.12·cos H`. Ship waypoint:

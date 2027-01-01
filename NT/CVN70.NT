@@ -214,7 +214,7 @@
     word 1
     byte 0
 :ot_names
-	string "CVN-70 Carl Vinson"
+	string "Carl Vinson"
 	string "Nimitz Class CVN-70"
 	string "CVN70.NT"
 :shape
