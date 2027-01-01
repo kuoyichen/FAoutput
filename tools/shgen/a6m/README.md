@@ -125,3 +125,6 @@ SH Editor on top of repo SH/ZERO21.SH (thinfix build). Checks on his file: conca
 holes 1,293 px (repo 1,325), painter vs z-buffer only edge slivers (15 flight + 15 gear-down views).
 Only fix: 8 faces his moves collapsed to zero area (two corners on one point, y -6 z 8) deleted in place
 (editor-core delete = jump 0x38 + pad) -> base/ZERO21_10.SH (md5 7271cae4). Not yet in SH/ (awaiting test).
+ZERO32 / ZERO52 got the same edit (Kuoyi 2027-01-01 "用同樣方式修改另外兩架零戰"): their vertex/face layout equals
+ZERO21's, so the 774 bytes that differ between old SH/ZERO21.SH and ZERO21_10 were copied into both (no byte
+conflicts). Concave 0, holes 1,405 -> 1,373 (32) / 1,325 -> 1,293 (52). SH/ZERO21/32/52.SH now carry it; wrecks/shadows unchanged.
