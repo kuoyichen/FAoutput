@@ -82,3 +82,7 @@ His nose edit of M2K5_9 (`src/M2K5_kuoyi10.SH`): tip (0,84,-2), rings fwd 79/75/
 ## M2K5D_1 (Mirage 2000-5DI two-seater)
 
 `M2KD=1 build_k.sh M2K5D.SH _M2K5D.PIC M2K5D.PT`: the M2K5_10 build + `m2k_twoseat.py` after the stores: the F/A-18 two-seat cockpit of `src/F18_a7d1.SH` (the F18.SH that f16/f16d_cockpit.py's face offsets belong to) re-placed on the Mirage (windscreen 67, bow 56, frame 32, glass end 26, taper tip (0,18,8); seats fwd 47 / 35), its _F18.PIC blocks in new rows under the picture (897 rows, own texture `_m2k5d.PIC`), single-seat cockpit + spine top (fwd 43 -> 11) + bulkhead skipped, spine patch behind the taper textured from the stock spine UVs. PT names M2000-5DI / m2k5d.SH (`m2k_pt.py ... D`). Single-seat build unchanged (same md5). SH 6816370a, PIC 93c8fd1c.
+
+## M2K5D_2
+
+Kuoyi on M2K5D_1: the grey 3-D taper behind the canopy -> camo light blue (texel 78, one solid 8x8 block in the new rows, `M2KD_TAPER`); from above the belly missiles showed through the whole cockpit -> the cockpit block now hangs around the LOD 0 root (`rootwrap.py`) under the plane through the sill (0,6,40) leaning back over the fin tip (0,36,-45): eye above it draws the model and stores first, then the cockpit. SH 97ea2726, PIC 23ff2f24, PT = M2K5D_1.
