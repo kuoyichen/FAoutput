@@ -12,7 +12,7 @@ usage: m2k_paint_k.py IN.SH faces.json IN.PIC OUT.SH OUT.PIC [chart_debug.png]""
 import os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-os.environ.setdefault('M2K_RADOME', '80')       # Kuoyi M2K5_8: from the tip only 2 rings grey (to fwd 80), rings 3-4 skin
+os.environ.setdefault('M2K_RADOME', '75')       # Kuoyi M2K5_8: from the tip only 2 rings grey; M2K5_10 rings 79/75/71 -> grey to fwd 75
 os.environ.setdefault('M2K_NOZZLE', '-49')
 import m2k_paint as P
 

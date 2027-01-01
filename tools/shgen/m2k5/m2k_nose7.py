@@ -36,8 +36,9 @@ def main():
     _, h = code_of(open(his, 'rb').read())
     V, U, nose = verts(c); Vh, Uh, _ = verts(h)
     moved = 0
-    for slot in (238, 266):
-        a, b = V[slot], Vh[slot]
+    for slot in (V if os.environ.get('M2K_NOSE_ALLMAIN', '1') == '1' else (238, 266)):   # M2K5_10: he also moved the ring-67 body points
+        a, b = V[slot], Vh.get(slot) if isinstance(Vh, dict) else Vh[slot]
+        if b is None: continue
         if c[a:a + 6] != h[b:b + 6]: c[a:a + 6] = h[b:b + 6]; moved += 1
     for slot, a in U.items():
         b = Uh[slot]
