@@ -933,7 +933,7 @@
 ;---------------- END OF PLANE_TYPE ----------------
 
 :ot_names
-	string "G-4 Super Galeb"
+	string "Super Galeb"
 	string "G-4 Super Galeb"
 	string "G4.PT"
 :shape

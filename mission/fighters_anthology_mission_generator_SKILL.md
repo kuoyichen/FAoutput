@@ -5,14 +5,14 @@ description: Generate a complete Jane's Fighters Anthology Mission Creator .M mi
 
 # Fighters Anthology `.M` Mission Generator Skill
 
-**Version: v42** (2026-12-29). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
+**Version: v43** (2027-01-01). File name: `fighters_anthology_mission_generator_SKILL.md` (never versioned; version and
 support status live only in this header). v28 reorganised v27 by topic (no behaviour change); v29 only accepts JKP
 build marks such as `(JKP601.v023 Lib)` and items files named after the build (`FA_items(default+JKP601.v023).txt`);
 v30 makes every custom hardpoint line follow the aircraft's real PT hardpoints (§8, `FA_hardpoints.txt`); v31 drops the
 old stations 4–8 limit: any station the PT lists may be written; v32 checks the ground height under every aircraft
 placement, waypoint and leg (§6.1, `<MAP>.HT.txt`); v33 adds fast first contact, staggered enemy waves and the
 escort / protect-one-aircraft pattern (§14.1, from the approved Black Thursday mission `BLKTHU3`); v34 always daytime
-(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1); v40 carriers always start facing north and turn by waypoint (§12.5.1); v41 ships and big objects are spaced by their real size (§7.5, `FA_object_sizes.txt`); v42 bomb runs start ~1 min before the IP and put the attack point beyond the target, heavy bombers make one pass (§13.2).
+(`time` 08:00–16:00, §4.3); v35 success conditions on `.MM` map objects with `map_obj_success_flags` (§7.4); v36 at most 60 objects in a `.M` (§7.1); v37 every bomber point carries the target (§13.5); v38 bomb targets must be on the enemy side (§13.5); v39 carrier deck aircraft use FA's own placement: catapult first, then parking spots in order (§12.5.1); v40 carriers always start facing north and turn by waypoint (§12.5.1); v41 ships and big objects are spaced by their real size (§7.5, `FA_object_sizes.txt`); v42 bomb runs start ~1 min before the IP and put the attack point beyond the target, heavy bombers make one pass (§13.2); v43 aircraft short names at most 14 characters (§7.2).
 
 ## Version and support status
 
@@ -31,7 +31,7 @@ replaced by v25) · v17 spacing far by default · v18 high-altitude bombing corr
 targets · v19 `w_react $ffff $0 $0` attack corridor · v20 per-waypoint bomb targets, `.MM` targets · v21 split
 carriers + Towers · v22 Assignment/Target/Duration · v23 dive bombing far+loose · v24 `divetest.M` near-vertical dive ·
 v25 7-char revisioned names, `1.M` class masks · v26 empty / multi-round hardpoints · v27 JKP600 profile ·
-v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order) · v40 carriers start at angle 0 · v41 object size spacing (`FA_object_sizes.txt`) · v42 bomb run geometry (start before IP, attack point beyond target, one pass for heavy bombers).
+v28 reorganised text · v29 JKP build marks (`JKP601.v023`) · v30 hardpoints checked against the PT (`FA_hardpoints.txt`) · v31 any listed station allowed · v32 terrain clearance (`<MAP>.HT.txt`) · v33 first contact ≤ 1 min, waves, escort pattern · v34 daytime `time` · v35 `map_obj_success_flags` (map object Survive/Destroyed) · v36 60-object limit · v37 bomber points always name the target · v38 enemy-side bomb targets · v39 carrier deck placement (catapult, spots 0x19.. in order) · v40 carriers start at angle 0 · v41 object size spacing (`FA_object_sizes.txt`) · v42 bomb run geometry (start before IP, attack point beyond target, one pass for heavy bombers) · v43 aircraft short name ≤ 14 characters (radio-call crash).
 
 Evidence files: `coldwar(2).M`, `a.M`–`e.M`, `~B08.M/.MT`, `~E39.M/.MT`, six formation differentials, `assignment.M`
 (v22), `CV.M` (v21), `divetest.M` (v24), `1.M` (v25), Mission Creator screenshots, `CUB.MM`.
@@ -328,6 +328,13 @@ Keep the sample field order. Optional lines in their sample positions: `preferre
   uses `skill 3`** unless the user asks otherwise for that unit/group; global skills also `3`.
 - `name`: optional, ASCII, SOH-delimited.
 - Split-carrier Tower objects use their own short template (§12.6).
+
+- **Short names (v43, Kuoyi 2027-01-01, `YAMATO1` crash):** an aircraft type whose short name (first `ot_names`
+  string in its PT) has 15 or more characters crashes FA.EXE as soon as a radio call names it ("bandit ... He's at
+  your"): 0x48E190 `strcpy`s the name (plus "s" for a group) into a 16-byte stack buffer and overwrites the return
+  address (dump FA.EXE.16452: N1K "N1K2-J Shiden-Kai", 17). Never place an aircraft whose short name is longer than
+  14 characters; in the items list the short name is not shown, so check `tools/mission_index.json` (first value).
+  Repo N1K/HAR3/HAR7/G4 PTs were shortened; older JKP LIBs may still hold the long names.
 
 ## 7.3 Flags
 

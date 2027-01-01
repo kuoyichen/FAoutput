@@ -951,7 +951,7 @@
 ;---------------- END OF PLANE_TYPE ----------------
 
 :ot_names
-	string "N1K2-J Shiden-Kai"
+	string "Shiden-Kai"
 	string "Kawanishi N1K2-J Shiden-Kai"
 	string "N1K.PT"
 :shape
