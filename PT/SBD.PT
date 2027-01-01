@@ -611,7 +611,7 @@
 :hudName
 	string "bmbroh.HUD"
 :ctName
-	string "b.BI"
+	string "f.BI"
 :defaultTypeName0
 	string "VIS340.SEE"
 :defaultTypeName1
