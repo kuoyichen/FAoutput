@@ -118,3 +118,10 @@ Shared WWII code (2026-12-10): `crackfill_tree`, `tjfix_tree`, `convex`, `open_e
 - `zero_var_fairing.py NAME.SH _NAME.PIC` (Kuoyi: grey-white behind the canopy): the 6 rear-fairing faces (ex-KIN
   glazing behind the pilot) painted body green in place; run after zero_var_paint, before the wrecks.
 - Shadows `shadow_sh.py`, wrecks `wreck_sh.py NAME.SH _NAME.PIC NAME OUT --wing 14 -8 21 --cut -10`.
+
+## ZERO21_10 (2027-01-01)
+Kuoyi hand-moved 21 cockpit points (windscreen front frame y -1 -> -4, z up to 8; rear frame z -1) in the
+SH Editor on top of repo SH/ZERO21.SH (thinfix build). Checks on his file: concave/twisted faces 0,
+holes 1,293 px (repo 1,325), painter vs z-buffer only edge slivers (15 flight + 15 gear-down views).
+Only fix: 8 faces his moves collapsed to zero area (two corners on one point, y -6 z 8) deleted in place
+(editor-core delete = jump 0x38 + pad) -> base/ZERO21_10.SH (md5 7271cae4). Not yet in SH/ (awaiting test).
